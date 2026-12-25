@@ -197,7 +197,8 @@ public sealed record FighterAuthoringView(
         move.ControlReturnsAt, move.StrikeCapture is { } capture ? new AuthoringStrikeCapture(
             capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
             capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
-            capture.TargetGroundClip) : null);
+            capture.TargetGroundClip) : null,
+        move.SourceProgram is {} program ? JsonDocument.Parse(program.ToJson()).RootElement.Clone() : null);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -423,7 +424,7 @@ public sealed record AuthoringMove(
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
     int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
-    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null);
+    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null, JsonElement? SourceProgram = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

@@ -1,0 +1,30 @@
+; Original project test data: a looping movement action with an input-driven exit.
+[Command]
+name="run"
+command=x
+time=8
+[Statedef -1]
+[State -1, entry]
+type=ChangeState
+triggerall=command="run"
+triggerall=statetype=S
+trigger1=ctrl
+value=77
+[Statedef 77]
+type=S
+movetype=I
+physics=S
+anim=904
+ctrl=0
+velset=0,0
+sprpriority=1
+[State 77, start]
+type=VelSet
+trigger1=AnimElemTime(2)>=0
+x=3
+[State 77, stop]
+type=ChangeState
+triggerall=time>=10
+trigger1=command!="holdfwd"
+value=0
+ctrl=1

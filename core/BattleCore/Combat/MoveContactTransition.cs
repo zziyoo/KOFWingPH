@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class MoveContactTransition
 {
     public MoveContactTransition(string targetMoveId, int earliestTick = 0, int latestTick = int.MaxValue,
-        int? whiffTick = null, bool requiresHit = false, bool retainContactDivisor = false)
+        int? whiffTick = null, bool requiresHit = false, bool retainContactDivisor = false, bool orderedSourceRoute = false)
     {
         if (string.IsNullOrWhiteSpace(targetMoveId))
             throw new ArgumentException("后续招式 ID 不能为空。", nameof(targetMoveId));
@@ -15,6 +15,9 @@ public sealed class MoveContactTransition
             throw new ArgumentOutOfRangeException(nameof(earliestTick), "接触分支窗口非法。");
         if (whiffTick is { } whiff && whiff < earliestTick)
             throw new ArgumentOutOfRangeException(nameof(whiffTick), "挥空后续不能先于接触窗口。");
+        if (orderedSourceRoute && (whiffTick.HasValue || retainContactDivisor))
+            throw new ArgumentException("Ordered source derivation is only a confirmed contact transition.");
+        OrderedSourceRoute=orderedSourceRoute;
         TargetMoveId = targetMoveId;
         EarliestTick = earliestTick;
         LatestTick = latestTick;
@@ -24,6 +27,7 @@ public sealed class MoveContactTransition
     }
 
     public string TargetMoveId { get; }
+    public bool OrderedSourceRoute { get; }
     public int EarliestTick { get; }
     public int LatestTick { get; }
     public int? WhiffTick { get; }

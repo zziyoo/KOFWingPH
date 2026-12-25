@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 2,
+  "scale": 1,
+  "fallback": null,
+  "clips": {
+    "source_73": {
+      "action": 901,
+      "clock": "move",
+      "loop": false,
+      "layer": 0
+    },
+    "source_77": {
+      "action": 904,
+      "clock": "move",
+      "loop": true,
+      "layer": 1
+    },
+    "source_88": {
+      "action": 903,
+      "clock": "move",
+      "loop": false,
+      "layer": 0
+    },
+    "source_164": {
+      "action": 925,
+      "clock": "move",
+      "loop": false,
+      "layer": 0
+    }
+  },
+  "states": {},
+  "visualId": "owned-multi",
+  "moves": {
+    "OwnedMultiState73": {
+      "Startup": "source_73",
+      "Active": "source_73",
+      "Recovery": "source_73"
+    },
+    "OwnedMultiState77": {
+      "Startup": "source_77",
+      "Active": "source_77",
+      "Recovery": "source_77"
+    },
+    "OwnedMultiState88": {
+      "Startup": "source_88",
+      "Active": "source_88",
+      "Recovery": "source_88"
+    },
+    "OwnedMultiState164": {
+      "Startup": "source_164",
+      "Active": "source_164",
+      "Recovery": "source_164"
+    }
+  },
+  "moveSounds": {},
+  "effects": {}
+}

@@ -1,0 +1,8 @@
+; Original minimal fixture: lowercase hitdefattr on two trigger groups of one controller.
+[State -1, Audited Guard Entry]
+type = ChangeState
+value = 120
+trigger1 = InGuardDist
+trigger2 = !enemynear(var(2)),hitdefattr = SCA, NT, ST, HT
+trigger3 = NumEnemy >= 2
+trigger4 = !enemynear(var(2)),hitdefattr = SCA, NT, ST, HT

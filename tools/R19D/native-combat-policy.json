@@ -1,0 +1,25 @@
+{
+  "attack": {
+    "groundKnockbackFriction": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "launchVelocityX": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "launchVelocityY": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "knockdownFrames": 0,
+    "wakeupFrames": 0,
+    "hitstopFrames": 0
+  },
+  "publicFeedbackAdapter": "NewKOF",
+  "publicAirHitAdapter": {
+    "knockdownFrames": 1,
+    "wakeupFrames": 0
+  },
+  "note": "Shared isolated test adapter. Existing installed fighter balance is untouched; source-specific damage/stun/boxes never come from this file."
+}

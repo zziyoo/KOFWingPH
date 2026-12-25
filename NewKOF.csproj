@@ -25,6 +25,12 @@
   <ItemGroup>
     <!-- 表现层源码：仅 scripts 目录。 -->
     <Compile Include="scripts\**\*.cs" />
+    <Compile Include="tests\GodotHudAcceptance\R19CRootPaletteProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59HudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59HeldExplodProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59CountHudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59ScreenEffectProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59WinnerClockProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>

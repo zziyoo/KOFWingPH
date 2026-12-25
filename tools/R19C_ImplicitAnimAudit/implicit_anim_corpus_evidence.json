@@ -1,0 +1,5379 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19C implicit animation corpus audit",
+  "purpose": "Read-only metadata audit of source state headers whose StateDef omits anim; no source text or assets are emitted.",
+  "archive": {
+    "sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "bytes": 4977789
+  },
+  "definition": {
+    "member": "B1.5泰利（98版）/Terry-KOF98.def",
+    "sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+    "stateFileOrder": [
+      {
+        "key": "st",
+        "declared": "Terry.cns",
+        "member": "B1.5泰利（98版）/Terry.cns"
+      },
+      {
+        "key": "st1",
+        "declared": "Terry-N.cns",
+        "member": "B1.5泰利（98版）/Terry-N.cns"
+      },
+      {
+        "key": "st2",
+        "declared": "Terry-S.cns",
+        "member": "B1.5泰利（98版）/Terry-S.cns"
+      },
+      {
+        "key": "st3",
+        "declared": "Terry-H.cns",
+        "member": "B1.5泰利（98版）/Terry-H.cns"
+      },
+      {
+        "key": "st4",
+        "declared": "Terry-2-3.cns",
+        "member": "B1.5泰利（98版）/Terry-2-3.cns"
+      },
+      {
+        "key": "st5",
+        "declared": "Helper.cns",
+        "member": "B1.5泰利（98版）/Helper.cns"
+      },
+      {
+        "key": "st6",
+        "declared": "Config.cns",
+        "member": "B1.5泰利（98版）/Config.cns"
+      },
+      {
+        "key": "st7",
+        "declared": "Member.cns",
+        "member": "B1.5泰利（98版）/Member.cns"
+      },
+      {
+        "key": "cmd",
+        "declared": "Terry.cmd",
+        "member": "B1.5泰利（98版）/Terry.cmd"
+      },
+      {
+        "key": "stcommon",
+        "declared": "common_kof.cns",
+        "member": "B1.5泰利（98版）/common_kof.cns"
+      }
+    ]
+  },
+  "counts": {
+    "stateHeads": 263,
+    "positiveStateHeads": 260,
+    "globalStateHeads": 3,
+    "distinctPositiveStateIds": 258,
+    "duplicatePositiveStateIds": {
+      "190": 2,
+      "191": 2
+    },
+    "explicitAnimHeads": 168,
+    "explicitAnimMinusOneHeads": 0,
+    "omittedAnimHeads": 92,
+    "omittedHeadDistinctIds": 92,
+    "omittedSelectedDistinctIds": 90,
+    "omittedSuppressedDefinitionIds": [
+      190,
+      191
+    ],
+    "omittedAnimRootLikeIds": 88,
+    "omittedObjectBodyIds": [
+      9901,
+      9902
+    ],
+    "omittedWithChangeAnim": 67,
+    "omittedWithoutChangeAnim": 23,
+    "omittedWithAnimationClockTrigger": 53,
+    "omittedReferencedAsLiteralTarget": 55,
+    "omittedNeverLiteralTarget": 35,
+    "literalTransitionEdgeCount": 286
+  },
+  "omittedCategories": {
+    "conditional-changeanim-controller": 4,
+    "entry-changeanim-controller": 39,
+    "later-changeanim-controller": 23,
+    "no-changeanim-controller": 21,
+    "object-body-omitted-header": 2,
+    "special-state-zero": 1
+  },
+  "omittedStateRows": [
+    {
+      "state": 0,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 30
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "sprpriority"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "afterimage": 1,
+        "changeanim": 1,
+        "changestate": 1,
+        "destroyself": 1,
+        "turn": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1
+      },
+      "changeAnimValues": [
+        {
+          "modeVariable": "var(10)",
+          "conditionEquals": 2,
+          "whenTrue": 1,
+          "whenFalse": 0
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        12,
+        20,
+        21,
+        22,
+        40,
+        53,
+        101,
+        106,
+        111,
+        160,
+        191,
+        192,
+        193,
+        194,
+        195,
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245,
+        250,
+        255,
+        300,
+        310,
+        700,
+        710,
+        720,
+        721,
+        750,
+        762,
+        810,
+        820,
+        1000,
+        1010,
+        1050,
+        1060,
+        1105,
+        1115,
+        1205,
+        1215,
+        1305,
+        1315,
+        1405,
+        1415,
+        1455,
+        1500,
+        1510,
+        1550,
+        1551,
+        1552,
+        1560,
+        1561,
+        1600,
+        1601,
+        1610,
+        1611,
+        1700,
+        3000,
+        3010,
+        3050,
+        3102,
+        3152,
+        3200,
+        3205,
+        3250,
+        3255,
+        3306,
+        3356,
+        5001,
+        5120,
+        5201,
+        5651,
+        5656,
+        5693,
+        5700,
+        5715,
+        5940,
+        5945,
+        7600,
+        30000,
+        30100,
+        30200,
+        30250,
+        99999
+      ],
+      "outgoingLiteralTargets": [
+        5050
+      ],
+      "incomingLiteralCount": 87,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "special-state-zero"
+    },
+    {
+      "state": 19,
+      "definitions": [
+        {
+          "file": "Terry.cns",
+          "line": 2182
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "sprpriority"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 2,
+        "velset": 2
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 20
+        },
+        {
+          "static": 21
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 20,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 116
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "sprpriority"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 2,
+        "velset": 2
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 20
+        },
+        {
+          "static": 21
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 21,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 159
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "sprpriority",
+        "ctrl"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "turn": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 20
+        },
+        {
+          "static": 21
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 22,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 200
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "sprpriority",
+        "ctrl"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "turn": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 20
+        },
+        {
+          "static": 21
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 50,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 316
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "afterimage": 1,
+        "changeanim": 2,
+        "playsnd": 2,
+        "varset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "expression": 1
+      },
+      "changeAnimValues": [
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        30,
+        31,
+        36,
+        37,
+        38,
+        40
+      ],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 6,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 51,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 366
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 1,
+      "controllerKinds": {
+        "null": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 55,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 469
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "ctrl"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "afterimage": 1,
+        "changeanim": 1,
+        "playsnd": 2,
+        "varset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 49
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        32,
+        33,
+        34,
+        35,
+        39,
+        40
+      ],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 6,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 120,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 736
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 11,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 3,
+        "ctrlset": 1,
+        "statetypeset": 5,
+        "turn": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1
+      },
+      "changeAnimValues": [
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        140
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 130,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 818
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 3,
+        "ctrlset": 1,
+        "turn": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 130
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        131,
+        132,
+        151
+      ],
+      "outgoingLiteralTargets": [
+        131,
+        140
+      ],
+      "incomingLiteralCount": 3,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 131,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 868
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 3,
+        "ctrlset": 1,
+        "turn": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 131
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        130,
+        153
+      ],
+      "outgoingLiteralTargets": [
+        130,
+        140
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 132,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 918
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics"
+      ],
+      "controllerCount": 9,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 4,
+        "posset": 1,
+        "varset": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 132
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        52,
+        130,
+        140
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 140,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 982
+        }
+      ],
+      "headerFields": [
+        "type",
+        "physics",
+        "ctrl"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "statetypeset": 5
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1
+      },
+      "changeAnimValues": [
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        120,
+        130,
+        131,
+        132
+      ],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 4,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 150,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1034
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "null": 2
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 150
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 152,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1141
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "null": 2
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 151
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 154,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1248
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 152
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        155
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 175,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1331
+        }
+      ],
+      "headerFields": [
+        "type",
+        "ctrl",
+        "velset"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "nothitby": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 175
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        170
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 180,
+      "definitions": [
+        {
+          "file": "Terry.cns",
+          "line": 46
+        }
+      ],
+      "headerFields": [
+        "type",
+        "ctrl",
+        "velset"
+      ],
+      "controllerCount": 13,
+      "controllerKinds": {
+        "assertspecial": 1,
+        "changeanim": 1,
+        "changestate": 1,
+        "explod": 2,
+        "nothitby": 1,
+        "playsnd": 1,
+        "varadd": 1,
+        "varset": 5
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1
+      },
+      "changeAnimValues": [
+        {
+          "modeVariable": "var(10)",
+          "conditionEquals": 2,
+          "whenTrue": 1,
+          "whenFalse": 0
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "conditional-changeanim-controller"
+    },
+    {
+      "state": 290,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2584
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 4,
+        "changestate": 1,
+        "forcefeedback": 3
+      },
+      "changeAnimCount": 4,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "expression": 2,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5030
+        },
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 4,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        291
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 291,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2648
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "ctrl"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changestate": 2,
+        "hitvelset": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        290
+      ],
+      "outgoingLiteralTargets": [
+        292,
+        293
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 292,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2680
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5035
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [
+        291
+      ],
+      "outgoingLiteralTargets": [
+        293
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 293,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2710
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "nothitby": 1,
+        "selfstate": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5040
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        291,
+        292
+      ],
+      "outgoingLiteralTargets": [
+        52,
+        5050
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 815,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2273
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 2,
+        "nothitby": 1,
+        "screenbound": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        816,
+        890
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 816,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2308
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 2,
+        "nothitby": 1,
+        "selfstate": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5030
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        815
+      ],
+      "outgoingLiteralTargets": [
+        5100
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 825,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2489
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 2,
+        "nothitby": 1,
+        "screenbound": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        826,
+        890
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 826,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2524
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "nothitby": 1,
+        "posadd": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5160
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        825
+      ],
+      "outgoingLiteralTargets": [
+        5690
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 890,
+      "definitions": [
+        {
+          "file": "Terry-N.cns",
+          "line": 2563
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changestate": 1,
+        "screenbound": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        815,
+        825
+      ],
+      "outgoingLiteralTargets": [
+        5940
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 3310,
+      "definitions": [
+        {
+          "file": "Terry-H.cns",
+          "line": 3313
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "nothitby": 1,
+        "screenbound": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 3311,
+      "definitions": [
+        {
+          "file": "Terry-H.cns",
+          "line": 3335
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 1,
+        "screenbound": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5693
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5000,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1383
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 4,
+        "changestate": 2,
+        "statetypeset": 1
+      },
+      "changeAnimCount": 4,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "expression": 2,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5030
+        },
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 4,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5001,
+        5030
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5001,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1433
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "defencemulset": 1,
+        "explod": 1,
+        "hitvelset": 1,
+        "nothitby": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1
+      },
+      "changeAnimValues": [
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5000
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "conditional-changeanim-controller"
+    },
+    {
+      "state": 5010,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1489
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 4,
+        "changestate": 2,
+        "statetypeset": 1
+      },
+      "changeAnimCount": 4,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 3,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5030
+        },
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 4,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5011,
+        5030
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5011,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1538
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "defencemulset": 1,
+        "explod": 1,
+        "hitvelset": 1,
+        "nothitby": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1
+      },
+      "changeAnimValues": [
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5010
+      ],
+      "outgoingLiteralTargets": [
+        11
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5020,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1593
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 4,
+        "changestate": 1
+      },
+      "changeAnimCount": 4,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "expression": 2,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5030
+        },
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 4,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5030
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5030,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1629
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "ctrl"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changestate": 3,
+        "hitvelset": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5000,
+        5010,
+        5020,
+        5080
+      ],
+      "outgoingLiteralTargets": [
+        5035,
+        5040,
+        5050
+      ],
+      "incomingLiteralCount": 4,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5035,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1669
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 2,
+        "veladd": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5035
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [
+        5030
+      ],
+      "outgoingLiteralTargets": [
+        5040,
+        5050
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5040,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1711
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 2,
+        "nothitby": 1,
+        "null": 1,
+        "statetypeset": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5040
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5030,
+        5035
+      ],
+      "outgoingLiteralTargets": [
+        52,
+        5050
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5050,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1758
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "nothitby": 1,
+        "null": 2,
+        "veladd": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5050
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [
+        0,
+        293,
+        5030,
+        5035,
+        5040
+      ],
+      "outgoingLiteralTargets": [
+        5100
+      ],
+      "incomingLiteralCount": 5,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5070,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1818
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5070
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5071
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5071,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1836
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changestate": 1,
+        "hitvelset": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5070
+      ],
+      "outgoingLiteralTargets": [
+        5100
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5080,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1860
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 2,
+        "varadd": 1,
+        "varset": 2
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1
+      },
+      "changeAnimValues": [
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5030,
+        5081
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5081,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1904
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changestate": 1,
+        "hitvelset": 1,
+        "varset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5080
+      ],
+      "outgoingLiteralTargets": [
+        5110
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5100,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 1931
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 13,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 3,
+        "explod": 1,
+        "fallenvshake": 1,
+        "hitfalldamage": 1,
+        "playsnd": 1,
+        "posfreeze": 1,
+        "posset": 1,
+        "varset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5100
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [
+        816,
+        5050,
+        5071,
+        5601,
+        5603,
+        5606,
+        5608
+      ],
+      "outgoingLiteralTargets": [
+        5101,
+        5110,
+        5201
+      ],
+      "incomingLiteralCount": 7,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5101,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2012
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "hitfallvel": 1,
+        "posset": 1,
+        "veladd": 1,
+        "velmul": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5160
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [
+        5100
+      ],
+      "outgoingLiteralTargets": [
+        5110
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5110,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2058
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 18,
+      "controllerKinds": {
+        "changeanim": 6,
+        "changestate": 2,
+        "explod": 1,
+        "fallenvshake": 1,
+        "hitfalldamage": 1,
+        "playsnd": 1,
+        "posset": 1,
+        "varadd": 1,
+        "varset": 3,
+        "velset": 1
+      },
+      "changeAnimCount": 6,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 3,
+        "static-literal": 3
+      },
+      "changeAnimValues": [
+        {
+          "static": 5111
+        },
+        {},
+        {
+          "static": 5170
+        },
+        {},
+        {},
+        {
+          "static": 5110
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 7,
+      "incomingLiteralStates": [
+        5081,
+        5100,
+        5101,
+        5120,
+        5661
+      ],
+      "outgoingLiteralTargets": [
+        5120,
+        5150
+      ],
+      "incomingLiteralCount": 5,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5120,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2182
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 10,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 2,
+        "hitfallset": 1,
+        "nothitby": 3,
+        "palfx": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5120
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 6,
+      "incomingLiteralStates": [
+        5110
+      ],
+      "outgoingLiteralTargets": [
+        0,
+        5110
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5150,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2246
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "sprpriority",
+        "ctrl"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 5,
+        "nothitby": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 5,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 2,
+        "static-literal": 3
+      },
+      "changeAnimValues": [
+        {
+          "static": 5111
+        },
+        {
+          "static": 5140
+        },
+        {},
+        {},
+        {
+          "static": 5110
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 3,
+      "animationClockTriggerControllerCount": 5,
+      "incomingLiteralStates": [
+        5110,
+        5692,
+        5712,
+        5950
+      ],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 4,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5200,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2309
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "nothitby": 1,
+        "selfstate": 1,
+        "veladd": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5050
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5201
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5600,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2523
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1,
+        "playerpush": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5900
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5601
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5601,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2556
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changestate": 1,
+        "nothitby": 1,
+        "playerpush": 1,
+        "screenbound": 1,
+        "selfstate": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5600
+      ],
+      "outgoingLiteralTargets": [
+        5100,
+        5602
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5602,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2600
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5901
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5601
+      ],
+      "outgoingLiteralTargets": [
+        5603
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5603,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2629
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 3,
+        "nothitby": 1,
+        "selfstate": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 3,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 5902
+        },
+        {
+          "static": 5050
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5602
+      ],
+      "outgoingLiteralTargets": [
+        5100
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5605,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2678
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1,
+        "playerpush": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5900
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5606
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5606,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2711
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changestate": 1,
+        "nothitby": 1,
+        "playerpush": 1,
+        "screenbound": 1,
+        "selfstate": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5605
+      ],
+      "outgoingLiteralTargets": [
+        5100,
+        5607
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5607,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2755
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "null": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5901
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5606
+      ],
+      "outgoingLiteralTargets": [
+        5608
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5608,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2784
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 3,
+        "null": 1,
+        "selfstate": 1,
+        "turn": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 3,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 5903
+        },
+        {
+          "static": 5050
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5607
+      ],
+      "outgoingLiteralTargets": [
+        5100
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5610,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2837
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 13,
+      "controllerKinds": {
+        "changeanim": 4,
+        "changeanim2": 2,
+        "changestate": 3,
+        "nothitby": 1,
+        "posset": 1,
+        "varadd": 1,
+        "varset": 1
+      },
+      "changeAnimCount": 4,
+      "changeAnim2Count": 2,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "expression": 1,
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {
+          "static": 5610
+        },
+        {
+          "static": 5615
+        },
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5611,
+        5613,
+        5616
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": false,
+      "category": "conditional-changeanim-controller"
+    },
+    {
+      "state": 5611,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2930
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changestate": 1,
+        "envshake": 1,
+        "null": 1,
+        "posset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [
+        5610
+      ],
+      "outgoingLiteralTargets": [
+        5612
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5612,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2959
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "posset": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5162
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5611
+      ],
+      "outgoingLiteralTargets": [
+        5692
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5613,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 2998
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changestate": 1,
+        "nothitby": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5610
+      ],
+      "outgoingLiteralTargets": [
+        5614
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5614,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3019
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "envshake": 1,
+        "nothitby": 1,
+        "posfreeze": 1,
+        "posset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5618
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5613
+      ],
+      "outgoingLiteralTargets": [
+        5615
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5615,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3064
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "null": 1,
+        "posset": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5619
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5614
+      ],
+      "outgoingLiteralTargets": [
+        5692
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5616,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3110
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "fallenvshake": 1,
+        "palfx": 1,
+        "posset": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 2
+      },
+      "changeAnimValues": [
+        {},
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5610
+      ],
+      "outgoingLiteralTargets": [
+        5692
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5620,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3159
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5621
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5621,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3180
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changestate": 1,
+        "nothitby": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5620
+      ],
+      "outgoingLiteralTargets": [
+        5622
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5622,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3207
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 6,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "posset": 1,
+        "selfstate": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5110
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5621
+      ],
+      "outgoingLiteralTargets": [],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 0,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5630,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3246
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5631
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5631,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3262
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5061
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5630
+      ],
+      "outgoingLiteralTargets": [
+        5632
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5632,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3295
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 9,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "envshake": 1,
+        "hitfalldamage": 1,
+        "posfreeze": 1,
+        "posset": 1,
+        "varset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5100
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [
+        5631
+      ],
+      "outgoingLiteralTargets": [
+        5691
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5650,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3353
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "hitfallset": 1,
+        "posset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5002
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5651
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5651,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3385
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim": 1,
+        "selfstate": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5007
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5650
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5655,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3405
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "hitfallset": 1,
+        "posset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5012
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5656
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5656,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3437
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim": 1,
+        "selfstate": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5017
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5655
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5660,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3457
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 5,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 1,
+        "hitfallset": 1,
+        "posset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5661
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5661,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3489
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "selfstate": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [
+        5660
+      ],
+      "outgoingLiteralTargets": [
+        5110
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5690,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3507
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 9,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "fallenvshake": 1,
+        "hitfalldamage": 1,
+        "posfreeze": 1,
+        "posset": 1,
+        "varset": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5100
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [
+        826
+      ],
+      "outgoingLiteralTargets": [
+        5691
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5691,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3560
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "hitfallvel": 1,
+        "posset": 1,
+        "veladd": 1,
+        "velmul": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5160
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [
+        5632,
+        5690
+      ],
+      "outgoingLiteralTargets": [
+        5692
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5692,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3606
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 13,
+      "controllerKinds": {
+        "changeanim": 5,
+        "changestate": 1,
+        "fallenvshake": 1,
+        "hitfalldamage": 1,
+        "posset": 1,
+        "selfstate": 1,
+        "varset": 2,
+        "velset": 1
+      },
+      "changeAnimCount": 5,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 3,
+        "static-literal": 2
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5170
+        },
+        {},
+        {},
+        {
+          "static": 5110
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 6,
+      "incomingLiteralStates": [
+        5612,
+        5615,
+        5616,
+        5691
+      ],
+      "outgoingLiteralTargets": [
+        5150,
+        5693
+      ],
+      "incomingLiteralCount": 4,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5693,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3702
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 2,
+        "hitfallset": 1,
+        "nothitby": 3,
+        "selfstate": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5120
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 6,
+      "incomingLiteralStates": [
+        3311,
+        5692
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 2,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5700,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3756
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "sprpriority",
+        "facep2"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 3,
+        "changeanim2": 1,
+        "posset": 1,
+        "selfstate": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 3,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 3
+      },
+      "changeAnimValues": [
+        {
+          "static": 5910
+        },
+        {
+          "static": 5911
+        },
+        {
+          "static": 0
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 2,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5710,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3811
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 3,
+      "controllerKinds": {
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5711
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5711,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3832
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 4,
+      "controllerKinds": {
+        "changestate": 1,
+        "nothitby": 1,
+        "veladd": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5710
+      ],
+      "outgoingLiteralTargets": [
+        5712
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "no-changeanim-controller"
+    },
+    {
+      "state": 5712,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3859
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changeanim2": 1,
+        "changestate": 1,
+        "nothitby": 1,
+        "posset": 1,
+        "selfstate": 1,
+        "velmul": 1,
+        "velset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 1,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5110
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5711
+      ],
+      "outgoingLiteralTargets": [
+        5150,
+        5713
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 2,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5713,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3907
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "hitfallset": 1,
+        "nothitby": 2,
+        "velset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "expression": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5120
+        },
+        {}
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 5,
+      "incomingLiteralStates": [
+        5712
+      ],
+      "outgoingLiteralTargets": [
+        5715
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5715,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3955
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics"
+      ],
+      "controllerCount": 2,
+      "controllerKinds": {
+        "changeanim": 1,
+        "selfstate": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 5300
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 1,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        5713
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5900,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 3977
+        }
+      ],
+      "headerFields": [
+        "type"
+      ],
+      "controllerCount": 8,
+      "controllerKinds": {
+        "changeanim": 1,
+        "changestate": 1,
+        "explod": 1,
+        "lifeset": 2,
+        "varrangeset": 2,
+        "varset": 1
+      },
+      "changeAnimCount": 1,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {
+          "static": 1
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 1,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        190
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "later-changeanim-controller"
+    },
+    {
+      "state": 5940,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 4171
+        }
+      ],
+      "headerFields": [
+        "type",
+        "movetype",
+        "physics",
+        "velset",
+        "ctrl",
+        "sprpriority",
+        "facep2"
+      ],
+      "controllerCount": 9,
+      "controllerKinds": {
+        "changeanim": 6,
+        "nothitby": 1,
+        "posset": 1,
+        "selfstate": 1
+      },
+      "changeAnimCount": 6,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "static-literal": 6
+      },
+      "changeAnimValues": [
+        {
+          "static": 5940
+        },
+        {
+          "static": 120
+        },
+        {
+          "static": 130
+        },
+        {
+          "static": 200
+        },
+        {
+          "static": 140
+        },
+        {
+          "static": 0
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 2,
+      "animationClockTriggerControllerCount": 4,
+      "incomingLiteralStates": [
+        890
+      ],
+      "outgoingLiteralTargets": [
+        0
+      ],
+      "incomingLiteralCount": 1,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "entry-changeanim-controller"
+    },
+    {
+      "state": 5950,
+      "definitions": [
+        {
+          "file": "common_kof.cns",
+          "line": 4307
+        }
+      ],
+      "headerFields": [
+        "movetype",
+        "physics",
+        "ctrl",
+        "velset"
+      ],
+      "controllerCount": 7,
+      "controllerKinds": {
+        "changeanim": 2,
+        "changestate": 1,
+        "nothitby": 1,
+        "playsnd": 1,
+        "posadd": 1,
+        "posset": 1
+      },
+      "changeAnimCount": 2,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {
+        "conditional": 1,
+        "static-literal": 1
+      },
+      "changeAnimValues": [
+        {},
+        {
+          "static": 5950
+        }
+      ],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 3,
+      "incomingLiteralStates": [],
+      "outgoingLiteralTargets": [
+        5150
+      ],
+      "incomingLiteralCount": 0,
+      "outgoingLiteralCount": 1,
+      "objectBodyState": false,
+      "category": "conditional-changeanim-controller"
+    },
+    {
+      "state": 9901,
+      "definitions": [
+        {
+          "file": "Member.cns",
+          "line": 351
+        }
+      ],
+      "headerFields": [],
+      "controllerCount": 15,
+      "controllerKinds": {
+        "changestate": 3,
+        "explod": 2,
+        "removeexplod": 1,
+        "varset": 9
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        9900,
+        9901,
+        9902
+      ],
+      "outgoingLiteralTargets": [
+        9900,
+        9901,
+        9902
+      ],
+      "incomingLiteralCount": 3,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": true,
+      "category": "object-body-omitted-header"
+    },
+    {
+      "state": 9902,
+      "definitions": [
+        {
+          "file": "Member.cns",
+          "line": 436
+        }
+      ],
+      "headerFields": [],
+      "controllerCount": 15,
+      "controllerKinds": {
+        "changestate": 3,
+        "explod": 2,
+        "removeexplod": 1,
+        "varset": 9
+      },
+      "changeAnimCount": 0,
+      "changeAnim2Count": 0,
+      "changeAnimValueKinds": {},
+      "changeAnimValues": [],
+      "entryTimeZeroChangeAnimCount": 0,
+      "animationClockTriggerControllerCount": 0,
+      "incomingLiteralStates": [
+        9900,
+        9901,
+        9902
+      ],
+      "outgoingLiteralTargets": [
+        9900,
+        9901,
+        9902
+      ],
+      "incomingLiteralCount": 3,
+      "outgoingLiteralCount": 3,
+      "objectBodyState": true,
+      "category": "object-body-omitted-header"
+    }
+  ],
+  "stateZero": {
+    "file": "common_kof.cns",
+    "line": 30,
+    "headerFields": [
+      "type",
+      "physics",
+      "sprpriority"
+    ],
+    "headerEntriesPresent": [
+      "physics",
+      "sprpriority",
+      "type"
+    ],
+    "headerValues": {
+      "type": "S",
+      "physics": "S",
+      "sprpriority": "0"
+    },
+    "controllerKinds": {
+      "afterimage": 1,
+      "changeanim": 1,
+      "changestate": 1,
+      "destroyself": 1,
+      "turn": 1,
+      "velset": 1
+    },
+    "controllers": [
+      {
+        "line": 35,
+        "controller": "changeanim",
+        "triggerSymbols": [
+          "anim",
+          "animtime"
+        ],
+        "numericLiterals": [
+          0,
+          1,
+          5
+        ],
+        "usesVariables": [],
+        "fields": [
+          "value"
+        ],
+        "triggerGroups": {
+          "trigger1": 1,
+          "trigger2": 1
+        },
+        "changeAnimValueMetadata": {
+          "modeVariable": "var(10)",
+          "conditionEquals": 2,
+          "whenTrue": 1,
+          "whenFalse": 0
+        },
+        "literalTarget": null
+      },
+      {
+        "line": 41,
+        "controller": "velset",
+        "triggerSymbols": [
+          "time"
+        ],
+        "numericLiterals": [
+          0
+        ],
+        "usesVariables": [],
+        "fields": [
+          "x",
+          "y"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "changeAnimValueMetadata": {},
+        "literalTarget": null
+      },
+      {
+        "line": 47,
+        "controller": "changestate",
+        "triggerSymbols": [
+          "alive"
+        ],
+        "numericLiterals": [],
+        "usesVariables": [],
+        "fields": [
+          "value"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "changeAnimValueMetadata": {},
+        "literalTarget": 5050
+      },
+      {
+        "line": 52,
+        "controller": "destroyself",
+        "triggerSymbols": [
+          "ishelper"
+        ],
+        "numericLiterals": [],
+        "usesVariables": [],
+        "fields": [],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "changeAnimValueMetadata": {},
+        "literalTarget": null
+      },
+      {
+        "line": 56,
+        "controller": "afterimage",
+        "triggerSymbols": [
+          "time"
+        ],
+        "numericLiterals": [
+          0
+        ],
+        "usesVariables": [],
+        "fields": [
+          "time"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "changeAnimValueMetadata": {},
+        "literalTarget": null
+      },
+      {
+        "line": 61,
+        "controller": "turn",
+        "triggerSymbols": [
+          "ctrl",
+          "p2dist",
+          "single",
+          "teammode",
+          "turns",
+          "var(59)",
+          "x"
+        ],
+        "numericLiterals": [
+          0,
+          1,
+          59
+        ],
+        "usesVariables": [
+          "var(59)"
+        ],
+        "fields": [],
+        "triggerGroups": {
+          "trigger1": 3
+        },
+        "changeAnimValueMetadata": {},
+        "literalTarget": null
+      }
+    ],
+    "incomingLiteralStates": [
+      12,
+      20,
+      21,
+      22,
+      40,
+      53,
+      101,
+      106,
+      111,
+      160,
+      191,
+      192,
+      193,
+      194,
+      195,
+      200,
+      205,
+      210,
+      215,
+      230,
+      235,
+      240,
+      245,
+      250,
+      255,
+      300,
+      310,
+      700,
+      710,
+      720,
+      721,
+      750,
+      762,
+      810,
+      820,
+      1000,
+      1010,
+      1050,
+      1060,
+      1105,
+      1115,
+      1205,
+      1215,
+      1305,
+      1315,
+      1405,
+      1415,
+      1455,
+      1500,
+      1510,
+      1550,
+      1551,
+      1552,
+      1560,
+      1561,
+      1600,
+      1601,
+      1610,
+      1611,
+      1700,
+      3000,
+      3010,
+      3050,
+      3102,
+      3152,
+      3200,
+      3205,
+      3250,
+      3255,
+      3306,
+      3356,
+      5001,
+      5120,
+      5201,
+      5651,
+      5656,
+      5693,
+      5700,
+      5715,
+      5940,
+      5945,
+      7600,
+      30000,
+      30100,
+      30200,
+      30250,
+      99999
+    ],
+    "incomingTransitions": [
+      {
+        "fromState": 160,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 33,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 191,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 959,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ]
+      },
+      {
+        "fromState": 192,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 997,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ]
+      },
+      {
+        "fromState": 193,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1035,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ]
+      },
+      {
+        "fromState": 194,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1073,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ]
+      },
+      {
+        "fromState": 195,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1106,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ]
+      },
+      {
+        "fromState": 250,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1211,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 255,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1357,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 700,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1619,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 710,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1776,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 720,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1849,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 721,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 1949,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 750,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2017,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 762,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2172,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 30000,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2717,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 30100,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2792,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 30200,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2932,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 30250,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Terry.cns",
+        "line": 2983,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 200,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 107,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 205,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 207,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 210,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 317,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 215,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 493,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 230,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 592,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 235,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 691,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 240,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 817,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 245,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 916,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 300,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 1970,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 310,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 2071,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 810,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 2265,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 820,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-N.cns",
+        "line": 2480,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1000,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 53,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1010,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 124,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1050,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 514,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1060,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 570,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1105,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 903,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1115,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 1052,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1205,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 1314,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1215,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 1620,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1305,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 1900,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1315,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 2178,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1405,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 2465,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1415,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 2752,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1455,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 3166,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1500,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 3597,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1510,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 3693,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1550,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 3833,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1551,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 3969,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1552,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4084,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1560,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4224,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1561,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4360,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1600,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4481,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1601,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4573,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1610,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4694,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1611,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4786,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 1700,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-S.cns",
+        "line": 4980,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3000,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 130,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3010,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 263,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3050,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 656,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3102,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 1414,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3152,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 1997,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3200,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 2340,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3205,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 2475,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3250,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 2721,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3255,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 2911,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3306,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 3305,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 3356,
+        "controller": "changestate",
+        "target": 0,
+        "file": "Terry-H.cns",
+        "line": 3801,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 7600,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Helper.cns",
+        "line": 1485,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 99999,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "Helper.cns",
+        "line": 1918,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "ishelper"
+        ]
+      },
+      {
+        "fromState": 12,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 109,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 20,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 121,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time",
+          "var(57)",
+          "var(59)"
+        ]
+      },
+      {
+        "fromState": 20,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 151,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "roundstate"
+        ]
+      },
+      {
+        "fromState": 21,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 186,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "enemynear",
+          "facing",
+          "frontedgebodydist",
+          "inguarddist",
+          "p2bodydist",
+          "random",
+          "roundstate",
+          "time",
+          "var(58)",
+          "x"
+        ]
+      },
+      {
+        "fromState": 22,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 227,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "backedgebodydist",
+          "enemynear",
+          "facing",
+          "inguarddist",
+          "p2bodydist",
+          "random",
+          "roundstate",
+          "time",
+          "var(58)",
+          "x"
+        ]
+      },
+      {
+        "fromState": 40,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 249,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time",
+          "var(57)",
+          "var(59)"
+        ]
+      },
+      {
+        "fromState": 53,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 459,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "anim",
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 101,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 592,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 106,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 661,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 111,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 728,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 191,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 1376,
+        "ctrlParam": null,
+        "triggerSymbols": [
+          "time"
+        ]
+      },
+      {
+        "fromState": 5001,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 1481,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "hitover"
+        ]
+      },
+      {
+        "fromState": 5120,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 2238,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 5201,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 2393,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 5651,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 3396,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time"
+        ]
+      },
+      {
+        "fromState": 5656,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 3448,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time"
+        ]
+      },
+      {
+        "fromState": 5693,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 3748,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime"
+        ]
+      },
+      {
+        "fromState": 5700,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 3802,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time"
+        ]
+      },
+      {
+        "fromState": 5715,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 3965,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "enemy",
+          "fvar(17)",
+          "single",
+          "teammode",
+          "time",
+          "turns"
+        ]
+      },
+      {
+        "fromState": 5940,
+        "controller": "selfstate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 4234,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "time"
+        ]
+      },
+      {
+        "fromState": 5945,
+        "controller": "changestate",
+        "target": 0,
+        "file": "common_kof.cns",
+        "line": 4297,
+        "ctrlParam": 1,
+        "triggerSymbols": [
+          "animtime",
+          "time"
+        ]
+      }
+    ]
+  },
+  "notes": [
+    "Positive state heads are counted over DEF-selected state files in pinned compiler order (st* natural, StCommon last).",
+    "Omitted-anim is a header property; a state may still have ChangeAnim controllers or depend on inherited clock.",
+    "Object-body headers 9901/9902 are listed separately from the root adapter namespace.",
+    "No claim is made that omitted-anim states are runnable; see reference semantics and dependencies per row."
+  ]
+}

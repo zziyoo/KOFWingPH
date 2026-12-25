@@ -1,0 +1,141 @@
+; Original NewKOF fixture, not an extract.
+[Command]
+name="summon"
+command=a
+time=1
+[Command]
+name="direct"
+command=/F+x
+time=1
+[Command]
+name="punch"
+command=x
+time=1
+[Command]
+name="forward"
+command=/$F
+time=1
+[Statedef -1]
+[State -1, summon]
+type=ChangeState
+triggerall=statetype=S
+trigger1=ctrl && command="summon"
+value=181
+[State -1, owned latch or direct input]
+type=ChangeState
+triggerall=statetype=S
+triggerall=ctrl
+trigger1=command="direct" || (helper(61),var(2))>0
+value=188
+
+[Statedef 5901]
+type=S
+movetype=I
+physics=N
+[State 5901, input object]
+type=Helper
+trigger1=time=0
+persistent=0
+helpertype=normal
+id=61
+stateno=801
+keyctrl=1
+[State 5901, return control]
+type=ChangeState
+trigger1=time=0
+value=0
+ctrl=1
+
+[Statedef 181]
+type=S
+movetype=I
+physics=N
+ctrl=0
+anim=1801
+[State 181, create independent provider]
+type=Helper
+trigger1=time=0
+persistent=0
+helpertype=normal
+id=62
+stateno=802
+keyctrl=0
+[State 181, early recovery control]
+type=CtrlSet
+trigger1=time=3
+value=1
+[State 181, return control]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+
+[Statedef 188]
+type=S
+movetype=A
+physics=N
+ctrl=0
+anim=1802
+[State 188, dynamic attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=12+(helper(61),var(2)),2
+guardflag=MA
+hitflag=MAF
+pausetime=(helper(61),var(2)),3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 188, return control]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+
+[Statedef 801]
+type=S
+movetype=I
+physics=N
+anim=1803
+[State 801, independent facing]
+type=Turn
+trigger1=p2dist x<0
+[State 801, arm genuine edge]
+type=VarSet
+trigger1=command="punch" && command="forward"
+v=2
+value=4
+[State 801, consume local time]
+type=VarAdd
+trigger1=var(2)>0
+v=2
+value=-1
+[State 801, retire]
+type=DestroySelf
+trigger1=time=179
+
+[Statedef 802]
+type=S
+movetype=I
+physics=N
+anim=1804
+[State 802, initialize provider]
+type=VarSet
+trigger1=time=0
+persistent=0
+v=0
+value=0
+[State 802, update provider]
+type=VarSet
+trigger1=time=2
+persistent=0
+v=0
+value=6
+[State 802, retire]
+type=DestroySelf
+trigger1=time=11

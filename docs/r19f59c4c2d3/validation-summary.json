@@ -1,0 +1,75 @@
+{
+  "baseline": "e44ba4f1309d7c9d4acaab4df074f26e473f7361",
+  "host": "Windows; Python 3.11 default GBK",
+  "core": {
+    "total": 5388,
+    "passed": 5288,
+    "existingFailures": 100,
+    "sameNamesMessagesAndStacks": true,
+    "finalEntryAndLifeFocusedTests": 27
+  },
+  "importer": {
+    "total": 516,
+    "passed": 468,
+    "skipped": 47,
+    "existingFailures": 1,
+    "sameSkipIdsAndReasons": true,
+    "sameFailureIdsAndTracebacks": true,
+    "utf8WindowControl": "2/2",
+    "d3Focused": "3/3"
+  },
+  "archivedOriginalFixtures": {
+    "unchangedInputZips": 8,
+    "byteIdenticalProductSets": 8,
+    "productsPerSet": 8
+  },
+  "pinnedPublicReference": {
+    "sha": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "ownerCountAndRemoval": 14,
+    "screenPose": 36,
+    "drawOrder": 3
+  },
+  "godotSdkDebug": {
+    "errors": 0,
+    "baselineWarnings": 1,
+    "vulkanRun": false
+  },
+  "realSource": {
+    "inputSHA256": {
+      "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "policy": "5e87a5dfa07a92119ecf7cff6a8574dce6fe4806ebc9a72b0fa25ef89d091216",
+      "sourceDomain": "4601275c059750abd64a52335fa9f4bbd2086017be4d8c3e9bda75320afaa4f6",
+      "definition": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+    },
+    "counts": {
+      "sourceStateHeads": 260,
+      "distinctSourceStates": 258,
+      "conditionParsedUniqueStates": 255,
+      "headerParsedSourceStates": 258,
+      "globalStateHeads": 3,
+      "localStatePrograms": 1,
+      "localNativeControllers": 4,
+      "completeStatePrograms": 1,
+      "dependencyClosedStates": 0,
+      "completeObjectGraphs": 0,
+      "objectGraphs": 23,
+      "finalLinkedCharacters": 0,
+      "runtimeVerifiedRealCharacters": 0,
+      "independentDiagnosticRootGroups": 73,
+      "parseIssueSites": 5
+    },
+    "allD2CountDeltasZero": true,
+    "diagnosticSetsUnchanged": true,
+    "openingEffects": [
+      {
+        "sourceOrdinal": 1,
+        "sourceLine": 3986,
+        "operandsLowered": false,
+        "blockedField": "ownpal",
+        "paletteController": "palfx",
+        "paletteControllerLine": 746
+      }
+    ],
+    "realRuntimeAcceptancePerformed": false
+  }
+}

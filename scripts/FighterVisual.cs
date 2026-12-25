@@ -91,6 +91,12 @@ public sealed class FighterVisual
     }
     private (string Clip, int? Tick) SpriteClip(FighterState fighter, string clip)
     {
+        if(fighter.SourceNeutral is {} neutral && fighter.LogicState==FighterLogicState.Standing)
+        {
+            string authored=$"sourceNeutral_{neutral.Animation}";
+            if(_sprite?.HasClip(authored)!=true)throw new InvalidOperationException($"Missing linked source-neutral AIR {neutral.Animation}.");
+            return (authored,neutral.AnimationTick);
+        }
         if (_throwVisual?.Clip(fighter) is string throwClip && _sprite?.HasClip(throwClip) == true)
             return (throwClip, null);
         if (AutoAirTechPose(fighter) is { SpriteClip: string roll } airTech)
@@ -307,6 +313,11 @@ public sealed class FighterVisual
         bool usedSprite = _sprite?.Apply(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, facingLeft,
             moveId, fighter.LogicState.ToString(),
             rotationDegrees: airTech is { SpriteClip: null } fallbackRoll ? fallbackRoll.FallbackRotationDegrees : 0) == true;
+        if(fighter.SourceNeutral is not null && !usedSprite)
+            throw new InvalidOperationException("Cannot render the linked source-neutral AIR.");
+        if(fighter.SourceLocalPaletteFx is not null && !usedSprite)
+            throw new InvalidOperationException("Cannot render a linked source PalFX without its authored sprite.");
+        _sprite?.SetSourceLocalPaletteFx(fighter.SourceLocalPaletteFx);
         if (_sprite is not null && SpriteAuditCost.Enabled())
             SpriteAuditCost.Print($"[SpriteRenderAudit] fighter={fighter.Id} logic={logicFrame} state={fighter.LogicState} sprite_selected={usedSprite} " +
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
@@ -372,6 +383,32 @@ public sealed class FighterVisual
             _afterimages.AddSample(_seat, logicFrame, fighter, clip, visualFrame, ghost);
         else
             ghost.Free();
+    }
+
+    internal void ValidateWinnerRoot(SourceWinnerRootBranch branch)
+    {
+        if(_sprite is null)throw new InvalidOperationException($"No authored visual loaded for {branch.Clip}.");
+        _sprite.ValidateWinnerRoot(branch);
+    }
+
+    internal void ApplyWinnerRoot(FighterState fighter,SourceWinnerRootPose pose,int logicFrame)
+    {
+        // This path is only reached for the already validated exact isolated binding.
+        if(_sprite is null || !_sprite.HasClip(pose.Clip) ||
+            !_sprite.Apply(pose.Clip,pose.AnimationTick,0,false,pose.Facing==Facing.Left) || !_sprite.VisibleWorldRect.HasValue)
+            throw new InvalidOperationException($"Cannot draw winner root {pose.Clip} element {pose.AnimElem}.");
+        CurrentClip=$"{pose.Clip}#{pose.AnimationTick}";
+        _root.RotationDegrees=0;
+        _body.Visible=false;
+        _heldHitFlash=_flash.ActiveAt(logicFrame);
+        _heldMaxBlink=fighter.MaxModeRemainingFrames>0 && (logicFrame&1)==0;
+        _sprite.SetSourceLocalPaletteFx(fighter.SourceLocalPaletteFx);
+        _sprite.SetFlash(_heldHitFlash);
+        _sprite.SetMaxBlink(_heldMaxBlink);
+        if(SpriteAuditCost.Enabled())
+            SpriteAuditCost.Print($"[SourceWinnerRootRender] logic={logicFrame} seat={pose.Seat} branch={pose.Branch} sourceState={pose.SourceState} element={pose.AnimElem} " +
+                _sprite.Describe(pose.Clip,pose.AnimationTick,0,false,null,"") +
+                (pose.Profile.TerminalHold?$" terminal=True elemTime={pose.ElementElapsed}":""));
     }
 
     private static FighterState BurstPose(FighterState state) =>

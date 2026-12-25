@@ -13,6 +13,7 @@ from pathlib import Path
 from .__main__ import localcoord
 from .action_audit import audit_assets
 from .air import parse_air
+from .source_text import source_lines
 
 
 SOURCE_SHA256 = '299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698'
@@ -48,10 +49,17 @@ def require(condition, message):
 
 def read_sections(source):
     sections = []
-    for line_no, raw in enumerate(source.splitlines(), 1):
+    for line_no, raw in enumerate(source_lines(source), 1):
         line = raw.partition(';')[0].strip()
         if line.startswith('['):
-            sections.append(Section(line[1:-1].strip().lower(), line_no))
+            title=line[1:-1].strip().lower()
+            # Native stateCompileCNS accepts any bracketed header starting
+            # exactly "[state ", even an empty label. Preserve its prefix
+            # rather than stripping it into the distinct "[state]" spelling,
+            # which does not denote a native state controller.
+            if title=='state' and line.lower().startswith('[state ') and line.endswith(']'):
+                title='state '
+            sections.append(Section(title, line_no))
         elif sections and '=' in line:
             key, _, value = line.partition('=')
             sections[-1].entries.append((key.strip().lower(), value.strip()))
@@ -86,7 +94,7 @@ def timeline(action, first_element, next_element):
 def collision_boxes(action, number, *, normalize_edges=False):
     declaration = re.compile(rf'Clsn{number}(Default)?\s*:\s*(\d+)', re.I)
     box = re.compile(rf'Clsn{number}\[\s*(\d+)\s*\]\s*=\s*(.*)', re.I)
-    groups, current = {}, None
+    groups, last_declaration, current = {}, {}, None
     for entry in action['collisions']:
         line = entry['source']
         if not line.lower().startswith(f'clsn{number}'):
@@ -99,6 +107,7 @@ def collision_boxes(action, number, *, normalize_edges=False):
             current = (element, bool(default))
             require(current not in groups, f'duplicate Clsn{number} declaration on element {element+1}')
             groups[current] = (int(count), [])
+            last_declaration[element] = current
             continue
         matched = box.fullmatch(line)
         require(matched is not None and current is not None and current[0] == element,
@@ -120,7 +129,9 @@ def collision_boxes(action, number, *, normalize_edges=False):
     for element in range(len(action['frames'])):
         if (element, True) in groups:
             default_boxes = groups[element, True][1]
-        result.append(groups[element, False][1] if (element, False) in groups else default_boxes)
+        # Declarations are ordered: the last one applies to this element,
+        # while only ClsnDefault updates following undeclared elements.
+        result.append(groups[last_declaration[element]][1] if element in last_declaration else default_boxes)
     return result
 
 

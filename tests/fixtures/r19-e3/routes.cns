@@ -1,0 +1,220 @@
+; Project-owned E3 fixture, not a private source extract.
+[Size]
+ground.front=10
+ground.back=8
+air.front=13
+air.back=9
+[Velocity]
+run.fwd=2.5,0
+[Command]
+name="slide"
+command=a
+time=8
+[Command]
+name="holdfwd"
+command=/F
+time=8
+[Command]
+name="jab"
+command=x
+time=8
+[Command]
+name="bridge"
+command=y
+time=8
+buffer.time=3
+[Command]
+name="directional"
+command=/F+x
+time=9
+[Statedef -1]
+[State -1, directional first]
+type=ChangeState
+triggerall=command="directional"
+triggerall=statetype=S
+trigger1=ctrl
+value=702
+[State -1, narrow jab first]
+type=ChangeState
+triggerall=command="jab"
+triggerall=statetype=S
+trigger1=ctrl && p2bodydist x < const(size.ground.front)+22
+value=219
+[State -1, fallback jab second]
+type=ChangeState
+triggerall=command="jab"
+triggerall=statetype=S
+trigger1=ctrl
+value=108
+[State -1, source velocity loop]
+type=ChangeState
+triggerall=command="slide"
+triggerall=statetype=S
+trigger1=ctrl
+value=770
+[State -1, bridge is not neutral]
+type=ChangeState
+triggerall=command="bridge"
+triggerall=statetype=S
+triggerall=stateno=219
+triggerall=time<=6 && p2bodydist x<=const(size.ground.front)+26
+trigger1=time>=4 && movehit
+trigger2=time>=5 && moveguarded
+value=317
+
+[Statedef 108]
+type=S
+movetype=A
+physics=N
+anim=994
+ctrl=0
+[State 108, attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=9,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 108, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 219]
+type=S
+movetype=A
+physics=N
+anim=994
+ctrl=0
+[State 219, attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=17,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 219, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 317]
+type=S
+movetype=A
+physics=N
+anim=994
+ctrl=0
+[State 317, attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=19,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 317, auto confirm]
+type=ChangeState
+trigger1=time=5 && movecontact
+value=401
+ctrl=0
+[State 317, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 401]
+type=S
+movetype=A
+physics=N
+anim=994
+ctrl=0
+[State 401, attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=23,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 401, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 702]
+type=S
+movetype=A
+physics=N
+anim=994
+ctrl=0
+[State 702, attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=31,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 702, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 770]
+type=S
+movetype=I
+physics=S
+anim=995
+ctrl=0
+[State 770, source run velocity]
+type=VelSet
+trigger1=1
+x=const(velocity.run.fwd.x)
+[State 770, release]
+type=ChangeState
+triggerall=time>=8
+trigger1=command!="holdfwd"
+value=0
+ctrl=1

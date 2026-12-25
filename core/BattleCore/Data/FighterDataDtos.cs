@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace NewKOF.BattleCore.Data;
 
@@ -15,6 +16,10 @@ namespace NewKOF.BattleCore.Data;
 /// </summary>
 public sealed class FighterDocumentDto
 {
+    [JsonPropertyName("winnerClockSource")]
+    public System.Text.Json.JsonElement? WinnerClockSource {get;set;}
+    [JsonPropertyName("sourceNeutral")]
+    public System.Text.Json.JsonElement? SourceNeutral {get;set;}
     [JsonPropertyName("schemaVersion")]
     public int? SchemaVersion { get; set; }
 
@@ -495,6 +500,9 @@ public sealed class ContactTransitionDto
     [JsonPropertyName("requiresHit")]
     public bool RequiresHit { get; set; }
 
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
+
     [JsonPropertyName("retainContactDivisor")]
     public bool RetainContactDivisor { get; set; }
 }
@@ -555,6 +563,8 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("sourceProgram")]
+    public JsonElement? SourceProgram { get; set; }
     [JsonPropertyName("powerGainOnStart")]
     public int PowerGainOnStart { get; set; }
 
@@ -719,6 +729,7 @@ public sealed class InputFollowUpDto
 
 public sealed class SuperPauseDto
 {
+    public int? EndCommandBufferFrames {get;set;}
     [JsonPropertyName("time")]
     public int? Time { get; set; }
 
@@ -829,6 +840,8 @@ public sealed class MovePositionStepDto
 
 public sealed class AttackDto
 {
+    [JsonPropertyName("sourceHitAttr")]
+    public string? SourceHitAttr { get; set; }
     [JsonPropertyName("universalFollowUp")]
     public bool UniversalFollowUp { get; set; }
 
@@ -1016,6 +1029,11 @@ public sealed class CancelDto
 
     [JsonPropertyName("standingInputOnly")]
     public bool StandingInputOnly { get; set; }
+
+    [JsonPropertyName("maximumBodyDistance")]
+    public FractionDto? MaximumBodyDistance { get; set; }
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
 
     [JsonPropertyName("maximumInputAge")]
     public int? MaximumInputAge { get; set; }

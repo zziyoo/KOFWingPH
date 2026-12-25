@@ -155,6 +155,8 @@ public sealed class FighterDefinition
     /// <param name="groundHurtboxes">可选地面待机受击框；其他状态沿用通用受击框。</param>
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
+    public SourceRootNeutralProgram? SourceNeutral {get;}
+    internal SourceWinnerClockCorpus? WinnerClockCorpus {get;}
     public FighterDefinition(
         string fighterId,
         IReadOnlyList<CommandDefinition> commands,
@@ -179,15 +181,43 @@ public sealed class FighterDefinition
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
-        FighterAiHints? aiHints = null)
+        FighterAiHints? aiHints = null, SourceRootNeutralProgram? sourceNeutral = null,SourceWinnerClockCorpus? winnerClockCorpus=null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(moves);
 
+        var sources=moves.Select(m=>m?.SourceProgram).OfType<SourceControllerProgram>().ToArray();
+        var rangeSlots=sources.SelectMany(p=>p.OwnedRangeSlots).ToHashSet(StringComparer.Ordinal);
+        if(rangeSlots.Count!=0 && sources.SelectMany(p=>p.InitialVariables.Keys).Any(k=>
+            k!=SourceControllerProgram.NormalizedRangeSlot(k) && rangeSlots.Contains(SourceControllerProgram.NormalizedRangeSlot(k))))
+            throw new ArgumentException("Cross-action source range overlaps a padded variable alias.");
         FighterId = fighterId;
         AiHints = aiHints;
+        SourceNeutral=sourceNeutral;
+        WinnerClockCorpus=winnerClockCorpus;
+        if(winnerClockCorpus is not null && sourceNeutral?.RequiresRootProvider!=true)throw new ArgumentException("Winner clock source receipt requires an actual retained root bank.");
+        if(sourceNeutral?.RequiresRootProvider==true && moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+            throw new ArgumentException("Movable SuperPause for a source automatic root or mode is not proved.");
+        if(sourceNeutral?.Automatic is {Length:>0} dispatch){
+            foreach(var r in dispatch){
+                var from=moves.Where(m=>m.SourceProgram?.State==r.From).ToArray();
+                // One source row can lower to several time/confirm arms for the same target.
+                // Do not let the native global command rank pick between different source rows.
+                if(from.Length==1 && (from[0].ReservedCancels.Count!=0 ||
+                    from[0].Cancels.Any(c=>!c.OrderedSourceRoute) ||
+                    from[0].Cancels.Select(c=>c.TargetMoveId).Distinct(StringComparer.Ordinal).Skip(1).Any()))
+                    throw new ArgumentException("Unproved CMD cancel competition on automatic source predecessor.");
+                if(from.Length!=1 || from[0].InputFollowUp is not null || from[0].ContactTransition is not null ||
+                    r.Prior.Any(n=>!moves.Any(m=>m.SourceProgram?.State==n && from[0].Cancels.Any(c=>c.OrderedSourceRoute && c.TargetMoveId==m.MoveId))))
+                    throw new ArgumentException("Unresolved automatic predecessor or earlier source cancel.");
+            }
+        }
+        if(sourceNeutral is not null && (moves.Count==0 || moves.Any(m=>m.SourceProgram is not {} p ||
+            p.RootNeutralReturn!=sourceNeutral.State || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation))) ||
+            sourceNeutral is null && moves.Any(m=>m.SourceProgram?.RootNeutralReturn is not null))
+            throw new ArgumentException("Root-neutral source return needs exact standing AIR and no unproved residual velocity.");
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
@@ -297,6 +327,9 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 接触分支指向了无效招式 {transition.TargetMoveId}。",
                         nameof(moves));
+                if (transition.OrderedSourceRoute && (move.SourceProgram is null ||
+                    !moveCopy.Any(m=>m.MoveId==transition.TargetMoveId && m.SourceProgram is not null)))
+                    throw new ArgumentException("Ordered contact routes require real source bodies.",nameof(moves));
                 if (transition.WhiffTick.HasValue)
                 {
                     var followUp = moveCopy.First(m => m.MoveId == transition.TargetMoveId);
@@ -318,6 +351,10 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 取消了不存在的招式 " +
                         $"{cancel.TargetMoveId}。", nameof(moves));
+                if (cancel.OrderedSourceRoute && (move.SourceProgram is null ||
+                    moveCopy.First(m=>m.MoveId==cancel.TargetMoveId).SourceProgram is null ||
+                    cancel.MaximumBodyDistance.HasValue && groundBodyWidths is null))
+                    throw new ArgumentException("Ordered source cancel needs real source bodies and measured body widths.", nameof(moves));
                 if (cancel.RetainBufferedMotionHelper && !useCommandPriority)
                     throw new ArgumentException("Retaining a motion helper requires priority-based command selection.", nameof(moves));
             }

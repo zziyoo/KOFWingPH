@@ -149,6 +149,8 @@ public readonly record struct BattleEvent(
     /// <summary>每帧事件数上限（EventId 帧内 4 位空间）。</summary>
     public string? ThrowId { get; init; }
     public int? ProjectileId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceObjectId { get; init; }
 
     // VisualAudit serializes these events into frozen authority logs.
     private bool PrintMembers(StringBuilder builder)
@@ -157,6 +159,8 @@ public readonly record struct BattleEvent(
         builder.Append($"TargetFighterId = {TargetFighterId}, MoveId = {MoveId}, Amount = {Amount}, ThrowId = {ThrowId}");
         if (ProjectileId is { } id)
             builder.Append($", ProjectileId = {id}");
+        if (SourceObjectId is { } objectId)
+            builder.Append($", SourceObjectId = {objectId}");
         return true;
     }
 

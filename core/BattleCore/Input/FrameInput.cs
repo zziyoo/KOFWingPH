@@ -19,6 +19,12 @@ public enum InputBits : ushort
     LightKick = 1 << 6,
     HeavyKick = 1 << 7,
     Taunt = 1 << 8,
+    // A native opening Start edge is distinct from Taunt and from menu pause.
+    Start = 1 << 9,
+    // Explicitly supplied source logical levels; no default device or fight
+    // action emits these bits. They are not the normalized heavy attacks.
+    SourceC = 1 << 10,
+    SourceZ = 1 << 11,
 }
 
 /// <summary>

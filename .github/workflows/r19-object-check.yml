@@ -1,0 +1,198 @@
+name: R19 source runtime acceptance
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/r19-c-real-action']
+    paths: ['core/**', 'scripts/**', 'tests/**', 'tools/**', '.github/scripts/**', '.github/workflows/r19-object-check.yml']
+env:
+  HISTORICAL_BASE: cd3ea46ae1ea6f3ad6c59b4a59807d45165feb64
+jobs:
+  candidate:
+    name: Candidate and same-host regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.419'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+      - name: Install pinned dependencies and baseline
+        run: |
+          python -m pip install Pillow==12.3.0
+          git worktree add --detach "$RUNNER_TEMP/baseline" "$HISTORICAL_BASE"
+          git init "$RUNNER_TEMP/reference"
+          git -C "$RUNNER_TEMP/reference" remote add origin https://github.com/ikemen-engine/Ikemen-GO.git
+          git -C "$RUNNER_TEMP/reference" fetch --depth 1 origin 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0
+          git -C "$RUNNER_TEMP/reference" checkout --detach FETCH_HEAD
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+      - name: Baseline, BattleCore, Python, object and original complete-chain regressions
+        run: python tools/R19F/acceptance_suite.py --baseline "$RUNNER_TEMP/baseline" --out "$RUNNER_TEMP/acceptance"
+      - name: Fixed public semantic probes
+        run: |
+          python tools/R19F/reference_native_winner_prefix.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/native-winner-prefix.log"
+          PYTHONPATH=tools/MugenImporter python -B -m unittest discover -s tools/MugenImporter/tests -p test_r19f59_native_winner_prefix.py -v > "$RUNNER_TEMP/native-winner-prefix-zip.log" 2>&1
+          python tools/R19F/reference_shared_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/shared-random-reference.json"
+          python tools/R19F/reference_source_lines.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/source-lines-reference.json"
+          python tools/R19F/reference_legacy_animelem.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" | tee "$RUNNER_TEMP/legacy-animelem-reference.log"
+          python tools/R19F/source_text_acceptance.py --out "$RUNNER_TEMP/legacy-source"
+          dotnet run --project tools/R19F/ComponentReplay -c Release -- "$RUNNER_TEMP/legacy-source/generated" | tee "$RUNNER_TEMP/legacy-source-core.log"
+          python tools/R19F/shared_random_acceptance.py --out "$RUNNER_TEMP/shared-random"
+          dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/shared-random/generated" | tee "$RUNNER_TEMP/shared-random-core.log"
+          python tools/R19F/reference_var_random.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/var-random-reference.json"
+          python tools/R19F/var_random_acceptance.py --out "$RUNNER_TEMP/var-random"
+          dotnet run --project tools/R19F/SharedRandomReplay -c Release -- "$RUNNER_TEMP/shared-random-reference.json" "$RUNNER_TEMP/var-random/generated" "$RUNNER_TEMP/var-random-reference.json" | tee "$RUNNER_TEMP/var-random-core.log"
+          python tools/R19F/reference_root_entry_life.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/root-entry-life-reference.json"
+          dotnet run --project tools/R19F/OpeningLifeReplay -c Release -- "$RUNNER_TEMP/root-entry-life-reference.json" | tee "$RUNNER_TEMP/root-entry-life-core.log"
+          python tools/R19F/reference_f34_explods.py "$RUNNER_TEMP/reference"
+          python tools/R19F/reference_f33_postko_helper.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
+          python tools/R19F/reference_f33_winner_exit.py tools/R19F/reference_winner_outro.py "$RUNNER_TEMP/reference" --go "$(command -v go)"
+          GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19C_AfterImageAudit/afterimage_reference_probe.py --reference "$RUNNER_TEMP/reference" --output "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
+          cmp tools/R19C_AfterImageAudit/afterimage_reference_evidence.json "$RUNNER_TEMP/native-neutral-afterimage-reference.json"
+          python -B -m unittest discover -s tools/R19C_AfterImageAudit -p 'test_*.py' -v > "$RUNNER_TEMP/native-neutral-afterimage-evidence.log" 2>&1
+          GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local python -B tools/R19F/reference_native_standing_turn.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" > "$RUNNER_TEMP/native-standing-turn-reference.json"
+          cmp tools/R19F/native_standing_turn_reference_evidence.json "$RUNNER_TEMP/native-standing-turn-reference.json"
+          python -B -m unittest discover -s tools/R19F -p test_reference_native_standing_turn.py -v > "$RUNNER_TEMP/native-standing-turn-evidence.log" 2>&1
+          python -B tools/R19F/reference_helper_button_commands.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/helper-button-command-reference.json"
+          cmp tools/R19F/helper_button_command_reference_evidence.json "$RUNNER_TEMP/helper-button-command-reference.json"
+          python -B tools/R19F/reference_helper_button_commands.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --same-name-variants --out "$RUNNER_TEMP/helper-button-variant-reference.json"
+          cmp tools/R19F/helper_button_variant_reference_evidence.json "$RUNNER_TEMP/helper-button-variant-reference.json"
+          python -B tools/R19F/reference_helper_dollar_directions.py --source "$RUNNER_TEMP/reference/src" --go "$(command -v go)" --out "$RUNNER_TEMP/helper-dollar-direction-reference.json"
+          cmp tools/R19F/helper_dollar_direction_reference_evidence.json "$RUNNER_TEMP/helper-dollar-direction-reference.json"
+      - name: Exact Godot SDK build
+        run: dotnet build NewKOF.csproj -c Debug -p:NewKofPaletteAcceptance=true
+      - name: Actual Linux Godot headless presentation
+        run: |
+          GODOT_MONO="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot*_mono_linux.x86_64' | head -1)"
+          test -n "$GODOT_MONO"
+          chmod +x "$GODOT_MONO"
+          python tools/R19F/cloud_runtime_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/runtime-scene"
+          python tools/R19F/cloud_root_palette_projection.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-projection"
+          python tools/R19F/cloud_root_palette_projection.py --authored --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-source-projection"
+          python tools/R19F/cloud_root_palette_projection.py --independent-helper --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-independent-helper"
+          python tools/R19F/cloud_root_palette_projection.py --native-entry --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-native-entry"
+          python tools/R19F/cloud_root_palette_projection.py --native-opening-branch-return --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-palette-native-opening-branch-return"
+          python tools/R19F/cloud_root_palette_projection.py --native-standing-turn --godot "$GODOT_MONO" --out "$RUNNER_TEMP/root-native-standing-turn"
+          python -B -m unittest discover -s .github/scripts -p 'test_*.py' -v
+          "$GODOT_MONO" --headless --editor --import --path "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/godot-base-import.log" 2>&1
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --out "$RUNNER_TEMP/f31-scene"
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --terminal-root --out "$RUNNER_TEMP/f32-scene"
+          python tools/R19F/cloud_winner_root_presentation.py --godot "$GODOT_MONO" --wait-helper --out "$RUNNER_TEMP/f33-scene"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r19-f34-f38-evidence
+          path: |
+            ${{ runner.temp }}/acceptance
+            ${{ runner.temp }}/runtime-scene/*/*.log
+            ${{ runner.temp }}/runtime-scene/*.log
+            ${{ runner.temp }}/runtime-scene/*receipt.json
+            ${{ runner.temp }}/root-palette-projection/*.log
+            ${{ runner.temp }}/root-palette-projection/receipt.json
+            ${{ runner.temp }}/root-palette-source-projection/*.log
+            ${{ runner.temp }}/root-palette-source-projection/receipt.json
+            ${{ runner.temp }}/root-palette-independent-helper/*.log
+            ${{ runner.temp }}/root-palette-independent-helper/receipt.json
+            ${{ runner.temp }}/root-palette-native-entry/*.log
+            ${{ runner.temp }}/root-palette-native-entry/receipt.json
+            ${{ runner.temp }}/root-palette-native-opening-branch-return/*.log
+            ${{ runner.temp }}/root-palette-native-opening-branch-return/receipt.json
+            ${{ runner.temp }}/root-native-standing-turn/*.log
+            ${{ runner.temp }}/root-native-standing-turn/receipt.json
+            ${{ runner.temp }}/f31-scene
+            ${{ runner.temp }}/f32-scene
+            ${{ runner.temp }}/f33-scene
+            ${{ runner.temp }}/godot-base-import.log
+            ${{ runner.temp }}/native-winner-prefix.log
+            ${{ runner.temp }}/native-winner-prefix-zip.log
+            ${{ runner.temp }}/shared-random-reference.json
+            ${{ runner.temp }}/source-lines-reference.json
+            ${{ runner.temp }}/legacy-animelem-reference.log
+            ${{ runner.temp }}/legacy-source-core.log
+            ${{ runner.temp }}/legacy-source/generated/core-execution.json
+            ${{ runner.temp }}/shared-random-core.log
+            ${{ runner.temp }}/shared-random/generated/shared-random-runtime-receipt.json
+            ${{ runner.temp }}/var-random-reference.json
+            ${{ runner.temp }}/var-random-core.log
+            ${{ runner.temp }}/var-random/generated/var-random-runtime-receipt.json
+            ${{ runner.temp }}/root-entry-life-reference.json
+            ${{ runner.temp }}/root-entry-life-core.log
+            ${{ runner.temp }}/native-neutral-afterimage-reference.json
+            ${{ runner.temp }}/native-neutral-afterimage-evidence.log
+            ${{ runner.temp }}/native-standing-turn-reference.json
+            ${{ runner.temp }}/native-standing-turn-evidence.log
+            ${{ runner.temp }}/helper-button-command-reference.json
+            ${{ runner.temp }}/helper-button-variant-reference.json
+            ${{ runner.temp }}/helper-dollar-direction-reference.json
+          retention-days: 14
+
+  historical_import:
+    name: Historical full asset import
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.HISTORICAL_BASE }}
+          path: historical-project
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.419'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Regenerate and verify the full-suite asset inputs
+        run: |
+          python -m pip install Pillow==12.3.0
+          test "$(git -C historical-project rev-parse HEAD)" = "$HISTORICAL_BASE"
+          (cd historical-project && dotnet test tests/BattleCore.Tests -c Release --filter 'FullyQualifiedName~R19F')
+          python -B .github/scripts/historical_import_witness.py --project historical-project
+      - name: Full cold historical import on a separate runner
+        run: |
+          curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_linux_x86_64.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT_MONO="$(find "$RUNNER_TEMP/godot" -type f -name 'Godot*_mono_linux.x86_64' | head -1)"
+          test -n "$GODOT_MONO"
+          chmod +x "$GODOT_MONO"
+          test ! -e historical-project/.godot/imported
+          python .github/scripts/godot_ci_import.py --godot "$GODOT_MONO" --project historical-project --log "$RUNNER_TEMP/godot-c1-import.log"
+          python -B .github/scripts/historical_import_witness.py --project historical-project --import-log "$RUNNER_TEMP/godot-c1-import.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r19-historical-import-evidence
+          path: ${{ runner.temp }}/godot-c1-import.log
+          retention-days: 14
+
+  acceptance:
+    # Keep the previous required-check name. Failure, cancellation, or a skipped
+    # prerequisite must never count as a successful overall acceptance.
+    needs: [candidate, historical_import]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - name: Require both independent gates
+        env:
+          CANDIDATE: ${{ needs.candidate.result }}
+          HISTORICAL: ${{ needs.historical_import.result }}
+        run: |
+          printf 'candidate=%s; historical full import=%s\n' "$CANDIDATE" "$HISTORICAL"
+          test "$CANDIDATE" = success
+          test "$HISTORICAL" = success

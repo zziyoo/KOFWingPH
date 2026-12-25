@@ -1,0 +1,2239 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19C identity predicate corpus audit",
+  "purpose": "Derived metadata only: identity predicate sites, scopes, trigger groups and slot-flow counts; no source text or name/author literals.",
+  "archive": {
+    "sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "bytes": 4977789
+  },
+  "definition": {
+    "member": "B1.5泰利（98版）/Terry-KOF98.def",
+    "sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+  },
+  "counts": {
+    "sourceFilesResolved": 10,
+    "controllersScanned": 2824,
+    "controllersWithIdentityTriggers": 85,
+    "identitySiteCount": 192,
+    "identitySymbolCounts": {
+      "authorname": 78,
+      "name": 43,
+      "p2name": 67,
+      "p4name": 4
+    },
+    "identityScopeCounts": {
+      "local": 79,
+      "redirected": 113
+    },
+    "identityTriggerStringLiterals": 223,
+    "candidateFlagControllers": 4,
+    "candidateSlots": [
+      5,
+      36,
+      37,
+      39
+    ]
+  },
+  "identitySites": [
+    {
+      "file": "Terry.cns",
+      "line": 893,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 893,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "p4name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 893,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 893,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger2",
+      "symbol": "p4name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 893,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry.cns",
+      "line": 901,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 901,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "p4name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cns",
+      "line": 901,
+      "state": 190,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry.cns",
+      "line": 2891,
+      "state": 30100,
+      "controller": "null",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 123,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 123,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p4name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 130,
+      "state": -2,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 130,
+      "state": -2,
+      "controller": "changestate",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 130,
+      "state": -2,
+      "controller": "changestate",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 130,
+      "state": -2,
+      "controller": "changestate",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 260,
+      "state": -2,
+      "controller": "varadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 832,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 837,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 837,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 843,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 843,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 843,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 850,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 850,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 856,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 856,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 862,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 862,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 868,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 868,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 868,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 868,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 868,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger6",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 877,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger7",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 976,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 981,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 981,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 987,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 987,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 987,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 987,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 995,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 995,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 995,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 995,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1003,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1008,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger6",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1018,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger6",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1028,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1033,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 3
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1038,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1038,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1132,
+      "state": -2,
+      "controller": "nothitby",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1212,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1212,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1212,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1212,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1229,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger6",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1229,
+      "state": -2,
+      "controller": "varset",
+      "field": "trigger6",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1344,
+      "state": -2,
+      "controller": "playsnd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1344,
+      "state": -2,
+      "controller": "playsnd",
+      "field": "triggerall",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1467,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1473,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1480,
+      "state": -2,
+      "controller": "palfx",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1493,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1493,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1500,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1500,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1507,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1507,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1518,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1518,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1540,
+      "state": -2,
+      "controller": "palfx",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1540,
+      "state": -2,
+      "controller": "palfx",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1557,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1557,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1565,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1565,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1592,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1592,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1592,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1592,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "name",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1611,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1611,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1611,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1611,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "trigger2",
+      "symbol": "name",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1631,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1631,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1638,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1638,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1645,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1645,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1653,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1653,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1661,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1661,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1668,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1668,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1675,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1675,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1682,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1682,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1689,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1689,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1696,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1696,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1702,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1702,
+      "state": -2,
+      "controller": "poweradd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1709,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1709,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1720,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1720,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1757,
+      "state": -2,
+      "controller": "assertspecial",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1757,
+      "state": -2,
+      "controller": "assertspecial",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1765,
+      "state": -2,
+      "controller": "posadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1765,
+      "state": -2,
+      "controller": "posadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1774,
+      "state": -2,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1774,
+      "state": -2,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1785,
+      "state": -2,
+      "controller": "assertspecial",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1785,
+      "state": -2,
+      "controller": "assertspecial",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1793,
+      "state": -2,
+      "controller": "posadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1793,
+      "state": -2,
+      "controller": "posadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1802,
+      "state": -2,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1802,
+      "state": -2,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1812,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1812,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1822,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1822,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1822,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1822,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "name",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1835,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1835,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1845,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1845,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy(0)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1845,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1845,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger2",
+      "symbol": "name",
+      "scope": "enemy(1)",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1860,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1860,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1872,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1872,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1888,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemynear",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1888,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "triggerall",
+      "symbol": "name",
+      "scope": "enemynear",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1899,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1899,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1909,
+      "state": -2,
+      "controller": "palfx",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1909,
+      "state": -2,
+      "controller": "palfx",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1920,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "partner",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1920,
+      "state": -2,
+      "controller": "lifeadd",
+      "field": "trigger1",
+      "symbol": "name",
+      "scope": "partner",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 2113,
+      "state": -3,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 2125,
+      "state": -3,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 2137,
+      "state": -3,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Config.cns",
+      "line": 431,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Config.cns",
+      "line": 438,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger1",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger4",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Config.cns",
+      "line": 474,
+      "state": 40000,
+      "controller": "varset",
+      "field": "trigger5",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 2
+    },
+    {
+      "file": "Terry.cmd",
+      "line": 4637,
+      "state": -1,
+      "controller": "changestate",
+      "field": "triggerall",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 2856,
+      "state": 5610,
+      "controller": "changeanim",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 2862,
+      "state": 5610,
+      "controller": "changeanim2",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 2868,
+      "state": 5610,
+      "controller": "changeanim",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 2874,
+      "state": 5610,
+      "controller": "changeanim2",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 3030,
+      "state": 5614,
+      "controller": "changeanim",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 3036,
+      "state": 5614,
+      "controller": "changeanim2",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 3074,
+      "state": 5615,
+      "controller": "changeanim",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 3080,
+      "state": 5615,
+      "controller": "changeanim2",
+      "field": "trigger1",
+      "symbol": "authorname",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 4019,
+      "state": 5900,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 4019,
+      "state": 5900,
+      "controller": "varset",
+      "field": "trigger2",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 4019,
+      "state": 5900,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "p2name",
+      "scope": null,
+      "stringLiteralCount": 1
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 4019,
+      "state": 5900,
+      "controller": "varset",
+      "field": "trigger3",
+      "symbol": "authorname",
+      "scope": "enemy",
+      "stringLiteralCount": 1
+    }
+  ],
+  "candidateFlagControllers": [
+    {
+      "file": "Terry-2-3.cns",
+      "line": 123,
+      "state": -2,
+      "controller": "varset",
+      "writtenSlots": [
+        5
+      ],
+      "writeScopes": [
+        "None"
+      ],
+      "identityGroups": [
+        {
+          "field": "trigger1",
+          "identitySymbols": [
+            "p2name:local",
+            "p4name:local"
+          ],
+          "stringLiteralCount": 2
+        }
+      ],
+      "totalStringLiteralsInIdentityGroups": 2
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1212,
+      "state": -2,
+      "controller": "varset",
+      "writtenSlots": [
+        36
+      ],
+      "writeScopes": [
+        "None"
+      ],
+      "identityGroups": [
+        {
+          "field": "trigger1",
+          "identitySymbols": [
+            "authorname:enemy"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger2",
+          "identitySymbols": [
+            "authorname:enemy"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger3",
+          "identitySymbols": [
+            "p2name:local"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger4",
+          "identitySymbols": [
+            "authorname:enemy"
+          ],
+          "stringLiteralCount": 1
+        }
+      ],
+      "totalStringLiteralsInIdentityGroups": 4
+    },
+    {
+      "file": "Terry-2-3.cns",
+      "line": 1229,
+      "state": -2,
+      "controller": "varset",
+      "writtenSlots": [
+        37
+      ],
+      "writeScopes": [
+        "None"
+      ],
+      "identityGroups": [
+        {
+          "field": "trigger6",
+          "identitySymbols": [
+            "authorname:enemy",
+            "name:enemy"
+          ],
+          "stringLiteralCount": 2
+        }
+      ],
+      "totalStringLiteralsInIdentityGroups": 2
+    },
+    {
+      "file": "common_kof.cns",
+      "line": 4019,
+      "state": 5900,
+      "controller": "varset",
+      "writtenSlots": [
+        39
+      ],
+      "writeScopes": [
+        "None"
+      ],
+      "identityGroups": [
+        {
+          "field": "trigger2",
+          "identitySymbols": [
+            "p2name:local"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger2",
+          "identitySymbols": [
+            "authorname:enemy"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger3",
+          "identitySymbols": [
+            "p2name:local"
+          ],
+          "stringLiteralCount": 1
+        },
+        {
+          "field": "trigger3",
+          "identitySymbols": [
+            "authorname:enemy"
+          ],
+          "stringLiteralCount": 1
+        }
+      ],
+      "totalStringLiteralsInIdentityGroups": 4
+    }
+  ],
+  "slotFlows": [
+    {
+      "slot": 5,
+      "candidateWriters": [
+        {
+          "file": "Terry-2-3.cns",
+          "line": 123,
+          "state": -2,
+          "controller": "varset"
+        }
+      ],
+      "localReadCount": 4,
+      "redirectedReadCount": 1,
+      "globalConsumerCount": 0,
+      "globalConsumers": [],
+      "localReadStates": [
+        189,
+        9900,
+        99999
+      ],
+      "redirectScopes": {
+        "helper(99999)": 1
+      },
+      "redirectedReadStates": [
+        -1
+      ]
+    },
+    {
+      "slot": 36,
+      "candidateWriters": [
+        {
+          "file": "Terry-2-3.cns",
+          "line": 1212,
+          "state": -2,
+          "controller": "varset"
+        }
+      ],
+      "localReadCount": 3,
+      "redirectedReadCount": 1,
+      "globalConsumerCount": 2,
+      "globalConsumers": [
+        {
+          "file": "Terry-2-3.cns",
+          "line": 1229,
+          "state": -2,
+          "controller": "varset",
+          "field": "trigger3",
+          "scope": null,
+          "context": "trigger"
+        },
+        {
+          "file": "Terry-2-3.cns",
+          "line": 1229,
+          "state": -2,
+          "controller": "varset",
+          "field": "trigger6",
+          "scope": null,
+          "context": "trigger"
+        }
+      ],
+      "localReadStates": [
+        -2,
+        99999
+      ],
+      "redirectScopes": {
+        "helper(99999)": 1
+      },
+      "redirectedReadStates": [
+        -1
+      ]
+    },
+    {
+      "slot": 37,
+      "candidateWriters": [
+        {
+          "file": "Terry-2-3.cns",
+          "line": 1229,
+          "state": -2,
+          "controller": "varset"
+        }
+      ],
+      "localReadCount": 1,
+      "redirectedReadCount": 69,
+      "globalConsumerCount": 0,
+      "globalConsumers": [],
+      "localReadStates": [
+        99999
+      ],
+      "redirectScopes": {
+        "enemy": 3,
+        "helper(99999)": 1,
+        "root": 65
+      },
+      "redirectedReadStates": [
+        -2,
+        -1,
+        7500,
+        7510,
+        7530,
+        7540,
+        40000
+      ]
+    },
+    {
+      "slot": 39,
+      "candidateWriters": [
+        {
+          "file": "common_kof.cns",
+          "line": 4019,
+          "state": 5900,
+          "controller": "varset"
+        }
+      ],
+      "localReadCount": 2,
+      "redirectedReadCount": 16,
+      "globalConsumerCount": 1,
+      "globalConsumers": [
+        {
+          "file": "Terry-2-3.cns",
+          "line": 42,
+          "state": -2,
+          "controller": "lifeset",
+          "field": "trigger1",
+          "scope": null,
+          "context": "trigger"
+        }
+      ],
+      "localReadStates": [
+        -2,
+        5900
+      ],
+      "redirectScopes": {
+        "enemy(0)": 8,
+        "enemy(1)": 8
+      },
+      "redirectedReadStates": [
+        -2
+      ]
+    }
+  ],
+  "notes": [
+    "Identity symbols are collected from real AST nodes, preserving redirect scope.",
+    "String literal values are never emitted; only counts.",
+    "Candidate flag controllers are discovered generically (identity trigger + var write); no slot index or state number is hardcoded.",
+    "Slot reads distinguish local reads (scope null) from redirected reads; global consumers are local reads in negative states."
+  ]
+}

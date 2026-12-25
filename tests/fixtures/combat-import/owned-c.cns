@@ -1,0 +1,68 @@
+; Original project test data: two contact segments separated by a MoveHitReset.
+[Command]
+name="double"
+command=x
+time=8
+[Statedef -1]
+[State -1, entry]
+type=ChangeState
+triggerall=command="double"
+triggerall=statetype=S
+trigger1=ctrl
+value=88
+[Statedef 88]
+type=S
+movetype=A
+physics=N
+anim=903
+ctrl=0
+velset=0,0
+[State 88, initialize]
+type=VarSet
+trigger1=time=0
+var(0)=1
+persistent=0
+[State 88, first hit]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElemTime(2)>=0 && AnimElemTime(3)<0
+attr=S, NA
+damage=11,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 88, reset]
+type=MoveHitReset
+trigger1=AnimElemTime(3)>=0 && AnimElemTime(4)<0
+[State 88, second hit]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElemTime(4)>=0 && AnimElemTime(5)<0
+attr=S, NA
+damage=13,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 88, inactive]
+type=StateTypeSet
+trigger1=AnimElem=5
+movetype=I
+[State 88, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1

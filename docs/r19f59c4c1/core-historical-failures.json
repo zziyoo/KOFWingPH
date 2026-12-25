@@ -1,0 +1,412 @@
+{
+  "candidateCommit": "9812866905f58330b5bcbd4fb6522a0df73816f6",
+  "comparisonBaseline": "cd3ea46ae1ea6f3ad6c59b4a59807d45165feb64",
+  "platform": "Windows",
+  "sdk": "10.0.403",
+  "passed": 5201,
+  "failed": 100,
+  "total": 5301,
+  "sameNamesMessagesAndNormalizedStacks": true,
+  "failures": {
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryAirborneTarget_IsRejectedAndFallsBack": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryAirborneTarget_IsRejectedAndFallsBack() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_TechUsesOriginalNineTickWindow": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_TechUsesOriginalNineTickWindow() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_DoesNotGrantMeter": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrow_DoesNotGrantMeter() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtStageEdge_ClampsBoundVictim": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtStageEdge_ClampsBoundVictim() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 20, allowed: False)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(mode: \"default\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\PlayerMaxActivationImmunityTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryBothThrows_ClashWithoutDamage": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryBothThrows_ClashWithoutDamage() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.GeneratedMode2ProfilePublishesTheAuditedWaveContract": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.GeneratedMode2ProfilePublishesTheAuditedWaveContract() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.DefaultProfileDoesNotReceiveTheMode2Wave": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.DefaultProfileDoesNotReceiveTheMode2Wave() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.CrouchHeavyPunch_GrantsSixPower": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.CrouchHeavyPunch_GrantsSixPower() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 6, allowed: True)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.ModeTwoProfileKeepsTheStrongTackleOut": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.ModeTwoProfileKeepsTheStrongTackleOut() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.GeneratedProfilePublishesTheAuditedStrongContract": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.GeneratedProfilePublishesTheAuditedStrongContract() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.ImportedPowerValues_MatchOriginalExpressions": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.ImportedPowerValues_MatchOriginalExpressions() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongAndWeakTackleCompeteOnTheButton": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongAndWeakTackleCompeteOnTheButton() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 5, allowed: True)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowSnapshot_ContinuesWithoutRepeatingDamage": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowSnapshot_ContinuesWithoutRepeatingDamage() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 3, allowed: False)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongCommandStartsTheMoveFromTheNativeMotion": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongCommandStartsTheMoveFromTheNativeMotion() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceElevenPointFive_FallsBack": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.RunD5PunchAt(FixedPoint p1X, FixedPoint p2X) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceElevenPointFive_FallsBack() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongGestureRequiresTheCompletedMotionInsideTheAuditedWindow": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongGestureRequiresTheCompletedMotionInsideTheAuditedWindow() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.HitPauseInputStartsTheStrongTackleAfterThaw": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.HitPauseInputStartsTheStrongTackleAfterThaw() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.PowerClampsAtOriginalMaximum": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.PowerClampsAtOriginalMaximum() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LightPunchWaveCancelUsesTheAudited205Window": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LightPunchWaveCancelUsesTheAudited205Window() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.GuardedLightPunch_GrantsOriginalGuardPower": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.GuardedLightPunch_GrantsOriginalGuardPower() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveCancelIsRejectedAfterThe205Window": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveCancelIsRejectedAfterThe205Window() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 4, allowed: True)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.WhiffedPunch_GrantsNoPower": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.WhiffedPunch_GrantsNoPower() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.SpawnTickContactDealsNativeWeakDamageAndRemovesNextTick": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.SpawnTickContactDealsNativeWeakDamageAndRemovesNextTick() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.PowerIsDeterministicAcrossRuns": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.PowerIsDeterministicAcrossRuns() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.CancelRoutesReachTheStrongTackleOnlyWhereAuthored": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.CancelRoutesReachTheStrongTackleOnlyWhereAuthored() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongCommandMatchesTheAuditedContract": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.StrongCommandMatchesTheAuditedContract() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 18, allowed: True)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.LightPunchHit_GrantsOriginalGetAndGivePower": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.LightPunchHit_GrantsOriginalGetAndGivePower() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 19, allowed: True)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveSpawnsTheNativeProjectileAtTickFourteen": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveSpawnsTheNativeProjectileAtTickFourteen() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.TwoMode2ProjectilesCancelEachOther": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.TwoMode2ProjectilesCancelEachOther() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(elapsed: 7, allowed: False)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.LightPunchCancelWindowBoundsAreExact(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceTen_StartsThrow": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.RunD5PunchAt(FixedPoint p1X, FixedPoint p2X) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.RunD5PunchAt(Int32 p1X, Int32 p2X) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowAtBodyDistanceTen_StartsThrow() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.LateContactSettlesTheRetainedGenerationPayload": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.LateContactSettlesTheRetainedGenerationPayload() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryKickThrow_MatchesObservedDynamicDamageAndTiming": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.RunTerryThrow(InputBits button, Int32 frames) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryKickThrow_MatchesObservedDynamicDamageAndTiming() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5ThrowDamageExpression_PreservesOriginalOrderAndObservedValues": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5ThrowDamageExpression_PreservesOriginalOrderAndObservedValues() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.HeavyPunchWaveCancelUsesTheAudited215Window": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.HeavyPunchWaveCancelUsesTheAudited215Window() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"second-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryGuardingTarget_IsStillThrown": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryGuardingTarget_IsStillThrown() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveTravelsToTheNativeEdgeBoundAndDisappears": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.WaveTravelsToTheNativeEdgeBoundAndDisappears() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.ReversedRisingUpperCanCancelIntoTheStrongTackle": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.ReversedRisingUpperCanCancelIntoTheStrongTackle() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: LightPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: False, button: HeavyPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LiveProjectileBlocksTheNextWaveUntilItIsGone": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.LiveProjectileBlocksTheNextWaveUntilItIsGone() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5CandidateProfile_LoadsBothTimelineThrows": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5CandidateProfile_LoadsBothTimelineThrows() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(elapsed: 17, allowed: False)": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.BackKnuckleCancelRequiresAConfirmedContactInsideTheWindow(Int32 elapsed, Boolean allowed) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongFlightReachesTheFloorExactlyOnTheLastAirTick": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.StrongFlightReachesTheFloorExactlyOnTheLastAirTick() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryFarInput_FallsBackToStandHeavyPunch": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryFarInput_FallsBackToStandHeavyPunch() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: LightPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.ModeTwoHasNoStrongRouteFromTheSameGesture": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.ModeTwoHasNoStrongRouteFromTheSameGesture() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryPunchThrow_MatchesObservedDynamicDamageAndTiming": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.RunTerryThrow(InputBits button, Int32 frames) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryPunchThrow_MatchesObservedDynamicDamageAndTiming() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongInputTests.HelperClockSurvivesHitPauseAndFreezesDuringGlobalPause": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongInputTests.HelperClockSurvivesHitPauseAndFreezesDuringGlobalPause() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongInputTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"first-guard\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.StandingBackGuardsTheNativeProjectileForNineChip": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.StandingBackGuardsTheNativeProjectileForNineChip() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.MirrorWaveSpawnsBehindTheFacedDirection": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage33-wave-r1\\mode2.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage33Mode2WaveTests.MirrorWaveSpawnsBehindTheFacedDirection() in WORKSPACE\\tests\\BattleCore.Tests\\Stage33Mode2WaveTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: LightPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: True, button: HeavyPunch, scenario: \"first-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowKO_ClearsLockAndEndsRound": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\imported-characters\\terry98-mvp-d-throws-r1\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.ThrowTimelineTests.LoadD5Candidate() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5Duel(Int32 p1X, Int32 p2X, Int32 p2Health) in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N\n   at NewKOF.BattleCore.Tests.ThrowTimelineTests.D5TerryThrowKO_ClearsLockAndEndsRound() in WORKSPACE\\tests\\BattleCore.Tests\\ThrowTimelineTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"default\", maximum: True, button: HeavyPunch, scenario: \"both-miss\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-default\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.Stage32StrongTackleTests.BoundaryTickDoesNotConsumeTheGroundCommand": {
+      "message": "missing generated profile WORKSPACE\\tests\\BattleCore.Tests\\bin\\Release\\net8.0\\..\\..\\..\\..\\..\\data\\imported-characters\\terry98-stage32-tackle-r1\\default.fighter.json",
+      "projectStack": "   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.Load(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N\n   at NewKOF.BattleCore.Tests.Stage32StrongTackleTests.BoundaryTickDoesNotConsumeTheGroundCommand() in WORKSPACE\\tests\\BattleCore.Tests\\Stage32StrongTackleTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: LightPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(mode: \"mode2\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PlayerMaxActivationImmunityTests.BurstDurationMatchesEveryAuthoredVisualFrame_WithoutChangingCostOrMoveLength(String mode) in WORKSPACE\\tests\\BattleCore.Tests\\PlayerMaxActivationImmunityTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.PowerTests.CloseTwoHitHeavyPunch_GrantsSixPowerPerHit": {
+      "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path 'WORKSPACE\\data\\characters\\terry98-stage32-default\\default.fighter.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.PowerTests.Load() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N\n   at NewKOF.BattleCore.Tests.PowerTests.CloseTwoHitHeavyPunch_GrantsSixPowerPerHit() in WORKSPACE\\tests\\BattleCore.Tests\\PowerTests.cs:line N"
+    },
+    "NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(mode: \"mode2\", maximum: False, button: HeavyPunch, scenario: \"second-hit\")": {
+      "message": "System.IO.FileNotFoundException : Could not find file 'WORKSPACE\\data\\characters\\terry98-mvp-d-mode2\\manifest.json'.",
+      "projectStack": "   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.<>c__DisplayClass2_0.<FinisherHasOwnContactEvenWhenRushMissed>g__Read|0(String name) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N\n   at NewKOF.BattleCore.Tests.BusterWhiffAnimationTests.FinisherHasOwnContactEvenWhenRushMissed(String mode, Boolean maximum, InputBits button, String scenario) in WORKSPACE\\tests\\BattleCore.Tests\\BusterWhiffAnimationTests.cs:line N"
+    }
+  }
+}

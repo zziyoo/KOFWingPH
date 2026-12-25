@@ -1,0 +1,16 @@
+# R19C: native unlabeled CNS state controllers
+
+Baseline: `5e349fc9366b2ddf814fd828b8d9fbe08a8de240`.
+
+The fixed public reference `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0` in `src/compiler.go:7243–7252` (`stateCompileCNS`) requires a bracketed state-controller header with the exact prefix `state `. The label is descriptive, not the owning state number. `[State ]` (including case and further trailing spaces) is therefore a real controller. The shared section reader stripped the inner space, changed its title into `state`, and caused all generic adapters to omit the controller. `[State]`, `[State\t]` and `[ state ]` do not satisfy the same native prefix, and this fix does not interpret them as valid empty labels.
+
+Preserve the prefix marker in the shared section reader, retaining file, physical line, owner and controller order. This enables the common IR, generic combat/profile and unified object paths to see the original controller. It does not implement unknown controller semantics or reinterpret general malformed headers; specialized archival state-number-specific research converters remain narrower.
+
+## Actual cloud red/green evidence
+
+Original repository source fixtures:
+- Red: unlabeled CMD route disappeared; unlabeled root PosAdd and object VelAdd were silently removed from otherwise generated programs; an active unlabeled PalFX was silently dropped and a configuration was incorrectly linked.
+- Green: the descriptive label substitutions produce exactly identical fighter, binding and real source-object plan. The unsupported active palette controller now creates an explicit PalFX gap, withholding installed moves and the object plan. IR JSON round trip retains global/local owner, physical line, dependency and order; invalid prefix controls remain unrecognized. Four tests, including three independent whole-program substitutions.
+- Same-host exact baseline section-reader blob compared with candidate across the same 16 source parser/legacy text, generic combat/profile, precedence, registry, global/object, palette, neutral root, AIR and SFF suites: prior 115 passed / 2 private archive skips; candidate 119 passed / same 2 skips; no failures. The private skips were the historical original-archive action/profile tests. Command from `tools/MugenImporter`: `PYTHONPATH=tests:. python -B -m unittest -v test_source_text test_source_ir test_combat test_action_profile test_action_combat test_def_state_precedence test_whole_registry test_r19f7_global_source test_r19f23_component_closure test_r19f28_palette_observability test_r19f50_root_neutral test_r19f53_root_neutral_birth test_r19f53_root_neutral_clock test_r19c_entry_animation test_air_equivalent_first_definition test_sff_unused_duplicate` (candidate adds `test_native_unlabeled_controller`).
+
+The historical D audit noted nine raw PalFX sites but eight previously recognized by IR; the omitted one used the native empty label. This shared defect is now repaired in an original independent fixture. The authorized private archive has **not** been re-read; historical numbers remain evidence of the prior audit, not a fresh real-character result. PalFX runtime behavior, global identity conditions and all other real dependency and Windows acceptance gates remain open.

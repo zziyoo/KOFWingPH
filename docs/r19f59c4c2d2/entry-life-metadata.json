@@ -1,0 +1,75 @@
+{
+  "sourceState": 5900,
+  "bodyExecuted": false,
+  "releaseEligible": false,
+  "ownedLifeEvidence": [
+    {
+      "controller": 4,
+      "line": 4013,
+      "value": "zero",
+      "guard": "RoundsExisted=0 AND Time=0",
+      "sourceStateExecuted": false,
+      "linkedFromThisEvidence": false
+    },
+    {
+      "controller": 6,
+      "line": 4031,
+      "value": "maximum",
+      "guard": "RoundsExisted=0 AND Time=0",
+      "sourceStateExecuted": false,
+      "linkedFromThisEvidence": false
+    }
+  ],
+  "controllers": [
+    {
+      "order": 0,
+      "line": 3980,
+      "type": "changeanim",
+      "staticTargets": []
+    },
+    {
+      "order": 1,
+      "line": 3986,
+      "type": "explod",
+      "staticTargets": []
+    },
+    {
+      "order": 2,
+      "line": 4000,
+      "type": "varrangeset",
+      "staticTargets": []
+    },
+    {
+      "order": 3,
+      "line": 4005,
+      "type": "varrangeset",
+      "staticTargets": []
+    },
+    {
+      "order": 4,
+      "line": 4013,
+      "type": "lifeset",
+      "staticTargets": []
+    },
+    {
+      "order": 5,
+      "line": 4019,
+      "type": "varset",
+      "staticTargets": []
+    },
+    {
+      "order": 6,
+      "line": 4031,
+      "type": "lifeset",
+      "staticTargets": []
+    },
+    {
+      "order": 7,
+      "line": 4038,
+      "type": "changestate",
+      "staticTargets": [
+        190
+      ]
+    }
+  ]
+}

@@ -1,0 +1,523 @@
+{
+  "reference": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "blobs": {
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "config.go": "a898ad1b04ae2e2fc6aa9b45d3bccded8deea882",
+    "defaultConfig.ini": "b1952cdd4d78cfa149134f1dce6d1aaff10c015d",
+    "script.go": "cf86cdb935afbfb940f4ee776b404b19d7f71877",
+    "common1.cns.zss": "886d4dc74f5d404d21fbf137a8a571f988b90cc5",
+    "functions.zss": "1c1b87a7f21a6878349d07bf8c4d357e909b3574",
+    "action.zss": "705668b018e90cea02b77eaca8511885635dd0e2",
+    "demo.zss": "1e3ae2c4d0591fb3661a358958114082685be7f8",
+    "dizzy.zss": "7f9801b285a5e1633d3626c34f540903ac8ca1f8",
+    "guardbreak.zss": "95de4f275e54e21c6431d8fc3cc2cdb172978246",
+    "score.zss": "00c7eb11ffba9776e775286b5a233003223f0f3e",
+    "system.zss": "b7d7380faa1920e18705599366e34e40baa17c95",
+    "tag.zss": "6e21193f6c069a7f6560d04bae15be477eaad53b",
+    "training.zss": "d983f9d553cad548f40c12474a9b1ace6a624e13"
+  },
+  "functions": [
+    "type AfterImage struct",
+    "func newAfterImage()",
+    "func (ai *AfterImage) setup(",
+    "func (ai *AfterImage) recAfterImg(",
+    "func (ai *AfterImage) isActive(",
+    "func (ai *AfterImage) recAndCue("
+  ],
+  "evidenceGrade": "native-function-measured",
+  "staticControllerAnchors": {
+    "freshRoot": true,
+    "defaultTimeOne": true,
+    "explicitTimeWritesLane": true,
+    "setupAfterParameters": true,
+    "localActorDefault": true,
+    "sourceCompilerTime": true,
+    "sourceCompilerTimeGap": true,
+    "sourceCompilerFrameGap": true,
+    "drawPhase": true,
+    "expiredRootClears": true
+  },
+  "fixedDefaultCommonSourceTokens": {
+    "functions.zss": 0,
+    "action.zss": 0,
+    "demo.zss": 0,
+    "dizzy.zss": 0,
+    "guardbreak.zss": 0,
+    "score.zss": 0,
+    "system.zss": 0,
+    "tag.zss": 0,
+    "training.zss": 0,
+    "common1.cns.zss": 0
+  },
+  "configuredCustomCommonHostVerified": false,
+  "defaultTimeOneZeroDrawGroups": 12,
+  "durationAndTimeGapControlGroups": 8,
+  "positiveDrawGroups": 7,
+  "rows": [
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "continuous",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        20,
+        20
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "alternating",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        39,
+        40
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "hitpause",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        30,
+        29
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "resume",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        41,
+        42
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "no-record",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        0,
+        0
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "rebuild",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        7,
+        7
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        18,
+        18
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "continuous",
+      "Time": 2,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        4,
+        4
+      ],
+      "MaxRecords": [
+        21,
+        21
+      ],
+      "ActiveSamples": [
+        21,
+        21
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "continuous",
+      "Time": 3,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        8,
+        8
+      ],
+      "MaxRecords": [
+        22,
+        22
+      ],
+      "ActiveSamples": [
+        22,
+        22
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "continuous",
+      "Time": -1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        444,
+        444
+      ],
+      "MaxRecords": [
+        120,
+        120
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "mugen",
+      "Schedule": "continuous",
+      "Time": 1,
+      "TimeGap": 2,
+      "FrameGap": 4,
+      "Draws": [
+        12,
+        12
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        40,
+        40
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "continuous",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        20,
+        20
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "alternating",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        39,
+        40
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "hitpause",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        30,
+        29
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "resume",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        41,
+        42
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "no-record",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        0,
+        0
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "rebuild",
+      "Time": 1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        7,
+        7
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        18,
+        18
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "continuous",
+      "Time": 2,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        0,
+        0
+      ],
+      "MaxRecords": [
+        21,
+        21
+      ],
+      "ActiveSamples": [
+        21,
+        21
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "continuous",
+      "Time": 3,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        5,
+        5
+      ],
+      "MaxRecords": [
+        22,
+        22
+      ],
+      "ActiveSamples": [
+        22,
+        22
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "continuous",
+      "Time": -1,
+      "TimeGap": 1,
+      "FrameGap": 4,
+      "Draws": [
+        540,
+        540
+      ],
+      "MaxRecords": [
+        120,
+        120
+      ],
+      "ActiveSamples": [
+        120,
+        120
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    },
+    {
+      "ReferenceFamily": "ikemen",
+      "Schedule": "continuous",
+      "Time": 1,
+      "TimeGap": 2,
+      "FrameGap": 4,
+      "Draws": [
+        4,
+        4
+      ],
+      "MaxRecords": [
+        20,
+        20
+      ],
+      "ActiveSamples": [
+        40,
+        40
+      ],
+      "ResetCount": [
+        1,
+        1
+      ]
+    }
+  ],
+  "fullReferenceEngineRun": false,
+  "pixelCapture": false
+}

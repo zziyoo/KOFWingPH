@@ -1,0 +1,294 @@
+{
+  "phase": "R19-D",
+  "status": "scoped-native-combat-milestone",
+  "productionAccepted": false,
+  "prRemainsDraft": true,
+  "newAttacks": {
+    "authorizedRealSource": 1,
+    "originalOwnedSources": 2,
+    "total": 3
+  },
+  "retainedNonAttacks": 1,
+  "compiledSourceBodies": {
+    "authorizedTerry": [
+      160,
+      200
+    ],
+    "originalOwned": [
+      73,
+      819
+    ],
+    "total": 4
+  },
+  "authorizedSourceInventory": {
+    "distinctNonnegativeStates": 258,
+    "compiledBodies": 2,
+    "bodiesNotRecompiled": 256,
+    "globalControllersNotLowered": 441
+  },
+  "nativeTerminals": {
+    "distinctStateIds": [
+      0
+    ],
+    "profileUsesIncludingRetainedNonAttack": 4,
+    "compiledSourceBody": false
+  },
+  "currentRealAttackControlFlow": {
+    "required": [
+      200,
+      0
+    ],
+    "sourceCompiled": [
+      200
+    ],
+    "nativeTerminalAdapted": [
+      0
+    ],
+    "resolvedInProfile": 2,
+    "total": 2,
+    "externalHelperValueDeclarations": 2,
+    "helperObjectsCompiled": 0,
+    "wholeCharacterClosure": false
+  },
+  "partialActionRoots": [
+    100,
+    600,
+    205,
+    300,
+    1000
+  ],
+  "partialRepresentativeCount": 5,
+  "legacyWholeCharacterAudit": {
+    "occurrences": 2000,
+    "independentRootGroups": 205,
+    "repeatedRootOccurrences": 1655,
+    "upstreamConsequences": 140
+  },
+  "rootGroupNote": "205 grouped diagnostics do not prove 205 independent engine mechanisms; the whole-character path remains incomplete.",
+  "remainingTriggerParseIssues": 15,
+  "unsupportedControllerKindsInNewLowerer": [
+    "afterimage",
+    "afterimagetime",
+    "appendtoclipboard",
+    "assertspecial",
+    "attackdist",
+    "attackmulset",
+    "bindtoroot",
+    "changeanim",
+    "changeanim2",
+    "ctrlset",
+    "defencemulset",
+    "destroyself",
+    "displaytoclipboard",
+    "envcolor",
+    "envshake",
+    "explod",
+    "fallenvshake",
+    "forcefeedback",
+    "helper",
+    "hitby",
+    "hitfalldamage",
+    "hitfallset",
+    "hitfallvel",
+    "hitvelset",
+    "lifeadd",
+    "lifeset",
+    "modifyexplod",
+    "movehitreset",
+    "nothitby",
+    "palfx",
+    "parentvaradd",
+    "parentvarset",
+    "pause",
+    "playerpush",
+    "posadd",
+    "posfreeze",
+    "posset",
+    "poweradd",
+    "powerset",
+    "projectile",
+    "removeexplod",
+    "reversaldef",
+    "screenbound",
+    "selfstate",
+    "sprpriority",
+    "stopsnd",
+    "superpause",
+    "targetbind",
+    "targetlifeadd",
+    "targetstate",
+    "turn",
+    "varrandom",
+    "varrangeset",
+    "veladd",
+    "velmul",
+    "velset",
+    "width"
+  ],
+  "controllerSupportNote": "Listed as kinds only; supported names still have explicit field/domain limits. CtrlSet is supported by retained non-attack lowering only.",
+  "core": {
+    "passed": 4317,
+    "failed": 0,
+    "skipped": 0
+  },
+  "python": {
+    "passed": 214,
+    "failed": 0,
+    "skipped": 0
+  },
+  "windowsVulkan": {
+    "newAttacks": 18,
+    "retainedNonAttack": 4,
+    "r18fgRegression": 32,
+    "total": 54,
+    "performanceMeasurement": false
+  },
+  "stage32OriginalTraceAudit": {
+    "passed": 13,
+    "skipped": 0,
+    "freshNativeCapture": false
+  },
+  "knownRemainingGates": [
+    {
+      "state": 100,
+      "status": "unsupported",
+      "compiledMoveCount": 0,
+      "gaps": [
+        {
+          "file": "B1.5泰利（98版）/common_kof.cns",
+          "line": 518,
+          "field": "action-profile",
+          "reason": "unmapped selected AIR directive/appearance: LoopStart"
+        }
+      ],
+      "controllerKinds": [
+        "assertspecial",
+        "changestate",
+        "playsnd",
+        "velset"
+      ],
+      "staticDependencies": [
+        40,
+        101
+      ]
+    },
+    {
+      "state": 600,
+      "status": "unsupported",
+      "compiledMoveCount": 0,
+      "gaps": [
+        {
+          "file": "B1.5泰利（98版）/Terry-N.cns",
+          "line": 1370,
+          "field": "combat-profile",
+          "reason": "grounded native attack contract required"
+        }
+      ],
+      "controllerKinds": [
+        "hitdef",
+        "playsnd",
+        "statetypeset",
+        "varadd",
+        "varset"
+      ],
+      "staticDependencies": []
+    },
+    {
+      "state": 205,
+      "status": "unsupported",
+      "compiledMoveCount": 0,
+      "gaps": [
+        {
+          "file": "B1.5泰利（98版）/Terry-N.cns",
+          "line": 118,
+          "field": "combat-profile",
+          "reason": "unresolved symbol: p2bodydist x"
+        }
+      ],
+      "controllerKinds": [
+        "changestate",
+        "hitdef",
+        "playsnd",
+        "statetypeset",
+        "varadd"
+      ],
+      "staticDependencies": [
+        0
+      ]
+    },
+    {
+      "state": 300,
+      "status": "unsupported",
+      "compiledMoveCount": 0,
+      "gaps": [
+        {
+          "file": "B1.5泰利（98版）/Terry-N.cns",
+          "line": 1841,
+          "field": "combat-profile",
+          "reason": "unresolved external source value: helper(99999),var(40)"
+        }
+      ],
+      "controllerKinds": [
+        "changestate",
+        "hitdef",
+        "movehitreset",
+        "playsnd",
+        "posadd",
+        "statetypeset",
+        "varadd"
+      ],
+      "staticDependencies": [
+        0
+      ]
+    },
+    {
+      "state": 1000,
+      "status": "unsupported",
+      "compiledMoveCount": 0,
+      "gaps": [
+        {
+          "file": "B1.5泰利（98版）/Terry-S.cns",
+          "line": 6,
+          "field": "combat-profile",
+          "reason": "entry control, velocity or resource effect needs explicit lowering"
+        }
+      ],
+      "controllerKinds": [
+        "changestate",
+        "helper",
+        "playsnd",
+        "statetypeset",
+        "varset"
+      ],
+      "staticDependencies": [
+        0,
+        1020
+      ]
+    }
+  ],
+  "coverageScope": "Isolated selected moves and declared fresh human source environment, public NewKOF feedback/air recovery adapters; no full character, globals, AI, counter/variance/MAX, whole CMD or helper-object support.",
+  "records": {
+    "core/r19d-final.trx": "b9c67fbfd547a7b9d013833ff555aa1f5ada36cdf8f000d375cf026459331a74",
+    "core-final.log": "a42daad249df29180fb4616fbb7b95a36c657dc511435d24630c49162e4a1281",
+    "python-final-gates.log": "8be02952eb2e215461f2888c2ffccb0b65b26beff01b833d7a80a64eb61a204f",
+    "vulkan-final/summary.json": "0df148edaf18a4d6cc3db4f421905b43ec82c6286f465a9d785f4cb51ec8408c",
+    "vulkan-final/assets.json": "cfe583866e4e23cb3a301c022843d26770498182780cf28acf376960f45c1f26",
+    "vulkan-final/assemblies.json": "1447ffd27ae8ee731b57daf28f5a4c784c4515321633497729d688aaaaa0ea57",
+    "r19c-vulkan-regression/summary.json": "88ef2306ad6074c2f2446332586b705a129b2c7041f8b809845bd8b212a4201f",
+    "r18fg-vulkan-regression/windows-rb2-results.json": "dfbbf85aec74fa327dcbeb499f3c1ca5ab2e0e4e6931b72ade82c1fff8dfb496",
+    "stage32-regression.log": "d7b5adf6a14d05dcbcaf103f4b60243e9c9af171df48e0505837e75189d6423b",
+    "current-source-recompile.log": "a068d1859813f7d113861ade4fe0b979c4e860544d590965cfffb54a564e1f31",
+    "remaining-action-gates.json": "a6eac00df617b5acfa59ae1759bdb6d10aae24549ef209fbdc6be22b269f4144",
+    "godot-final-build.log": "6ddf2b0048ed68a4aa23035834e8bee41b016df49978e85dcfe156a3a0c4386e",
+    "source-audit/import-report.json": "5c78b1e04c862a6a011d18f07f968715bb7c5ef9fa97e23ed01cb0575aa1f5fd",
+    "source-audit/source-ir.json": "1c6d80093694195b306afea01968a4d1e6d750178f16ed4e9c20ad1163242a91"
+  },
+  "manualSound": "NOT TESTED",
+  "pixelAB": "NOT TESTED",
+  "feel": "NOT TESTED",
+  "r19e": "NOT COMPLETE",
+  "r19f": "NOT IMPLEMENTED",
+  "performance": "PAUSED",
+  "newFullPackage": false,
+  "installed": false
+}

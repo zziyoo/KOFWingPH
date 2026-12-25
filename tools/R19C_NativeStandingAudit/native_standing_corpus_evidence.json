@@ -1,0 +1,2050 @@
+{
+  "schemaVersion": 1,
+  "tool": "R19C native Standing / real State 0 boundary audit",
+  "purpose": "Read-only derived metadata audit; no source text, character/author names, assets or local paths.",
+  "archive": {
+    "sha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "bytes": 4977789
+  },
+  "definition": {
+    "member": "B1.5泰利（98版）/Terry-KOF98.def",
+    "sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+  },
+  "stateZero": {
+    "definitions": [
+      {
+        "file": "common_kof.cns",
+        "line": 30
+      }
+    ],
+    "headerFields": [
+      "physics",
+      "sprpriority",
+      "type"
+    ],
+    "headerAnim": "omitted",
+    "headerCtrl": null,
+    "headerValues": {
+      "type": "S",
+      "physics": "S",
+      "sprpriority": "0"
+    },
+    "controllerKinds": {
+      "afterimage": 1,
+      "changeanim": 1,
+      "changestate": 1,
+      "destroyself": 1,
+      "turn": 1,
+      "velset": 1
+    },
+    "controllers": [
+      {
+        "line": 35,
+        "controller": "changeanim",
+        "fieldNames": [
+          "value"
+        ],
+        "triggerGroups": {
+          "trigger1": 1,
+          "trigger2": 1
+        },
+        "triggerSymbols": [
+          "anim",
+          "animtime"
+        ],
+        "numericLiterals": [
+          0,
+          1,
+          5
+        ],
+        "usesVariables": [],
+        "valueMetadata": {
+          "modeVariable": "var(10)",
+          "conditionEquals": 2,
+          "whenTrue": 1,
+          "whenFalse": 0
+        }
+      },
+      {
+        "line": 41,
+        "controller": "velset",
+        "fieldNames": [
+          "x",
+          "y"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "triggerSymbols": [
+          "time"
+        ],
+        "numericLiterals": [
+          0
+        ],
+        "usesVariables": []
+      },
+      {
+        "line": 47,
+        "controller": "changestate",
+        "fieldNames": [
+          "value"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "triggerSymbols": [
+          "alive"
+        ],
+        "numericLiterals": [],
+        "usesVariables": [],
+        "literalTarget": 5050
+      },
+      {
+        "line": 52,
+        "controller": "destroyself",
+        "fieldNames": [],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "triggerSymbols": [
+          "ishelper"
+        ],
+        "numericLiterals": [],
+        "usesVariables": []
+      },
+      {
+        "line": 56,
+        "controller": "afterimage",
+        "fieldNames": [
+          "time"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "triggerSymbols": [
+          "time"
+        ],
+        "numericLiterals": [
+          0
+        ],
+        "usesVariables": [],
+        "timeParameter": 1
+      },
+      {
+        "line": 61,
+        "controller": "turn",
+        "fieldNames": [],
+        "triggerGroups": {
+          "trigger1": 3
+        },
+        "triggerSymbols": [
+          "ctrl",
+          "p2dist",
+          "single",
+          "teammode",
+          "turns",
+          "var(59)",
+          "x"
+        ],
+        "numericLiterals": [
+          0,
+          1,
+          59
+        ],
+        "usesVariables": [
+          "var(59)"
+        ]
+      }
+    ],
+    "literalIncomingEdges": 89,
+    "literalIncomingDistinctStates": 87,
+    "literalIncomingCtrlParams": {
+      "1": 76,
+      "omitted": 13
+    },
+    "globalLiteralIncomingEdges": 3,
+    "globalLiteralIncomingSources": [
+      -3,
+      -1
+    ]
+  },
+  "reportShadowGroup": {
+    "group": {
+      "id": "d853eafd6d538252",
+      "category": "state-entry-transition",
+      "field": "dependency",
+      "occurrences": 54
+    },
+    "sourceOwners": [
+      12,
+      40,
+      53,
+      101,
+      106,
+      111,
+      160,
+      192,
+      193,
+      194,
+      195,
+      200,
+      205,
+      210,
+      215,
+      230,
+      235,
+      240,
+      245,
+      250,
+      255,
+      300,
+      310,
+      700,
+      710,
+      720,
+      721,
+      750,
+      762,
+      1105,
+      1115,
+      1205,
+      1215,
+      1305,
+      1315,
+      1405,
+      1415,
+      1455,
+      1500,
+      1510,
+      1550,
+      1551,
+      1552,
+      1560,
+      1561,
+      1600,
+      1601,
+      1610,
+      1611,
+      1700,
+      3205,
+      3255,
+      5201,
+      5945
+    ]
+  },
+  "shadowStates": {
+    "count": 54,
+    "headerAnimCounts": {
+      "explicit": 54
+    },
+    "edgeCtrlParamCounts": {
+      "1": 49,
+      "omitted": 5
+    },
+    "nativeStandingSubstitutionCounts": {
+      "reject": 54
+    },
+    "requiredBodyCounts": {
+      "real-source-state-0": 54
+    },
+    "blockingReasonCounts": {
+      "state0-afterimage-time0": 54,
+      "state0-body-runs-at-entry": 54,
+      "state0-changeanim-inherited-anim-or-clock": 54,
+      "state0-ctrl-inherited-when-edge-omits-ctrl": 5,
+      "state0-helper-destroy-conditional": 54,
+      "state0-ko-redirect-conditional": 54,
+      "state0-mode-selects-anim": 54,
+      "state0-turn-conditional": 54,
+      "state0-velset-time0": 54
+    },
+    "rows": [
+      {
+        "state": 12,
+        "headerFile": "common_kof.cns",
+        "headerLine": 104,
+        "headerAnim": "explicit",
+        "headerCtrl": null,
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 109,
+        "transitionController": "changestate",
+        "ctrlParam": null,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-ctrl-inherited-when-edge-omits-ctrl",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 40,
+        "headerFile": "common_kof.cns",
+        "headerLine": 241,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 249,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "time",
+          "var(57)",
+          "var(59)"
+        ],
+        "triggerGroups": {
+          "trigger1": 1,
+          "triggerall": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 53,
+        "headerFile": "common_kof.cns",
+        "headerLine": 399,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 459,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "anim",
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 101,
+        "headerFile": "common_kof.cns",
+        "headerLine": 583,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 592,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 106,
+        "headerFile": "common_kof.cns",
+        "headerLine": 643,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 661,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 111,
+        "headerFile": "common_kof.cns",
+        "headerLine": 710,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 728,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 160,
+        "headerFile": "Terry.cns",
+        "headerLine": 7,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 33,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 192,
+        "headerFile": "Terry.cns",
+        "headerLine": 969,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 997,
+        "transitionController": "changestate",
+        "ctrlParam": null,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ],
+        "triggerGroups": {
+          "trigger1": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-ctrl-inherited-when-edge-omits-ctrl",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 193,
+        "headerFile": "Terry.cns",
+        "headerLine": 1007,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1035,
+        "transitionController": "changestate",
+        "ctrlParam": null,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ],
+        "triggerGroups": {
+          "trigger1": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-ctrl-inherited-when-edge-omits-ctrl",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 194,
+        "headerFile": "Terry.cns",
+        "headerLine": 1045,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1073,
+        "transitionController": "changestate",
+        "ctrlParam": null,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ],
+        "triggerGroups": {
+          "trigger1": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-ctrl-inherited-when-edge-omits-ctrl",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 195,
+        "headerFile": "Terry.cns",
+        "headerLine": 1083,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1106,
+        "transitionController": "changestate",
+        "ctrlParam": null,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animelemtime",
+          "numhelper"
+        ],
+        "triggerGroups": {
+          "trigger1": 2
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-ctrl-inherited-when-edge-omits-ctrl",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 200,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 15,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 107,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 205,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 117,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 207,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 210,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 216,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 317,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 215,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 327,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 493,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 230,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 503,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 592,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 235,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 602,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 691,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 240,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 701,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 817,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 245,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 827,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 916,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 250,
+        "headerFile": "Terry.cns",
+        "headerLine": 1115,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1211,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 255,
+        "headerFile": "Terry.cns",
+        "headerLine": 1220,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1357,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 300,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 1823,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 1970,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 310,
+        "headerFile": "Terry-N.cns",
+        "headerLine": 1979,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-N.cns",
+        "transitionLine": 2071,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 700,
+        "headerFile": "Terry.cns",
+        "headerLine": 1471,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1619,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 710,
+        "headerFile": "Terry.cns",
+        "headerLine": 1628,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1776,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 720,
+        "headerFile": "Terry.cns",
+        "headerLine": 1785,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1849,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 721,
+        "headerFile": "Terry.cns",
+        "headerLine": 1858,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 1949,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 750,
+        "headerFile": "Terry.cns",
+        "headerLine": 1958,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 2017,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 762,
+        "headerFile": "Terry.cns",
+        "headerLine": 2143,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry.cns",
+        "transitionLine": 2172,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1105,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 882,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 903,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1115,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 1031,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 1052,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1205,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 1293,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 1314,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1215,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 1599,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 1620,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1305,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 1879,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 1900,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1315,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 2157,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 2178,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1405,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 2444,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 2465,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1415,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 2731,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 2752,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1455,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3111,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 3166,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1500,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3510,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 3597,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1510,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3606,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 3693,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1550,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3702,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 3833,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1551,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3839,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 3969,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1552,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 3975,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4084,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1560,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4093,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4224,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1561,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4230,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4360,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1600,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4369,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4481,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1601,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4490,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4573,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1610,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4582,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4694,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1611,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4703,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4786,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 1700,
+        "headerFile": "Terry-S.cns",
+        "headerLine": 4795,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-S.cns",
+        "transitionLine": 4980,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 3205,
+        "headerFile": "Terry-H.cns",
+        "headerLine": 2349,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-H.cns",
+        "transitionLine": 2475,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 3255,
+        "headerFile": "Terry-H.cns",
+        "headerLine": 2727,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "Terry-H.cns",
+        "transitionLine": 2911,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 5201,
+        "headerFile": "common_kof.cns",
+        "headerLine": 2338,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 2393,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime"
+        ],
+        "triggerGroups": {
+          "trigger1": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      },
+      {
+        "state": 5945,
+        "headerFile": "common_kof.cns",
+        "headerLine": 4243,
+        "headerAnim": "explicit",
+        "headerCtrl": "0",
+        "transitionFile": "common_kof.cns",
+        "transitionLine": 4297,
+        "transitionController": "changestate",
+        "ctrlParam": 1,
+        "literalTarget": 0,
+        "triggerSymbols": [
+          "animtime",
+          "time"
+        ],
+        "triggerGroups": {
+          "trigger1": 1,
+          "trigger2": 1
+        },
+        "edgeCountToZero": 1,
+        "requiredBody": "real-source-state-0",
+        "nativeStandingSubstitution": "reject",
+        "blockingReasons": [
+          "state0-body-runs-at-entry",
+          "state0-changeanim-inherited-anim-or-clock",
+          "state0-velset-time0",
+          "state0-afterimage-time0",
+          "state0-ko-redirect-conditional",
+          "state0-helper-destroy-conditional",
+          "state0-turn-conditional",
+          "state0-mode-selects-anim"
+        ]
+      }
+    ]
+  },
+  "allLiteralZeroSources": {
+    "count": 87,
+    "states": [
+      12,
+      20,
+      21,
+      22,
+      40,
+      53,
+      101,
+      106,
+      111,
+      160,
+      191,
+      192,
+      193,
+      194,
+      195,
+      200,
+      205,
+      210,
+      215,
+      230,
+      235,
+      240,
+      245,
+      250,
+      255,
+      300,
+      310,
+      700,
+      710,
+      720,
+      721,
+      750,
+      762,
+      810,
+      820,
+      1000,
+      1010,
+      1050,
+      1060,
+      1105,
+      1115,
+      1205,
+      1215,
+      1305,
+      1315,
+      1405,
+      1415,
+      1455,
+      1500,
+      1510,
+      1550,
+      1551,
+      1552,
+      1560,
+      1561,
+      1600,
+      1601,
+      1610,
+      1611,
+      1700,
+      3000,
+      3010,
+      3050,
+      3102,
+      3152,
+      3200,
+      3205,
+      3250,
+      3255,
+      3306,
+      3356,
+      5001,
+      5120,
+      5201,
+      5651,
+      5656,
+      5693,
+      5700,
+      5715,
+      5940,
+      5945,
+      7600,
+      30000,
+      30100,
+      30200,
+      30250,
+      99999
+    ]
+  },
+  "notes": [
+    "The shadow group is located from the committed 72-group report by category/field/controller kind, not by a hardcoded state list.",
+    "Every listed state has a literal ChangeState/SelfState target 0; native Standing substitution is rejected because source State 0 has a non-empty body.",
+    "Trigger symbols are derived metadata; no trigger expression text is emitted."
+  ]
+}
