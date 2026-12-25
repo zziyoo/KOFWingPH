@@ -113,6 +113,7 @@ public sealed class SourceControllerProgram
     private readonly HashSet<string> _nativePriorityRootReads=new(StringComparer.Ordinal);
     internal IReadOnlyCollection<string> NativePriorityRootReads=>_nativePriorityRootReads;
     internal bool UsesNativePriorityRoundState {get;private set;}
+    internal bool UsesNativePriorityHelperIdentity {get;private set;}
     internal bool RequiresObjectSpace {get;private set;}
     internal bool UsesCurrentHelperRead {get;private set;}
     internal bool UsesOpeningStart {get;private set;}
@@ -222,7 +223,7 @@ public sealed class SourceControllerProgram
             JsonElement condition=c.GetProperty("condition");
             bool ownTeamRange=!_objectProgram && !neutralProgram && kind=="varrangeset" && NeutralComparison(condition,"roundsexisted","=","0");
             if(ownTeamRange)NeedsTeamRangeAge=true;
-            if(ValidateExpression(condition,global:ownTeamRange)!="int")throw new ArgumentException("Source condition must be numeric.");
+            if(ValidateExpression(condition,global:ownTeamRange,objectHelperIdentity:_objectProgram && kind is ("selfstate" or "terminal"))!="int")throw new ArgumentException("Source condition must be numeric.");
             var values=new Dictionary<string,JsonElement>(StringComparer.Ordinal);
             if(neutralProgram) {
                 foreach(var p in c.GetProperty("values").EnumerateObject()) {
@@ -488,7 +489,7 @@ public sealed class SourceControllerProgram
         foreach(var p in row.EnumerateObject()) if (!names.Contains(p.Name) || !seen.Add(p.Name))
             throw new ArgumentException("Unknown or duplicate source program field: "+p.Name);
     }
-    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false,bool entryIdentity=false,bool nativePalette=false) {
+    private string ValidateExpression(JsonElement root,bool global=false,bool ownedRootRead=false,bool entryIdentity=false,bool nativePalette=false,bool objectHelperIdentity=false) {
         int count=0;
         void Visit(JsonElement n,int depth) {
             if (++count>256 || depth>32) throw new ArgumentException("Source expression budget exceeded.");
@@ -520,7 +521,7 @@ public sealed class SourceControllerProgram
                 "rootteammode" => global && nativePalette && args.Length==0 && value is ("single" or "simul" or "turns" or "tag"),
                 "number" => args.Length==0 && int.TryParse(value,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out _),
                 "string" => args.Length==0 && value is "S" or "C" or "A" or "I" or "H",
-                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno") || global && (value is ("alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife") || nativePalette && value=="sourceenemycount") || InitialVariables.ContainsKey(value) ||
+                "symbol" => args.Length==0 && (Symbols.Contains(value) || _objectProgram && !global && (SpaceSymbol(value) || value is "winko" or "wintime" or "roundstate" or "matchover" or "alive" or "palno" || objectHelperIdentity && value=="ishelper") || global && (value is ("alive" or "ishelper" or "gametime" or "sourcegametime" or "roundstate" or "roundsexisted") || entryIdentity && value is ("entrytime" or "entrylife") || nativePalette && value=="sourceenemycount") || InitialVariables.ContainsKey(value) ||
                     Regex.IsMatch(value,@"^animelemtime\([1-9]\d*\)$",RegexOptions.CultureInvariant) &&
                     int.TryParse(value[13..^1],out int index) && index<=FrameStarts.Count),
                 "unary" => args.Length==1 && value is "!" or "+" or "-" or "~",
@@ -1176,12 +1177,28 @@ public sealed class SourceControllerProgram
             throw new ArgumentException("Unsupported neutral object header, physics, or lifetime.");
         if(input?.NativeCommands is not null && (machine || actor is not null || hitCapable))
             throw new ArgumentException("Native helper command clock currently requires a noncombat single state.");
+        // No-argument IsHelper is the identity of the currently executing actor.
+        // The only admitted escape has a false predicate for a direct Helper;
+        // a true SelfState is still a closed-corpus transfer, never a no-op.
+        static bool HelperIdentity(JsonElement e)=>e.GetProperty("kind").GetString()=="symbol" &&
+            e.GetProperty("value").GetString()=="ishelper" && e.GetProperty("args").GetArrayLength()==0;
+        bool RootOnlyEscape(Controller c)=>c.Kind=="selfstate" && ReferenceEquals(c,Controllers[0]) &&
+            c.Persistent==1 && !c.IgnoreHitPause && c.Values.Count==1 &&
+            c.Values.TryGetValue("target",out var target) && Literal(target,out int state) && state==0 &&
+            c.Condition.GetProperty("kind").GetString()=="unary" && c.Condition.GetProperty("value").GetString()=="!" &&
+            c.Condition.GetProperty("args").EnumerateArray().ToArray() is [var subject] && HelperIdentity(subject);
+        static bool HelperExit(Controller c)=>c.Kind=="terminal" && c.Persistent==1 && !c.IgnoreHitPause &&
+            c.Condition.GetProperty("kind").GetString()=="group" && c.Condition.GetProperty("value").GetString()=="&&" &&
+            c.Condition.GetProperty("args").EnumerateArray().ToArray() is [var owner,var root] && HelperIdentity(owner) &&
+            root.GetProperty("kind").GetString()=="rootvar" && root.GetProperty("value").GetString()=="var";
+        bool NativeIdentity(Controller c)=>nativePriority && (RootOnlyEscape(c) || HelperExit(c));
         if(nativePriority) {
             if(input!.FaceOpponent || InitialStateType!="S" || InitialPhysics!="N" || HasMotion || RequiresObjectSpace ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal")))
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal") && !RootOnlyEscape(c)))
                 throw new ArgumentException("Early native A helper requires local non-contact logic and stable independent facing.");
-            void Local(JsonElement e){
+            void Local(JsonElement e,bool helperIdentity=false){
                 string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
+                if(helperIdentity && HelperIdentity(e))return;
                 if(k=="binary" && v=="="){
                     var args=e.GetProperty("args");
                     static bool PhaseIs(JsonElement symbol,JsonElement number)=>
@@ -1205,9 +1222,14 @@ public sealed class SourceControllerProgram
                 if(k is not ("number" or "string" or "symbol" or "binary" or "unary" or "group" or "bounded" or "call" or "helpercommand") ||
                     k=="symbol" && v is not ("time" or "movetype" or "statetype" or "ctrl") && !InitialVariables.ContainsKey(v))
                     throw new ArgumentException("Native A helper priority excludes nonlocal and random operands.");
-                foreach(var a in e.GetProperty("args").EnumerateArray())Local(a);
+                foreach(var a in e.GetProperty("args").EnumerateArray())Local(a,helperIdentity);
             }
-            foreach(var c in Controllers){Local(c.Condition);foreach(var v in c.Values.Values)Local(v);}
+            foreach(var c in Controllers){
+                bool helperIdentity=NativeIdentity(c);
+                if(helperIdentity)UsesNativePriorityHelperIdentity=true;
+                Local(c.Condition,helperIdentity);
+                foreach(var v in c.Values.Values)Local(v);
+            }
         }
         if(input?.FaceOpponent==true && Controllers.Any(c=>c.Kind=="assertspecial"))
             throw new ArgumentException("An explicit NoAutoTurn requires the object's independent facing model.");
@@ -1250,20 +1272,21 @@ public sealed class SourceControllerProgram
             foreach(var a in e.GetProperty("args").EnumerateArray())ActorExpr(a,capture);
         }
         foreach(var c in Controllers) {
-            if(c.Kind is not ("null" or "varrangeset" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
+            if(c.Kind is not ("null" or "varrangeset" or "varset" or "varadd" or "parentvarset" or "parentvaradd" or "terminal" or "posadd" or "posset" or "turn" or "velset" or "veladd" or "velmul" or "assertspecial" or "nothitby" or "explod" or "removeexplod" or "bindtoroot" or "playsnd" or "targetdrop") && !(actor?.SourceHitDefController is not null && c.Kind=="hitdef") && !(machine && c.Kind is "selfstate" or "changestate") && !(nativePriority && RootOnlyEscape(c)) || c.IgnoreHitPause && c.Kind is not ("posset" or "posadd" or "turn") && !(c.Kind=="assertspecial" && c.Values.ContainsKey("nobardisplay")))
                 throw new ArgumentException("Object controller or pause rule is outside F2: "+c.Kind);
-            Check(c.Condition);
+            Check(c.Condition,NativeIdentity(c));
             foreach(var e in c.Values.Values)if(!CopiesRootX(e) && e.GetProperty("kind").GetString() is not ("fixed" or "float32"))Check(e);
         }
-        void Check(JsonElement e)
+        void Check(JsonElement e,bool helperIdentity=false)
         {
             string kind=e.GetProperty("kind").GetString()!, value=e.GetProperty("value").GetString()!;
+            if(helperIdentity && HelperIdentity(e))return;
             if((kind=="gethitvar" || kind=="symbol" && value=="alive") && !hitCapable || kind=="assign" || kind=="command" && (input is null || input.NativeCommands is not null) ||
                 kind=="helpercommand" && input?.NativeCommands?.HasCommand(value)!=true || kind=="symbol" &&
                 value is not ("winko" or "wintime" or "roundstate" or "matchover" or "alive" or "time" or "animtime" or "anim" or "palno" or "stateno" or "statetype" or "movetype" or "ctrl" or "random") &&
                 !SpaceSymbol(value) && !InitialVariables.ContainsKey(value) && !value.StartsWith("animelemtime(",StringComparison.Ordinal))
                 throw new ArgumentException("Unresolved neutral object expression: "+value);
-            foreach(var a in e.GetProperty("args").EnumerateArray())Check(a);
+            foreach(var a in e.GetProperty("args").EnumerateArray())Check(a,helperIdentity);
         }
     }
 

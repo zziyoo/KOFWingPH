@@ -420,8 +420,9 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Unproved native A helper priority population, stage or root scope.");
         // Every admitted root read must be bound on every possible creator, not
         // merely to a variable name in some scope. Only the single, direct,
-        // owned native sync cell is supported in the priority domain.
-        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0 || d.Program.UsesNativePriorityRoundState)){
+        // owned native sync cell is supported in the priority domain. The exact
+        // identity/escape pair uses this same direct birth domain.
+        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0 || d.Program.UsesNativePriorityRoundState || d.Program.UsesNativePriorityHelperIdentity)){
             var creators=ordered.Where(r=>r.TargetDefinitionId==def.Id).ToArray();
             if(creators.Length==0 || creators.Any(r=>r.OwnerSeat is not int seat ||
                 !_scopes.TryGetValue(seat,out var scope) || !NativeTailBank(scope,ordered) ||
