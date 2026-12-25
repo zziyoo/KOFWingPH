@@ -112,12 +112,12 @@
   },
   "damageRules": {
     "baseScale": {
-      "numerator": 7,
-      "denominator": 1
+      "numerator": 1000,
+      "denominator": 145
     },
     "attackMultiplier": {
-      "numerator": 125,
-      "denominator": 126
+      "numerator": 1,
+      "denominator": 1
     },
     "defenseMultiplier": {
       "numerator": 1,
@@ -129,7 +129,8 @@
     },
     "varianceMaximum": 0,
     "counterGraceTicks": 10,
-    "counterAirAttacks": true
+    "counterAirAttacks": true,
+    "hitDefRounding": "ceil"
   },
   "groundHurtboxes": {
     "standing": [
@@ -648,7 +649,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": true
@@ -661,6 +663,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": true
         },
@@ -669,7 +672,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -682,6 +686,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -690,7 +695,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -703,6 +709,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -711,7 +718,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -724,6 +732,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -735,6 +744,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8
         },
         {
@@ -745,6 +755,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8
         }
       ],
@@ -968,7 +979,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -981,6 +993,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -989,7 +1002,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": true
@@ -1002,6 +1016,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": true
         },
@@ -1010,7 +1025,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -1023,6 +1039,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -1031,7 +1048,8 @@
           "windowFirstFrame": 7,
           "windowLastFrame": 13,
           "phases": "Recovery",
-          "allowWhiff": true,
+          "allowWhiff": false,
+          "requiresWhiff": true,
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
@@ -1044,6 +1062,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8,
           "allowSameMove": false
         },
@@ -1055,6 +1074,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8
         },
         {
@@ -1065,6 +1085,7 @@
           "allowWhiff": false,
           "requiresHitConfirm": true,
           "requiresBlockConfirm": true,
+          "minimumContactAge": 5,
           "maximumContactAge": 8
         }
       ],
@@ -3150,7 +3171,30 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Normal400",
+          "windowFirstFrame": 11,
+          "windowLastFrame": 26,
+          "phases": "Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": true
+        },
+        {
+          "targetMoveId": "CloneZero2000Normal420",
+          "windowFirstFrame": 11,
+          "windowLastFrame": 26,
+          "phases": "Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -3778,7 +3822,30 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Normal400",
+          "windowFirstFrame": 11,
+          "windowLastFrame": 26,
+          "phases": "Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Normal420",
+          "windowFirstFrame": 11,
+          "windowLastFrame": 26,
+          "phases": "Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": true
+        }
+      ],
       "throws": [],
       "projectiles": []
     },

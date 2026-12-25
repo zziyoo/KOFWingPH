@@ -67,6 +67,25 @@ def frame_boxes(action):
     return ticks
 
 
+def elem_starts(action):
+    """Start tick of every 1-based AnimElem plus a sentinel at total length."""
+    starts = []
+    total = 0
+    for f in action['frames']:
+        starts.append(total)
+        total += f['time'] if f['time'] > 0 else (1 if f['time'] == -1 else 0)
+    starts.append(total)
+    return starts
+
+
+def elem_window(action, first, until=None):
+    """Source AnimElem = first, >= 0 && AnimElem = until, < 0 (or to end)."""
+    starts = elem_starts(action)
+    lo = starts[first - 1]
+    hi = (starts[until - 1] - 1) if until is not None else (starts[-1] - 1)
+    return lo, hi
+
+
 def hurtbox_timeline(action):
     ticks = frame_boxes(action)
     spans = []
@@ -408,20 +427,35 @@ def build():
             for target in (205, 200, 225, 220):
                 target_id = f'{FIGHTER_ID}Normal{target}'
                 same = target == state_no
+                # TriggerAll x/a && !holddown; Trigger2/3 !MoveContact && AnimElem=5,>=0.
                 move['cancels'].append({
                     'targetMoveId': target_id, 'windowFirstFrame': 7, 'windowLastFrame': total - 1,
-                    'phases': 'Recovery', 'allowWhiff': True, 'requiresHitConfirm': False,
-                    'requiresBlockConfirm': False, 'allowSameMove': same})
+                    'phases': 'Recovery', 'allowWhiff': False, 'requiresWhiff': True,
+                    'requiresHitConfirm': False, 'requiresBlockConfirm': False, 'allowSameMove': same})
+                # MoveContact=[5,8] on 200/205 routes.
                 move['cancels'].append({
                     'targetMoveId': target_id, 'windowFirstFrame': 8, 'windowLastFrame': total - 1,
                     'phases': 'Active,Recovery', 'allowWhiff': False, 'requiresHitConfirm': True,
-                    'requiresBlockConfirm': True, 'maximumContactAge': 8, 'allowSameMove': same})
+                    'requiresBlockConfirm': True, 'minimumContactAge': 5, 'maximumContactAge': 8,
+                    'allowSameMove': same})
+            for target in (400, 420):
+                target_id = f'{FIGHTER_ID}Normal{target}'
+                # 2A/2B routes Trigger2/3: StateNo=200/205 && MoveContact=[5,8].
+                move['cancels'].append({
+                    'targetMoveId': target_id, 'windowFirstFrame': 8, 'windowLastFrame': total - 1,
+                    'phases': 'Active,Recovery', 'allowWhiff': False, 'requiresHitConfirm': True,
+                    'requiresBlockConfirm': True, 'minimumContactAge': 5, 'maximumContactAge': 8})
+        if state_no in (400, 420):
+            # 2A/2B routes Trigger4/5: StateNo=400/420 && !MoveContact &&
+            # AnimElem=7,>=0 && AnimElem=15,<0.
+            lo, hi = elem_window(action, 7, 15)
             for target in (400, 420):
                 target_id = f'{FIGHTER_ID}Normal{target}'
                 move['cancels'].append({
-                    'targetMoveId': target_id, 'windowFirstFrame': 8, 'windowLastFrame': total - 1,
-                    'phases': 'Active,Recovery', 'allowWhiff': False, 'requiresHitConfirm': True,
-                    'requiresBlockConfirm': True, 'maximumContactAge': 8})
+                    'targetMoveId': target_id, 'windowFirstFrame': lo, 'windowLastFrame': hi,
+                    'phases': 'Recovery', 'allowWhiff': False, 'requiresWhiff': True,
+                    'requiresHitConfirm': False, 'requiresBlockConfirm': False,
+                    'allowSameMove': target == state_no})
 
         moves.append(move)
 
@@ -579,15 +613,15 @@ def build():
         'groundBodyWidths': {'front': frac(Fraction(15)), 'back': frac(Fraction(16))},
         'airBodyWidths': {'front': frac(Fraction(11)), 'back': frac(Fraction(12))},
         'damageRules': {
-            # Ceil(k*1000/145) is represented as round(floor(7k)*125/126) for every
-            # normal/counter basis except k=21 (5C/2C counter: 146 vs native 145).
-            'baseScale': frac(Fraction(7)),
-            'attackMultiplier': frac(Fraction(125, 126)),
+            # Source normals: Ceil((base+var(5))*fvar(1)*1000/145); fvar(1)=1 outside modes.
+            'baseScale': {'numerator': 1000, 'denominator': 145},
+            'attackMultiplier': frac(Fraction(1)),
             'defenseMultiplier': frac(Fraction(1)),
             'hitstunDefenseMultiplier': frac(Fraction(1)),
             'varianceMaximum': 0,
             'counterGraceTicks': 10,
             'counterAirAttacks': True,
+            'hitDefRounding': 'ceil',
         },
         'groundHurtboxes': ground_hurtboxes,
         'commands': commands,

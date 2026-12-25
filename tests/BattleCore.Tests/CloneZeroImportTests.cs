@@ -559,9 +559,10 @@ public sealed class CloneZeroImportTests
         Assert.Equal(0.85, fighter.Movement.GroundReaction!.VelocityRetention.ToDouble(), 3);
         Assert.Equal(0.6, fighter.Movement.GroundReaction.LastHitStepScale.ToDouble(), 3);
         Assert.Equal(0.82, fighter.Movement.GroundReaction.CrouchHitVelocityRetention!.Value.ToDouble(), 3);
-        Assert.Equal((7, 1), (fighter.DamageRules!.BaseScale.Numerator, fighter.DamageRules.BaseScale.Denominator));
-        Assert.Equal((125, 126), (fighter.DamageRules.AttackMultiplier.Numerator,
+        Assert.Equal((1000, 145), (fighter.DamageRules!.BaseScale.Numerator, fighter.DamageRules.BaseScale.Denominator));
+        Assert.Equal((1, 1), (fighter.DamageRules.AttackMultiplier.Numerator,
             fighter.DamageRules.AttackMultiplier.Denominator));
+        Assert.Equal(HitDefDamageRounding.Ceil, fighter.DamageRules.HitDefRounding);
     }
 
     [Fact]
@@ -654,10 +655,9 @@ public sealed class CloneZeroImportTests
     }
 
     [Fact]
-    public void CounterHitDynamicDamageMatchesSourceExceptCeilRoundingOnBasis21()
+    public void CounterHitDynamicDamageMatchesSourceCeilFormula()
     {
         // Source: Ceil((18+var(5))*fvar(1)*1000/145) with var(5)=3 on counter hit = 145.
-        // Engine: round(floor(7*21)*125/126) = 146 (documented Ceil capability gap).
         var fighters = new[] {
             FighterState.Create(0, 1000, -20, Facing.Right),
             FighterState.Create(1, 1000, 20, Facing.Left) with {
@@ -674,8 +674,8 @@ public sealed class CloneZeroImportTests
         while (!events.Any(e => e.Type == BattleEventType.Hit) && guard++ < 40)
             Step(sim, ref state, events, InputBits.None);
         var hit = Assert.Single(events, e => e.Type == BattleEventType.Hit);
-        Assert.Equal(146, hit.Amount); // native 145: pinned gap, not hidden
-        // 5A counter: basis 10 -> source Ceil(68.97)=69, engine 69 (exact).
+        Assert.Equal(145, hit.Amount);
+        // 5A counter: basis 10 -> source Ceil(68.97)=69.
         var fightersA = new[] {
             FighterState.Create(0, 1000, -20, Facing.Right),
             FighterState.Create(1, 1000, 20, Facing.Left) with {
@@ -706,14 +706,22 @@ public sealed class CloneZeroImportTests
         // HitDef priority (3/4/5/6,Hit) is not representable; only the engine's generic
         // strike-clash default remains, so no per-move priority is fabricated.
         Assert.True(fighter.AllowStrikeClash);
-        // CMD `!MoveContact` whiff-only 2A/2B re-chain is not expressible without a
-        // requiresWhiff predicate, so no cancel entry pretends to implement it.
-        Assert.Empty(fighter.FindMoveById("CloneZero2000Normal400")!.Cancels);
-        Assert.Empty(fighter.FindMoveById("CloneZero2000Normal420")!.Cancels);
-        // MoveContact=[5,8] lower bound is approximated by window start + maximumContactAge.
+        // CMD `!MoveContact` whiff-only 2A/2B re-chain uses requiresWhiff with
+        // AnimElem=7..15 (ticks 11..26) and both targets 400/420.
+        var twoA = fighter.FindMoveById("CloneZero2000Normal400")!;
+        Assert.Contains(twoA.Cancels, c => c.TargetMoveId == "CloneZero2000Normal400" &&
+            c.RequiresWhiff && !c.AllowWhiff && c.AllowSameMove &&
+            c.WindowFirstFrame == 11 && c.WindowLastFrame == 26);
+        Assert.Contains(twoA.Cancels, c => c.TargetMoveId == "CloneZero2000Normal420" &&
+            c.RequiresWhiff && !c.AllowWhiff && !c.AllowSameMove &&
+            c.WindowFirstFrame == 11 && c.WindowLastFrame == 26);
+        // MoveContact=[5,8] is now the exact [minimum, maximum] effective-tick range.
         var cancels = fighter.FindMoveById("CloneZero2000Normal200")!.Cancels;
         Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Normal225" &&
-            c.RequiresHitConfirm && c.MaximumContactAge == 8);
+            c.RequiresHitConfirm && c.RequiresBlockConfirm &&
+            c.MinimumContactAge == 5 && c.MaximumContactAge == 8);
+        Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Normal225" &&
+            c.RequiresWhiff && !c.AllowWhiff && c.WindowFirstFrame == 7);
         // Source NoAirGuard cannot disable full-jump air guard; only short hop is off.
         Assert.False(fighter.Movement.ShortHopCanGuard);
     }
