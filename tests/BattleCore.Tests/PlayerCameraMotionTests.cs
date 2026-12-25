@@ -370,7 +370,8 @@ public sealed class PlayerCameraTravelTests
             b with { HitstopRemainingFrames = 1 },
             b with { PositionX = 100 },
             b with { LogicState = FighterLogicState.Hitstun, StunRemainingFrames = 4 },
-            b with { LogicState = FighterLogicState.Airborne, PositionY = 4, JumpKind = JumpKind.HighJump },
+            b with { LogicState = FighterLogicState.AirHitstun, PositionY = 4 },
+            b with { LogicState = FighterLogicState.AirAttack, PositionY = 4, MoveId = "jA", PhaseRemainingFrames = 3, JumpKind = JumpKind.HighJump, MoveStartedFrame = 4 },
             b with { LogicState = FighterLogicState.Startup, MoveId = "5A", PhaseRemainingFrames = 3, MoveStartedFrame = 4 },
         })
             Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(before, At(4, a, broken), Stage, .5, true));
@@ -379,5 +380,113 @@ public sealed class PlayerCameraTravelTests
         Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(before, At(4, a, b, new SuperPauseState(0, 4, 0)), Stage, .5, true));
         Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(before,
             At(4, a, b, scriptedPause: new ScriptedPauseState(1, 0, true)), Stage, .5, true));
+    }
+
+    private static readonly MovementDefinition JumpMovement = new(
+        walkForwardSpeed: FixedPoint.FromFraction(811, 256),
+        walkBackwardSpeed: FixedPoint.FromFraction(811, 256),
+        preJumpFrames: FixedPoint.FromInt(3),
+        shortHopInitialVelocity: FixedPoint.FromInt(4),
+        highJumpInitialVelocity: FixedPoint.FromInt(8),
+        jumpGravity: FixedPoint.FromInt(1),
+        horizontalJumpSpeed: FixedPoint.FromInt(2),
+        advancedMovement: new AdvancedMovementDefinition(
+            runForwardSpeed: FixedPoint.FromFraction(1573, 256),
+            runStartupFrames: 3, runStopFrames: 3, runMinimumFrames: 14,
+            doubleTapWindowFrames: 10,
+            backDashHorizontalSpeed: FixedPoint.FromInt(10),
+            backDashVerticalSpeed: FixedPoint.FromInt(4),
+            backDashGravity: FixedPoint.FromInt(1),
+            backDashHorizontalRetention: FixedPoint.FromFraction(9, 10),
+            backDashStartupFrames: 3, backDashLandingFrames: 3,
+            downPrefixWindowFrames: 12,
+            hyperJumpHorizontalMultiplier: FixedPoint.FromFraction(3, 2)));
+
+    private static FighterDefinition JumpFighter(string id) =>
+        new(id, Array.Empty<NewKOF.BattleCore.Commands.CommandDefinition>(),
+            Array.Empty<MoveDefinition>(), movement: JumpMovement);
+
+    private static InputBits JumpInput(JumpKind kind, int tick, InputBits direction) => kind switch
+    {
+        JumpKind.HighJump => InputBits.Up | direction,
+        JumpKind.ShortHop => tick == 0 ? InputBits.Up | direction : direction,
+        JumpKind.HyperHop => tick == 0 ? InputBits.Down : tick == 1 ? InputBits.Up | direction : direction,
+        JumpKind.SuperJump => tick == 0 ? InputBits.Down : InputBits.Up | direction,
+        _ => InputBits.None,
+    };
+
+    [Theory]
+    [InlineData(JumpKind.ShortHop, 1)]
+    [InlineData(JumpKind.ShortHop, -1)]
+    [InlineData(JumpKind.HighJump, 1)]
+    [InlineData(JumpKind.HighJump, -1)]
+    [InlineData(JumpKind.HyperHop, 1)]
+    [InlineData(JumpKind.HyperHop, -1)]
+    [InlineData(JumpKind.SuperJump, 1)]
+    [InlineData(JumpKind.SuperJump, -1)]
+    public void JumpArcsKeepSubTickHorizontalSamplingFromTakeoffThroughLanding(JumpKind kind, int side)
+    {
+        var sim = new BattleSimulation(new FightRoster(JumpFighter("Jumper"), JumpFighter("Dummy")), Stage);
+        Facing facing = side > 0 ? Facing.Right : Facing.Left;
+        InputBits direction = facing == Facing.Right ? InputBits.Right : InputBits.Left;
+        // Near the wall: the jumper sits close to the board; the dummy stays clear of the jump path.
+        BattleState state = new(0,
+        [
+            FighterState.Create(0, 1000, side * 180, facing),
+            FighterState.Create(1, 1000, side * -100, facing == Facing.Right ? Facing.Left : Facing.Right),
+        ], BattleState.CurrentStateVersion);
+        var states = new List<BattleState> { state };
+        const int warmup = 30;
+        for (int tick = 0; tick < warmup + 100; tick++)
+        {
+            InputBits p1 = tick < warmup ? InputBits.None : JumpInput(kind, tick - warmup, direction);
+            state = sim.Step(state, new FrameInput(state.Frame, p1, InputBits.None)).State;
+            states.Add(state);
+        }
+        int takeoff = states.FindIndex(f => f.Fighter(0).LogicState == FighterLogicState.Airborne);
+        Assert.True(takeoff > warmup);
+        if (kind is JumpKind.HyperHop or JumpKind.SuperJump)
+            Assert.True(states[takeoff].Fighter(0).JumpKind == kind,
+                $"expected {kind}, got {states[takeoff].Fighter(0).JumpKind}");
+        int landing = states.FindIndex(takeoff, f => f.Fighter(0).LogicState != FighterLogicState.Airborne);
+        Assert.True(landing > takeoff);
+        int airTicks = 0;
+        for (int f = takeoff; f < landing; f++)
+        {
+            Assert.Equal(kind, states[f].Fighter(0).JumpKind);
+            if (states[f].Fighter(0).PositionX == states[f - 1].Fighter(0).PositionX) continue;
+            Assert.NotNull(PlayerCameraMotion.SampleHorizontalTravel(states[f - 1], states[f], Stage, .5, true));
+            airTicks++;
+        }
+        Assert.True(airTicks >= 5);
+        // Takeoff and landing ticks keep interpolating too, so the sprite does not take a whole-tick step.
+        Assert.NotNull(PlayerCameraMotion.SampleHorizontalTravel(states[takeoff - 1], states[takeoff], Stage, .5, true));
+        Assert.NotNull(PlayerCameraMotion.SampleHorizontalTravel(states[landing - 1], states[landing], Stage, .5, true));
+        Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(states[takeoff - 1], states[takeoff], Stage, .5, false));
+    }
+
+    [Fact]
+    public void NeutralJumpDoesNotSuspendTheOtherFightersOrCameraGroundSample()
+    {
+        var a = FighterState.Create(0, 1000, -40, Facing.Right) with
+        {
+            LogicState = FighterLogicState.Airborne, PositionY = 6,
+            JumpKind = JumpKind.HighJump, VelocityX = FixedPoint.Zero,
+        };
+        var b = FighterState.Create(1, 1000, 40, Facing.Left) with
+        {
+            LogicState = FighterLogicState.Running, PositionX = 34,
+        };
+        BattleState At(int frame, FighterState first, FighterState second) => new(frame, [first, second], BattleState.CurrentStateVersion);
+        var sample = PlayerCameraMotion.SampleHorizontalTravel(At(3, a with { PositionX = -40 }, b with { PositionX = 40 }),
+            At(4, a, b), Stage, .5, true);
+        Assert.NotNull(sample);
+        Assert.Equal(37, sample!.Value.P2, 7);
+        Assert.Equal(-40, sample.Value.P1, 7);
+        // Authored air motion and air attacks remain on committed coordinates.
+        Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(At(3, a, b with { PositionX = 40 }),
+            At(4, a with { AuthoredAirMotion = true }, b), Stage, .5, true));
+        Assert.Null(PlayerCameraMotion.SampleHorizontalTravel(At(3, a, b with { PositionX = 40 }),
+            At(4, a with { LogicState = FighterLogicState.AirAttack, MoveId = "jA", PhaseRemainingFrames = 3, MoveStartedFrame = 4 }, b), Stage, .5, true));
     }
 }

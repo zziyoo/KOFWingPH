@@ -70,6 +70,7 @@ public partial class BattleScene : Node2D
     private Node2D? _fighter2Node;
     private FighterVisual? _visual1;
     private FighterVisual? _visual2;
+    private AfterimageVisualLayer? _afterimageLayer;
     private Dictionary<string, AnimationSet> _presentationSets = new(StringComparer.Ordinal);
 
     private readonly FeedbackDirector _feedback = new();
@@ -217,6 +218,11 @@ public partial class BattleScene : Node2D
 
         _debugBoxes = new DebugBoxDrawer { Enabled = _showDebugBoxes };
         AddChild(_debugBoxes);
+
+        _afterimageLayer = new AfterimageVisualLayer { Name = "Afterimages" };
+        AddChild(_afterimageLayer);
+        if (_fighter1Node is not null)
+            MoveChild(_afterimageLayer, _fighter1Node.GetIndex());
 
         _projectileVisuals = new ProjectileVisualLayer { Name = "ProjectileVisuals" };
         AddChild(_projectileVisuals);
@@ -2186,11 +2192,11 @@ public partial class BattleScene
     {
         long perfA = PerfProbe.Begin();
         if (_fighter1Node?.GetNodeOrNull<ColorRect>("Body") is ColorRect body1)
-            _visual1 = new FighterVisual(_fighter1Node, body1, SetFor(DefaultFighterId(0)), ArgValue("--p1-visual"), ArgValue("--p1-visual-fighter"), _throwVisual);
+            _visual1 = new FighterVisual(_fighter1Node, body1, SetFor(DefaultFighterId(0)), ArgValue("--p1-visual"), ArgValue("--p1-visual-fighter"), _throwVisual, _afterimageLayer, 0);
         PerfProbe.End("create-visual-p1", perfA, $"id={DefaultFighterId(0)}");
         long perfB = PerfProbe.Begin();
         if (_fighter2Node?.GetNodeOrNull<ColorRect>("Body") is ColorRect body2)
-            _visual2 = new FighterVisual(_fighter2Node, body2, SetFor(DefaultFighterId(1)), ArgValue("--p2-visual"), ArgValue("--p2-visual-fighter"), _throwVisual);
+            _visual2 = new FighterVisual(_fighter2Node, body2, SetFor(DefaultFighterId(1)), ArgValue("--p2-visual"), ArgValue("--p2-visual-fighter"), _throwVisual, _afterimageLayer, 1);
         PerfProbe.End("create-visual-p2", perfB, $"id={DefaultFighterId(1)}");
     }
 
@@ -2621,6 +2627,7 @@ public partial class BattleScene
         _shake.Reset();
         _cameraMotion.Reset();
         _shakeOffset = (0, 0);
+        _afterimageLayer?.Reset();
         _visual1?.Reset();
         _visual2?.Reset();
     }

@@ -109,14 +109,22 @@ internal sealed class PlayerCameraMotion
 
     private static bool ContinuousHorizontalTravel(FighterState before, FighterState after)
     {
-        // The low hop in a backdash is part of locomotion. Only its X is
-        // sampled here; the current tick still supplies Y and the sprite pose.
+        // Only X is sampled here; the current tick still supplies Y and the sprite
+        // pose. Backdash's low hop, pre-jump and locked-speed arc jumps all have
+        // committed horizontal speed without mid-flight control; combat states
+        // (attacks, hitstun, authored air motion) keep their exact coordinates.
         static bool Locomotion(FighterState f) => f.HitstopRemainingFrames == 0 &&
             (f.LogicState == FighterLogicState.BackDash ||
              (f.LogicState is FighterLogicState.Standing or FighterLogicState.Running or
-                FighterLogicState.RunStop or FighterLogicState.BackDashLanding) && f.PositionY.RawValue == 0);
+                FighterLogicState.RunStop or FighterLogicState.BackDashLanding or
+                FighterLogicState.PreJump) && f.PositionY.RawValue == 0);
+        static bool JumpArc(FighterState f) => f.HitstopRemainingFrames == 0 &&
+            f.LogicState == FighterLogicState.Airborne && !f.AuthoredAirMotion && f.MoveId is null &&
+            f.JumpKind is JumpKind.ShortHop or JumpKind.HighJump or
+                JumpKind.HyperHop or JumpKind.SuperJump;
 
-        return Locomotion(before) && Locomotion(after) && before.Facing == after.Facing &&
+        return (Locomotion(before) || JumpArc(before)) && (Locomotion(after) || JumpArc(after)) &&
+            before.Facing == after.Facing &&
             Math.Abs((before.PositionX - after.PositionX).ToDouble()) <= 12;
     }
 

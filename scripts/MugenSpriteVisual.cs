@@ -124,6 +124,27 @@ internal sealed class MugenSpriteVisual
 
     public MugenSpriteVisual CreateCompanion(Node2D root, bool additive = false) => new(root, this, additive);
 
+    /// <summary>Copy the currently rendered frame into a detached ghost sprite.</summary>
+    public bool CaptureSnapshot(Node2D parent)
+    {
+        if (!_sprite.Visible || _sprite.Texture is null)
+            return false;
+        var ghost = new Sprite2D
+        {
+            Centered = _sprite.Centered,
+            RegionEnabled = _sprite.RegionEnabled,
+            RegionRect = _sprite.RegionRect,
+            Texture = _sprite.Texture,
+            TextureFilter = _sprite.TextureFilter,
+            Transform = _sprite.Transform,
+            FlipH = _sprite.FlipH,
+            FlipV = _sprite.FlipV,
+            Visible = true,
+        };
+        parent.AddChild(ghost);
+        return true;
+    }
+
     private static (Sprite2D Sprite, ShaderMaterial? Material) CreateSprite(Node2D root, bool additive)
     {
         var sprite = new Sprite2D { Centered = false, RegionEnabled = true,

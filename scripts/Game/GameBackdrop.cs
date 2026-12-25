@@ -54,9 +54,6 @@ public sealed partial class GameBackdrop : Control
                 new Color(1, 1, 1, Dimmed ? ArtOpacity * 0.5f : ArtOpacity));
         }
 
-        DrawRect(new Rect2(0, 0, 14, 720), GameUi.Accent);
-        DrawRect(new Rect2(14, 0, 2, 720), new Color(1f, 1f, 1f, 0.18f));
-
         if (Standee is not null)
         {
             var size = new Vector2(Standee.GetWidth(), Standee.GetHeight());

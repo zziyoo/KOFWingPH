@@ -37,9 +37,12 @@ public sealed class FighterVisual
 
     private readonly string? _visualOverride;
     private readonly string? _overrideFighter;
+    private readonly AfterimageVisualLayer? _afterimages;
+    private readonly int _seat;
 
     public FighterVisual(Node2D root, ColorRect body, AnimationSet set, string? visualOverride = null,
-        string? overrideFighter = null, ThrowVisual? throwVisual = null)
+        string? overrideFighter = null, ThrowVisual? throwVisual = null,
+        AfterimageVisualLayer? afterimages = null, int seat = 0)
     {
         _root = root ?? throw new System.ArgumentNullException(nameof(root));
         _body = body ?? throw new System.ArgumentNullException(nameof(body));
@@ -47,6 +50,8 @@ public sealed class FighterVisual
         _visualOverride = visualOverride;
         _overrideFighter = overrideFighter;
         _throwVisual = throwVisual;
+        _afterimages = afterimages;
+        _seat = seat;
         _sprite = MugenSpriteVisual.TryLoad(_root, VisualId(set), OverrideApplies(set));
     }
 
@@ -317,6 +322,7 @@ public sealed class FighterVisual
         if (usedSprite)
         {
             _root.RotationDegrees = 0;
+            MaybeCaptureAfterimage(fighter, logicFrame, spriteClip, visualFrame, maxPaused);
             return;
         }
         _sprite?.Hide();
@@ -332,6 +338,40 @@ public sealed class FighterVisual
             ? Colors.White
             : Color.FromHtml(frame.Color);
         _root.RotationDegrees = facingLeft ? -frame.RotationDegrees : frame.RotationDegrees;
+        MaybeCaptureAfterimage(fighter, logicFrame, spriteClip, visualFrame, maxPaused);
+    }
+
+    private void MaybeCaptureAfterimage(FighterState fighter, int logicFrame, string clip, int visualFrame,
+        bool maxPaused)
+    {
+        if (_afterimages is null || maxPaused)
+            return;
+        if (!_afterimages.TryBeginSample(_seat, logicFrame, fighter))
+            return;
+        var ghost = new Node2D { Transform = _root.Transform };
+        bool captured;
+        if (_body.Visible)
+        {
+            var body = new ColorRect
+            {
+                Position = _body.Position,
+                Size = _body.Size,
+                PivotOffset = _body.PivotOffset,
+                RotationDegrees = _body.RotationDegrees,
+                Color = _body.Color,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            ghost.AddChild(body);
+            captured = true;
+        }
+        else
+        {
+            captured = _sprite?.CaptureSnapshot(ghost) == true;
+        }
+        if (captured)
+            _afterimages.AddSample(_seat, logicFrame, fighter, clip, visualFrame, ghost);
+        else
+            ghost.Free();
     }
 
     private static FighterState BurstPose(FighterState state) =>
