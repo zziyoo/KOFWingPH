@@ -654,7 +654,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             gaps.append({**SourceGap(states[owner][0],'variable','cross-action padded variable alias overlaps range slot '+key).gap,'state':owner})
     if ordered and object_link:blocked.update(unclosed)
     if unknown_globals:
-        for n in sorted(blocked):
+        # References to absent states still veto routes, but are not authored
+        # state definitions. Their route diagnostics already carry the source site.
+        for n in sorted(blocked & states.keys()):
             uncertain=unknown_globals[0]
             reason=f"global behavior unresolved at {uncertain['file']}:{uncertain['line']}: {uncertain['reason']}"
             gaps.append({**SourceGap(states[n][0],'dependency',reason).gap,'state':n})

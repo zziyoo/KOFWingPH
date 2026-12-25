@@ -210,7 +210,11 @@ def plan(ir,sources,states,commands,routes,policy,terminals,fighter_id):
                 cmds[name]=dict(id=fighter_id+'Cmd'+str(len(cmds)),rank=r['rank'],buffer=bufs.pop(),shapes=shapes)
             except (KeyError,ValueError) as error:
                 errors.append({**RouteGap(r['row'],'unresolved literal CMD: '+str(error)).gap,'state':n})
-                bad.update((n,s));continue
+                # A neutral route has no source state: None is a route
+                # marker, not a state ID in the closure/diagnostic set.
+                bad.add(n)
+                if s is not None:bad.add(s)
+                continue
     for (name,pose),seq in groups.items():
         limits=[r['maximum'] for r in seq]
         if any(limits[i] is None or limits[i+1] is not None and limits[i]>=limits[i+1] for i in range(len(seq)-1)):
@@ -234,6 +238,7 @@ def plan(ir,sources,states,commands,routes,policy,terminals,fighter_id):
                     # overlap are considered; distinct motion overlaps need proof.
                     for r in result:
                         if r['command'] not in (a,b):continue
-                        bad.update((r['target'],r['source']))
+                        bad.add(r['target'])
+                        if r['source'] is not None:bad.add(r['source'])
                         errors.append({**RouteGap(r['row'],'unproved CMD competition: '+a+' / '+b).gap,'state':r['target']})
     return result,constants,groups,incoming,outgoing,cmds,bad,errors

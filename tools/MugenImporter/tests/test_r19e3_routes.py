@@ -81,3 +81,113 @@ class R19E3RouteTests(unittest.TestCase):
         _,_,r=convert(SOURCE[:first]+SOURCE[mid:end]+SOURCE[first:mid]+SOURCE[end:])
         self.assertNotIn(219,r['coverage']['dependencyClosed'])
         self.assertTrue(any('source order' in g['reason'] for g in r['gaps']))
+
+
+class R19E3NeutralRouteDiagnosticTests(unittest.TestCase):
+    """Exercise both planner paths using real registered compilation."""
+    DOMAIN = {**DOMAIN, 'sourceObjects': {'schemaVersion': 2}}
+    GLOBAL = '\n[Statedef -2]\n[State -2, unconverted]\ntype=PrivateController\ntrigger1=1\n'
+
+    def verify_diagnostic(self, source, reason, targets):
+        fighter, _, report = convert(source + self.GLOBAL, self.DOMAIN)
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual([108, 219, 317, 401, 702, 770], report['coverage']['parsed'])
+        self.assertEqual([], report['coverage']['dependencyClosed'])
+        self.assertEqual([], report['coverage']['linked'])
+        self.assertFalse(fighter['moves'])
+        matching = {gap['state'] for gap in report['gaps']
+                    if reason in gap['reason'] and gap.get('field') == 'ordered-route'}
+        self.assertTrue(targets <= matching, report['gaps'])
+        global_targets = {gap['state'] for gap in report['gaps']
+                          if 'global behavior unresolved' in gap['reason']}
+        self.assertTrue(targets <= global_targets, report['gaps'])
+        self.assertNotIn(None, global_targets)
+        self.assertTrue(all(type(n) is int for n in global_targets))
+
+    def test_unresolved_neutral_command_remains_diagnostic_not_crash(self):
+        source = SOURCE.replace('triggerall=command="directional"', 'triggerall=command="absent"')
+        self.verify_diagnostic(source, 'unresolved literal CMD:', {702})
+
+    def test_competing_neutral_commands_remain_diagnostic_not_crash(self):
+        source = SOURCE.replace('command=/F+x', 'command=x')
+        self.verify_diagnostic(source, 'unproved CMD competition:', {108, 219, 702})
+
+    def test_non_neutral_invalid_command_still_blocks_integer_predecessor(self):
+        source = SOURCE.replace('triggerall=command="bridge"', 'triggerall=command="absent"')
+        fighter, _, report = convert(source, self.DOMAIN)
+        self.assertTrue(any('unresolved literal CMD:' in gap['reason'] and gap.get('state') == 317
+                            for gap in report['gaps']))
+        self.assertTrue(any('invalid or ambiguous ordered route' in gap['reason'] and gap.get('state') == 219
+                            for gap in report['gaps']))
+        self.assertNotIn(219, report['coverage']['dependencyClosed'])
+        self.assertNotIn(317, report['coverage']['dependencyClosed'])
+        self.assertNotIn(108, report['coverage']['dependencyClosed'])
+
+    def test_missing_route_targets_and_predecessors_do_not_become_parsed_states(self):
+        for source, target, missing_target in (
+            (SOURCE.replace('triggerall=command="directional"', 'triggerall=command="absent"')
+             .replace('value=702', 'value=999'), 999, True),
+            (SOURCE.replace('triggerall=command="bridge"', 'triggerall=command="absent"')
+             .replace('stateno=219', 'stateno=999'), 317, False),
+        ):
+            with self.subTest(missing_target=missing_target):
+                fighter, _, report = convert(source + self.GLOBAL, self.DOMAIN)
+                self.assertEqual('incomplete', report['status'])
+                self.assertEqual([108, 219, 317, 401, 702, 770], report['coverage']['parsed'])
+                self.assertFalse(fighter['moves'])
+                self.assertFalse(report['coverage']['linked'])
+                self.assertTrue(any(gap.get('state') == target and 'unresolved literal CMD:' in gap['reason']
+                                    for gap in report['gaps']))
+                if missing_target:
+                    self.assertTrue(any('entry route references missing source state 999' in gap['reason']
+                                        for gap in report['gaps']))
+                self.assertFalse(any(gap.get('state') == 999 and 'global behavior unresolved' in gap['reason']
+                                     for gap in report['gaps']))
+
+    def test_batch_preserves_measured_incomplete_and_archive_gap(self):
+        import hashlib
+        import subprocess
+        import sys
+        import tempfile
+        import zipfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = root / 'owned-route.zip'
+            source = SOURCE.replace('triggerall=command="directional"', 'triggerall=command="absent"')
+            with zipfile.ZipFile(archive, 'w') as package:
+                package.writestr('owned.def', '[Info]\nname=OwnedRoute\n[Files]\ncmd=routes.cns\nanim=routes.air\nstcommon=absent-common.cns\n')
+                package.writestr('routes.cns', source + self.GLOBAL)
+                package.writestr('routes.air', AIR)
+            (root / 'policy.json').write_text(json.dumps(POLICY), encoding='utf-8')
+            (root / 'domain.json').write_text(json.dumps(self.DOMAIN), encoding='utf-8')
+            manifest = root / 'manifest.json'
+            manifest.write_text(json.dumps({'schemaVersion': 1, 'cases': [{
+                'caseId': 'OwnedRoute', 'archive': archive.name, 'defFile': 'owned.def',
+                'archiveSha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+                'policy': 'policy.json', 'sourceDomain': 'domain.json',
+            }]}), encoding='utf-8')
+            output = root / 'report.json'
+            script = FIX.parents[1] / 'tools/R19E/batch_import_audit.py'
+            proc = subprocess.run([sys.executable, '-B', str(script), '--manifest', str(manifest),
+                                   '--output', str(output)], capture_output=True, text=True)
+            self.assertEqual(0, proc.returncode, proc.stderr)
+            result = json.loads(output.read_text(encoding='utf-8'))
+            row = result['cases'][0]
+            self.assertEqual('compiled', row['status'], row)
+            self.assertEqual('incomplete', row['compileStatus'])
+            self.assertEqual(6, row['phaseCounts']['parsed']['root'])
+            self.assertEqual(0, row['phaseCounts']['finalLinked']['root'])
+            self.assertGreater(row['gapsByLayer']['globalControllers'], 0)
+            from mugen_importer.combat import archive_inputs, compile_character, apply_archive_gaps
+            sources, air, missing, _ = archive_inputs(archive, 'owned.def')
+            self.assertEqual(['stcommon'], [gap['field'] for gap in missing])
+            fighter, binding, report = compile_character(sources, air, POLICY, 'OwnedRoute',
+                                                         'ownedroute', source_domain=self.DOMAIN)
+            pre_archive = len(report['gaps'])
+            apply_archive_gaps(fighter, binding, report, missing)
+            self.assertEqual(pre_archive + 1, row['gapCount'])
+            self.assertEqual(len(report['gaps']), row['gapCount'])
+            self.assertEqual([], report['coverage']['linked'])
+            self.assertFalse(row['wholeSourceLinked'])
+            self.assertFalse(row['releaseAccepted'])
