@@ -1,0 +1,122 @@
+diff --git a/src/bytecode.go b/src/bytecode.go
+index cc1573b..22c238b 100644
+--- a/src/bytecode.go
++++ b/src/bytecode.go
+@@ -6405,0 +6406 @@ func (sc posAdd) Run(c *Char, _ []int32) bool {
++			wpOldX := crun.pos[0]
+@@ -6406,0 +6408 @@ func (sc posAdd) Run(c *Char, _ []int32) bool {
++			r19tEvent("wp_add", crun, map[string]any{"before": wpOldX, "amount": x})
+@@ -6441,0 +6444 @@ func (sc velSet) Run(c *Char, _ []int32) bool {
++			r19tEvent("wp_vel", crun, map[string]any{"caller": c.minus})
+@@ -8654,0 +8658 @@ func (sc hitDef) Run(c *Char, _ []int32) bool {
++	r19tEvent("wp_hitdef", crun, nil)
+@@ -10270,0 +10275 @@ func (sc width) Run(c *Char, _ []int32) bool {
++			wpOldEdge := crun.widthEdge
+@@ -10271,0 +10277 @@ func (sc width) Run(c *Char, _ []int32) bool {
++			r19tEvent("wp_width", crun, map[string]any{"before": wpOldEdge, "caller": c.minus})
+@@ -10374,0 +10381 @@ func (sc turn) Run(c *Char, _ []int32) bool {
++			r19tEvent("wp_turn", crun, nil)
+diff --git a/src/char.go b/src/char.go
+index b199695..d61670b 100644
+--- a/src/char.go
++++ b/src/char.go
+@@ -6758,0 +6759 @@ func (c *Char) autoTurn() {
++		r19tEvent("wp_auto", c, nil)
+@@ -10368,0 +10370 @@ func (c *Char) xScreenBound() {
++	wpScreenX := x
+@@ -10375,0 +10378 @@ func (c *Char) xScreenBound() {
++		r19tEvent("wp_bound", c, map[string]any{"before": before, "screen": wpScreenX, "after": x})
+@@ -11198 +11201,11 @@ func (c *Char) hasBoxHitBy() bool {
+-func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj bool) bool {
++func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj bool) (wpPass bool) {
++	wpRoute := "attr"
++	var wpCounter any
++	if !proj && c.helperIndex == 0 && getter.helperIndex == 0 {
++		defer func() {
++			r19tEvent("wp_gate", getter, map[string]any{
++				"target": c.playerNo + 1, "targetPri": c.hitdef.priority, "targetType": c.hitdef.prioritytype,
++				"route": wpRoute, "reverse": wpCounter, "pass": wpPass,
++			})
++		}()
++	}
+@@ -11205,0 +11219 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "spent"
+@@ -11210,0 +11225 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "inactive"
+@@ -11218 +11233,2 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
+-	countercheck := func(hd *HitDef) bool {
++	countercheck := func(hd *HitDef) (wpResult bool) {
++		defer func() { wpCounter = wpResult }()
+@@ -11231,0 +11248 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "reversal"
+@@ -11248,0 +11266 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "higher"
+@@ -11253,0 +11272 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "lower"
+@@ -11258,0 +11278 @@ func (c *Char) hittableByChar(getter *Char, ghd *HitDef, gst StateType, proj boo
++	wpRoute = "equal"
+@@ -12382,0 +12403,3 @@ func (c *Char) actionPrepare() {
++			if c.widthEdge != [2]float32{} {
++				r19tEvent("wp_reset", c, nil)
++			}
+@@ -12820,0 +12844,3 @@ func (c *Char) track() {
++		if c.helperIndex == 0 {
++			r19tEvent("wp_track", c, map[string]any{"left": charleft / c.localscl, "right": charright / c.localscl})
++		}
+@@ -14275,0 +14302 @@ func (cl *CharList) hitDetectionPlayer(c *Char) {
++			r19tEvent("wp_overlap", c, map[string]any{"target": getter.playerNo + 1})
+@@ -14856,0 +14884,4 @@ func (cl *CharList) pushDetection(c *Char) {
++			r19tEvent("wp_push", c, map[string]any{
++				"other": getter.playerNo + 1, "from": cOldPos, "otherFrom": gOldPos,
++				"otherTo": getter.pos[0], "overlap": overlapX / c.localscl,
++			})
+@@ -15002,0 +15034 @@ func (cl *CharList) collisionDetection() {
++	wpGeometry()
+diff --git a/src/r19t_probe.go b/src/r19t_probe.go
+index 88f5926..20f79d5 100644
+--- a/src/r19t_probe.go
++++ b/src/r19t_probe.go
+@@ -360,0 +361,23 @@ func r19tBrief(c *Char) map[string]any {
++		m["edge"] = c.widthEdge
++		m["vx"] = c.vel[0]
++		m["hdid"] = c.hitdef.id
++		m["check"] = c.hitdef.p2clsncheck
++		m["gf"] = c.hitdef.guardflag
++		m["player"] = c.widthPlayer
++		m["size"] = c.sizeToBox()
++		m["push"] = c.csf(CSF_playerpush)
++		m["pri"] = c.hitdef.priority
++		m["trade"] = c.hitdef.prioritytype
++		m["once"] = c.hitdef.hitonce
++		m["ht"] = c.ghv.hittime
++		m["ct"] = c.ghv.ctrltime
++		m["slide"] = c.ghv.slidetime
++		m["minus"] = c.minus
++		if sys.stage != nil && c.localscl > 0 {
++			m["cam"] = sys.cam.Pos[0] / c.localscl
++			m["screen"] = [2]float32{sys.xmin / c.localscl, sys.xmax / c.localscl}
++			m["stage"] = [2]float32{sys.stage.leftbound * sys.stage.localscl / c.localscl, sys.stage.rightbound * sys.stage.localscl / c.localscl}
++			m["body"] = [2]float32{c.frontEdgeBodyDist(), c.backEdgeBodyDist()}
++			m["screenBound"] = c.csf(CSF_screenbound)
++			m["stageBound"] = c.csf(CSF_stagebound)
++		}
+@@ -370,0 +394,16 @@ func r19tBrief(c *Char) map[string]any {
++// Direct root geometry only. Run after pushing/rebinding, before the first
++// hit. The false flag skips HitDef filtering. No replay of attrCheck or RNG.
++func wpGeometry() {
++	if !r19tActive || len(sys.chars[0]) == 0 || len(sys.chars[1]) == 0 {
++		return
++	}
++	a := sys.chars[0][0]
++	b := sys.chars[1][0]
++	r19tEvent("wp_pair", a, map[string]any{
++		"other": r19tBrief(b),
++		"p1p2":  a.clsnCheckSingle(b, 1, 2, false),
++		"p2p1":  b.clsnCheckSingle(a, 1, 2, false),
++		"tips":  a.clsnCheckSingle(b, 1, 1, false),
++	})
++}
++
+@@ -481 +520 @@ func r19tBeginTick() {
+-			"observation": "cz-defence-airguard-v1",
++			"observation": "cz-width-priority-v1",
