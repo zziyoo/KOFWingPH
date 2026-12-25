@@ -3386,6 +3386,13 @@ public sealed class BattleSimulation
             LaunchReactionProfile? profile = PlayerHitRecovery.ApplyGroundTechPermission(
                 defenderAirborne ? span?.AirLaunchReaction ?? span?.LaunchReaction : span?.LaunchReaction,
                 _roster.UsePlayerRecoveryRules, hit.ForceKnockdown);
+            // Mirror melee ResolveAttack: an airborne target uses the signed AirLaunchVelocityX
+            // (source air.velocity) while a grounded target uses LaunchVelocityX, and the ground
+            // slam's downward launchVelocityY is negated for both paths (never an upward launch).
+            FixedPoint projectileLaunchX = defenderAirborne && hit.AirLaunchVelocityX is { } airX
+                ? airX : hit.LaunchVelocityX;
+            bool groundSlamLaunch = hit.LaunchReaction?.GroundSlam is not null;
+            FixedPoint projectileLaunchY = groundSlamLaunch ? -hit.LaunchVelocityY : hit.LaunchVelocityY;
             fighters[target] = defender with
             {
                 LogicState = FighterLogicState.AirHitstun,
@@ -3394,9 +3401,9 @@ public sealed class BattleSimulation
                 StunRemainingFrames = 0,
                 Health = healthAfter,
                 VelocityX = direction > 0
-                    ? hit.LaunchVelocityX
-                    : -hit.LaunchVelocityX,
-                VelocityY = hit.LaunchVelocityY,
+                    ? projectileLaunchX
+                    : -projectileLaunchX,
+                VelocityY = projectileLaunchY,
                 JumpKind = JumpKind.None,
                 KnockbackFriction = FixedPoint.Zero,
                 LandingKnockdownFrames = hit.KnockdownFrames,

@@ -254,10 +254,15 @@ public sealed class AttackDefinition
                 throw new ArgumentException("Ground slam requires a downward launch magnitude.",
                     nameof(launchVelocityY));
         }
-        if (airLaunchVelocityX is { } airX &&
-            (airX < -FixedPoint.FromInt(MaxLaunchUnits) || airX > FixedPoint.FromInt(MaxLaunchUnits)))
-            throw new ArgumentOutOfRangeException(nameof(airLaunchVelocityX), airX,
-                $"空中击退水平速度超过每帧上限 {MaxLaunchUnits}。");
+        if (airLaunchVelocityX is { } airX)
+        {
+            // Signed magnitude: the sign carries the source air.velocity direction, so bound |x|.
+            ValidateSignedMagnitude(airX, nameof(airLaunchVelocityX), MaxLaunchUnits);
+            // The signed airborne launch shares the MAX impact bonus applied to launchVelocityX;
+            // validate the boosted magnitude so a legal base value cannot overflow it.
+            if (maxModeImpactSpeedBonus != FixedPoint.Zero)
+                ValidateSignedMagnitude(airX + maxModeImpactSpeedBonus, nameof(airLaunchVelocityX), MaxLaunchUnits);
+        }
         GroundLaunchSpeedY = groundLaunchSpeedY;
         LaunchVelocityX = launchVelocityX;
         LaunchVelocityY = launchVelocityY;
@@ -415,5 +420,13 @@ public sealed class AttackDefinition
         if (value > FixedPoint.FromInt(maxUnits))
             throw new ArgumentOutOfRangeException(paramName, value,
                 $"击退/击飞数值超过每帧上限 {maxUnits}：{value}。");
+    }
+
+    private static void ValidateSignedMagnitude(FixedPoint value, string paramName, int maxUnits)
+    {
+        FixedPoint limit = FixedPoint.FromInt(maxUnits);
+        if (value < -limit || value > limit)
+            throw new ArgumentOutOfRangeException(paramName, value,
+                $"带符号速度的绝对值超过每帧上限 {maxUnits}：{value}。");
     }
 }
