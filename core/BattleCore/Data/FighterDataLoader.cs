@@ -641,7 +641,7 @@ public static class FighterDataLoader
             windowLastFrame: RequiredInt(dto.WindowLastFrame, source, path + ".windowLastFrame"),
             phases: ParseFlags(
                 RequiredString(dto.Phases, source, path + ".phases"),
-                source, path + ".phases", MoveCancelPhases.Active | MoveCancelPhases.Recovery),
+                source, path + ".phases", MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery),
             requiresHitConfirm: RequiredBool(dto.RequiresHitConfirm, source,
                 path + ".requiresHitConfirm"),
             requiresBlockConfirm: RequiredBool(dto.RequiresBlockConfirm, source,
@@ -661,7 +661,7 @@ public static class FighterDataLoader
             RequiredInt(dto.WindowFirstFrame, source, path + ".windowFirstFrame"),
             RequiredInt(dto.WindowLastFrame, source, path + ".windowLastFrame"),
             ParseFlags(RequiredString(dto.Phases, source, path + ".phases"),
-                source, path + ".phases", MoveCancelPhases.Active | MoveCancelPhases.Recovery),
+                source, path + ".phases", MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery),
             dto.RequiresHitConfirm, dto.RequiresBlockConfirm, dto.MaximumContactAge, dto.RequiresReversalConfirm),
         source, path);
 

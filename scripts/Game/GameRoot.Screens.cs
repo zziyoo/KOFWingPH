@@ -2374,6 +2374,8 @@ public sealed partial class GameRoot
             panel.AddChild(new ColorRect { Position = new Vector2(14, y), Size = new Vector2(1188, 1),
                 Color = new Color(1, 1, 1, 0.14f), MouseFilter = MouseFilterEnum.Ignore });
             string detail = MoveEntryDetail(item);
+            string cancelDetail = CancelFrameDetail(data);
+            detail = detail.Length == 0 ? cancelDetail : detail + "   ·   " + cancelDetail;
             string name = item.Name;
             if (data.Move.MaximumStartBodyDistance is not null)
                 name = $"{L10n.T("move.close")}  {name}";
@@ -2464,6 +2466,15 @@ public sealed partial class GameRoot
         return state + "   ·   " + string.Format(L10n.T("move.chainWhiff"), whiff.TotalFrames, whiff.RecoveryFrames) + hit;
     }
 
+    private static string CancelFrameDetail(MoveListRow row)
+    {
+        if (row.CancelCoversWholeMove)
+            return string.Format(L10n.T("move.cancelFull"), row.FrameData.TotalFrames);
+        if (row.CancelWindows.Count == 0)
+            return L10n.T("move.cancelNone");
+        return string.Format(L10n.T("move.cancelFrames"), string.Join(", ", row.CancelWindows));
+    }
+
     private static string CategoryName(MoveListPage category) =>
         L10n.T("move.category." + category.ToString().ToLowerInvariant());
 
@@ -2489,6 +2500,8 @@ public sealed partial class GameRoot
             parts.Add(L10n.T("move.cond.clearsMax"));
         if ((conditions & MoveListCondition.MaxTier) != 0)
             parts.Add(L10n.T("move.cond.maxTier"));
+        if ((conditions & MoveListCondition.PotentialTier) != 0)
+            parts.Add(L10n.T("move.cond.potentialTier"));
         if ((conditions & MoveListCondition.HasGuardCancel) != 0)
             parts.Add(L10n.T("move.cond.guardCancel"));
         if ((conditions & MoveListCondition.RequiresNoActiveProjectiles) != 0)

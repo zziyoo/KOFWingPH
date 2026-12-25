@@ -279,6 +279,7 @@ public sealed record FighterAuthoringView(
     private static string[] MoveCancelPhaseNames(MoveCancelPhases phases)
     {
         var names = new List<string>();
+        if ((phases & MoveCancelPhases.Startup) != 0) names.Add("Startup");
         if ((phases & MoveCancelPhases.Active) != 0) names.Add("Active");
         if ((phases & MoveCancelPhases.Recovery) != 0) names.Add("Recovery");
         return names.ToArray();

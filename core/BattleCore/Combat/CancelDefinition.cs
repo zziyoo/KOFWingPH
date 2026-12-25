@@ -14,6 +14,9 @@ public enum MoveCancelPhases
 
     /// <summary>收招阶段可取消。</summary>
     Recovery = 1 << 1,
+
+    /// <summary>起手阶段可取消。</summary>
+    Startup = 1 << 2,
 }
 
 /// <summary>
@@ -42,7 +45,7 @@ public sealed class CancelDefinition
     /// <param name="targetMoveId">允许取消到的目标招式 ID（必须在同一角色配置中）。</param>
     /// <param name="windowFirstFrame">窗口起始帧（自发动帧起算的经过帧数，≥ 0，含）。</param>
     /// <param name="windowLastFrame">窗口结束帧（≥ 起始帧，含）。</param>
-    /// <param name="phases">允许的阶段（默认 Active | Recovery）。</param>
+    /// <param name="phases">允许的阶段（默认 Active | Recovery；Startup 用于全动作可取消招式）。</param>
     /// <param name="requiresHitConfirm">是否需要命中确认（本实例、且确认发生在更早的帧）。</param>
     /// <param name="requiresBlockConfirm">是否需要防御确认（同上）。</param>
     /// <param name="allowWhiff">是否允许空挥取消（不需要确认）。</param>
@@ -73,8 +76,8 @@ public sealed class CancelDefinition
         if (windowLastFrame < windowFirstFrame)
             throw new ArgumentException(
                 $"取消窗口非法（first={windowFirstFrame} > last={windowLastFrame}）。", nameof(windowLastFrame));
-        if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
-            throw new ArgumentException($"取消阶段只能是 Active/Recovery 的组合，收到 {phases}。", nameof(phases));
+        if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
+            throw new ArgumentException($"取消阶段只能是 Startup/Active/Recovery 的组合，收到 {phases}。", nameof(phases));
         if (!requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm && !allowWhiff)
             throw new ArgumentException(
                 "取消规则必须至少配置一种确认条件（命中确认 / 防御确认 / 空挥取消），否则永远无法触发。",
@@ -133,6 +136,7 @@ public sealed class CancelDefinition
 
     internal static bool AllowsPhase(MoveCancelPhases phases, FighterLogicState state) => state switch
     {
+        FighterLogicState.Startup => (phases & MoveCancelPhases.Startup) != 0,
         FighterLogicState.Active => (phases & MoveCancelPhases.Active) != 0,
         FighterLogicState.Recovery => (phases & MoveCancelPhases.Recovery) != 0,
         _ => false,
@@ -159,8 +163,8 @@ public sealed class ReservedCancelDefinition
         ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
         if (windowFirstFrame < 0 || windowLastFrame < windowFirstFrame)
             throw new ArgumentOutOfRangeException(nameof(windowFirstFrame), "Reserved cancel requires a valid action window.");
-        if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
-            throw new ArgumentOutOfRangeException(nameof(phases), "Reserved cancel requires an active or recovery phase.");
+        if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
+            throw new ArgumentOutOfRangeException(nameof(phases), "Reserved cancel requires a startup, active or recovery phase.");
         if (maximumContactAge is <= 0 || maximumContactAge.HasValue &&
             !requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm)
             throw new ArgumentOutOfRangeException(nameof(maximumContactAge),

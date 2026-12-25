@@ -39,6 +39,7 @@ public enum MoveListCondition
     AirOnly = 1 << 9,
     CrouchOnly = 1 << 10,
     Charge = 1 << 11,
+    PotentialTier = 1 << 12,
 }
 
 /// <summary>One loaded variant with calculated strike/emission windows and automatic chains.
@@ -49,6 +50,8 @@ public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int A
     public MoveFrameData FrameData { get; init; } = MoveFrameData.From(Move);
     public IReadOnlyList<MoveChainFrameData> Chains { get; init; } = Array.Empty<MoveChainFrameData>();
     public bool AutoAirTechOnAirHit { get; init; }
+    public IReadOnlyList<MoveFrameWindow> CancelWindows { get; init; } = Array.Empty<MoveFrameWindow>();
+    public bool CancelCoversWholeMove { get; init; }
     public int StartupFrames => FrameData.StartupFrames;
     public int ActiveFrames => FrameData.ActiveFrames;
     public int RecoveryFrames => FrameData.RecoveryFrames;
@@ -107,6 +110,11 @@ public static class MoveListBuilder
                     move.Attacks.Any(hit => !(hit.LaunchesAgainst(airborne: true) && hit.ForceKnockdown)),
                 Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()
                     : MoveChainFrames.Build(definition, move)
+            };
+            IReadOnlyList<MoveFrameWindow> cancelWindows = MoveCancelSummary.EffectiveWindows(move);
+            row = row with {
+                CancelWindows = cancelWindows,
+                CancelCoversWholeMove = MoveCancelSummary.CoversWholeMove(move, cancelWindows)
             };
             return (placement, row);
         }).OrderBy(item => item.placement).Select(item => item.row).ToArray();
@@ -253,8 +261,10 @@ public static class MoveListBuilder
                 if (move.RequiresMaxMode) anyRequiresMax = true;
                 if (move.RequiresNoMaxMode) anyRequiresNoMax = true;
                 if (move.ClearsMaxMode) conditions |= MoveListCondition.ClearsMaxMode;
-                if (move.SuperTier == SuperTier.Max || move.SuperTier == SuperTier.Potential)
+                if (move.SuperTier == SuperTier.Max)
                     conditions |= MoveListCondition.MaxTier;
+                if (move.SuperTier == SuperTier.Potential)
+                    conditions |= MoveListCondition.PotentialTier;
                 if (move.GuardCancel is not null) conditions |= MoveListCondition.HasGuardCancel;
                 if (move.RequiresNoActiveProjectiles) conditions |= MoveListCondition.RequiresNoActiveProjectiles;
                 if (move.MaximumStartBodyDistance is not null || move.MinimumStartDistance > Numerics.FixedPoint.Zero)

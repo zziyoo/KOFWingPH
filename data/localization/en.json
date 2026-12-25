@@ -433,5 +433,8 @@
   "move.chainWhiff": "WHIFF CHAIN {0}f / REC {1}",
   "move.chainContact": "   ·   CONTACT CHAIN {0}f / REC {1}",
   "move.untilLand": "Land",
-  "move.airRecovery": "Air moves end on landing. Recovery includes landing stun; duration depends on height and trajectory."
+  "move.airRecovery": "Air moves end on landing. Recovery includes landing stun; duration depends on height and trajectory.",
+  "move.cancelFull": "CANCEL: FULL MOVE (F1–{0})",
+  "move.cancelFrames": "CANCEL F{0}",
+  "move.cancelNone": "CANCEL: NONE"
 }

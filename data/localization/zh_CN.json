@@ -433,5 +433,8 @@
   "move.chainWhiff": "空挥整链 {0} 帧 / 收招 {1}",
   "move.chainContact": "   ·   命中/防住整链 {0} 帧 / 收招 {1}",
   "move.untilLand": "至落地",
-  "move.airRecovery": "空中动作在落地时中断；收招持续至落地硬直结束，实际帧数随出招高度及轨迹变化。"
+  "move.airRecovery": "空中动作在落地时中断；收招持续至落地硬直结束，实际帧数随出招高度及轨迹变化。",
+  "move.cancelFull": "取消帧：完全能取消（F1–F{0}）",
+  "move.cancelFrames": "取消帧 F{0}",
+  "move.cancelNone": "取消帧：无"
 }
