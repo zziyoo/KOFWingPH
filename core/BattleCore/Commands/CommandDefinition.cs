@@ -129,7 +129,7 @@ public sealed class CommandDefinition
         int rollingChordFrames = 0,
         bool keyboardOverlapDirections = false,
         int keyboardNeutralGapFrames = 0,
-    bool keyboardWing246 = false, bool chargeDownDiagonals = false)
+    bool keyboardWing246 = false, bool chargeDownDiagonals = false, bool keyboardWing426 = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("指令 ID 不能为空。", nameof(commandId));
@@ -280,6 +280,13 @@ public sealed class CommandDefinition
                 sequence[1] != CommandDirection.Back || sequence[2] != CommandDirection.Forward))
             throw new ArgumentException("Wing 246 edges require an opted-in Down/Back/Forward attack motion.", nameof(keyboardWing246));
         KeyboardWing246 = keyboardWing246;
+        if (keyboardWing426 && (!keyboardOverlapDirections || matchHeldMotion || matchHeldDirection ||
+                reserveGroundInput || chargeHoldFrames > 0 || !exactButtons ||
+                requiredButtons is not (InputBits.LightKick or InputBits.HeavyKick) ||
+                sequence.Length != 3 || sequence[0] != CommandDirection.Back ||
+                sequence[1] != CommandDirection.Down || sequence[2] != CommandDirection.Forward))
+            throw new ArgumentException("Wing 426 edges require an exact opted-in Back/Down/Forward kick alias.", nameof(keyboardWing426));
+        KeyboardWing426 = keyboardWing426;
         NeutralGapFrames = neutralGapFrames;
         NeutralGapEntries = neutralGapEntries;
         ExactButtons = exactButtons;
@@ -329,6 +336,7 @@ public sealed class CommandDefinition
 
     /// <summary>Try Wing's 246 and 2426 key-down sequences as a fallback to the directional trace.</summary>
     public bool KeyboardWing246 { get; }
+    public bool KeyboardWing426 { get; }
 
     /// <summary>裸按键指令要求按下边沿的按键集合恰好等于 <see cref="RequiredButtons"/>（禁止超集匹配）。</summary>
     public bool ExactButtons { get; }

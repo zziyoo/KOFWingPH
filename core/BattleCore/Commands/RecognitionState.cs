@@ -271,6 +271,8 @@ public sealed class RecognitionState
     private const int Wing246EdgeGapFrames = 12; // Wing's 200 ms edge gap at 60 logic ticks/s.
     private const int Wing246EarlyButtonFrames = 2; // Wing's short attack-aggregation window.
     private const int MaxKeyboardEdges = 6;
+    private const int Wing426EdgeGapFrames = 12;
+    private const int Wing426EarlyKickFrames = 2;
     private readonly record struct KeyboardEdge(int Frame, CommandDirection Direction, bool Overlap);
 
     /// <summary>未观察过的初始状态（无任何历史；蓄力槽位在首次推进时按指令数补齐）。
@@ -425,6 +427,8 @@ public sealed class RecognitionState
 
         // Opt-in player command history. Movement/guard and charge keep SOCD history.
         bool keyboardPolicy = definitions.Any(d => d.KeyboardOverlapDirections);
+        InputBits wing426Kicks = definitions.Where(d => d.KeyboardWing426)
+            .Aggregate(InputBits.None, (mask, d) => mask | d.RequiredButtons);
         InputBits physical = keyboardPolicy ? bits & (InputBits.Left | InputBits.Right | InputBits.Up | InputBits.Down) : InputBits.None;
         var keyboardDirections = new List<DirectionEntry>(KeyboardDirections);
         var keyboardEdges = KeyboardEdges;
@@ -432,7 +436,7 @@ public sealed class RecognitionState
         if (keyboardPolicy)
         {
             InputBits pressedDirections = physical & ~PhysicalDirections;
-            if (pressedDirections != InputBits.None && definitions.Any(d => d.KeyboardWing246))
+            if (pressedDirections != InputBits.None && (definitions.Any(d => d.KeyboardWing246) || wing426Kicks != InputBits.None))
             {
                 // Wing records independently pressed cardinal keys, not the held diagonal or
                 // a release restoring the opposite key. Do not guess order inside one tick.
@@ -529,7 +533,7 @@ public sealed class RecognitionState
         {
             CommandDefinition definition = definitions[definitionIndex];
             if (!TryMatch(pendings, consumedEndFrames, definitionIndex, definition, definition.KeyboardOverlapDirections ? keyboardDirections : directions, presses, buffer,
-                    deferredConsumedPresses, attacks, rootDirection, inHitPause, keyboardEdges, actionBufferFrames.HasValue,
+                    deferredConsumedPresses, attacks, rootDirection, inHitPause, keyboardEdges, wing426Kicks, actionBufferFrames.HasValue,
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
@@ -882,6 +886,7 @@ public sealed class RecognitionState
         CommandDirection rootDirection,
         bool inHitPause,
         IReadOnlyList<KeyboardEdge> keyboardEdges,
+        InputBits wing426Kicks,
         bool rejectStartedEdges,
         int frame,
         int playerIndex,
@@ -959,7 +964,26 @@ public sealed class RecognitionState
                     tolerance: definition.ChordWindowFrames, exact: definition.ExactButtons,
                     ignoreConsumed: windowed, rejectReusedAction: rejectStartedEdges);
             }
+            // While a genuine independently pressed 4 -> 2 prefix is
+            // still open, defer only the exact single kick's bare fallback
+            // for at most two ticks. The old physical edge is kept; do not
+            // manufacture a new button if the 6 never arrives.
+            bool wingKick = definition.RequiredButtons is (InputBits.LightKick or InputBits.HeavyKick) &&
+                (wing426Kicks & definition.RequiredButtons) != 0 && definition.ExactButtons && !definition.MatchHeldChord;
+            if (wingKick && barePressIndex < 0 && !windowed)
+            {
+                // A throw candidate may have recognized D without starting a move.
+                // That parser-consumed edge must still permit the ordinary fallback.
+                barePressIndex = presses.FindLastIndex(p => frame - p.Frame == Wing426EarlyKickFrames &&
+                    p.Bits == definition.RequiredButtons && !p.UsedByMove && !p.PreventNewChord &&
+                    IsWing426PrefixKick(p, keyboardEdges, wing426Kicks) &&
+                    !keyboardEdges.Any(e => e.Frame > p.Frame && e.Direction == CommandDirection.Forward));
+            }
             if (barePressIndex < 0)
+                return false;
+            if (wingKick && frame - presses[barePressIndex].Frame < Wing426EarlyKickFrames &&
+                IsWing426PrefixKick(presses[barePressIndex], keyboardEdges, wing426Kicks) &&
+                !keyboardEdges.Any(e => e.Frame > presses[barePressIndex].Frame && e.Direction == CommandDirection.Forward))
                 return false;
             // 等待窗口结束的命令可以复用已被占位/单键消费的边沿；同一边沿只能
             // 完成一次该命令，因此用已识别缓冲去重，并在命中后移除边沿。
@@ -1089,7 +1113,68 @@ public sealed class RecognitionState
 
         return definition.KeyboardWing246 &&
             TryMatchWing246(definition, keyboardEdges, presses, consumedEndFrames, frame, playerIndex,
+                out match, out pressIndex, out matchedEndFrame) ||
+            definition.KeyboardWing426 &&
+            TryMatchWing426(definition, keyboardEdges, directions, presses, consumedEndFrames, frame, playerIndex,
                 out match, out pressIndex, out matchedEndFrame);
+    }
+
+    private static bool IsWing426PrefixKick(PressRecord press, IReadOnlyList<KeyboardEdge> edges, InputBits enabled)
+    {
+        if (press.Bits is not (InputBits.LightKick or InputBits.HeavyKick) ||
+            (enabled & press.Bits) == 0 || press.Held != press.Bits)
+            return false;
+
+        int index = edges.Count - 1;
+        while (index >= 0 && edges[index].Frame > press.Frame)
+            index--;
+        return index >= 1 && edges[index - 1].Direction == CommandDirection.Back &&
+            edges[index].Direction == CommandDirection.Down &&
+            edges[index].Frame - edges[index - 1].Frame <= Wing426EdgeGapFrames &&
+            press.Frame - edges[index].Frame <= Wing426EdgeGapFrames;
+    }
+
+    private static bool TryMatchWing426(CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,
+        IReadOnlyList<DirectionEntry> directions, List<PressRecord> presses, IReadOnlyList<int> consumedEndFrames,
+        int frame, int playerIndex, out CommandMatch match, out int pressIndex, out int matchedEndFrame)
+    {
+        match = null!;
+        pressIndex = -1;
+        matchedEndFrame = -1;
+        if (edges.Count < 3)
+            return false;
+
+        var back = edges[^3];
+        var down = edges[^2];
+        var forward = edges[^1];
+        if (back.Direction != CommandDirection.Back || down.Direction != CommandDirection.Down ||
+            forward.Direction != CommandDirection.Forward || !(back.Overlap || down.Overlap || forward.Overlap) ||
+            down.Frame - back.Frame > Wing426EdgeGapFrames || forward.Frame - down.Frame > Wing426EdgeGapFrames)
+            return false;
+
+        // The raw F edge may occur while Down/Back are still held. The
+        // final clean forward transition (if any) is also a valid short
+        // button anchor, but the entire gesture remains bounded.
+        int anchor = forward.Frame;
+        var final = directions.LastOrDefault(d => d.Frame >= forward.Frame && d.Direction == CommandDirection.Forward);
+        if (final.Direction == CommandDirection.Forward && final.Frame >= forward.Frame)
+            anchor = final.Frame;
+        if (anchor - back.Frame > definition.MaxSequenceFrames || frame - anchor > definition.ButtonToleranceFrames ||
+            consumedEndFrames.Contains(forward.Frame) || consumedEndFrames.Contains(anchor))
+            return false;
+
+        int button = FindPressIndex(presses, definition.RequiredButtons, anchor, definition.ButtonToleranceFrames,
+            exact: true, ignoreConsumed: true, rejectUsedByMove: true, directional: true,
+            earliest: Math.Max(down.Frame, forward.Frame - Wing426EarlyKickFrames));
+        if (button < 0 || presses[button].Held != definition.RequiredButtons)
+            return false;
+
+        pressIndex = button;
+        matchedEndFrame = forward.Frame;
+        match = new CommandMatch(definition.CommandId, playerIndex, frame, back.Frame, forward.Frame,
+            presses[button].Frame, definition.Priority, 3, checked(frame + definition.BufferLifetimeFrames),
+            [back.Frame, down.Frame, forward.Frame]);
+        return true;
     }
 
     private static bool TryMatchWing246(CommandDefinition definition, IReadOnlyList<KeyboardEdge> edges,

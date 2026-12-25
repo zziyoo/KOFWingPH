@@ -563,7 +563,8 @@ public sealed class BattleSimulation
                 fighter.JumpHyper,
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
-                fighter.PreJumpBufferedHorizontal, actionFrames);
+                fighter.PreJumpBufferedHorizontal, actionFrames,
+                horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right));
 
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;

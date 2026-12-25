@@ -146,7 +146,7 @@ public sealed record FighterAuthoringView(
         command.BufferPolicy is { } policy
             ? new AuthoringBufferPolicy(policy.PreserveDuringHitPause, policy.HelperTicks,
                 policy.HelperHeldDecay, policy.HelperReleasedDecay, policy.HelperRunsDuringGlobalPause)
-            : null);
+            : null, command.KeyboardWing426);
 
     private static AuthoringMove ToMove(MoveDefinition move) => new(
         move.MoveId, move.CommandId, AllowedNames(move.AllowedFrom),
@@ -310,7 +310,8 @@ public sealed record AuthoringCommand(
     bool ExactButtons, bool KeyboardOverlapDirections, int KeyboardNeutralGapFrames,
     bool KeyboardWing246, int NeutralGapFrames, int NeutralGapEntries, int TransitionGapFrames,
     int TransitionGapEntries, bool ReserveGroundInput, bool MatchCompletedMotion,
-    bool MatchInitialCardinalRelease, bool ReserveOnEdgeDirection, AuthoringBufferPolicy? BufferPolicy);
+    bool MatchInitialCardinalRelease, bool ReserveOnEdgeDirection, AuthoringBufferPolicy? BufferPolicy,
+    bool KeyboardWing426 = false);
 
 public sealed record AuthoringResource(
     int PowerCost, int PowerCostFrame, int? PowerCostInMaxMode, bool RequiresMaxMode,

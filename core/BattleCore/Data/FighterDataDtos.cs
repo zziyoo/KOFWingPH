@@ -440,6 +440,9 @@ public sealed class CommandDto
     [JsonPropertyName("keyboardWing246")]
     public bool KeyboardWing246 { get; set; }
 
+    [JsonPropertyName("keyboardWing426")]
+    public bool KeyboardWing426 { get; set; }
+
     /// <summary>裸按键要求精确匹配按键集合（禁止 ABC 输入触发 AB/单键）。</summary>
     [JsonPropertyName("exactButtons")]
     public bool ExactButtons { get; set; }

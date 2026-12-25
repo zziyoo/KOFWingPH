@@ -20,6 +20,7 @@ class Wing426GenerationTests(unittest.TestCase):
         self.assertEqual([5]*3,[a['buttonToleranceFrames'] for a in aliases])
         self.assertEqual(['Example']*3,[a['aliasOf'] for a in aliases])
         self.assertEqual([['LightKick']]*3,[a['buttons'] for a in aliases])
+        self.assertEqual([True,False,False],[a.get('keyboardWing426',False) for a in aliases])
 
     def test_exact_button_edges_and_no_inherited_held_motion_contract(self):
         for alias in wing426_aliases(self.command):

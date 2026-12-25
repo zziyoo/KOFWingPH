@@ -400,6 +400,7 @@ public static class FighterDataLoader
             keyboardOverlapDirections: dto.KeyboardOverlapDirections,
             keyboardNeutralGapFrames: dto.KeyboardNeutralGapFrames,
             keyboardWing246: dto.KeyboardWing246,
+            keyboardWing426: dto.KeyboardWing426,
             neutralGapFrames: dto.NeutralGapFrames,
             neutralGapEntries: dto.NeutralGapEntries,
             exactButtons: dto.ExactButtons,

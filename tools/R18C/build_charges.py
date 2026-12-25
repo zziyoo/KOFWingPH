@@ -34,6 +34,8 @@ def wing426_aliases(command):
                       keyboardOverlapDirections=True, keyboardNeutralGapFrames=4, exactButtons=True,
                       maxSequenceFrames=max(28, command['maxSequenceFrames']),
                       buttonToleranceFrames=max(5, command.get('buttonToleranceFrames', 0)))
+        if suffix == "426":
+            result["keyboardWing426"] = True
         yield result
 
 

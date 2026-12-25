@@ -123,7 +123,8 @@ public static class FighterStateMachine
         int maxModeRemainingFrames = 0,
         RecoveryBufferedInput? pendingRecoveryInput = null,
         int? bufferedJumpHorizontal = null,
-        int? actionBufferFrames = null)
+        int? actionBufferFrames = null,
+        bool horizontalConflict = false)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -248,22 +249,41 @@ public static class FighterStateMachine
             // 玩家兼容（E0-11）：快速 268/248 常在起跳帧前已松开水平键。
             // 仅在当前没有水平输入时，回退到窗口内最后一次前/后按下边沿；
             // 窗口为 0（原版研究配置）时保持只读当前方向。
-            if (bufferedJumpHorizontal is null && !forward && !back &&
+            if (bufferedJumpHorizontal is null && !forward && !back && !horizontalConflict &&
                 definition.Movement.AdvancedMovement is { JumpDirectionBufferFrames: > 0 } jumpBuffer &&
-                movementInput is { ForwardHeld: false, BackHeld: false } movementHistory)
+                movementInput is { } movementHistory)
             {
-                // 以 PreJump 进入帧为基准：窗口覆盖“先按水平、再按跳跃”的间隔，
-                // 不把起跳预备帧算进窗口（否则短按水平后起跳会被误判过期）。
-                int entryFrame = frame - definition.Movement.PreJumpFrames - 1;
                 int window = jumpBuffer.JumpDirectionBufferFrames;
-                bool recentForward = movementHistory.ForwardPressFrame >= 0 &&
-                    entryFrame - movementHistory.ForwardPressFrame <= window;
-                bool recentBack = movementHistory.BackPressFrame >= 0 &&
-                    entryFrame - movementHistory.BackPressFrame <= window;
-                if (recentForward != recentBack)
+                if (hyper)
                 {
-                    forward = recentForward;
-                    back = recentBack;
+                    // Pick the latest genuine horizontal edge in or just
+                    // before the pre-jump, at or after the down prefix. Release
+                    // on the launch tick must not erase the previous level.
+                    // Earlier opposite taps are not simultaneous intent.
+                    int entryFrame = frame - definition.Movement.PreJumpFrames;
+                    int f = movementHistory.ForwardPressFrame;
+                    int b = movementHistory.BackPressFrame;
+                    int latest = Math.Max(f, b);
+                    if (latest >= 0 && latest >= movementHistory.DownPressFrame &&
+                        entryFrame - latest <= window && f != b)
+                    {
+                        forward = f > b;
+                        back = b > f;
+                    }
+                }
+                else if (!movementHistory.ForwardHeld && !movementHistory.BackHeld)
+                {
+                    // Preserve the existing ordinary jump window.
+                    int entryFrame = frame - definition.Movement.PreJumpFrames - 1;
+                    bool recentForward = movementHistory.ForwardPressFrame >= 0 &&
+                        entryFrame - movementHistory.ForwardPressFrame <= window;
+                    bool recentBack = movementHistory.BackPressFrame >= 0 &&
+                        entryFrame - movementHistory.BackPressFrame <= window;
+                    if (recentForward != recentBack)
+                    {
+                        forward = recentForward;
+                        back = recentBack;
+                    }
                 }
             }
             int horizontalIntent = bufferedJumpHorizontal ?? (forward == back ? 0 : forward ? 1 : -1);
