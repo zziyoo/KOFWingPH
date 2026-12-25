@@ -136,6 +136,9 @@ public sealed class SourceObjectSpawnRule
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? Order {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? EarlierCommandIds {get;private init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootMinusOneSync? Sync {get;private init;}
+    // Explicit subset of the same seat's direct -2 I actors that execute
+    // the shared -1 creation site before their own existing body.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<string>? SharedIdleCreators {get;private init;}
     public string? RootMoveId { get; }
     public string? ParentDefinitionId { get; }
     public int? CompletedParentTicks { get; }
@@ -200,14 +203,19 @@ public sealed class SourceObjectSpawnRule
     /// <summary>A single authored -1 creation site after all declared earlier direct ChangeState choices.
     /// It is never evaluated by the -2 GlobalTick pass.</summary>
     public static SourceObjectSpawnRule OnRootMinusOneTail(int seat,string target,JsonElement condition,int order,
-        IEnumerable<string> earlierCommandIds,SourceRootMinusOneSync? sync=null)
+        IEnumerable<string> earlierCommandIds,SourceRootMinusOneSync? sync=null,IEnumerable<string>? sharedIdleCreators=null)
     {
         var earlier=earlierCommandIds.Take(129).ToArray();
+        var shared=sharedIdleCreators?.Take(129).ToArray();
+        if(shared is not null && (shared.Length is <1 or >128 || shared.Any(id=>!SourceObjectDefinition.ValidId(id)) ||
+            shared.Distinct(StringComparer.Ordinal).Count()!=shared.Length))
+            throw new ArgumentException("Invalid shared -1 I creator coverage.");
         if(earlier.Length is <1 or >128 || order<earlier.Length || order>9_999_999 ||
            earlier.Any(string.IsNullOrWhiteSpace) || earlier.Distinct(StringComparer.Ordinal).Count()!=earlier.Length)
             throw new ArgumentException("Invalid authored -1 creation tail order or earlier command coverage.");
         return new(Timing.RootMinusOneTail,target,seat){Condition=condition.Clone(),Order=order,
-            EarlierCommandIds=Array.AsReadOnly(earlier),Sync=sync};
+            EarlierCommandIds=Array.AsReadOnly(earlier),Sync=sync,
+            SharedIdleCreators=shared is null?null:Array.AsReadOnly(shared)};
     }
     public static SourceObjectSpawnRule OnParentTick(string parent,int completedTicks,string target) =>
         new(Timing.ParentTick,target,parent:SourceObjectDefinition.ValidId(parent) ? parent :
@@ -509,7 +517,39 @@ public sealed partial class SourceObjectPlan
                     }
                     if(!RequiresZero(rule.Condition.Value))
                         throw new ArgumentException("Native -1 sync bank requires the conjunctive own zero gate.");
-                }
+                    if(rule.SharedIdleCreators is {} parents){
+                        // This is the exact two-term shared source gate, not a
+                        // generic root predicate transplanted into an I body.
+                        var condition=rule.Condition.Value;
+                        var terms=condition.GetProperty("args").EnumerateArray().ToArray();
+                        if(!_mixedNativeIdle || rule.Sync is not {} sharedSync ||
+                            Kind(condition)!="group" || Value(condition)!="&&" || terms.Length!=2 ||
+                            terms.Any(n=>Kind(n)=="group") ||
+                            !(RequiresAbsence(terms[0])&&RequiresZero(terms[1]) ||
+                              RequiresAbsence(terms[1])&&RequiresZero(terms[0])))
+                            throw new ArgumentException("Shared -1 requires the precise own count and local integer-zero gate.");
+                        foreach(string parentId in parents){
+                            if(!_defs.TryGetValue(parentId,out var parent) || !NativeIdleCandidate(parent) ||
+                                ordered.Count(r=>r.TargetDefinitionId==parentId &&
+                                    r.OwnerSeat==rule.OwnerSeat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick)!=1 ||
+                                !parent.Program.InitialVariables.TryGetValue(sharedSync.RootSlot,out int initialLocal) || initialLocal!=0)
+                                throw new ArgumentException("Shared -1 needs a same-seat direct I creator with its distinct local zero cell.");
+                        }
+                        // Only a child proved to terminate in its own appended
+                        // first body when the root is already nonzero is admitted.
+                        // It may never become a committed child with a dead parent.
+                        bool NonzeroRootExit(SourceControllerProgram.Controller c){
+                            if(c.Kind!="terminal" || c.Persistent!=1 || c.IgnoreHitPause || Kind(c.Condition)!="group" ||
+                                Value(c.Condition)!="&&")return false;
+                            var exitTerms=c.Condition.GetProperty("args").EnumerateArray().ToArray();
+                            return exitTerms.Length==2 && Kind(exitTerms[0])=="symbol" && Value(exitTerms[0])=="ishelper" &&
+                                exitTerms[0].GetProperty("args").GetArrayLength()==0 && OwnCell(exitTerms[1]);
+                        }
+                        if(!_defs[rule.TargetDefinitionId].Program.Controllers.Any(NonzeroRootExit))
+                            throw new ArgumentException("Shared -1 child lacks its proved actual root-nonzero terminal controller.");
+                    }
+                }else if(rule.SharedIdleCreators is not null)
+                    throw new ArgumentException("Shared -1 requires the isolated typed own sync cell.");
             }
         }
         _rules=Array.AsReadOnly(ordered);_maxObjects=maxObjects;_controllerBudget=controllerBudget;_spawnBudget=spawnBudget;
@@ -1006,6 +1046,8 @@ public sealed partial class SourceObjectPlan
         // root ran before A. Newborns still append in birth order below.
         // Persist the allocator order, not this action-pass order.
         bool rootBirthsMaterialized=false;
+        var sharedReservations=new List<(SourceObjectSpawnRule Rule,SourceObjectInstance Creator)>();
+        var sharedBornIds=new HashSet<int>();
         IEnumerable<SourceObjectInstance> actionOrder=prior?.Instances??Array.Empty<SourceObjectInstance>();
         if(_mixedNativeIdle)actionOrder=actionOrder.OrderByDescending(h=>_defs[h.DefinitionId].NativePriorityActor).ThenBy(h=>h.InstanceId);
         foreach(var objectState in actionOrder) {
@@ -1068,6 +1110,9 @@ public sealed partial class SourceObjectPlan
                 item=item with {Input=clock};
             }
             if(executeAllowed && !prepared) {
+                // The actual existing I creator executes its shared -1
+                // site before its local body (which may destroy it).
+                ReserveSharedIdleBirth(item);
                 var space=Context(item);
                 var latched=inputProfile is null || inputProfile.NativeCommands is not null?null:new HashSet<string>(StringComparer.Ordinal);
                 var updated=Tick(def,item,sampled,pressed,latched,space);
@@ -1106,6 +1151,12 @@ public sealed partial class SourceObjectPlan
             if(global.Accepted.Contains(rule) && next[rule.OwnerSeat!.Value].Health>0)
                 Create(rule,rule.OwnerSeat.Value,state.Fighter(rule.OwnerSeat.Value),null);
         rootBirthsMaterialized=true;
+        foreach(var reservation in sharedReservations){
+            // Use the actual creator identity even if its later own body
+            // retired it. This child must execute and terminate this tick.
+            sharedBornIds.Add(nextId);
+            Create(reservation.Rule,reservation.Creator.OwnerSeat,state.Fighter(reservation.Creator.OwnerSeat),reservation.Creator);
+        }
         foreach(var request in actionCreations??[]) {
             var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
                 ??throw new InvalidOperationException("Unresolved executed source creation site.");
@@ -1151,7 +1202,15 @@ public sealed partial class SourceObjectPlan
             if(born.ParentInstanceId is int parent && retired?.Contains(parent)==true){retired.Add(born.InstanceId);continue;}
             var def=_defs[born.DefinitionId];
             var grant=HelperGrant(born.PauseClock!.Value,sourcePause,birth:true);
-            if(!grant.MayRun)continue;
+            bool sharedBirth=sharedBornIds.Contains(born.InstanceId);
+            if(!grant.MayRun){
+                if(sharedBirth)throw new NotSupportedException("Shared -1 child must execute its actual first body.");
+                continue;
+            }
+            // This stage does not execute creations from newly born I
+            // actors. If their precise shared predicate would succeed,
+            // fail closed instead of silently omitting a real creation.
+            ReserveSharedIdleBirth(born,newborn:true);
             var space=Context(born);
             var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
             if(advancedBirth is null){
@@ -1159,6 +1218,7 @@ public sealed partial class SourceObjectPlan
                 if(_mixedNativeIdle)discarded.Add(born.InstanceId); // mark before later appended bodies
                 continue;
             }
+            if(sharedBirth)throw new NotSupportedException("Shared -1 child cannot survive its proved root-nonzero first body.");
             space?.AdvanceMotion();
             var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,RootBinding=space?.Binding,Facing=space?.Facing??advancedBirth.Facing};
             survivors[alive[born.InstanceId]]=init;
@@ -1178,6 +1238,39 @@ public sealed partial class SourceObjectPlan
         if(_mixedNativeIdle)survivors.Sort((x,y)=>x.InstanceId.CompareTo(y.InstanceId));
         return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,BarAssertion=bars,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
 
+        // Existing live/retired bodies and previously accepted births share
+        // one count transaction. Reservation is never a fabricated sampled
+        // instance or variable bank.
+        int LiveHelperCount(int seat,int id)=>survivors.Count(i=>i.OwnerSeat==seat && (id<=0 || i.SourceId==id) &&
+                (!_mixedNativeIdle || !discarded.Contains(i.InstanceId)))+
+            (prior?.Instances.Count(i=>i.OwnerSeat==seat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0)+
+            (_mixedNativeIdle && !rootBirthsMaterialized && global is not null?
+                global.Accepted.Count(r=>r.OwnerSeat==seat && (id<=0 || _defs[r.TargetDefinitionId].SourceId==id)):0)+
+            (!rootBirthsMaterialized?sharedReservations.Count(r=>r.Creator.OwnerSeat==seat &&
+                (id<=0 || _defs[r.Rule.TargetDefinitionId].SourceId==id)):0);
+
+        void ReserveSharedIdleBirth(SourceObjectInstance creator,bool newborn=false)
+        {
+            if(!_mixedNativeIdle)return;
+            var site=_rootMinusOneTail.FirstOrDefault(r=>r.OwnerSeat==creator.OwnerSeat &&
+                r.SharedIdleCreators?.Contains(creator.DefinitionId,StringComparer.Ordinal)==true);
+            if(site is null)return;
+            if(--budget<0)throw new InvalidOperationException("Shared -1 controller budget exceeded.");
+            var sync=site.Sync!;
+            if(creator.Execution.Variables[sync.RootSlot]!=0 ||
+                LiveHelperCount(creator.OwnerSeat,_defs[site.TargetDefinitionId].SourceId)!=0)return;
+            if(newborn)throw new NotSupportedException("A newborn I's eligible shared -1 creation is not admitted.");
+            // The source gate is creator-local zero. The separate root
+            // nonzero precondition limits this implementation to a proved
+            // terminal ghost. An otherwise eligible root-zero creation
+            // could survive and is NOT silently skipped or replaced.
+            if(banks is null || banks[creator.OwnerSeat][sync.RootSlot]==0 ||
+                state.Round.IsFinished || state.RoundOutro.IsActive || state.SourceOpening is not null ||
+                executionPhase is not null || knockoutCarry is not null)
+                throw new NotSupportedException("Shared -1 creator would enter an unproved child survival or opening domain.");
+            sharedReservations.Add((site,creator));
+        }
+
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
         {
             void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;else if(flag=="nobardisplay")(firedBars??=[]).Add(receiver.InstanceId);}
@@ -1185,14 +1278,7 @@ public sealed partial class SourceObjectPlan
             if(def.Program.UsesNativePriorityRoundState && (MatchPhase()!=2 || state.Round.IsFinished || state.SourceOpening is not null))
                 throw new NotSupportedException("Native -1 RoundState reader has only its ordinary live battle host.");
             var bank=banks?[receiver.OwnerSeat];
-            int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) &&
-                    (!_mixedNativeIdle || !discarded.Contains(i.InstanceId)))+
-                (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0)+
-                // Root -2/-1 creations precede old late I bodies. Their
-                // reservation is count-visible, not a fake reader or sampled
-                // instance. After allocation the survivor list owns the count.
-                (_mixedNativeIdle && !rootBirthsMaterialized && global is not null?
-                    global.Accepted.Count(r=>r.OwnerSeat==receiver.OwnerSeat && (id<=0 || _defs[r.TargetDefinitionId].SourceId==id)):0);
+            int HelperCount(int id)=>LiveHelperCount(receiver.OwnerSeat,id);
             void Signal(int sourceState,int site,int group,int number,int channel){
                 if(signals.Count>=128)throw new InvalidOperationException("Source object event budget exceeded.");
                 signals.Add(new(state.Frame,receiver.InstanceId,receiver.OwnerSeat,sourceState,site,receiver.DefinitionId,group,number,channel));

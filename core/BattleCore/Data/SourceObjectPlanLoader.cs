@@ -410,7 +410,7 @@ public static class SourceObjectPlanLoader
                             rules.Add(SourceObjectSpawnRule.OnGlobalTick(seat,target,r.GetProperty("condition"),r.GetProperty("ignoreHitPause").GetBoolean(),r.TryGetProperty("order",out var order)?order.GetInt32():null));
                             break;
                         case "RootMinusOneTail" when version==2:
-                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order","earlierCommandIds","sync");
+                            SiteFields("phase","targetDefinitionId","condition","ignoreHitPause","order","earlierCommandIds","sync","sharedIdleCreators");
                             if(r.GetProperty("ignoreHitPause").GetBoolean())
                                 throw new ArgumentException("Native -1 creation tail must skip hitpause.");
                             SourceRootMinusOneSync? sync=null;
@@ -418,8 +418,11 @@ public static class SourceObjectPlanLoader
                                 Fields(syncRow,"order","helperSlot","rootSlot","ignoreHitPause");
                                 sync=new(Int(syncRow,"order"),Text(syncRow,"helperSlot"),Text(syncRow,"rootSlot"),syncRow.GetProperty("ignoreHitPause").GetBoolean());
                             }
+                            var shared=r.TryGetProperty("sharedIdleCreators",out _)?
+                                Items(r,"sharedIdleCreators").Select(c=>c.GetString() is {} local && names.TryGetValue(local,out var scoped)?scoped:
+                                    throw new ArgumentException("Unresolved local shared -1 creator.")).ToArray():null;
                             rules.Add(SourceObjectSpawnRule.OnRootMinusOneTail(seat,target,r.GetProperty("condition"),Int(r,"order"),
-                                Items(r,"earlierCommandIds").Select(c=>c.GetString()??throw new ArgumentException("Invalid earlier command.")),sync));
+                                Items(r,"earlierCommandIds").Select(c=>c.GetString()??throw new ArgumentException("Invalid earlier command.")),sync,shared));
                             break;
                         case "ParentTick":
                             SiteFields("phase","targetDefinitionId","parentDefinitionId","completedParentTicks");
