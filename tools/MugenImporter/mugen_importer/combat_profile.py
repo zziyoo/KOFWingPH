@@ -299,6 +299,9 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
     binding.update(visualId=visual_id,moves={},moveSounds={},effects={})
     file='profile';line=0
     try:
+        emit_priority=profile.get('emitStaticHitPriority',False)
+        if type(emit_priority) is not bool or 'hitPriority' in policy['attack']:
+            raise ValueError('static HitDef priority requires explicit source profile opt-in')
         state=selected_state(ir,entry_state);file=state['file'];line=state['line'];header=fields(Section(state['title'],line,state['entries']))
         if set(header)-{'type','movetype','physics','anim','ctrl','velset','poweradd','juggle','sprpriority','facep2'}:raise ValueError('unmapped StateDef properties')
         air_attack=header.get('type')=='A' and header.get('physics')=='A'
@@ -594,7 +597,15 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             feedback_fields={'sparkno','guard.sparkno','sparkxy','hitsound','guardsound'} & set(row)
             if feedback_fields and policy.get('publicFeedbackAdapter')!='NewKOF':raise ValueError('source feedback requires explicit NewKOF public adapter')
             if feedback_fields:report['adaptations'].append({'fields':sorted(feedback_fields),'target':'NewKOF public combat feedback','sourceController':index})
-            if 'priority' in row:
+            hit_priority=None
+            if emit_priority:
+                # Only a literal bounded Hit trade type. Missing priority uses Ikemen's native 4,Hit default.
+                match=re.fullmatch(r'([0-7])\s*,\s*hit',row.get('priority','4,Hit').strip(),re.IGNORECASE)
+                if not match:raise ValueError('static HitDef priority requires literal 0..7,Hit')
+                hit_priority=int(match[1])
+                report['adaptations'].append({'field':'priority','target':'opt-in root melee settlement',
+                    'sourceController':index,'value':hit_priority})
+            elif 'priority' in row:
                 if row['priority'].replace(' ','').lower()!='4,hit':raise ValueError('nonstandard source priority unsupported')
                 report['adaptations'].append({'field':'priority','target':'native shared melee clash/settlement','sourceController':index})
             for key in ('ground.type','air.type'):
@@ -624,6 +635,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                         groundHitReaction=('Light' if row.get('animtype','Light').lower()=='light' else 'Heavy')+('Low' if row.get('ground.type','High').lower()=='low' else ''),groundGuardOnly='A' not in guard,rejectsLyingTargets=True,contactGroup=contact_groups[index],
                         hitstopByOutcome={'hit':dict(zip(('attackerFrames','defenderFrames'),pause)),'block':dict(zip(('attackerFrames','defenderFrames'),blockpause))})
                     if profile.get('emitSourceHitAttr'):a['sourceHitAttr']=','.join(x.upper() for x in attr)
+                    if hit_priority is not None:a['hitPriority']=hit_priority
                     for source,prefix in [('getpower','getPower'),('givepower','givePower')]:
                         if source not in row:raise ValueError('missing explicit source power rule: '+source)
                         power=[integer(v) for v in split_values(row[source])]

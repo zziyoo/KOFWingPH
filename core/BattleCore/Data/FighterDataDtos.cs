@@ -845,6 +845,8 @@ public sealed class AttackDto
 {
     [JsonPropertyName("sourceHitAttr")]
     public string? SourceHitAttr { get; set; }
+    [JsonPropertyName("hitPriority")]
+    public int? HitPriority { get; set; }
     [JsonPropertyName("universalFollowUp")]
     public bool UniversalFollowUp { get; set; }
 

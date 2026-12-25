@@ -66,7 +66,7 @@ public sealed class SourceObjectCombatPhase
                 throw new ArgumentException("Source object requires explicit positive-area hurtboxes.");
         foreach(var attack in attacks)
             if(attack is null || attack.DynamicDamage is not null || attack.DynamicGuardDamage is not null ||
-                attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue)
+                attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue || attack.HitPriority.HasValue)
                 throw new ArgumentException("Object attacks currently require bounded static HitDef damage and native outcome data.");
         SourceHitDefController=sourceHitDefController;SourceNotHitBy=sourceNotHitBy;
         FirstTick=firstTick;SourceState=sourceState;Animation=animation;

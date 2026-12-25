@@ -44,6 +44,8 @@ public sealed class ProjectileDefinition
         ProjectileInteractionProfile? interaction = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
+        if (hit.HitPriority.HasValue)
+            throw new ArgumentException("Static Hit priority is only supported for root melee strikes.", nameof(hit));
 
         if (string.IsNullOrWhiteSpace(projectileTypeId))
             throw new ArgumentException("投掷物类型 ID 不能为空。", nameof(projectileTypeId));

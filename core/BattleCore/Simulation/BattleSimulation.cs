@@ -2581,6 +2581,12 @@ public sealed partial class BattleSimulation
             for (int defender = 0; defender < fighters.Length; defender++)
                 outcomes[defender] = ResolveSettlement(defender, fighters, contacts,
                     candidates[defender].BackHeld, candidates[defender].DownHeld);
+        // Only two actually eligible root strikes can compete. Geometric contacts, inactive
+        // HitDefs and already-consumed contact groups must never confer priority protection.
+        // Index is defender, not attacker: suppress the outcome targeting the higher-priority actor.
+        if (outcomes[0] is { Blocked:false, HitPriority: int fromOne } &&
+            outcomes[1] is { Blocked:false, HitPriority: int fromZero } && fromOne != fromZero)
+            outcomes[fromZero > fromOne ? 0 : 1] = null;
         if(objects is not null)ResolveObjectContacts(objects,fighters,candidates,outcomes,frozen);
 
         for (int defender = 0; defender < fighters.Length; defender++)
@@ -4223,6 +4229,7 @@ public sealed partial class BattleSimulation
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
+                HitPriority = attack.HitPriority,
                 ContactEpoch = history.Epoch,
                 AcquisitionContactGroup = attack.ContactGroup,
                 AcquisitionHitDefController = move.SourceProgram is not null && attackerState.SourceAction?.ActiveHitDef is >=0
@@ -4687,7 +4694,8 @@ public sealed partial class BattleSimulation
         bool ForceKnockdown = false,
         int? SourceObjectId = null,
         int AcquisitionContactGroup = 0,
-        int? AcquisitionHitDefController = null);
+        int? AcquisitionHitDefController = null,
+        int? HitPriority = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置
