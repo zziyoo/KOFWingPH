@@ -238,7 +238,7 @@ internal sealed class AiMoveCatalog
             if (isMaxActivation)
                 firstHit = Math.Min(firstHit, move.MaxMode?.EffectivePowerCostFrame ?? 0);
             if (firstHit == int.MaxValue) firstHit = move.StartupFrames;
-            if (supported && !isFollowUp && !isGuardCancel)
+            if (supported && !isFollowUp && !isGuardCancel && !move.CancelOnly)
             {
                 int reachUnits = (int)maxStrikeReach.ToDouble();
                 if (reachUnits > maxStrike) maxStrike = reachUnits;
@@ -288,9 +288,9 @@ internal sealed class AiMoveCatalog
         _all = list;
         _byId = byId;
         _airMoves = list.Where(m => m.Supported && m.PlanAir.Length > 0 && (m.HasStrike || m.HasProjectile) &&
-            !m.IsGuardCancel && !m.Move.IsFollowUp).ToArray().ToList();
+            !m.IsGuardCancel && !m.Move.IsFollowUp && !m.Move.CancelOnly).ToArray().ToList();
         _evasiveMoves = list.Where(m => m.Supported && m.IsMovementOnly && m.HasInvulnerability &&
-            !m.IsGuardCancel && !m.Move.IsFollowUp && PickPlanStatic(m) is not null).ToArray().ToList();
+            !m.IsGuardCancel && !m.Move.IsFollowUp && !m.Move.CancelOnly && PickPlanStatic(m) is not null).ToArray().ToList();
         MaxModePowerCost = maxModeCost;
         CheapestMaxModeSuperCost = cheapestMaxSuper == int.MaxValue ? 0 : cheapestMaxSuper;
         HasMaxModeMoves = hasMaxMoves;

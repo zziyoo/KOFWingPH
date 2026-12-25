@@ -486,7 +486,7 @@ public sealed class AiController : IAiPolicy
         foreach (AiMoveCatalog.MoveInfo info in catalog.All)
         {
             MoveDefinition move = info.Move;
-            if (move.IsFollowUp || info.IsGuardCancel) continue;
+            if (move.IsFollowUp || move.CancelOnly || info.IsGuardCancel) continue;
             if (!info.AllowActive || info.Weight <= 0) continue;
             if (info.Contexts != AiMoveContext.None && (info.Contexts & directContext) == 0) continue;
             if (info.MinDistance is { } minD && view.Distance.ToDouble() < minD) continue;
@@ -886,7 +886,7 @@ public sealed class AiController : IAiPolicy
         AiCommandStep[]? chosenPlan = null;
         foreach (var info in catalog.EvasiveMoves)
         {
-            if (info.IsGuardCancel || info.Move.IsFollowUp) continue;
+            if (info.IsGuardCancel || info.Move.IsFollowUp || info.Move.CancelOnly) continue;
             var plan = PickPlan(info);
             if (plan is null) continue;
             if (!CanStartNow(view, info.Move, 0)) continue;

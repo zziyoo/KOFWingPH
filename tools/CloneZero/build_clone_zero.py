@@ -230,6 +230,32 @@ COMMANDS = {
     'jCD': dict(directions=[], buttons=['HeavyPunch', 'HeavyKick'], priority=9, exactButtons=True,
                 matchHeldChord=True, chordWindowFrames=0, maxSequenceFrames=1, buttonToleranceFrames=0,
                 bufferLifetimeFrames=2),
+    # CMD `"x" && "holdfwd" && !"holddown"` (Zero2k0.cmd L768/L791): forward held + LP.
+    # Input pressed during the long 5C hitstop must survive to the thaw (native rel13 -> rel56).
+    '6A': dict(directions=['Forward'], buttons=['LightPunch'], priority=6,
+               matchHeldDirection=True, bufferLifetimeFrames=2,
+               bufferPolicy=dict(preserveDuringHitPause=True, helperTicks=0,
+                                 helperHeldDecay=1, helperReleasedDecay=1)),
+}
+
+# CMD State -1 260 whiff-cancel windows (AnimElem first..until, exclusive until).
+WHIFF260 = {
+    200: (3, 5), 205: (3, 5), 210: (7, 9), 215: (5, 7), 220: (4, 6), 225: (4, 6),
+    230: (4, 8), 235: (4, 7), 400: (3, 5), 410: (7, 9), 420: (3, 5), 430: (5, 7),
+}
+
+# State 260/265 幻魔刻翔.  Source HitDefs execute at AnimElem=8 (ticks 19/13).
+SPECIALS = {
+    260: dict(move_id='CloneZero2000Special260', display='幻魔刻翔', action=260, command='6A',
+              base=18, counter=21, height='High', hitstun=17, blockstun=17,
+              hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              ground=Fraction(0), block=Fraction(207, 20), friction=Fraction(17, 20),
+              guard_defaults_to_ground=False, get=285, give=20, cancel_only=False),
+    265: dict(move_id='CloneZero2000Special265', display='幻魔刻翔（取消）', action=265, command='6A',
+              base=13, counter=16, height='Mid', hitstun=17, blockstun=17,
+              hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              ground=Fraction(207, 20), block=Fraction(0), friction=Fraction(17, 20),
+              guard_defaults_to_ground=True, get=186, give=20, cancel_only=True),
 }
 
 
@@ -310,6 +336,8 @@ def build():
             cmd['matchHeldChord'] = True
         if 'chordWindowFrames' in spec:
             cmd['chordWindowFrames'] = spec['chordWindowFrames']
+        if 'bufferPolicy' in spec:
+            cmd['bufferPolicy'] = spec['bufferPolicy']
         commands.append(cmd)
 
     moves = []
@@ -461,6 +489,23 @@ def build():
                     'requiresHitConfirm': False, 'requiresBlockConfirm': False,
                     'allowSameMove': target == state_no})
 
+        # CMD State -1 幻魔刻翔（キャンセル）: MoveContact=[1,3] or [1,5] -> 265.
+        if state_no in (200, 205, 210, 215, 220, 225, 230, 235, 400, 410, 420, 430):
+            max_age = 3 if state_no in (200, 205, 220, 225) else 5
+            move['cancels'].append({
+                'targetMoveId': 'CloneZero2000Special265', 'windowFirstFrame': 0,
+                'windowLastFrame': total - 1, 'phases': 'Active,Recovery',
+                'allowWhiff': False, 'requiresHitConfirm': True, 'requiresBlockConfirm': True,
+                'minimumContactAge': 1, 'maximumContactAge': max_age, 'allowSameMove': False})
+            # CMD State -1 幻魔刻翔 whiff-cancel -> 260.
+            first_elem, until_elem = WHIFF260[state_no]
+            lo, hi = elem_window(action, first_elem, until_elem)
+            move['cancels'].append({
+                'targetMoveId': 'CloneZero2000Special260', 'windowFirstFrame': lo,
+                'windowLastFrame': hi, 'phases': 'Startup,Active,Recovery',
+                'allowWhiff': False, 'requiresWhiff': True, 'requiresHitConfirm': False,
+                'requiresBlockConfirm': False, 'allowSameMove': False})
+
         moves.append(move)
 
         clip = f'move_{state_no}'
@@ -472,6 +517,114 @@ def build():
         sounds = move_sounds(state, action, action['frames'])
         if sounds:
             move_sounds_map[move_id] = sounds
+
+    # ---- State 260/265 幻魔刻翔 (CMD 6A shared command; 265 is cancelOnly) ----
+    special_totals = {}
+    special_actions = {}
+    for state_no, spec in SPECIALS.items():
+        state = st[state_no]
+        action_no = int(state['header']['anim'])
+        action = actions[action_no]
+        ticks = frame_ticks(action)
+        total = len(ticks)
+        first_active_tick, segments = attack_segments(action)
+        active_ticks = [i for i, (c, _) in enumerate(frame_boxes(action)) if c]
+        startup = first_active_tick
+        active = active_ticks[-1] - first_active_tick + 1
+        recovery = total - startup - active
+        assert startup >= 1 and active >= 1 and recovery >= 1, (state_no, startup, active, recovery)
+        move_id = spec['move_id']
+        move = {
+            'moveId': move_id, 'displayName': spec['display'], 'commandId': spec['command'],
+            'actionBufferFrames': 11, 'allowedFrom': 'Standing,Crouching',
+            'startupFrames': startup, 'activeFrames': active, 'recoveryFrames': recovery,
+            'faceOpponentOnStart': True,
+            'hurtboxTimeline': hurtbox_timeline(action),
+            'cancels': [], 'throws': [], 'projectiles': [],
+        }
+        if spec['cancel_only']:
+            move['cancelOnly'] = True
+        attacks = []
+        for seg in segments:
+            boxes = seg['boxes']
+            assert len(boxes) == 1, (state_no, boxes)
+            box = boxes[0]
+            offset_x = (box['minX']['numerator'] / box['minX']['denominator'] +
+                        box['maxX']['numerator'] / box['maxX']['denominator']) / 2
+            offset_y = (box['minY']['numerator'] / box['minY']['denominator'] +
+                        box['maxY']['numerator'] / box['maxY']['denominator']) / 2
+            half_w = (box['maxX']['numerator'] / box['maxX']['denominator'] -
+                      box['minX']['numerator'] / box['minX']['denominator']) / 2
+            half_h = (box['maxY']['numerator'] / box['maxY']['denominator'] -
+                      box['minY']['numerator'] / box['minY']['denominator']) / 2
+            attack = {
+                'firstActiveFrame': seg['first'],
+                'lastActiveFrame': seg['last'],
+                'offsetForward': frac(Fraction(str(offset_x))),
+                'offsetUp': frac(Fraction(str(offset_y))),
+                'halfWidth': frac(Fraction(str(half_w))),
+                'halfHeight': frac(Fraction(str(half_h))),
+                'height': spec['height'],
+                'damage': 0,
+                'dynamicDamage': {'normalBase': spec['base'], 'counterBase': spec['counter'],
+                                  'useContactDivisor': False, 'useVariance': False},
+                # Source HitDef trigger AnimElem=8 (!var(9) remains a documented blocker).
+                'retainedHitDef': {'identity': f'special{state_no}', 'ticks': [startup]},
+                'hitstunFrames': spec['hitstun'],
+                'blockstunFrames': spec['blockstun'],
+                'hitstopFrames': max(max(spec['hitstop_hit']), max(spec['hitstop_block'])),
+                'hitstopByOutcome': {
+                    'hit': {'attackerFrames': spec['hitstop_hit'][0], 'defenderFrames': spec['hitstop_hit'][1]},
+                    'block': {'attackerFrames': spec['hitstop_block'][0], 'defenderFrames': spec['hitstop_block'][1]},
+                },
+                'groundKnockback': frac(spec['ground']),
+                'groundKnockbackFriction': frac(spec['friction']),
+                'blockKnockback': frac(spec['block']),
+                'launchVelocityX': frac(Fraction(0)),
+                'launchVelocityY': frac(Fraction(0)),
+                'knockdownFrames': 0,
+                'wakeupFrames': 0,
+                'contactOnEdge': True,
+                'getPowerHit': spec['get'],
+                'getPowerGuard': spec['get'],
+                'givePowerHit': spec['give'],
+                'givePowerGuard': spec['give'],
+            }
+            if spec['guard_defaults_to_ground']:
+                attack['guardVelocityDefaultsToGround'] = True
+            attacks.append(attack)
+        move['attacks'] = attacks
+        starts = elem_starts(action)
+        move['positionSteps'] = [
+            {'frame': starts[5], 'x': frac(Fraction(8))},
+            {'frame': starts[6], 'x': frac(Fraction(8))},
+        ]
+        special_totals[state_no] = total
+        special_actions[state_no] = action
+        moves.append(move)
+
+        clip = f'move_{state_no}'
+        if clip not in binding['clips']:
+            binding['clips'][clip] = {'action': action_no, 'clock': 'move', 'loop': False,
+                                      'frameSchedule': frame_ticks(action)}
+        binding['moves'][move_id] = {phase: clip for phase in ('Startup', 'Active', 'Recovery')}
+        presentation_moves[move_id] = {'startup': clip, 'active': clip, 'recovery': clip}
+        sounds = move_sounds(state, action, action['frames'])
+        if sounds:
+            move_sounds_map[move_id] = sounds
+
+    # CMD State -1: 265 self reentry MoveContact=[1,5], and 265 whiff AnimElem 8..9 -> 260.
+    move_265 = next(m for m in moves if m['moveId'] == SPECIALS[265]['move_id'])
+    move_265['cancels'].append({
+        'targetMoveId': SPECIALS[265]['move_id'], 'windowFirstFrame': 0,
+        'windowLastFrame': special_totals[265] - 1, 'phases': 'Active,Recovery',
+        'allowWhiff': False, 'requiresHitConfirm': True, 'requiresBlockConfirm': True,
+        'minimumContactAge': 1, 'maximumContactAge': 5, 'allowSameMove': True})
+    lo, hi = elem_window(special_actions[265], 8, 9)
+    move_265['cancels'].append({
+        'targetMoveId': SPECIALS[260]['move_id'], 'windowFirstFrame': lo, 'windowLastFrame': hi,
+        'phases': 'Startup,Active,Recovery', 'allowWhiff': False, 'requiresWhiff': True,
+        'requiresHitConfirm': False, 'requiresBlockConfirm': False, 'allowSameMove': False})
 
     # ---- Throw 800 -> attacker state 810 / target state 820 -> 822 (Zero2k0.cns:2409-2950) ----
     # Source state 800 lasts 1 tick and converts to 215/235 on whiff.  NewKOF keeps a
@@ -581,6 +734,7 @@ def build():
         'fighterId': FIGHTER_ID,
         'displayName': '克隆零',
         'useCommandPriority': True,
+        'continueGroundGuardWhileHeld': True,
         'forwardGuardDistance': frac(Fraction(150)),
         'movement': {
             'walkForwardSpeed': frac(Fraction(789, 256)),

@@ -715,6 +715,10 @@ public sealed class MoveDto
     [JsonPropertyName("isFollowUp")]
     public bool IsFollowUp { get; set; }
 
+    /// <summary>Not selectable from neutral; only matched as a cancel target.</summary>
+    [JsonPropertyName("cancelOnly")]
+    public bool CancelOnly { get; set; }
+
     /// <summary>仅当处于 MAX 模式时额外接受的指令 ID（R9）。</summary>
     [JsonPropertyName("maxModeCommandIds")]
     public List<string>? MaxModeCommandIds { get; set; }
@@ -921,6 +925,9 @@ public sealed class AttackDto
 
     [JsonPropertyName("blockKnockback")]
     public FractionDto? BlockKnockback { get; set; }
+
+    [JsonPropertyName("guardVelocityDefaultsToGround")]
+    public bool GuardVelocityDefaultsToGround { get; set; }
 
     [JsonPropertyName("launchVelocityX")]
     public FractionDto? LaunchVelocityX { get; set; }

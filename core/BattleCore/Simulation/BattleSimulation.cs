@@ -3643,7 +3643,7 @@ public sealed class BattleSimulation
 
         FixedPoint Impact(FixedPoint speed) => speed != FixedPoint.Zero && attackerState.MaxModeActive
             ? speed + attack.MaxModeImpactSpeedBonus : speed;
-        FixedPoint knockback = guarding ? Impact(attack.BlockKnockback) : Impact(attack.GroundKnockback);
+        FixedPoint knockback = guarding ? Impact(attack.EffectiveBlockKnockback) : Impact(attack.GroundKnockback);
         FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
         FixedPoint friction = knockback == FixedPoint.Zero
             ? FixedPoint.Zero

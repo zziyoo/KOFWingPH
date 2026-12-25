@@ -42,7 +42,7 @@ public static class MoveCancelSummary
                     rule.RequiresBlockConfirm, rule.RequiresReversalConfirm))
                 AddPhaseSpans(spans, rule.WindowFirstFrame, rule.WindowLastFrame, rule.Phases, move, total);
         foreach (ReservedCancelDefinition rule in move.ReservedCancels)
-            if (fighter.UseCommandPriority && fighter.FindMoves(rule.CommandId).Any(target => target.GuardCancel is null) &&
+            if (fighter.UseCommandPriority && fighter.FindCancelMoves(rule.CommandId).Any(target => target.GuardCancel is null) &&
                 Includes(!rule.RequiresHitConfirm && !rule.RequiresBlockConfirm && !rule.RequiresReversalConfirm,
                     rule.RequiresHitConfirm, rule.RequiresBlockConfirm, rule.RequiresReversalConfirm))
                 AddPhaseSpans(spans, rule.WindowFirstFrame, rule.WindowLastFrame, rule.Phases, move, total);

@@ -3,6 +3,7 @@
   "fighterId": "CloneZero2000",
   "displayName": "克隆零",
   "useCommandPriority": true,
+  "continueGroundGuardWhileHeld": true,
   "forwardGuardDistance": {
     "numerator": 150,
     "denominator": 1
@@ -378,6 +379,28 @@
       "exactButtons": true,
       "matchHeldChord": true,
       "chordWindowFrames": 0
+    },
+    {
+      "commandId": "6A",
+      "directions": [
+        "Forward"
+      ],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 6,
+      "bufferLifetimeFrames": 2,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true,
+      "bufferPolicy": {
+        "preserveDuringHitPause": true,
+        "helperTicks": 0,
+        "helperHeldDecay": 1,
+        "helperReleasedDecay": 1
+      }
     },
     {
       "commandId": "Throw800C",
@@ -765,6 +788,29 @@
           "requiresBlockConfirm": true,
           "minimumContactAge": 5,
           "maximumContactAge": 8
+        },
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 13,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 3,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 6,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
         }
       ],
       "throws": [],
@@ -1102,6 +1148,29 @@
           "requiresBlockConfirm": true,
           "minimumContactAge": 5,
           "maximumContactAge": 8
+        },
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 13,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 3,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 6,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
         }
       ],
       "throws": [],
@@ -1329,7 +1398,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 26,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 6,
+          "windowLastFrame": 10,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -1551,7 +1644,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 33,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 13,
+          "windowLastFrame": 17,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -1859,7 +1976,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 18,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 3,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 5,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -2163,7 +2304,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 20,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 3,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 6,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -2471,7 +2636,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 38,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 5,
+          "windowLastFrame": 14,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -2857,7 +3046,31 @@
           "forceKnockdown": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 47,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 7,
+          "windowLastFrame": 17,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -3264,6 +3477,29 @@
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 31,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 6,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
         }
       ],
       "throws": [],
@@ -3529,7 +3765,31 @@
           "launchOnAirborneOnly": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 33,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 13,
+          "windowLastFrame": 17,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -3936,6 +4196,29 @@
           "requiresHitConfirm": false,
           "requiresBlockConfirm": false,
           "allowSameMove": true
+        },
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 31,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 3,
+          "windowLastFrame": 6,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
         }
       ],
       "throws": [],
@@ -4322,7 +4605,31 @@
           "forceKnockdown": true
         }
       ],
-      "cancels": [],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 40,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": false
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 9,
+          "windowLastFrame": 13,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
       "throws": [],
       "projectiles": []
     },
@@ -5250,6 +5557,576 @@
       "cancels": [],
       "throws": [],
       "projectiles": []
+    },
+    {
+      "moveId": "CloneZero2000Special260",
+      "displayName": "幻魔刻翔",
+      "commandId": "6A",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing,Crouching",
+      "startupFrames": 19,
+      "activeFrames": 3,
+      "recoveryFrames": 18,
+      "faceOpponentOnStart": true,
+      "hurtboxTimeline": [
+        {
+          "frames": 13,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 94,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 89,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 120,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 79,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -12,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 76,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 107,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 17,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -15,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 23,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 72,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": 4,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 43,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 46,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 83,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 22,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 104,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -9,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 97,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 119,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "attacks": [
+        {
+          "firstActiveFrame": 0,
+          "lastActiveFrame": 2,
+          "offsetForward": {
+            "numerator": 95,
+            "denominator": 2
+          },
+          "offsetUp": {
+            "numerator": 49,
+            "denominator": 1
+          },
+          "halfWidth": {
+            "numerator": 49,
+            "denominator": 2
+          },
+          "halfHeight": {
+            "numerator": 28,
+            "denominator": 1
+          },
+          "height": "High",
+          "damage": 0,
+          "dynamicDamage": {
+            "normalBase": 18,
+            "counterBase": 21,
+            "useContactDivisor": false,
+            "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "special260",
+            "ticks": [
+              19
+            ]
+          },
+          "hitstunFrames": 17,
+          "blockstunFrames": 17,
+          "hitstopFrames": 11,
+          "hitstopByOutcome": {
+            "hit": {
+              "attackerFrames": 11,
+              "defenderFrames": 11
+            },
+            "block": {
+              "attackerFrames": 11,
+              "defenderFrames": 9
+            }
+          },
+          "groundKnockback": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "groundKnockbackFriction": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "blockKnockback": {
+            "numerator": 207,
+            "denominator": 20
+          },
+          "launchVelocityX": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "launchVelocityY": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "knockdownFrames": 0,
+          "wakeupFrames": 0,
+          "contactOnEdge": true,
+          "getPowerHit": 285,
+          "getPowerGuard": 285,
+          "givePowerHit": 20,
+          "givePowerGuard": 20
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 15,
+          "x": {
+            "numerator": 8,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 17,
+          "x": {
+            "numerator": 8,
+            "denominator": 1
+          }
+        }
+      ]
+    },
+    {
+      "moveId": "CloneZero2000Special265",
+      "displayName": "幻魔刻翔（取消）",
+      "commandId": "6A",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing,Crouching",
+      "startupFrames": 13,
+      "activeFrames": 3,
+      "recoveryFrames": 18,
+      "faceOpponentOnStart": true,
+      "hurtboxTimeline": [
+        {
+          "frames": 7,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 94,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 89,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 120,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 87,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -12,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 77,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 108,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 17,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 23,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 72,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": 4,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 44,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 46,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 85,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 6,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 23,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": -1,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 103,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -8,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 16,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 97,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 119,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "cancels": [
+        {
+          "targetMoveId": "CloneZero2000Special265",
+          "windowFirstFrame": 0,
+          "windowLastFrame": 33,
+          "phases": "Active,Recovery",
+          "allowWhiff": false,
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": true,
+          "minimumContactAge": 1,
+          "maximumContactAge": 5,
+          "allowSameMove": true
+        },
+        {
+          "targetMoveId": "CloneZero2000Special260",
+          "windowFirstFrame": 13,
+          "windowLastFrame": 15,
+          "phases": "Startup,Active,Recovery",
+          "allowWhiff": false,
+          "requiresWhiff": true,
+          "requiresHitConfirm": false,
+          "requiresBlockConfirm": false,
+          "allowSameMove": false
+        }
+      ],
+      "throws": [],
+      "projectiles": [],
+      "cancelOnly": true,
+      "attacks": [
+        {
+          "firstActiveFrame": 0,
+          "lastActiveFrame": 2,
+          "offsetForward": {
+            "numerator": 49,
+            "denominator": 1
+          },
+          "offsetUp": {
+            "numerator": 50,
+            "denominator": 1
+          },
+          "halfWidth": {
+            "numerator": 26,
+            "denominator": 1
+          },
+          "halfHeight": {
+            "numerator": 28,
+            "denominator": 1
+          },
+          "height": "Mid",
+          "damage": 0,
+          "dynamicDamage": {
+            "normalBase": 13,
+            "counterBase": 16,
+            "useContactDivisor": false,
+            "useVariance": false
+          },
+          "retainedHitDef": {
+            "identity": "special265",
+            "ticks": [
+              13
+            ]
+          },
+          "hitstunFrames": 17,
+          "blockstunFrames": 17,
+          "hitstopFrames": 11,
+          "hitstopByOutcome": {
+            "hit": {
+              "attackerFrames": 11,
+              "defenderFrames": 11
+            },
+            "block": {
+              "attackerFrames": 11,
+              "defenderFrames": 9
+            }
+          },
+          "groundKnockback": {
+            "numerator": 207,
+            "denominator": 20
+          },
+          "groundKnockbackFriction": {
+            "numerator": 17,
+            "denominator": 20
+          },
+          "blockKnockback": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "launchVelocityX": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "launchVelocityY": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "knockdownFrames": 0,
+          "wakeupFrames": 0,
+          "contactOnEdge": true,
+          "getPowerHit": 186,
+          "getPowerGuard": 186,
+          "givePowerHit": 20,
+          "givePowerGuard": 20,
+          "guardVelocityDefaultsToGround": true
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 9,
+          "x": {
+            "numerator": 8,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 11,
+          "x": {
+            "numerator": 8,
+            "denominator": 1
+          }
+        }
+      ]
     },
     {
       "moveId": "CloneZero2000Throw800C",

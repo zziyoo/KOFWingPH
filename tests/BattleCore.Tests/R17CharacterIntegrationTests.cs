@@ -1,6 +1,7 @@
 using NewKOF.BattleCore.AI;
 using NewKOF.BattleCore.Authoring;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Presentation;
@@ -27,18 +28,18 @@ public class R17CharacterIntegrationTests
         var result = FighterDataLoader.LoadDocument(json, fighterId);
         Assert.Equal(fighterId, result.FighterId);
         bool cloneZero = fighterId == "CloneZero2000";
-        Assert.Equal(cloneZero ? 19 : 12, result.Definition.Moves.Count);
+        Assert.Equal(cloneZero ? 21 : 12, result.Definition.Moves.Count);
         Assert.All(result.Definition.Moves, move => Assert.StartsWith(fighterId, move.MoveId));
         var view = FighterAuthoring.Load(json);
         Assert.True(view.Ok, view.Diagnostic?.Reason);
-        Assert.Equal(cloneZero ? 19 : 12, view.View!.AiMoves.Length);
+        Assert.Equal(cloneZero ? 21 : 12, view.View!.AiMoves.Length);
         var entries = MoveListBuilder.Build(result.Definition);
-        Assert.Equal(cloneZero ? 15 : 12, entries.Count);
+        Assert.Equal(cloneZero ? 16 : 12, entries.Count);
         var rows = MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0);
         if (cloneZero)
         {
             Assert.Equal(16, rows.Count(row => row.Entry.Category == MoveListCategory.Normal));
-            Assert.Equal(1, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
+            Assert.Equal(3, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
             Assert.Equal(2, rows.Count(row => row.Entry.Category == MoveListCategory.Throw));
             Assert.Equal(0, rows.Count(row => row.Entry.Category == MoveListCategory.FollowUp));
             Assert.All(rows.Where(row => row.Entry.Category is MoveListCategory.Normal or MoveListCategory.Special), row =>
@@ -87,13 +88,14 @@ public class R17CharacterIntegrationTests
         bool cloneZero = fighterId == "CloneZero2000";
         foreach (var move in definition.Moves)
         {
-            if (cloneZero && move.Throws.Count > 0)
+            if (cloneZero && (move.Throws.Count > 0 || move.CancelOnly))
                 continue;
             if (cloneZero && move.MaximumStartBodyDistance is not null)
                 continue; // near variants are exercised separately at close range
             var command = definition.Commands.Single(c => c.CommandId == move.CommandId);
             bool crouch = command.CommandId.StartsWith('2');
             bool air = command.CommandId.StartsWith('j');
+            bool forward = command.DirectionSequence.Contains(CommandDirection.Forward);
             for (int seat = 0; seat < 2; seat++)
             {
                 var fighters = new[] {FighterState.Create(0, 1000, -100, Facing.Right),
@@ -103,7 +105,9 @@ public class R17CharacterIntegrationTests
                     PositionY = air ? 90 : 0, VelocityY = air ? 1 : 0,
                     JumpKind = air ? JumpKind.HighJump : JumpKind.None };
                 var state = new BattleState(0, fighters, BattleState.CurrentStateVersion);
-                var input = command.RequiredButtons | (crouch ? InputBits.Down : InputBits.None);
+                InputBits direction = crouch ? InputBits.Down
+                    : forward ? (seat == 0 ? InputBits.Right : InputBits.Left) : InputBits.None;
+                var input = command.RequiredButtons | direction;
                 state = sim.Step(state, new FrameInput(0, seat == 0 ? input : InputBits.None,
                     seat == 1 ? input : InputBits.None)).State;
                 Assert.Equal(move.MoveId, state.Fighter(seat).MoveId);

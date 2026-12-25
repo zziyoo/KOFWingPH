@@ -848,7 +848,7 @@ public static class FighterStateMachine
                 if (result.Consumed)
                     continue;
                 // 别名命令（如 246+C）复用目标指令的招式表；按招式表匹配而不是命令名。
-                if (!MoveCandidates(definition, result.Match.CommandId, maxModeRemainingFrames)
+                if (!CancelMoveCandidates(definition, result.Match.CommandId, maxModeRemainingFrames)
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (cancel.RequireFreshMotion &&
@@ -896,6 +896,16 @@ public static class FighterStateMachine
         return extra.Count == 0 ? moves : moves.Concat(extra);
     }
 
+    private static IEnumerable<MoveDefinition> CancelMoveCandidates(FighterDefinition definition,
+        string commandId, int maxModeRemainingFrames)
+    {
+        var moves = definition.FindCancelMoves(commandId);
+        if (maxModeRemainingFrames <= 0)
+            return moves;
+        var extra = definition.FindCancelMaxModeMoves(commandId);
+        return extra.Count == 0 ? moves : moves.Concat(extra);
+    }
+
     private static IEnumerable<BufferedResult> CommandCandidates(RecognitionState recognition, FighterDefinition definition) =>
         definition.UseCommandPriority
             ? recognition.Buffer.OrderByDescending(result => result.Match.Priority)
@@ -925,7 +935,7 @@ public static class FighterStateMachine
                     rule.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
                         elapsed, lastContactMoveTick, reversed)))
             {
-                IReadOnlyList<MoveDefinition> reservedTargets = definition.FindMoves(match.CommandId)
+                IReadOnlyList<MoveDefinition> reservedTargets = definition.FindCancelMoves(match.CommandId)
                     .Where(move => move.GuardCancel is null).ToArray();
                 if (reservedTargets.Count == 0)
                 {
@@ -966,7 +976,7 @@ public static class FighterStateMachine
                     !target.CanStartAtDistance(opponentDistance, opponentBodyDistance) ||
                     !CanStartTarget(target, power, maxModeRemainingFrames))
                     continue;
-                if (!MoveCandidates(definition, match.CommandId, maxModeRemainingFrames)
+                if (!CancelMoveCandidates(definition, match.CommandId, maxModeRemainingFrames)
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)

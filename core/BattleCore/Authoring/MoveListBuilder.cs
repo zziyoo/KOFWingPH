@@ -58,6 +58,7 @@ public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int A
     public bool CancelCoversWholeMove { get; init; }
     public string? HitDefRounding { get; init; }
     public string? ThrowRounding { get; init; }
+    public bool CancelOnly => Move.CancelOnly;
     public int StartupFrames => FrameData.StartupFrames;
     public int ActiveFrames => FrameData.ActiveFrames;
     public int RecoveryFrames => FrameData.RecoveryFrames;

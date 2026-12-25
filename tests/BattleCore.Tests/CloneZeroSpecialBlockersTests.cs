@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Authoring;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
@@ -10,10 +11,9 @@ using Xunit;
 namespace NewKOF.BattleCore.Tests;
 
 /// <summary>
-/// Pinned regressions for State 260/265 幻魔刻翔.  Native Ikemen probes recorded in
-/// docs/clone-zero-import/native-probe.json prove these moves need shared runtime
-/// capabilities that the engine still lacks; the moves stay unimplemented instead of
-/// being faked with constants.  Flip these assertions when the shared interfaces land.
+/// State 260/265 幻魔刻翔 routing is implemented (shared 6A command, cancelOnly 265,
+/// guard.velocity default).  Remaining source capabilities (260 downward ground bounce,
+/// var(9), Width(edge), AttackDist, priority) stay pinned as blocked, never faked.
 /// </summary>
 public sealed class CloneZeroSpecialBlockersTests
 {
@@ -30,27 +30,64 @@ public sealed class CloneZeroSpecialBlockersTests
         sim.Step(state, new FrameInput(state.Frame, p1, p2)).State;
 
     [Fact]
-    public void State260And265AreNotFakedInCharacterData()
+    public void State260And265RoutingIsImplementedWithoutFakingBlockedPieces()
     {
         FighterDefinition fighter = Zero();
-        Assert.Null(fighter.FindMoveById("CloneZero2000Special260"));
-        Assert.Null(fighter.FindMoveById("CloneZero2000Special265"));
-        Assert.Empty(fighter.FindMoves("6A"));
-        Assert.Equal(19, fighter.Moves.Count);
+        MoveDefinition m260 = fighter.FindMoveById("CloneZero2000Special260")!;
+        MoveDefinition m265 = fighter.FindMoveById("CloneZero2000Special265")!;
+        Assert.False(m260.CancelOnly);
+        Assert.True(m265.CancelOnly);
+        Assert.False(m265.IsFollowUp);
+        Assert.Equal(["CloneZero2000Special260"], fighter.FindMoves("6A").Select(m => m.MoveId));
+        Assert.Equal(["CloneZero2000Special260", "CloneZero2000Special265"],
+            fighter.FindCancelMoves("6A").Select(m => m.MoveId));
+        Assert.Equal(21, fighter.Moves.Count);
+        Assert.Equal([19], m260.Attacks[0].RetainedHitDef!.Ticks);
+        Assert.Equal([13], m265.Attacks[0].RetainedHitDef!.Ticks);
+        Assert.Equal((18, 21), (m260.Attacks[0].DynamicDamage!.NormalBase, m260.Attacks[0].DynamicDamage!.CounterBase));
+        Assert.Equal((13, 16), (m265.Attacks[0].DynamicDamage!.NormalBase, m265.Attacks[0].DynamicDamage!.CounterBase));
+        // 260 ground bounce (downward y + bounce sequence) and var(9) are not faked.
+        Assert.Equal(0, m260.Attacks[0].GroundKnockback.ToDouble());
+        Assert.Equal(0, m260.Attacks[0].LaunchVelocityY.ToDouble());
+        Assert.False(m260.Attacks[0].GuardVelocityDefaultsToGround);
+        Assert.Equal(10.35, m260.Attacks[0].BlockKnockback.ToDouble(), 3);
+        // 265 ground.velocity x is representable; omitted guard.velocity defaults to ground x.
+        Assert.Equal(10.35, m265.Attacks[0].GroundKnockback.ToDouble(), 3);
+        Assert.Equal(0, m265.Attacks[0].BlockKnockback.ToDouble());
+        Assert.True(m265.Attacks[0].GuardVelocityDefaultsToGround);
+        Assert.Equal(10.35, m265.Attacks[0].EffectiveBlockKnockback.ToDouble(), 3);
+        // Width(edge), AttackDist and priority remain unmodeled (no fabricated fields).
+        Assert.Null(typeof(AttackDefinition).GetProperty("Priority"));
     }
 
     [Fact]
-    public void NeutralSixAFallsBackToFiveAUntilState260Exists()
+    public void NeutralSixAEntersState260()
     {
         // Native Ikemen neutral forward+LP enters State 260 (native-probe special260_hit).
-        // NewKOF has no 6A command/move yet, so the bare 5A command is the current fallback.
         FighterDefinition fighter = Zero();
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         BattleState state = new(0, new[] {
             FighterState.Create(0, 1000, -30, Facing.Right),
             FighterState.Create(1, 1000, 30, Facing.Left) }, BattleState.CreateDefault().StateVersion);
         state = Step(sim, state, InputBits.Right | InputBits.LightPunch);
-        Assert.Equal("CloneZero2000Normal200", state.Fighter(0).MoveId);
+        Assert.Equal("CloneZero2000Special260", state.Fighter(0).MoveId);
+    }
+
+    [Fact]
+    public void AuthoringAndMoveListExposeCancelOnlyAndGuardVelocityDefault()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "data", "fighters", "r17", "CloneZero2000.json");
+        AuthoringLoadResult loaded = FighterAuthoring.Load(File.ReadAllText(path), path);
+        Assert.True(loaded.Ok, loaded.Diagnostic?.Reason);
+        AuthoringMove m260 = loaded.View!.FindMove("CloneZero2000Special260")!;
+        AuthoringMove m265 = loaded.View.FindMove("CloneZero2000Special265")!;
+        Assert.False(m260.CancelOnly);
+        Assert.True(m265.CancelOnly);
+        Assert.False(m260.Attacks[0].GuardVelocityDefaultsToGround);
+        Assert.True(m265.Attacks[0].GuardVelocityDefaultsToGround);
+        var rows = MoveListBuilder.BuildRows(new FightRoster(Zero(), Zero()), 0);
+        Assert.Contains(rows, row => row.Move.MoveId == "CloneZero2000Special265" && row.CancelOnly);
+        Assert.Contains(rows, row => row.Move.MoveId == "CloneZero2000Special260" && !row.CancelOnly);
     }
 
     [Fact]
@@ -75,35 +112,4 @@ public sealed class CloneZeroSpecialBlockersTests
                 transitionGravitySteps: 1, diveSlam: new LaunchDiveSlam(FixedPoint.One))));
     }
 
-    [Fact]
-    public void CancelOnlyCommandTargetRoutingIsNotAvailable()
-    {
-        // State 265 is only reachable through contact-cancel routes (CMD State -1), never neutral 6A.
-        // NewKOF's FindMoves excludes IsFollowUp moves, and TryCancel matches targets through
-        // FindMoves(commandId), so a follow-up move cannot be a cancel target yet.
-        var commands = new[] {
-            new CommandDefinition("5A", Array.Empty<CommandDirection>(), InputBits.LightPunch, priority: 5, bufferLifetimeFrames: 8),
-            new CommandDefinition("5B", Array.Empty<CommandDirection>(), InputBits.HeavyPunch, priority: 5, bufferLifetimeFrames: 8),
-        };
-        var cancel = new CancelDefinition("Target", 0, 20, MoveCancelPhases.Active | MoveCancelPhases.Recovery,
-            requiresHitConfirm: true, requiresBlockConfirm: true, minimumContactAge: 1, maximumContactAge: 5);
-        var source = new MoveDefinition("Jab", "5A", 1, 4, 8, attacks: [Strike()], cancels: [cancel]);
-        var target = new MoveDefinition("Target", "5B", 1, 4, 2, attacks: [Strike()], isFollowUp: true);
-        var fighter = new FighterDefinition("CancelOnlyProbe", commands, [source, target]);
-        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
-        BattleState state = new(0, new[] {
-            FighterState.Create(0, 1000, -60, Facing.Right),
-            FighterState.Create(1, 1000, 0, Facing.Left) }, BattleState.CreateDefault().StateVersion);
-        state = Step(sim, state, InputBits.LightPunch);
-        int guard = 0;
-        while (state.Fighter(0).HitConfirmFrame < 0 && guard++ < 10)
-            state = Step(sim, state, InputBits.None);
-        int contactTick = state.Fighter(0).LastContactMoveTick!.Value;
-        while (state.Fighter(0).MoveElapsedFrames < contactTick + 1)
-            state = Step(sim, state, InputBits.None);
-        state = Step(sim, state, InputBits.HeavyPunch);
-        Assert.Equal("Jab", state.Fighter(0).MoveId);
-        Assert.True(fighter.FindMoveById("Target")!.IsFollowUp);
-        Assert.Empty(fighter.FindMoves("5B"));
-    }
 }

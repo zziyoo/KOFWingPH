@@ -332,6 +332,94 @@
       ],
       "loop": false
     },
+    "move_260": {
+      "action": 260,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        12,
+        12,
+        13,
+        13,
+        13
+      ],
+      "loop": false
+    },
+    "move_265": {
+      "action": 265,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        12,
+        12,
+        13,
+        13,
+        13
+      ],
+      "loop": false
+    },
     "move_400": {
       "action": 400,
       "clock": "move",
@@ -749,6 +837,16 @@
       "Active": "move_640",
       "Recovery": "move_640"
     },
+    "CloneZero2000Special260": {
+      "Startup": "move_260",
+      "Active": "move_260",
+      "Recovery": "move_260"
+    },
+    "CloneZero2000Special265": {
+      "Startup": "move_265",
+      "Active": "move_265",
+      "Recovery": "move_265"
+    },
     "CloneZero2000Throw800C": {
       "Startup": "move_800",
       "Active": "move_800",
@@ -926,6 +1024,30 @@
     "CloneZero2000Normal640": [
       {
         "tick": 0,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Special260": [
+      {
+        "tick": 13,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-3.wav",
+        "original": "2,3"
+      },
+      {
+        "tick": 17,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Special265": [
+      {
+        "tick": 7,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-3.wav",
+        "original": "2,3"
+      },
+      {
+        "tick": 11,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
         "original": "4,1"
       }

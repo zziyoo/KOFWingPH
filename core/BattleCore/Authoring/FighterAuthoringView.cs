@@ -210,7 +210,7 @@ public sealed record FighterAuthoringView(
         move.ControlReturnsAt, move.StrikeCapture is { } capture ? new AuthoringStrikeCapture(
             capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
             capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
-            capture.TargetGroundClip) : null);
+            capture.TargetGroundClip) : null, move.CancelOnly);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -225,7 +225,8 @@ public sealed record FighterAuthoringView(
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
         ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(),
         attack.RetainedHitDef is { } execution ? new AuthoringHitDefExecution(execution.Identity, execution.Ticks.ToArray(),
-            execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null);
+            execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null,
+        attack.GuardVelocityDefaultsToGround);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -382,7 +383,8 @@ public sealed record AuthoringAttack(
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
     double? GroundLaunchSpeedY = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringHitDefExecution? RetainedHitDef = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringHitDefExecution? RetainedHitDef = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GuardVelocityDefaultsToGround = false);
 
 public sealed record AuthoringHitDefExecution(string Identity, int[] Ticks, bool OnlyWhileUnconfirmed,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CounterUsesPreviousState = false);
@@ -453,7 +455,8 @@ public sealed record AuthoringMove(
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
     int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
-    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null);
+    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CancelOnly = false);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

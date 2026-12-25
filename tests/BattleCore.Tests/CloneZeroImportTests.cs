@@ -446,11 +446,25 @@ public sealed class CloneZeroImportTests
     public void HeavyAndCrouchHeavyMovesHaveNoNormalCancelRoutes()
     {
         var fighter = Zero();
+        // Ground heavies/light-kick variants have no normal-move cancel routes, but they do
+        // carry the CMD State -1 265 contact cancel and 260 whiff cancel to 幻魔刻翔.
         foreach (var id in new[] { "CloneZero2000Normal210", "CloneZero2000Normal215",
                      "CloneZero2000Normal230", "CloneZero2000Normal235", "CloneZero2000Normal220",
-                     "CloneZero2000Normal225", "CloneZero2000Normal410", "CloneZero2000Normal430",
-                     "CloneZero2000Normal600", "CloneZero2000Normal610", "CloneZero2000Normal620",
-                     "CloneZero2000Normal630", "CloneZero2000Normal640" })
+                     "CloneZero2000Normal225", "CloneZero2000Normal410", "CloneZero2000Normal430" })
+        {
+            var cancels = fighter.FindMoveById(id)!.Cancels;
+            int maxAge = id.EndsWith("200") || id.EndsWith("205") || id.EndsWith("220") || id.EndsWith("225")
+                ? 3 : 5;
+            Assert.DoesNotContain(cancels, c => c.TargetMoveId.Contains("Normal"));
+            Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Special265" &&
+                c.RequiresHitConfirm && c.RequiresBlockConfirm && c.MinimumContactAge == 1 &&
+                c.MaximumContactAge == maxAge);
+            Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Special260" &&
+                c.RequiresWhiff && !c.RequiresHitConfirm && !c.RequiresBlockConfirm);
+        }
+        // Air normals have no 260/265 cancel routes in the source CMD.
+        foreach (var id in new[] { "CloneZero2000Normal600", "CloneZero2000Normal610",
+                     "CloneZero2000Normal620", "CloneZero2000Normal630", "CloneZero2000Normal640" })
             Assert.Empty(fighter.FindMoveById(id)!.Cancels);
     }
 

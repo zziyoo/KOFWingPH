@@ -123,7 +123,8 @@ public sealed class AttackDefinition
         int givePowerGuard = 0,
         bool universalFollowUp = false,
         bool forceKnockdown = false,
-        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null)
+        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null,
+        bool guardVelocityDefaultsToGround = false)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -161,10 +162,15 @@ public sealed class AttackDefinition
         FixedPoint knockback = groundKnockback ?? FixedPoint.Zero;
         FixedPoint friction = groundKnockbackFriction ?? FixedPoint.Zero;
         FixedPoint blockPush = blockKnockback ?? FixedPoint.Zero;
+        if (guardVelocityDefaultsToGround && blockPush > FixedPoint.Zero)
+            throw new ArgumentException(
+                "guardVelocityDefaultsToGround requires an omitted/zero blockKnockback.",
+                nameof(guardVelocityDefaultsToGround));
+        FixedPoint effectiveBlockPush = guardVelocityDefaultsToGround ? knockback : blockPush;
 
         ValidateMagnitude(knockback, nameof(groundKnockback), MaxKnockbackUnits);
         ValidateMagnitude(friction, nameof(groundKnockbackFriction), MaxKnockbackUnits);
-        ValidateMagnitude(blockPush, nameof(blockKnockback), MaxKnockbackUnits);
+        ValidateMagnitude(effectiveBlockPush, nameof(blockKnockback), MaxKnockbackUnits);
         ValidateMagnitude(launchVelocityX, nameof(launchVelocityX), MaxLaunchUnits);
         ValidateMagnitude(launchVelocityY, nameof(launchVelocityY), MaxLaunchUnits);
 
@@ -172,7 +178,7 @@ public sealed class AttackDefinition
         // 防御击退（BlockKnockback）都会在结算时产生水平速度，两者任一为正就必须有正摩擦。
         // 只校验 GroundKnockback 会让「仅防御击退 + 零摩擦」通过构造，在对局中触发
         // FighterState.Validate 的「速度与摩擦必须同时为零或同时非零」而整帧失败。
-        if ((knockback > FixedPoint.Zero || blockPush > FixedPoint.Zero) && friction <= FixedPoint.Zero)
+        if ((knockback > FixedPoint.Zero || effectiveBlockPush > FixedPoint.Zero) && friction <= FixedPoint.Zero)
             throw new ArgumentException(
                 "配置了地面击退或防御击退就必须配置正的击退摩擦，否则角色会无限滑行。",
                 nameof(groundKnockbackFriction));
@@ -214,11 +220,13 @@ public sealed class AttackDefinition
         GroundKnockback = knockback;
         GroundKnockbackFriction = friction;
         BlockKnockback = blockPush;
+        GuardVelocityDefaultsToGround = guardVelocityDefaultsToGround;
+        EffectiveBlockKnockback = effectiveBlockPush;
         // Source HitDef may increase each nonzero impact velocity while the attacker is in MAX.
         ValidateMagnitude(maxModeImpactSpeedBonus, nameof(maxModeImpactSpeedBonus), MaxLaunchUnits);
         if (maxModeImpactSpeedBonus != FixedPoint.Zero)
         {
-            if (blockPush != FixedPoint.Zero) ValidateMagnitude(blockPush + maxModeImpactSpeedBonus, nameof(blockPush), MaxKnockbackUnits);
+            if (effectiveBlockPush != FixedPoint.Zero) ValidateMagnitude(effectiveBlockPush + maxModeImpactSpeedBonus, nameof(blockPush), MaxKnockbackUnits);
             if (launchVelocityX != FixedPoint.Zero) ValidateMagnitude(launchVelocityX + maxModeImpactSpeedBonus, nameof(launchVelocityX), MaxLaunchUnits);
             if (launchVelocityY != FixedPoint.Zero) ValidateMagnitude(launchVelocityY + maxModeImpactSpeedBonus, nameof(launchVelocityY), MaxLaunchUnits);
         }
@@ -312,6 +320,9 @@ public sealed class AttackDefinition
 
     /// <summary>被防御时的击退初速（≥ 0；默认 0）。</summary>
     public FixedPoint BlockKnockback { get; }
+    /// <summary>Source HitDef omitted guard.velocity; Ikemen defaults its x to ground.velocity.x.</summary>
+    public bool GuardVelocityDefaultsToGround { get; }
+    public FixedPoint EffectiveBlockKnockback { get; }
 
     /// <summary>击飞水平初速（≥ 0；方向 = 远离攻击者）。</summary>
     public FixedPoint LaunchVelocityX { get; }

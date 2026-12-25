@@ -308,6 +308,11 @@ public sealed class FighterDefinition
         // 取消目标必须存在于本角色，重进必须显式允许。必须在 moveIds 完整后再校验。
         foreach (MoveDefinition move in moveCopy)
         {
+            if (move.CancelOnly && !moveCopy.Any(source =>
+                    source.Cancels.Any(cancel => cancel.TargetMoveId == move.MoveId) ||
+                    source.ReservedCancels.Any(cancel => cancel.CommandId == move.CommandId)))
+                throw new ArgumentException(
+                    $"角色 {fighterId} 的 cancelOnly 招式 {move.MoveId} 没有被任何取消规则引用。", nameof(moves));
             if (move.InputFollowUp is { } route &&
                 !moveCopy.Any(m => m.MoveId == route.TargetMoveId && m.IsFollowUp &&
                     m.MoveId != move.MoveId && m.PowerCost == 0 && m.MaxMode is null))
@@ -377,11 +382,12 @@ public sealed class FighterDefinition
         _movesByCommandId = new(StringComparer.Ordinal);
         foreach (var group in moveCopy.GroupBy(move => move.CommandId, StringComparer.Ordinal))
         {
-            // 后续招式只作为接触分支目标存在，不参与指令选招。
+            // 后续招式只作为接触分支目标存在，不参与指令选招；cancelOnly 招式只参与取消匹配。
             MoveDefinition[] variants = group.Where(move => !move.IsFollowUp).ToArray();
             if (variants.Length == 0)
                 continue;
-            int ordinaryVariants = variants.Count(move => move.GuardCancel is null);
+            MoveDefinition[] neutralVariants = variants.Where(move => !move.CancelOnly).ToArray();
+            int ordinaryVariants = neutralVariants.Count(move => move.GuardCancel is null);
             if (ReservedGroundCommands.ContainsKey(group.Key) && ordinaryVariants > 1)
                 throw new ArgumentException(
                     $"角色 {fighterId} 的保留指令 {group.Key} 只能绑定一个真实招式（收到 {ordinaryVariants} 个）。",
@@ -393,7 +399,7 @@ public sealed class FighterDefinition
                 // E4：同一指令可以同时拥有「仅 MAX 期间」与「仅非 MAX」的互斥变体
                 // （原版 MAX 超必杀借用普通超必杀指令）。模式门禁互斥后，各自仍必须
                 // 按距离阈值递增排列，避免选招歧义。
-                foreach (var modeGroup in variants
+                foreach (var modeGroup in neutralVariants
                              .Where(move => (move.AllowedFrom & stance) != 0)
                              .GroupBy(move => (move.RequiresMaxMode, move.RequiresNoMaxMode)))
                 {
@@ -494,12 +500,21 @@ public sealed class FighterDefinition
     /// <summary>按指令 ID 查第一个配置的招式。</summary>
     public MoveDefinition? FindMove(string commandId) => FindMoves(commandId).FirstOrDefault();
 
-    /// <summary>按配置优先级返回该指令的招式候选。</summary>
+    /// <summary>按配置优先级返回该指令的中立/跑步选招候选（不含 cancelOnly）。</summary>
     public IReadOnlyList<MoveDefinition> FindMoves(string commandId) =>
+        _movesByCommandId.TryGetValue(commandId, out var moves)
+            ? moves.Where(move => !move.CancelOnly).ToArray() : Array.Empty<MoveDefinition>();
+
+    /// <summary>取消匹配候选：包含 cancelOnly 招式，不包含后续招式。</summary>
+    public IReadOnlyList<MoveDefinition> FindCancelMoves(string commandId) =>
         _movesByCommandId.GetValueOrDefault(commandId) ?? Array.Empty<MoveDefinition>();
 
     /// <summary>仅 MAX 模式生效的附加指令候选（R9）；非 MAX 时忽略。</summary>
     public IReadOnlyList<MoveDefinition> FindMaxModeMoves(string commandId) =>
+        _maxModeMovesByCommandId.TryGetValue(commandId, out var moves)
+            ? moves.Where(move => !move.CancelOnly).ToArray() : Array.Empty<MoveDefinition>();
+
+    public IReadOnlyList<MoveDefinition> FindCancelMaxModeMoves(string commandId) =>
         _maxModeMovesByCommandId.GetValueOrDefault(commandId) ?? Array.Empty<MoveDefinition>();
 
     /// <summary>按招式 ID 查招式；未配置时抛出异常由调用方处理（状态携带的 MoveId 必须已配置）。</summary>

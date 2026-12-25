@@ -617,6 +617,36 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "move_260",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_265",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {
@@ -725,6 +755,16 @@
       "startup": "move_640",
       "active": "move_640",
       "recovery": "move_640"
+    },
+    "CloneZero2000Special260": {
+      "startup": "move_260",
+      "active": "move_260",
+      "recovery": "move_260"
+    },
+    "CloneZero2000Special265": {
+      "startup": "move_265",
+      "active": "move_265",
+      "recovery": "move_265"
     },
     "CloneZero2000Throw800C": {
       "startup": "move_800",
