@@ -19,8 +19,23 @@ public partial class DebugBoxDrawer : Node2D
     private FightRoster? _roster;
     private readonly bool _projectileBoxAudit = OS.GetCmdlineUserArgs().Contains("--projectile-box-audit");
 
+    private bool _enabled = true;
+
     /// <summary>调试显示开关（F2 切换）。</summary>
-    public bool Enabled { get; set; } = true;
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (_enabled == value)
+                return;
+            _enabled = value;
+            // CanvasItem caches its previous draw commands. Redraw once even
+            // when disabling so _Draw clears the old boxes; Refresh still
+            // skips subsequent disabled frames.
+            QueueRedraw();
+        }
+    }
 
     public float OriginX { get; set; } = 640f;
     public float GroundY { get; set; } = 560f;
