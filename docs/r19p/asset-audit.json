@@ -1,0 +1,261 @@
+{
+  "sourceZipAvailable": true,
+  "modes": [
+    {
+      "fighterId": "TerryStrongRisingTackle",
+      "mode": "Default",
+      "visualId": "terry98-mvp-d-default",
+      "moves": 54,
+      "usedClips": 108,
+      "definedClips": 162,
+      "clipIssues": [],
+      "projectileCoverageIssues": [],
+      "sourceBlackAllowed": [],
+      "sourceMissingKeys": 10,
+      "sourceMissingFrames": 126,
+      "sourceMissingBoundKeys": [],
+      "sourceMissingKeySummary": [
+        {
+          "key": "198,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,1",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,2",
+          "frames": 2,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,3",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,4",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8210,30",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8220,99",
+          "frames": 5,
+          "actions": 5,
+          "boundActions": []
+        },
+        {
+          "key": "8240,99",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8300,99",
+          "frames": 104,
+          "actions": 104,
+          "boundActions": []
+        },
+        {
+          "key": "9999,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        }
+      ],
+      "airActionIssues": []
+    },
+    {
+      "fighterId": "TerryStrongRisingTackleMode2",
+      "mode": "Mode 2",
+      "visualId": "terry98-mvp-d-mode2",
+      "moves": 56,
+      "usedClips": 125,
+      "definedClips": 192,
+      "clipIssues": [],
+      "projectileCoverageIssues": [],
+      "sourceBlackAllowed": [
+        {
+          "clip": "projectileEnd_TerryPowerWave1070",
+          "action": 1075,
+          "key": "1021,0"
+        },
+        {
+          "clip": "projectileEnd_TerryStrongPowerWave1070",
+          "action": 1075,
+          "key": "1021,0"
+        }
+      ],
+      "sourceMissingKeys": 10,
+      "sourceMissingFrames": 126,
+      "sourceMissingBoundKeys": [],
+      "sourceMissingKeySummary": [
+        {
+          "key": "198,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,1",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,2",
+          "frames": 2,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,3",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,4",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8210,30",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8220,99",
+          "frames": 5,
+          "actions": 5,
+          "boundActions": []
+        },
+        {
+          "key": "8240,99",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8300,99",
+          "frames": 104,
+          "actions": 104,
+          "boundActions": []
+        },
+        {
+          "key": "9999,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        }
+      ],
+      "airActionIssues": []
+    },
+    {
+      "fighterId": "TerryStrongRisingTackleMode1",
+      "mode": "RB2",
+      "visualId": "terry98-mvp-d-mode2",
+      "moves": 53,
+      "usedClips": 125,
+      "definedClips": 192,
+      "clipIssues": [],
+      "projectileCoverageIssues": [],
+      "sourceBlackAllowed": [
+        {
+          "clip": "projectileEnd_TerryPowerWave1070",
+          "action": 1075,
+          "key": "1021,0"
+        },
+        {
+          "clip": "projectileEnd_TerryStrongPowerWave1070",
+          "action": 1075,
+          "key": "1021,0"
+        }
+      ],
+      "sourceMissingKeys": 10,
+      "sourceMissingFrames": 126,
+      "sourceMissingBoundKeys": [],
+      "sourceMissingKeySummary": [
+        {
+          "key": "198,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,1",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,2",
+          "frames": 2,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,3",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "198,4",
+          "frames": 5,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8210,30",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8220,99",
+          "frames": 5,
+          "actions": 5,
+          "boundActions": []
+        },
+        {
+          "key": "8240,99",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        },
+        {
+          "key": "8300,99",
+          "frames": 104,
+          "actions": 104,
+          "boundActions": []
+        },
+        {
+          "key": "9999,0",
+          "frames": 1,
+          "actions": 1,
+          "boundActions": []
+        }
+      ],
+      "airActionIssues": []
+    }
+  ],
+  "totalClipIssues": 0,
+  "totalProjectileCoverageIssues": 0,
+  "totalAirActionIssues": 0
+}
