@@ -86,6 +86,7 @@ public static class FighterBoxes
                 definition.GroundHurtboxes is { } ground && fighter.StunRemainingFrames > 0 &&
                 fighter.StunRemainingFrames <= ground.HitstunRecoveryFrames => ground.Hitstun,
             FighterLogicState.Airborne when fighter.VelocityX == FixedPoint.Zero => definition.NeutralAirHurtboxes,
+            FighterLogicState.Airborne => definition.DirectionalAirHurtboxes,
             _ => null,
         };
         if (local is null)
@@ -107,12 +108,21 @@ public static class FighterBoxes
     /// <summary>
     /// 该角色当帧的 <b>Pushbox</b>（仅显示/调试查询；权威推挤仍由 D73 求解器负责）。
     /// </summary>
-    public static FixedRect GetPushbox(FighterState fighter, GroundBodyWidths? widths = null) =>
+    public static FixedRect GetOriginalPushbox(FighterState fighter, FighterDefinition definition)
+    {
+        bool airborne = fighter.LogicState.IsAirborneLike() || fighter.AuthoredAirMotion ||
+            fighter.PositionY > FixedPoint.Zero;
+        GroundBodyWidths widths = airborne ? definition.AirBodyWidths! : definition.GroundBodyWidths!;
+        return GetPushbox(fighter, widths, definition.OriginalPush!.Height);
+    }
+
+    public static FixedRect GetPushbox(FighterState fighter, GroundBodyWidths? widths = null,
+        FixedPoint? height = null) =>
         new(
             fighter.PositionX - (fighter.Facing == Facing.Right ? widths?.Back : widths?.Front).GetValueOrDefault(PushboxHalfWidth),
             fighter.PositionX + (fighter.Facing == Facing.Right ? widths?.Front : widths?.Back).GetValueOrDefault(PushboxHalfWidth),
             fighter.PositionY,
-            fighter.PositionY + StandHeight);
+            fighter.PositionY + (height ?? StandHeight));
 
     /// <summary>
     /// 两个攻击实例的攻击框是否在同一帧<b>正面积重叠</b>（阶段 08C，D98 的几何前提）。

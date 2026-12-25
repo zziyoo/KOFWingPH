@@ -26,7 +26,7 @@ public sealed class OriginalPushDefinition
     /// 位移转给攻击方（攻击方被向后推开）。false = 保持历史行为。</param>
     /// <exception cref="ArgumentOutOfRangeException">高度不在 (0, 8192] 内。</exception>
     public OriginalPushDefinition(FixedPoint height, FixedPoint? airCrossoverClearance = null,
-        bool wallKnockbackTransfer = false)
+        bool wallKnockbackTransfer = false, bool sweepAirCrossover = false)
     {
         if (height <= FixedPoint.Zero || height > FixedPoint.FromInt(MaxHeightUnits))
             throw new ArgumentOutOfRangeException(nameof(height), height,
@@ -38,6 +38,7 @@ public sealed class OriginalPushDefinition
         Height = height;
         AirCrossoverClearance = airCrossoverClearance is { } value && value > FixedPoint.Zero ? value : null;
         WallKnockbackTransfer = wallKnockbackTransfer;
+        SweepAirCrossover = sweepAirCrossover;
     }
 
     /// <summary>尺寸盒高度（角色原点到盒顶）。</summary>
@@ -45,6 +46,9 @@ public sealed class OriginalPushDefinition
 
     /// <summary>空中越身所需的最低脚底高度；null = 不启用低空身位限制。</summary>
     public FixedPoint? AirCrossoverClearance { get; }
+
+    /// <summary>Use swept body and hurtbox geometry to prevent only real air-to-ground tunnelling.</summary>
+    public bool SweepAirCrossover { get; }
 
     /// <summary>击退被墙挡住时是否把未应用位移转给攻击方；false = 历史行为。</summary>
     public bool WallKnockbackTransfer { get; }

@@ -160,6 +160,8 @@ public static class FighterDataLoader
             ? BuildBodyWidths(airWidths, sourceName, "airBodyWidths") : null;
         IReadOnlyList<FixedRect>? neutralAirHurtboxes = dto.NeutralAirHurtboxes is { } airBoxes
             ? BuildArray(airBoxes, sourceName, "neutralAirHurtboxes", BuildHurtbox) : null;
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes = dto.DirectionalAirHurtboxes is { } directionalBoxes
+            ? BuildArray(directionalBoxes, sourceName, "directionalAirHurtboxes", BuildHurtbox) : null;
         DynamicDamageRules? damageRules = dto.DamageRules is { } rules
             ? BuildDamageRules(rules, sourceName) : null;
         OriginalPushDefinition? originalPush = dto.OriginalPush is { } push
@@ -167,7 +169,7 @@ public static class FighterDataLoader
                 Fraction(push.Height, sourceName, "originalPush.height"),
                 push.AirCrossoverClearance is { } clearance
                     ? Fraction(clearance, sourceName, "originalPush.airCrossoverClearance") : null,
-                push.WallKnockbackTransfer),
+                push.WallKnockbackTransfer, push.SweepAirCrossover),
                 sourceName, "originalPush")
             : null;
 
@@ -180,7 +182,7 @@ public static class FighterDataLoader
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
-                aiHints: BuildAiHints(dto.Ai, moves, sourceName)),
+                aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }

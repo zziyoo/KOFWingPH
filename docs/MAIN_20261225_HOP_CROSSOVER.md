@@ -1,0 +1,9 @@
+# Main hop crossover repair — 2026-12-25
+
+Baseline a770397d172d695d4fe03770be9d47fb9a8d1d88. The old fixed 64-unit cutoff exceeded the actual Terry short/hyper-hop apex (61.200256 units). It also ignored stance and fallback collision geometry.
+
+Local authorized source audit: Terry.air SHA256 252646CC2940F776E94DF0B7B7FD3772E098D75FDA6E9B781135EAA36E0FD851; actions 41/42/43/49 at lines 143/154/166/200 share the same Clsn2. common_kof.cns SHA256 3B934B5390E0B805DF549DB35601B4882D6C28B9165B56E3DCFF72D3BD86C65B; State 50 (line 316) chooses 41/42/43 by velocity; State 55 (line 469) selects 49. Original animation data already used for neutral jumps; moving jumps previously fell back to generic boxes. The three formal Terry profiles now author matching directional locomotion boxes. Independent attack timelines remain authoritative. No jump-height, gravity, speed or weapon changes.
+
+Swept side-swap protection is opted into by the formal profiles. It checks body and hurtbox intervals over both actors' relative displacement, including the final landing tick; ordinary same-side contact retains the original solver. Legacy profiles with a clearance value retain the old policy. The green debug display now uses actual original body width/height in an original-push match.
+
+Windows authoritative BattleSimulation test: 96 actual short/hyper-hop samples across three modes, both seats, two postures, four initial distances. Baseline 0/96 crossed; repaired 48/48 crouching crosses, 0/48 standing crosses. Fixed-point apex unchanged. Synthetic high-clearance, different-height crouch, low high-speed, initially overlapping, landing and debug-geometry checks covered. Full release: 4358/4458 passing vs baseline 4316/4416; all 100 historical failures exactly match by test, message and normalized stack. No existing assertions edited. The cloud experiment and installed build were not changed.

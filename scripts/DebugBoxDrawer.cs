@@ -75,7 +75,10 @@ public partial class DebugBoxDrawer : Node2D
 
             // Pushbox：绿色轮廓（实体占位；权威推挤仍由内核 D73 负责）。
             GroundBodyWidths? widths = _roster.FacingGroundSeparation.HasValue ? definition.GroundBodyWidths : null;
-            DrawRect(ToScreenRect(FighterBoxes.GetPushbox(fighter, widths)), new Color(0.2f, 1f, 0.3f, 0.9f),
+            FixedRect pushbox = _roster.Fighter(0).OriginalPush is not null && _roster.Fighter(1).OriginalPush is not null
+                ? FighterBoxes.GetOriginalPushbox(fighter, definition)
+                : FighterBoxes.GetPushbox(fighter, widths);
+            DrawRect(ToScreenRect(pushbox), new Color(0.2f, 1f, 0.3f, 0.9f),
                 filled: false, width: 2f);
 
             // Hitbox：红色半透明（仅 Active 生效帧存在）。

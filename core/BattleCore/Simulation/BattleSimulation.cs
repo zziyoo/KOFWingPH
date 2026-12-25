@@ -4080,8 +4080,8 @@ public sealed class BattleSimulation
             PlayerPushDisabled(state.Fighters[1], secondDefinition))
             return;
 
-        // E5 低空身位：脚底低于角色配置的越身高度时，禁止水平穿过地面对手身位；
-        // 同时覆盖逐帧推挤与高速离散穿透。普通跳/大影跳高于阈值后仍可合法越身。
+        // Opt-in swept geometry prevents tunnelling without forbidding an entire jump type.
+        // Older profiles retain their explicit clearance rule.
         ApplyAirCrossoverLimit(state, candidates, firstDefinition, secondDefinition);
 
         PushSizeBox first = OriginalPushBox(candidates[0], firstDefinition);
@@ -4227,7 +4227,26 @@ public sealed class BattleSimulation
         bool firstAir = IsAirborneCandidate(candidates[0]);
         bool secondAir = IsAirborneCandidate(candidates[1]);
         if (firstAir == secondAir)
+        {
+            if (firstAir)
+                return;
+            // The candidate has just landed: the flight still traversed
+            // this tick's horizontal distance. Keep the swept guard on that
+            // final tick, without changing legacy or ground/ground behavior.
+            bool firstWasAir = state.Fighters[0].LogicState.IsAirborneLike() ||
+                state.Fighters[0].PositionY > FixedPoint.Zero;
+            bool secondWasAir = state.Fighters[1].LogicState.IsAirborneLike() ||
+                state.Fighters[1].PositionY > FixedPoint.Zero;
+            if (firstWasAir == secondWasAir)
+                return;
+            int landing = firstWasAir ? 0 : 1;
+            FighterDefinition landingDefinition = landing == 0 ? firstDefinition : secondDefinition;
+            FighterDefinition otherDefinition = landing == 0 ? secondDefinition : firstDefinition;
+            if (landingDefinition.OriginalPush?.SweepAirCrossover == true &&
+                !state.Fighters[landing].AuthoredAirMotion)
+                ApplyGeometryAirCrossover(state, candidates, landing, 1 - landing, landingDefinition, otherDefinition);
             return;
+        }
 
         int air = firstAir ? 0 : 1;
         int ground = 1 - air;
@@ -4237,6 +4256,11 @@ public sealed class BattleSimulation
             return;
         FighterDefinition airDefinition = air == 0 ? firstDefinition : secondDefinition;
         FighterDefinition groundDefinition = ground == 0 ? firstDefinition : secondDefinition;
+        if (airDefinition.OriginalPush?.SweepAirCrossover == true)
+        {
+            ApplyGeometryAirCrossover(state, candidates, air, ground, airDefinition, groundDefinition);
+            return;
+        }
         if (airDefinition.OriginalPush?.AirCrossoverClearance is not { } clearance ||
             airDefinition.AirBodyWidths is not { } ownWidths ||
             groundDefinition.GroundBodyWidths is not { } opponentWidths)
@@ -4294,6 +4318,71 @@ public sealed class BattleSimulation
 
         candidates[air].PositionX = airNew;
         candidates[ground].PositionX = groundNew;
+    }
+
+    // Ordinary same-side contact continues to use ApplyOriginalPush. A
+    // side swap needs an additional sweep because the endpoint can already
+    // lie entirely beyond the other body. Use the candidate posture/boxes
+    // translated over the actual relative motion of both actors.
+    private void ApplyGeometryAirCrossover(BattleState state, Span<FighterCandidate> candidates,
+        int air, int ground, FighterDefinition airDefinition, FighterDefinition groundDefinition)
+    {
+        FixedPoint oldOffset = state.Fighters[air].PositionX - state.Fighters[ground].PositionX;
+        FixedPoint newOffset = candidates[air].PositionX - candidates[ground].PositionX;
+        bool fromLeft = oldOffset < FixedPoint.Zero && newOffset >= FixedPoint.Zero;
+        bool fromRight = oldOffset > FixedPoint.Zero && newOffset <= FixedPoint.Zero;
+        if (!fromLeft && !fromRight)
+            return;
+
+        var airSize = OriginalPushBox(candidates[air], airDefinition);
+        var groundSize = OriginalPushBox(candidates[ground], groundDefinition);
+        FixedPoint relativeX = newOffset - oldOffset;
+        FixedPoint relativeY = (candidates[air].PositionY - state.Fighters[air].PositionY) -
+            (candidates[ground].PositionY - state.Fighters[ground].PositionY);
+        FixedPoint enter = FixedPoint.Zero, exit = FixedPoint.One;
+        if (!SweepAxis(airSize.Left, airSize.Right, groundSize.Left, groundSize.Right, relativeX, ref enter, ref exit) ||
+            !SweepAxis(airSize.Bottom, airSize.Top, groundSize.Bottom, groundSize.Top, relativeY, ref enter, ref exit))
+            return;
+
+        var airHurt = FighterBoxes.GetHurtboxes(OriginalPushPreview(state.Fighters[air], candidates[air]),
+            airDefinition, state.Fighters[air].LogicState);
+        var groundHurt = FighterBoxes.GetHurtboxes(OriginalPushPreview(state.Fighters[ground], candidates[ground]),
+            groundDefinition, state.Fighters[ground].LogicState);
+        foreach (var a in airHurt)
+        foreach (var b in groundHurt)
+        {
+            FixedPoint contactEnter = enter, contactExit = exit;
+            if (!SweepAxis(a.MinX, a.MaxX, b.MinX, b.MaxX, relativeX, ref contactEnter, ref contactExit) ||
+                !SweepAxis(a.MinY, a.MaxY, b.MinY, b.MaxY, relativeY, ref contactEnter, ref contactExit))
+                continue;
+
+            FixedPoint overlap = fromLeft ? airSize.Right - groundSize.Left : groundSize.Right - airSize.Left;
+            if (overlap > FixedPoint.Zero)
+                PushAirCrossover(candidates, air, ground, overlap, pushLeft: fromLeft);
+            return;
+        }
+    }
+
+    // Intersection of the existing [enter, exit] interval with the interval
+    // where the two one-dimensional extents touch/overlap. End coordinates
+    // are transformed into the defender's reference frame; no float math.
+    private static bool SweepAxis(FixedPoint aMin, FixedPoint aMax, FixedPoint bMin, FixedPoint bMax,
+        FixedPoint relativeMotion, ref FixedPoint enter, ref FixedPoint exit)
+    {
+        if (relativeMotion == FixedPoint.Zero)
+            return aMin <= bMax && bMin <= aMax;
+
+        FixedPoint startMin = aMin - relativeMotion;
+        FixedPoint startMax = aMax - relativeMotion;
+        FixedPoint t0 = (bMin - startMax) / relativeMotion;
+        FixedPoint t1 = (bMax - startMin) / relativeMotion;
+        if (t0 > t1)
+            (t0, t1) = (t1, t0);
+        if (t0 > enter)
+            enter = t0;
+        if (t1 < exit)
+            exit = t1;
+        return enter <= exit;
     }
 
     private static bool IsAirborneCandidate(in FighterCandidate candidate) =>

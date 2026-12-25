@@ -220,3 +220,8 @@ binding v2 的现有 `clips` 可选提供 `projectileEnd_<projectileTypeId>`。�
 binding v2 的 `effects[moveId][]` 可显式填写 `followOwner: true`。此效果跟随同一动作实例的权威坐标、朝向和动作 tick，HitStop、SuperPause、MAX 冻结同步停留，动作中断、实例变化或配置时长结束时移除。缺省 `false` 保留原独立效果行为。它只控制表现，不修改攻击、位置或权威快照。突进拳的原 Action 1101 火焰通过此字段接线。
 
 R18-B 的四个独立招式在两种模式均显式填写 `actionBufferFrames: 11`，继续使用 `MoveFrameData`、真实攻击区间和硬直合同生成出招表。预输入不会扩大取消窗口。源码取证和候选结果见 [R18-B 验收](R18B_ACCEPTANCE.md)。
+
+
+### Air crossover and locomotion hurtboxes
+- `originalPush.sweepAirCrossover: true` enables body/Clsn2 swept contact protection for side swaps without a fixed jump-height gate. Legacy `airCrossoverClearance` remains supported for non-opted-in profiles.
+- `directionalAirHurtboxes` optionally supplies moving airborne locomotion hurtboxes; omission retains the historic generic fallback. Per-move hurtbox timelines retain priority.

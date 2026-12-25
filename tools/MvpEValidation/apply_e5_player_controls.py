@@ -69,7 +69,7 @@ SUPER_COMMANDS = (
 
 ALIAS_COMMANDS = ()
 
-AIR_CROSSOVER_CLEARANCE = {"numerator": 64, "denominator": 1}
+# Directional AIR 42/43 and short AIR 49 share the neutral AIR 41 Clsn2.
 
 # 超必杀取消（r8 最终合同）：正式玩家配置中只有
 #   普通拳脚（5A–5D / 蹲姿变体）、特殊技（6A State300 / 3C State310）
@@ -1230,9 +1230,18 @@ def patch_lying_rejection(fighter: dict) -> list[str]:
 def patch_clearance(fighter: dict) -> list[str]:
     push = fighter.setdefault("originalPush", {"height": {"numerator": 60, "denominator": 1}})
     changes: list[str] = []
-    if push.get("airCrossoverClearance") != AIR_CROSSOVER_CLEARANCE:
-        push["airCrossoverClearance"] = dict(AIR_CROSSOVER_CLEARANCE)
-        changes.append("originalPush.airCrossoverClearance=64")
+    if "airCrossoverClearance" in push:
+        del push["airCrossoverClearance"]
+        changes.append("remove legacy fixed airCrossoverClearance")
+    if push.get("sweepAirCrossover") is not True:
+        push["sweepAirCrossover"] = True
+        changes.append("originalPush.sweepAirCrossover=true")
+    neutral = fighter.get("neutralAirHurtboxes")
+    # The original Terry actions 41/42/43/49 have the same Clsn2.
+    # This generator touches only the formal Terry profiles.
+    if neutral and fighter.get("directionalAirHurtboxes") != neutral:
+        fighter["directionalAirHurtboxes"] = copy.deepcopy(neutral)
+        changes.append("directionalAirHurtboxes from audited AIR 42/43/49")
     if push.get("wallKnockbackTransfer") is not True:
         push["wallKnockbackTransfer"] = True
         changes.append("originalPush.wallKnockbackTransfer=true")

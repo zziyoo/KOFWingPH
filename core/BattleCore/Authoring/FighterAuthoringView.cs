@@ -129,7 +129,8 @@ public sealed record FighterAuthoringView(
             definition.AirBodyWidths?.Front.ToDouble(), definition.AirBodyWidths?.Back.ToDouble(),
             boxes?.Standing.Count ?? 0, boxes?.Crouching.Count ?? 0,
             definition.NeutralAirHurtboxes?.Count, boxes?.StandingGuard is not null,
-            boxes?.CrouchingGuard is not null);
+            boxes?.CrouchingGuard is not null, definition.DirectionalAirHurtboxes?.Count,
+            definition.OriginalPush?.SweepAirCrossover ?? false);
     }
 
     private static AuthoringCommand ToCommand(CommandDefinition command) => new(
@@ -296,7 +297,8 @@ public sealed record AuthoringMovement(
 public sealed record AuthoringBody(
     double? GroundBodyFront, double? GroundBodyBack, double? AirBodyFront, double? AirBodyBack,
     int StandingHurtboxes, int CrouchingHurtboxes, int? NeutralAirHurtboxes,
-    bool HasStandingGuardBoxes, bool HasCrouchingGuardBoxes);
+    bool HasStandingGuardBoxes, bool HasCrouchingGuardBoxes,
+    int? DirectionalAirHurtboxes = null, bool SweepAirCrossover = false);
 
 public sealed record AuthoringBufferPolicy(
     bool PreserveDuringHitPause, int HelperTicks, int HelperHeldDecay, int HelperReleasedDecay,

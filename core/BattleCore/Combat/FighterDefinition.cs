@@ -179,7 +179,8 @@ public sealed class FighterDefinition
         OriginalPushDefinition? originalPush = null,
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
-        FighterAiHints? aiHints = null)
+        FighterAiHints? aiHints = null,
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -346,6 +347,13 @@ public sealed class FighterDefinition
             NeutralAirHurtboxes = GroundHurtboxes.CopyLocalBoxes(neutralAirHurtboxes, nameof(neutralAirHurtboxes));
         }
 
+        if (directionalAirHurtboxes is not null)
+        {
+            if (directionalAirHurtboxes.Count == 0)
+                throw new ArgumentException("Directional jump requires at least one hurtbox.", nameof(directionalAirHurtboxes));
+            DirectionalAirHurtboxes = GroundHurtboxes.CopyLocalBoxes(directionalAirHurtboxes, nameof(directionalAirHurtboxes));
+        }
+
         _movesByCommandId = new(StringComparer.Ordinal);
         foreach (var group in moveCopy.GroupBy(move => move.CommandId, StringComparer.Ordinal))
         {
@@ -454,6 +462,9 @@ public sealed class FighterDefinition
     /// <summary>原版 Clsn3/Clsn2 推挤兼容配置；null = 保持 D73/D94。</summary>
     public OriginalPushDefinition? OriginalPush { get; }
     public IReadOnlyList<FixedRect>? NeutralAirHurtboxes { get; }
+
+    /// <summary>Optional authored hurtboxes for ordinary moving airborne locomotion.</summary>
+    public IReadOnlyList<FixedRect>? DirectionalAirHurtboxes { get; }
     public DynamicDamageRules? DamageRules { get; }
 
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _movesByCommandId;
