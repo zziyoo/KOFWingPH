@@ -222,6 +222,7 @@ public sealed partial class SourceObjectPlan
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
     private readonly SourceObjectSpawnRule[] _rootMinusOneTail;
     internal bool HasRootMinusOneTail=>_rootMinusOneTail.Length!=0;
+    internal bool HasNativeTailRoundState=>_defs.Values.Any(d=>d.Program.UsesNativePriorityRoundState);
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
     private readonly SourceRootNeutralProgram?[] _automaticPrograms;
@@ -420,13 +421,13 @@ public sealed partial class SourceObjectPlan
         // Every admitted root read must be bound on every possible creator, not
         // merely to a variable name in some scope. Only the single, direct,
         // owned native sync cell is supported in the priority domain.
-        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0)){
+        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0 || d.Program.UsesNativePriorityRoundState)){
             var creators=ordered.Where(r=>r.TargetDefinitionId==def.Id).ToArray();
             if(creators.Length==0 || creators.Any(r=>r.OwnerSeat is not int seat ||
                 !_scopes.TryGetValue(seat,out var scope) || !NativeTailBank(scope,ordered) ||
                 r.Phase!=SourceObjectSpawnRule.Timing.RootMinusOneTail || r.Sync is not {} sync ||
                 def.Program.NativePriorityRootReads.Any(slot=>slot!=sync.RootSlot)))
-                throw new ArgumentException("Native A helper root reads require the exact own native -1 sync cell on every creator.");
+                throw new ArgumentException("Native A helper root reads or RoundState require the exact own native -1 sync cell on every creator.");
         }
         _rootMinusOneTail=ordered.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail).ToArray();
         if(HasRootMinusOneTail) {
@@ -1056,6 +1057,8 @@ public sealed partial class SourceObjectPlan
         {
             void Assert(string flag){if(flag=="roundnotover")roundNotOver=true;else if(flag=="roundnotskip")roundNotSkip=true;else if(flag=="nobardisplay")(firedBars??=[]).Add(receiver.InstanceId);}
             int MatchPhase()=>openingPhase??(state.RoundOutro.IsActive?(state.RoundOutro.WinnerTick.HasValue?4:3):2);
+            if(def.Program.UsesNativePriorityRoundState && (MatchPhase()!=2 || state.Round.IsFinished || state.SourceOpening is not null))
+                throw new NotSupportedException("Native -1 RoundState reader has only its ordinary live battle host.");
             var bank=banks?[receiver.OwnerSeat];
             int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
                 (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);
@@ -1206,11 +1209,13 @@ public sealed partial class SourceObjectPlan
                 population.Add(actor);continue;
             }
             var def=_defs[actor.DefinitionId];var native=def.Input!.NativeCommands!;
+            if(def.Program.UsesNativePriorityRoundState && (state.Round.IsFinished || state.RoundOutro.IsActive || state.SourceOpening is not null))
+                throw new NotSupportedException("Native -1 RoundState reader has only its ordinary live battle host.");
             if((scans+=def.Program.Controllers.Count)>_controllerBudget)throw new InvalidOperationException("Source priority controller budget exceeded.");
             var sampled=actor with {Input=SampleNativeClock(native,actor,input.ForPlayer(actor.OwnerSeat),SourceObjectPause.None,true,state)};
             var execution=def.Program.AdvanceObjectLogic(sampled,null,InputBits.None,def.Input,prior,
                 (_,_,_)=>throw new InvalidOperationException("Priority actor cannot write another actor."),null,
-                rootBank:def.Program.NativePriorityRootReads.Count==0?null:prior.RootVariables![actor.OwnerSeat]);
+                rootBank:def.Program.NativePriorityRootReads.Count==0?null:prior.RootVariables![actor.OwnerSeat],matchPhase:2);
             int age=checked(actor.StateTicks+1);
             SourceObjectInstance? after=execution.TerminalRequested || age>=def.Program.TotalFrames?null:
                 sampled with {Execution=execution,StateTicks=age};

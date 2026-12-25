@@ -114,6 +114,8 @@ public sealed partial class BattleSimulation
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
     internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input,SourceOpeningTimeline? timeline=null)
     {
+        if(_sourceObjects?.HasNativeTailRoundState==true)
+            throw new NotSupportedException("Native -1 RoundState reader needs a real source opening host; synthetic input-only intro is unsupported.");
         state=InitializeNativeRootRound(state);
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         if(_sourceObjects?.HasNativeEntries==true)throw new NotSupportedException("Synthetic pre-fight input ticks are not a native 5900 actionRun host.");

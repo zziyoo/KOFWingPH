@@ -227,3 +227,5 @@ F20 当时的计划：沿 185／186／187 继续处理真实创建条件、同�
 **M2c4（隔离 -1 根整数出生与回合重置）**：复用原生整数 bank 初始化/回合继承，仅允许单格同步目的槽和同格零值创建门控，不以 -2 循环清零假冒原生初值；真实 MatchSession 测验回合末同步、默认清零与显式持久化，参见 [R19M_NATIVE_TAIL_INTEGER_BANK.md](R19M_NATIVE_TAIL_INTEGER_BANK.md)。原包 State 5900、完整 Helper 本体控制流及真实角色闭合仍待证。
 
 **M2c5（隔离 Helper 根整数读与条件退场）**：仅开放已绑定的同席单一原生同步整数槽；idle 根之前读取上一提交值，A 根之后读取已同步事务，暂停时仍不读取未发生的根写。实际原创双席正负写、条件退场及恢复复测见 [R19M_NATIVE_TAIL_ROOT_READ.md](R19M_NATIVE_TAIL_ROOT_READ.md)。未闭合原包完整 30000 控制器链。
+
+**M2c6（隔离正式回合 RoundState 条件）**：固定原生 getter 10/10，受限同席 Helper 的字面 RoundState 0/1/2 比较在真实 live=2 入口执行；拒绝将仅输入采样的开场伪装为原生帧，也不放开尚未证明的 5900 active Helper 出生。见 [R19M_NATIVE_TAIL_ROUND_STATE.md](R19M_NATIVE_TAIL_ROUND_STATE.md)。开场 0/1 运行时与完整角色仍未闭合。

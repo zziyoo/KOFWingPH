@@ -112,6 +112,7 @@ public sealed class SourceControllerProgram
     internal IReadOnlyCollection<string> ParentReads=>_parentReads;
     private readonly HashSet<string> _nativePriorityRootReads=new(StringComparer.Ordinal);
     internal IReadOnlyCollection<string> NativePriorityRootReads=>_nativePriorityRootReads;
+    internal bool UsesNativePriorityRoundState {get;private set;}
     internal bool RequiresObjectSpace {get;private set;}
     internal bool UsesCurrentHelperRead {get;private set;}
     internal bool UsesOpeningStart {get;private set;}
@@ -1181,6 +1182,19 @@ public sealed class SourceControllerProgram
                 throw new ArgumentException("Early native A helper requires local non-contact logic and stable independent facing.");
             void Local(JsonElement e){
                 string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;
+                if(k=="binary" && v=="="){
+                    var args=e.GetProperty("args");
+                    static bool PhaseIs(JsonElement symbol,JsonElement number)=>
+                        symbol.GetProperty("kind").GetString()=="symbol" &&
+                        symbol.GetProperty("value").GetString()=="roundstate" &&
+                        Literal(number,out int phase) && phase is >=0 and <=2;
+                    if(PhaseIs(args[0],args[1]) || PhaseIs(args[1],args[0])){
+                        // Only exact source 0/1/2 comparisons. The plan binds this
+                        // feature to a real live-only host until opening is proved.
+                        UsesNativePriorityRoundState=true;
+                        return;
+                    }
+                }
                 if(k=="rootvar" && v=="var"){
                     // ValidateExpression already proved a literal integer cell and
                     // bounds. The owning plan must bind every read to its sole
