@@ -698,6 +698,9 @@ def apply_archive_gaps(fighter, binding, report, missing):
     if 'constantOnHitDefense' in report:
         fighter.pop('hitDefOnHitDefenseMultiplier',None)
         report['constantOnHitDefense']['finalLinked']=False
+    if 'constantNoAirGuard' in report:
+        fighter['movement'].pop('noAirGuard',None)
+        report['constantNoAirGuard']['finalLinked']=False
     # Archive/resource failures invalidate a complete-corpus certificate even
     # when the source-only registry previously proved its local projection.
     report.get('rootNeutralCoverage',{}).pop('provedPresentationNoOp',None)

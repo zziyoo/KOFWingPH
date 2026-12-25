@@ -10,7 +10,7 @@ from fractions import Fraction
 FIELD = 'hitDefOnHitDefenseMultiplier'
 FLAG = 'constantOnHitDefense'
 _SIMPLE_DOMAIN = {'schemaVersion', 'entryPostures', 'nativeTerminals',
-                  'maximumLoopFrames', FLAG}
+                  'maximumLoopFrames', FLAG, 'constantNoAirGuard'}
 _UNITY = {'numerator': 1, 'denominator': 1}
 
 
@@ -31,7 +31,7 @@ def check_configuration(domain, policy):
         raise ValueError(FLAG+' requires unity legacy receiver defense ratios')
 
 
-def inspect(ir):
+def inspect(ir, allow_guard=False):
     """Return the unique source controller and its receipt, or a source gap."""
     sites = [(state, c) for state in ir['states'] for c in state['controllers']
              if c['type'] == 'defencemulset']
@@ -42,8 +42,10 @@ def inspect(ir):
     if len(sites) != 1 or len(minus_two) != 1:
         return reject('requires exactly one local DefenceMulSet and one -2 state in the source corpus')
     state,c = sites[0]
-    if state is not minus_two[0] or state['entries'] or len(state['controllers']) != 1:
-        return reject('constant defense must be the sole controller of a plain Statedef -2')
+    expected_types = ['assertspecial','defencemulset'] if allow_guard else ['defencemulset']
+    if (state is not minus_two[0] or state['entries'] or
+            sorted(c['type'] for c in state['controllers']) != expected_types):
+        return reject('constant defense must be in a plain Statedef -2 with only explicitly opted-in constant globals')
     if any(section['title'].startswith(('state ','statedef ')) for section in ir['otherSections']):
         return reject('orphan state sections prevent a complete constant-defense certificate')
     entries = dict(c['entries'])

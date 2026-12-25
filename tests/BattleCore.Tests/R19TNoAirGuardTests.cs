@@ -82,6 +82,31 @@ public sealed class R19TNoAirGuardTests
     }
 
     [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void SourceGeneratedNoAirGuardFixtureUsesActualRootGuardPath(int owner)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory,
+            "../../../../../tests/fixtures/r19t-constant-noairguard/fighter.json");
+        var json = File.ReadAllText(path);
+        var source = FighterDataLoader.Load(json);
+        var attacker = Attacker(Hit());
+        var actual = ReplayStep(new BattleSimulation(Roster(owner, attacker, source)),
+            Duel(owner, JumpKind.HighJump), owner);
+        Assert.Equal(25, Assert.Single(actual.Events, e => e.Type == BattleEventType.Hit).Amount);
+        Assert.Equal(975, actual.State.Fighter(1-owner).Health);
+        Assert.Equal(FighterLogicState.AirHitstun, actual.State.Fighter(1-owner).LogicState);
+        var ground = ReplayStep(new BattleSimulation(Roster(owner, attacker, source)),
+            Duel(owner, JumpKind.None), owner);
+        Assert.Single(ground.Events, e => e.Type == BattleEventType.Blocked);
+        var controlJson = JsonNode.Parse(json)!.AsObject();
+        Assert.True(controlJson["movement"]!.AsObject().Remove("noAirGuard"));
+        var control = ReplayStep(new BattleSimulation(Roster(owner, attacker,
+            FighterDataLoader.Load(controlJson.ToJsonString()))), Duel(owner, JumpKind.HighJump), owner);
+        Assert.Single(control.Events, e => e.Type == BattleEventType.Blocked);
+        Assert.Equal(1000, control.State.Fighter(1-owner).Health);
+    }
+
+    [Theory]
     [InlineData(0, JumpKind.ShortHop)] [InlineData(0, JumpKind.HighJump)]
     [InlineData(0, JumpKind.HyperHop)] [InlineData(0, JumpKind.SuperJump)]
     [InlineData(1, JumpKind.ShortHop)] [InlineData(1, JumpKind.HighJump)]
