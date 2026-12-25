@@ -269,6 +269,45 @@ public class AiGeneralTests
     }
 
     [Fact]
+    public void SameMoveWhiffCancel_OnlyRequiresWhiffChangesLegacyAiBehavior()
+    {
+        var jabCmd = new CommandDefinition("JabCmd", Array.Empty<CommandDirection>(), InputBits.LightPunch,
+            maxSequenceFrames: 10, buttonToleranceFrames: 2, priority: 10);
+        var hit = new AttackDefinition(45, 80, 30, 25, firstActiveFrame: 0, lastActiveFrame: 1,
+            damage: 30, hitstunFrames: 14, blockstunFrames: 10, hitstopFrames: 6);
+        AiDecision Decide(CancelDefinition rule, int hitConfirm)
+        {
+            var move = new MoveDefinition("CancelJab", "JabCmd", 3, 2, 8, MoveAllowedStates.Standing,
+                attacks: new[] { hit }, cancels: new[] { rule });
+            var fighter = new FighterDefinition("SameMoveCancelTest", new[] { jabCmd }, new[] { move });
+            var dummy = new FighterDefinition("SameMoveDummy", Array.Empty<CommandDefinition>(), Array.Empty<MoveDefinition>());
+            var roster = new FightRoster(fighter, dummy);
+            var policy = new AiController(Eager());
+            AiObservation Obs(int frame, int confirm) => new(Duel(
+                FighterState.Create(0, 1000, -40, Facing.Right) with
+                {
+                    LogicState = FighterLogicState.Active, MoveId = "CancelJab", PhaseRemainingFrames = 6,
+                    MoveStartedFrame = 5, MoveElapsedFrames = 4, HitConfirmFrame = confirm
+                },
+                FighterState.Create(1, 1000, 0, Facing.Left), frame), roster, 0);
+            const int frame = 10;
+            var prev = Obs(frame - 1, -1);
+            var committed = new AiPolicyState(frame, 123, fighter.FighterId, observations: new[] { prev });
+            return policy.Decide(Obs(frame, hitConfirm), committed);
+        }
+
+        // Legacy hit-confirm same-move rule keeps rejecting whiffs.
+        var legacyRule = new CancelDefinition("CancelJab", 0, 20, requiresHitConfirm: true, allowSameMove: true);
+        Assert.NotEqual("Combo", Decide(legacyRule, hitConfirm: -1).State.Action);
+        Assert.Equal("Combo", Decide(legacyRule, hitConfirm: 7).State.Action);
+
+        // Only the explicit requiresWhiff rule enables same-move whiff reentry.
+        var whiffRule = new CancelDefinition("CancelJab", 0, 20, requiresWhiff: true, allowSameMove: true);
+        Assert.Equal("Combo", Decide(whiffRule, hitConfirm: -1).State.Action);
+        Assert.NotEqual("Combo", Decide(whiffRule, hitConfirm: 7).State.Action);
+    }
+
+    [Fact]
     public void PausedSeat_ClearsPendingActionAndEmitsNoInput()
     {
         var (fighter, _, _) = OneMoveFighter("PauseTest", "PauseMove", "PauseCmd", InputBits.LightPunch, startup: 2, active: 2, recovery: 6);

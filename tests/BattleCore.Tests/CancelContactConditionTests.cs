@@ -15,7 +15,7 @@ public sealed class CancelContactConditionTests
     private const string SixA = "SixA";
 
     private static FighterDefinition Build(CancelDefinition[]? cancels = null, int hitstop = 0,
-        bool includeSixA = false)
+        bool includeSixA = false, CancelDefinition[]? sixACancels = null)
     {
         var commands = new List<CommandDefinition>
         {
@@ -28,7 +28,8 @@ public sealed class CancelContactConditionTests
             commands.Add(new CommandDefinition("6A", new[] { CommandDirection.Forward }, InputBits.LightPunch,
                 maxSequenceFrames: 20, buttonToleranceFrames: 3, priority: 6, bufferLifetimeFrames: 1,
                 matchHeldDirection: true));
-            moves.Add(new MoveDefinition(SixA, "6A", 2, 4, 6, attacks: [Strike(hitstop)]));
+            moves.Add(new MoveDefinition(SixA, "6A", 2, 4, 6, attacks: [Strike(hitstop)],
+                cancels: sixACancels ?? Array.Empty<CancelDefinition>()));
         }
         moves.Insert(0, new MoveDefinition(Jab, "5A", 1, 4, 8, attacks: [Strike(hitstop)],
             cancels: cancels ?? Array.Empty<CancelDefinition>()));
@@ -205,19 +206,71 @@ public sealed class CancelContactConditionTests
     }
 
     [Fact]
+    public void LegacyReversalConfirmationDoesNotRequirePositiveContactAge()
+    {
+        var legacy = new CancelDefinition(Target, 0, 20, MoveCancelPhases.Active,
+            requiresReversalConfirm: true);
+        var reversal = new ReversalConfirmation(Frame: 3, MoveTick: 2, Group: 1);
+        // Original semantics: frame > reversal.Frame, even when elapsed - reversal.MoveTick == 0.
+        Assert.True(legacy.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null, reversed: reversal));
+        Assert.False(legacy.ConfirmSatisfied(frame: 3, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null, reversed: reversal));
+
+        // Legacy max-only keeps the historical age >= 1 lower bound; explicit min uses the closed range.
+        var maxOnly = new CancelDefinition(Target, 0, 20, MoveCancelPhases.Active,
+            requiresReversalConfirm: true, maximumContactAge: 2);
+        Assert.False(maxOnly.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null, reversed: reversal));
+        Assert.True(maxOnly.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 3, lastContactMoveTick: null, reversed: reversal));
+        var bounded = new CancelDefinition(Target, 0, 20, MoveCancelPhases.Active,
+            requiresReversalConfirm: true, minimumContactAge: 2, maximumContactAge: 3);
+        Assert.False(bounded.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 3, lastContactMoveTick: null, reversed: reversal)); // age 1
+        Assert.True(bounded.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 4, lastContactMoveTick: null, reversed: reversal)); // age 2
+        Assert.True(bounded.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 5, lastContactMoveTick: null, reversed: reversal)); // age 3
+        Assert.False(bounded.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 6, lastContactMoveTick: null, reversed: reversal)); // age 4
+
+        // A reversal still requires the reversal confirmation flag; hit/block rules ignore it.
+        var hitOnly = new CancelDefinition(Target, 0, 20, MoveCancelPhases.Active, requiresHitConfirm: true);
+        Assert.False(hitOnly.ConfirmSatisfied(frame: 4, hitConfirmFrame: -1, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null, reversed: reversal));
+        Assert.True(hitOnly.ConfirmSatisfied(frame: 4, hitConfirmFrame: 2, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null));
+        Assert.False(hitOnly.ConfirmSatisfied(frame: 3, hitConfirmFrame: 3, blockConfirmFrame: -1,
+            attackStartFrame: 1, elapsed: 2, lastContactMoveTick: null));
+    }
+
+    [Fact]
     public void SixAInputIsConsumedAndDoesNotLeakAfterMoveOrFailedCancel()
     {
-        // Forward+LP at neutral starts SixA instead of bare 5A.
+        // Forward+LP at neutral starts SixA instead of bare 5A (6A is actually registered).
         var sim = new BattleSimulation(new FightRoster(Build(includeSixA: true), Build(includeSixA: true)));
         BattleState state = Duel();
         state = Step(sim, state, InputBits.Right | InputBits.LightPunch);
         Assert.Equal(SixA, state.Fighter(0).MoveId);
+        int firstStart = state.Fighter(0).MoveStartedFrame;
+        // Reentry requires an explicit same-move cancel: pressing 6A again must not restart it.
         for (int i = 0; i < 16; i++)
+        {
             state = Step(sim, state, InputBits.Right | InputBits.LightPunch);
+            if (state.Fighter(0).MoveId == SixA)
+                Assert.Equal(firstStart, state.Fighter(0).MoveStartedFrame);
+        }
         Assert.Null(state.Fighter(0).MoveId);
+        // The repeated 6A input must not leak into a fresh move after recovery.
+        for (int i = 0; i < 8; i++)
+        {
+            state = Step(sim, state, InputBits.None);
+            Assert.Null(state.Fighter(0).MoveId);
+        }
 
-        // Pressing 6A while Jab is active without a cancel route must not survive recovery.
-        var sim2 = new BattleSimulation(new FightRoster(Build(), Build()));
+        // Pressing 6A while Jab is active without a cancel route must not start SixA or survive recovery.
+        var sim2 = new BattleSimulation(new FightRoster(Build(includeSixA: true), Build(includeSixA: true)));
         BattleState state2 = Duel();
         state2 = Step(sim2, state2, InputBits.LightPunch);
         Assert.Equal(Jab, state2.Fighter(0).MoveId);
@@ -231,6 +284,51 @@ public sealed class CancelContactConditionTests
         }
         Assert.False(sawSixA);
         Assert.Null(state2.Fighter(0).MoveId);
+
+        // A registered cancel route that fails its condition must consume 6A without leaking.
+        var failedRule = ContactRule(SixA, hit: false, block: false, min: null, max: null, whiff: true);
+        var sim3 = new BattleSimulation(new FightRoster(Build([failedRule], includeSixA: true), Build(includeSixA: true)));
+        BattleState state3 = Duel();
+        state3 = Step(sim3, state3, InputBits.LightPunch);
+        Assert.Equal(Jab, state3.Fighter(0).MoveId);
+        state3 = Step(sim3, state3, InputBits.None);
+        state3 = Step(sim3, state3, InputBits.Right | InputBits.LightPunch);
+        Assert.NotEqual(SixA, state3.Fighter(0).MoveId);
+        for (int i = 0; i < 20; i++)
+        {
+            state3 = Step(sim3, state3, InputBits.None);
+            Assert.NotEqual(SixA, state3.Fighter(0).MoveId);
+        }
+        Assert.Null(state3.Fighter(0).MoveId);
+
+        // Explicit same-move cancel allows SixA reentry with a new instance.
+        var reentryRule = new CancelDefinition(SixA, 2, 10, MoveCancelPhases.Active | MoveCancelPhases.Recovery,
+            allowWhiff: true, allowSameMove: true);
+        var sim4 = new BattleSimulation(new FightRoster(
+            Build(includeSixA: true, sixACancels: [reentryRule]), Build(includeSixA: true)));
+        BattleState state4 = Duel();
+        state4 = Step(sim4, state4, InputBits.Right | InputBits.LightPunch);
+        Assert.Equal(SixA, state4.Fighter(0).MoveId);
+        int reentryStart = state4.Fighter(0).MoveStartedFrame;
+        state4 = Step(sim4, state4, InputBits.None);
+        state4 = Step(sim4, state4, InputBits.None);
+        state4 = Step(sim4, state4, InputBits.Right | InputBits.LightPunch);
+        Assert.Equal(SixA, state4.Fighter(0).MoveId);
+        Assert.True(state4.Fighter(0).MoveStartedFrame > reentryStart);
+    }
+
+    [Fact]
+    public void AuthoringViewExposesCancelContactConditions()
+    {
+        string path = Path.Combine(AppContext.BaseDirectory, "data", "fighters", "r17", "CloneZero2000.json");
+        var loaded = NewKOF.BattleCore.Authoring.FighterAuthoring.Load(File.ReadAllText(path), path);
+        Assert.True(loaded.Ok, loaded.Diagnostic?.Reason);
+        var cancels = loaded.View!.FindMove("CloneZero2000Normal200")!.Cancels;
+        Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Normal225" &&
+            c.MinimumContactAge == 5 && c.MaximumContactAge == 8 &&
+            c.RequiresHitConfirm && c.RequiresBlockConfirm && !c.RequiresWhiff);
+        Assert.Contains(cancels, c => c.TargetMoveId == "CloneZero2000Normal225" &&
+            c.RequiresWhiff && c.AllowWhiff == false && c.MinimumContactAge is null);
     }
 
     [Fact]

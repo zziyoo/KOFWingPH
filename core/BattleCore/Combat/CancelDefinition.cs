@@ -270,7 +270,11 @@ internal static class ContactConfirmation
         bool AgeAllows(int age) =>
             age >= (minimumAge ?? 1) && (maximumAge is not int limit || age <= limit);
         if (reversed is { } reversal && reversal.Frame >= startFrame && reversal.Frame >= Math.Max(hitFrame, blockFrame))
-            return requiresReversal && frame > reversal.Frame && AgeAllows(elapsed - reversal.MoveTick);
+        {
+            if (!requiresReversal || frame <= reversal.Frame)
+                return false;
+            return (minimumAge is null && maximumAge is null) || AgeAllows(elapsed - reversal.MoveTick);
+        }
         bool hit = requiresHit && hitFrame >= startFrame && frame > hitFrame;
         bool block = requiresBlock && blockFrame >= startFrame && frame > blockFrame;
         if (minimumAge is null && maximumAge is null)
