@@ -1,0 +1,2953 @@
+{
+ "note": "All non-normal CMD routes for Clone Zero remain blocked in stage 1; no placeholder move/attack data is authored for them.",
+ "routes": [
+  {
+   "state": 250,
+   "name": "ふっとばし（吹飞攻击）",
+   "cmdRoute": "Zero2k0.cmd:826",
+   "cmdRoutes": [
+    {
+     "line": 826,
+     "triggers": [
+      "Command = \"c+d\"",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 1099,
+   "anim": "250",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "playsnd",
+    "turn",
+    "velset"
+   ],
+   "controllerCount": 9,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1110,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1116,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1121,
+     "detail": "type=AttackDist trigger1=AnimElem = 7, >= 0 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1126,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1142,
+     "detail": "type=HitDef trigger1=Time = 0 attr=S,NA damage=Ceil((21+var(5))*fvar(1)*1000/145) animtype=Hard air.animtype=Back ground.type=Low guardflag=M hitflag=MAF priority=7,Hit sparkno=S7003 guard.sparkno=S7101 sparkxy=-30,-75 hitsound=S5,4 guardsound=S6,0 pausetime=11,11 guard.pausetime=11,9 ground.slidetime=21 ground.hittime=21 guard.ctrltime=21 air.hittime=60 ground.velocity=-4-(var(12)||var(13)),-7.5 guard.velocity=-13.75-(var(12)||var(13))*2.25 air.velocity=-4-(var(12)||var(13)),-7.5 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 getpower=166,166 givepower=20,20 fall=1 fall.recover=0 id=250 p2stateno=231 p2facing=1"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1142,
+     "detail": "Ceil((21+var(5))*fvar(1)*1000/145)"
+    },
+    {
+     "capability": "p2stateno",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1142,
+     "detail": "231"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1142,
+     "detail": "!var(9) | Time = 0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 826,
+     "detail": "Command = \"c+d\" | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101])"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "命中后强制目标进入自定义受击状态（p2stateno/ChangeAnim2）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "dynamic_damage",
+    "p2stateno",
+    "posadd",
+    "state_script",
+    "turn",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 255,
+   "name": "ガードキャンセルふっとばし（防御取消吹飞）",
+   "cmdRoute": "Zero2k0.cmd:815",
+   "cmdRoutes": [
+    {
+     "line": 815,
+     "triggers": [
+      "Command = \"c+d\"",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "!var(12) && !var(13)",
+      "(StateNo = 150 || StateNo = 152) && Power >= 1000"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 1194,
+   "anim": "255",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "envcolor",
+    "explod",
+    "hitdef",
+    "nothitby",
+    "pause",
+    "playsnd",
+    "poweradd",
+    "turn",
+    "velset"
+   ],
+   "controllerCount": 14,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1205,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1211,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1216,
+     "detail": "type=AttackDist trigger1=AnimElem = 7, >= 0 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1221,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1254,
+     "detail": "type=NotHitBy trigger1=AnimElem = 8, < 0 value=SCA time=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1270,
+     "detail": "type=HitDef trigger1=Time = 0 attr=S,NA damage=0 animtype=Hard air.animtype=Back ground.type=Low guardflag=M hitflag=MAF priority=7,Hit sparkno=S7003 guard.sparkno=S7101 sparkxy=-30,-75 hitsound=S5,4 guardsound=S6,0 pausetime=11,11 guard.pausetime=11,9 ground.slidetime=21 ground.hittime=21 guard.ctrltime=21 air.hittime=60 ground.velocity=-4-(var(12)||var(13)),-7.5 guard.velocity=-13.75-(var(12)||var(13))*2.25 air.velocity=-4-(var(12)||var(13)),-7.5 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 getpower=166,166 givepower=20,20 fall=1 fall.recover=0 id=255 p2stateno=231 p2facing=1"
+    },
+    {
+     "capability": "p2stateno",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1270,
+     "detail": "231"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1270,
+     "detail": "!var(9) | Time = 0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 815,
+     "detail": "Command = \"c+d\" | RoundState = 2 | StateType != A | !var(59) | !var(12) && !var(13) | (StateNo = 150 || StateNo = 152) && Power >= 1000"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "命中后强制目标进入自定义受击状态（p2stateno/ChangeAnim2）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "p2stateno",
+    "posadd",
+    "state_script",
+    "turn",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 260,
+   "name": "幻魔刻翔（通常）",
+   "cmdRoute": "Zero2k0.cmd:791",
+   "cmdRoutes": [
+    {
+     "line": 791,
+     "triggers": [
+      "Command = \"x\" && Command = \"holdfwd\" && Command != \"holddown\" || var(2) = 15",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)",
+      "StateNo = 205 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)",
+      "StateNo = 210 && (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)",
+      "StateNo = 215 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)",
+      "StateNo = 220 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)",
+      "StateNo = 225 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)",
+      "StateNo = 230 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)",
+      "StateNo = 235 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)",
+      "StateNo = 250 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)",
+      "StateNo = 265 && (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)",
+      "StateNo = 400 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)",
+      "StateNo = 410 && (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)",
+      "StateNo = 420 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)",
+      "StateNo = 430 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 1322,
+   "anim": "260",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "playsnd",
+    "posadd",
+    "turn",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 11,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1333,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1339,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1344,
+     "detail": "type=AttackDist trigger1=AnimElem = 9, >= 0 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1349,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1354,
+     "detail": "type=Width trigger1=(AnimElem = 3,>= 0 && AnimElem = 4, < 0) edge=20,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1369,
+     "detail": "type=HitDef trigger1=AnimElem = 8 attr=S,NA damage=Ceil((18+var(5))*fvar(1)*1000/145) animtype=Up ground.type=Low guardflag=H hitflag=MAF priority=6,Hit sparkno=S7001 guard.sparkno=S7101 sparkxy=-5,-55 hitsound=S5,4 guardsound=S6,0 pausetime=11,11 guard.pausetime=11,9 ground.slidetime=17 ground.hittime=17 guard.ctrltime=17 air.hittime=60 air.fall=1 fall=1 fall.recover=0 ground.velocity=-1/0.85,20 guard.velocity=-10.35-(var(12)||var(13)) air.velocity=2,20 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 getpower=285,285 givepower=20,20 id=260"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1369,
+     "detail": "Ceil((18+var(5))*fvar(1)*1000/145)"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1405,
+     "detail": "type=PosAdd trigger1=AnimElem = 6, = 1 trigger2=AnimElem = 7, = 1 x=8"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1369,
+     "detail": "!var(9) | AnimElem = 8"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 791,
+     "detail": "Command = \"x\" && Command = \"holdfwd\" && Command != \"holddown\" || var(2) = 15 | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0) | StateNo = 205 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0) | StateNo = 210 && (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0) | StateNo = 215 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0) | StateNo = 220 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0) | StateNo = 225 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0) | StateNo = 230 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0) | StateNo = 235 && (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0) | StateNo = 250 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0) | StateNo = 265 && (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0) | StateNo = 400 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0) | StateNo = 410 && (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0) | StateNo = 420 && (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0) | StateNo = 430 && (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "turn",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 265,
+   "name": "幻魔刻翔（取消）",
+   "cmdRoute": "Zero2k0.cmd:768",
+   "cmdRoutes": [
+    {
+     "line": 768,
+     "triggers": [
+      "Command = \"x\" && Command = \"holdfwd\" && Command != \"holddown\" || var(2) = 15",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "StateNo = 200 && (MoveContact = [1,3])",
+      "StateNo = 205 && (MoveContact = [1,3])",
+      "StateNo = 210 && (MoveContact = [1,5])",
+      "StateNo = 215 && (MoveContact = [1,5])",
+      "StateNo = 220 && (MoveContact = [1,3])",
+      "StateNo = 225 && (MoveContact = [1,3])",
+      "StateNo = 230 && (MoveContact = [1,5])",
+      "StateNo = 235 && (MoveContact = [1,5])",
+      "StateNo = 250 && (MoveContact = [1,5])",
+      "StateNo = 265 && (MoveContact = [1,5])",
+      "StateNo = 400 && (MoveContact = [1,5])",
+      "StateNo = 410 && (MoveContact = [1,5])",
+      "StateNo = 420 && (MoveContact = [1,5])",
+      "StateNo = 430 && (MoveContact = [1,5])"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 1425,
+   "anim": "265",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "playsnd",
+    "posadd",
+    "turn",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 10,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1435,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1440,
+     "detail": "type=AttackDist trigger1=AnimElem = 9, >= 0 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1445,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1450,
+     "detail": "type=Width trigger1=(AnimElem = 3,>= 0 && AnimElem = 4, < 0) edge=20,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1465,
+     "detail": "type=HitDef trigger1=AnimElem = 8 attr=S,NA damage=Ceil((13+var(5))*fvar(1)*1000/145) animtype=Hard ground.type=Low guardflag=M hitflag=MAF priority=5,Hit sparkno=S7001 guard.sparkno=S7101 sparkxy=-5,-55 hitsound=S5,4 guardsound=S6,0 pausetime=11,11 guard.pausetime=11,9 ground.slidetime=17 ground.hittime=17 guard.ctrltime=17 air.hittime=60 air.fall=1 fall.recover=0 ground.velocity=-10.35-(var(12)||var(13)) air.velocity=-4-(var(12)||var(13)),-7.5 ground.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 getpower=186,186 givepower=20,20 id=265"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1465,
+     "detail": "Ceil((13+var(5))*fvar(1)*1000/145)"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1498,
+     "detail": "type=PosAdd trigger1=AnimElem = 6, = 1 trigger2=AnimElem = 7, = 1 x=8"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 1465,
+     "detail": "!var(9) | AnimElem = 8"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 768,
+     "detail": "Command = \"x\" && Command = \"holdfwd\" && Command != \"holddown\" || var(2) = 15 | RoundState = 2 | StateType != A | !var(59) | StateNo = 200 && (MoveContact = [1,3]) | StateNo = 205 && (MoveContact = [1,3]) | StateNo = 210 && (MoveContact = [1,5]) | StateNo = 215 && (MoveContact = [1,5]) | StateNo = 220 && (MoveContact = [1,3]) | StateNo = 225 && (MoveContact = [1,3]) | StateNo = 230 && (MoveContact = [1,5]) | StateNo = 235 && (MoveContact = [1,5]) | StateNo = 250 && (MoveContact = [1,5]) | StateNo = 265 && (MoveContact = [1,5]) | StateNo = 400 && (MoveContact = [1,5]) | StateNo = 410 && (MoveContact = [1,5]) | StateNo = 420 && (MoveContact = [1,5]) | StateNo = 430 && (MoveContact = [1,5])"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "turn",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 700,
+   "name": "緊急回避 前（紧急回避·前）",
+   "cmdRoute": "Zero2k0.cmd:755",
+   "cmdRoutes": [
+    {
+     "line": 755,
+     "triggers": [
+      "Command = \"a+b\" && Command != \"holdback\" || var(2) = 14",
+      "!(Command = \"a+b+c\" || Command = \"holddown\")",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "!var(12) && !var(13)",
+      "(StateNo = 150 || StateNo = 152) && Power >= 1000"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 2409,
+   "anim": "700 + (PrevStateNo = 150 || PrevStateNo = 152)*5",
+   "controllerTypes": [
+    "afterimage",
+    "changestate",
+    "ctrlset",
+    "envcolor",
+    "explod",
+    "hitby",
+    "nothitby",
+    "pause",
+    "playerpush",
+    "playsnd",
+    "poweradd",
+    "turn",
+    "velset"
+   ],
+   "controllerCount": 18,
+   "evidence": [
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2418,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2473,
+     "detail": "type=NotHitBy trigger1=PrevStateNo = 150 || PrevStateNo = 152 value=SCA time=1 ignorehitpause=1"
+    },
+    {
+     "capability": "palette_effect",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2487,
+     "detail": "type=AfterImage trigger1=AnimElem = 2, = 1 time=28 length=7 palcolor=0 palinvertall=0 palcontrast=256, 256, 256 palbright=0, 30, 100 palpostbright=30, 0, 30 paladd=0, 0, 0 palmul=1, 1, 1 framegap=3 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "palette_effect",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2504,
+     "detail": "type=AfterImage trigger1=AnimElem = 2, = 1 time=14 length=7 palinvertall=0 palcontrast=256, 256, 256 palbright=0, 0, 0 palpostbright=-25, 0, 0 paladd=0, 0, 0 palmul=1, 1, 1 framegap=3 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2520,
+     "detail": "type=VelSet triggerall=!(PrevStateNo = 150 || PrevStateNo = 152) trigger1=AnimElem = 2, >= 0 && AnimElem = 10, < 0 x=5.5"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2526,
+     "detail": "type=VelSet triggerall=!(PrevStateNo = 150 || PrevStateNo = 152) trigger1=AnimElem = 10, = 1 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2532,
+     "detail": "type=VelSet triggerall=PrevStateNo = 150 || PrevStateNo = 152 trigger1=AnimElem = 2, >= 0 && AnimElem = 10, < 0 x=6"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2538,
+     "detail": "type=VelSet triggerall=PrevStateNo = 150 || PrevStateNo = 152 trigger1=AnimElem = 10, = 1 x=0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 755,
+     "detail": "Command = \"a+b\" && Command != \"holdback\" || var(2) = 14 | !(Command = \"a+b+c\" || Command = \"holddown\") | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | !var(12) && !var(13) | (StateNo = 150 || StateNo = 152) && Power >= 1000"
+    }
+   ],
+   "requiredCapabilities": [
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "调色板与 AfterImage/EnvShake 等表现型控制器",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）"
+   ],
+   "capabilityKeys": [
+    "counter_window",
+    "palette_effect",
+    "posadd",
+    "state_script",
+    "turn"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 750,
+   "name": "緊急回避 後（紧急回避·后）",
+   "cmdRoute": "Zero2k0.cmd:742",
+   "cmdRoutes": [
+    {
+     "line": 742,
+     "triggers": [
+      "Command = \"a+b\" && Command = \"holdback\" || var(2) = 13",
+      "!(Command = \"a+b+c\" || Command = \"holddown\")",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl",
+      "!var(12) && !var(13)",
+      "(StateNo = 150 || StateNo = 152) && Power >= 1000"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 2558,
+   "anim": "750 + (PrevStateNo = 150 || PrevStateNo = 152)*5",
+   "controllerTypes": [
+    "afterimage",
+    "changestate",
+    "ctrlset",
+    "envcolor",
+    "explod",
+    "hitby",
+    "nothitby",
+    "pause",
+    "playerpush",
+    "playsnd",
+    "poweradd",
+    "turn",
+    "velset"
+   ],
+   "controllerCount": 17,
+   "evidence": [
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2567,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2622,
+     "detail": "type=NotHitBy trigger1=PrevStateNo = 150 || PrevStateNo = 152 value=SCA time=1 ignorehitpause=1"
+    },
+    {
+     "capability": "palette_effect",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2636,
+     "detail": "type=AfterImage trigger1=AnimElem = 2, = 1 time=8 length=7 palinvertall=0 palcontrast=256, 256, 256 palbright=0, 0, 0 palpostbright=-25, 0, 0 paladd=0, 0, 0 palmul=1, 1, 1 framegap=3 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2652,
+     "detail": "type=VelSet triggerall=!(PrevStateNo = 150 || PrevStateNo = 152) trigger1=AnimElem = 2, >= 0 && AnimElem = 10, < 0 x=-7.5"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2658,
+     "detail": "type=VelSet triggerall=!(PrevStateNo = 150 || PrevStateNo = 152) trigger1=AnimElem = 10, = 1 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2664,
+     "detail": "type=VelSet triggerall=PrevStateNo = 150 || PrevStateNo = 152 trigger1=AnimElem = 2, >= 0 && AnimElem = 10, < 0 x=-9"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2670,
+     "detail": "type=VelSet triggerall=PrevStateNo = 150 || PrevStateNo = 152 trigger1=AnimElem = 10, = 1 x=0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 742,
+     "detail": "Command = \"a+b\" && Command = \"holdback\" || var(2) = 13 | !(Command = \"a+b+c\" || Command = \"holddown\") | RoundState = 2 | StateType != A | !var(59) | Ctrl | !var(12) && !var(13) | (StateNo = 150 || StateNo = 152) && Power >= 1000"
+    }
+   ],
+   "requiredCapabilities": [
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "调色板与 AfterImage/EnvShake 等表现型控制器",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）"
+   ],
+   "capabilityKeys": [
+    "counter_window",
+    "palette_effect",
+    "posadd",
+    "state_script",
+    "turn"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 900,
+   "name": "カウンターモード発動（反击模式 ABC）",
+   "cmdRoute": "Zero2k0.cmd:731",
+   "cmdRoutes": [
+    {
+     "line": 731,
+     "triggers": [
+      "Command = \"a+b+c\"",
+      "RoundState = 2",
+      "StateType != A",
+      "Ctrl || (StateNo= [100,101])",
+      "!var(59)",
+      "Power >= 3000"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 2937,
+   "anim": "900",
+   "controllerTypes": [
+    "assertspecial",
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "envcolor",
+    "explod",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "superpause",
+    "turn",
+    "varset"
+   ],
+   "controllerCount": 12,
+   "evidence": [
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2947,
+     "detail": "type=AttackDist trigger1=1 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2952,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2957,
+     "detail": "type=VarSet trigger1=AnimElem = 1 var(12)=1200"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2962,
+     "detail": "type=NotHitBy trigger1=1 value=SCA"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 2972,
+     "detail": "type=AssertSpecial trigger1=Time = [20,37] flag=NoFG"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3005,
+     "detail": "!var(9) | Time = 0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 731,
+     "detail": "Command = \"a+b+c\" | RoundState = 2 | StateType != A | Ctrl || (StateNo= [100,101]) | !var(59) | Power >= 3000"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "state_script",
+    "turn",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 950,
+   "name": "アーマーモード発動（装甲模式 BCD）",
+   "cmdRoute": "Zero2k0.cmd:720",
+   "cmdRoutes": [
+    {
+     "line": 720,
+     "triggers": [
+      "Command = \"b+c+d\"",
+      "RoundState = 2",
+      "StateType != A",
+      "Ctrl || (StateNo= [100,101])",
+      "!var(59)",
+      "Power >= 3000"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 3053,
+   "anim": "900",
+   "controllerTypes": [
+    "assertspecial",
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "envcolor",
+    "explod",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "superpause",
+    "turn",
+    "varset"
+   ],
+   "controllerCount": 12,
+   "evidence": [
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3063,
+     "detail": "type=AttackDist trigger1=1 value=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3068,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3073,
+     "detail": "type=VarSet trigger1=AnimElem = 1 var(13)=960"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3078,
+     "detail": "type=NotHitBy trigger1=1 value=SCA"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3088,
+     "detail": "type=AssertSpecial trigger1=Time = [20,37] flag=NoFG"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3121,
+     "detail": "!var(9) | Time = 0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 720,
+     "detail": "Command = \"b+c+d\" | RoundState = 2 | StateType != A | Ctrl || (StateNo= [100,101]) | !var(59) | Power >= 3000"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "state_script",
+    "turn",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1000,
+   "name": "斬風燕破・叛鏡（超必杀）",
+   "cmdRoute": "Zero2k0.cmd:653",
+   "cmdRoutes": [
+    {
+     "line": 653,
+     "triggers": [
+      "Command = \"斬風燕破・叛鏡\" || var(2) = 8",
+      "RoundState = 2",
+      "StateType != A",
+      "NumProj = 0",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 3175,
+   "anim": "1000",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "helper",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "targetstate",
+    "varadd",
+    "varset",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 27,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3184,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3190,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3195,
+     "detail": "type=AttackDist trigger1=AnimElem = 19, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3200,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3205,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3213,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3221,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3229,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3237,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3245,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((12+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3251,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3257,
+     "detail": "type=NotHitBy trigger1=AnimElem = 12, < 0 value=SCA"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3262,
+     "detail": "type=Width trigger1=AnimElem = 4, < 0 edge=20,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3277,
+     "detail": "type=HitDef trigger1=AnimElem = 8 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-45-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall.recover=0 air.fall=1 yaccel=.55 getpower=232,232 givepower=20,20 id=1000"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3277,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3313,
+     "detail": "type=HitDef trigger1=AnimElem = 9 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall.recover=0 air.fall=1 yaccel=.55 getpower=232,232 givepower=20,20 id=1001"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3313,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3349,
+     "detail": "type=HitDef trigger1=AnimElem = 10 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall.recover=0 air.fall=1 yaccel=.48 getpower=232,232 givepower=20,20 id=1002"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3349,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3385,
+     "detail": "type=HitDef trigger1=AnimElem = 11 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall.recover=0 air.fall=1 yaccel=.55 getpower=232,232 givepower=20,20 id=1003"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3385,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3421,
+     "detail": "type=HitDef trigger1=AnimElem = 12 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall.recover=0 air.fall=1 yaccel=.55 getpower=232,232 givepower=20,20 id=1004"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3421,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3457,
+     "detail": "type=HitDef trigger1=AnimElem = 13, = 1 attr=S,SA damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) animtype=Hard air.animtype=Back ground.type=High guardflag=M hitflag=MAF priority=7,Hit sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 pausetime=0,1 guard.pausetime=0,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=60 ground.velocity=0 air.velocity=-1,-4 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 fall=1 fall.recover=0 air.fall=1 yaccel=.55 getpower=232,232 givepower=20,20 id=1005 nochainid=1005 p2facing=1"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3457,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "helper",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3525,
+     "detail": "type=Helper trigger1=AnimElem = 8 name=\"Hansha\" postype=P1 pos=0,0 stateno=9000 helpertype=Normal keyctrl=0 ownpal=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3245,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) >= 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3251,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) < 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3277,
+     "detail": "!var(9) | AnimElem = 8"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3313,
+     "detail": "!var(9) | AnimElem = 9"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3349,
+     "detail": "!var(9) | AnimElem = 10"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3385,
+     "detail": "!var(9) | AnimElem = 11"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3421,
+     "detail": "!var(9) | AnimElem = 12"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3457,
+     "detail": "!var(9) | AnimElem = 13, = 1"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 653,
+     "detail": "Command = \"斬風燕破・叛鏡\" || var(2) = 8 | RoundState = 2 | StateType != A | NumProj = 0 | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)) | StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)) | StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)) | StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "Helper 实体（生成/销毁、独立状态机与 HitDef/Projectile 子对象）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "dynamic_damage",
+    "helper",
+    "posadd",
+    "state_script",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1100,
+   "name": "斬風燕破・殺魔（空中必杀）",
+   "cmdRoute": "Zero2k0.cmd:629",
+   "cmdRoutes": [
+    {
+     "line": 629,
+     "triggers": [
+      "Command = \"斬風燕破・殺魔\" || var(2) = 7",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 3660,
+   "anim": "1100",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "targetstate",
+    "varadd",
+    "varset",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 29,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3670,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3676,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3681,
+     "detail": "type=AttackDist trigger1=AnimElem = 14, < 0 value=200"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3686,
+     "detail": "type=AttackDist trigger1=AnimElem = 14, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3691,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3696,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3704,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3712,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3720,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3728,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3736,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3744,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((12+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3750,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3756,
+     "detail": "type=NotHitBy trigger1=AnimElem = 4, < 0 value=SCA"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3761,
+     "detail": "type=Width trigger1=1 edge=30,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3776,
+     "detail": "type=HitDef trigger1=AnimElem = 7 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-40+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1100 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3776,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3812,
+     "detail": "type=HitDef trigger1=AnimElem = 8 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1101 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3812,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3848,
+     "detail": "type=HitDef trigger1=AnimElem = 9 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1102 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3848,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3884,
+     "detail": "type=HitDef trigger1=AnimElem = 10 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1103 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3884,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3920,
+     "detail": "type=HitDef trigger1=AnimElem = 11 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1104 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3920,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3956,
+     "detail": "type=HitDef trigger1=AnimElem = 12 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1105 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3956,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3992,
+     "detail": "type=HitDef trigger1=AnimElem = 13 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-60+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 fall=1 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0 air.velocity=-1,-2 guard.velocity=-12 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1106 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3992,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3744,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) >= 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3750,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) < 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3776,
+     "detail": "!var(9) | AnimElem = 7"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3812,
+     "detail": "!var(9) | AnimElem = 8"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3848,
+     "detail": "!var(9) | AnimElem = 9"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3884,
+     "detail": "!var(9) | AnimElem = 10"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3920,
+     "detail": "!var(9) | AnimElem = 11"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3956,
+     "detail": "!var(9) | AnimElem = 12"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 3992,
+     "detail": "!var(9) | AnimElem = 13"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 629,
+     "detail": "Command = \"斬風燕破・殺魔\" || var(2) = 7 | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)) | StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)) | StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)) | StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1200,
+   "name": "斬風燕破・凰牙（空中取消必杀）",
+   "cmdRoute": "Zero2k0.cmd:605",
+   "cmdRoutes": [
+    {
+     "line": 605,
+     "triggers": [
+      "Command = \"斬風燕破・凰牙\" || var(2) = 6",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 4072,
+   "anim": "1200",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "posadd",
+    "targetstate",
+    "varadd",
+    "varset",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 33,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4082,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4088,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4093,
+     "detail": "type=AttackDist trigger1=AnimElem = 16, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4098,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4103,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4111,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4119,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4127,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4135,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4143,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4151,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((12+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4157,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4163,
+     "detail": "type=NotHitBy trigger1=AnimElem = 9, < 0 value=SCA"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4168,
+     "detail": "type=Width trigger1=1 edge=40,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4188,
+     "detail": "type=HitDef trigger1=AnimElem = 7 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4 air.velocity=-2,-4 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1200 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4188,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4223,
+     "detail": "type=HitDef trigger1=AnimElem = 8 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4 air.velocity=-2,-4 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1201 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4223,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4258,
+     "detail": "type=HitDef trigger1=AnimElem = 9 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4 air.velocity=-2,-4 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1202 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4258,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4293,
+     "detail": "type=HitDef trigger1=AnimElem = 10 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-3,-4 air.velocity=-4,-3 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1203 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4293,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4328,
+     "detail": "type=HitDef trigger1=AnimElem = 11 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-3.5 air.velocity=-4,-3 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1204 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4328,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4363,
+     "detail": "type=HitDef trigger1=AnimElem = 12 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-3.5 air.velocity=-4,-3 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1205 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4363,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4398,
+     "detail": "type=HitDef trigger1=AnimElem = 13, = 1 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-25,-75-(P2StateType=A)*20 hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-3.5 air.velocity=-4,-3 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1206 nochainid=1206 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4398,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4463,
+     "detail": "type=PosAdd trigger1=AnimElem = 10, = 1 trigger2=AnimElem = 11, = 1 x=7"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4469,
+     "detail": "type=PosAdd trigger1=AnimElem = 11, = 2 trigger2=AnimElem = 12, = 1 trigger3=AnimElem = 12, = 2 trigger4=AnimElem = 13, = 1 trigger5=AnimElem = 14, = 1 x=6"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4478,
+     "detail": "type=PosAdd trigger1=AnimElem = 13, = 2 trigger2=AnimElem = 14, = 2 trigger3=AnimElem = 15, = 1 trigger4=AnimElem = 15, = 2 trigger5=AnimElem = 16, = 1 trigger6=AnimElem = 16, = 2 trigger7=AnimElem = 18, = 1 x=5"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4489,
+     "detail": "type=PosAdd trigger1=AnimElem = 17, = 1 trigger2=AnimElem = 17, = 2 trigger3=AnimElem = 19, = 1 x=4"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4151,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) >= 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4157,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) < 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4188,
+     "detail": "!var(9) | AnimElem = 7"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4223,
+     "detail": "!var(9) | AnimElem = 8"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4258,
+     "detail": "!var(9) | AnimElem = 9"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4293,
+     "detail": "!var(9) | AnimElem = 10"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4328,
+     "detail": "!var(9) | AnimElem = 11"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4363,
+     "detail": "!var(9) | AnimElem = 12"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1300,
+   "name": "斬風燕破・翔覇（超必杀）",
+   "cmdRoute": "Zero2k0.cmd:581",
+   "cmdRoutes": [
+    {
+     "line": 581,
+     "triggers": [
+      "Command = \"斬風燕破・翔覇\" || var(2) = 5",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 4510,
+   "anim": "1300",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "posadd",
+    "statetypeset",
+    "targetstate",
+    "varadd",
+    "varset",
+    "veladd",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 31,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4520,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4526,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4531,
+     "detail": "type=AttackDist trigger1=AnimElem = 17, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4536,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4541,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4549,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4557,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4565,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4573,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4581,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4589,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((12+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4595,
+     "detail": "type=VarSet trigger1=Floor((12+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4601,
+     "detail": "type=NotHitBy trigger1=AnimElem = 17, < 0 value=SCA"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4612,
+     "detail": "type=Width trigger1=1 edge=20,0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4627,
+     "detail": "type=HitDef trigger1=AnimElem = 9 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-45+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=0,0 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1300 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4627,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4662,
+     "detail": "type=HitDef trigger1=AnimElem = 10 attr=S,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-65+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-8 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1301 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4662,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4697,
+     "detail": "type=HitDef trigger1=AnimElem = 11 attr=A,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-45+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-8 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1302 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4697,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4732,
+     "detail": "type=HitDef trigger1=AnimElem = 12 attr=A,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-45+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-8 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1303 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4732,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4767,
+     "detail": "type=HitDef trigger1=AnimElem = 13 attr=A,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-45+Ceil(P2BodyDist Y) hitsound=S5,8 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-8 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1304 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4767,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4802,
+     "detail": "type=HitDef trigger1=AnimElem = 14, = 1 attr=A,SA hitflag=MAF guardflag=M animtype=Hard ground.type=High priority=7,Hit damage=Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145) pausetime=0,1 guardpausetime=0,1 sparkno=S7002 guard.sparkno=S7102 sparkxy=-20,-45+Ceil(P2BodyDist Y) hitsound=S5,9 guardsound=S6,1 ground.hittime=19 guard.slidetime=19 guard.ctrltime=19 air.hittime=600 air.fall=1 fall.recover=0 ground.velocity=-4,-8 air.velocity=-2,-6 ground.cornerpush.veloff=0 guard.cornerpush.veloff=0 air.cornerpush.veloff=0 yaccel=.55 p2facing=1 id=1305 nochainid=1305 getpower=232,232 givepower=20,20"
+    },
+    {
+     "capability": "dynamic_damage",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4802,
+     "detail": "Ceil(fvar(2)*fvar(1)*1000/145),Ceil(fvar(2)*fvar(1)*333/145)"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4867,
+     "detail": "type=PosAdd trigger1=AnimElem = 7, = 1 trigger2=AnimElem = 8, = 1 trigger3=AnimElem = 9, = 1 trigger4=AnimElem = 10, = 1 x=8"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4875,
+     "detail": "type=VelSet trigger1=AnimElem = 11 x=4.2 y=-9.5"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4881,
+     "detail": "type=VelSet trigger1=AnimElem = 19 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4886,
+     "detail": "type=VelAdd trigger1=AnimElem = 11, > 0 y=.46"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4589,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) >= 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4595,
+     "detail": "Floor((12+var(5))*(0.5**var(6))) < 1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4627,
+     "detail": "!var(9) | AnimElem = 9"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4662,
+     "detail": "!var(9) | AnimElem = 10"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4697,
+     "detail": "!var(9) | AnimElem = 11"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4732,
+     "detail": "!var(9) | AnimElem = 12"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4767,
+     "detail": "!var(9) | AnimElem = 13"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4802,
+     "detail": "!var(9) | AnimElem = 14, = 1"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 581,
+     "detail": "Command = \"斬風燕破・翔覇\" || var(2) = 5 | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)) | StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)) | StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)) | StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1400,
+   "name": "疾火煌陣（MAX超必杀）",
+   "cmdRoute": "Zero2k0.cmd:557",
+   "cmdRoutes": [
+    {
+     "line": 557,
+     "triggers": [
+      "Command = \"疾火煌陣\" || var(2) = 4",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 4942,
+   "anim": "1400",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "explod",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "projectile",
+    "targetdrop",
+    "targetstate",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 16,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4951,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4957,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4962,
+     "detail": "type=AttackDist trigger1=AnimElem = 14, >= 0 value=0"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4967,
+     "detail": "type=NotHitBy trigger1=AnimElem = 27, < 0 value=SCA"
+    },
+    {
+     "capability": "width",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4972,
+     "detail": "type=Width trigger1=1 edge=20,0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5013,
+     "detail": "type=Projectile trigger1=AnimElem = 8 attr=S,SP hitflag=P projid=1400 projanim=1402 projhitanim=-1 projremovetime=36 velocity=0 projpriority=40 offset=0,0 postype=P1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5043,
+     "detail": "type=NotHitBy trigger1=MoveHit value=SCA time=1 ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 4987,
+     "detail": "!var(9) | Time = 0"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 557,
+     "detail": "Command = \"疾火煌陣\" || var(2) = 4 | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)) | StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)) | StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)) | StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "Projectile 实体（飞行道具生成、碰撞、生命与回收）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "posadd",
+    "projectile",
+    "state_script",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 1500,
+   "name": "魔舞紅躁（特殊技）",
+   "cmdRoute": "Zero2k0.cmd:533",
+   "cmdRoutes": [
+    {
+     "line": 533,
+     "triggers": [
+      "Command = \"魔舞紅躁\" || var(2) = 3",
+      "RoundState = 2",
+      "StateType != A",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 5354,
+   "anim": "1500",
+   "controllerTypes": [
+    "attackdist",
+    "changestate",
+    "ctrlset",
+    "hitdef",
+    "nothitby",
+    "velset"
+   ],
+   "controllerCount": 7,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5363,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5369,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5374,
+     "detail": "type=AttackDist trigger1=1 value=0"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5379,
+     "detail": "type=NotHitBy trigger1=AnimElem = 20, < 0 value=SCA"
+    },
+    {
+     "capability": "p2stateno",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5384,
+     "detail": "1502"
+    },
+    {
+     "capability": "multi_hit",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5384,
+     "detail": "type=HitDef triggerall=!(P2StateNo = [130,155]) trigger1=AnimElem = 19 animtype=Hard attr=S,ST hitflag=M priority=7,Miss sparkno=-1 sprpriority=1 p2facing=1 p1stateno=1501 p2stateno=1502 guard.dist=0 fall=1 fall.recover=0 getpower=0,0 numhits=0 id=1500"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5384,
+     "detail": "!(P2StateNo = [130,155]) | AnimElem = 19"
+    },
+    {
+     "capability": "state_script",
+     "file": "Zero2k0.cmd",
+     "line": 533,
+     "detail": "Command = \"魔舞紅躁\" || var(2) = 3 | RoundState = 2 | StateType != A | !var(59) | Ctrl || (StateNo= [100,101]) | StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0)) | StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0)) | StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0)) | StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0)) | StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0)) | StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0)) | StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0)) | StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "单招多段 HitDef / 重复命中组与连段修正",
+    "命中后强制目标进入自定义受击状态（p2stateno/ChangeAnim2）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "multi_hit",
+    "p2stateno",
+    "posadd",
+    "state_script",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 2000,
+   "name": "獄鎖斬陣（MAX超必杀）",
+   "cmdRoute": "Zero2k0.cmd:505",
+   "cmdRoutes": [
+    {
+     "line": 505,
+     "triggers": [
+      "Command = \"獄鎖斬陣\" || var(2) = 2",
+      "RoundState = 2",
+      "StateType != A",
+      "var(12) || Power >= 1000",
+      "!var(13)",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 1000 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 19, < 0)) && var(12)",
+      "StateNo = 1100 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 14, < 0)) && var(12)"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 5554,
+   "anim": "IfElse(var(12),2050,2000)",
+   "controllerTypes": [
+    "assertspecial",
+    "attackdist",
+    "changestate",
+    "envcolor",
+    "explod",
+    "hitdef",
+    "nothitby",
+    "playsnd",
+    "posset",
+    "poweradd",
+    "statetypeset",
+    "superpause",
+    "targetstate",
+    "turn",
+    "varadd",
+    "varset",
+    "veladd",
+    "velset",
+    "width"
+   ],
+   "controllerCount": 93,
+   "evidence": [
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5562,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5568,
+     "detail": "type=VelSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5573,
+     "detail": "type=AttackDist trigger1=AnimElem = 54, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5578,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5583,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5591,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5599,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5607,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5615,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5623,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5631,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5639,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5647,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5655,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5663,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5671,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5679,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5687,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5695,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5703,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5711,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5719,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5727,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5735,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5743,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5751,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5759,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5767,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5775,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5783,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5791,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5799,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5807,
+     "detail": "type=VarAdd trigger1=MoveContact var(6)=1 ignorehitpause=1 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5815,
+     "detail": "type=PowerAdd triggerall=!var(12) trigger1=Time = 0 value=-1000"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5821,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5827,
+     "detail": "type=VelSet trigger1=Time = 2 x=0 y=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5833,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5838,
+     "detail": "type=VarSet trigger1=Floor((22+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((22+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5844,
+     "detail": "type=VarSet trigger1=Floor((22+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 5850,
+     "detail": "type=NotHitBy trigger1=AnimElem = 9, < 0 value=SCA"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "动态伤害表达式与取整模式（Ceil 与模式倍率）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）",
+    "招式内受击框/宽度临时改写（Width 控制器）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "dynamic_damage",
+    "posadd",
+    "state_script",
+    "turn",
+    "variable_condition",
+    "width"
+   ],
+   "status": "blocked"
+  },
+  {
+   "state": 2100,
+   "name": "白羅滅精（MAX超必杀）",
+   "cmdRoute": "Zero2k0.cmd:477",
+   "cmdRoutes": [
+    {
+     "line": 477,
+     "triggers": [
+      "Command = \"白羅滅精\" || var(2) = 1",
+      "RoundState = 2",
+      "StateType != A",
+      "var(12) || Power >= 1000",
+      "!var(13)",
+      "!var(59)",
+      "Ctrl || (StateNo= [100,101])",
+      "StateNo = 200 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 205 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 210 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 215 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 220 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 225 && ((MoveContact = [1,3]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 6, < 0))",
+      "StateNo = 230 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 8, < 0))",
+      "StateNo = 235 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 4, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 250 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 265 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 400 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 410 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 9, < 0))",
+      "StateNo = 420 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 3, >= 0 && AnimElem = 5, < 0))",
+      "StateNo = 430 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 5, >= 0 && AnimElem = 7, < 0))",
+      "StateNo = 1000 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 8, >= 0 && AnimElem = 19, < 0)) && var(12)",
+      "StateNo = 1100 && ((MoveContact = [1,5]) || (!MoveContact && AnimElem = 7, >= 0 && AnimElem = 14, < 0)) && var(12)"
+     ]
+    }
+   ],
+   "sourceFile": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+   "sourceLine": 7071,
+   "anim": "IfElse(var(12),2150,2100)",
+   "controllerTypes": [
+    "assertspecial",
+    "attackdist",
+    "changestate",
+    "envcolor",
+    "explod",
+    "helper",
+    "nothitby",
+    "playsnd",
+    "posset",
+    "poweradd",
+    "projectile",
+    "removeexplod",
+    "superpause",
+    "turn",
+    "varadd",
+    "varset",
+    "velset"
+   ],
+   "controllerCount": 52,
+   "evidence": [
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7079,
+     "detail": "type=AttackDist trigger1=AnimElem = 54, < 0 value=300"
+    },
+    {
+     "capability": "attackdist",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7084,
+     "detail": "type=AttackDist trigger1=AnimElem = 54, >= 0 value=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7089,
+     "detail": "type=PowerAdd triggerall=!var(12) trigger1=Time = 0 value=-1000"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7095,
+     "detail": "type=VelSet trigger1=Time = 0 x=0"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7101,
+     "detail": "type=VelSet trigger1=Time = 13 x=0 y=0"
+    },
+    {
+     "capability": "turn",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7107,
+     "detail": "type=Turn trigger1=P2Dist X < 0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7112,
+     "detail": "type=VarSet trigger1=Time = 0 var(6)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7117,
+     "detail": "type=VarAdd trigger1=ProjHitTime(2410) != -1 && ProjHitTime(2410) < 1 trigger2=ProjHitTime(2417) != -1 && ProjHitTime(2417) < 1 trigger3=ProjHitTime(2420) != -1 && ProjHitTime(2420) < 1 trigger4=ProjHitTime(2427) != -1 && ProjHitTime(2427) < 1 var(6)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7126,
+     "detail": "type=VarSet trigger1=Floor((27+var(5))*(0.5**var(6))) >= 1 fvar(2)=Floor((27+var(5))*(0.5**var(6))) ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7132,
+     "detail": "type=VarSet trigger1=Floor((27+var(5))*(0.5**var(6))) < 1 fvar(2)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7138,
+     "detail": "type=VarSet trigger1=Time = 0 var(7)=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7143,
+     "detail": "type=VarAdd triggerall=var(7) <= 7 trigger1=ProjHitTime(2410) = [0,7] var(7)=1 ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7150,
+     "detail": "type=VarSet trigger1=ProjHitTime(2410) > 7 var(7)=0 ignorehitpause=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7156,
+     "detail": "type=VarSet trigger1=ProjHitTime(2420) = [0,7] var(7)=100 ignorehitpause=1"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7163,
+     "detail": "type=NotHitBy trigger1=1 value=SCA"
+    },
+    {
+     "capability": "posadd",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7191,
+     "detail": "type=PosSet trigger1=Time = 0 y=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7196,
+     "detail": "type=AssertSpecial triggerall=!var(12) trigger1=Time = [13,40] trigger2=Time = [52,283] flag=NoFG"
+    },
+    {
+     "capability": "counter_window",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7196,
+     "detail": "type=AssertSpecial triggerall=!var(12) trigger1=Time = [13,40] trigger2=Time = [52,283] flag=NoFG"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7203,
+     "detail": "type=SuperPause triggerall=!var(12) trigger1=Time = 13 time=28 movetime=28 anim=-1 darken=0 p2defmul=1"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7213,
+     "detail": "type=EnvColor triggerall=!var(12) trigger1=Time = 13 value=255,255,255 under=1 time=4"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7221,
+     "detail": "type=EnvColor triggerall=!var(12) trigger1=Time = 17 value=0,0,0 under=1 time=24"
+    },
+    {
+     "capability": "helper",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7229,
+     "detail": "type=Helper trigger1=Time = 0 helpertype=Normal name=\"noBG\" id=9500 pos=0,0 postype=P1 facing=1 stateno=9500 keyctrl=0 ownpal=1 persistent=0 pausemovetime=999999"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7244,
+     "detail": "type=Projectile triggerall=NumProjID(2432) = 0 trigger1=AnimElem = 14, >= 1 projanim=2432 projid=2432 hitflag=P attr=S,HP projpriority=40 projremove=1 projremanim=-1 projremovetime=16"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7257,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2410 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7257,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2410 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7301,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2420 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7301,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2420 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7345,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2411 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7345,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2411 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7389,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2421 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7389,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2421 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7433,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2412 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7433,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2412 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7477,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2422 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7477,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2422 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7521,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2413 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7521,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2413 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7565,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2423 persistent=0"
+    },
+    {
+     "capability": "variable_condition",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7565,
+     "detail": "type=Projectile trigger1=NumProjID(2420) = 0 triggerall=AnimElem = 14, >= 1 projid=2420 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=20 projedgebound=999 projstagebound=999 offset=-320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=60,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=-8,-7 guard.velocity=0 air.velocity=-8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2423 persistent=0"
+    },
+    {
+     "capability": "projectile",
+     "file": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+     "line": 7609,
+     "detail": "type=Projectile trigger1=NumProjID(2410) = 0 triggerall=AnimElem = 14, >= 1 projid=2410 projhits=1 projremove=0 projremovetime=16 projanim=2430 velocity=-20 projedgebound=999 projstagebound=999 offset=320,0 postype=P1 attr=S,HP hitflag=MAF guardflag=M animtype=UP ground.type=High priority=7,Hit damage=Ceil(fvar(2)*1000/145),Ceil(fvar(2)*50/145) pausetime=1,14 guard.pausetime=1,12 ground.slidetime=17 ground.hittime=17 ground.ctrltime=17 sparkno=S7003 guard.sparkno=S7102 sparkxy=30,Floor((EnemyNear(var(58)),Const(size.mid.pos.y)+Floor(P2BodyDist Y))*(1-(P2StateType=C)*0.5)) hitsound=S5,4 guardsound=S6,1 air.hittime=60 fall=1 fall.recover=0 ground.velocity=8,-7 guard.velocity=0 air.velocity=8,-7 yaccel=.5 getpower=0,0 givepower=20,20 id=2414 persistent=0"
+    }
+   ],
+   "requiredCapabilities": [
+    "攻击距离/威胁窗口运行时改写（AttackDist 控制器）",
+    "反制/擦弹窗口（NotHitBy/ReversalDef/AssertSpecial）",
+    "Helper 实体（生成/销毁、独立状态机与 HitDef/Projectile 子对象）",
+    "招式内位移（PosAdd/VelSet/VelAdd 时序）",
+    "Projectile 实体（飞行道具生成、碰撞、生命与回收）",
+    "任意 State 控制器脚本（VarSet/VarAdd/ChangeState/AssertSpecial 等）",
+    "招式起手转向（Turn 控制器）",
+    "运行时变量表达式求值（var/fvar/sysvar 作为入口与控制器条件）"
+   ],
+   "capabilityKeys": [
+    "attackdist",
+    "counter_window",
+    "helper",
+    "posadd",
+    "projectile",
+    "state_script",
+    "turn",
+    "variable_condition"
+   ],
+   "status": "blocked"
+  }
+ ]
+}

@@ -1,0 +1,1092 @@
+{
+ "visualId": "clone-zero-2000",
+ "fighterId": "CloneZero2000",
+ "displayName": "克隆零",
+ "dependencies": [
+  {
+   "key": "stcommon",
+   "path": "Zero2k0_common.cns",
+   "present": true
+  }
+ ],
+ "visual": {
+  "archive": "V1.3克隆Zero（2000版）.zip",
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "rawFiles": 45,
+  "rawFileMismatches": [],
+  "sourcesMatch": {
+   "sff": true,
+   "air": true,
+   "def": true,
+   "act": true,
+   "zip": true
+  },
+  "spriteCount": 827,
+  "manifestSpriteCount": 827,
+  "pixelMismatch": 0,
+  "dimensionMismatch": 0,
+  "mismatchGroups": {},
+  "mismatchSamples": [],
+  "sourceBlackKeys": [
+   [
+    7005,
+    1
+   ],
+   [
+    7300,
+    1
+   ],
+   [
+    7301,
+    1
+   ]
+  ],
+  "atlasBlackKeys": [
+   [
+    7005,
+    1
+   ],
+   [
+    7300,
+    1
+   ],
+   [
+    7301,
+    1
+   ]
+  ],
+  "sourceBlackEqualsAtlas": true,
+  "airDiagnostics": [
+   "action 2430 frame 0: missing sprite 9999,0",
+   "action 2431 frame 0: missing sprite 9999,0",
+   "action 2432 frame 0: missing sprite 9999,0",
+   "action 2433 frame 0: missing sprite 9999,0",
+   "action 2434 frame 0: missing sprite 9999,0",
+   "action 9000 frame 0: missing sprite 9999,0",
+   "action 9000 frame 1: missing sprite 9999,0",
+   "action 9000 frame 2: missing sprite 9999,0",
+   "action 9000 frame 3: missing sprite 9999,0",
+   "action 9000 frame 4: missing sprite 9999,0",
+   "action 9000 frame 5: missing sprite 9999,0",
+   "action 9000 frame 6: missing sprite 9999,0",
+   "action 9000 frame 7: missing sprite 9999,0",
+   "action 9000 frame 8: missing sprite 9999,0",
+   "action 9000 frame 9: missing sprite 9999,0",
+   "action 9000 frame 10: missing sprite 9999,0",
+   "action 9999 frame 0: missing sprite 9999,0"
+  ],
+  "airDiagnosticCount": 17,
+  "missingSpriteDiagnosticCount": 17
+ },
+ "binding": {
+  "clipCount": 41,
+  "moveClipCount": 21,
+  "requiredClips": {
+   "idle": true,
+   "walk": true,
+   "walk_back": true,
+   "crouch": true,
+   "pre_jump": true,
+   "jump": true,
+   "jump_forward": true,
+   "jump_back": true,
+   "guard": true,
+   "guard_crouch": true,
+   "air_guard": true,
+   "landing": true,
+   "hurt": true,
+   "air_hurt": true,
+   "knockdown": true,
+   "wakeup": true
+  },
+  "legacyCrouchGuardNamePresent": false,
+  "clipIssues": [],
+  "issueCount": 0
+ },
+ "presentation": {
+  "animationCount": 41,
+  "stateCount": 19,
+  "animationsWithoutClip": [],
+  "clipsWithoutAnimation": [],
+  "statesReferencingMissingAnimation": {},
+  "missingRequiredStates": []
+ },
+ "blockers": {
+  "normalMoves": [
+   {
+    "moveId": "CloneZero2000Normal205",
+    "state": 205,
+    "commandId": "5A",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((8+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 388,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal200",
+    "state": 200,
+    "commandId": "5A",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((8+var(5))*fvar(1)*1000/145)",
+     "priority:3,Hit",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 301,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal215",
+    "state": 215,
+    "commandId": "5C",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((18+var(5))*fvar(1)*1000/145)",
+     "priority:5,Hit",
+     "ground.velocity:-10.35-(var(12)||var(13))"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 567,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal210",
+    "state": 210,
+    "commandId": "5C",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((18+var(5))*fvar(1)*1000/145)",
+     "priority:7,Hit",
+     "ground.velocity:-10.35-(var(12)||var(13))"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 477,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal225",
+    "state": 225,
+    "commandId": "5B",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((8+var(5))*fvar(1)*1000/145)",
+     "ground_reaction:Medium",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 747,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal220",
+    "state": 220,
+    "commandId": "5B",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((8+var(5))*fvar(1)*1000/145)",
+     "priority:3,Hit",
+     "ground_reaction:Medium",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 658,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal235",
+    "state": 235,
+    "commandId": "5D",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((17+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:-10.35-(var(12)||var(13))"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1011,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal230",
+    "state": 230,
+    "commandId": "5D",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((17+var(5))*fvar(1)*1000/145)",
+     "priority:7,Hit",
+     "ground.velocity:-10.35-(var(12)||var(13))"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 836,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal400",
+    "state": 400,
+    "commandId": "2A",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((8+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1518,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal410",
+    "state": 410,
+    "commandId": "2C",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((18+var(5))*fvar(1)*1000/145)",
+     "priority:7,Hit",
+     "ground.velocity:-10.35-(var(12)||var(13))"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1605,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal420",
+    "state": 420,
+    "commandId": "2B",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((7+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:(-5.75-(var(12)||var(13))*1.35)*(1-(PrevStateNo = [200,600))*0.2)",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1692,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal430",
+    "state": 430,
+    "commandId": "2D",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:velset",
+     "controller:velset",
+     "controller:attackdist",
+     "controller:turn",
+     "controller:ctrlset",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((17+var(5))*fvar(1)*1000/145)",
+     "priority:6,Hit",
+     "guard_velocity:-10.35-(var(12)||var(13))",
+     "ground.velocity_multi_value:-2,-8.5"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1780,
+    "controllerTypes": [
+     "velset",
+     "velset",
+     "attackdist",
+     "turn",
+     "playsnd",
+     "playsnd",
+     "hitdef",
+     "ctrlset",
+     "changestate"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal600",
+    "state": 600,
+    "commandId": "jA",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:attackdist",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((10+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:-5.75-(var(12)||var(13))*1.35"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1869,
+    "controllerTypes": [
+     "attackdist",
+     "playsnd",
+     "playsnd",
+     "hitdef"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal610",
+    "state": 610,
+    "commandId": "jC",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:attackdist",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((17+var(5))*fvar(1)*1000/145)",
+     "priority:5,Hit",
+     "ground.velocity:-5.75-(var(12)||var(13))*1.35",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 1989,
+    "controllerTypes": [
+     "attackdist",
+     "playsnd",
+     "playsnd",
+     "hitdef"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal620",
+    "state": 620,
+    "commandId": "jB",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:attackdist",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((10+var(5))*fvar(1)*1000/145)",
+     "ground.velocity:-5.75-(var(12)||var(13))*1.35"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 2107,
+    "controllerTypes": [
+     "attackdist",
+     "playsnd",
+     "playsnd",
+     "hitdef"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal630",
+    "state": 630,
+    "commandId": "jD",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:attackdist",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((18+var(5))*fvar(1)*1000/145)",
+     "priority:5,Hit",
+     "ground.velocity:-5.75-(var(12)||var(13))*1.35",
+     "hittime:9+(var(12)||var(13))*8"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 2227,
+    "controllerTypes": [
+     "attackdist",
+     "playsnd",
+     "playsnd",
+     "hitdef"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Normal640",
+    "state": 640,
+    "commandId": "jCD",
+    "action": null,
+    "hasAttacks": true,
+    "convertible": false,
+    "reasons": [
+     "controller:attackdist",
+     "hitdef_trigger:!var(9)",
+     "dynamic_damage:Ceil((19+var(5))*fvar(1)*1000/145)",
+     "priority:7,Hit",
+     "ground.velocity:-4-(var(12)||var(13)),-7.5"
+    ],
+    "source": "V1.3克隆Zero（2000版）/Zero2k0.cns",
+    "sourceLine": 2345,
+    "controllerTypes": [
+     "attackdist",
+     "playsnd",
+     "playsnd",
+     "hitdef"
+    ]
+   },
+   {
+    "moveId": "CloneZero2000Throw800C",
+    "state": null,
+    "commandId": "Throw800C",
+    "action": null,
+    "hasAttacks": false,
+    "convertible": false,
+    "reasons": [
+     "source_state_missing"
+    ],
+    "source": null,
+    "sourceLine": null,
+    "controllerTypes": null
+   },
+   {
+    "moveId": "CloneZero2000Throw800D",
+    "state": null,
+    "commandId": "Throw800D",
+    "action": null,
+    "hasAttacks": false,
+    "convertible": false,
+    "reasons": [
+     "source_state_missing"
+    ],
+    "source": null,
+    "sourceLine": null,
+    "controllerTypes": null
+   }
+  ],
+  "normalConvertible": 0,
+  "normalBlocked": 19,
+  "commandRoutes": [
+   {
+    "command": "a",
+    "targets": [
+     220,
+     225,
+     420,
+     620,
+     625
+    ],
+    "rawStates": [
+     "220",
+     "225",
+     "420",
+     "620",
+     "625"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx5,ctrlsetx3,turnx3,velsetx6"
+    ],
+    "specialRoutes": [
+     "220",
+     "225",
+     "420",
+     "620",
+     "625"
+    ]
+   },
+   {
+    "command": "a+b",
+    "targets": [
+     750,
+     700
+    ],
+    "rawStates": [
+     "750",
+     "700"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:afterimagex3,ctrlsetx2,envcolorx2,explodx2,hitbyx2,nothitbyx2,pausex2,playerpushx2,poweraddx2,turnx2,velsetx8"
+    ],
+    "specialRoutes": [
+     "700",
+     "750"
+    ]
+   },
+   {
+    "command": "a+b+c",
+    "targets": [
+     900,
+     750,
+     700
+    ],
+    "rawStates": [
+     "900",
+     "750",
+     "700"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:afterimagex3,assertspecialx1,attackdistx1,ctrlsetx3,envcolorx3,explodx3,hitbyx2,nothitbyx3,pausex2,playerpushx2,poweraddx2,superpausex1,turnx3,varsetx1,velsetx8"
+    ],
+    "specialRoutes": [
+     "700",
+     "750",
+     "900"
+    ]
+   },
+   {
+    "command": "b",
+    "targets": [
+     800,
+     230,
+     235,
+     430,
+     630,
+     635
+    ],
+    "rawStates": [
+     "800",
+     "230",
+     "235",
+     "430",
+     "630",
+     "635"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx5,ctrlsetx3,turnx3,varsetx2,velsetx6"
+    ],
+    "specialRoutes": [
+     "230",
+     "235",
+     "430",
+     "630",
+     "635",
+     "800"
+    ]
+   },
+   {
+    "command": "b+c+d",
+    "targets": [
+     950
+    ],
+    "rawStates": [
+     "950"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:assertspecialx1,attackdistx1,ctrlsetx1,envcolorx1,explodx1,nothitbyx1,superpausex1,turnx1,varsetx1"
+    ],
+    "specialRoutes": [
+     "950"
+    ]
+   },
+   {
+    "command": "c+d",
+    "targets": [
+     255,
+     250,
+     640
+    ],
+    "rawStates": [
+     "255",
+     "250",
+     "640"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx3,ctrlsetx2,envcolorx1,explodx1,nothitbyx1,pausex1,poweraddx1,turnx2,velsetx4"
+    ],
+    "specialRoutes": [
+     "250",
+     "255",
+     "640"
+    ]
+   },
+   {
+    "command": "holdback",
+    "targets": [
+     800,
+     750
+    ],
+    "rawStates": [
+     "800",
+     "750"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:afterimagex1,ctrlsetx1,envcolorx1,explodx1,hitbyx1,nothitbyx1,pausex1,playerpushx1,poweraddx1,turnx1,varsetx2,velsetx4"
+    ],
+    "specialRoutes": [
+     "750",
+     "800"
+    ]
+   },
+   {
+    "command": "holddown",
+    "targets": [
+     750,
+     700,
+     400,
+     410,
+     420,
+     430
+    ],
+    "rawStates": [
+     "750",
+     "700",
+     "400",
+     "410",
+     "420",
+     "430"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:afterimagex3,attackdistx4,ctrlsetx6,envcolorx2,explodx2,hitbyx2,nothitbyx2,pausex2,playerpushx2,poweraddx2,turnx6,velsetx16"
+    ],
+    "specialRoutes": [
+     "400",
+     "410",
+     "420",
+     "430",
+     "700",
+     "750"
+    ]
+   },
+   {
+    "command": "holdfwd",
+    "targets": [
+     800,
+     265,
+     260
+    ],
+    "rawStates": [
+     "800",
+     "265",
+     "260"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx2,ctrlsetx2,posaddx2,turnx2,varsetx2,velsetx3,widthx2"
+    ],
+    "specialRoutes": [
+     "260",
+     "265",
+     "800"
+    ]
+   },
+   {
+    "command": "holdup",
+    "targets": [
+     40
+    ],
+    "rawStates": [
+     "40"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:changeanimx1,varsetx6,velsetx3"
+    ],
+    "specialRoutes": [
+     "40"
+    ]
+   },
+   {
+    "command": "start",
+    "targets": [
+     195
+    ],
+    "rawStates": [
+     "195"
+    ],
+    "blocked": true,
+    "reasons": [
+     "requires_source_state_program"
+    ],
+    "specialRoutes": [
+     "195"
+    ]
+   },
+   {
+    "command": "x",
+    "targets": [
+     265,
+     260,
+     200,
+     205,
+     400,
+     600,
+     605
+    ],
+    "rawStates": [
+     "265",
+     "260",
+     "200",
+     "205",
+     "400",
+     "600",
+     "605"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx7,ctrlsetx5,posaddx2,turnx5,velsetx9,widthx2"
+    ],
+    "specialRoutes": [
+     "200",
+     "205",
+     "260",
+     "265",
+     "400",
+     "600",
+     "605"
+    ]
+   },
+   {
+    "command": "y",
+    "targets": [
+     800,
+     210,
+     215,
+     410,
+     610,
+     615
+    ],
+    "rawStates": [
+     "800",
+     "210",
+     "215",
+     "410",
+     "610",
+     "615"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx5,ctrlsetx3,turnx3,varsetx2,velsetx6"
+    ],
+    "specialRoutes": [
+     "210",
+     "215",
+     "410",
+     "610",
+     "615",
+     "800"
+    ]
+   },
+   {
+    "command": "斬風燕破・凰牙",
+    "targets": [
+     1200
+    ],
+    "rawStates": [
+     "1200"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx1,ctrlsetx1,nothitbyx1,posaddx4,targetstatex3,varaddx6,varsetx3,velsetx2,widthx1"
+    ],
+    "specialRoutes": [
+     "1200"
+    ]
+   },
+   {
+    "command": "斬風燕破・叛鏡",
+    "targets": [
+     1000
+    ],
+    "rawStates": [
+     "1000"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx1,ctrlsetx1,helperx1,nothitbyx1,targetstatex3,varaddx5,varsetx3,velsetx2,widthx1"
+    ],
+    "specialRoutes": [
+     "1000"
+    ]
+   },
+   {
+    "command": "斬風燕破・殺魔",
+    "targets": [
+     1100
+    ],
+    "rawStates": [
+     "1100"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx2,ctrlsetx1,nothitbyx1,targetstatex3,varaddx6,varsetx3,velsetx2,widthx1"
+    ],
+    "specialRoutes": [
+     "1100"
+    ]
+   },
+   {
+    "command": "斬風燕破・翔覇",
+    "targets": [
+     1300
+    ],
+    "rawStates": [
+     "1300"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx1,nothitbyx1,posaddx1,statetypesetx1,targetstatex3,varaddx6,varsetx3,veladdx1,velsetx4,widthx1"
+    ],
+    "specialRoutes": [
+     "1300"
+    ]
+   },
+   {
+    "command": "獄鎖斬陣",
+    "targets": [
+     2000
+    ],
+    "rawStates": [
+     "2000"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:assertspecialx1,attackdistx1,envcolorx2,explodx2,nothitbyx2,possetx1,poweraddx1,statetypesetx1,superpausex1,targetstatex3,turnx1,varaddx29,varsetx3,veladdx1,velsetx7,widthx1"
+    ],
+    "specialRoutes": [
+     "2000"
+    ]
+   },
+   {
+    "command": "疾火煌陣",
+    "targets": [
+     1400
+    ],
+    "rawStates": [
+     "1400"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx1,ctrlsetx1,explodx1,nothitbyx2,projectilex1,targetdropx1,targetstatex1,velsetx2,widthx1"
+    ],
+    "specialRoutes": [
+     "1400"
+    ]
+   },
+   {
+    "command": "白羅滅精",
+    "targets": [
+     2100
+    ],
+    "rawStates": [
+     "2100"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:assertspecialx1,attackdistx2,envcolorx2,explodx8,helperx1,nothitbyx1,possetx1,poweraddx1,projectilex17,removeexplodx1,superpausex1,turnx1,varaddx2,varsetx6,velsetx2"
+    ],
+    "specialRoutes": [
+     "2100"
+    ]
+   },
+   {
+    "command": "魔舞紅躁",
+    "targets": [
+     1500
+    ],
+    "rawStates": [
+     "1500"
+    ],
+    "blocked": true,
+    "reasons": [
+     "unsupported_controllers:attackdistx1,ctrlsetx1,nothitbyx1,velsetx2"
+    ],
+    "specialRoutes": [
+     "1500"
+    ]
+   }
+  ],
+  "commandRouteCount": 21,
+  "cmdControllerTypes": {
+   "changestate": 42
+  }
+ }
+}
