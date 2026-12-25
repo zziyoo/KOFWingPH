@@ -3,9 +3,11 @@
 Uses the existing R19T instrumented scratch runtime; writes temporary stage
 copies under that runtime and traces under build/clone-zero-native/.  The cache
 is only reused when the scenario payload, stage, engine binary, probe source and
-raw character source hashes all match, the trace contains both start/done
-markers and the observed move/hit/block states satisfy the case contract.
-Produces docs/clone-zero-import/native-probe.json plus a gate manifest.
+raw character source hashes all match, the trace digest matches the manifest,
+the trace has contiguous unique frames with complete roots, and every case
+satisfies its per-event evidence contract (damage events, guard events, throw
+ticks, movement trajectory and recovery).  Produces
+docs/clone-zero-import/native-probe.json plus a gate manifest.
 """
 from __future__ import annotations
 
@@ -29,8 +31,9 @@ SEED = 1337
 P1 = 'clonezero/Zero2k0Boss.def'
 P2 = 'clonezero/Zero2k0Boss.def'
 MAX_REL = 200
-HIT_STATES = set(range(5000, 5200))
+HIT_STATES = set(range(5000, 5200)) | {231, 232}
 GUARD_HIT = {150, 151, 152, 153}
+GUARD_ENTRY = {150, 152}
 
 BUTTONS = {
     200: ['x'], 205: ['x'], 210: ['y'], 215: ['y'], 220: ['a'], 225: ['a'], 230: ['b'], 235: ['b'],
@@ -47,6 +50,69 @@ HIT_DELAY = {200: 3, 205: 3, 210: 13, 215: 6, 220: 3, 225: 3, 230: 7, 235: 5,
 RUNTIME_SCRIPTS = ('Zero2k0Boss.def', 'Zero2k0.cmd', 'Zero2k0.cns', 'Zero2k0_-2.cns',
                    'Zero2k0_common.cns', 'Zero2k0_Helper.cns', 'Zero2k0.air')
 
+# Per-event source/timing contracts for State 265 chains (observed native ticks).
+CHAIN265 = {
+    'special265_from_2a_hit': {
+        'sources': [400, 265], 'damages': [56, 90],
+        'hitDelays': [3, 13], 'entryGap': 11,
+        'times': [4, 14], 'hitDef': [56, 90],
+        'durations': [14, 44],
+        'p2Sequence': [5000, 5001, 0, 5000, 5001, 0],
+    },
+    'special265_from_5c_hit': {
+        'sources': [215, 265], 'damages': [125, 90],
+        'hitDelays': [6, 13], 'entryGap': 44,
+        'times': [7, 14], 'hitDef': [125, 90],
+        'durations': [50, 44],
+        'p2Sequence': [5000, 5001, 5000, 5001, 0],
+    },
+}
+
+CHAIN265_BLOCK = {
+    'special265_from_5c_block': {
+        'sources': [215, 265], 'hitDelays': [6, 13], 'entryGap': 32,
+        'times': [7, 14], 'hitDef': [125, 90],
+        'durations': [38, 44],
+        'guardState': 150,
+        'p2GuardSequence': [150, 151, 150, 151],
+    },
+}
+
+MOVEMENT_EXPECT = {
+    'walk_forward': {
+        'states': [20], 'durations': {20: 30},
+        'minDx': 90, 'maxAbsY': 0.01,
+        'runMonotonic': {20: 'up'}, 'runMinDx': {20: 85},
+    },
+    'short_hop': {
+        'states': [40, 50, 52], 'durations': {40: 5, 50: 24, 52: 5},
+        'maxAbsDx': 0.01, 'minY': -42.0, 'maxY': 0.01,
+        'runMonotonic': {40: 'flat', 50: 'flat', 52: 'flat'},
+        'runMinY': {50: -42.0},
+    },
+    'high_jump': {
+        'states': [40, 50, 52], 'durations': {40: 5, 50: 32, 52: 5},
+        'maxAbsDx': 0.01, 'minY': -74.0, 'maxY': 0.01,
+        'runMonotonic': {40: 'flat', 50: 'flat', 52: 'flat'},
+        'runMinY': {50: -74.0},
+    },
+    'run': {
+        'states': [20, 100, 101], 'durations': {20: 2, 100: 20, 101: 3},
+        'minDx': 105, 'maxAbsY': 0.01,
+        'runMonotonic': {100: 'up'}, 'runMinDx': {100: 100},
+    },
+    'back_dash': {
+        'states': [20, 105, 106], 'durations': {20: 2, 105: 16, 106: 5},
+        'maxDx': -80, 'minY': -12.0, 'maxY': 0.01,
+        'runMonotonic': {105: 'down'}, 'runMaxDx': {105: -80},
+    },
+}
+
+THROW_EXPECT = {
+    'damage': 187, 'damageTick': 49, 'releaseTick': 53, 'recoveryTick': 162,
+    'p1Sequence': [810, 0], 'p2Sequence': [820, 822, 5100, 5101, 5110, 5120, 0],
+}
+
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -58,6 +124,20 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b''):
             h.update(chunk)
     return h.hexdigest()
+
+
+def trace_digest(path: Path) -> str:
+    return sha256_file(path)
+
+
+def evidence_fingerprint(meta: dict) -> str:
+    return sha256_bytes(json.dumps(meta, sort_keys=True, separators=(',', ':'),
+                                  ensure_ascii=False).encode('utf-8'))
+
+
+def summary_matches_meta(summary: dict, meta: dict) -> bool:
+    return (summary.get('traceSha256') == meta.get('traceSha256') and
+            summary.get('evidenceFingerprint') == evidence_fingerprint(meta))
 
 
 def raw_source_hash() -> str:
@@ -190,18 +270,18 @@ def build_cases():
                           press(['left'], 17, 3, seat=1), press(['y'], 5, 2)]))
 
     # State 260/265 幻魔刻翔 probes: neutral 6A (260), contact-cancel 6A (265).
-    cases.append(case('special260_hit', 'hit', p2_x=-30, frames=300,
+    cases.append(case('special260_hit', 'special260_hit', p2_x=-30, frames=300,
                       expected_state=260, expected_damage=125,
                       inputs=[press(['right', 'x'], 5, 2)]))
-    cases.append(case('special260_whiff', 'whiff', p2_x=-30, p2_y=-200, frames=300,
+    cases.append(case('special260_whiff', 'special260_whiff', p2_x=-30, p2_y=-200, frames=300,
                       expected_state=260, inputs=[press(['right', 'x'], 5, 2)]))
-    cases.append(case('special265_from_2a_hit', 'hit', p2_x=-30, frames=320,
+    cases.append(case('special265_from_2a_hit', 'chain265', p2_x=-30, frames=320,
                       expected_state=265, expected_damage=146,
                       inputs=[press(['down', 'x'], 5, 2), press(['right', 'x'], 10, 2)]))
-    cases.append(case('special265_from_5c_hit', 'hit', p2_x=-30, frames=320,
+    cases.append(case('special265_from_5c_hit', 'chain265', p2_x=-30, frames=320,
                       expected_state=265, expected_damage=215,
                       inputs=[press(['y'], 5, 2), press(['right', 'x'], 13, 2)]))
-    cases.append(case('special265_from_5c_block', 'block', p2_x=-30, frames=320,
+    cases.append(case('special265_from_5c_block', 'chain265_block', p2_x=-30, frames=320,
                       expected_state=265,
                       inputs=[press(['right'], 10, 120, seat=1), press(['y'], 5, 2),
                               press(['right', 'x'], 13, 2)]))
@@ -231,15 +311,8 @@ def parse_trace(path: Path):
     return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
 
 
-def gate_trace(name: str, trace_path: Path, stderr_path: Path, scenario_path: Path,
-               payload: dict) -> tuple[list[dict], dict]:
-    errors = []
-    if not scenario_path.exists() or json.loads(scenario_path.read_text(encoding='utf-8')) != payload:
-        errors.append('scenario payload mismatch')
-    if not trace_path.exists() or trace_path.stat().st_size == 0:
-        errors.append('trace missing/empty')
-        return [], {'errors': errors}
-    rows = parse_trace(trace_path)
+def validate_trace_rows(rows: list[dict], payload: dict, name: str) -> list[str]:
+    errors: list[str] = []
     starts = [r for r in rows if r.get('rec') == 'start']
     dones = [r for r in rows if r.get('rec') == 'done']
     if len(starts) != 1:
@@ -255,6 +328,65 @@ def gate_trace(name: str, trace_path: Path, stderr_path: Path, scenario_path: Pa
         if (d.get('scenario') != name or d.get('maxFrames') != payload['maxFrames'] or
                 d.get('frame') != payload['maxFrames'] - 1 or d.get('rs2FirstFrame', -1) < 0):
             errors.append(f'done record mismatch {d}')
+
+    trace_rows = [r for r in rows if r.get('rec') == 'trace' and r.get('phase') == 'before-command']
+    if not trace_rows:
+        errors.append('no before-command trace rows')
+        return errors
+    frames = [r.get('frame') for r in trace_rows]
+    if any(not isinstance(f, int) for f in frames):
+        errors.append('non-integer trace frame')
+        return errors
+    if len(set(frames)) != len(frames):
+        errors.append('duplicate trace frames')
+    expected_frames = list(range(payload['maxFrames']))
+    if frames != expected_frames:
+        errors.append(f'trace frames not contiguous 0..{payload["maxFrames"] - 1}: '
+                      f'count={len(frames)} first={frames[0]} last={frames[-1]}')
+    root_ok = True
+    for row in trace_rows:
+        actors = row.get('actors')
+        if not isinstance(actors, list):
+            errors.append(f'frame {row.get("frame")} missing actors')
+            root_ok = False
+            break
+        roots = [a for a in actors if isinstance(a, dict) and a.get('role') == 'root']
+        ps = sorted(a.get('p') for a in roots)
+        if ps != [1, 2]:
+            errors.append(f'frame {row.get("frame")} root actors {ps} != [1, 2]')
+            root_ok = False
+            break
+        for actor in roots:
+            missing = [k for k in ('st', 'tm', 'x', 'y', 'lf', 'mt') if k not in actor]
+            if missing:
+                errors.append(f'frame {row.get("frame")} root p{actor.get("p")} missing {missing}')
+                root_ok = False
+                break
+        if not root_ok:
+            break
+    if len(dones) == 1 and root_ok:
+        rs2 = [r['frame'] for r in trace_rows if r.get('roundState') == 2]
+        if not rs2:
+            errors.append('no round state 2 trace rows')
+        elif dones[0].get('rs2FirstFrame') != rs2[0]:
+            errors.append(f"rs2 mismatch {rs2[0]} != {dones[0].get('rs2FirstFrame')}")
+    return errors
+
+
+def gate_trace(name: str, trace_path: Path, stderr_path: Path, scenario_path: Path,
+               payload: dict, expected_digest: str | None = None) -> tuple[list[dict], dict]:
+    errors = []
+    digest = None
+    if not scenario_path.exists() or json.loads(scenario_path.read_text(encoding='utf-8')) != payload:
+        errors.append('scenario payload mismatch')
+    if not trace_path.exists() or trace_path.stat().st_size == 0:
+        errors.append('trace missing/empty')
+        return [], {'errors': errors, 'traceSha256': None}
+    digest = trace_digest(trace_path)
+    if expected_digest is not None and digest != expected_digest:
+        errors.append(f'trace digest mismatch {digest} != {expected_digest}')
+    rows = parse_trace(trace_path)
+    errors.extend(validate_trace_rows(rows, payload, name))
     if not stderr_path.exists():
         errors.append('stderr log missing')
     else:
@@ -263,10 +395,56 @@ def gate_trace(name: str, trace_path: Path, stderr_path: Path, scenario_path: Pa
             errors.append('stderr missing R19T_PROBE_DONE')
         if 'R19T_PROBE_ERROR' in err:
             errors.append('stderr has R19T_PROBE_ERROR')
-    return rows, {'errors': errors, 'done': dones[0] if len(dones) == 1 else None}
+    dones = [r for r in rows if r.get('rec') == 'done']
+    return rows, {'errors': errors, 'done': dones[0] if len(dones) == 1 else None,
+                  'traceSha256': digest}
 
 
-def summarize(c: dict, rows: list[dict], done: dict) -> dict:
+def _state_runs(frame_rows: list[dict], key: str) -> list[dict]:
+    runs: list[dict] = []
+    for row in frame_rows:
+        actor = row[key]
+        rel = row['rel']
+        if runs and runs[-1]['st'] == actor['st']:
+            run = runs[-1]
+            run['last'] = rel
+            run['frames'] += 1
+            run['tmLast'] = actor['tm']
+            run['xLast'] = actor['x']
+            run['yMin'] = min(run['yMin'], actor['y'])
+            run['yMax'] = max(run['yMax'], actor['y'])
+            run['hdMax'] = max(run['hdMax'], actor.get('hd') or 0)
+            dx = actor['x'] - run['_lastX']
+            if dx > 1e-9:
+                run['_signs'].add(1)
+            elif dx < -1e-9:
+                run['_signs'].add(-1)
+            run['_lastX'] = actor['x']
+        else:
+            runs.append({
+                'st': actor['st'], 'first': rel, 'last': rel, 'frames': 1,
+                'tmFirst': actor['tm'], 'tmLast': actor['tm'],
+                'xFirst': actor['x'], 'xLast': actor['x'],
+                'yMin': actor['y'], 'yMax': actor['y'],
+                'hdMax': actor.get('hd') or 0,
+                '_lastX': actor['x'], '_signs': set(),
+            })
+    for run in runs:
+        signs = run.pop('_signs')
+        run.pop('_lastX', None)
+        run['xDelta'] = run['xLast'] - run['xFirst']
+        if not signs:
+            run['xMonotonic'] = 'flat'
+        elif signs == {1}:
+            run['xMonotonic'] = 'up'
+        elif signs == {-1}:
+            run['xMonotonic'] = 'down'
+        else:
+            run['xMonotonic'] = 'mixed'
+    return runs
+
+
+def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -> dict:
     trace = [r for r in rows if r.get('rec') == 'trace' and r.get('phase') == 'before-command']
     rs2 = [r['frame'] for r in trace if r.get('roundState') == 2]
     if not rs2:
@@ -279,17 +457,24 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
         'scenario': scenario_payload(c),
         'stage': {'p1_x': c['p1_x'], 'p2_x': c['p2_x'], 'p2_y': c['p2_y'],
                   'camera_x': c['camera_x'], 'wide': c['wide']},
+        'traceSha256': meta.get('traceSha256') if meta else None,
+        'evidenceFingerprint': evidence_fingerprint(meta) if meta else None,
+        'traceFrames': 0,
         'samples': [], 'p1States': [], 'p2States': [],
+        'p1Runs': [], 'p2Runs': [],
         'p1StateSet': [], 'p2StateSet': [],
         'p2InitialLife': None, 'minP2Life': 1500, 'damage': 0,
         'p2HitFrame': None, 'p2GuardHitFrame': None, 'p1MoveEntryFrame': None,
         'p1Recovered': False, 'p2Recovered': False,
+        'p1RecoveredFrame': None, 'p2RecoveredFrame': None,
         'p2MaxX': -1e9, 'p2MinX': 1e9, 'p1MaxY': 0, 'p1MaxX': -1e9, 'p1MinX': 1e9,
         'p1FacingAtMove': None, 'p1Var5AtEntry': None, 'p1Var5AtHit': None,
         'p1Fvar1AtHit': None, 'p1HitDefDamageMax': 0, 'p2DefenseBefore': None,
-        'p2DefenseAfter': None, 'lifeChanges': [], 'p1HitStates': [], 'p2HitStates': [],
+        'p2DefenseAfter': None, 'lifeChanges': [], 'guardEvents': [],
+        'p1HitStates': [], 'p2HitStates': [],
         'p1GuardStates': [], 'p2GuardStates': [],
     }
+    frame_rows: list[dict] = []
     last_p1 = last_p2 = None
     p1_states = set()
     p2_states = set()
@@ -306,6 +491,7 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
         p1, p2 = actors.get(1), actors.get(2)
         if not p1 or not p2:
             continue
+        frame_rows.append({'rel': rel, 'p1': p1, 'p2': p2})
         if result['p2InitialLife'] is None:
             result['p2InitialLife'] = p2['lf']
             result['minP2Life'] = p2['lf']
@@ -338,6 +524,8 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
             result['p1Var5AtEntry'] = p1.get('v5')
         if entry_frame is not None and p1['st'] == 0 and rel > entry_frame:
             p1_recovered = True
+            if result['p1RecoveredFrame'] is None:
+                result['p1RecoveredFrame'] = rel
         if p2['st'] in HIT_STATES and result['p2HitFrame'] is None:
             result['p2HitFrame'] = rel
             result['p1Var5AtHit'] = p1.get('v5')
@@ -355,14 +543,6 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
                 fd = p2.get('fd')
                 if fd is not None and (result['p2DefenseAfter'] is None or fd > result['p2DefenseAfter']):
                     result['p2DefenseAfter'] = fd
-        # Life changes (hit damage / throw damage).
-        if result['minP2Life'] is not None and p2['lf'] < result['minP2Life']:
-            before = result['minP2Life']
-            result['lifeChanges'].append({
-                'f': rel, 'before': before, 'after': p2['lf'], 'damage': before - p2['lf'],
-                'fdBefore': result.get('_prev_fd', p2.get('fd')), 'fdAfter': p2.get('fd'),
-                'v5': p2.get('v5'), 'cd': p2.get('cd')})
-        result['_prev_fd'] = p2.get('fd')
         result['minP2Life'] = min(result['minP2Life'], p2['lf'])
         result['p1MaxY'] = max(result['p1MaxY'], p1['y'])
         result['p1MaxX'] = max(result['p1MaxX'], p1['x'])
@@ -373,6 +553,8 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
             p2_left_idle = True
         elif p2_left_idle:
             p2_recovered = True
+            if result['p2RecoveredFrame'] is None:
+                result['p2RecoveredFrame'] = rel
         if rel <= 30 or p2['st'] not in (0, 150, 151, 152, 153):
             result['samples'].append({
                 'f': rel,
@@ -382,15 +564,51 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
                 'p2': {'st': p2['st'], 'tm': p2['tm'], 'x': round(p2['x'], 2), 'y': round(p2['y'], 2),
                        'lf': p2['lf'], 'hp': p2['hp'], 'mt': p2['mt'], 'fd': p2.get('fd')},
             })
-    result.pop('_prev_fd', None)
+    result['traceFrames'] = len(frame_rows)
+    if not frame_rows:
+        return {'case': c['name'], 'error': 'no trace frames in round state 2 window'}
+
+    result['p1Runs'] = _state_runs(frame_rows, 'p1')
+    result['p2Runs'] = _state_runs(frame_rows, 'p2')
     result['p1StateSet'] = sorted(p1_states)
     result['p2StateSet'] = sorted(p2_states)
     result['p1Recovered'] = p1_recovered
     result['p2Recovered'] = p2_recovered
     result['damage'] = (result['p2InitialLife'] or 0) - result['minP2Life']
-    # Secondary defense sample: 3 frames after the first hit/guard contact.
+
+    # Per-event life changes: sourceFrame is the frame whose actors caused the drop
+    # (native trace writes the life delta on the following before-command row).
+    prev_lf = None
+    for i, row in enumerate(frame_rows):
+        p2 = row['p2']
+        if prev_lf is not None and p2['lf'] < prev_lf:
+            prev = frame_rows[i - 1]
+            p1_before, p2_before = prev['p1'], prev['p2']
+            result['lifeChanges'].append({
+                'f': row['rel'], 'sourceFrame': prev['rel'],
+                'before': prev_lf, 'after': p2['lf'], 'damage': prev_lf - p2['lf'],
+                'p1State': p1_before['st'], 'p1Time': p1_before['tm'],
+                'p2State': p2_before['st'], 'p2Time': p2_before['tm'],
+                'p1HitDefDamage': p1_before.get('hd') or 0,
+                'p1Var5': p1_before.get('v5'), 'p2Defense': p2_before.get('fd'),
+                'p2MoveType': p2_before.get('mt'),
+                'fdBefore': p2_before.get('fd'), 'fdAfter': p2.get('fd'),
+                'v5': p1_before.get('v5'), 'cd': p2_before.get('cd'),
+            })
+        prev_lf = p2['lf']
+
+    for i, row in enumerate(frame_rows):
+        p2, p1 = row['p2'], row['p1']
+        prev_p2 = frame_rows[i - 1]['p2'] if i > 0 else None
+        if p2['st'] in GUARD_ENTRY and (prev_p2 is None or prev_p2['st'] not in GUARD_ENTRY):
+            result['guardEvents'].append({
+                'f': row['rel'], 'state': p2['st'], 'tm': p2['tm'],
+                'p1State': p1['st'], 'p1Time': p1['tm'],
+                'p1HitDefDamage': p1.get('hd') or 0,
+                'p2Life': p2['lf'], 'p2MoveType': p2.get('mt'),
+            })
+
     contact = result['p2HitFrame'] if result['p2HitFrame'] is not None else result['p2GuardHitFrame']
-    result['p2DefenseAfter'] = result.get('p2DefenseAfter')
     if contact is not None:
         for row in trace:
             rel = row['frame'] - start
@@ -399,11 +617,326 @@ def summarize(c: dict, rows: list[dict], done: dict) -> dict:
                 if p2 is not None:
                     result['p2DefenseAfter'] = p2.get('fd')
                 break
+
+    if c['kind'] == 'movement':
+        runs = result['p1Runs']
+        non_idle = [r for r in runs if r['st'] != 0]
+        result['movement'] = {
+            'frames': len(frame_rows),
+            'runs': runs,
+            'stateSequence': [r['st'] for r in runs],
+            'xFirst': frame_rows[0]['p1']['x'], 'xLast': frame_rows[-1]['p1']['x'],
+            'xDelta': frame_rows[-1]['p1']['x'] - frame_rows[0]['p1']['x'],
+            'xMin': min(r['p1']['x'] for r in frame_rows), 'xMax': max(r['p1']['x'] for r in frame_rows),
+            'yMin': min(r['p1']['y'] for r in frame_rows), 'yMax': max(r['p1']['y'] for r in frame_rows),
+            'recovered': frame_rows[-1]['p1']['st'] == 0 and bool(non_idle),
+        }
+
+    if c['kind'] == 'throw':
+        grab = next((r for r in frame_rows if r['p1']['st'] == 810 and r['p2']['st'] == 820), None)
+        grab_frame = grab['rel'] if grab else None
+        damage_event = next((lc for lc in result['lifeChanges'] if lc['damage'] > 0), None)
+        release = next((r for r in frame_rows if grab_frame is not None and
+                        r['rel'] > grab_frame and r['p2']['st'] == 822), None)
+        p1_rec = next((r for r in frame_rows if grab_frame is not None and
+                       r['rel'] > grab_frame and r['p1']['st'] == 0), None)
+        p2_rec = next((r for r in frame_rows if grab_frame is not None and
+                       r['rel'] > grab_frame and r['p2']['st'] == 0), None)
+        throw = {
+            'grabFrame': grab_frame,
+            'grab': None if grab is None else {
+                'p1State': grab['p1']['st'], 'p1Time': grab['p1']['tm'],
+                'p2State': grab['p2']['st'], 'p2Time': grab['p2']['tm'],
+            },
+            'damage': None if damage_event is None else {
+                **damage_event,
+                'sinceGrab': None if grab_frame is None else damage_event['sourceFrame'] - grab_frame,
+            },
+            'release': None if release is None else {
+                'f': release['rel'],
+                'sinceGrab': None if grab_frame is None else release['rel'] - grab_frame,
+                'p1State': release['p1']['st'], 'p1Time': release['p1']['tm'],
+                'p2State': release['p2']['st'], 'p2Time': release['p2']['tm'],
+            },
+            'p1RecoveredFrame': p1_rec['rel'] if p1_rec else None,
+            'p2RecoveredFrame': p2_rec['rel'] if p2_rec else None,
+            'p1Sequence': [r['st'] for r in result['p1Runs']
+                           if grab_frame is not None and r['first'] >= grab_frame],
+            'p2Sequence': [r['st'] for r in result['p2Runs']
+                           if grab_frame is not None and r['first'] >= grab_frame],
+        }
+        result['throw'] = throw
     return result
 
 
+def _find_run(runs: list[dict], state: int, frame: int) -> dict | None:
+    return next((r for r in runs if r['st'] == state and r['first'] <= frame <= r['last']), None)
+
+
+def _has_run_after(runs: list[dict], state: int, frame: int) -> bool:
+    return any(r['st'] == state and r['first'] > frame for r in runs)
+
+
+def _validate_chain265(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    spec = CHAIN265[c['name']]
+    events = s.get('lifeChanges') or []
+    if len(events) != 2:
+        errors.append(f"expected two damage events, saw {len(events)}")
+        return errors
+    p1runs = s.get('p1Runs') or []
+    p2runs = s.get('p2Runs') or []
+    for i, ev in enumerate(events):
+        if ev['damage'] != spec['damages'][i]:
+            errors.append(f"damage[{i}] {ev['damage']} != {spec['damages'][i]}")
+        if ev['p1State'] != spec['sources'][i]:
+            errors.append(f"damage[{i}] source state {ev['p1State']} != {spec['sources'][i]}")
+        if ev['p2State'] not in HIT_STATES:
+            errors.append(f"damage[{i}] target state {ev['p2State']} is not a hit state")
+        if ev['p1Time'] != spec['times'][i]:
+            errors.append(f"damage[{i}] source time {ev['p1Time']} != {spec['times'][i]}")
+        if ev['p1HitDefDamage'] != spec['hitDef'][i]:
+            errors.append(f"damage[{i}] HitDef damage {ev['p1HitDefDamage']} != {spec['hitDef'][i]}")
+        if ev['f'] != ev['sourceFrame'] + 1:
+            errors.append(f"damage[{i}] life drop frame {ev['f']} != source+1 {ev['sourceFrame'] + 1}")
+    r0 = _find_run(p1runs, spec['sources'][0], events[0]['sourceFrame'])
+    r1 = _find_run(p1runs, 265, events[1]['sourceFrame'])
+    if r0 is None:
+        errors.append(f"missing P1 source run {spec['sources'][0]} around frame {events[0]['sourceFrame']}")
+    else:
+        if events[0]['sourceFrame'] - r0['first'] != spec['hitDelays'][0]:
+            errors.append(f"first hit delay {events[0]['sourceFrame'] - r0['first']} != {spec['hitDelays'][0]}")
+        if r0['frames'] != spec['durations'][0]:
+            errors.append(f"source run {spec['sources'][0]} duration {r0['frames']} != {spec['durations'][0]}")
+    if r1 is None:
+        errors.append(f"missing P1 state 265 run around frame {events[1]['sourceFrame']}")
+    else:
+        if events[1]['sourceFrame'] - r1['first'] != spec['hitDelays'][1]:
+            errors.append(f"265 hit delay {events[1]['sourceFrame'] - r1['first']} != {spec['hitDelays'][1]}")
+        if r1['frames'] != spec['durations'][1]:
+            errors.append(f"265 run duration {r1['frames']} != {spec['durations'][1]}")
+        if r0 is not None and r1['first'] - events[0]['sourceFrame'] != spec['entryGap']:
+            errors.append(f"265 entry gap {r1['first'] - events[0]['sourceFrame']} != {spec['entryGap']}")
+        if not _has_run_after(p1runs, 0, r1['last']):
+            errors.append('P1 did not recover to state 0 after 265')
+    if not s.get('p1Recovered'):
+        errors.append('P1 did not recover to state 0')
+    if not s.get('p2Recovered'):
+        errors.append('P2 did not recover to state 0')
+    p2_seq = [r['st'] for r in p2runs
+              if r['first'] >= events[0]['sourceFrame'] and (r['st'] in HIT_STATES or r['st'] == 0)]
+    if p2_seq != spec['p2Sequence']:
+        errors.append(f"P2 state sequence {p2_seq} != {spec['p2Sequence']}")
+    total = sum(spec['damages'])
+    if s['damage'] != total or (s['p2InitialLife'] or 0) - s['minP2Life'] != total:
+        errors.append(f"total damage {s['damage']} != {total}")
+    return errors
+
+
+def _validate_chain265_block(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    spec = CHAIN265_BLOCK[c['name']]
+    events = s.get('guardEvents') or []
+    if len(events) != 2:
+        errors.append(f"expected two guard events, saw {len(events)}")
+        return errors
+    if s.get('lifeChanges'):
+        errors.append(f"block chain took damage: {s['lifeChanges']}")
+    if s['damage'] != 0 or s['minP2Life'] != s['p2InitialLife']:
+        errors.append(f"block chain life changed: {s['p2InitialLife']} -> {s['minP2Life']}")
+    p1runs = s.get('p1Runs') or []
+    p2runs = s.get('p2Runs') or []
+    for i, ev in enumerate(events):
+        if ev['state'] != spec['guardState'] or ev['tm'] != 0:
+            errors.append(f"guard[{i}] state/time {ev['state']}/{ev['tm']} != 150/0")
+        if ev['p1State'] != spec['sources'][i]:
+            errors.append(f"guard[{i}] source state {ev['p1State']} != {spec['sources'][i]}")
+        if ev['p1Time'] != spec['times'][i]:
+            errors.append(f"guard[{i}] source time {ev['p1Time']} != {spec['times'][i]}")
+        if ev['p1HitDefDamage'] != spec['hitDef'][i]:
+            errors.append(f"guard[{i}] HitDef damage {ev['p1HitDefDamage']} != {spec['hitDef'][i]}")
+    r0 = next((r for r in p1runs if r['st'] == spec['sources'][0] and r['first'] <= events[0]['f'] <= r['last']), None)
+    r1 = next((r for r in p1runs if r['st'] == 265 and r['first'] <= events[1]['f'] <= r['last']), None)
+    if r0 is None:
+        errors.append(f"missing P1 source run {spec['sources'][0]}")
+    else:
+        if events[0]['f'] - r0['first'] != spec['hitDelays'][0]:
+            errors.append(f"first guard delay {events[0]['f'] - r0['first']} != {spec['hitDelays'][0]}")
+        if r0['frames'] != spec['durations'][0]:
+            errors.append(f"source run duration {r0['frames']} != {spec['durations'][0]}")
+    if r1 is None:
+        errors.append('missing P1 state 265 run')
+    else:
+        if events[1]['f'] - r1['first'] != spec['hitDelays'][1]:
+            errors.append(f"265 guard delay {events[1]['f'] - r1['first']} != {spec['hitDelays'][1]}")
+        if r1['frames'] != spec['durations'][1]:
+            errors.append(f"265 run duration {r1['frames']} != {spec['durations'][1]}")
+        if r0 is not None and r1['first'] - events[0]['f'] != spec['entryGap']:
+            errors.append(f"265 entry gap {r1['first'] - events[0]['f']} != {spec['entryGap']}")
+        if not _has_run_after(p1runs, 0, r1['last']):
+            errors.append('P1 did not recover to state 0 after 265')
+    p2_guard_seq = [r['st'] for r in p2runs
+                    if r['first'] >= events[0]['f'] and r['st'] in GUARD_HIT]
+    if p2_guard_seq != spec['p2GuardSequence']:
+        errors.append(f"P2 guard sequence {p2_guard_seq} != {spec['p2GuardSequence']}")
+    if not _has_run_after(p2runs, 0, events[1]['f']):
+        errors.append('P2 did not recover to state 0 after blocked 265')
+    if not s.get('p1Recovered'):
+        errors.append('P1 did not recover to state 0')
+    if not s.get('p2Recovered'):
+        errors.append('P2 did not recover to state 0')
+    return errors
+
+
+def _validate_special260_hit(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    events = s.get('lifeChanges') or []
+    if len(events) != 1:
+        return [f"expected one damage event, saw {len(events)}"]
+    ev = events[0]
+    if ev['damage'] != 125 or s['damage'] != 125:
+        errors.append(f"260 damage {ev['damage']}/{s['damage']} != 125")
+    if ev['p1State'] != 260 or ev['p2State'] not in HIT_STATES:
+        errors.append(f"260 hit source states {ev['p1State']}->{ev['p2State']}")
+    if ev['p1Time'] != 20 or ev['p1HitDefDamage'] != 125:
+        errors.append(f"260 hit time/HitDef {ev['p1Time']}/{ev['p1HitDefDamage']} != 20/125")
+    p1runs = s.get('p1Runs') or []
+    r = _find_run(p1runs, 260, ev['sourceFrame'])
+    if r is None:
+        errors.append('missing P1 state 260 run at hit')
+    else:
+        if ev['sourceFrame'] - r['first'] != 19:
+            errors.append(f"260 hit delay {ev['sourceFrame'] - r['first']} != 19")
+        if r['frames'] != 50:
+            errors.append(f"260 run duration {r['frames']} != 50")
+        if not _has_run_after(p1runs, 0, r['last']):
+            errors.append('P1 did not recover to state 0 after 260')
+    p2runs = s.get('p2Runs') or []
+    p2_seq = [r['st'] for r in p2runs
+              if r['first'] >= ev['sourceFrame'] and (r['st'] in HIT_STATES or r['st'] == 0)]
+    expected = [5000, 5030, 5050, 5100, 5101, 5110, 5120, 0]
+    if p2_seq != expected:
+        errors.append(f"P2 state sequence {p2_seq} != {expected}")
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('P1/P2 did not recover to state 0')
+    return errors
+
+
+def _validate_special260_whiff(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    if s['p2StateSet'] != [0]:
+        errors.append(f"P2 left idle during whiff: {s['p2StateSet']}")
+    if s['damage'] != 0 or s.get('lifeChanges'):
+        errors.append(f"whiff touched target: dmg={s['damage']} changes={len(s.get('lifeChanges') or [])}")
+    p1runs = s.get('p1Runs') or []
+    r = next((r for r in p1runs if r['st'] == 260), None)
+    if r is None:
+        errors.append('missing P1 state 260 run')
+    elif r['frames'] != 40:
+        errors.append(f"260 whiff duration {r['frames']} != 40")
+    if not s.get('p1Recovered'):
+        errors.append('P1 did not recover to state 0')
+    return errors
+
+
+def _validate_throw(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    spec = THROW_EXPECT
+    t = s.get('throw') or {}
+    grab_frame = t.get('grabFrame')
+    grab = t.get('grab')
+    if grab_frame is None or not grab:
+        errors.append('throw grab missing')
+    elif (grab['p1State'], grab['p1Time'], grab['p2State'], grab['p2Time']) != (810, 0, 820, 0):
+        errors.append(f"throw grab states {grab}")
+    events = s.get('lifeChanges') or []
+    if len(events) != 1:
+        errors.append(f"expected one throw damage event, saw {len(events)}")
+    else:
+        ev = events[0]
+        if ev['damage'] != spec['damage']:
+            errors.append(f"throw damage {ev['damage']} != {spec['damage']}")
+        if grab_frame is not None:
+            if ev['sourceFrame'] - grab_frame != spec['damageTick']:
+                errors.append(f"throw damage tick {ev['sourceFrame'] - grab_frame} != {spec['damageTick']}")
+            if (ev['p1State'], ev['p1Time']) != (810, spec['damageTick']):
+                errors.append(f"throw damage source {ev['p1State']}/{ev['p1Time']} != 810/49")
+            if (ev['p2State'], ev['p2Time']) != (820, spec['damageTick']):
+                errors.append(f"throw damage target {ev['p2State']}/{ev['p2Time']} != 820/49")
+            if ev['f'] != ev['sourceFrame'] + 1:
+                errors.append(f"throw life drop frame {ev['f']} != source+1")
+    release = t.get('release')
+    if not release:
+        errors.append('throw release missing')
+    elif grab_frame is not None:
+        if release['sinceGrab'] != spec['releaseTick']:
+            errors.append(f"throw release tick {release['sinceGrab']} != {spec['releaseTick']}")
+        if (release['p1State'], release['p1Time']) != (810, spec['releaseTick']):
+            errors.append(f"throw release source {release['p1State']}/{release['p1Time']} != 810/53")
+        if (release['p2State'], release['p2Time']) != (822, 1):
+            errors.append(f"throw release target {release['p2State']}/{release['p2Time']} != 822/1")
+    p1_rec = t.get('p1RecoveredFrame')
+    p2_rec = t.get('p2RecoveredFrame')
+    if p1_rec is None:
+        errors.append('P1 did not recover after throw')
+    if p2_rec is None:
+        errors.append('P2 did not recover after throw')
+    elif grab_frame is not None and p2_rec - grab_frame != spec['recoveryTick']:
+        errors.append(f"P2 recovery tick {p2_rec - grab_frame} != {spec['recoveryTick']}")
+    if t.get('p1Sequence') != spec['p1Sequence']:
+        errors.append(f"P1 throw state sequence {t.get('p1Sequence')} != {spec['p1Sequence']}")
+    if t.get('p2Sequence') != spec['p2Sequence']:
+        errors.append(f"P2 throw state sequence {t.get('p2Sequence')} != {spec['p2Sequence']}")
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('throw did not leave both sides recovered')
+    return errors
+
+
+def _validate_movement(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    m = s.get('movement')
+    if not m or not m.get('frames') or not m.get('runs'):
+        return ['no movement trace']
+    spec = MOVEMENT_EXPECT[c['name']]
+    runs = m['runs']
+    last_index = -1
+    for state in spec['states']:
+        expected_frames = spec['durations'][state]
+        run = next((r for r in runs if r['st'] == state and r['frames'] == expected_frames), None)
+        if run is None:
+            errors.append(f"missing movement state {state} with {expected_frames} frames")
+            continue
+        index = runs.index(run)
+        if index <= last_index:
+            errors.append(f"movement state {state} out of order")
+        last_index = max(last_index, index)
+        if state in spec.get('runMonotonic', {}) and run['xMonotonic'] != spec['runMonotonic'][state]:
+            errors.append(f"state {state} x trajectory {run['xMonotonic']} != {spec['runMonotonic'][state]}")
+        if state in spec.get('runMinDx', {}) and run['xDelta'] < spec['runMinDx'][state]:
+            errors.append(f"state {state} xDelta {run['xDelta']} < {spec['runMinDx'][state]}")
+        if state in spec.get('runMaxDx', {}) and run['xDelta'] > spec['runMaxDx'][state]:
+            errors.append(f"state {state} xDelta {run['xDelta']} > {spec['runMaxDx'][state]}")
+        if state in spec.get('runMinY', {}) and run['yMin'] > spec['runMinY'][state]:
+            errors.append(f"state {state} yMin {run['yMin']} > {spec['runMinY'][state]}")
+    if 'minDx' in spec and m['xDelta'] < spec['minDx']:
+        errors.append(f"movement xDelta {m['xDelta']} < {spec['minDx']}")
+    if 'maxDx' in spec and m['xDelta'] > spec['maxDx']:
+        errors.append(f"movement xDelta {m['xDelta']} > {spec['maxDx']}")
+    if 'maxAbsDx' in spec and abs(m['xDelta']) > spec['maxAbsDx']:
+        errors.append(f"movement |xDelta| {abs(m['xDelta'])} > {spec['maxAbsDx']}")
+    if 'minY' in spec and m['yMin'] > spec['minY']:
+        errors.append(f"movement yMin {m['yMin']} > {spec['minY']}")
+    if 'maxY' in spec and m['yMax'] > spec['maxY']:
+        errors.append(f"movement yMax {m['yMax']} > {spec['maxY']}")
+    if 'maxAbsY' in spec and max(abs(m['yMin']), abs(m['yMax'])) > spec['maxAbsY']:
+        errors.append(f"movement |y| exceeded {spec['maxAbsY']}")
+    if not m.get('recovered') or runs[-1]['st'] != 0:
+        errors.append('movement did not recover to state 0')
+    return errors
+
+
 def validate(c: dict, s: dict) -> list[str]:
-    errors = []
+    errors: list[str] = []
     if s.get('error'):
         return [s['error']]
     kind = c['kind']
@@ -415,6 +948,7 @@ def validate(c: dict, s: dict) -> list[str]:
     p1_hit = bool(p1_states & HIT_STATES)
     if expected is not None and expected not in p1_states:
         errors.append(f'P1 never entered expected state {expected}: {sorted(p1_states)[:12]}')
+
     if kind in ('hit', 'mirror_hit', 'corner_hit'):
         if not p2_hit:
             errors.append('P2 never entered a hit state')
@@ -424,11 +958,38 @@ def validate(c: dict, s: dict) -> list[str]:
             errors.append(f"damage {s['damage']} != {c['expectedDamage']}")
         if not s['p1Recovered']:
             errors.append('P1 did not recover to state 0')
+        events = s.get('lifeChanges') or []
+        if len(events) != 1:
+            errors.append(f"expected one damage event, saw {len(events)}")
+        else:
+            ev = events[0]
+            if ev['damage'] != s['damage']:
+                errors.append(f"event damage {ev['damage']} != total {s['damage']}")
+            if expected is not None and ev['p1State'] != expected:
+                errors.append(f"damage source state {ev['p1State']} != {expected}")
+            if ev['p2State'] not in HIT_STATES:
+                errors.append(f"damage target state {ev['p2State']} is not a hit state")
+            if s.get('p2HitFrame') is not None and ev['sourceFrame'] != s['p2HitFrame']:
+                errors.append(f"damage source frame {ev['sourceFrame']} != hit frame {s['p2HitFrame']}")
+            if ev['f'] != ev['sourceFrame'] + 1:
+                errors.append(f"life drop frame {ev['f']} != source+1")
+        if not s['p2Recovered']:
+            errors.append('P2 did not recover to state 0')
+    elif kind == 'special260_hit':
+        errors.extend(_validate_special260_hit(c, s))
+    elif kind == 'special260_whiff':
+        errors.extend(_validate_special260_whiff(c, s))
+    elif kind == 'chain265':
+        errors.extend(_validate_chain265(c, s))
+    elif kind == 'chain265_block':
+        errors.extend(_validate_chain265_block(c, s))
     elif kind == 'whiff':
         if p2_hit or p2_guard or s['damage'] != 0 or s['p2InitialLife'] != s['minP2Life']:
             errors.append(f"whiff touched target: hit={p2_hit} guard={p2_guard} dmg={s['damage']}")
         if s['p2StateSet'] != [0]:
             errors.append(f"P2 left idle during whiff: {s['p2StateSet']}")
+        if s.get('lifeChanges'):
+            errors.append(f"whiff produced life changes: {s['lifeChanges']}")
         if not s['p1Recovered']:
             errors.append('P1 did not recover to state 0')
     elif kind in ('block', 'mirror_block', 'corner_block'):
@@ -438,20 +999,25 @@ def validate(c: dict, s: dict) -> list[str]:
             errors.append('P2 entered hit state during block')
         if s['damage'] != 0:
             errors.append(f"block damage {s['damage']}")
+        if s.get('lifeChanges'):
+            errors.append(f"block produced life changes: {s['lifeChanges']}")
+        events = s.get('guardEvents') or []
+        if not events:
+            errors.append('no guard event recorded')
+        elif expected is not None and events[0]['p1State'] != expected:
+            errors.append(f"guard source state {events[0]['p1State']} != {expected}")
         if not s['p1Recovered']:
             errors.append('P1 did not recover to state 0')
     elif kind == 'guard_mismatch':
         if not p2_hit or s['damage'] <= 0:
             errors.append('guard mismatch did not hit')
+        events = s.get('lifeChanges') or []
+        if len(events) != 1 or events[0]['damage'] != s['damage']:
+            errors.append(f"guard mismatch expected one damage event: {events}")
+        elif expected is not None and events[0]['p1State'] != expected:
+            errors.append(f"guard mismatch source state {events[0]['p1State']} != {expected}")
     elif kind == 'throw':
-        if 810 not in p1_states:
-            errors.append('P1 did not enter state 810')
-        if 820 not in p2_states or 822 not in p2_states:
-            errors.append(f"P2 did not enter 820/822: {sorted(p2_states)[:12]}")
-        if s['damage'] != 187:
-            errors.append(f"throw damage {s['damage']} != 187")
-        if not s['p2Recovered']:
-            errors.append('P2 did not recover after throw')
+        errors.extend(_validate_throw(c, s))
     elif kind == 'counter':
         if not p2_hit:
             errors.append('counter did not hit')
@@ -465,20 +1031,37 @@ def validate(c: dict, s: dict) -> list[str]:
             errors.append(f"fvar(1) unexpected: {s['p1Fvar1AtHit']}")
         if s['p1HitDefDamageMax'] != s['damage']:
             errors.append(f"latched HitDef damage {s['p1HitDefDamageMax']} != real {s['damage']}")
+        events = s.get('lifeChanges') or []
+        if len(events) != 1:
+            errors.append(f"expected one counter damage event, saw {len(events)}")
+        else:
+            ev = events[0]
+            if ev['damage'] != s['damage'] or ev['p1HitDefDamage'] != s['damage']:
+                errors.append(f"counter event {ev['damage']}/{ev['p1HitDefDamage']} != {s['damage']}")
+            if expected is not None and ev['p1State'] != expected:
+                errors.append(f"counter source state {ev['p1State']} != {expected}")
+            if ev['p2State'] not in HIT_STATES:
+                errors.append(f"counter target state {ev['p2State']} is not a hit state")
     elif kind == 'defense':
         if 205 not in p1_states or 200 not in p1_states:
             errors.append(f"5A chain states missing: {sorted(p1_states)[:12]}")
-        if len(s['lifeChanges']) < 2:
+        if len(s['lifeChanges']) != 2:
             errors.append(f"expected two hits, saw {s['lifeChanges']}")
-        elif [x['damage'] for x in s['lifeChanges'][:2]] != [56, 54]:
-            errors.append(f"unexpected defense damages: {[x['damage'] for x in s['lifeChanges'][:2]]}")
+        else:
+            events = s['lifeChanges']
+            if [x['damage'] for x in events] != [56, 54]:
+                errors.append(f"unexpected defense damages: {[x['damage'] for x in events]}")
+            if [x['p1State'] for x in events] != [205, 200]:
+                errors.append(f"unexpected defense source states: {[x['p1State'] for x in events]}")
+            for ev in events:
+                if ev['p2State'] not in HIT_STATES or ev['f'] != ev['sourceFrame'] + 1:
+                    errors.append(f"bad defense event: {ev}")
         if s['minP2Life'] != 940:
             errors.append(f"final life {s['minP2Life']} != 940")
         if not s['p1Recovered']:
             errors.append('P1 did not recover to state 0')
     elif kind == 'movement':
-        if not s['p1States']:
-            errors.append('no movement trace')
+        errors.extend(_validate_movement(c, s))
     if kind == 'mirror_hit':
         if s['p1FacingAtMove'] != -1:
             errors.append(f"P1 facing {s['p1FacingAtMove']} != -1")
@@ -512,6 +1095,13 @@ def save_manifest(manifest: dict) -> None:
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 
 
+def _base_meta(c: dict, stage: str, stage_hash: str, engine_hash: str,
+               probe_hash: str, source_hash: str) -> dict:
+    return {'engineHash': engine_hash, 'probeSourceHash': probe_hash,
+            'rawSourceHash': source_hash, 'stageHash': stage_hash,
+            'stage': stage, 'scenario': scenario_payload(c), 'kind': c['kind']}
+
+
 def main():
     verify_runtime_source()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -522,8 +1112,10 @@ def main():
     manifest.setdefault('cases', {})
     manifest['gate'] = {'engineHash': engine_hash, 'probeSourceHash': probe_hash,
                         'rawSourceHash': source_hash,
-                        'runtime': 'Ikemen-GO R19T instrumented scratch runtime'}
+                        'runtime': 'Ikemen-GO R19T instrumented scratch runtime',
+                        'traceIntegrity': 'sha256 trace digest + contiguous unique frames + root actors'}
     cases = build_cases()
+    by_name = {c['name']: c for c in cases}
     only = set(sys.argv[1:])
     summaries = []
     for c in cases:
@@ -532,20 +1124,21 @@ def main():
             continue
         stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'])
         payload = scenario_payload(c)
-        meta = {'engineHash': engine_hash, 'probeSourceHash': probe_hash,
-                'rawSourceHash': source_hash, 'stageHash': stage_hash,
-                'stage': stage, 'scenario': payload, 'kind': c['kind']}
+        base_meta = _base_meta(c, stage, stage_hash, engine_hash, probe_hash, source_hash)
         trace = OUT / name / f'{name}.ndjson'
         stderr = OUT / name / f'{name}.stderr.log'
         scenario_path = OUT / name / f'{name}.scenario.json'
-        cached = manifest['cases'].get(name) == meta and trace.exists()
         result = None
-        if cached:
-            rows, gate = gate_trace(name, trace, stderr, scenario_path, payload)
-            if not gate['errors']:
-                result = summarize(c, rows, gate.get('done'))
-                if result.get('error') or validate(c, result):
-                    result = None
+        if trace.exists() and trace.stat().st_size > 0:
+            trace_hash = trace_digest(trace)
+            meta = {**base_meta, 'traceSha256': trace_hash}
+            if manifest['cases'].get(name) == meta:
+                rows, gate = gate_trace(name, trace, stderr, scenario_path, payload,
+                                        expected_digest=trace_hash)
+                if not gate['errors']:
+                    candidate = summarize(c, rows, gate.get('done'), meta)
+                    if not candidate.get('error') and not validate(c, candidate):
+                        result = candidate
         if result is None:
             extra = {'suppressAi': True}
             if c.get('p2Life') is not None:
@@ -557,7 +1150,8 @@ def main():
             rows, gate = gate_trace(name, trace, stderr, scenario_path, payload)
             if gate['errors']:
                 raise SystemExit(f'{name}: gate failed: {gate["errors"]}')
-            result = summarize(c, rows, gate.get('done'))
+            meta = {**base_meta, 'traceSha256': gate['traceSha256']}
+            result = summarize(c, rows, gate.get('done'), meta)
             errors = validate(c, result)
             if errors:
                 raise SystemExit(f'{name}: validation failed: {errors}')
@@ -570,9 +1164,31 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     if only and out.exists():
         existing = {s['case']: s for s in json.loads(out.read_text(encoding='utf-8'))['cases']}
-        for s in summaries:
-            existing[s['case']] = s
-        summaries = list(existing.values())
+        rerun_names = {s['case'] for s in summaries}
+        for name, summary in existing.items():
+            if name in rerun_names or name not in by_name:
+                continue
+            c = by_name[name]
+            stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'])
+            payload = scenario_payload(c)
+            trace = OUT / name / f'{name}.ndjson'
+            stderr = OUT / name / f'{name}.stderr.log'
+            scenario_path = OUT / name / f'{name}.scenario.json'
+            if not trace.exists() or trace.stat().st_size == 0:
+                continue
+            trace_hash = trace_digest(trace)
+            meta = {**_base_meta(c, stage, stage_hash, engine_hash, probe_hash, source_hash),
+                    'traceSha256': trace_hash}
+            if manifest['cases'].get(name) != meta or not summary_matches_meta(summary, meta):
+                continue
+            rows, gate = gate_trace(name, trace, stderr, scenario_path, payload,
+                                    expected_digest=trace_hash)
+            if gate['errors']:
+                continue
+            refreshed = summarize(c, rows, gate.get('done'), meta)
+            if refreshed.get('error') or validate(c, refreshed):
+                continue
+            summaries.append(refreshed)
     summaries.sort(key=lambda s: s['case'])
     out.write_text(json.dumps({
         'runtime': 'Ikemen-GO R19T instrumented scratch runtime',
@@ -581,6 +1197,7 @@ def main():
         'p2': 'same raw Clone Zero at stage p2startx/p2starty, life 1500 unless p2Life overrides',
         'cases': summaries,
     }, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+    save_manifest(manifest)
 
 
 if __name__ == '__main__':

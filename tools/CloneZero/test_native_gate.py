@@ -1,0 +1,333 @@
+"""Original negative cases for the Clone Zero native evidence gate.
+
+Run with: python tools/CloneZero/test_native_gate.py
+No engine invocation is required; these tests pin rejection of stale or
+incomplete evidence before any native probe result is accepted.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import native_compare as nc  # noqa: E402
+
+
+def case_by_name(name: str) -> dict:
+    return next(c for c in nc.build_cases() if c['name'] == name)
+
+
+def chain265_summary_2a() -> dict:
+    return {
+        'p1StateSet': [0, 265, 400], 'p2StateSet': [0, 5000, 5001],
+        'p1Runs': [
+            {'st': 400, 'first': 6, 'last': 19, 'frames': 14},
+            {'st': 265, 'first': 20, 'last': 63, 'frames': 44},
+            {'st': 0, 'first': 64, 'last': 200, 'frames': 137},
+        ],
+        'p2Runs': [
+            {'st': 0, 'first': 0, 'last': 8, 'frames': 9},
+            {'st': 5000, 'first': 9, 'last': 20, 'frames': 12},
+            {'st': 5001, 'first': 21, 'last': 30, 'frames': 10},
+            {'st': 0, 'first': 31, 'last': 32, 'frames': 2},
+            {'st': 5000, 'first': 33, 'last': 44, 'frames': 12},
+            {'st': 5001, 'first': 45, 'last': 62, 'frames': 18},
+            {'st': 0, 'first': 63, 'last': 200, 'frames': 138},
+        ],
+        'lifeChanges': [
+            {'f': 10, 'sourceFrame': 9, 'damage': 56, 'p1State': 400, 'p1Time': 4,
+             'p2State': 5000, 'p2Time': 0, 'p1HitDefDamage': 56},
+            {'f': 34, 'sourceFrame': 33, 'damage': 90, 'p1State': 265, 'p1Time': 14,
+             'p2State': 5000, 'p2Time': 0, 'p1HitDefDamage': 90},
+        ],
+        'guardEvents': [],
+        'p1Recovered': True, 'p2Recovered': True,
+        'damage': 146, 'p2InitialLife': 1500, 'minP2Life': 1354,
+    }
+
+
+def chain265_summary_5c() -> dict:
+    return {
+        'p1StateSet': [0, 215, 265], 'p2StateSet': [0, 5000, 5001],
+        'p1Runs': [
+            {'st': 215, 'first': 6, 'last': 55, 'frames': 50},
+            {'st': 265, 'first': 56, 'last': 99, 'frames': 44},
+            {'st': 0, 'first': 100, 'last': 200, 'frames': 101},
+        ],
+        'p2Runs': [
+            {'st': 0, 'first': 0, 'last': 11, 'frames': 12},
+            {'st': 5000, 'first': 12, 'last': 56, 'frames': 45},
+            {'st': 5001, 'first': 57, 'last': 68, 'frames': 12},
+            {'st': 5000, 'first': 69, 'last': 80, 'frames': 12},
+            {'st': 5001, 'first': 81, 'last': 98, 'frames': 18},
+            {'st': 0, 'first': 99, 'last': 200, 'frames': 102},
+        ],
+        'lifeChanges': [
+            {'f': 13, 'sourceFrame': 12, 'damage': 125, 'p1State': 215, 'p1Time': 7,
+             'p2State': 5000, 'p2Time': 0, 'p1HitDefDamage': 125},
+            {'f': 70, 'sourceFrame': 69, 'damage': 90, 'p1State': 265, 'p1Time': 14,
+             'p2State': 5000, 'p2Time': 0, 'p1HitDefDamage': 90},
+        ],
+        'guardEvents': [],
+        'p1Recovered': True, 'p2Recovered': True,
+        'damage': 215, 'p2InitialLife': 1500, 'minP2Life': 1285,
+    }
+
+
+def chain265_block_summary() -> dict:
+    return {
+        'p1StateSet': [0, 215, 265], 'p2StateSet': [0, 20, 120, 140, 150, 151],
+        'p1Runs': [
+            {'st': 215, 'first': 6, 'last': 43, 'frames': 38},
+            {'st': 265, 'first': 44, 'last': 87, 'frames': 44},
+            {'st': 0, 'first': 88, 'last': 200, 'frames': 113},
+        ],
+        'p2Runs': [
+            {'st': 0, 'first': 0, 'last': 10, 'frames': 11},
+            {'st': 120, 'first': 11, 'last': 11, 'frames': 1},
+            {'st': 150, 'first': 12, 'last': 42, 'frames': 31},
+            {'st': 151, 'first': 43, 'last': 56, 'frames': 14},
+            {'st': 150, 'first': 57, 'last': 66, 'frames': 10},
+            {'st': 151, 'first': 67, 'last': 83, 'frames': 17},
+            {'st': 140, 'first': 84, 'last': 84, 'frames': 1},
+            {'st': 20, 'first': 85, 'last': 130, 'frames': 46},
+            {'st': 0, 'first': 131, 'last': 200, 'frames': 70},
+        ],
+        'lifeChanges': [],
+        'guardEvents': [
+            {'f': 12, 'state': 150, 'tm': 0, 'p1State': 215, 'p1Time': 7,
+             'p1HitDefDamage': 125, 'p2Life': 1500, 'p2MoveType': 'H'},
+            {'f': 57, 'state': 150, 'tm': 0, 'p1State': 265, 'p1Time': 14,
+             'p1HitDefDamage': 90, 'p2Life': 1500, 'p2MoveType': 'H'},
+        ],
+        'p1Recovered': True, 'p2Recovered': True,
+        'damage': 0, 'p2InitialLife': 1500, 'minP2Life': 1500,
+    }
+
+
+def throw_summary() -> dict:
+    return {
+        'p1StateSet': [0, 20, 810], 'p2StateSet': [0, 5100, 5101, 5110, 5120, 820, 822],
+        'p1Runs': [
+            {'st': 20, 'first': 6, 'last': 9, 'frames': 4},
+            {'st': 810, 'first': 10, 'last': 88, 'frames': 79},
+            {'st': 0, 'first': 89, 'last': 200, 'frames': 112},
+        ],
+        'p2Runs': [
+            {'st': 0, 'first': 0, 'last': 9, 'frames': 10},
+            {'st': 820, 'first': 10, 'last': 62, 'frames': 53},
+            {'st': 822, 'first': 63, 'last': 91, 'frames': 29},
+            {'st': 5100, 'first': 92, 'last': 95, 'frames': 4},
+            {'st': 5101, 'first': 96, 'last': 114, 'frames': 19},
+            {'st': 5110, 'first': 115, 'last': 144, 'frames': 30},
+            {'st': 5120, 'first': 145, 'last': 171, 'frames': 27},
+            {'st': 0, 'first': 172, 'last': 200, 'frames': 29},
+        ],
+        'lifeChanges': [
+            {'f': 60, 'sourceFrame': 59, 'before': 1500, 'after': 1313, 'damage': 187,
+             'p1State': 810, 'p1Time': 49, 'p2State': 820, 'p2Time': 49,
+             'p1HitDefDamage': 0, 'p1Var5': 0, 'p2Defense': 1},
+        ],
+        'guardEvents': [],
+        'p1Recovered': True, 'p2Recovered': True,
+        'damage': 187, 'p2InitialLife': 1500, 'minP2Life': 1313,
+        'throw': {
+            'grabFrame': 10,
+            'grab': {'p1State': 810, 'p1Time': 0, 'p2State': 820, 'p2Time': 0},
+            'damage': {
+                'f': 60, 'sourceFrame': 59, 'sinceGrab': 49, 'damage': 187,
+                'p1State': 810, 'p1Time': 49, 'p2State': 820, 'p2Time': 49,
+            },
+            'release': {'f': 63, 'sinceGrab': 53, 'p1State': 810, 'p1Time': 53,
+                        'p2State': 822, 'p2Time': 1},
+            'p1RecoveredFrame': 89, 'p2RecoveredFrame': 172,
+            'p1Sequence': [810, 0],
+            'p2Sequence': [820, 822, 5100, 5101, 5110, 5120, 0],
+        },
+    }
+
+
+class NativeGateNegativeTests(unittest.TestCase):
+    def test_empty_movement_trace_rejected(self):
+        c = case_by_name('walk_forward')
+        empty = {'p1StateSet': [], 'p2StateSet': [], 'p1Runs': [], 'p2Runs': [],
+                 'lifeChanges': [], 'guardEvents': [],
+                 'movement': {'frames': 0, 'runs': []}}
+        errors = nc.validate(c, empty)
+        self.assertIn('no movement trace', errors)
+        # A trace that exists but never leaves idle / never moves is also rejected.
+        idle = {
+            'p1StateSet': [0], 'p2StateSet': [0], 'lifeChanges': [], 'guardEvents': [],
+            'movement': {
+                'frames': 50, 'xDelta': 0, 'yMin': 0, 'yMax': 0, 'recovered': False,
+                'runs': [{'st': 0, 'first': 0, 'last': 49, 'frames': 50, 'xDelta': 0,
+                          'xMonotonic': 'flat', 'yMin': 0, 'yMax': 0}],
+            },
+        }
+        errors = nc.validate(c, idle)
+        self.assertTrue(any('missing movement state 20' in e for e in errors), errors)
+        self.assertTrue(any('xDelta' in e for e in errors), errors)
+
+    def test_265_single_aggregated_damage_146_rejected(self):
+        c = case_by_name('special265_from_2a_hit')
+        valid = chain265_summary_2a()
+        self.assertEqual([], nc.validate(c, valid))
+        aggregated = copy.deepcopy(valid)
+        aggregated['lifeChanges'] = [{
+            'f': 34, 'sourceFrame': 33, 'damage': 146,
+            'p1State': 265, 'p1Time': 14, 'p2State': 5000, 'p2Time': 0,
+            'p1HitDefDamage': 90,
+        }]
+        errors = nc.validate(c, aggregated)
+        self.assertTrue(any('expected two damage events' in e for e in errors), errors)
+        # Two events with the right total but wrong source/timing are also rejected.
+        wrong_source = copy.deepcopy(valid)
+        wrong_source['lifeChanges'][1]['p1State'] = 400
+        self.assertTrue(nc.validate(c, wrong_source))
+        wrong_timing = copy.deepcopy(valid)
+        wrong_timing['lifeChanges'][1]['sourceFrame'] = 34
+        wrong_timing['lifeChanges'][1]['f'] = 35
+        self.assertTrue(nc.validate(c, wrong_timing))
+
+        c5 = case_by_name('special265_from_5c_hit')
+        valid5 = chain265_summary_5c()
+        self.assertEqual([], nc.validate(c5, valid5))
+        agg5 = copy.deepcopy(valid5)
+        agg5['lifeChanges'] = [{
+            'f': 70, 'sourceFrame': 69, 'damage': 215,
+            'p1State': 265, 'p1Time': 14, 'p2State': 5000, 'p2Time': 0,
+            'p1HitDefDamage': 90,
+        }]
+        self.assertTrue(nc.validate(c5, agg5))
+
+    def test_265_block_requires_two_guard_events(self):
+        c = case_by_name('special265_from_5c_block')
+        valid = chain265_block_summary()
+        self.assertEqual([], nc.validate(c, valid))
+        single = copy.deepcopy(valid)
+        single['guardEvents'] = single['guardEvents'][:1]
+        errors = nc.validate(c, single)
+        self.assertTrue(any('expected two guard events' in e for e in errors), errors)
+        damaged = copy.deepcopy(valid)
+        damaged['lifeChanges'] = [{'f': 12, 'sourceFrame': 11, 'damage': 1,
+                                   'p1State': 215, 'p1Time': 6, 'p2State': 150,
+                                   'p2Time': 0, 'p1HitDefDamage': 125}]
+        damaged['damage'] = 1
+        damaged['minP2Life'] = 1499
+        self.assertTrue(nc.validate(c, damaged))
+
+    def test_throw_wrong_damage_frame_or_unrecovered_rejected(self):
+        c = case_by_name('throw_C_hit')
+        valid = throw_summary()
+        self.assertEqual([], nc.validate(c, valid))
+
+        wrong_tick = copy.deepcopy(valid)
+        wrong_tick['throw']['damage']['sourceFrame'] = 60
+        wrong_tick['throw']['damage']['sinceGrab'] = 50
+        wrong_tick['lifeChanges'][0]['sourceFrame'] = 60
+        wrong_tick['lifeChanges'][0]['f'] = 61
+        errors = nc.validate(c, wrong_tick)
+        self.assertTrue(any('throw damage tick 50 != 49' in e for e in errors), errors)
+
+        unrecovered = copy.deepcopy(valid)
+        unrecovered['throw']['p2RecoveredFrame'] = None
+        unrecovered['throw']['p2Sequence'] = [820, 822, 5100, 5101, 5110, 5120]
+        unrecovered['p2Recovered'] = False
+        errors = nc.validate(c, unrecovered)
+        self.assertTrue(any('P2 did not recover after throw' in e for e in errors), errors)
+        self.assertTrue(any('P2 throw state sequence' in e for e in errors), errors)
+
+        wrong_release = copy.deepcopy(valid)
+        wrong_release['throw']['release']['sinceGrab'] = 52
+        errors = nc.validate(c, wrong_release)
+        self.assertTrue(any('throw release tick 52 != 53' in e for e in errors), errors)
+
+    def test_trace_integrity_rejects_gaps_duplicates_and_broken_roots(self):
+        payload = {'name': 'probe', 'maxFrames': 3, 'seed': 1337,
+                   'inputs': [], 'assertInputs': [], 'suppressAi': True}
+
+        def actor(p):
+            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500, 'mt': 'I'}
+
+        def base_rows():
+            return [
+                {'rec': 'start', 'scenario': 'probe', 'maxFrames': 3, 'seed': 1337, 'frame': 0},
+                *[{'rec': 'trace', 'phase': 'before-command', 'frame': i, 'roundState': 2,
+                   'actors': [actor(1), actor(2)]} for i in range(3)],
+                {'rec': 'done', 'scenario': 'probe', 'maxFrames': 3, 'frame': 2, 'rs2FirstFrame': 0},
+            ]
+
+        rows = base_rows()
+        self.assertEqual([], nc.validate_trace_rows(rows, payload, 'probe'))
+
+        duplicate = base_rows()
+        duplicate[2]['frame'] = 2
+        self.assertTrue(any('duplicate trace frames' in e for e in
+                            nc.validate_trace_rows(duplicate, payload, 'probe')))
+
+        gap = base_rows()
+        del gap[2]
+        self.assertTrue(any('not contiguous' in e for e in
+                            nc.validate_trace_rows(gap, payload, 'probe')))
+
+        missing_root = base_rows()
+        missing_root[1]['actors'] = [actor(1)]
+        self.assertTrue(any('root actors' in e for e in
+                            nc.validate_trace_rows(missing_root, payload, 'probe')))
+
+        missing_field = base_rows()
+        del missing_field[1]['actors'][0]['lf']
+        self.assertTrue(any('missing' in e for e in
+                            nc.validate_trace_rows(missing_field, payload, 'probe')))
+
+        bad_done = base_rows()
+        bad_done[-1]['frame'] = 1
+        self.assertTrue(any('done record mismatch' in e for e in
+                            nc.validate_trace_rows(bad_done, payload, 'probe')))
+
+    def test_cache_digest_and_stale_fingerprint_rejected(self):
+        payload = {'name': 'probe', 'maxFrames': 3, 'seed': 1337,
+                   'inputs': [], 'assertInputs': [], 'suppressAi': True}
+
+        def actor(p):
+            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500, 'mt': 'I'}
+
+        rows = [
+            {'rec': 'start', 'scenario': 'probe', 'maxFrames': 3, 'seed': 1337, 'frame': 0},
+            *[{'rec': 'trace', 'phase': 'before-command', 'frame': i, 'roundState': 2,
+               'actors': [actor(1), actor(2)]} for i in range(3)],
+            {'rec': 'done', 'scenario': 'probe', 'maxFrames': 3, 'frame': 2, 'rs2FirstFrame': 0},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            trace = d / 'probe.ndjson'
+            trace.write_text('\n'.join(json.dumps(r) for r in rows) + '\n', encoding='utf-8')
+            (d / 'probe.scenario.json').write_text(json.dumps(payload), encoding='utf-8')
+            (d / 'probe.stderr.log').write_text('R19T_PROBE_DONE probe\n', encoding='utf-8')
+            digest = nc.trace_digest(trace)
+            _, bad_gate = nc.gate_trace('probe', trace, d / 'probe.stderr.log',
+                                        d / 'probe.scenario.json', payload,
+                                        expected_digest='0' * 64)
+            self.assertTrue(any('trace digest mismatch' in e for e in bad_gate['errors']))
+            _, good_gate = nc.gate_trace('probe', trace, d / 'probe.stderr.log',
+                                         d / 'probe.scenario.json', payload,
+                                         expected_digest=digest)
+            self.assertEqual([], good_gate['errors'])
+
+        meta = {'engineHash': 'new', 'probeSourceHash': 'p', 'rawSourceHash': 'r',
+                'stageHash': 's', 'stage': 'stages/x.def', 'scenario': payload,
+                'kind': 'movement', 'traceSha256': 'abc'}
+        summary = {'traceSha256': 'abc', 'evidenceFingerprint': nc.evidence_fingerprint(meta)}
+        self.assertTrue(nc.summary_matches_meta(summary, meta))
+        stale_meta = {**meta, 'engineHash': 'old'}
+        self.assertFalse(nc.summary_matches_meta(summary, stale_meta))
+        stale_trace = {**meta, 'traceSha256': 'def'}
+        self.assertFalse(nc.summary_matches_meta(summary, stale_trace))
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
