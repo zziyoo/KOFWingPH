@@ -234,6 +234,13 @@ public sealed partial class SourceObjectPlan
         }
         return new(new(_fingerprint,prior?.NextInstanceId??1,prior?.Instances??Array.Empty<SourceObjectInstance>(),_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel),yes,scans,entryAir,entryRoots,paletteUpdates){PriorityActors=priorityActors};
     }
+    // The -2 transaction has accepted its direct creations, but their bodies
+    // have not run. Expose only the seat-local count, never a fabricated
+    // instance, bank, input sample or state body for an unmaterialized birth.
+    private int CountRootReservations(GlobalFrame frame,int seat,int id) =>
+        frame.View.CountOwned(seat,id)+(_orderedRootBirths?frame.Accepted.Count(r=>
+            r.OwnerSeat==seat && (id<=0 || _defs[r.TargetDefinitionId].SourceId==id)):0);
+
     // Post-choice -1 tail. Every direct command is explicitly represented as earlier;
     // a successful state transition terminates the block, while a rejected choice does not.
     // A new helper is reserved here, not run until the ordinary newborn phase.
@@ -247,7 +254,7 @@ public sealed partial class SourceObjectPlan
             if(!frozen(seat) && root.HitstopRemainingFrames==0) {
                 frame.Charge(_controllerBudget);
                 if(_defs[rule.TargetDefinitionId].Program.GlobalValue(rule.Condition!.Value,state,seat,
-                    id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat],objectView:frame.View)!=0)
+                    id=>CountRootReservations(frame,seat,id),frame.View.RootVariables![seat],objectView:frame.View)!=0)
                     frame.Accepted.Add(rule);
             }
             if(rule.Sync is not {} sync || frozen(seat) && !(root.HitstopRemainingFrames>0 && sync.IgnoreHitPause))continue;
@@ -304,7 +311,7 @@ public sealed partial class SourceObjectPlan
         return id=>{
             var guard=scope.Guards.FirstOrDefault(g=>g.CommandId==id);
             if(guard is null)return true;
-            try{return program.GlobalValue(guard.Condition,state,seat,n=>committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat],objectView:frame?.PriorityActors is not null?committed:null)!=0;}
+            try{return program.GlobalValue(guard.Condition,state,seat,n=>frame is not null && _orderedRootBirths?CountRootReservations(frame,seat,n):committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat],objectView:frame?.PriorityActors is not null?committed:null)!=0;}
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }

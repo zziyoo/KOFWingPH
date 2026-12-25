@@ -222,6 +222,7 @@ public sealed partial class SourceObjectPlan
     private readonly IReadOnlyList<SourceObjectSpawnRule> _rules;
     private readonly SourceObjectSpawnRule[] _rootMinusOneTail;
     internal bool HasRootMinusOneTail=>_rootMinusOneTail.Length!=0;
+    private readonly bool _orderedRootBirths;
     internal bool HasNativeTailRoundState=>_defs.Values.Any(d=>d.Program.UsesNativePriorityRoundState);
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
@@ -243,8 +244,9 @@ public sealed partial class SourceObjectPlan
            scope.Slots.Count!=1 || scope.Writes.Count!=0 || scope.RoundEntry is not null ||
            scope.OpeningPalette is not null || scope.PaletteWrites is not null || scope.Identity is not null)return false;
         var sites=rules.Where(r=>r.OwnerSeat==scope.Seat).ToArray();
-        return sites.Length==1 && sites[0].Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail &&
-            sites[0].Sync is {} sync && sync.RootSlot==scope.Slots[0] && sync.RootSlot==SourceRootIntegerBank.Key(native.Slots[0]);
+        var tails=sites.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail).ToArray();
+        return tails.Length==1 && sites.All(r=>r.Phase is SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootMinusOneTail) &&
+            tails[0].Sync is {} sync && sync.RootSlot==scope.Slots[0] && sync.RootSlot==SourceRootIntegerBank.Key(native.Slots[0]);
     }
 
     public SourceObjectPlan(IEnumerable<SourceObjectDefinition> definitions,IEnumerable<SourceObjectSpawnRule> rules,
@@ -432,12 +434,16 @@ public sealed partial class SourceObjectPlan
         }
         _rootMinusOneTail=ordered.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail).ToArray();
         if(HasRootMinusOneTail) {
-            // No mixed creation routes or arbitrary interleaving are proved in this stage.
-            if(ordered.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.RootMinusOneTail || r.OwnerSeat is not int seat ||
-                !_scopes.ContainsKey(seat) || r.IgnoreHitPause || r.Space is not null || r.PauseClock is null ||
+            _orderedRootBirths=ordered.Any(r=>r.Phase==SourceObjectSpawnRule.Timing.GlobalTick);
+            // Only direct, noncontact A actors and an explicitly ordered -2
+            // prefix followed by a single -1 tail per seat are admitted.
+            if(ordered.Any(r=>r.Phase is not (SourceObjectSpawnRule.Timing.RootMinusOneTail or SourceObjectSpawnRule.Timing.GlobalTick) ||
+                r.OwnerSeat is not int seat || !_scopes.ContainsKey(seat) || r.IgnoreHitPause || r.Space is not null || r.PauseClock is null ||
                 r.PaletteOwnership is not null || !_defs[r.TargetDefinitionId].NativePriorityActor) ||
-               list.Any(d=>!d.NativePriorityActor) || ordered.GroupBy(r=>r.OwnerSeat).Any(g=>g.Count()!=1))
+               list.Any(d=>!d.NativePriorityActor) ||
+               ordered.GroupBy(r=>r.OwnerSeat).Any(g=>g.Count(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail)!=1))
                 throw new ArgumentException("Unproved mixed population or creation site in -1 tail.");
+            if(_orderedRootBirths)ValidateOrderedRootBirths(ordered);
             foreach(var rule in _rootMinusOneTail) {
                 var scope=_scopes[rule.OwnerSeat!.Value];
                 int id=_defs[rule.TargetDefinitionId].SourceId;
@@ -552,6 +558,47 @@ public sealed partial class SourceObjectPlan
         _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(config)));
     }
 
+    // This is not the native opening host, nor shared -1 execution by a
+    // helper. Restrict the -2 prefix to its own singleton count predicates.
+    // No observer of a created actor's variables or body is licensed here.
+    private void ValidateOrderedRootBirths(SourceObjectSpawnRule[] rules)
+    {
+        static string Kind(JsonElement n)=>n.GetProperty("kind").GetString()!;
+        static string Value(JsonElement n)=>n.GetProperty("value").GetString()!;
+        static bool Literal(JsonElement n,int value)=>Kind(n)=="number" &&
+            int.TryParse(Value(n),System.Globalization.NumberStyles.Integer,System.Globalization.CultureInfo.InvariantCulture,out int number) && number==value;
+        static bool OwnCount(JsonElement n,int id)=>Kind(n)=="numhelper" && Literal(n.GetProperty("args")[0],id);
+        static bool Absent(JsonElement n,int id){
+            var args=n.GetProperty("args");
+            return Kind(n)=="unary" && Value(n)=="!" && OwnCount(args[0],id) ||
+                Kind(n)=="binary" && Value(n)=="=" &&
+                (OwnCount(args[0],id) && Literal(args[1],0) || OwnCount(args[1],id) && Literal(args[0],0));
+        }
+        foreach(var group in rules.GroupBy(r=>r.OwnerSeat!.Value)){
+            var scope=_scopes[group.Key];
+            var tail=group.Single(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail);
+            var globals=group.Where(r=>r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
+            var ids=group.Select(r=>_defs[r.TargetDefinitionId].SourceId).ToHashSet();
+            if(ids.Contains(0) || group.GroupBy(r=>_defs[r.TargetDefinitionId].SourceId)
+                    .Any(g=>g.Select(r=>r.TargetDefinitionId).Distinct(StringComparer.Ordinal).Count()!=1) ||
+               globals.GroupBy(r=>r.TargetDefinitionId).Any(g=>g.Count()!=1) ||
+               globals.Any(r=>r.Order is null || !Absent(r.Condition!.Value,_defs[r.TargetDefinitionId].SourceId)) ||
+               tail.Sync is not null && globals.Any(r=>r.TargetDefinitionId==tail.TargetDefinitionId))
+                throw new ArgumentException("Unproved ordered root birth identity, singleton predicate or sync source.");
+            if(scope.Identity is not null || scope.Writes.Any(w=>w.Add || w.IgnoreHitPause ||
+                    !Literal(w.Condition,1) || Kind(w.Value)!="number"))
+                throw new ArgumentException("Ordered root birth bank writes need unconditional integer initializers.");
+            bool CountOrInteger(JsonElement n){
+                string kind=Kind(n);
+                if(kind=="numhelper")return ids.Any(id=>OwnCount(n,id));
+                return kind is ("number" or "rootvar" or "unary" or "binary" or "group") &&
+                    n.GetProperty("args").EnumerateArray().All(CountOrInteger);
+            }
+            if(scope.Guards.Any(g=>!CountOrInteger(g.Condition)))
+                throw new ArgumentException("Ordered root birth command guards cannot observe a deferred actor body.");
+        }
+    }
+
     internal void ValidateRoster(FightRoster roster)
     {
         ValidateNativeActionScopes(roster);
@@ -563,6 +610,8 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Native A helper priority does not yet admit a root moving during SuperPause.");
 
         if(HasRootMinusOneTail) {
+            if(_orderedRootBirths && new[]{roster.Player1,roster.Player2}.Any(f=>f.Moves.Any(m=>m.MaxMode is not null)))
+                throw new ArgumentException("Ordered -2/-1 reservations do not admit the early MAX cut-in transaction.");
             // The explicit tail follows every ordinary direct command transition.
             // Other transition and contact/pause domains require independent ordering proof.
             if(new[]{roster.Player1,roster.Player2}.Any(f=>f.Moves.Any(m=>m.SuperPause is not null ||
@@ -984,7 +1033,8 @@ public sealed partial class SourceObjectPlan
         Dictionary<(int Seat,int Id),int>? reserved=null;
         Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
         if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
-            if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)Create(r,seat,next[seat],null);
+            if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)
+                Create(r,seat,_orderedRootBirths?state.Fighter(seat):next[seat],null);
         // The tail is reserved only after the actual root command choice. It has
         // no late GlobalTick fallback; birth inherits the pre-body root identity/facing.
         if(global is not null)foreach(var rule in _rootMinusOneTail)
