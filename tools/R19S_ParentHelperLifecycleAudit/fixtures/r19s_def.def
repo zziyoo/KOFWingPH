@@ -1,0 +1,14 @@
+[Info]
+name = "R19S Parent Helper Fixture"
+displayname = "R19S Fixture"
+mugenversion = 1.0
+localcoord = 320,240
+author = "R19S original fixture"
+[Files]
+cmd = r19s_dummy.cmd
+cns = kfm.cns
+st = r19s_dummy.cns
+stcommon = common1.cns
+sprite = kfm.sff
+anim = r19s_dummy.air
+sound = kfm.snd

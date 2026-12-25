@@ -1,0 +1,6866 @@
+{
+  "archiveAttachmentRule": {
+    "labelMismatches": {
+      "state30000": [],
+      "state40000": [
+        {
+          "bracketLabel": -2,
+          "line": 123,
+          "order": 11,
+          "type": "assertspecial"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 132,
+          "order": 12,
+          "type": "playsnd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 140,
+          "order": 13,
+          "type": "playsnd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 151,
+          "order": 14,
+          "type": "playsnd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 159,
+          "order": 15,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 170,
+          "order": 16,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 185,
+          "order": 17,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 200,
+          "order": 18,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 214,
+          "order": 19,
+          "type": "helper"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 235,
+          "order": 20,
+          "type": "parentvarset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 241,
+          "order": 21,
+          "type": "playsnd"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 250,
+          "order": 22,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 270,
+          "order": 23,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 290,
+          "order": 24,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 309,
+          "order": 25,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 329,
+          "order": 26,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 349,
+          "order": 27,
+          "type": "explod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 368,
+          "order": 28,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 376,
+          "order": 29,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 384,
+          "order": 30,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 392,
+          "order": 31,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 400,
+          "order": 32,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": 7600,
+          "line": 407,
+          "order": 33,
+          "type": "removeexplod"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 419,
+          "order": 34,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 425,
+          "order": 35,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 431,
+          "order": 36,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 438,
+          "order": 37,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 448,
+          "order": 38,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 457,
+          "order": 39,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 468,
+          "order": 40,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -1,
+          "line": 474,
+          "order": 41,
+          "type": "varset"
+        }
+      ],
+      "state7600": [],
+      "state99999": [
+        {
+          "bracketLabel": -2,
+          "line": 2338,
+          "order": 76,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2344,
+          "order": 77,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2349,
+          "order": 78,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2354,
+          "order": 79,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2359,
+          "order": 80,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2364,
+          "order": 81,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2370,
+          "order": 82,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2376,
+          "order": 83,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2381,
+          "order": 84,
+          "type": "varadd"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2386,
+          "order": 85,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2391,
+          "order": 86,
+          "type": "varset"
+        },
+        {
+          "bracketLabel": -2,
+          "line": 2396,
+          "order": 87,
+          "type": "varadd"
+        }
+      ],
+      "stateMinus2HelperCreators": [
+        {
+          "bracketLabel": -2,
+          "helperId": 40000,
+          "labelMismatch": false,
+          "line": 150,
+          "stateNo": 40000
+        },
+        {
+          "bracketLabel": -3,
+          "helperId": 7600,
+          "labelMismatch": true,
+          "line": 165,
+          "stateNo": 7600
+        },
+        {
+          "bracketLabel": -3,
+          "helperId": 99999,
+          "labelMismatch": true,
+          "line": 185,
+          "stateNo": 99999
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 9900,
+          "labelMismatch": false,
+          "line": 213,
+          "stateNo": 9900
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 7500,
+          "labelMismatch": false,
+          "line": 226,
+          "stateNo": 7500
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 7510,
+          "labelMismatch": false,
+          "line": 242,
+          "stateNo": 7510
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 7530,
+          "labelMismatch": false,
+          "line": 303,
+          "stateNo": 7530
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 7540,
+          "labelMismatch": false,
+          "line": 321,
+          "stateNo": 7540
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 6500,
+          "labelMismatch": false,
+          "line": 439,
+          "stateNo": 6500
+        },
+        {
+          "bracketLabel": -2,
+          "helperId": 8100,
+          "labelMismatch": false,
+          "line": 1249,
+          "stateNo": 8100
+        }
+      ]
+    },
+    "negativeStates": [
+      {
+        "controllerCount": 190,
+        "file": "Terry-2-3.cns",
+        "line": 2,
+        "state": -2
+      },
+      {
+        "controllerCount": 15,
+        "file": "Terry-2-3.cns",
+        "line": 1931,
+        "state": -3
+      }
+    ],
+    "note": "Controllers attach to the enclosing [Statedef]; numeric text in [State N, label] is ignored (compiler anchor stateHeaderSwitchToEnclosing).",
+    "note2": "Terry-2-3.cns opens Statedef -2 at line 2; its State 7600/99999 creation blocks labeled -3 are therefore State -2 controllers; Statedef -3 begins at line 1931.",
+    "stateMinus1Header": {
+      "file": "Terry.cmd",
+      "line": 589
+    }
+  },
+  "archiveMemberCount": 41,
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "audit": "R19S parent helper lifecycle static corpus audit",
+  "crossChecks": {
+    "derivedFrom": [
+      "state40000 own var(1)=5",
+      "state7600 var(2)>=Helper(40000),var(1)*60+1",
+      "state7600 RoundState>=1 var(2) increment"
+    ],
+    "modelNote": "Threshold 301 is static arithmetic from corpus literals; live frame counts are measured separately in native evidence.",
+    "timeoutBaseSecondsFromState40000Var1": 5,
+    "timeoutThresholdDerived": 301
+  },
+  "encodingByFile": {
+    "Config.cns": "cp932",
+    "Constants.cns": "utf-8-sig",
+    "Helper.cns": "cp932",
+    "Member.cns": "cp932",
+    "Terry-2-3.cns": "cp932",
+    "Terry-H.cns": "cp932",
+    "Terry-N.cns": "cp932",
+    "Terry-S.cns": "cp932",
+    "Terry.cmd": "cp932",
+    "Terry.cns": "cp932",
+    "common_kof.cns": "cp932"
+  },
+  "engineAnchors": {
+    "actionRunMinus1Gate": {
+      "file": "char.go",
+      "line": 12460
+    },
+    "actionRunMinus2Gate": {
+      "file": "char.go",
+      "line": 12453
+    },
+    "actionRunMinus3Gate": {
+      "file": "char.go",
+      "line": 12446
+    },
+    "bytecodeDestroySelfCall": {
+      "file": "bytecode.go",
+      "line": 5985
+    },
+    "bytecodeHelperInit": {
+      "file": "bytecode.go",
+      "line": 6270
+    },
+    "bytecodeHelperKeyctrl": {
+      "file": "bytecode.go",
+      "line": 6201
+    },
+    "bytecodeHelperKeyctrlSet": {
+      "file": "bytecode.go",
+      "line": 6205
+    },
+    "bytecodeStateBlockRun": {
+      "file": "bytecode.go",
+      "line": 5059
+    },
+    "charListActionLoop": {
+      "file": "char.go",
+      "line": 14018
+    },
+    "charListUpdateDestroy": {
+      "file": "char.go",
+      "line": 14041
+    },
+    "charTickCmdAlloc": {
+      "file": "char.go",
+      "line": 13036
+    },
+    "charTickSharedRootCmd": {
+      "file": "char.go",
+      "line": 13044
+    },
+    "commandUpdateInputCall": {
+      "file": "char.go",
+      "line": 13905
+    },
+    "commandUpdateOwnBufferGate": {
+      "file": "char.go",
+      "line": 13904
+    },
+    "helperInheritsController": {
+      "file": "char.go",
+      "line": 7210
+    },
+    "helperInitPrepare": {
+      "file": "char.go",
+      "line": 7263
+    },
+    "helperKeyctrlDefault": {
+      "file": "char.go",
+      "line": 3865
+    },
+    "helperTriggerSkipsDestroyed": {
+      "file": "char.go",
+      "line": 5253
+    },
+    "inputUpdate": {
+      "file": "input.go",
+      "line": 2770
+    },
+    "inputUpdateAIHelperReturn": {
+      "file": "input.go",
+      "line": 2606
+    },
+    "inputUpdateAIHelperSlashGate": {
+      "file": "input.go",
+      "line": 2599
+    },
+    "inputUpdateLocalInput": {
+      "file": "input.go",
+      "line": 2811
+    },
+    "negativeStatedefMergesOld": {
+      "file": "compiler.go",
+      "line": 7230
+    },
+    "newHelper": {
+      "file": "char.go",
+      "line": 7171
+    },
+    "numHelperSkipsDestroyed": {
+      "file": "char.go",
+      "line": 6186
+    },
+    "positiveStatedefFirstWins": {
+      "file": "compiler.go",
+      "line": 7499
+    },
+    "rootKeyctrlDefault": {
+      "file": "char.go",
+      "line": 3861
+    },
+    "rootReturnsSeatRoot": {
+      "file": "char.go",
+      "line": 5232
+    },
+    "stateChange1": {
+      "file": "char.go",
+      "line": 6817
+    },
+    "stateCompileCNS": {
+      "file": "compiler.go",
+      "line": 7173
+    },
+    "stateHeaderSwitchToEnclosing": {
+      "file": "compiler.go",
+      "line": 7247
+    },
+    "systemActionCharListAction": {
+      "file": "system.go",
+      "line": 2902
+    },
+    "systemActionCharUpdate": {
+      "file": "system.go",
+      "line": 2914
+    },
+    "systemActionGlobalTick": {
+      "file": "system.go",
+      "line": 2925
+    },
+    "systemCharUpdateListUpdate": {
+      "file": "system.go",
+      "line": 2695
+    },
+    "systemGlobalTickCharListTick": {
+      "file": "system.go",
+      "line": 3220
+    },
+    "systemIntroExpiryForcedSelfState": {
+      "file": "system.go",
+      "line": 3345
+    },
+    "systemRoundStateIntroZero": {
+      "file": "system.go",
+      "line": 1895
+    },
+    "systemStepRoundState": {
+      "file": "system.go",
+      "line": 3312
+    },
+    "varAdd": {
+      "file": "char.go",
+      "line": 8387
+    },
+    "varSet": {
+      "file": "char.go",
+      "line": 8347
+    }
+  },
+  "evidenceGrade": "archive-metadata + pinned-static-source-anchor",
+  "helperCreationControllers": {
+    "stateMinus1": [
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30000,
+        "helperType": "normal",
+        "keyCtrl": 1,
+        "labelMismatch": false,
+        "line": 1843,
+        "order": 86,
+        "orderAmongHelperCreators": 0,
+        "orderAmongStateControllers": 86,
+        "pauseMoveTime": 2147483647,
+        "stateNo": 30000,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "numHelperIds": [
+            30000
+          ],
+          "tokens": [
+            "numhelper",
+            "var"
+          ],
+          "var59Negated": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": "expression",
+        "helperType": "normal",
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1856,
+        "order": 87,
+        "orderAmongHelperCreators": 1,
+        "orderAmongStateControllers": 87,
+        "ownpal": "1",
+        "pauseMoveTime": 0,
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 30100,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "roundStateEquals": [
+            2
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30200,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1876,
+        "order": 88,
+        "orderAmongHelperCreators": 2,
+        "orderAmongStateControllers": 88,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30200,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30200
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30250,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1891,
+        "order": 89,
+        "orderAmongHelperCreators": 3,
+        "orderAmongStateControllers": 89,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30250,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30250
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30251,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1906,
+        "order": 90,
+        "orderAmongHelperCreators": 4,
+        "orderAmongStateControllers": 90,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30250,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30251
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      }
+    ],
+    "stateMinus2": [
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 40000,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 150,
+        "order": 14,
+        "orderAmongHelperCreators": 0,
+        "orderAmongStateControllers": 14,
+        "pauseMoveTime": 2147483647,
+        "postype": "p1",
+        "stateNo": 40000,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            40000
+          ],
+          "tokens": [
+            "alive",
+            "ishelper",
+            "numhelper"
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -3,
+        "hasName": true,
+        "helperId": 7600,
+        "helperType": "normal",
+        "keyCtrl": 1,
+        "labelMismatch": true,
+        "line": 165,
+        "order": 15,
+        "orderAmongHelperCreators": 1,
+        "orderAmongStateControllers": 15,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "postype": "p1",
+        "stateNo": 7600,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            7600
+          ],
+          "roundStateEquals": [
+            0
+          ],
+          "tokens": [
+            "alive",
+            "ishelper",
+            "numhelper",
+            "roundsexisted",
+            "roundstate"
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -3,
+        "hasName": true,
+        "helperId": 99999,
+        "helperType": "normal",
+        "keyCtrl": 1,
+        "labelMismatch": true,
+        "line": 185,
+        "order": 16,
+        "orderAmongHelperCreators": 2,
+        "orderAmongStateControllers": 16,
+        "pauseMoveTime": 2147483647,
+        "postype": "p1",
+        "stateNo": 99999,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            99999
+          ],
+          "tokens": [
+            "alive",
+            "ishelper",
+            "numhelper"
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 9900,
+        "labelMismatch": false,
+        "line": 213,
+        "order": 18,
+        "orderAmongHelperCreators": 3,
+        "orderAmongStateControllers": 18,
+        "ownpal": "1",
+        "stateNo": 9900,
+        "triggers": {
+          "helperIds": [
+            40000
+          ],
+          "numHelperIds": [
+            9900
+          ],
+          "tokens": [
+            "helper",
+            "numhelper",
+            "teammode",
+            "var"
+          ],
+          "varIndices": [
+            10
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 7500,
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 226,
+        "order": 19,
+        "orderAmongHelperCreators": 4,
+        "orderAmongStateControllers": 19,
+        "ownpal": "1",
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 7500,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            7500,
+            7600
+          ],
+          "roundStateGe1": true,
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 7510,
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 242,
+        "order": 20,
+        "orderAmongHelperCreators": 5,
+        "orderAmongStateControllers": 20,
+        "ownpal": "1",
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 7510,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            7510,
+            7600
+          ],
+          "roundStateGe1": true,
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            9,
+            40
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 7530,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 303,
+        "order": 26,
+        "orderAmongHelperCreators": 6,
+        "orderAmongStateControllers": 26,
+        "ownpal": "1",
+        "pauseMoveTime": 99999999,
+        "postype": "p1",
+        "stateNo": 7530,
+        "superMoveTime": 99999999,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            7530
+          ],
+          "roundStateGe2": true,
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 7540,
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 321,
+        "order": 27,
+        "orderAmongHelperCreators": 7,
+        "orderAmongStateControllers": 27,
+        "ownpal": "1",
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 7540,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            7540
+          ],
+          "roundStateGe2": true,
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            9,
+            40
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 6500,
+        "helperType": "normal",
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 439,
+        "order": 41,
+        "orderAmongHelperCreators": 8,
+        "orderAmongStateControllers": 41,
+        "ownpal": "1",
+        "pauseMoveTime": 999,
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 6500,
+        "superMoveTime": 999,
+        "triggers": {
+          "helperIds": [
+            1000,
+            1010,
+            3000,
+            3001,
+            3002
+          ],
+          "numHelperIds": [
+            1000,
+            1010,
+            3000,
+            3001,
+            3002,
+            6500
+          ],
+          "roundStateEquals": [
+            2
+          ],
+          "tokens": [
+            "helper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            6
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 8100,
+        "helperType": "normal",
+        "keyCtrl": 1,
+        "labelMismatch": false,
+        "line": 1249,
+        "order": 135,
+        "orderAmongHelperCreators": 9,
+        "orderAmongStateControllers": 135,
+        "ownpal": "1",
+        "pauseMoveTime": 999999,
+        "postype": "p1",
+        "stateNo": 8100,
+        "triggers": {
+          "numHelperIds": [
+            8100
+          ],
+          "roundStateEquals": [
+            2
+          ],
+          "tokens": [
+            "numhelper",
+            "roundstate"
+          ]
+        },
+        "type": "helper"
+      }
+    ],
+    "stateMinus3": []
+  },
+  "helperIdReferences": {
+    "7600": {
+      "Config.cns": {
+        "helperCreateParamLines": [
+          374
+        ]
+      },
+      "Helper.cns": {
+        "statedefHeaderLines": [
+          1478
+        ]
+      },
+      "Terry-2-3.cns": {
+        "helperCreateParamLines": [
+          173,
+          174
+        ],
+        "numHelperGateLines": [
+          168,
+          228,
+          244
+        ]
+      },
+      "Terry.cns": {
+        "numHelperGateLines": [
+          962,
+          1000,
+          1038,
+          1076,
+          1109
+        ]
+      }
+    },
+    "99999": {
+      "Helper.cns": {
+        "statedefHeaderLines": [
+          1911
+        ]
+      },
+      "Terry-2-3.cns": {
+        "helperCreateParamLines": [
+          192,
+          193
+        ],
+        "helperRedirectReadLines": [
+          406
+        ],
+        "numHelperGateLines": [
+          187
+        ]
+      },
+      "Terry.cmd": {
+        "helperRedirectReadLines": [
+          601,
+          615,
+          629,
+          644,
+          660,
+          676,
+          693,
+          708,
+          723,
+          739,
+          755,
+          771,
+          788,
+          804,
+          820,
+          839,
+          853,
+          868,
+          883,
+          899,
+          915,
+          932,
+          948,
+          967,
+          981,
+          996,
+          1010,
+          1025,
+          1039,
+          1054,
+          1068,
+          1083,
+          1099,
+          1116,
+          1131,
+          1147,
+          1161,
+          1176,
+          1191,
+          1207,
+          1220,
+          1234,
+          1247,
+          1261,
+          1277,
+          1296,
+          1322,
+          1347,
+          1359,
+          1384,
+          1398,
+          1410,
+          1436,
+          1449,
+          1461,
+          1477,
+          1506,
+          1518,
+          1530,
+          1544,
+          1557,
+          1572,
+          1590,
+          1607,
+          1620,
+          1633,
+          1651,
+          1668,
+          1681,
+          1694,
+          1711,
+          1724,
+          1741,
+          1754,
+          1765,
+          1777,
+          1788
+        ]
+      },
+      "common_kof.cns": {
+        "helperRedirectReadLines": [
+          287,
+          293
+        ]
+      }
+    }
+  },
+  "parsedFiles": {
+    "Config.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Config.cns",
+      "statedefCount": 1
+    },
+    "Constants.cns": {
+      "decodedAs": "utf-8-sig",
+      "memberBase": "Constants.cns",
+      "statedefCount": 0
+    },
+    "Helper.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Helper.cns",
+      "statedefCount": 12
+    },
+    "Member.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Member.cns",
+      "statedefCount": 3
+    },
+    "Terry-2-3.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry-2-3.cns",
+      "statedefCount": 2
+    },
+    "Terry-H.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry-H.cns",
+      "statedefCount": 28
+    },
+    "Terry-N.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry-N.cns",
+      "statedefCount": 31
+    },
+    "Terry-S.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry-S.cns",
+      "statedefCount": 42
+    },
+    "Terry.cmd": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry.cmd",
+      "statedefCount": 1
+    },
+    "Terry.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "Terry.cns",
+      "statedefCount": 43
+    },
+    "common_kof.cns": {
+      "decodedAs": "cp932",
+      "memberBase": "common_kof.cns",
+      "statedefCount": 100
+    }
+  },
+  "pinnedEngineBlobs": {
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "input.go": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "referenceEngineCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "rootIntroLifecycle": {
+    "state0": {
+      "controllers": [
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 35,
+          "order": 0,
+          "triggers": {
+            "tokens": []
+          },
+          "type": "changeanim"
+        },
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 41,
+          "order": 1,
+          "triggers": {
+            "tokens": [
+              "time"
+            ]
+          },
+          "type": "velset"
+        },
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 47,
+          "order": 2,
+          "triggers": {
+            "tokens": [
+              "alive"
+            ]
+          },
+          "type": "changestate",
+          "value": 5050
+        },
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 52,
+          "order": 3,
+          "triggers": {
+            "tokens": [
+              "ishelper"
+            ]
+          },
+          "type": "destroyself"
+        },
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 56,
+          "order": 4,
+          "triggers": {
+            "tokens": [
+              "time"
+            ]
+          },
+          "type": "afterimage"
+        },
+        {
+          "bracketLabel": 0,
+          "labelMismatch": false,
+          "line": 61,
+          "order": 5,
+          "triggers": {
+            "tokens": [
+              "ctrl",
+              "teammode",
+              "var"
+            ],
+            "var59Equals1": true,
+            "varIndices": [
+              59
+            ]
+          },
+          "type": "turn"
+        }
+      ],
+      "headerLine": 30,
+      "props": {
+        "physics": "S",
+        "type": "S"
+      }
+    },
+    "state190": {
+      "controllers": [
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 887,
+          "order": 0,
+          "triggers": {
+            "tokens": []
+          },
+          "type": "varrandom",
+          "varRandomRANGE": "0,2",
+          "varRandomV": 0
+        },
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 893,
+          "order": 1,
+          "triggers": {
+            "tokens": [
+              "p2name",
+              "p4name",
+              "time",
+              "var"
+            ],
+            "varIndices": [
+              24
+            ]
+          },
+          "type": "changestate",
+          "value": 194
+        },
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 901,
+          "order": 2,
+          "triggers": {
+            "tokens": [
+              "p2name",
+              "p4name",
+              "time"
+            ]
+          },
+          "type": "changestate",
+          "value": 195
+        },
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 908,
+          "order": 3,
+          "triggers": {
+            "tokens": [
+              "time",
+              "var"
+            ],
+            "varIndices": [
+              0
+            ]
+          },
+          "type": "changestate",
+          "value": 191
+        },
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 914,
+          "order": 4,
+          "triggers": {
+            "tokens": [
+              "time",
+              "var"
+            ],
+            "varIndices": [
+              0
+            ]
+          },
+          "type": "changestate",
+          "value": 192
+        },
+        {
+          "bracketLabel": 190,
+          "labelMismatch": false,
+          "line": 920,
+          "order": 5,
+          "triggers": {
+            "tokens": [
+              "time",
+              "var"
+            ],
+            "varIndices": [
+              0
+            ]
+          },
+          "type": "changestate",
+          "value": 193
+        }
+      ],
+      "headerLine": 881,
+      "props": {
+        "anim": "0",
+        "ctrl": "0",
+        "type": "S",
+        "velset": "0,0"
+      }
+    },
+    "state191to195": {
+      "191": {
+        "controllerCount": 5,
+        "controllers": [
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "intro"
+            ],
+            "labelMismatch": false,
+            "line": 936,
+            "order": 0,
+            "triggers": {
+              "tokens": []
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "nobardisplay"
+            ],
+            "labelMismatch": false,
+            "line": 941,
+            "order": 1,
+            "triggers": {
+              "tokens": [
+                "numexplod"
+              ]
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 191,
+            "labelMismatch": false,
+            "line": 946,
+            "order": 2,
+            "triggers": {
+              "tokens": [
+                "roundno",
+                "time"
+              ]
+            },
+            "type": "changeanim"
+          },
+          {
+            "bracketLabel": 191,
+            "labelMismatch": false,
+            "line": 953,
+            "order": 3,
+            "triggers": {
+              "tokens": [
+                "animelem"
+              ]
+            },
+            "type": "playsnd"
+          },
+          {
+            "bracketLabel": 191,
+            "labelMismatch": false,
+            "line": 959,
+            "order": 4,
+            "triggers": {
+              "animElemTimeGe": [
+                [
+                  16,
+                  4
+                ]
+              ],
+              "numHelperIds": [
+                7600
+              ],
+              "tokens": [
+                "animelemtime",
+                "numhelper"
+              ]
+            },
+            "type": "changestate",
+            "value": 0
+          }
+        ],
+        "headerLine": 930,
+        "props": {
+          "anim": "191",
+          "ctrl": "0",
+          "type": "S",
+          "velset": "0,0"
+        }
+      },
+      "192": {
+        "controllerCount": 5,
+        "controllers": [
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "intro"
+            ],
+            "labelMismatch": true,
+            "line": 975,
+            "order": 0,
+            "triggers": {
+              "tokens": []
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "nobardisplay"
+            ],
+            "labelMismatch": true,
+            "line": 980,
+            "order": 1,
+            "triggers": {
+              "tokens": [
+                "numexplod"
+              ]
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 192,
+            "labelMismatch": false,
+            "line": 985,
+            "order": 2,
+            "triggers": {
+              "tokens": [
+                "roundno",
+                "time"
+              ]
+            },
+            "type": "changeanim"
+          },
+          {
+            "bracketLabel": 192,
+            "labelMismatch": false,
+            "line": 992,
+            "order": 3,
+            "triggers": {
+              "tokens": [
+                "animelem"
+              ]
+            },
+            "type": "playsnd"
+          },
+          {
+            "bracketLabel": 191,
+            "labelMismatch": true,
+            "line": 997,
+            "order": 4,
+            "triggers": {
+              "animElemTimeGe": [
+                [
+                  21,
+                  4
+                ]
+              ],
+              "numHelperIds": [
+                7600
+              ],
+              "tokens": [
+                "animelemtime",
+                "numhelper"
+              ]
+            },
+            "type": "changestate",
+            "value": 0
+          }
+        ],
+        "headerLine": 969,
+        "props": {
+          "anim": "192",
+          "ctrl": "0",
+          "type": "S",
+          "velset": "0,0"
+        }
+      },
+      "193": {
+        "controllerCount": 5,
+        "controllers": [
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "intro"
+            ],
+            "labelMismatch": true,
+            "line": 1013,
+            "order": 0,
+            "triggers": {
+              "tokens": []
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 191,
+            "flags": [
+              "nobardisplay"
+            ],
+            "labelMismatch": true,
+            "line": 1018,
+            "order": 1,
+            "triggers": {
+              "tokens": [
+                "numexplod"
+              ]
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 193,
+            "labelMismatch": false,
+            "line": 1023,
+            "order": 2,
+            "triggers": {
+              "tokens": [
+                "roundno",
+                "time"
+              ]
+            },
+            "type": "changeanim"
+          },
+          {
+            "bracketLabel": 193,
+            "labelMismatch": false,
+            "line": 1030,
+            "order": 3,
+            "triggers": {
+              "tokens": [
+                "animelem"
+              ]
+            },
+            "type": "playsnd"
+          },
+          {
+            "bracketLabel": 191,
+            "labelMismatch": true,
+            "line": 1035,
+            "order": 4,
+            "triggers": {
+              "animElemTimeGe": [
+                [
+                  11,
+                  4
+                ]
+              ],
+              "numHelperIds": [
+                7600
+              ],
+              "tokens": [
+                "animelemtime",
+                "numhelper"
+              ]
+            },
+            "type": "changestate",
+            "value": 0
+          }
+        ],
+        "headerLine": 1007,
+        "props": {
+          "anim": "193",
+          "ctrl": "0",
+          "type": "S",
+          "velset": "0,0"
+        }
+      },
+      "194": {
+        "controllerCount": 5,
+        "controllers": [
+          {
+            "bracketLabel": 194,
+            "flags": [
+              "intro"
+            ],
+            "labelMismatch": false,
+            "line": 1051,
+            "order": 0,
+            "triggers": {
+              "tokens": []
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 194,
+            "flags": [
+              "nobardisplay"
+            ],
+            "labelMismatch": false,
+            "line": 1056,
+            "order": 1,
+            "triggers": {
+              "tokens": [
+                "numexplod"
+              ]
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 194,
+            "labelMismatch": false,
+            "line": 1061,
+            "order": 2,
+            "triggers": {
+              "tokens": [
+                "time"
+              ]
+            },
+            "type": "changeanim"
+          },
+          {
+            "bracketLabel": 194,
+            "labelMismatch": false,
+            "line": 1068,
+            "order": 3,
+            "triggers": {
+              "tokens": [
+                "animelem"
+              ]
+            },
+            "type": "playsnd"
+          },
+          {
+            "bracketLabel": 194,
+            "labelMismatch": false,
+            "line": 1073,
+            "order": 4,
+            "triggers": {
+              "animElemTimeGe": [
+                [
+                  11,
+                  4
+                ]
+              ],
+              "numHelperIds": [
+                7600
+              ],
+              "tokens": [
+                "animelemtime",
+                "numhelper"
+              ]
+            },
+            "type": "changestate",
+            "value": 0
+          }
+        ],
+        "headerLine": 1045,
+        "props": {
+          "anim": "194",
+          "ctrl": "0",
+          "type": "S",
+          "velset": "0,0"
+        }
+      },
+      "195": {
+        "controllerCount": 4,
+        "controllers": [
+          {
+            "bracketLabel": 195,
+            "flags": [
+              "intro"
+            ],
+            "labelMismatch": false,
+            "line": 1089,
+            "order": 0,
+            "triggers": {
+              "tokens": []
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 195,
+            "flags": [
+              "nobardisplay"
+            ],
+            "labelMismatch": false,
+            "line": 1094,
+            "order": 1,
+            "triggers": {
+              "tokens": [
+                "numexplod"
+              ]
+            },
+            "type": "assertspecial"
+          },
+          {
+            "bracketLabel": 195,
+            "labelMismatch": false,
+            "line": 1099,
+            "order": 2,
+            "triggers": {
+              "tokens": [
+                "time"
+              ]
+            },
+            "type": "changeanim"
+          },
+          {
+            "bracketLabel": 195,
+            "labelMismatch": false,
+            "line": 1106,
+            "order": 3,
+            "triggers": {
+              "animElemTimeGe": [
+                [
+                  15,
+                  4
+                ]
+              ],
+              "numHelperIds": [
+                7600
+              ],
+              "tokens": [
+                "animelemtime",
+                "numhelper"
+              ]
+            },
+            "type": "changestate",
+            "value": 0
+          }
+        ],
+        "headerLine": 1083,
+        "props": {
+          "anim": "195",
+          "ctrl": "0",
+          "type": "S",
+          "velset": "0,0"
+        }
+      }
+    },
+    "state5900": {
+      "changeControllers": [
+        {
+          "bracketLabel": 5900,
+          "labelMismatch": false,
+          "line": 4038,
+          "order": 7,
+          "triggers": {
+            "tokens": [
+              "roundno",
+              "roundsexisted",
+              "teammode"
+            ]
+          },
+          "type": "changestate",
+          "value": 190
+        }
+      ],
+      "headerLine": 3977,
+      "props": {
+        "type": "S"
+      }
+    }
+  },
+  "state30000Lifecycle": {
+    "controllerCount": 7,
+    "controllers": [
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2717,
+        "order": 0,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper"
+          ]
+        },
+        "type": "selfstate",
+        "value": 0
+      },
+      {
+        "bracketLabel": 30000,
+        "flags": [
+          "invisible"
+        ],
+        "labelMismatch": false,
+        "line": 2722,
+        "order": 1,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2727,
+        "order": 2,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "hitby"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2733,
+        "order": 3,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "attackdist"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2738,
+        "order": 4,
+        "triggers": {
+          "commandLiteralQueries": 23,
+          "roundStateEquals": [
+            0,
+            1
+          ],
+          "tokens": [
+            "command",
+            "roundstate"
+          ]
+        },
+        "type": "varset",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 59,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2754,
+        "order": 5,
+        "triggers": {
+          "commandLiteralQueries": 13,
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "command",
+            "root",
+            "var"
+          ],
+          "var59Negated": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 59,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2762,
+        "order": 6,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "ishelper",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "destroyself"
+      }
+    ],
+    "headerLine": 2712,
+    "lifecycleControllers": [
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2717,
+        "order": 0,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper"
+          ]
+        },
+        "type": "selfstate",
+        "value": 0
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2738,
+        "order": 4,
+        "triggers": {
+          "commandLiteralQueries": 23,
+          "roundStateEquals": [
+            0,
+            1
+          ],
+          "tokens": [
+            "command",
+            "roundstate"
+          ]
+        },
+        "type": "varset",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 59,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2754,
+        "order": 5,
+        "triggers": {
+          "commandLiteralQueries": 13,
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "command",
+            "root",
+            "var"
+          ],
+          "var59Negated": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 59,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 30000,
+        "labelMismatch": false,
+        "line": 2762,
+        "order": 6,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "ishelper",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "destroyself"
+      }
+    ],
+    "props": {
+      "anim": "0",
+      "ctrl": "0",
+      "movetype": "A"
+    }
+  },
+  "state40000": {
+    "controllerCount": 42,
+    "controllers": [
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 15,
+        "order": 0,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "value": 5,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 25,
+        "order": 1,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 36,
+        "order": 2,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 47,
+        "order": 3,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 59,
+        "order": 4,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "parentvarset",
+        "value": 6,
+        "valueType": "int",
+        "varIndex": 57,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 69,
+        "order": 5,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "parentvarset",
+        "value": 6,
+        "valueType": "int",
+        "varIndex": 56,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 90,
+        "order": 6,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "valueType": "expression",
+        "varIndex": 0,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 95,
+        "order": 7,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 100,
+        "order": 8,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "parentvarset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 24,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 40000,
+        "flags": [
+          "noshadow",
+          "invisible"
+        ],
+        "labelMismatch": false,
+        "line": 105,
+        "order": 9,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": 40000,
+        "labelMismatch": false,
+        "line": 111,
+        "order": 10,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "nothitby"
+      },
+      {
+        "bracketLabel": -2,
+        "flags": [
+          "nobardisplay"
+        ],
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 123,
+        "order": 11,
+        "triggers": {
+          "rootVarIndices": [
+            37
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            37
+          ]
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 132,
+        "order": 12,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 140,
+        "order": 13,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "animelem",
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 151,
+        "order": 14,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "p2stateno",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 159,
+        "order": 15,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 170,
+        "order": 16,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "animelem",
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 185,
+        "order": 17,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "animelem",
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 200,
+        "order": 18,
+        "triggers": {
+          "rootVarIndices": [
+            11
+          ],
+          "tokens": [
+            "p2stateno",
+            "root",
+            "time",
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": -2,
+        "hasName": true,
+        "helperId": 6510,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": true,
+        "line": 214,
+        "order": 19,
+        "ownpal": "1",
+        "pauseMoveTime": 999,
+        "postype": "back",
+        "stateNo": 6510,
+        "superMoveTime": 999,
+        "triggers": {
+          "numHelperIds": [
+            6510
+          ],
+          "tokens": [
+            "numhelper",
+            "p2stateno",
+            "time"
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 235,
+        "order": 20,
+        "triggers": {
+          "tokens": [
+            "p2stateno",
+            "time"
+          ]
+        },
+        "type": "parentvarset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 31,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 241,
+        "order": 21,
+        "triggers": {
+          "tokens": [
+            "p2stateno",
+            "time"
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 250,
+        "order": 22,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 270,
+        "order": 23,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 290,
+        "order": 24,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 309,
+        "order": 25,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 329,
+        "order": 26,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 349,
+        "order": 27,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            37,
+            59
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 368,
+        "order": 28,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 376,
+        "order": 29,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 384,
+        "order": 30,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 392,
+        "order": 31,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            9,
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "life",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            9,
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 400,
+        "order": 32,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": true,
+        "line": 407,
+        "order": 33,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            37,
+            59
+          ],
+          "tokens": [
+            "alive",
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            37,
+            59
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 419,
+        "order": 34,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 425,
+        "order": 35,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "enemynear",
+            "root",
+            "stateno",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            58,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 431,
+        "order": 36,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "enemynear",
+            "root",
+            "stateno",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            58,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 438,
+        "order": 37,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "numexplod",
+            "p2stateno",
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 448,
+        "order": 38,
+        "triggers": {
+          "tokens": [
+            "root",
+            "stateno",
+            "statetype"
+          ]
+        },
+        "type": "varset",
+        "value": 4,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 457,
+        "order": 39,
+        "triggers": {
+          "tokens": [
+            "fvar",
+            "movetype",
+            "root",
+            "stateno"
+          ],
+          "varIndices": [
+            2
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 468,
+        "order": 40,
+        "triggers": {
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -1,
+        "labelMismatch": true,
+        "line": 474,
+        "order": 41,
+        "triggers": {
+          "animElemTimeGe": [
+            [
+              1,
+              0
+            ]
+          ],
+          "rootVar59": true,
+          "rootVarIndices": [
+            59
+          ],
+          "tokens": [
+            "animelemtime",
+            "p2name",
+            "p2stateno",
+            "root",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      }
+    ],
+    "controllersLabeled7600": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "controllersLabeledMinus1": [
+      34,
+      35,
+      36,
+      37,
+      40,
+      41
+    ],
+    "controllersLabeledMinus2": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      38,
+      39
+    ],
+    "headerLine": 4,
+    "ownVarWrites": [
+      {
+        "line": 15,
+        "order": 0,
+        "type": "varset",
+        "value": 5,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "line": 25,
+        "order": 1,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 3
+      },
+      {
+        "line": 36,
+        "order": 2,
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 4
+      },
+      {
+        "line": 47,
+        "order": 3,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 10
+      },
+      {
+        "line": 90,
+        "order": 6,
+        "type": "varset",
+        "value": null,
+        "valueType": "expression",
+        "varIndex": 0
+      },
+      {
+        "line": 95,
+        "order": 7,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 2
+      },
+      {
+        "line": 419,
+        "order": 34,
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "line": 425,
+        "order": 35,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "line": 431,
+        "order": 36,
+        "type": "varset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "line": 438,
+        "order": 37,
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "line": 448,
+        "order": 38,
+        "type": "varset",
+        "value": 4,
+        "valueType": "int",
+        "varIndex": 2
+      },
+      {
+        "line": 457,
+        "order": 39,
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 2
+      },
+      {
+        "line": 468,
+        "order": 40,
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 3
+      },
+      {
+        "line": 474,
+        "order": 41,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 3
+      }
+    ],
+    "parentVarWrites": [
+      {
+        "line": 59,
+        "order": 4,
+        "type": "parentvarset",
+        "value": 6,
+        "valueType": "int",
+        "varIndex": 57
+      },
+      {
+        "line": 69,
+        "order": 5,
+        "type": "parentvarset",
+        "value": 6,
+        "valueType": "int",
+        "varIndex": 56
+      },
+      {
+        "line": 100,
+        "order": 8,
+        "type": "parentvarset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 24
+      },
+      {
+        "line": 235,
+        "order": 20,
+        "type": "parentvarset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 31
+      }
+    ],
+    "props": {
+      "anim": "9999",
+      "ctrl": "0"
+    }
+  },
+  "state7600": {
+    "commandControllers": [
+      6,
+      7,
+      10,
+      11,
+      20
+    ],
+    "controllerCount": 29,
+    "controllers": [
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1485,
+        "order": 0,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper"
+          ]
+        },
+        "type": "selfstate",
+        "value": 0
+      },
+      {
+        "bracketLabel": 7600,
+        "flags": [
+          "noshadow",
+          "invisible"
+        ],
+        "labelMismatch": false,
+        "line": 1490,
+        "order": 1,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1496,
+        "order": 2,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "nothitby"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1501,
+        "order": 3,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "posset"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1508,
+        "order": 4,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "turn"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1513,
+        "order": 5,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "ctrlset"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1520,
+        "order": 6,
+        "triggers": {
+          "commandLiteralQueries": 2,
+          "roundStateEquals": [
+            1
+          ],
+          "tokens": [
+            "command",
+            "roundstate"
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1527,
+        "order": 7,
+        "triggers": {
+          "commandLiteralQueries": 2,
+          "roundStateEquals": [
+            1
+          ],
+          "tokens": [
+            "command",
+            "palno",
+            "root",
+            "roundstate",
+            "time"
+          ]
+        },
+        "type": "parentvaradd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1535,
+        "order": 8,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "parentvarset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1540,
+        "order": 9,
+        "triggers": {
+          "tokens": [
+            "palno",
+            "root",
+            "time"
+          ]
+        },
+        "type": "parentvarset",
+        "valueHelperExpr": true,
+        "valueType": "helper_expression",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1546,
+        "order": 10,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "rootVarIndices": [
+            10
+          ],
+          "roundStateEquals": [
+            1
+          ],
+          "tokens": [
+            "command",
+            "root",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            3,
+            10
+          ]
+        },
+        "type": "parentvarset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1554,
+        "order": 11,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "rootVarIndices": [
+            10
+          ],
+          "roundStateEquals": [
+            1
+          ],
+          "tokens": [
+            "command",
+            "root",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            3,
+            10
+          ]
+        },
+        "type": "parentvarset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1562,
+        "order": 12,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            3
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1569,
+        "order": 13,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            3
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1576,
+        "order": 14,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1594,
+        "order": 15,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1612,
+        "order": 16,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1617,
+        "order": 17,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1635,
+        "order": 18,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "numexplod",
+            "root",
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1653,
+        "order": 19,
+        "triggers": {
+          "rootVarIndices": [
+            9
+          ],
+          "tokens": [
+            "root",
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1659,
+        "order": 20,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "helperIds": [
+            40000
+          ],
+          "roundStateGe1": true,
+          "roundStateGe2": true,
+          "tokens": [
+            "command",
+            "helper",
+            "roundstate",
+            "var"
+          ],
+          "varIndices": [
+            1,
+            2
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1667,
+        "order": 21,
+        "triggers": {
+          "roundStateEquals": [
+            0
+          ],
+          "tokens": [
+            "roundstate"
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1672,
+        "order": 22,
+        "triggers": {
+          "roundStateGe1": true,
+          "tokens": [
+            "roundstate"
+          ]
+        },
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1677,
+        "order": 23,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "playsnd"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1683,
+        "order": 24,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1688,
+        "order": 25,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "removeexplod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1693,
+        "order": 26,
+        "persistentParam": "0",
+        "triggers": {
+          "tokens": [
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1710,
+        "order": 27,
+        "persistentParam": "0",
+        "triggers": {
+          "tokens": [
+            "teamside",
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "explod"
+      },
+      {
+        "bracketLabel": 7600,
+        "labelMismatch": false,
+        "line": 1727,
+        "order": 28,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "destroyself"
+      }
+    ],
+    "hasChangeState": false,
+    "hasDestroySelf": true,
+    "hasSelfState": true,
+    "headerLine": 1478,
+    "ownVarWrites": [
+      {
+        "commandLiteralQueries": 1,
+        "line": 1659,
+        "order": 20,
+        "roundStateGe1": true,
+        "roundStateGe2": true,
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 1
+      },
+      {
+        "commandLiteralQueries": 0,
+        "line": 1667,
+        "order": 21,
+        "roundStateGe1": false,
+        "roundStateGe2": false,
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 2
+      },
+      {
+        "commandLiteralQueries": 0,
+        "line": 1672,
+        "order": 22,
+        "roundStateGe1": true,
+        "roundStateGe2": false,
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 2
+      }
+    ],
+    "parentVarWrites": [
+      {
+        "line": 1527,
+        "order": 7,
+        "type": "parentvaradd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 9
+      },
+      {
+        "line": 1535,
+        "order": 8,
+        "type": "parentvarset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 9
+      },
+      {
+        "line": 1540,
+        "order": 9,
+        "type": "parentvarset",
+        "value": null,
+        "valueType": "helper_expression",
+        "varIndex": 10
+      },
+      {
+        "line": 1546,
+        "order": 10,
+        "type": "parentvarset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 10
+      },
+      {
+        "line": 1554,
+        "order": 11,
+        "type": "parentvarset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 10
+      }
+    ],
+    "props": {
+      "anim": "9999",
+      "ctrl": "0",
+      "movetype": "I",
+      "physics": "N",
+      "type": "S"
+    }
+  },
+  "state99999": {
+    "commandControllers": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34,
+      36,
+      38,
+      40,
+      42,
+      44,
+      46,
+      48,
+      50,
+      52,
+      54,
+      56,
+      58,
+      60,
+      62,
+      64,
+      66,
+      68,
+      70,
+      72,
+      74,
+      76,
+      78,
+      79,
+      82,
+      84,
+      85
+    ],
+    "controllerCount": 88,
+    "controllers": [
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1918,
+        "order": 0,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper"
+          ]
+        },
+        "type": "selfstate",
+        "value": 0
+      },
+      {
+        "bracketLabel": 99999,
+        "flags": [
+          "noshadow",
+          "invisible"
+        ],
+        "labelMismatch": false,
+        "line": 1923,
+        "order": 1,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1929,
+        "order": 2,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "nothitby"
+      },
+      {
+        "bracketLabel": 99999,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1934,
+        "order": 3,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "posset"
+      },
+      {
+        "bracketLabel": 99999,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1941,
+        "order": 4,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "turn"
+      },
+      {
+        "bracketLabel": 99999,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1946,
+        "order": 5,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "ctrlset"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1955,
+        "order": 6,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 32,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1960,
+        "order": 7,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            32
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 32,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1966,
+        "order": 8,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 38,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1971,
+        "order": 9,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            38
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 38,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1977,
+        "order": 10,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 35,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1982,
+        "order": 11,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            35
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 35,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1989,
+        "order": 12,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 30,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1994,
+        "order": 13,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            30
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 30,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 1999,
+        "order": 14,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 31,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2004,
+        "order": 15,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            31
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 31,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2010,
+        "order": 16,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 36,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2015,
+        "order": 17,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            36
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 36,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2020,
+        "order": 18,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 37,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2025,
+        "order": 19,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            37
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 37,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2031,
+        "order": 20,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 33,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2036,
+        "order": 21,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            33
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 33,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2041,
+        "order": 22,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 34,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2046,
+        "order": 23,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            34
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 34,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2053,
+        "order": 24,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 22,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2058,
+        "order": 25,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            22
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 22,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2063,
+        "order": 26,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 23,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2068,
+        "order": 27,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            23
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 23,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2074,
+        "order": 28,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 14,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2079,
+        "order": 29,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            14
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 14,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2084,
+        "order": 30,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 15,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2089,
+        "order": 31,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            15
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 15,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2095,
+        "order": 32,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 20,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2100,
+        "order": 33,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            20
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 20,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2105,
+        "order": 34,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 21,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2110,
+        "order": 35,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            21
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 21,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2116,
+        "order": 36,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2121,
+        "order": 37,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            10
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2126,
+        "order": 38,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 11,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2131,
+        "order": 39,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            11
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 11,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2137,
+        "order": 40,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 12,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2142,
+        "order": 41,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            12
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 12,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2147,
+        "order": 42,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 13,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2152,
+        "order": 43,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            13
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 13,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2158,
+        "order": 44,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 18,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2163,
+        "order": 45,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            18
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 18,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2168,
+        "order": 46,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 19,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2173,
+        "order": 47,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            19
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 19,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2179,
+        "order": 48,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command",
+            "fvar"
+          ],
+          "varIndices": [
+            6
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 16,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2185,
+        "order": 49,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            16
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 16,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2190,
+        "order": 50,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command",
+            "fvar"
+          ],
+          "varIndices": [
+            6
+          ]
+        },
+        "type": "varset",
+        "value": 12,
+        "valueType": "int",
+        "varIndex": 17,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2196,
+        "order": 51,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            17
+          ]
+        },
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 17,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2203,
+        "order": 52,
+        "triggers": {
+          "commandLiteralQueries": 3,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 4,
+        "valueType": "int",
+        "varIndex": 40,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2208,
+        "order": 53,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            40
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 40,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2214,
+        "order": 54,
+        "triggers": {
+          "commandLiteralQueries": 3,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 4,
+        "valueType": "int",
+        "varIndex": 41,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2219,
+        "order": 55,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            41
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 41,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2226,
+        "order": 56,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2231,
+        "order": 57,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            9
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2237,
+        "order": 58,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 8,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2242,
+        "order": 59,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            8
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 8,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2248,
+        "order": 60,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 7,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2253,
+        "order": 61,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            7
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 7,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2259,
+        "order": 62,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2264,
+        "order": 63,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            6
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2270,
+        "order": 64,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2275,
+        "order": 65,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            5
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2281,
+        "order": 66,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2286,
+        "order": 67,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            4
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2292,
+        "order": 68,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2297,
+        "order": 69,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            3
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2303,
+        "order": 70,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2308,
+        "order": 71,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            2
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2314,
+        "order": 72,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2319,
+        "order": 73,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2325,
+        "order": 74,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 3,
+        "valueType": "int",
+        "varIndex": 0,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": 99999,
+        "labelMismatch": false,
+        "line": 2330,
+        "order": 75,
+        "triggers": {
+          "tokens": [
+            "var"
+          ],
+          "varIndices": [
+            0
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 0,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -2,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 2338,
+        "order": 76,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2344,
+        "order": 77,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            2
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2349,
+        "order": 78,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2354,
+        "order": 79,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2359,
+        "order": 80,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            1
+          ]
+        },
+        "type": "varset",
+        "value": 16,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2364,
+        "order": 81,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            1,
+            3
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "ignoreHitPause": true,
+        "labelMismatch": true,
+        "line": 2370,
+        "order": 82,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2376,
+        "order": 83,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            5
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2381,
+        "order": 84,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varadd",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2386,
+        "order": 85,
+        "triggers": {
+          "commandLiteralQueries": 1,
+          "tokens": [
+            "command"
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2391,
+        "order": 86,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            4
+          ]
+        },
+        "type": "varset",
+        "value": 16,
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "fvar"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 2396,
+        "order": 87,
+        "triggers": {
+          "tokens": [
+            "fvar"
+          ],
+          "varIndices": [
+            4,
+            6
+          ]
+        },
+        "type": "varadd",
+        "value": -1,
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "fvar"
+      }
+    ],
+    "controllersLabeledMinus2": [
+      {
+        "bracketLabel": -2,
+        "line": 2338,
+        "order": 76,
+        "type": "varadd"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2344,
+        "order": 77,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2349,
+        "order": 78,
+        "type": "varadd"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2354,
+        "order": 79,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2359,
+        "order": 80,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2364,
+        "order": 81,
+        "type": "varadd"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2370,
+        "order": 82,
+        "type": "varadd"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2376,
+        "order": 83,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2381,
+        "order": 84,
+        "type": "varadd"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2386,
+        "order": 85,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2391,
+        "order": 86,
+        "type": "varset"
+      },
+      {
+        "bracketLabel": -2,
+        "line": 2396,
+        "order": 87,
+        "type": "varadd"
+      }
+    ],
+    "fvarIndicesWritten": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "hasChangeState": false,
+    "hasDestroySelf": false,
+    "hasSelfState": true,
+    "headerLine": 1911,
+    "ownVarWrites": [
+      {
+        "line": 1955,
+        "order": 6,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 32,
+        "varKind": "var"
+      },
+      {
+        "line": 1960,
+        "order": 7,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 32,
+        "varKind": "var"
+      },
+      {
+        "line": 1966,
+        "order": 8,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 38,
+        "varKind": "var"
+      },
+      {
+        "line": 1971,
+        "order": 9,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 38,
+        "varKind": "var"
+      },
+      {
+        "line": 1977,
+        "order": 10,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 35,
+        "varKind": "var"
+      },
+      {
+        "line": 1982,
+        "order": 11,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 35,
+        "varKind": "var"
+      },
+      {
+        "line": 1989,
+        "order": 12,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 30,
+        "varKind": "var"
+      },
+      {
+        "line": 1994,
+        "order": 13,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 30,
+        "varKind": "var"
+      },
+      {
+        "line": 1999,
+        "order": 14,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 31,
+        "varKind": "var"
+      },
+      {
+        "line": 2004,
+        "order": 15,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 31,
+        "varKind": "var"
+      },
+      {
+        "line": 2010,
+        "order": 16,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 36,
+        "varKind": "var"
+      },
+      {
+        "line": 2015,
+        "order": 17,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 36,
+        "varKind": "var"
+      },
+      {
+        "line": 2020,
+        "order": 18,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 37,
+        "varKind": "var"
+      },
+      {
+        "line": 2025,
+        "order": 19,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 37,
+        "varKind": "var"
+      },
+      {
+        "line": 2031,
+        "order": 20,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 33,
+        "varKind": "var"
+      },
+      {
+        "line": 2036,
+        "order": 21,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 33,
+        "varKind": "var"
+      },
+      {
+        "line": 2041,
+        "order": 22,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 34,
+        "varKind": "var"
+      },
+      {
+        "line": 2046,
+        "order": 23,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 34,
+        "varKind": "var"
+      },
+      {
+        "line": 2053,
+        "order": 24,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 22,
+        "varKind": "var"
+      },
+      {
+        "line": 2058,
+        "order": 25,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 22,
+        "varKind": "var"
+      },
+      {
+        "line": 2063,
+        "order": 26,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 23,
+        "varKind": "var"
+      },
+      {
+        "line": 2068,
+        "order": 27,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 23,
+        "varKind": "var"
+      },
+      {
+        "line": 2074,
+        "order": 28,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 14,
+        "varKind": "var"
+      },
+      {
+        "line": 2079,
+        "order": 29,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 14,
+        "varKind": "var"
+      },
+      {
+        "line": 2084,
+        "order": 30,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 15,
+        "varKind": "var"
+      },
+      {
+        "line": 2089,
+        "order": 31,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 15,
+        "varKind": "var"
+      },
+      {
+        "line": 2095,
+        "order": 32,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 20,
+        "varKind": "var"
+      },
+      {
+        "line": 2100,
+        "order": 33,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 20,
+        "varKind": "var"
+      },
+      {
+        "line": 2105,
+        "order": 34,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 21,
+        "varKind": "var"
+      },
+      {
+        "line": 2110,
+        "order": 35,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 21,
+        "varKind": "var"
+      },
+      {
+        "line": 2116,
+        "order": 36,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "line": 2121,
+        "order": 37,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 10,
+        "varKind": "var"
+      },
+      {
+        "line": 2126,
+        "order": 38,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 11,
+        "varKind": "var"
+      },
+      {
+        "line": 2131,
+        "order": 39,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 11,
+        "varKind": "var"
+      },
+      {
+        "line": 2137,
+        "order": 40,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 12,
+        "varKind": "var"
+      },
+      {
+        "line": 2142,
+        "order": 41,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 12,
+        "varKind": "var"
+      },
+      {
+        "line": 2147,
+        "order": 42,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 13,
+        "varKind": "var"
+      },
+      {
+        "line": 2152,
+        "order": 43,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 13,
+        "varKind": "var"
+      },
+      {
+        "line": 2158,
+        "order": 44,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 18,
+        "varKind": "var"
+      },
+      {
+        "line": 2163,
+        "order": 45,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 18,
+        "varKind": "var"
+      },
+      {
+        "line": 2168,
+        "order": 46,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 19,
+        "varKind": "var"
+      },
+      {
+        "line": 2173,
+        "order": 47,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 19,
+        "varKind": "var"
+      },
+      {
+        "line": 2179,
+        "order": 48,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 16,
+        "varKind": "var"
+      },
+      {
+        "line": 2185,
+        "order": 49,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 16,
+        "varKind": "var"
+      },
+      {
+        "line": 2190,
+        "order": 50,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 17,
+        "varKind": "var"
+      },
+      {
+        "line": 2196,
+        "order": 51,
+        "type": "varadd",
+        "valueType": "string",
+        "varIndex": 17,
+        "varKind": "var"
+      },
+      {
+        "line": 2203,
+        "order": 52,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 40,
+        "varKind": "var"
+      },
+      {
+        "line": 2208,
+        "order": 53,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 40,
+        "varKind": "var"
+      },
+      {
+        "line": 2214,
+        "order": 54,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 41,
+        "varKind": "var"
+      },
+      {
+        "line": 2219,
+        "order": 55,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 41,
+        "varKind": "var"
+      },
+      {
+        "line": 2226,
+        "order": 56,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "line": 2231,
+        "order": 57,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 9,
+        "varKind": "var"
+      },
+      {
+        "line": 2237,
+        "order": 58,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 8,
+        "varKind": "var"
+      },
+      {
+        "line": 2242,
+        "order": 59,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 8,
+        "varKind": "var"
+      },
+      {
+        "line": 2248,
+        "order": 60,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 7,
+        "varKind": "var"
+      },
+      {
+        "line": 2253,
+        "order": 61,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 7,
+        "varKind": "var"
+      },
+      {
+        "line": 2259,
+        "order": 62,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "var"
+      },
+      {
+        "line": 2264,
+        "order": 63,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "var"
+      },
+      {
+        "line": 2270,
+        "order": 64,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "var"
+      },
+      {
+        "line": 2275,
+        "order": 65,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "var"
+      },
+      {
+        "line": 2281,
+        "order": 66,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "var"
+      },
+      {
+        "line": 2286,
+        "order": 67,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "var"
+      },
+      {
+        "line": 2292,
+        "order": 68,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "var"
+      },
+      {
+        "line": 2297,
+        "order": 69,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "var"
+      },
+      {
+        "line": 2303,
+        "order": 70,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "line": 2308,
+        "order": 71,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "var"
+      },
+      {
+        "line": 2314,
+        "order": 72,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "line": 2319,
+        "order": 73,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "var"
+      },
+      {
+        "line": 2325,
+        "order": 74,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 0,
+        "varKind": "var"
+      },
+      {
+        "line": 2330,
+        "order": 75,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 0,
+        "varKind": "var"
+      },
+      {
+        "line": 2338,
+        "order": 76,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2344,
+        "order": 77,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 1,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2349,
+        "order": 78,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2354,
+        "order": 79,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 2,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2359,
+        "order": 80,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2364,
+        "order": 81,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 3,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2370,
+        "order": 82,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2376,
+        "order": 83,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 4,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2381,
+        "order": 84,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2386,
+        "order": 85,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 5,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2391,
+        "order": 86,
+        "type": "varset",
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "fvar"
+      },
+      {
+        "line": 2396,
+        "order": 87,
+        "type": "varadd",
+        "valueType": "int",
+        "varIndex": 6,
+        "varKind": "fvar"
+      }
+    ],
+    "parentVarWrites": [],
+    "props": {
+      "anim": "9999",
+      "ctrl": "0",
+      "movetype": "I",
+      "physics": "N",
+      "type": "S"
+    }
+  },
+  "stateMinus1": {
+    "controllerCount": 236,
+    "firstControllerLine": 595,
+    "headerLine": 589,
+    "helperCreationControllers": [
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30000,
+        "helperType": "normal",
+        "keyCtrl": 1,
+        "labelMismatch": false,
+        "line": 1843,
+        "order": 86,
+        "orderAmongHelperCreators": 0,
+        "orderAmongStateControllers": 86,
+        "pauseMoveTime": 2147483647,
+        "stateNo": 30000,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "numHelperIds": [
+            30000
+          ],
+          "tokens": [
+            "numhelper",
+            "var"
+          ],
+          "var59Negated": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": "expression",
+        "helperType": "normal",
+        "ignoreHitPause": true,
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1856,
+        "order": 87,
+        "orderAmongHelperCreators": 1,
+        "orderAmongStateControllers": 87,
+        "ownpal": "1",
+        "pauseMoveTime": 0,
+        "persistentParam": "0",
+        "postype": "left",
+        "stateNo": 30100,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "roundStateEquals": [
+            2
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "roundstate",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30200,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1876,
+        "order": 88,
+        "orderAmongHelperCreators": 2,
+        "orderAmongStateControllers": 88,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30200,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30200
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30250,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1891,
+        "order": 89,
+        "orderAmongHelperCreators": 3,
+        "orderAmongStateControllers": 89,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30250,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30250
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      },
+      {
+        "bracketLabel": -1,
+        "hasName": true,
+        "helperId": 30251,
+        "helperType": "normal",
+        "keyCtrl": 0,
+        "labelMismatch": false,
+        "line": 1906,
+        "order": 90,
+        "orderAmongHelperCreators": 4,
+        "orderAmongStateControllers": 90,
+        "pauseMoveTime": 2147483647,
+        "persistentParam": "0",
+        "stateNo": 30250,
+        "superMoveTime": 2147483647,
+        "triggers": {
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30251
+          ],
+          "tokens": [
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "helper"
+      }
+    ],
+    "helperRedirectControllers": [
+      {
+        "line": 1922,
+        "order": 91,
+        "triggers": {
+          "tokens": [
+            "ishelper",
+            "stateno"
+          ]
+        },
+        "type": "changestate",
+        "value": 30000
+      },
+      {
+        "line": 1928,
+        "order": 92,
+        "triggers": {
+          "tokens": [
+            "ishelper",
+            "root",
+            "stateno"
+          ]
+        },
+        "type": "changestate",
+        "value": 30100
+      },
+      {
+        "line": 1935,
+        "order": 93,
+        "triggers": {
+          "tokens": [
+            "ishelper",
+            "stateno"
+          ]
+        },
+        "type": "selfstate",
+        "value": 30200
+      },
+      {
+        "line": 1941,
+        "order": 94,
+        "triggers": {
+          "tokens": [
+            "ishelper",
+            "stateno"
+          ]
+        },
+        "type": "selfstate",
+        "value": 30250
+      }
+    ],
+    "lastControllerLine": 4684,
+    "rootSyncControllers": [
+      {
+        "ignoreHitPause": true,
+        "line": 1950,
+        "order": 95,
+        "triggers": {
+          "helperIds": [
+            30000
+          ],
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30000
+          ],
+          "tokens": [
+            "helper",
+            "ishelper",
+            "numhelper",
+            "var"
+          ],
+          "varIndices": [
+            59
+          ]
+        },
+        "type": "varset",
+        "valueType": "helper_expression",
+        "varIndex": 59
+      }
+    ],
+    "typeCounts": {
+      "assertspecial": 3,
+      "changestate": 203,
+      "helper": 5,
+      "null": 3,
+      "selfstate": 2,
+      "varadd": 2,
+      "varset": 18
+    }
+  },
+  "stateMinus2Summary": {
+    "controllerCount": 190,
+    "headerLine": 2,
+    "lastControllerLine": 1920,
+    "typeCounts": {
+      "afterimage": 1,
+      "appendtoclipboard": 1,
+      "assertspecial": 6,
+      "attackmulset": 1,
+      "changestate": 4,
+      "defencemulset": 1,
+      "displaytoclipboard": 1,
+      "envcolor": 1,
+      "explod": 1,
+      "helper": 10,
+      "lifeadd": 20,
+      "lifeset": 1,
+      "nothitby": 1,
+      "null": 7,
+      "palfx": 3,
+      "pause": 1,
+      "playsnd": 4,
+      "posadd": 4,
+      "poweradd": 10,
+      "powerset": 2,
+      "removeexplod": 1,
+      "stopsnd": 3,
+      "varadd": 19,
+      "varrandom": 1,
+      "varset": 86
+    }
+  },
+  "stateMinus3Summary": {
+    "controllerCount": 15,
+    "controllers": [
+      {
+        "bracketLabel": -3,
+        "edge": 10,
+        "labelMismatch": false,
+        "line": 1937,
+        "order": 0,
+        "triggers": {
+          "tokens": []
+        },
+        "type": "width"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 1946,
+        "order": 1,
+        "triggers": {
+          "tokens": [
+            "alive",
+            "fvar",
+            "movetype",
+            "stateno",
+            "statetype"
+          ],
+          "varIndices": [
+            10
+          ]
+        },
+        "type": "targetstate"
+      },
+      {
+        "bracketLabel": -2,
+        "labelMismatch": true,
+        "line": 1957,
+        "order": 2,
+        "triggers": {
+          "tokens": [
+            "alive",
+            "fvar",
+            "movetype"
+          ],
+          "varIndices": [
+            13,
+            15
+          ]
+        },
+        "type": "targetstate"
+      },
+      {
+        "bracketLabel": -3,
+        "labelMismatch": false,
+        "line": 1972,
+        "order": 3,
+        "triggers": {
+          "tokens": [
+            "alive",
+            "movetype",
+            "stateno",
+            "statetype"
+          ]
+        },
+        "type": "targetstate"
+      },
+      {
+        "bracketLabel": -3,
+        "labelMismatch": false,
+        "line": 1984,
+        "order": 4,
+        "triggers": {
+          "tokens": [
+            "alive",
+            "enemynear",
+            "stateno"
+          ]
+        },
+        "type": "changestate",
+        "value": 5950
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 1997,
+        "order": 5,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper"
+          ]
+        },
+        "type": "varset",
+        "value": 0,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2005,
+        "order": 6,
+        "triggers": {
+          "helperIds": [
+            30100
+          ],
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "tokens": [
+            "helper",
+            "ishelper",
+            "numhelper",
+            "p2stateno",
+            "statetype",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2021,
+        "order": 7,
+        "triggers": {
+          "helperIds": [
+            30100
+          ],
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "tokens": [
+            "helper",
+            "ishelper",
+            "numhelper",
+            "p2stateno",
+            "statetype",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2037,
+        "order": 8,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "enemynear",
+            "ishelper",
+            "random",
+            "statetype",
+            "time",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            56,
+            57,
+            58,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2056,
+        "order": 9,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "enemynear",
+            "ishelper",
+            "random",
+            "statetype",
+            "time",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            56,
+            57,
+            58,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2078,
+        "order": 10,
+        "triggers": {
+          "helperIds": [
+            30100
+          ],
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "tokens": [
+            "helper",
+            "ishelper",
+            "movetype",
+            "numhelper",
+            "p2stateno",
+            "statetype",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 2,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2094,
+        "order": 11,
+        "triggers": {
+          "helperIds": [
+            30100
+          ],
+          "isHelperNegated": true,
+          "numHelperIds": [
+            30100
+          ],
+          "tokens": [
+            "helper",
+            "ishelper",
+            "movetype",
+            "numhelper",
+            "p2stateno",
+            "statetype",
+            "var"
+          ],
+          "var59Equals1": true,
+          "varIndices": [
+            20,
+            21,
+            22,
+            23,
+            24,
+            59
+          ]
+        },
+        "type": "varset",
+        "value": 1,
+        "valueType": "int",
+        "varIndex": 55,
+        "varKind": "var"
+      },
+      {
+        "bracketLabel": -3,
+        "ctrl": 1,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2113,
+        "order": 12,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper",
+            "numexplod",
+            "stateno",
+            "statetype"
+          ]
+        },
+        "type": "changestate",
+        "value": 0
+      },
+      {
+        "bracketLabel": -3,
+        "ctrl": 1,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2125,
+        "order": 13,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper",
+            "numexplod",
+            "stateno",
+            "statetype"
+          ]
+        },
+        "type": "changestate",
+        "value": 11
+      },
+      {
+        "bracketLabel": -3,
+        "ctrl": 1,
+        "ignoreHitPause": true,
+        "labelMismatch": false,
+        "line": 2137,
+        "order": 14,
+        "triggers": {
+          "isHelperNegated": true,
+          "tokens": [
+            "ishelper",
+            "numexplod",
+            "stateno",
+            "statetype"
+          ]
+        },
+        "type": "changestate",
+        "value": 50
+      }
+    ],
+    "firstControllerLine": 1937,
+    "headerLine": 1931,
+    "lastControllerLine": 2137
+  }
+}

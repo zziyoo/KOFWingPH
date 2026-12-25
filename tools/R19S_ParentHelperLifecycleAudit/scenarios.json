@@ -1,0 +1,87 @@
+{
+  "suite": "r19s-parent-helper-lifecycle",
+  "seed": 1337,
+  "scenarios": [
+    {
+      "name": "baseline_no_input_timeout",
+      "purpose": "Dual archive Terry, no input: helper births 40000/7600/99999/30000 at frame 0, helper 7600 timeout VarSet/DestroySelf/removal, root intro 5900-190-191/192-0 and first RoundState 2, helper 99999 persistence, helper 40000 timer source.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 340,
+      "inputs": [],
+      "assertInputs": []
+    },
+    {
+      "name": "dual_start_s_early",
+      "purpose": "Dual archive Terry, P1 Start word input at frame 8 and P2 at frame 12: each seat helper 7600 own-buffer Start command sets var(1)=1 and DestroySelf, primary 30000 writes -1, root states leave intro by animation element gate, RoundState 2 earlier than timeout, helper 99999 ghost cycle.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 240,
+      "inputs": [
+        {"seat": 0, "startFrame": 8, "endFrame": 10, "buttons": ["s"]},
+        {"seat": 1, "startFrame": 12, "endFrame": 14, "buttons": ["s"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "prehold_c_f0_p1_long",
+      "purpose": "Dual archive Terry, P1 holds c from frame 0 for the full window: RoundState 0 first write, second write and primary 30000 DestroySelf, ghost helper 30000 spawned every frame by helper 7600 while alive then by helper 99999 after helper 7600 timeout, same-frame ghost removal.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 345,
+      "inputs": [
+        {"seat": 0, "startFrame": 0, "endFrame": 500, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "prehold_z_f0_p2_long",
+      "purpose": "Dual archive Terry, P2 holds z from frame 0 for the full window: symmetric seat-2 parent helper lifecycle and ghost cycle parent transition from 7600 to 99999.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 345,
+      "inputs": [
+        {"seat": 1, "startFrame": 0, "endFrame": 500, "buttons": ["z"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "pause_rs1_press_c",
+      "purpose": "P1 archive Terry vs original pause-once fixture: Pause starts during RoundState 1 while helper 7600 is alive; c during Pause writes primary 30000 -1 while roots are paused; 7600 keeps its own clock during Pause; RoundState 2 reached during Pause drives 7600 RoundState>=2 self-destroy; root sync deferred until Pause ends then primary destroy and ghost cycle.",
+      "fighters": ["terry", "r19s_pause_rs1"],
+      "maxFrames": 70,
+      "inputs": [
+        {"seat": 0, "startFrame": 8, "endFrame": 10, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "pause_rs2_ghost",
+      "purpose": "P1 archive Terry vs original pause fixture at RoundState 2: c at RoundState 2+3 kills primary 30000, ghost 30000 spawns every frame from helper 99999 during Pause while roots stay paused, root sync deferred to first unpaused tick.",
+      "fighters": ["terry", "r19s_pause_rs2"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "hitpause_attack_then_c",
+      "purpose": "P1 archive Terry vs original passive target fixture: root-only AssertInput starts attack, attacker HitPause active, c during HitPause writes primary 30000 -1, root sync with ignorehitpause copies -1 during HitPause, primary destroys and ghost 30000 spawns from helper 99999 during HitPause.",
+      "fighters": ["terry", "r19s_passive"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 0, "startRS2": 10, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 1, "buttons": ["a"]}
+      ]
+    },
+    {
+      "name": "press_x_latch",
+      "purpose": "Dual archive Terry, P1 taps x at frame 6: helper 99999 own buffer latches and decrements its own var(0) independently of root vars and helper 7600 own timer.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 18,
+      "inputs": [
+        {"seat": 0, "startFrame": 6, "endFrame": 7, "buttons": ["x"]}
+      ],
+      "assertInputs": []
+    }
+  ]
+}
