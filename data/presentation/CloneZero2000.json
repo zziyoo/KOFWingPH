@@ -467,6 +467,156 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "move_205",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_215",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_225",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_235",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_640",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_800",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "state810",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "state820",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "state822",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "block_hit",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {
@@ -481,7 +631,7 @@
     "BackDashLanding": "landing",
     "Hitstun": "hurt",
     "AirHitstun": "air_hurt",
-    "Blockstun": "guard",
+    "Blockstun": "block_hit",
     "AirBlockstun": "air_guard",
     "Knockdown": "knockdown",
     "Wakeup": "wakeup",
@@ -496,20 +646,40 @@
       "active": "move_200",
       "recovery": "move_200"
     },
+    "CloneZero2000Normal205": {
+      "startup": "move_205",
+      "active": "move_205",
+      "recovery": "move_205"
+    },
     "CloneZero2000Normal210": {
       "startup": "move_210",
       "active": "move_210",
       "recovery": "move_210"
+    },
+    "CloneZero2000Normal215": {
+      "startup": "move_215",
+      "active": "move_215",
+      "recovery": "move_215"
     },
     "CloneZero2000Normal220": {
       "startup": "move_220",
       "active": "move_220",
       "recovery": "move_220"
     },
+    "CloneZero2000Normal225": {
+      "startup": "move_225",
+      "active": "move_225",
+      "recovery": "move_225"
+    },
     "CloneZero2000Normal230": {
       "startup": "move_230",
       "active": "move_230",
       "recovery": "move_230"
+    },
+    "CloneZero2000Normal235": {
+      "startup": "move_235",
+      "active": "move_235",
+      "recovery": "move_235"
     },
     "CloneZero2000Normal400": {
       "startup": "move_400",
@@ -550,6 +720,21 @@
       "startup": "move_630",
       "active": "move_630",
       "recovery": "move_630"
+    },
+    "CloneZero2000Normal640": {
+      "startup": "move_640",
+      "active": "move_640",
+      "recovery": "move_640"
+    },
+    "CloneZero2000Throw800C": {
+      "startup": "move_800",
+      "active": "move_800",
+      "recovery": "move_800"
+    },
+    "CloneZero2000Throw800D": {
+      "startup": "move_800",
+      "active": "move_800",
+      "recovery": "move_800"
     }
   }
 }

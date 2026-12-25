@@ -26,18 +26,38 @@ public class R17CharacterIntegrationTests
         string json = Json(fighterId);
         var result = FighterDataLoader.LoadDocument(json, fighterId);
         Assert.Equal(fighterId, result.FighterId);
-        Assert.Equal(12, result.Definition.Moves.Count);
+        bool cloneZero = fighterId == "CloneZero2000";
+        Assert.Equal(cloneZero ? 19 : 12, result.Definition.Moves.Count);
         Assert.All(result.Definition.Moves, move => Assert.StartsWith(fighterId, move.MoveId));
         var view = FighterAuthoring.Load(json);
         Assert.True(view.Ok, view.Diagnostic?.Reason);
-        Assert.Equal(12, view.View!.AiMoves.Length);
-        Assert.Equal(12, MoveListBuilder.Build(result.Definition).Count);
-        Assert.All(MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0), row =>
+        Assert.Equal(cloneZero ? 19 : 12, view.View!.AiMoves.Length);
+        var entries = MoveListBuilder.Build(result.Definition);
+        Assert.Equal(cloneZero ? 15 : 12, entries.Count);
+        var rows = MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0);
+        if (cloneZero)
         {
-            Assert.Equal(MoveListCategory.Normal, row.Entry.Category);
-            Assert.Equal(11, row.Move.ActionBufferFrames);
-            Assert.Equal(11, row.ActionBufferFrames);
-        });
+            Assert.Equal(16, rows.Count(row => row.Entry.Category == MoveListCategory.Normal));
+            Assert.Equal(1, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
+            Assert.Equal(2, rows.Count(row => row.Entry.Category == MoveListCategory.Throw));
+            Assert.Equal(0, rows.Count(row => row.Entry.Category == MoveListCategory.FollowUp));
+            Assert.All(rows.Where(row => row.Entry.Category is MoveListCategory.Normal or MoveListCategory.Special), row =>
+            {
+                Assert.Equal(11, row.Move.ActionBufferFrames);
+                Assert.Equal(11, row.ActionBufferFrames);
+            });
+            Assert.All(rows.Where(row => row.Entry.Category is MoveListCategory.Throw),
+                row => Assert.Equal(0, row.ActionBufferFrames));
+        }
+        else
+        {
+            Assert.All(rows, row =>
+            {
+                Assert.Equal(MoveListCategory.Normal, row.Entry.Category);
+                Assert.Equal(11, row.Move.ActionBufferFrames);
+                Assert.Equal(11, row.ActionBufferFrames);
+            });
+        }
         var presentation = PresentationDataLoader.Load(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
             "data", "presentation", fighterId + ".json")), fighterId);
         Assert.Equal(visualId, presentation.VisualId);
@@ -46,8 +66,15 @@ public class R17CharacterIntegrationTests
         Assert.NotEmpty(binding.Clips);
         foreach (var move in result.Definition.Moves)
             Assert.StartsWith("move_", binding.ResolveClip("idle", move.MoveId, "Active"));
-        if (fighterId == "CloneZero2000")
-            Assert.Equal("#ff00ff", binding.Clips["crouch"].SilhouetteColor);
+        if (cloneZero)
+        {
+            Assert.Equal(11, binding.Clips["crouch"].Action);
+            Assert.Null(binding.Clips["crouch"].SilhouetteColor);
+            Assert.Equal(130, binding.Clips["guard"].Action);
+            Assert.Equal(150, binding.Clips["block_hit"].Action);
+            Assert.Equal(151, binding.Clips["guard_crouch"].Action);
+            Assert.Equal("block_hit", presentation.States["Blockstun"]);
+        }
     }
 
     [Theory]
@@ -57,8 +84,13 @@ public class R17CharacterIntegrationTests
         Assert.True(SpriteBinding.ValidId(visualId));
         var definition = FighterDataLoader.Load(Json(fighterId));
         var sim = new BattleSimulation(new FightRoster(definition, definition));
+        bool cloneZero = fighterId == "CloneZero2000";
         foreach (var move in definition.Moves)
         {
+            if (cloneZero && move.Throws.Count > 0)
+                continue;
+            if (cloneZero && move.MaximumStartBodyDistance is not null)
+                continue; // near variants are exercised separately at close range
             var command = definition.Commands.Single(c => c.CommandId == move.CommandId);
             bool crouch = command.CommandId.StartsWith('2');
             bool air = command.CommandId.StartsWith('j');
@@ -78,6 +110,28 @@ public class R17CharacterIntegrationTests
                 for (int i = 0; i < 100; i++) state = sim.Step(state, FrameInput.Empty(state.Frame)).State;
                 Assert.Null(state.Fighter(seat).MoveId);
                 Assert.Equal(1000, state.Fighter(1-seat).Health);
+            }
+        }
+    }
+
+    [Fact]
+    public void CloneZeroNearStandingVariantsStartAtCloseRange()
+    {
+        var definition = FighterDataLoader.Load(Json("CloneZero2000"));
+        var sim = new BattleSimulation(new FightRoster(definition, definition));
+        foreach (var move in definition.Moves.Where(m => m.MaximumStartBodyDistance is not null))
+        {
+            var command = definition.Commands.Single(c => c.CommandId == move.CommandId);
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var fighters = new[] {FighterState.Create(0, 1000, -20, Facing.Right),
+                    FighterState.Create(1, 1000, 20, Facing.Left)};
+                fighters[seat] = fighters[seat] with { LogicState = FighterLogicState.Standing };
+                var state = new BattleState(0, fighters, BattleState.CurrentStateVersion);
+                var input = command.RequiredButtons;
+                state = sim.Step(state, new FrameInput(0, seat == 0 ? input : InputBits.None,
+                    seat == 1 ? input : InputBits.None)).State;
+                Assert.Equal(move.MoveId, state.Fighter(seat).MoveId);
             }
         }
     }

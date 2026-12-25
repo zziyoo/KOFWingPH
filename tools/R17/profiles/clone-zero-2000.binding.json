@@ -4,70 +4,65 @@
   "scale": 1.0,
   "fallback": "idle",
   "clips": {
-    "idle": {
-      "action": 0,
-      "loop": true
-    },
-    "walk": {
-      "action": 20,
-      "loop": true
-    },
-    "walk_back": {
-      "action": 21,
-      "loop": true
-    },
-    "crouch": {
-      "action": 0,
-      "silhouetteColor": "#ff00ff"
-    },
-    "pre_jump": {
-      "action": 40,
-      "loop": false
-    },
-    "jump": {
-      "action": 41,
-      "loop": false
-    },
-    "jump_forward": {
-      "action": 42,
-      "loop": false
-    },
-    "jump_back": {
-      "action": 43,
-      "loop": false
-    },
-    "run": {
-      "action": 100,
-      "loop": true
-    },
-    "back_dash": {
-      "action": 105,
-      "loop": false
-    },
-    "guard": {
-      "action": 150,
-      "loop": false
-    },
-    "hurt": {
-      "action": 5000,
+    "air_guard": {
+      "action": 151,
       "loop": false
     },
     "air_hurt": {
       "action": 5050,
       "loop": false
     },
+    "back_dash": {
+      "action": 105,
+      "loop": false
+    },
+    "block_hit": {
+      "action": 150,
+      "loop": false
+    },
+    "crouch": {
+      "action": 11,
+      "loop": true
+    },
+    "guard": {
+      "action": 130,
+      "loop": true
+    },
+    "guard_crouch": {
+      "action": 151,
+      "loop": false
+    },
+    "hurt": {
+      "action": 5000,
+      "loop": false
+    },
+    "idle": {
+      "action": 0,
+      "loop": true
+    },
+    "jump": {
+      "action": 41,
+      "loop": false
+    },
+    "jump_back": {
+      "action": 43,
+      "loop": false
+    },
+    "jump_forward": {
+      "action": 42,
+      "loop": false
+    },
     "knockdown": {
       "action": 5110,
       "loop": false
     },
-    "wakeup": {
-      "action": 5120,
+    "landing": {
+      "action": 47,
       "loop": false
     },
     "move_200": {
       "action": 200,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -83,12 +78,33 @@
         4,
         4,
         4
-      ]
+      ],
+      "loop": false
+    },
+    "move_205": {
+      "action": 200,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "loop": false
     },
     "move_210": {
       "action": 210,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -124,12 +140,46 @@
         11,
         11,
         11
-      ]
+      ],
+      "loop": false
+    },
+    "move_215": {
+      "action": 215,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        9
+      ],
+      "loop": false
     },
     "move_220": {
       "action": 220,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -152,12 +202,38 @@
         8,
         8,
         8
-      ]
+      ],
+      "loop": false
+    },
+    "move_225": {
+      "action": 225,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        8
+      ],
+      "loop": false
     },
     "move_230": {
       "action": 230,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -207,12 +283,58 @@
         18,
         18,
         18
-      ]
+      ],
+      "loop": false
+    },
+    "move_235": {
+      "action": 235,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12,
+        12,
+        13,
+        13,
+        14,
+        14,
+        15,
+        15,
+        16,
+        16,
+        16
+      ],
+      "loop": false
     },
     "move_400": {
       "action": 400,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -246,12 +368,12 @@
         15,
         15,
         15
-      ]
+      ],
+      "loop": false
     },
     "move_410": {
       "action": 410,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -287,12 +409,12 @@
         11,
         11,
         11
-      ]
+      ],
+      "loop": false
     },
     "move_420": {
       "action": 400,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -326,12 +448,12 @@
         15,
         15,
         15
-      ]
+      ],
+      "loop": false
     },
     "move_430": {
       "action": 430,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         1,
@@ -374,12 +496,12 @@
         17,
         17,
         17
-      ]
+      ],
+      "loop": false
     },
     "move_600": {
       "action": 600,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         0,
@@ -397,12 +519,12 @@
         2,
         2,
         3
-      ]
+      ],
+      "loop": false
     },
     "move_610": {
       "action": 600,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         0,
@@ -420,12 +542,12 @@
         2,
         2,
         3
-      ]
+      ],
+      "loop": false
     },
     "move_620": {
       "action": 600,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         0,
@@ -443,12 +565,12 @@
         2,
         2,
         3
-      ]
+      ],
+      "loop": false
     },
     "move_630": {
       "action": 600,
       "clock": "move",
-      "loop": false,
       "frameSchedule": [
         0,
         0,
@@ -466,23 +588,78 @@
         2,
         2,
         3
-      ]
-    },
-    "air_guard": {
-      "action": 151,
+      ],
       "loop": false
     },
-    "guard_crouch": {
-      "action": 151,
+    "move_640": {
+      "action": 640,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3
+      ],
       "loop": false
     },
-    "landing": {
-      "action": 47,
+    "move_800": {
+      "action": 800,
+      "clock": "move",
+      "frameSchedule": [
+        0
+      ],
       "loop": false
+    },
+    "pre_jump": {
+      "action": 40,
+      "loop": false
+    },
+    "run": {
+      "action": 100,
+      "loop": true
     },
     "run_stop": {
       "action": 101,
       "loop": false
+    },
+    "state810": {
+      "action": 810,
+      "clock": "move",
+      "loop": false
+    },
+    "state820": {
+      "action": 820,
+      "clock": "move",
+      "loop": false
+    },
+    "state822": {
+      "action": 822,
+      "clock": "move",
+      "loop": false
+    },
+    "wakeup": {
+      "action": 5120,
+      "loop": false
+    },
+    "walk": {
+      "action": 20,
+      "loop": true
+    },
+    "walk_back": {
+      "action": 21,
+      "loop": true
     }
   },
   "states": {},
@@ -492,20 +669,40 @@
       "Active": "move_200",
       "Recovery": "move_200"
     },
+    "CloneZero2000Normal205": {
+      "Startup": "move_205",
+      "Active": "move_205",
+      "Recovery": "move_205"
+    },
     "CloneZero2000Normal210": {
       "Startup": "move_210",
       "Active": "move_210",
       "Recovery": "move_210"
+    },
+    "CloneZero2000Normal215": {
+      "Startup": "move_215",
+      "Active": "move_215",
+      "Recovery": "move_215"
     },
     "CloneZero2000Normal220": {
       "Startup": "move_220",
       "Active": "move_220",
       "Recovery": "move_220"
     },
+    "CloneZero2000Normal225": {
+      "Startup": "move_225",
+      "Active": "move_225",
+      "Recovery": "move_225"
+    },
     "CloneZero2000Normal230": {
       "Startup": "move_230",
       "Active": "move_230",
       "Recovery": "move_230"
+    },
+    "CloneZero2000Normal235": {
+      "Startup": "move_235",
+      "Active": "move_235",
+      "Recovery": "move_235"
     },
     "CloneZero2000Normal400": {
       "Startup": "move_400",
@@ -546,121 +743,279 @@
       "Startup": "move_630",
       "Active": "move_630",
       "Recovery": "move_630"
+    },
+    "CloneZero2000Normal640": {
+      "Startup": "move_640",
+      "Active": "move_640",
+      "Recovery": "move_640"
+    },
+    "CloneZero2000Throw800C": {
+      "Startup": "move_800",
+      "Active": "move_800",
+      "Recovery": "move_800"
+    },
+    "CloneZero2000Throw800D": {
+      "Startup": "move_800",
+      "Active": "move_800",
+      "Recovery": "move_800"
+    },
+    "CloneZero2000Throw810C": {
+      "Active": "state810",
+      "Recovery": "state810",
+      "Startup": "state810"
+    },
+    "CloneZero2000Throw810D": {
+      "Active": "state810",
+      "Recovery": "state810",
+      "Startup": "state810"
     }
   },
   "moveSounds": {
     "CloneZero2000Normal200": [
       {
-        "original": "4,0",
+        "tick": 1,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 1
+        "original": "4,0"
+      }
+    ],
+    "CloneZero2000Normal205": [
+      {
+        "tick": 1,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal210": [
       {
-        "original": "2,1",
+        "tick": 12,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 12
+        "original": "2,1"
       },
       {
-        "original": "4,0",
+        "tick": 12,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 12
+        "original": "4,0"
+      }
+    ],
+    "CloneZero2000Normal215": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
+        "original": "2,1"
+      },
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal220": [
       {
-        "original": "4,1",
+        "tick": 2,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 2
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal225": [
+      {
+        "tick": 2,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
       }
     ],
     "CloneZero2000Normal230": [
       {
-        "original": "2,1",
+        "tick": 1,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 1
+        "original": "2,1"
       },
       {
-        "original": "4,1",
+        "tick": 4,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 4
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal235": [
+      {
+        "tick": 1,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
+        "original": "2,1"
+      },
+      {
+        "tick": 3,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
       }
     ],
     "CloneZero2000Normal400": [
       {
-        "original": "4,0",
+        "tick": 1,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 1
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal410": [
       {
-        "original": "2,1",
+        "tick": 12,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 12
+        "original": "2,1"
       },
       {
-        "original": "4,0",
+        "tick": 12,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 12
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal420": [
       {
-        "original": "4,1",
+        "tick": 1,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 1
+        "original": "4,1"
       }
     ],
     "CloneZero2000Normal430": [
       {
-        "original": "2,1",
+        "tick": 3,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 3
+        "original": "2,1"
       },
       {
-        "original": "4,1",
+        "tick": 5,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 5
+        "original": "4,1"
       }
     ],
     "CloneZero2000Normal600": [
       {
-        "original": "4,0",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 0
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal610": [
       {
-        "original": "2,1",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 0
+        "original": "2,1"
       },
       {
-        "original": "4,0",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "tick": 0
+        "original": "4,0"
       }
     ],
     "CloneZero2000Normal620": [
       {
-        "original": "4,1",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 0
+        "original": "4,1"
       }
     ],
     "CloneZero2000Normal630": [
       {
-        "original": "2,1",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "tick": 0
+        "original": "2,1"
       },
       {
-        "original": "4,1",
+        "tick": 0,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "tick": 0
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal640": [
+      {
+        "tick": 0,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Throw800C": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-5.wav",
+        "original": "5,5"
+      },
+      {
+        "tick": 41,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-6.wav",
+        "original": "2,6"
+      },
+      {
+        "tick": 47,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-6.wav",
+        "original": "5,6"
+      },
+      {
+        "tick": 49,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
+        "original": "5,7"
+      }
+    ],
+    "CloneZero2000Throw800D": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-5.wav",
+        "original": "5,5"
+      },
+      {
+        "tick": 41,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-6.wav",
+        "original": "2,6"
+      },
+      {
+        "tick": 47,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-6.wav",
+        "original": "5,6"
+      },
+      {
+        "tick": 49,
+        "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
+        "original": "5,7"
+      }
+    ],
+    "CloneZero2000Throw810C": [
+      {
+        "original": "5,5",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-5.wav",
+        "tick": 5
+      },
+      {
+        "original": "2,6",
+        "sound": "res://data/characters/clone-zero-2000/audio/2-6.wav",
+        "tick": 41
+      },
+      {
+        "original": "5,6",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-6.wav",
+        "tick": 47
+      },
+      {
+        "original": "5,7",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
+        "tick": 49
+      }
+    ],
+    "CloneZero2000Throw810D": [
+      {
+        "original": "5,5",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-5.wav",
+        "tick": 5
+      },
+      {
+        "original": "2,6",
+        "sound": "res://data/characters/clone-zero-2000/audio/2-6.wav",
+        "tick": 41
+      },
+      {
+        "original": "5,6",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-6.wav",
+        "tick": 47
+      },
+      {
+        "original": "5,7",
+        "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
+        "tick": 49
       }
     ]
   }
