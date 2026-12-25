@@ -13,10 +13,11 @@ class Wing426GenerationTests(unittest.TestCase):
             'buttons':['LightKick'],'maxSequenceFrames':20,'bufferPolicy':{'helperTicks':12},
             'matchHeldMotion':True,'matchCompletedMotion':True,'reserveGroundInput':True}
 
-    def test_preserves_source_command_and_motion_window(self):
+    def test_preserves_source_command_and_grants_only_aliases_the_new_window(self):
         before=deepcopy(self.command);aliases=list(wing426_aliases(self.command))
         self.assertEqual(before,self.command)
-        self.assertEqual([20]*3,[a['maxSequenceFrames'] for a in aliases])
+        self.assertEqual([28]*3,[a['maxSequenceFrames'] for a in aliases])
+        self.assertEqual([5]*3,[a['buttonToleranceFrames'] for a in aliases])
         self.assertEqual(['Example']*3,[a['aliasOf'] for a in aliases])
         self.assertEqual([['LightKick']]*3,[a['buttons'] for a in aliases])
 
@@ -24,7 +25,7 @@ class Wing426GenerationTests(unittest.TestCase):
         for alias in wing426_aliases(self.command):
             self.assertTrue(alias['exactButtons'])
             self.assertTrue(alias['keyboardOverlapDirections'])
-            self.assertEqual(2,alias['keyboardNeutralGapFrames'])
+            self.assertEqual(4,alias['keyboardNeutralGapFrames'])
             for key in ('matchHeldMotion','matchCompletedMotion','reserveGroundInput'):
                 self.assertNotIn(key,alias)
 

@@ -167,10 +167,15 @@ public readonly struct BufferedResult
     internal BufferedResult Consume() =>
         new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
             SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
+    internal BufferedResult WithAirInputUnlocked() =>
+        new(Match.WithAirInputUnlocked(true), Consumed, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
+            SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
+
 
     public bool Equals(BufferedResult other) =>
         Consumed == other.Consumed &&
         Match.RecognizedFrame == other.Match.RecognizedFrame &&
+        Match.AirInputUnlocked == other.Match.AirInputUnlocked &&
         string.Equals(Match.CommandId, other.Match.CommandId, StringComparison.Ordinal) &&
         Policy == other.Policy && RootTicks == other.RootTicks && HelperTicks == other.HelperTicks &&
         InputAge == other.InputAge && Buttons == other.Buttons && HelperActive == other.HelperActive &&
@@ -185,6 +190,7 @@ public readonly struct BufferedResult
         var hash = new HashCode();
         hash.Add(Match.CommandId);
         hash.Add(Match.RecognizedFrame);
+        hash.Add(Match.AirInputUnlocked);
         hash.Add(Consumed);
         hash.Add(Policy);
         hash.Add(RootTicks);
@@ -527,6 +533,9 @@ public sealed class RecognitionState
                     frame, playerIndex, out CommandMatch? match, out int pressIndex, out int endFrame))
                 continue;
 
+            if (match.ButtonFrame >= 0 && presses.FirstOrDefault(p =>
+                    p.Frame == match.ButtonFrame && p.SampledWithActionBuffer) is { SampledWithActionBuffer: true } origin)
+                match = match.WithAirInputUnlocked(!origin.PressedWhileAirActionLocked);
             if (pressIndex >= 0)
                 candidatePressIndexes.Add(pressIndex);
             if (definition.ChargeHoldFrames > 0)
@@ -695,11 +704,44 @@ public sealed class RecognitionState
             new ReadOnlyCollection<BufferedResult>(buffer), ConsumedEndFrames, ChargePendings, Last, ReservationDirections, PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
 
+    // Held-motion matches record the release boundary of the first step,
+    // not the physical entry frame. A retained 6 from 6A therefore cannot
+    // count as a newly started 623 motion merely because it was released later.
+    internal bool HasFreshMotion(CommandMatch match, CommandDefinition? command, int moveStartedFrame)
+    {
+        if (command is null) return false;
+        if (command.ChargeHoldFrames > 0 || match.SequenceLength <= 1) return true;
+        if (match.SequenceStartFrame <= moveStartedFrame) return false;
+        if (!command.MatchHeldMotion) return true;
+        var history = command.KeyboardOverlapDirections ? KeyboardDirections : Directions;
+        return history.Any(entry => entry.EndFrame == match.SequenceStartFrame - 1 &&
+            entry.Frame > moveStartedFrame);
+    }
+
+    // A same-frame attack edge belongs to the jump only after the ordinary
+    // state machine actually accepts PreJump. Merely holding Up during a
+    // blocked/locked ground action does not authorize later air input.
+    internal RecognitionState WithActualJumpEntry(int frame)
+    {
+        if (!Presses.Any(p => p.Frame == frame && p.SampledWithActionBuffer)) return this;
+        var presses = Presses.Select(p => p.Frame == frame && p.SampledWithActionBuffer
+            ? p with { PressedWhileAirActionLocked = false } : p).ToArray();
+        var buffer = Buffer.Select(r => !r.Consumed && r.Match.ButtonFrame == frame
+            ? r.WithAirInputUnlocked() : r).ToArray();
+        var last = Last?.ButtonFrame == frame ? Last.WithAirInputUnlocked(true) : Last;
+        return new RecognitionState(LastObservedFrame, HeldAttacks, Directions, Array.AsReadOnly(presses),
+            Array.AsReadOnly(buffer), ConsumedEndFrames, ChargePendings, last, ReservationDirections,
+            PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
+    }
+
     internal bool IsDelayedAction(CommandMatch match, int frame, bool air = false) =>
         air
-            // PreJump/Airborne unlocked presses may carry into the jump; ground-locked or
-            // post-air-attack presses stay delayed and require explicit move opt-in.
-            ? Presses.Any(press => press.Frame == match.ButtonFrame && press.PressedWhileAirActionLocked)
+            // Provenance is attached to the recognized result, so expiry of
+            // the shorter physical-edge history cannot turn locked into free.
+            ? match.AirInputUnlocked is bool unlocked ? !unlocked :
+                Presses.Any(press => press.Frame == match.ButtonFrame && press.PressedWhileAirActionLocked) ||
+                    (match.RecognizedFrame < frame && !Presses.Any(press => press.Frame == match.ButtonFrame &&
+                        !press.PressedWhileAirActionLocked))
             : match.RecognizedFrame < frame || Presses.Any(press => press.Frame == match.ButtonFrame &&
                 press.PressedWhileActionLocked);
 
@@ -1521,5 +1563,6 @@ public sealed class RecognitionState
         (a is null && b is null) ||
         (a is not null && b is not null &&
          a.RecognizedFrame == b.RecognizedFrame &&
+         a.AirInputUnlocked == b.AirInputUnlocked &&
          string.Equals(a.CommandId, b.CommandId, StringComparison.Ordinal));
 }

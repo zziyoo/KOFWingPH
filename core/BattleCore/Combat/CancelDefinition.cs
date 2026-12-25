@@ -66,7 +66,8 @@ public sealed class CancelDefinition
         int? maximumInputAge = null,
         bool retainBufferedMotionHelper = false,
         int? maximumContactAge = null,
-        bool requiresReversalConfirm = false)
+        bool requiresReversalConfirm = false,
+        bool requireFreshMotion = false)
     {
         if (string.IsNullOrWhiteSpace(targetMoveId))
             throw new ArgumentException("取消目标招式 ID 不能为空。", nameof(targetMoveId));
@@ -95,6 +96,7 @@ public sealed class CancelDefinition
         RequiresHitConfirm = requiresHitConfirm;
         RequiresBlockConfirm = requiresBlockConfirm;
         RequiresReversalConfirm = requiresReversalConfirm;
+        RequireFreshMotion = requireFreshMotion;
         AllowWhiff = allowWhiff;
         AllowSameMove = allowSameMove;
         StandingInputOnly = standingInputOnly;
@@ -121,6 +123,8 @@ public sealed class CancelDefinition
     /// <summary>是否需要防御确认（更早帧的确认）。</summary>
     public bool RequiresBlockConfirm { get; }
     public bool RequiresReversalConfirm { get; }
+    /// <summary>Motion input must start after the source action started; held charge is exempt.</summary>
+    public bool RequireFreshMotion { get; }
 
     /// <summary>是否允许空挥取消（无需确认）。</summary>
     public bool AllowWhiff { get; }
@@ -158,7 +162,8 @@ public sealed class ReservedCancelDefinition
 {
     public ReservedCancelDefinition(string commandId, int windowFirstFrame, int windowLastFrame, MoveCancelPhases phases,
         bool requiresHitConfirm = false, bool requiresBlockConfirm = false, int? maximumContactAge = null,
-        bool requiresReversalConfirm = false)
+        bool requiresReversalConfirm = false,
+        bool requireFreshMotion = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
         if (windowFirstFrame < 0 || windowLastFrame < windowFirstFrame)
@@ -176,6 +181,7 @@ public sealed class ReservedCancelDefinition
         RequiresHitConfirm = requiresHitConfirm;
         RequiresBlockConfirm = requiresBlockConfirm;
         RequiresReversalConfirm = requiresReversalConfirm;
+        RequireFreshMotion = requireFreshMotion;
         MaximumContactAge = maximumContactAge;
     }
 
@@ -186,6 +192,8 @@ public sealed class ReservedCancelDefinition
     public bool RequiresHitConfirm { get; }
     public bool RequiresBlockConfirm { get; }
     public bool RequiresReversalConfirm { get; }
+    /// <summary>Motion input must start after the source action started; held charge is exempt.</summary>
+    public bool RequireFreshMotion { get; }
     public int? MaximumContactAge { get; }
 
     internal bool IsOpen(FighterLogicState state, int elapsed) =>

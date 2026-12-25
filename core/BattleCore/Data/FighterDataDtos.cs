@@ -1005,6 +1005,9 @@ public sealed class CancelDto
     [JsonPropertyName("requiresBlockConfirm")]
     public bool? RequiresBlockConfirm { get; set; }
 
+    [JsonPropertyName("requireFreshMotion")]
+    public bool RequireFreshMotion { get; set; }
+
     [JsonPropertyName("requiresReversalConfirm")]
     public bool RequiresReversalConfirm { get; set; }
 
@@ -1046,6 +1049,9 @@ public sealed class ReservedCancelDto
 
     [JsonPropertyName("requiresBlockConfirm")]
     public bool RequiresBlockConfirm { get; set; }
+
+    [JsonPropertyName("requireFreshMotion")]
+    public bool RequireFreshMotion { get; set; }
 
     [JsonPropertyName("requiresReversalConfirm")]
     public bool RequiresReversalConfirm { get; set; }

@@ -30,12 +30,15 @@ public static class MoveCancelTiers
     public static MoveCancelTier Classify(MoveDefinition move, CommandDefinition? command)
     {
         ArgumentNullException.ThrowIfNull(move);
+        // Exclude system actions first, even if they have a power cost.
+        if (move.IsFollowUp || move.GuardCancel is not null || move.MaxMode is not null ||
+            command?.RequiredButtons == InputBits.Taunt)
+            return MoveCancelTier.None;
         if (move.SuperTier == SuperTier.Potential)
             return MoveCancelTier.PotentialSuper;
         if (IsSuper(move))
             return MoveCancelTier.Super;
-        if (command is null || move.IsFollowUp || move.GuardCancel is not null || move.MaxMode is not null ||
-            move.Throws.Count > 0 || command.RequiredButtons == InputBits.Taunt)
+        if (command is null || move.Throws.Count > 0)
             return MoveCancelTier.None;
 
         InputBits buttons = command.RequiredButtons & AttackButtons;

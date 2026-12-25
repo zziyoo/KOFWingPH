@@ -37,18 +37,18 @@ def is_super(m: dict) -> bool:
 
 
 def classify(m: dict, c: dict | None) -> int:
+    if (
+        m.get("isFollowUp")
+        or m.get("guardCancel") is not None
+        or m.get("maxMode") is not None
+        or (c is not None and c.get("buttons") == ["Taunt"])
+    ):
+        return NONE_T
     if m.get("superTier") == "Potential":
         return POT_T
     if is_super(m):
         return SUPER_T
-    if (
-        c is None
-        or m.get("isFollowUp")
-        or m.get("guardCancel") is not None
-        or m.get("maxMode") is not None
-        or m.get("throws")
-        or c.get("buttons") == ["Taunt"]
-    ):
+    if c is None or m.get("throws"):
         return NONE_T
     btns = set(c.get("buttons") or []) & ATTACK
     single = len(btns) == 1
@@ -82,7 +82,8 @@ def encode_move(m: dict) -> str:
 
 def patch_profile(path: Path, write: bool) -> dict:
     raw = path.read_bytes()
-    assert not raw.startswith(b"\xef\xbb\xbf") and b"\r\n" in raw, f"unexpected encoding in {path}"
+    assert not raw.startswith(b"\xef\xbb\xbf"), f"unexpected encoding in {path}"
+    newline = "\r\n" if b"\r\n" in raw else "\n"
     text = raw.decode("utf-8")
     data = json.loads(text)
     cmds = {c["commandId"]: c for c in data["commands"]}
@@ -114,6 +115,7 @@ def patch_profile(path: Path, write: bool) -> dict:
                 "phases": "Startup,Active,Recovery",
                 "requiresBlockConfirm": False,
                 "requiresHitConfirm": False,
+                "requireFreshMotion": True,
                 "targetMoveId": tid,
                 "windowFirstFrame": 0,
                 "windowLastFrame": total - 1,
@@ -126,6 +128,7 @@ def patch_profile(path: Path, write: bool) -> dict:
                 "phases": "Startup,Active,Recovery",
                 "requiresBlockConfirm": False,
                 "requiresHitConfirm": False,
+                "requireFreshMotion": True,
                 "windowFirstFrame": 0,
                 "windowLastFrame": total - 1,
             }
@@ -138,7 +141,7 @@ def patch_profile(path: Path, write: bool) -> dict:
         for r in src["reservedCancels"]:
             assert r["commandId"] in reserved_cmds, (src["moveId"], r["commandId"], "not reserved")
 
-    lines = text.split("\r\n")
+    lines = text.split(newline)
     replaced_count = 0
     for i, line in enumerate(lines):
         for src_id, src in replacements.items():
@@ -154,7 +157,7 @@ def patch_profile(path: Path, write: bool) -> dict:
                 replaced_count += 1
                 break
     assert replaced_count == len(replacements), (path, replaced_count)
-    out = "\r\n".join(lines)
+    out = newline.join(lines)
     if write and out != text:
         path.write_bytes(out.encode("utf-8"))
     return {

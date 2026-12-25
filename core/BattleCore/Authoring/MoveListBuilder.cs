@@ -51,6 +51,10 @@ public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int A
     public IReadOnlyList<MoveChainFrameData> Chains { get; init; } = Array.Empty<MoveChainFrameData>();
     public bool AutoAirTechOnAirHit { get; init; }
     public IReadOnlyList<MoveFrameWindow> CancelWindows { get; init; } = Array.Empty<MoveFrameWindow>();
+    public IReadOnlyList<MoveFrameWindow> CancelWhiffWindows { get; init; } = Array.Empty<MoveFrameWindow>();
+    public IReadOnlyList<MoveFrameWindow> CancelHitWindows { get; init; } = Array.Empty<MoveFrameWindow>();
+    public IReadOnlyList<MoveFrameWindow> CancelBlockWindows { get; init; } = Array.Empty<MoveFrameWindow>();
+    public IReadOnlyList<MoveFrameWindow> CancelReversalWindows { get; init; } = Array.Empty<MoveFrameWindow>();
     public bool CancelCoversWholeMove { get; init; }
     public int StartupFrames => FrameData.StartupFrames;
     public int ActiveFrames => FrameData.ActiveFrames;
@@ -111,10 +115,17 @@ public static class MoveListBuilder
                 Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()
                     : MoveChainFrames.Build(definition, move)
             };
-            IReadOnlyList<MoveFrameWindow> cancelWindows = MoveCancelSummary.EffectiveWindows(move);
+            var whiff = MoveCancelSummary.AvailableWindows(definition, move, CancelWindowCondition.Whiff);
+            var hit = MoveCancelSummary.AvailableWindows(definition, move, CancelWindowCondition.Hit);
+            var block = MoveCancelSummary.AvailableWindows(definition, move, CancelWindowCondition.Block);
+            var reversal = MoveCancelSummary.AvailableWindows(definition, move, CancelWindowCondition.Reversal);
             row = row with {
-                CancelWindows = cancelWindows,
-                CancelCoversWholeMove = MoveCancelSummary.CoversWholeMove(move, cancelWindows)
+                CancelWindows = MoveFrameData.Merge(whiff.Concat(hit).Concat(block).Concat(reversal)),
+                CancelWhiffWindows = whiff,
+                CancelHitWindows = hit,
+                CancelBlockWindows = block,
+                CancelReversalWindows = reversal,
+                CancelCoversWholeMove = MoveCancelSummary.CoversWholeMove(move, whiff)
             };
             return (placement, row);
         }).OrderBy(item => item.placement).Select(item => item.row).ToArray();

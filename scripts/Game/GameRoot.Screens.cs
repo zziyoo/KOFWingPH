@@ -2348,21 +2348,22 @@ public sealed partial class GameRoot
             AddLabel(panel, text, new Vector2(x, y), new Vector2(width, 36), size, _bold, color,
                 centered ? HorizontalAlignment.Center : HorizontalAlignment.Left);
         }
-        void Timing(string startup, string active, string recovery, string buffer, string block, string hit, int y, bool header)
+        void Timing(string startup, string active, string recovery, string buffer, string cancel, string block, string hit, int y, bool header)
         {
             int size = header ? 19 : 25;
             Color color = header ? GameUi.Muted : GameUi.Text;
-            Cell(startup, 600, 80, y, size, color, true);
-            Cell(active, 680, 85, y, size, color, true);
-            Cell(recovery, 765, 97, y, size, color, true);
-            Cell(buffer, 862, 93, y, size, header || buffer == "0" ? GameUi.Muted : GameUi.Cyan, true);
-            Cell(block, 955, 108, y, size, header || block == "—" ? GameUi.Muted : GameUi.Text, true);
-            Cell(hit, 1063, 135, y, size, header || hit == "—" ? GameUi.Muted : GameUi.Text, true);
+            Cell(startup, 465, 68, y, size, color, true);
+            Cell(active, 533, 70, y, size, color, true);
+            Cell(recovery, 603, 80, y, size, color, true);
+            Cell(buffer, 683, 78, y, size, header || buffer == "0" ? GameUi.Muted : GameUi.Cyan, true);
+            Cell(cancel, 761, 155, y, size, header || cancel == "—" ? GameUi.Muted : GameUi.Cyan, true);
+            Cell(block, 916, 135, y, size, header || block == "—" ? GameUi.Muted : GameUi.Text, true);
+            Cell(hit, 1051, 147, y, size, header || hit == "—" ? GameUi.Muted : GameUi.Text, true);
         }
         Cell(L10n.T("move.col.input"), 20, 196, 48, 19, GameUi.Muted);
-        Cell(L10n.T("move.col.name"), 219, 380, 48, 19, GameUi.Muted);
+        Cell(L10n.T("move.col.name"), 219, 245, 48, 19, GameUi.Muted);
         Timing(L10n.T("move.col.startup"), L10n.T("move.col.active"), L10n.T("move.col.recovery"),
-            L10n.T("move.col.buffer"), L10n.T("move.col.blockstun"), L10n.T("move.col.hitstun"), 48, true);
+            L10n.T("move.col.buffer"), L10n.T("move.col.cancel"), L10n.T("move.col.blockstun"), L10n.T("move.col.hitstun"), 48, true);
         if (filtered.Length == 0)
             AddLabel(panel, L10n.T("move.empty"), new Vector2(18, 268), new Vector2(1180, 46),
                 24, _regular, GameUi.Muted, HorizontalAlignment.Center);
@@ -2374,8 +2375,9 @@ public sealed partial class GameRoot
             panel.AddChild(new ColorRect { Position = new Vector2(14, y), Size = new Vector2(1188, 1),
                 Color = new Color(1, 1, 1, 0.14f), MouseFilter = MouseFilterEnum.Ignore });
             string detail = MoveEntryDetail(item);
-            string cancelDetail = CancelFrameDetail(data);
-            detail = detail.Length == 0 ? cancelDetail : detail + "   ·   " + cancelDetail;
+            string cancelDetail = CancelConditionDetail(data);
+            if (cancelDetail.Length > 0)
+                detail = detail.Length == 0 ? cancelDetail : detail + "   ·   " + cancelDetail;
             string name = item.Name;
             if (data.Move.MaximumStartBodyDistance is not null)
                 name = $"{L10n.T("move.close")}  {name}";
@@ -2384,11 +2386,11 @@ public sealed partial class GameRoot
             int baseline = y + 5;
             Cell(item.Notation.Length > 0 ? item.Notation : L10n.T("move.autoDerived"), 20, 196, baseline,
                 23, GameUi.Gold);
-            Cell(name, 219, 380, baseline, 23, GameUi.Text);
+            Cell(name, 219, 245, baseline, 23, GameUi.Text);
             var stun = StunTiming(data);
             Timing(data.StartupFrames.ToString(), data.ActiveFrames.ToString(),
                 data.FrameData.RecoveryUntilLanding ? L10n.T("move.untilLand") : data.RecoveryFrames.ToString(),
-                data.ActionBufferFrames.ToString(), stun.Block, stun.Hit, baseline, false);
+                data.ActionBufferFrames.ToString(), CancelFrameDetail(data), stun.Block, stun.Hit, baseline, false);
             AddLabel(panel, detail, new Vector2(20, y + 41), new Vector2(1178, 30), 18, _regular,
                 new Color(0.76f, 0.81f, 0.90f));
             AddLabel(panel, FrameWindowDetail(data.FrameData) + stun.Detail, new Vector2(20, y + 75),
@@ -2469,10 +2471,24 @@ public sealed partial class GameRoot
     private static string CancelFrameDetail(MoveListRow row)
     {
         if (row.CancelCoversWholeMove)
-            return string.Format(L10n.T("move.cancelFull"), row.FrameData.TotalFrames);
+            return L10n.T("move.cancelWholeColumn") + " 1–" + row.FrameData.TotalFrames.ToString();
         if (row.CancelWindows.Count == 0)
-            return L10n.T("move.cancelNone");
-        return string.Format(L10n.T("move.cancelFrames"), string.Join(", ", row.CancelWindows));
+            return "—";
+        return string.Join(", ", row.CancelWindows.Take(2)) + (row.CancelWindows.Count > 2 ? "…" : "");
+    }
+
+    private static string CancelConditionDetail(MoveListRow row)
+    {
+        var parts = new List<string>();
+        void Add(string key, IReadOnlyList<MoveFrameWindow> windows)
+        {
+            if (windows.Count > 0) parts.Add(L10n.T(key) + " " + string.Join(", ", windows));
+        }
+        Add("move.cancelWhiff", row.CancelWhiffWindows);
+        Add("move.cancelHit", row.CancelHitWindows);
+        Add("move.cancelBlock", row.CancelBlockWindows);
+        Add("move.cancelReversal", row.CancelReversalWindows);
+        return string.Join("   ·   ", parts);
     }
 
     private static string CategoryName(MoveListPage category) =>

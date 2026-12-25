@@ -435,6 +435,12 @@
   "move.untilLand": "Land",
   "move.airRecovery": "Air moves end on landing. Recovery includes landing stun; duration depends on height and trajectory.",
   "move.cancelFull": "CANCEL: FULL MOVE (F1–{0})",
+  "move.col.cancel": "Cancel",
+  "move.cancelWholeColumn": "Full",
+  "move.cancelWhiff": "Whiff",
+  "move.cancelHit": "Hit",
+  "move.cancelBlock": "Block",
+  "move.cancelReversal": "Reversal",
   "move.cancelFrames": "CANCEL F{0}",
   "move.cancelNone": "CANCEL: NONE"
 }

@@ -652,7 +652,8 @@ public static class FighterDataLoader
             maximumInputAge: dto.MaximumInputAge,
             retainBufferedMotionHelper: dto.RetainBufferedMotionHelper,
             maximumContactAge: dto.MaximumContactAge,
-            requiresReversalConfirm: dto.RequiresReversalConfirm),
+            requiresReversalConfirm: dto.RequiresReversalConfirm,
+            requireFreshMotion: dto.RequireFreshMotion),
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(
@@ -662,7 +663,7 @@ public static class FighterDataLoader
             RequiredInt(dto.WindowLastFrame, source, path + ".windowLastFrame"),
             ParseFlags(RequiredString(dto.Phases, source, path + ".phases"),
                 source, path + ".phases", MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery),
-            dto.RequiresHitConfirm, dto.RequiresBlockConfirm, dto.MaximumContactAge, dto.RequiresReversalConfirm),
+            dto.RequiresHitConfirm, dto.RequiresBlockConfirm, dto.MaximumContactAge, dto.RequiresReversalConfirm, dto.RequireFreshMotion),
         source, path);
 
     private static ThrowDefinition BuildThrow(ThrowDto dto, string source, string path) => Guard(

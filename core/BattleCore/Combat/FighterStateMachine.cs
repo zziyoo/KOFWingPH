@@ -287,7 +287,7 @@ public static class FighterStateMachine
             if (resolvedInput.Up)
             {
                 return new FighterActionTick(FighterLogicState.PreJump, null,
-                    definition.Movement.PreJumpFrames, recognition, ConsumedMatch: null, JumpHyper: true);
+                    definition.Movement.PreJumpFrames, recognition.WithActualJumpEntry(frame), ConsumedMatch: null, JumpHyper: true);
             }
             // 原版 time >= 14 且不再按住前方向 → State 101。State -1 在状态控制器之后执行，
             // 因此停止同帧仍允许原版攻击取消：先尝试指令，无指令才回 RunStop。
@@ -489,7 +489,7 @@ public static class FighterStateMachine
                 (movementInput ?? MovementInputState.Initial)
                     .HasDownPrefix(frame, jumpAdvanced.DownPrefixWindowFrames);
             return new FighterActionTick(FighterLogicState.PreJump, null,
-                definition.Movement.PreJumpFrames, recognition, ConsumedMatch: null,
+                definition.Movement.PreJumpFrames, recognition.WithActualJumpEntry(frame), ConsumedMatch: null,
                 JumpHyper: hyperFromDown);
         }
 
@@ -637,7 +637,7 @@ public static class FighterStateMachine
             case RecoveryInputKind.ForwardHyperJump:
             case RecoveryInputKind.BackHyperJump:
                 return new FighterActionTick(FighterLogicState.PreJump, null, definition.Movement.PreJumpFrames,
-                    recognition, null, JumpHyper: pending.Kind != RecoveryInputKind.Jump,
+                    recognition.WithActualJumpEntry(frame), null, JumpHyper: pending.Kind != RecoveryInputKind.Jump,
                     BufferedJumpHorizontal: pending.Kind == RecoveryInputKind.ForwardHyperJump ? 1 :
                         pending.Kind == RecoveryInputKind.BackHyperJump ? -1 : pending.Horizontal);
             case RecoveryInputKind.Command when pending.Command is { } result:
@@ -831,6 +831,9 @@ public static class FighterStateMachine
                 if (!MoveCandidates(definition, result.Match.CommandId, maxModeRemainingFrames)
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
+                if (cancel.RequireFreshMotion &&
+                    !recognition.HasFreshMotion(result.Match, definition.FindCommandById(result.Match.CommandId), moveStartedFrame))
+                    continue;
                 if (cancel.MaximumInputAge is { } age &&
                     (result.Match.ButtonFrame < 0 || result.EffectiveInputAge(frame) > age))
                     continue;
@@ -894,9 +897,11 @@ public static class FighterStateMachine
             if (result.Consumed)
                 continue;
             CommandMatch match = result.Match;
+            bool freshMotion = recognition.HasFreshMotion(match, definition.FindCommandById(match.CommandId), moveStartedFrame);
             if (definition.ReservedGroundCommand(match.CommandId) is { } reservation &&
                 AllowsReservation(recognition, reservation, result, opponentBodyDistance, opponentGroundedNonHitstun) &&
                 move.ReservedCancels.Any(rule => rule.CommandId == match.CommandId && rule.IsOpen(state, elapsed) &&
+                    (!rule.RequireFreshMotion || freshMotion) &&
                     rule.ConfirmSatisfied(frame, hitConfirmFrame, blockConfirmFrame, moveStartedFrame,
                         elapsed, lastContactMoveTick, reversed)))
             {
@@ -912,13 +917,20 @@ public static class FighterStateMachine
                 }
                 // 阶段 28：真实保留目标（State 300）作为新的独立攻击实例发动——
                 // 旧实例当帧尚未提交的接触与位移步进不再结算，已结算结果不重复。
-                // Native `!NumProj` keeps the buffered command pending while an entity is live.
-                if (reservedTargets[0].RequiresNoActiveProjectiles && activeProjectiles > 0)
+                // Loaded reservations are real cancel targets, not permission to
+                // bypass ordinary target resource, distance, posture or projectile gates.
+                // An ineligible target leaves the buffered command pending.
+                MoveDefinition? reservedTarget = reservedTargets.FirstOrDefault(target =>
+                    (!target.RequiresNoActiveProjectiles || activeProjectiles == 0) &&
+                    target.CanStartAtDistance(opponentDistance, opponentBodyDistance) &&
+                    CanStartTarget(target, power, maxModeRemainingFrames) &&
+                    (target.AllowedFrom != MoveAllowedStates.Crouching || input.Down));
+                if (reservedTarget is null)
                     continue;
                 if (rejectedStandingInputs is not null)
                     ConsumeRejected(ref recognition, rejectedStandingInputs, match.RecognizedFrame);
-                return new FighterActionTick(FighterLogicState.Startup, reservedTargets[0].MoveId,
-                    reservedTargets[0].StartupFrames, recognition.WithStartedMoveInputConsumed(match.RecognizedFrame),
+                return new FighterActionTick(FighterLogicState.Startup, reservedTarget.MoveId,
+                    reservedTarget.StartupFrames, recognition.WithStartedMoveInputConsumed(match.RecognizedFrame),
                     match, MoveStartedFrame: frame, MoveElapsedFrames: 0);
             }
             foreach (CancelDefinition cancel in move.Cancels)
@@ -938,6 +950,9 @@ public static class FighterStateMachine
                         .Any(candidate => candidate.MoveId == target.MoveId))
                     continue;
                 if (target.AllowedFrom == MoveAllowedStates.Crouching && !input.Down)
+                    continue;
+                if (cancel.RequireFreshMotion &&
+                    !recognition.HasFreshMotion(match, definition.FindCommandById(match.CommandId), moveStartedFrame))
                     continue;
                 if (cancel.MaximumInputAge is { } age &&
                     (match.ButtonFrame < 0 || result.EffectiveInputAge(frame) > age))

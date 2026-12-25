@@ -16,7 +16,7 @@ from build_specials import (ZIP_SHA, collision_boxes, fraction, hurtboxes, launc
 
 def wing426_aliases(command):
     # Wing records ordered cardinal key-down edges, not mandatory diagonals.
-    # Preserve the source motion and window; opt these moves in without making
+    # Preserve the source motion; grant only these aliases a bounded 28f / 4f gap / 5f button window without making
     # ordinary 26, another direction, or an additional kick equivalent.
     from copy import deepcopy
     for suffix, directions in (
@@ -31,7 +31,9 @@ def wing426_aliases(command):
             result.pop(key, None)
         result.update(commandId=command['commandId'] + 'Wing' + suffix,
                       aliasOf=command['commandId'], directions=list(directions),
-                      keyboardOverlapDirections=True, keyboardNeutralGapFrames=2, exactButtons=True)
+                      keyboardOverlapDirections=True, keyboardNeutralGapFrames=4, exactButtons=True,
+                      maxSequenceFrames=max(28, command['maxSequenceFrames']),
+                      buttonToleranceFrames=max(5, command.get('buttonToleranceFrames', 0)))
         yield result
 
 

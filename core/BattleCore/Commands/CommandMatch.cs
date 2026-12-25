@@ -16,7 +16,7 @@ public sealed class CommandMatch
         int priority,
         int sequenceLength,
         int expiresAtFrame,
-        int[] directionFrames)
+        int[] directionFrames, bool? airInputUnlocked = null)
     {
         CommandId = commandId;
         PlayerIndex = playerIndex;
@@ -28,6 +28,7 @@ public sealed class CommandMatch
         SequenceLength = sequenceLength;
         ExpiresAtFrame = expiresAtFrame;
         DirectionFrames = Array.AsReadOnly(directionFrames);
+        AirInputUnlocked = airInputUnlocked;
     }
 
     /// <summary>指令 ID，如 <c>236A</c>。</summary>
@@ -60,6 +61,14 @@ public sealed class CommandMatch
     /// <summary>方向序列每个元素各自进入的帧号（诊断用，长度 == <see cref="SequenceLength"/>）。</summary>
     public IReadOnlyList<int> DirectionFrames { get; }
 
+    // Captured provenance survives physical-edge pruning and scoped clocks.
+    // Null means no player-action-buffer provenance was captured.
+    internal bool? AirInputUnlocked { get; }
+
+    internal CommandMatch WithAirInputUnlocked(bool value) => AirInputUnlocked == value ? this :
+        new CommandMatch(CommandId, PlayerIndex, RecognizedFrame, SequenceStartFrame, SequenceEndFrame,
+            ButtonFrame, Priority, SequenceLength, ExpiresAtFrame, DirectionFrames.ToArray(), value);
+
     /// <summary>该结果在 <paramref name="frame"/> 是否已过期。</summary>
     public bool IsExpiredAt(int frame) => frame > ExpiresAtFrame;
 
@@ -68,6 +77,6 @@ public sealed class CommandMatch
         int expiry = checked(RecognizedFrame + frames);
         return expiry == ExpiresAtFrame ? this : new CommandMatch(CommandId, PlayerIndex, RecognizedFrame,
             SequenceStartFrame, SequenceEndFrame, ButtonFrame, Priority, SequenceLength, expiry,
-            DirectionFrames.ToArray());
+            DirectionFrames.ToArray(), AirInputUnlocked);
     }
 }

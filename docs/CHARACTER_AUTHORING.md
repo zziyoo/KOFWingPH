@@ -33,7 +33,7 @@ R17 导入器增加可选 `--palette-policy=character`，按角色 0,0 调色板
 | --- | --- |
 | 指令识别 | `commands[]`：`directions[]`、`buttons[]`、`maxSequenceFrames`、`buttonToleranceFrames`、`priority`、`bufferLifetimeFrames`。方向相对每帧朝向，例如 `Down → DownForward → Forward`，无方向普招用 `[]`；按钮用 `LightPunch` 等逻辑名。蓄力用 `chargeHoldFrames`／`chargeReleaseToleranceFrames`，保持或放开匹配看 `matchHeldMotion`、`matchHeldDirection`、`matchInitialCardinalRelease` 等已有规则；同时／交错按键、空档和 246 重叠分别用已提供的 `matchHeldChord`、`chordWindowFrames`、`rollingChordFrames`、`neutralGap…`、`transitionGap…`、`keyboardOverlapDirections`／`keyboardWing246`。`aliasOf` 照原规则指向同角色命令。 |
 | 行走、跑动、跳跃及招式位移 | `movement`（步速、起跳、重力）和 `movement.advancedMovement`（跑动、后撤、双击窗、小跳／影跳相关输入）；招内 `positionSteps`、`airMotion`（起跳、落地、初速、重力、水平保留），以及 `faceOpponentOnStart`、`returnsToCrouch` 等落地条件。`groundBodyWidths`／`airBodyWidths`、`originalPush` 和受击位移属于物理数据，不由图像缩放。 |
-| 发招、取消与派生 | 招式用 `commandId` 引用已定义指令，`allowedFrom` 指定 `Standing`／`Crouching`／`Airborne`。`cancels` 写在来源招式，指向 `targetMoveId`；可设 `Active`／`Recovery`、命中／格挡／反制确认、空挥、输入／接触时限。需要确认的取消使用已经结算的上一帧或更早的有效确认。`reservedCancels` 是指令保留用途；`contactTransition`（含 `whiffTick`）是自动进后续段，目标可用 `isFollowUp` 隔离于直接指令。需要另配气量、距离和 MAX 条件时一起声明。 |
+| 发招、取消与派生 | 招式用 `commandId` 引用已定义指令，`allowedFrom` 指定 `Standing`／`Crouching`／`Airborne`。`cancels` 写在来源招式，指向 `targetMoveId`；可设 `Startup`／`Active`／`Recovery`、命中／格挡／反制确认、空挥、输入／接触时限。需要确认的取消使用已经结算的上一帧或更早的有效确认。`reservedCancels` 是指令保留用途；`contactTransition`（含 `whiffTick`）是自动进后续段，目标可用 `isFollowUp` 隔离于直接指令。需要另配气量、距离和 MAX 条件时一起声明。 |
 | 拳脚、受击、击飞 | `groundHurtboxes`／`neutralAirHurtboxes` 提供角色姿态受击框，招内可用 `hurtboxTimeline`；`attacks` 配局部击中区域、打点、伤害、停顿、硬直、击退、击飞和各方回气；`reversals` 是独立的反击判定。`invulnerabilityWindows` 的 `immunity` 支持 `Strike`、`Projectile`、`Throw`（可组合）或 `All`，不是用隐藏模型实现无敌。 |
 | 飞行道具与投技 | `projectiles` 按 `projectileTypeId` 声明速度、寿命、同类同时上限、出生帧、命中与阶段判定，可设置命中后移除。`throws` 按 `throwId` 声明范围、目标状态、可拆性和投技伤害；`timeline` 可配捕获、绑定、伤害段、释放及对应受投动画。普通攻击不会因为画成抓取动作而得到投技判定。 |
 | 气条、超杀与爆气 | `powerCost`、`powerCostFrame`、`powerCostInMaxMode`、`requiresMaxMode`／`requiresNoMaxMode`、`clearsMaxMode` 等管资源和资格；1 气 = 1000 点，角色上限 3000。`superPause.time`／`movetime` 是超杀停顿，`maxMode` 是进入 MAX 的耗气、持续时间和爆气演出期，彼此独立。 |
@@ -108,6 +108,35 @@ AI 默认完全从招式/指令/取消/资源/道具/投技数据自动推导（
 | `contexts` | 逗号分隔：`Neutral`,`Punish`,`Combo`,`AntiAir`,`Zoning`,`Defense`,`Okizeme`，省略=全部 | 允许使用的战斗情境；`Combo`/`Punish` 同时控制取消目标可用性 |
 
 提示值通过 `FighterDataLoader` 严格校验（未知 `moveId`、未知情境、越界值、`minDistance > maxDistance`、v1 使用 `ai` 均带 `FieldPath` 报错），并在只读视图 `FighterAuthoringView.AiHints`／`ToJson()` 中可见。`AiController` 仍只输出普通 `InputBits`，复用现有预输入、资源、距离、取消与 MAX 规则。
+
+### 取消规则编辑接口（正式 schemaVersion 2）
+
+每个来源招式的 `cancels[]` 独立指定 `targetMoveId`、含两端的
+`windowFirstFrame` / `windowLastFrame`（0-based 有效动作 tick）及
+`phases`（Startup,Active,Recovery 的组合）。不要用全局层级自动允许所有
+取消；层级仅用作工具分类。每个目标可以拥有不同窗口与条件：
+
+| 需求 | 配置 |
+|---|---|
+| 空挥也可取消 | `allowWhiff: true` |
+| 打中或被防御才可取消 | `allowWhiff: false, requiresHitConfirm: true, requiresBlockConfirm: true` |
+| 仅命中 / 仅防御 | 分别启用对应一个 confirm，其他关闭 |
+| 仅反制确认 | `requiresReversalConfirm: true`，关闭其他确认、空挥 |
+| 只能接指定招式 | 仅列出允许的 `targetMoveId` |
+| 防止沿用来源动作的方向残留 | 可选 `requireFreshMotion: true`；多段非蓄力方向手势的首个方向必须在来源动作发动之后重新进入。普通按键、单方向和蓄力指令不受该开关影响；缺省 false 保持旧角色规则。 |
+| 最长确认/输入年龄 | 可选 `maximumContactAge` / `maximumInputAge`；不得使用两者去扩大取消窗口 |
+
+保留指令 `reservedCancels[]` 以 `commandId` 指向已声明的保留指令，使用相同
+窗口和确认参数，三个 confirm 均为 false 即空挥可用；也支持
+`requireFreshMotion`。未绑定正式招式的占位不会在出招表冒充可发动的取消，
+绑定目标仍须通过气量、MAX、距离、姿态及道具数量门槛。
+`FighterAuthoringView.Moves[].Cancels/ReservedCancels` 逐条导出上述参数；
+普通规则还保留 `allowSameMove`、`standingInputOnly`、`retainBufferedMotionHelper`；
+未来编辑器应该写回正式 JSON，再经 `FighterDataLoader.LoadDocument` 验证，不能写回派生视图。
+当前三个正式特瑞配置只对 6A/3C 的必杀取消显式启用新指令约束，既有超必杀确认规则保持原值。
+出招表的「取消帧」独立列显示 1-based 区间；「全程」指每帧至少存在一条空挥可用的
+已绑定取消路线，而非所有目标均可全程取消。详情分开显示空挥、命中、防御、反制区间，
+不代表已满足资源、距离或实际确认。
 
 ### 2.3 动态出招表接口（`MoveListBuilder`，复用 `FighterDefinition`）
 
