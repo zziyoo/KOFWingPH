@@ -38,7 +38,7 @@ GUARD_ENTRY = {150, 152}
 BUTTONS = {
     200: ['x'], 205: ['x'], 210: ['y'], 215: ['y'], 220: ['a'], 225: ['a'], 230: ['b'], 235: ['b'],
     400: ['down', 'x'], 410: ['down', 'y'], 420: ['down', 'a'], 430: ['down', 'b'],
-    600: ['x'], 610: ['y'], 620: ['a'], 630: ['b'], 640: ['y', 'b'],
+    600: ['x'], 610: ['y'], 620: ['a'], 630: ['b'], 640: ['y', 'b'], 250: ['y', 'b'],
 }
 FAR_X = {200: -12, 210: -20, 220: -14, 230: -10}
 NEAR = {205, 215, 225, 235}
@@ -46,7 +46,7 @@ LOW = {400, 420, 430}
 AIR = {600, 610, 620, 630, 640}
 HIT_DELAY = {200: 3, 205: 3, 210: 13, 215: 6, 220: 3, 225: 3, 230: 7, 235: 5,
              400: 3, 410: 13, 420: 3, 430: 9,
-             600: 3, 610: 3, 620: 3, 630: 3, 640: 3}
+             600: 3, 610: 3, 620: 3, 630: 3, 640: 3, 250: 9}
 RUNTIME_SCRIPTS = ('Zero2k0Boss.def', 'Zero2k0.cmd', 'Zero2k0.cns', 'Zero2k0_-2.cns',
                    'Zero2k0_common.cns', 'Zero2k0_Helper.cns', 'Zero2k0.air')
 
@@ -160,16 +160,24 @@ def verify_runtime_source() -> None:
 
 
 def ensure_stage(p1_x: int = -70, p2_x: int = 70, p2_y: int = 0,
-                 camera_x: int = 0, wide: bool = False, p1_y: int = 0) -> tuple[str, str]:
+                 camera_x: int = 0, wide: bool = False, p1_y: int = 0,
+                 no_screen_wall: bool = False) -> tuple[str, str]:
     """Create a scratch kfm-derived stage with explicit start/camera geometry."""
     tag = f'cz_s_p1_{p1_x}_p2_{p2_x}_y_{p2_y}_cam_{camera_x}_w{int(wide)}'.replace('-', 'm')
+    if no_screen_wall:
+        tag += '_nsw1'
     if p1_y != 0:
         tag += f'_p1y_{p1_y}'.replace('-', 'm')
     text = (RUNTIME / 'stages/kfm.def').read_text(encoding='latin1')
     text = re.sub(r'(?m)^startx\s*=\s*-?\d+', f'startx = {camera_x}', text, count=1)
-    if wide:
+    if wide or no_screen_wall:
         text = re.sub(r'(?m)^boundleft\s*=\s*-?\d+', 'boundleft = -1000', text)
         text = re.sub(r'(?m)^boundright\s*=\s*-?\d+', 'boundright = 1000', text)
+    if no_screen_wall:
+        # Keep physical stage walls at +-1000 while moving the screen-edge push boundary
+        # outside the 231/232 slide range so knockback positions are unclamped.
+        text = re.sub(r'(?m)^screenleft\s*=\s*-?\d+', 'screenleft = -400', text)
+        text = re.sub(r'(?m)^screenright\s*=\s*-?\d+', 'screenright = -400', text)
     text = re.sub(r'p1startx\s*=\s*-?\d+', f'p1startx = {p1_x}', text)
     text = re.sub(r'p1starty\s*=\s*-?\d+', f'p1starty = {p1_y}', text)
     text = re.sub(r'p2startx\s*=\s*-?\d+', f'p2startx = {p2_x}', text)
@@ -183,14 +191,67 @@ def press(buttons, start=5, length=2, seat=0):
     return {'seat': seat, 'startRS2': start, 'lenRS2': length, 'buttons': buttons}
 
 
+
+# Source-derived probe specs for stage 8 AirCombo (230/250/255/640) and 255 GuardCancel.
+AIR_COMBO_REPLAY_SPECS = {
+    'ac_230_far_hit': dict(p1_x=-70, p2_x=-10, state=230, damage=118,
+                           inputs=[press(['b'], 5, 2)]),
+    'ac_230_air_target_hit': dict(p1_x=-70, p2_x=-10, state=230, damage=118,
+                                  inputs=[press(['up'], 5, 8, seat=1), press(['b'], 16, 2)]),
+    'ac_250_far_hit': dict(p1_x=-70, p2_x=-30, state=250, damage=145,
+                           inputs=[press(['y', 'b'], 5, 2)]),
+    'ac_250_close_hit': dict(p1_x=-55, p2_x=-25, state=250, damage=145,
+                             inputs=[press(['y', 'b'], 5, 2)]),
+    'ac_250_crouch_hit': dict(p1_x=-70, p2_x=-30, state=250, damage=145,
+                              inputs=[press(['down'], 0, 20), press(['y', 'b'], 5, 2)]),
+    'ac_250_mirror_hit': dict(p1_x=30, p2_x=-30, state=250, damage=145,
+                              inputs=[press(['y', 'b'], 5, 2)]),
+    'ac_250_air_target_hit': dict(p1_x=-70, p2_x=-30, state=250, damage=145,
+                                  inputs=[press(['up'], 5, 4, seat=1), press(['y', 'b'], 20, 2)]),
+    'ac_640_air_target_hit': dict(p1_x=-70, p2_x=-30, state=640, damage=132,
+                                  inputs=[press(['up'], 5, 8, seat=1), press(['up'], 5, 8), press(['y', 'b'], 13, 2)]),
+}
+
+AIR_COMBO_KO_SPECS = {
+    'ac_230_ko': dict(p1_x=-70, p2_x=-10, state=230, inputs=[press(['b'], 5, 2)]),
+    'ac_250_ko': dict(p1_x=-70, p2_x=-30, state=250, inputs=[press(['y', 'b'], 5, 2)]),
+    'ac_640_ko': dict(p1_x=-70, p2_x=-30, state=640,
+                      inputs=[press(['up'], 5, 8), press(['y', 'b'], 13, 2)]),
+}
+
+GC_255_SPECS = {
+    'gc255_150_k13': dict(p1_x=-70, p2_x=-10, power=2000, trigger=True, entry=14, guard=150, crouch=False,
+                          inputs=[press(['left'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 13, 1)]),
+    'gc255_150_k22': dict(p1_x=-70, p2_x=-10, power=2000, trigger=True, entry=23, guard=150, crouch=False,
+                          inputs=[press(['left'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 22, 1)]),
+    'gc255_150_k12_reject': dict(p1_x=-70, p2_x=-10, power=2000, trigger=False, entry=None, guard=None, crouch=False,
+                                 inputs=[press(['left'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 12, 1)]),
+    'gc255_150_k23_reject': dict(p1_x=-70, p2_x=-10, power=2000, trigger=False, entry=None, guard=None, crouch=False,
+                                 inputs=[press(['left'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 23, 1)]),
+    'gc255_150_low_power': dict(p1_x=-70, p2_x=-10, power=900, trigger=False, entry=None, guard=None, crouch=False,
+                                inputs=[press(['left'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 15, 1)]),
+    'gc255_150_mirror_k13': dict(p1_x=70, p2_x=10, power=2000, trigger=True, entry=14, guard=150, crouch=False,
+                                 inputs=[press(['right'], 10, 60), press(['b'], 5, 2, seat=1), press(['y', 'b'], 13, 1)]),
+    'gc255_152_crouch_k13': dict(p1_x=-70, p2_x=-10, power=2000, trigger=True, entry=14, guard=152, crouch=True,
+                                 inputs=[press(['down', 'left'], 0, 120), press(['b'], 5, 2, seat=1), press(['y', 'b'], 13, 1)]),
+    'gc255_152_crouch_k22': dict(p1_x=-70, p2_x=-10, power=2000, trigger=True, entry=23, guard=152, crouch=True,
+                                 inputs=[press(['down', 'left'], 0, 120), press(['b'], 5, 2, seat=1), press(['y', 'b'], 22, 1)]),
+    'gc255_152_crouch_k12_reject': dict(p1_x=-70, p2_x=-10, power=2000, trigger=False, entry=None, guard=None, crouch=True,
+                                        inputs=[press(['down', 'left'], 0, 120), press(['b'], 5, 2, seat=1), press(['y', 'b'], 12, 1)]),
+    'gc255_152_crouch_k23_reject': dict(p1_x=-70, p2_x=-10, power=2000, trigger=False, entry=None, guard=None, crouch=True,
+                                        inputs=[press(['down', 'left'], 0, 120), press(['b'], 5, 2, seat=1), press(['y', 'b'], 23, 1)]),
+}
+
+
 def case(name, kind, *, p2_x=-30, p1_x=-70, p2_y=0, camera_x=0, wide=False, p1_y=0,
          inputs, frames=300, expected_state=None, expected_damage=None,
-         p2_life=None, side=None):
+         p2_life=None, side=None, p1_power=None, no_screen_wall=False):
     return {
         'name': name, 'kind': kind, 'p1_x': p1_x, 'p2_x': p2_x, 'p2_y': p2_y,
         'p1_y': p1_y, 'camera_x': camera_x, 'wide': wide, 'inputs': inputs, 'frames': frames,
         'expectedState': expected_state, 'expectedDamage': expected_damage,
         'p2Life': p2_life, 'side': side,
+        'p1Power': p1_power, 'noScreenWall': no_screen_wall,
     }
 
 
@@ -353,6 +414,21 @@ def build_cases():
                       inputs=[press(['right'], 5, 2), press(['right'], 9, 20)]))
     cases.append(case('back_dash', 'movement', p2_x=70, frames=300,
                       inputs=[press(['left'], 5, 2), press(['left'], 9, 20)]))
+
+    # ---- Stage 8: ground CD 250, guard-cancel CD 255 and p2stateno 231/232/5120 reactions ----
+    for name, kw in AIR_COMBO_REPLAY_SPECS.items():
+        cases.append(case(name, 'air_combo_replay', p1_x=kw['p1_x'], p2_x=kw['p2_x'],
+                          inputs=kw['inputs'], frames=300, expected_state=kw['state'],
+                          expected_damage=kw['damage'], wide=True, no_screen_wall=True,
+                          p1_power=kw.get('p1_power', 0)))
+    for name, kw in AIR_COMBO_KO_SPECS.items():
+        cases.append(case(name, 'air_combo_ko', p1_x=kw['p1_x'], p2_x=kw['p2_x'],
+                          inputs=kw['inputs'], frames=300, expected_state=kw['state'],
+                          p2_life=80, wide=True, no_screen_wall=True))
+    for name, kw in GC_255_SPECS.items():
+        cases.append(case(name, 'guard_cancel_255', p1_x=kw['p1_x'], p2_x=kw['p2_x'],
+                          inputs=kw['inputs'], frames=300, expected_state=255 if kw['trigger'] else None,
+                          wide=True, no_screen_wall=True, p1_power=kw['power']))
     return cases
 
 
@@ -361,6 +437,8 @@ def scenario_payload(c: dict) -> dict:
                'inputs': c['inputs'], 'assertInputs': [], 'suppressAi': True}
     if c.get('p2Life') is not None:
         payload['p2Life'] = c['p2Life']
+    if c.get('p1Power') is not None:
+        payload['p1Power'] = c['p1Power']
     return payload
 
 
@@ -539,8 +617,11 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
     result = {
         'case': c['name'], 'kind': c['kind'], 'rs2Frame': start,
         'scenario': scenario_payload(c),
-        'stage': {'p1_x': c['p1_x'], 'p2_x': c['p2_x'], 'p2_y': c['p2_y'],
-                  'p1_y': c['p1_y'], 'camera_x': c['camera_x'], 'wide': c['wide']},
+        'stage': ({'p1_x': c['p1_x'], 'p2_x': c['p2_x'], 'p2_y': c['p2_y'],
+                   'p1_y': c['p1_y'], 'camera_x': c['camera_x'], 'wide': c['wide'],
+                   'noScreenWall': True} if c.get('noScreenWall') else
+                  {'p1_x': c['p1_x'], 'p2_x': c['p2_x'], 'p2_y': c['p2_y'],
+                   'p1_y': c['p1_y'], 'camera_x': c['camera_x'], 'wide': c['wide']}),
         'traceSha256': meta.get('traceSha256') if meta else None,
         'evidenceFingerprint': evidence_fingerprint(meta) if meta else None,
         'traceFrames': 0,
@@ -655,17 +736,33 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
     result['traceFrames'] = len(frame_rows)
     if not frame_rows:
         return {'case': c['name'], 'error': 'no trace frames in round state 2 window'}
-    if (c['kind'].startswith('special260') and c['kind'] != 'special260_whiff') or c['kind'] == 'air_cancel_gate':
-        result['perFrame'] = [{
-            'f': row['rel'],
-            'p1st': row['p1']['st'], 'p1tm': row['p1']['tm'], 'p1x': round(row['p1']['x'], 3),
-            'p1f': row['p1'].get('f'),
-            'p2st': row['p2']['st'], 'p2tm': row['p2']['tm'], 'p2x': round(row['p2']['x'], 3),
-            'p2y': round(row['p2']['y'], 3), 'p2an': row['p2']['an'], 'p2ae': row['p2']['ae'],
-            'p2at': row['p2']['at'], 'p2sh': row['p2'].get('sh'), 'p2stt': row['p2'].get('stt'),
-            'p2mt': row['p2'].get('mt'), 'p2lf': row['p2']['lf'], 'p2f': row['p2'].get('f'),
-            'p2ctrl': row['p2']['ctrl'],
-        } for row in frame_rows if 0 <= row['rel'] <= 140]
+    if ((c['kind'].startswith('special260') and c['kind'] != 'special260_whiff') or c['kind'] == 'air_cancel_gate'
+            or c['kind'] in ('air_combo_replay', 'guard_cancel_255')
+            or c['name'] in ('hit_230', 'block_230', 'hit_640', 'block_640', 'hit_250', 'block_250')):
+        rows_pf = []
+        for row in frame_rows:
+            if not (0 <= row['rel'] <= 140):
+                continue
+            entry = {
+                'f': row['rel'],
+                'p1st': row['p1']['st'], 'p1tm': row['p1']['tm'], 'p1x': round(row['p1']['x'], 3),
+                'p1f': row['p1'].get('f'),
+                'p2st': row['p2']['st'], 'p2tm': row['p2']['tm'], 'p2x': round(row['p2']['x'], 3),
+                'p2y': round(row['p2']['y'], 3), 'p2an': row['p2']['an'], 'p2ae': row['p2']['ae'],
+                'p2at': row['p2']['at'], 'p2sh': row['p2'].get('sh'), 'p2stt': row['p2'].get('stt'),
+                'p2mt': row['p2'].get('mt'), 'p2lf': row['p2']['lf'], 'p2f': row['p2'].get('f'),
+                'p2ctrl': row['p2']['ctrl'],
+            }
+            if (c['kind'] in ('air_combo_replay', 'guard_cancel_255') or c['name'] in (
+                    'hit_230', 'block_230', 'hit_640', 'block_640', 'hit_250', 'block_250', 'whiff_250')):
+                entry.update({
+                    'p1y': round(row['p1']['y'], 3), 'p1hp': row['p1']['hp'],
+                    'p1spt': row['p1'].get('spt') or 0, 'p1pw': row['p1'].get('pw') or 0,
+                    'p1v9': row['p1'].get('v9') or 0, 'p1an': row['p1']['an'], 'p1ae': row['p1']['ae'],
+                    'p2v9': row['p2'].get('v9') or 0,
+                })
+            rows_pf.append(entry)
+        result['perFrame'] = rows_pf
 
     result['p1Runs'] = _state_runs(frame_rows, 'p1')
     result['p2Runs'] = _state_runs(frame_rows, 'p2')
@@ -1389,6 +1486,65 @@ def _validate_movement(c: dict, s: dict) -> list[str]:
     return errors
 
 
+
+AIR_COMBO_REPLAY_CONTRACT = {'ac_230_far_hit': {'p1Run': (230, 6, 63),
+                    'p2Starts': [(231, 13), (232, 48), (5120, 77), (0, 104)],
+                    'damage': 118,
+                    'facing': 1},
+ 'ac_230_air_target_hit': {'p1Run': (230, 17, 74),
+                           'p2Starts': [(231, 24), (232, 70), (5120, 99), (0, 126)],
+                           'damage': 118,
+                           'facing': 1},
+ 'ac_250_far_hit': {'p1Run': (250, 6, 67),
+                    'p2Starts': [(231, 15), (232, 50), (5120, 79), (0, 106)],
+                    'damage': 145,
+                    'facing': 1},
+ 'ac_250_close_hit': {'p1Run': (250, 6, 67),
+                      'p2Starts': [(231, 15), (232, 50), (5120, 79), (0, 106)],
+                      'damage': 145,
+                      'facing': 1},
+ 'ac_250_crouch_hit': {'p1Run': (250, 6, 67),
+                       'p2Starts': [(231, 15), (232, 50), (5120, 79), (0, 106)],
+                       'damage': 145,
+                       'facing': 1},
+ 'ac_250_mirror_hit': {'p1Run': (250, 6, 67),
+                       'p2Starts': [(231, 15), (232, 50), (5120, 79), (0, 106)],
+                       'damage': 145,
+                       'facing': -1},
+ 'ac_250_air_target_hit': {'p1Run': (250, 21, 82),
+                           'p2Starts': [(231, 30), (232, 70), (5120, 99), (0, 126)],
+                           'damage': 145,
+                           'facing': 1},
+ 'ac_640_air_target_hit': {'p1Run': (640, 14, 52),
+                           'p2Starts': [(231, 17), (232, 60), (5120, 89), (0, 116)],
+                           'damage': 132,
+                           'facing': 1}}
+
+AIR_COMBO_KO_CONTRACT = {'ac_230_ko': {'p2Starts': [(231, 13), (232, 48), (5150, 77)], 'p2Life': 80},
+ 'ac_250_ko': {'p2Starts': [(231, 15), (232, 50), (5150, 79)], 'p2Life': 80},
+ 'ac_640_ko': {'p2Starts': [(231, 17), (232, 52), (5150, 81)], 'p2Life': 80}}
+
+GC_255_CONTRACT = {'gc255_150_k13': {'trigger': True,
+                   'p1Run': (255, 14, 67),
+                   'p2Starts': [(231, 22), (232, 57), (5120, 86), (0, 113)]},
+ 'gc255_150_k22': {'trigger': True,
+                   'p1Run': (255, 23, 76),
+                   'p2Starts': [(231, 31), (232, 66), (5120, 95), (0, 122)]},
+ 'gc255_150_k12_reject': {'trigger': False, 'p1Run': None, 'p2Starts': []},
+ 'gc255_150_k23_reject': {'trigger': False, 'p1Run': None, 'p2Starts': []},
+ 'gc255_150_low_power': {'trigger': False, 'p1Run': None, 'p2Starts': []},
+ 'gc255_150_mirror_k13': {'trigger': True,
+                          'p1Run': (255, 14, 67),
+                          'p2Starts': [(231, 22), (232, 57), (5120, 86), (0, 113)]},
+ 'gc255_152_crouch_k13': {'trigger': True,
+                          'p1Run': (255, 14, 67),
+                          'p2Starts': [(231, 22), (232, 57), (5120, 86), (0, 113)]},
+ 'gc255_152_crouch_k22': {'trigger': True,
+                          'p1Run': (255, 23, 76),
+                          'p2Starts': [(231, 31), (232, 66), (5120, 95), (0, 122)]},
+ 'gc255_152_crouch_k12_reject': {'trigger': False, 'p1Run': None, 'p2Starts': []},
+ 'gc255_152_crouch_k23_reject': {'trigger': False, 'p1Run': None, 'p2Starts': []}}
+
 VAR9_ZERO = [(0, 0, 0, 0, 'S', 'I')]
 VAR9_OBSERVED_LATCHES = {
     'hit_230': [(0, 0, 0, 0, 'S', 'I'), (15, 1, 230, 231, 'A', 'H'), (49, 0, 230, 232, 'L', 'H')],
@@ -1405,13 +1561,125 @@ VAR9_OBSERVED_LATCHES = {
     'special260_ko': [(0, 0, 0, 0, 'S', 'I'), (26, 1, 260, 5000, 'A', 'H'), (40, 0, 260, 5100, 'L', 'H')],
     'special260_no_tech': [(0, 0, 0, 0, 'S', 'I'), (26, 1, 260, 5000, 'A', 'H'), (40, 0, 260, 5100, 'L', 'H')],
     'air_normal_cancel_gate': [(0, 0, 0, 0, 'S', 'I'), (13, 1, 205, 5020, 'A', 'H'), (41, 0, 0, 52, 'S', 'I')],
+    'ac_230_far_hit': [[0, 0, 0, 0, 'S', 'I'], [15, 1, 230, 231, 'A', 'H'], [49, 0, 230, 232, 'L', 'H']],
+    'ac_230_air_target_hit': [[0, 0, 0, 0, 'S', 'I'], [25, 1, 230, 231, 'A', 'H'], [71, 0, 230, 232, 'L', 'H']],
+    'ac_250_far_hit': [[0, 0, 0, 0, 'S', 'I'], [16, 1, 250, 231, 'A', 'H'], [51, 0, 250, 232, 'L', 'H']],
+    'ac_250_close_hit': [[0, 0, 0, 0, 'S', 'I'], [16, 1, 250, 231, 'A', 'H'], [51, 0, 250, 232, 'L', 'H']],
+    'ac_250_crouch_hit': [[0, 0, 0, 0, 'S', 'I'], [16, 1, 250, 231, 'A', 'H'], [51, 0, 250, 232, 'L', 'H']],
+    'ac_250_mirror_hit': [[0, 0, 0, 0, 'S', 'I'], [16, 1, 250, 231, 'A', 'H'], [51, 0, 250, 232, 'L', 'H']],
+    'ac_250_air_target_hit': [[0, 0, 0, 0, 'S', 'I'], [31, 1, 250, 231, 'A', 'H'], [71, 0, 250, 232, 'L', 'H']],
+    'ac_640_air_target_hit': [[0, 0, 0, 0, 'S', 'I'], [18, 1, 640, 231, 'A', 'H'], [61, 0, 0, 232, 'L', 'H']],
+    'ac_230_ko': [[0, 0, 0, 0, 'S', 'I'], [15, 1, 230, 231, 'A', 'H'], [49, 0, 230, 232, 'L', 'H']],
+    'ac_250_ko': [[0, 0, 0, 0, 'S', 'I'], [16, 1, 250, 231, 'A', 'H'], [51, 0, 250, 232, 'L', 'H']],
+    'ac_640_ko': [[0, 0, 0, 0, 'S', 'I'], [18, 1, 640, 231, 'A', 'H'], [53, 0, 52, 232, 'L', 'H']],
+    'gc255_150_k13': [[0, 0, 0, 0, 'S', 'I'], [23, 1, 255, 231, 'A', 'H'], [58, 0, 255, 232, 'L', 'H']],
+    'gc255_150_k22': [[0, 0, 0, 0, 'S', 'I'], [32, 1, 255, 231, 'A', 'H'], [67, 0, 255, 232, 'L', 'H']],
+    'gc255_150_k12_reject': [[0, 0, 0, 0, 'S', 'I']],
+    'gc255_150_k23_reject': [[0, 0, 0, 0, 'S', 'I']],
+    'gc255_150_low_power': [[0, 0, 0, 0, 'S', 'I']],
+    'gc255_150_mirror_k13': [[0, 0, 0, 0, 'S', 'I'], [23, 1, 255, 231, 'A', 'H'], [58, 0, 255, 232, 'L', 'H']],
+    'gc255_152_crouch_k13': [[0, 0, 0, 0, 'S', 'I'], [23, 1, 255, 231, 'A', 'H'], [58, 0, 255, 232, 'L', 'H']],
+    'gc255_152_crouch_k22': [[0, 0, 0, 0, 'S', 'I'], [32, 1, 255, 231, 'A', 'H'], [67, 0, 255, 232, 'L', 'H']],
+    'gc255_152_crouch_k12_reject': [[0, 0, 0, 0, 'S', 'I']],
+    'gc255_152_crouch_k23_reject': [[0, 0, 0, 0, 'S', 'I']],
+    'hit_250': [(0, 0, 0, 0, 'S', 'I'), (16, 1, 250, 231, 'A', 'H'), (51, 0, 250, 232, 'L', 'H')],
 }
+
+
+
+
+def _validate_air_combo_replay(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    contract = AIR_COMBO_REPLAY_CONTRACT[c['name']]
+    p1runs = s.get('p1Runs') or []
+    p2runs = s.get('p2Runs') or []
+    want_st, want_first, want_last = contract['p1Run']
+    r = _find_run(p1runs, want_st, want_first)
+    if r is None or r['first'] != want_first or r['last'] != want_last:
+        errors.append(f"P1 {want_st} run {r} != {want_first}..{want_last}")
+    if s['damage'] != contract['damage'] or c.get('expectedDamage') != contract['damage']:
+        errors.append(f"damage {s['damage']} != contract {contract['damage']}")
+    if len(s.get('lifeChanges') or []) != 1:
+        errors.append(f"expected one damage event: {s.get('lifeChanges')}")
+    actual_p2 = [(run['st'], run['first']) for run in p2runs
+                 if run['st'] in (231, 232, 5120) or (run['st'] == 0 and run['first'] > want_first)]
+    if actual_p2 != contract['p2Starts']:
+        errors.append(f"P2 state starts {actual_p2} != {contract['p2Starts']}")
+    if s.get('p1FacingAtMove') != contract['facing']:
+        errors.append(f"P1 facing {s.get('p1FacingAtMove')} != {contract['facing']}")
+    if not s.get('p1Recovered') or not s.get('p2Recovered'):
+        errors.append('P1/P2 did not recover')
+    frames = {row['f']: row for row in s.get('perFrame') or []}
+    p2_231 = next(((st, first) for st, first in contract['p2Starts'] if st == 231), None)
+    if p2_231 is not None and frames:
+        f0 = p2_231[1]
+        missing = [f for f in range(f0, min(f0 + 35, max(frames) + 1)) if f not in frames]
+        if missing:
+            errors.append(f"perFrame gap around 231: {missing[:5]}")
+    return errors
+
+
+def _validate_air_combo_ko(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    contract = AIR_COMBO_KO_CONTRACT[c['name']]
+    actual = [(run['st'], run['first']) for run in (s.get('p2Runs') or [])
+              if run['st'] in (231, 232, 5150)]
+    if actual != contract['p2Starts']:
+        errors.append(f"native KO P2 sequence {actual} != {contract['p2Starts']} (231->232->5150)")
+    if 5120 in s.get('p2StateSet', []):
+        errors.append('native KO target woke up in 5120 instead of 5150')
+    if s.get('minP2Life') != 0 or s.get('p2InitialLife') != contract['p2Life']:
+        errors.append(f"KO life range {s.get('p2InitialLife')}..{s.get('minP2Life')} != 80..0")
+    return errors
+
+
+def _validate_guard_cancel_255(c: dict, s: dict) -> list[str]:
+    errors: list[str] = []
+    spec = GC_255_SPECS[c['name']]
+    contract = GC_255_CONTRACT[c['name']]
+    p1_states = set(s.get('p1StateSet') or [])
+    if spec['trigger']:
+        r = _find_run(s.get('p1Runs') or [], 255, spec['entry'])
+        want = contract['p1Run']
+        if r is None or r['first'] != spec['entry'] or r['last'] != want[2]:
+            errors.append(f"255 run {r} != entry {spec['entry']} last {want[2]}")
+        actual_p2 = [(run['st'], run['first']) for run in (s.get('p2Runs') or [])
+                     if run['st'] in (231, 232, 5120) or (run['st'] == 0 and run['first'] > spec['entry'])]
+        if actual_p2 != contract['p2Starts']:
+            errors.append(f"255 hit P2 starts {actual_p2} != {contract['p2Starts']}")
+        if s.get('damage') != 0 or s.get('lifeChanges'):
+            errors.append(f"255 damage {s.get('damage')} lifeChanges {s.get('lifeChanges')} != 0")
+        frames = {row['f']: row for row in s.get('perFrame') or []}
+        e = spec['entry']
+        for off in range(0, 11):
+            row = frames.get(e + off)
+            if row is None:
+                errors.append(f"255 perFrame missing {e + off}")
+                continue
+            want_spt = max(0, 10 - off)
+            if row.get('p1spt') != want_spt:
+                errors.append(f"255 spt at {e + off} {row.get('p1spt')} != {want_spt}")
+        pw_at_e = frames.get(e, {}).get('p1pw')
+        if pw_at_e != spec['power'] - 1000 + 20:
+            errors.append(f"255 entry pw {pw_at_e} != {spec['power'] - 1000 + 20} (initial -1000 + block givepower 20)")
+    else:
+        if 255 in p1_states:
+            errors.append(f"unexpected 255 trigger on rejection case: {sorted(p1_states)}")
+        if s.get('damage') != 0 or s.get('p2HitStates'):
+            errors.append(f"rejection case hit P2: dmg={s.get('damage')} hitStates={s.get('p2HitStates')}")
+        frames = s.get('perFrame') or []
+        pw_vals = [row['p1pw'] for row in frames if row['f'] >= 5]
+        if spec['power'] < 1000 and pw_vals and max(pw_vals) >= 1000:
+            errors.append(f"low power reached {max(pw_vals)} >= 1000")
+        if spec['power'] >= 1000 and pw_vals and min(pw_vals) <= spec['power'] - 1000:
+            errors.append(f"power deducted 1000 on rejected 255: min {min(pw_vals)}")
+    return errors
 
 
 def _validate_var9_audit(c: dict, s: dict) -> list[str]:
     """Strictly pin both seats' observed var(9) timelines for every existing case.
 
-    This is an evidence contract for the current 92 scenarios only: it does not
+    This is an evidence contract for the reported scenario set only: it does not
     claim other game histories are unreachable. Extra writes, missing writes,
     frames outside the recorded trace, duplicate/reordered frames, wrong states
     or state types/move types, and bool/float type impostors are rejected.
@@ -1464,7 +1732,8 @@ def _validate_var9_audit(c: dict, s: dict) -> list[str]:
                 errors.append(f'{label} var(9)=1 requires target StateType A / MoveType H: {entry}')
             normalized.append((frame, value, own_state, target_state, state_type, move_type))
             prev_f = frame
-        if not malformed and normalized != expected[label]:
+        expected_rows = [tuple(e) for e in expected[label]]
+        if not malformed and normalized != expected_rows:
             errors.append(f'{label} var(9) timeline {normalized} != expected {expected[label]} for {name}')
     return errors
 
@@ -1719,7 +1988,13 @@ def validate(c: dict, s: dict) -> list[str]:
     if expected is not None and expected not in p1_states:
         errors.append(f'P1 never entered expected state {expected}: {sorted(p1_states)[:12]}')
 
-    if kind in ('hit', 'mirror_hit', 'corner_hit'):
+    if kind == 'air_combo_replay':
+        errors.extend(_validate_air_combo_replay(c, s))
+    elif kind == 'air_combo_ko':
+        errors.extend(_validate_air_combo_ko(c, s))
+    elif kind == 'guard_cancel_255':
+        errors.extend(_validate_guard_cancel_255(c, s))
+    elif kind in ('hit', 'mirror_hit', 'corner_hit'):
         if not p2_hit:
             errors.append('P2 never entered a hit state')
         if s['damage'] <= 0:
@@ -1935,7 +2210,7 @@ def main():
         name = c['name']
         if only and name not in only:
             continue
-        stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'], c['p1_y'])
+        stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'], c['p1_y'], c.get('noScreenWall', False))
         payload = scenario_payload(c)
         base_meta = _base_meta(c, stage, stage_hash, engine_hash, probe_hash, source_hash)
         trace = OUT / name / f'{name}.ndjson'
@@ -1956,6 +2231,8 @@ def main():
             extra = {'suppressAi': True}
             if c.get('p2Life') is not None:
                 extra['p2Life'] = c['p2Life']
+            if c.get('p1Power') is not None:
+                extra['p1Power'] = c['p1Power']
             code, trace = run(name, c['frames'], c['inputs'], P1, P2, OUT / name,
                               stage=stage, extra=extra)
             if code != 0:
@@ -1982,7 +2259,7 @@ def main():
             if name in rerun_names or name not in by_name:
                 continue
             c = by_name[name]
-            stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'], c['p1_y'])
+            stage, stage_hash = ensure_stage(c['p1_x'], c['p2_x'], c['p2_y'], c['camera_x'], c['wide'], c['p1_y'], c.get('noScreenWall', False))
             payload = scenario_payload(c)
             trace = OUT / name / f'{name}.ndjson'
             stderr = OUT / name / f'{name}.stderr.log'
@@ -2011,6 +2288,36 @@ def main():
         'cases': summaries,
     }, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     save_manifest(manifest)
+    _write_air_combo_replay_bundle(summaries)
+
+
+def _write_air_combo_replay_bundle(summaries: list[dict]) -> None:
+    replay_names = (
+        list(AIR_COMBO_REPLAY_SPECS)
+        + list(GC_255_SPECS)
+        + ['hit_250', 'block_250', 'whiff_250', 'hit_640', 'block_230']
+    )
+    by_case = {s['case']: s for s in summaries}
+    items = []
+    for name in replay_names:
+        s = by_case.get(name)
+        if not s or 'perFrame' not in s:
+            continue
+        items.append({
+            'case': name, 'kind': s['kind'], 'stage': s['stage'], 'scenario': s['scenario'],
+            'traceSha256': s.get('traceSha256'),
+            'p1Life0': s['p1InitialLife'], 'p2Life0': s['p2InitialLife'],
+            'damage': s['damage'], 'p1Var9': s['p1Var9'],
+            'p1Run255': next((r for r in s['p1Runs'] if r['st'] == 255), None),
+            'p2Runs': s['p2Runs'],
+            'frames': [r for r in s['perFrame'] if r['f'] <= 135],
+        })
+    out = ROOT / 'docs/clone-zero-import/air-combo-native.json'
+    out.write_text(json.dumps({
+        'runtime': 'Ikemen-GO R19T instrumented scratch runtime',
+        'note': 'Stage 8 AirCombo 231/232/5120 and GC 255 native per-frame evidence for local replay tests',
+        'cases': items,
+    }, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

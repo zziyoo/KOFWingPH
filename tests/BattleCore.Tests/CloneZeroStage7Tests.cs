@@ -581,9 +581,10 @@ public sealed class CloneZeroStage7Tests
         {
             LogicState = FighterLogicState.AirHitstun,
             PositionY = y, VelocityY = vy,
-            StunRemainingFrames = 0, LandingKnockdownFrames = 30, LandingWakeupFrames = 27,
+            VelocityX = tick == 1 ? FixedPoint.Zero : F(3, 2),
+            StunRemainingFrames = 0, LandingKnockdownFrames = 0, LandingWakeupFrames = 0,
             LaunchReaction = new LaunchReactionState(profile, LaunchReactionPhase.Bounce, tick,
-                GroundCrossed: tick == 20),
+                GroundCrossed: tick == 20, ImpactHorizontalVelocity: F(3, 2)),
         };
     }
 
@@ -603,7 +604,7 @@ public sealed class CloneZeroStage7Tests
             FixedPoint vy = cursor.VelocityY - F(2, 5);
             cursor = cursor with
             {
-                PositionY = cursor.PositionY + vy, VelocityY = vy,
+                PositionY = cursor.PositionY + vy, VelocityY = vy, VelocityX = F(3, 2),
                 LaunchReaction = cursor.LaunchReaction.Value with { Ticks = cursor.LaunchReaction.Value.Ticks + 1 },
             };
             // GroundCrossed is derived by Advance, not arbitrary tick numbering; compute explicitly.
@@ -627,6 +628,43 @@ public sealed class CloneZeroStage7Tests
         Assert.Throws<InvalidOperationException>(() =>
             (tick1 with { LaunchReaction = tick1.LaunchReaction!.Value with { GroundCrossed = true } }).Validate());
         Assert.True(real.Count > 10);
+    }
+
+    [Fact]
+    public void GroundSlamPhasesRejectForgedLandingPlansAndBounceInitialVelocityX()
+    {
+        LaunchReactionProfile profile = GroundSlamProfile();
+        FighterState tick1 = BounceSnapshotAt(1);
+        tick1.Validate();
+        Assert.Throws<InvalidOperationException>(() => (tick1 with { VelocityX = F(1) }).Validate());
+        Assert.Throws<InvalidOperationException>(() => (tick1 with { LandingKnockdownFrames = 30 }).Validate());
+        Assert.Throws<InvalidOperationException>(() => (tick1 with { LandingWakeupFrames = 27 }).Validate());
+
+        FighterState tick2 = BounceSnapshotAt(2);
+        tick2.Validate();
+        Assert.Throws<InvalidOperationException>(() => (tick2 with { VelocityX = FixedPoint.Zero }).Validate());
+        Assert.Throws<InvalidOperationException>(() => (tick2 with { LandingWakeupFrames = 27 }).Validate());
+
+        FighterState impact = FighterState.Create(1, 1000, 0, Facing.Left) with
+        {
+            LogicState = FighterLogicState.Knockdown, StunRemainingFrames = profile.ImpactFrames,
+            LandingKnockdownFrames = 0, LandingWakeupFrames = 0,
+            LaunchReaction = new LaunchReactionState(profile, LaunchReactionPhase.Impact, 1,
+                ImpactHorizontalVelocity: F(3, 2)),
+        };
+        impact.Validate(); // ImpactHorizontalVelocity is preserved for the bounce on Impact.
+        Assert.Throws<InvalidOperationException>(() => (impact with { LandingWakeupFrames = 27 }).Validate());
+
+        FighterState lying = FighterState.Create(1, 1000, 0, Facing.Left) with
+        {
+            LogicState = FighterLogicState.Knockdown, VelocityX = F(2), StunRemainingFrames = profile.LieDownFrames,
+            LandingKnockdownFrames = 0, LandingWakeupFrames = 0,
+            LaunchReaction = new LaunchReactionState(profile, LaunchReactionPhase.LyingImpact, 1),
+        };
+        lying.Validate(); // Legitimate non-zero slide velocity in LyingImpact is kept.
+        Assert.Throws<InvalidOperationException>(() => (lying with { LandingWakeupFrames = 27 }).Validate());
+        Assert.Throws<InvalidOperationException>(() =>
+            (lying with { LaunchReaction = lying.LaunchReaction!.Value with { ImpactHorizontalVelocity = F(1) } }).Validate());
     }
 
     [Fact]

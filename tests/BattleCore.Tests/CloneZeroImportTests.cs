@@ -67,7 +67,7 @@ public sealed class CloneZeroImportTests
         yield return new object[] { 215, 6, 5, 16, "Mid", 19, 18, 44, 44, 32, 30, 125, 146, 125, 20 };
         yield return new object[] { 220, 3, 4, 14, "Mid", 11, 9, 0, 1, 0, 1, 56, 69, 62, 20 };
         yield return new object[] { 225, 3, 3, 13, "Mid", 11, 9, 0, 1, 0, 1, 56, 69, 62, 20 };
-        yield return new object[] { 230, 7, 11, 30, "Mid", 19, 18, 11, 11, 11, 9, 118, 132, 125, 20 };
+        yield return new object[] { 230, 7, 11, 30, "Mid", 19, 18, 10, 0, 10, 9, 118, 132, 125, 20 };
         yield return new object[] { 235, 5, 10, 24, "Mid", 19, 18, 11, 11, 11, 9, 118, 132, 125, 20 };
         yield return new object[] { 400, 3, 4, 25, "Low", 11, 10, 11, 11, 11, 9, 56, 69, 62, 20 };
         yield return new object[] { 410, 13, 5, 16, "Mid", 19, 18, 44, 44, 32, 30, 125, 146, 125, 20 };
@@ -77,7 +77,7 @@ public sealed class CloneZeroImportTests
         yield return new object[] { 610, 3, 12, 1, "High", 19, 10, 11, 11, 11, 9, 118, 132, 125, 20 };
         yield return new object[] { 620, 3, 12, 1, "High", 11, 10, 11, 11, 11, 9, 69, 83, 62, 20 };
         yield return new object[] { 630, 3, 12, 1, "High", 19, 10, 11, 11, 11, 9, 125, 125, 125, 20 };
-        yield return new object[] { 640, 3, 12, 1, "Mid", 23, 22, 11, 11, 11, 9, 132, 132, 166, 20 };
+        yield return new object[] { 640, 3, 12, 1, "Mid", 23, 22, 10, 0, 10, 9, 132, 132, 166, 20 };
     }
 
     [Theory]
@@ -665,8 +665,15 @@ public sealed class CloneZeroImportTests
         Assert.Equal((18, 21), (fiveC.DynamicDamage!.NormalBase, fiveC.DynamicDamage!.CounterBase));
         Assert.Equal(125, fiveC.GetPowerHit);
         // No placeholder special/super/max moves were fabricated for blocked CMD routes.
+        // Guard-cancel 255 is implemented with its source Pause(10,10) and guardCancel-only cost.
+        var gc255 = fighter.FindMoveById("CloneZero2000Normal255")!;
+        Assert.NotNull(gc255.SuperPause);
+        Assert.Equal((10, 10), (gc255.SuperPause!.TimeFrames, gc255.SuperPause.MoveTimeFrames));
+        Assert.Equal(1000, gc255.GuardCancel!.PowerCost);
+        Assert.Equal(0, gc255.PowerCost);
         Assert.DoesNotContain(fighter.Moves, m => m.PowerCost > 0 || m.MaxMode is not null ||
-            m.SuperPause is not null || m.SuperTier != SuperTier.None || m.Projectiles.Count > 0);
+            (m.SuperPause is not null && m.MoveId != "CloneZero2000Normal255") ||
+            m.SuperTier != SuperTier.None || m.Projectiles.Count > 0);
         // Source NoAirGuard (Zero2k0.cns:56) is not fully expressible; only short hop guard is off.
         Assert.False(fighter.Movement.ShortHopCanGuard);
         // Source life-based DefenceMulSet (Zero2k0.cns:86-136) is constant 1 here.

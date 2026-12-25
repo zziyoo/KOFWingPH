@@ -124,7 +124,8 @@ public static class FighterStateMachine
         RecoveryBufferedInput? pendingRecoveryInput = null,
         int? bufferedJumpHorizontal = null,
         int? actionBufferFrames = null,
-        bool horizontalConflict = false)
+        bool horizontalConflict = false,
+        bool inBlockShakeBoundary = false)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -454,7 +455,8 @@ public static class FighterStateMachine
                     $"{stunRemainingFrames}（状态损坏，不允许静默修正为待机）。");
 
             if (state == FighterLogicState.Blockstun &&
-                TryGuardCancel(definition, ref recognition, frame, power, logicStateTicks) is { } guardCancel)
+                TryGuardCancel(definition, ref recognition, frame, power, logicStateTicks,
+                    inBlockShake: inBlockShakeBoundary) is { } guardCancel)
                 return guardCancel;
 
             int stunRemaining = stunRemainingFrames - 1;
@@ -1015,8 +1017,8 @@ public static class FighterStateMachine
                 recognition = recognition.WithResultConsumed(rejected);
     }
 
-    private static FighterActionTick? TryGuardCancel(FighterDefinition definition, ref RecognitionState recognition,
-        int frame, int power, int logicStateTicks)
+    internal static FighterActionTick? TryGuardCancel(FighterDefinition definition, ref RecognitionState recognition,
+        int frame, int power, int logicStateTicks, bool inBlockShake = false)
     {
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
         {
@@ -1025,9 +1027,16 @@ public static class FighterStateMachine
             CommandMatch match = result.Match;
             foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
             {
-                if (move.GuardCancel is not { } guardCancel ||
-                    logicStateTicks < guardCancel.MinimumBlockstunTicks ||
-                    power < guardCancel.PowerCost)
+                if (move.GuardCancel is not { } guardCancel || power < guardCancel.PowerCost)
+                    continue;
+                // Source 150/152 shake moves opt into the block-shake window instead of
+                // the legacy logicStateTicks minimum; legacy moves never use shake gating.
+                if (guardCancel.AllowDuringBlockShake)
+                {
+                    if (!inBlockShake)
+                        continue;
+                }
+                else if (logicStateTicks < guardCancel.MinimumBlockstunTicks)
                     continue;
                 recognition = recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
                 return new FighterActionTick(

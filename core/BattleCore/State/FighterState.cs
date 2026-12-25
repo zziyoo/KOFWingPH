@@ -1,6 +1,7 @@
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Simulation;
 
 namespace NewKOF.BattleCore.State;
 
@@ -124,6 +125,9 @@ public readonly record struct FighterState(
     public RecoveryBufferedInput? RecoveryInput { get; init; }
 
     public HitRecoveryState RecoveryAfterHit { get; init; }
+
+    /// <summary>Last Blockstun shake snapshot (hs just reached 0, stun not yet decremented); opt-in GuardCancel window.</summary>
+    public bool BlockShakeBoundary { get; init; }
 
     internal bool InputFollowUpLatched { get; init; }
     internal FixedPoint FollowUpCarryX { get; init; }
@@ -333,14 +337,16 @@ public readonly record struct FighterState(
                     Phase: LaunchReactionPhase.Lift or LaunchReactionPhase.Rise
                         or LaunchReactionPhase.Fall or LaunchReactionPhase.Bounce,
                 };
-                if (PositionY < FixedPoint.Zero && !groundSlamAir)
+                bool airCombo231Air = LaunchReaction is
+                    { Profile.AirCombo: true, Phase: LaunchReactionPhase.AirCombo231 };
+                if (PositionY < FixedPoint.Zero && !groundSlamAir && !airCombo231Air)
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
                 // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
                 // 仍在下降（vy < 0）表示击飞已到达地面坐标（含脚本空中运动的最后一个 tick 被
                 // 判定为空中目标），由下一帧的空中积分立即落地。
                 if (PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
-                    LaunchReaction is not { GroundCrossed: true })
+                    LaunchReaction is not { GroundCrossed: true } && !airCombo231Air)
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击且高度为 0，但垂直速度为 0" +
                         "（击飞首帧之后必须由空中积分抬升；地面受击不应进入该状态）。");
@@ -418,6 +424,7 @@ public readonly record struct FighterState(
             else
             {
                 if (VelocityX != FixedPoint.Zero && LaunchReaction?.Phase != LaunchReactionPhase.Tech &&
+                    LaunchReaction?.Phase != LaunchReactionPhase.AirCombo232 &&
                     LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null } &&
                     LaunchReaction is not
                     {
@@ -465,7 +472,8 @@ public readonly record struct FighterState(
             reaction.Phase == LaunchReactionPhase.Tech && reaction.Profile.GroundTech is null ||
             reaction.Phase == LaunchReactionPhase.AirTech && (reaction.Profile.AirTech is null ||
                 reaction.Ticks > reaction.Profile.AirTech.DurationFrames || HitLaunchGravity is null) ||
-            (reaction.Phase == LaunchReactionPhase.Shake) != (reaction.Ticks == 0) ||
+            (!reaction.Profile.AirCombo &&
+                (reaction.Phase == LaunchReactionPhase.Shake) != (reaction.Ticks == 0)) ||
             HitLaunchGravity is null && reaction.Phase is (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift or
                 LaunchReactionPhase.Rise or LaunchReactionPhase.Fall) ||
             reaction.GroundCrossed && (
@@ -499,29 +507,40 @@ public readonly record struct FighterState(
                     // Lift comes from Shake by PositionY' = PositionY + vy with unchanged vy,
                     // so the original Shake height was PositionY - VelocityY >= 0.
                     valid = ticks == 1 && VelocityY < FixedPoint.Zero && HitLaunchGravity is not null &&
-                        PositionY - VelocityY >= FixedPoint.Zero;
+                        PositionY - VelocityY >= FixedPoint.Zero &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0;
                     break;
                 case LaunchReactionPhase.Rise:
                     valid = HitLaunchGravity is { } riseGravity &&
-                        IsReachableGroundSlamRise(PositionY, VelocityY, ticks, riseGravity, profile, slam);
+                        IsReachableGroundSlamRise(PositionY, VelocityY, ticks, riseGravity, profile, slam) &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0;
                     break;
                 case LaunchReactionPhase.Fall:
                     valid = HitLaunchGravity is { } fallGravity &&
-                        IsReachableGroundSlamFall(PositionY, VelocityY, ticks, fallGravity, profile, slam);
+                        IsReachableGroundSlamFall(PositionY, VelocityY, ticks, fallGravity, profile, slam) &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0;
                     break;
                 case LaunchReactionPhase.Impact:
                     valid = ticks >= 1 && ticks <= profile.ImpactFrames &&
                         PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
                         VelocityX == FixedPoint.Zero && HitLaunchGravity is null &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0 &&
                         StunRemainingFrames == profile.ImpactFrames - ticks + 1;
                     break;
                 case LaunchReactionPhase.Bounce:
-                    valid = IsExactGroundSlamBounce(slam, profile, ticks);
+                    // Impact -> Bounce enters tick 1 at rest horizontally; later bounce
+                    // snapshots carry ImpactHorizontalVelocity, never a re-injected speed.
+                    valid = IsExactGroundSlamBounce(slam, profile, ticks) &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0 &&
+                        (ticks == 1 ? VelocityX == FixedPoint.Zero
+                                    : VelocityX == slamReaction.ImpactHorizontalVelocity);
                     break;
                 case LaunchReactionPhase.LyingImpact:
                     valid = ticks >= 1 && ticks <= profile.LieImpactFrames &&
                         PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
                         HitLaunchGravity is null &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0 &&
+                        slamReaction.ImpactHorizontalVelocity == FixedPoint.Zero &&
                         StunRemainingFrames == profile.LieDownFrames - ticks + 1;
                     break;
                 case LaunchReactionPhase.Lying:
@@ -529,13 +548,17 @@ public readonly record struct FighterState(
                     int lyingTicks = profile.LieDownFrames - profile.LieImpactFrames;
                     valid = ticks >= 1 && ticks <= lyingTicks &&
                         PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
-                        HitLaunchGravity is null && StunRemainingFrames == lyingTicks - ticks + 1;
+                        HitLaunchGravity is null && StunRemainingFrames == lyingTicks - ticks + 1 &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0 &&
+                        slamReaction.ImpactHorizontalVelocity == FixedPoint.Zero;
                     break;
                 }
                 case LaunchReactionPhase.Wakeup:
                     valid = ticks >= 1 && ticks <= profile.WakeupFrames &&
                         PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
                         VelocityX == FixedPoint.Zero && HitLaunchGravity is null &&
+                        LandingKnockdownFrames == 0 && LandingWakeupFrames == 0 &&
+                        slamReaction.ImpactHorizontalVelocity == FixedPoint.Zero &&
                         StunRemainingFrames == profile.WakeupFrames - ticks + 1;
                     break;
             }
@@ -544,6 +567,15 @@ public readonly record struct FighterState(
                     $"角色 {Id} 的地面砸地快照与离散运动方程不一致：阶段={slamReaction.Phase}，" +
                     $"ticks={ticks}，y={PositionY}，vy={VelocityY}，crossed={slamReaction.GroundCrossed}。");
         }
+
+        if (BlockShakeBoundary && LogicState != FighterLogicState.Blockstun)
+            throw new InvalidOperationException($"角色 {Id} 的非防御硬直状态携带了 BlockShakeBoundary。");
+        if (LaunchReaction is { } airComboReaction &&
+            ScriptedLaunchLanding.IsAirComboPhase(airComboReaction.Phase) != airComboReaction.Profile.AirCombo)
+            throw new InvalidOperationException($"角色 {Id} 的 AirCombo 阶段与 profile 标记不一致。");
+        if (LaunchReaction is { Profile.AirCombo: true } airCombo && !ScriptedLaunchLanding.IsExactAirComboSnapshot(this, airCombo))
+            throw new InvalidOperationException(
+                $"角色 {Id} 的 231/232/5120 受击快照与离散运动方程不一致：阶段={airCombo.Phase}，ticks={airCombo.Ticks}。");
 
         // 落地计划（阶段 07C，D93）：AirHitstun 携带「倒地/起身帧数」计划；
         // 落地后倒地帧数转为 StunRemaining，起身帧数继续携带到倒地结束。

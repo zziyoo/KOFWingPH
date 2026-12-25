@@ -97,6 +97,17 @@ public sealed class FighterVisual
             return (roll, airTech.Tick);
         if (_sprite is not null && fighter.LaunchReaction is { } reaction)
         {
+            if (reaction.Profile.AirCombo)
+            {
+                string airComboClip = reaction.Phase switch
+                {
+                    LaunchReactionPhase.AirCombo231 => "air_combo_231",
+                    LaunchReactionPhase.AirCombo232 => "air_combo_232",
+                    _ => "air_combo_5120",
+                };
+                if (_sprite.HasClip(airComboClip))
+                    return (airComboClip, reaction.Ticks);
+            }
             if (reaction.Profile.DiveSlam is not null)
             {
                 string? exact = reaction.IsInInitialFlight ? "launch_dive_flight" : reaction.Phase switch

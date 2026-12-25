@@ -172,11 +172,11 @@ def throw_summary() -> dict:
 
 
 class AllReportedVar9EvidenceTests(unittest.TestCase):
-    def test_all_92_reported_cases_pass_strict_var9_and_counts_are_14_p1_zero_p2(self):
+    def test_all_116_reported_cases_pass_strict_var9_and_counts_are_31_p1_zero_p2(self):
         root = Path(__file__).resolve().parents[2]
         report = json.loads((root / 'docs/clone-zero-import/native-probe.json').read_text(encoding='utf-8'))
         cases = {c['name']: c for c in nc.build_cases()}
-        self.assertEqual(92, len(report['cases']))
+        self.assertEqual(116, len(report['cases']))
         p1_nonzero = []
         p2_nonzero = []
         for summary in report['cases']:
@@ -189,7 +189,7 @@ class AllReportedVar9EvidenceTests(unittest.TestCase):
                 p1_nonzero.append(name)
             if any(e['v9'] == 1 for e in summary['p2Var9']):
                 p2_nonzero.append(name)
-        self.assertEqual(14, len(p1_nonzero))
+        self.assertEqual(31, len(p1_nonzero))
         self.assertEqual([], p2_nonzero)
         # Native KO sample keeps var(9)=1 until P2 enters StateType L (5100), then resets;
         # local engine clears on KO round lifecycle instead (documented, not native parity).

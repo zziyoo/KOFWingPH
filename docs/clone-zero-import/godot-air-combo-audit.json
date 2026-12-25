@@ -1,0 +1,88 @@
+{
+  "runtime": "actual Godot 4.7.2 Mono / Vulkan Game shell (Game.tscn managed)",
+  "inputs": [
+    "20:down:D",
+    "34:up:D",
+    "38:down:K",
+    "38:down:I",
+    "42:up:K",
+    "42:up:I"
+  ],
+  "temporaryRoster": "build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)",
+  "p2HealthMin": 855,
+  "p1Move250Seen": true,
+  "p2ClipTransitions": [
+    {
+      "logic": 11,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "tick": 0
+    },
+    {
+      "logic": 49,
+      "clip": "air_combo_231",
+      "action": 231,
+      "state": "AirHitstun",
+      "tick": 0
+    },
+    {
+      "logic": 84,
+      "clip": "air_combo_232",
+      "action": 232,
+      "state": "Knockdown",
+      "tick": 1
+    },
+    {
+      "logic": 113,
+      "clip": "air_combo_5120",
+      "action": 5120,
+      "state": "Wakeup",
+      "tick": 1
+    },
+    {
+      "logic": 140,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "tick": 0
+    }
+  ],
+  "expectedAirComboClips": [
+    [
+      "air_combo_231",
+      231,
+      "AirHitstun"
+    ],
+    [
+      "air_combo_232",
+      232,
+      "Knockdown"
+    ],
+    [
+      "air_combo_5120",
+      5120,
+      "Wakeup"
+    ]
+  ],
+  "airComboSequenceMatched": true,
+  "clipTicksExact": true,
+  "clipTickRanges": {
+    "air_combo_231": [
+      0,
+      34,
+      35
+    ],
+    "air_combo_232": [
+      1,
+      29,
+      29
+    ],
+    "air_combo_5120": [
+      1,
+      27,
+      27
+    ]
+  },
+  "notes": "Real K+I chord triggers ground 250 CD; P2 renders air_combo_231 (action 231), air_combo_232 (action 232) and air_combo_5120 (action 5120) via FighterVisual."
+}

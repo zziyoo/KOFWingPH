@@ -28,18 +28,21 @@ public class R17CharacterIntegrationTests
         var result = FighterDataLoader.LoadDocument(json, fighterId);
         Assert.Equal(fighterId, result.FighterId);
         bool cloneZero = fighterId == "CloneZero2000";
-        Assert.Equal(cloneZero ? 21 : 12, result.Definition.Moves.Count);
+        Assert.Equal(cloneZero ? 23 : 12, result.Definition.Moves.Count);
         Assert.All(result.Definition.Moves, move => Assert.StartsWith(fighterId, move.MoveId));
         var view = FighterAuthoring.Load(json);
         Assert.True(view.Ok, view.Diagnostic?.Reason);
-        Assert.Equal(cloneZero ? 21 : 12, view.View!.AiMoves.Length);
+        Assert.Equal(cloneZero ? 23 : 12, view.View!.AiMoves.Length);
         var entries = MoveListBuilder.Build(result.Definition);
-        Assert.Equal(cloneZero ? 16 : 12, entries.Count);
+        Assert.Equal(cloneZero ? 18 : 12, entries.Count);
         var rows = MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0);
         if (cloneZero)
         {
             Assert.Equal(16, rows.Count(row => row.Entry.Category == MoveListCategory.Normal));
-            Assert.Equal(3, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
+            // 250 is a two-button CD normal variant (Special display group); 255 has SuperPause
+            // and is grouped under Super alongside its guard-cancel power cost.
+            Assert.Equal(4, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
+            Assert.Equal(1, rows.Count(row => row.Entry.Category == MoveListCategory.Super));
             Assert.Equal(2, rows.Count(row => row.Entry.Category == MoveListCategory.Throw));
             Assert.Equal(0, rows.Count(row => row.Entry.Category == MoveListCategory.FollowUp));
             Assert.All(rows.Where(row => row.Entry.Category is MoveListCategory.Normal or MoveListCategory.Special), row =>
@@ -88,13 +91,14 @@ public class R17CharacterIntegrationTests
         bool cloneZero = fighterId == "CloneZero2000";
         foreach (var move in definition.Moves)
         {
-            if (cloneZero && (move.Throws.Count > 0 || move.CancelOnly))
-                continue;
+            if (cloneZero && (move.Throws.Count > 0 || move.CancelOnly || move.GuardCancel is not null))
+                continue; // Guard-cancel 255 is exercised through its 150/152 shake window tests.
             if (cloneZero && move.MaximumStartBodyDistance is not null)
                 continue; // near variants are exercised separately at close range
             var command = definition.Commands.Single(c => c.CommandId == move.CommandId);
             bool crouch = command.CommandId.StartsWith('2');
-            bool air = command.CommandId.StartsWith('j');
+            bool air = (move.AllowedFrom & MoveAllowedStates.Airborne) != 0 &&
+                       (move.AllowedFrom & (MoveAllowedStates.Standing | MoveAllowedStates.Crouching)) == 0;
             bool forward = command.DirectionSequence.Contains(CommandDirection.Forward);
             for (int seat = 0; seat < 2; seat++)
             {

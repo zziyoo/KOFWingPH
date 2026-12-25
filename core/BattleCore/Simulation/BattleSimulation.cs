@@ -182,6 +182,7 @@ public sealed class BattleSimulation
         public int CrouchReturnTicks;
         public GroundHitReactionState GroundReaction;
         public int HitstopRemainingFrames;
+        public bool BlockShakeBoundary;
         public int ProjectileSpawnMask;
         public bool InputFollowUpLatched;
         public FixedPoint FollowUpCarryX;
@@ -322,7 +323,7 @@ public sealed class BattleSimulation
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
             //    继续采样输入，只在恢复后按原规则消费，不推进招式、移动或 Hitstop。
-            if (state.SuperPause.Frozen(i))
+            if (state.SuperPause.Frozen(i) && fighter.LaunchReaction?.Profile.AirCombo != true)
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
@@ -367,6 +368,7 @@ public sealed class BattleSimulation
                     LandingKnockdownFrames = fighter.LandingKnockdownFrames,
                     LandingWakeupFrames = fighter.LandingWakeupFrames,
                     HitstopRemainingFrames = fighter.HitstopRemainingFrames,
+                    BlockShakeBoundary = fighter.BlockShakeBoundary && fighter.LogicState == FighterLogicState.Blockstun,
                     ProjectileSpawnMask = fighter.ProjectileSpawnMask,
                     HitLaunchGravity = fighter.HitLaunchGravity,
                     LaunchReaction = fighter.LaunchReaction,
@@ -399,6 +401,58 @@ public sealed class BattleSimulation
 
                 RecoveryBufferedInput? frozenRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
                     fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame);
+
+                // Source 150/152 GuardCancel during hitstop shake: consume the chord immediately,
+                // clear hitstop (native 255 enters with hp=0) and start SuperPause on this transition.
+                if (!roundOutroPending && fighter.LogicState == FighterLogicState.Blockstun &&
+                    fighter.HitstopRemainingFrames > 0)
+                {
+                    RecognitionState gcRecognition = frozenRecognition;
+                    if (FighterStateMachine.TryGuardCancel(
+                            definition, ref gcRecognition, state.Frame, fighter.Power, 0, inBlockShake: true)
+                        is { MoveId: { } gcMoveId } gc && definition.FindMoveById(gcMoveId) is { } gcMove)
+                    {
+                        FighterState opponentState = state.Fighters[1 - i];
+                        Facing gcFacing = opponentState.PositionX != fighter.PositionX
+                            ? (opponentState.PositionX > fighter.PositionX ? Facing.Right : Facing.Left)
+                            : fighter.Facing;
+                        candidates[i] = new FighterCandidate
+                        {
+                            LogicState = gc.State,
+                            MoveId = gcMoveId,
+                            PhaseRemainingFrames = gcMove.StartupFrames,
+                            Recognition = gcRecognition,
+                            PositionX = fighter.PositionX,
+                            PositionY = fighter.PositionY,
+                            VelocityX = FixedPoint.Zero,
+                            VelocityY = FixedPoint.Zero,
+                            JumpKind = JumpKind.None,
+                            Facing = gcFacing,
+                            UpHeld = frozenInput.Up,
+                            BackHeld = frozenInput.Back,
+                            DownHeld = frozenInput.Down,
+                            Health = fighter.Health,
+                            Power = Math.Max(0, fighter.Power - gc.PowerCost),
+                            StunRemainingFrames = 0,
+                            MoveStartedFrame = state.Frame,
+                            MoveStartedThisFrame = true,
+                            StartedMatch = gc.ConsumedMatch,
+                            KnockbackFriction = FixedPoint.Zero,
+                            MoveElapsedFrames = 0,
+                            HitstopRemainingFrames = 0,
+                            AirAttackUsed = fighter.AirAttackUsed,
+                            MovementInput = fighter.Movement.Advance(frozenInput, state.Frame),
+                            RecoveryInput = frozenRecoveryInput,
+                            MaxModeRemainingFrames = fighter.MaxModeRemainingFrames,
+                        };
+                        if (!state.SuperPause.IsActive && gcMove.SuperPause is { } gcSuperPause &&
+                            (superPauseRequest is null || i < superPauseRequest.Value.Initiator))
+                            superPauseRequest = new SuperPauseState(i, gcSuperPause.TimeFrames, gcSuperPause.MoveTimeFrames);
+                        // frozenThisFrame[i] stays false: the GuardCancel move advances from here.
+                        continue;
+                    }
+                }
+
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -437,6 +491,7 @@ public sealed class BattleSimulation
                     LandingKnockdownFrames = fighter.LandingKnockdownFrames,
                     LandingWakeupFrames = fighter.LandingWakeupFrames,
                     HitstopRemainingFrames = Math.Max(0, fighter.HitstopRemainingFrames - 1),
+                    BlockShakeBoundary = fighter.LogicState == FighterLogicState.Blockstun && fighter.HitstopRemainingFrames == 1,
                     ProjectileSpawnMask = fighter.ProjectileSpawnMask,
                     HitLaunchGravity = fighter.HitLaunchGravity,
                     LaunchReaction = fighter.LaunchReaction,
@@ -564,7 +619,8 @@ public sealed class BattleSimulation
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames,
-                horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right));
+                horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right),
+                inBlockShakeBoundary: fighter.BlockShakeBoundary);
 
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;
@@ -1090,6 +1146,7 @@ public sealed class BattleSimulation
                 CrouchReturnTicks = candidates[i].CrouchReturnTicks,
                 GroundReaction = candidates[i].GroundReaction,
                 HitstopRemainingFrames = candidates[i].HitstopRemainingFrames,
+                BlockShakeBoundary = candidates[i].BlockShakeBoundary && candidates[i].LogicState == FighterLogicState.Blockstun,
                 ProjectileSpawnMask = candidates[i].ProjectileSpawnMask,
                 HitLaunchGravity = candidates[i].HitLaunchGravity,
                 LaunchReaction = candidates[i].LaunchReaction,
@@ -1981,6 +2038,12 @@ public sealed class BattleSimulation
 
     private static bool SourceVar9TargetStateTypeA(FighterState target) =>
         target.LogicState == FighterLogicState.AirHitstun &&
+        // Source p2stateno 231 entry keeps the pre-hit StateType on the entry before-command row
+        // (ground target: stt=S at tm=0 -> stt=A at tm=1; air target: stt=A throughout).
+        // Non-NumTarget StateTypeA latches therefore start at Ticks=1 for grounded entries
+        // and Ticks=0 for airborne entries (PositionY > 0 on the entry snapshot).
+        (!(target.LaunchReaction is { Phase: LaunchReactionPhase.AirCombo231, Ticks: 0 }) ||
+            target.PositionY > FixedPoint.Zero) &&
         target.LaunchReaction?.Phase != LaunchReactionPhase.Bounce;
 
     private static bool SourceVar9TargetStateTypeL(FighterState target) =>
@@ -2097,6 +2160,7 @@ public sealed class BattleSimulation
                     BlockConfirmFrame = -1,
                     LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
+                    BlockShakeBoundary = !defenderState.IsAirborne && settled.Hitstop.DefenderFrames == 0,
                 };
                 outcomes[defender] = settled with { Damage = chipDamage };
                 fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
@@ -2117,6 +2181,9 @@ public sealed class BattleSimulation
             {
                 // 击飞 / 空中追击（D93）：进入空中受击，速度由<b>攻击配置</b>决定（方向远离攻击者）。
                 // 地面目标当帧位置仍为 0——位置从下一帧起由空中积分推进（Validate 允许 Y=0 且 vy>0）。
+                LaunchReactionProfile? launchProfile = PlayerHitRecovery.ApplyGroundTechPermission(
+                    settled.LaunchReaction, _roster.UsePlayerRecoveryRules, settled.ForceKnockdown);
+                bool isAirCombo = launchProfile is { AirCombo: true };
                 fighters[defender] = defenderState with
                 {
                     LogicState = FighterLogicState.AirHitstun,
@@ -2124,17 +2191,18 @@ public sealed class BattleSimulation
                     PhaseRemainingFrames = 0,
                     StunRemainingFrames = 0,
                     Health = healthAfter,
-                    VelocityX = settled.LaunchVelocityX,
-                    VelocityY = settled.LaunchVelocityY,
+                    VelocityX = isAirCombo ? FixedPoint.Zero : settled.LaunchVelocityX,
+                    VelocityY = isAirCombo ? FixedPoint.Zero : settled.LaunchVelocityY,
                     JumpKind = JumpKind.None, // 击飞不是跳跃：不携带跳跃类型
                     KnockbackFriction = FixedPoint.Zero,
-                    LandingKnockdownFrames = settled.KnockdownFrames,
-                    LandingWakeupFrames = settled.WakeupFrames,
-                    HitLaunchGravity = settled.LaunchGravity,
-                    LaunchReaction = PlayerHitRecovery.ApplyGroundTechPermission(settled.LaunchReaction,
-                        _roster.UsePlayerRecoveryRules, settled.ForceKnockdown) is { } profile
-                            ? LaunchReactionState.Begin(profile, attacker, settled.CounterHit) : null,
-                    RecoveryAfterHit = _roster.UsePlayerRecoveryRules && settled.LaunchReaction is null &&
+                    LandingKnockdownFrames = isAirCombo ? 0 : settled.KnockdownFrames,
+                    LandingWakeupFrames = isAirCombo ? 0 : settled.WakeupFrames,
+                    HitLaunchGravity = isAirCombo ? null : settled.LaunchGravity,
+                    LaunchReaction = isAirCombo
+                        ? new LaunchReactionState(launchProfile!, LaunchReactionPhase.AirCombo231, 0,
+                            ImpactHorizontalVelocity: settled.LaunchVelocityX < FixedPoint.Zero ? -FixedPoint.One : FixedPoint.One)
+                        : launchProfile is { } profile ? LaunchReactionState.Begin(profile, attacker, settled.CounterHit) : null,
+                    RecoveryAfterHit = _roster.UsePlayerRecoveryRules && launchProfile is null &&
                         settled.ForceKnockdown ? new HitRecoveryState(ForcedKnockdown: true) : default,
                     LastHitAttackStartFrame = settled.AttackStartFrame,
                     LastHitContactGroups = settled.ContactGroups,
@@ -2144,6 +2212,7 @@ public sealed class BattleSimulation
                     BlockConfirmFrame = -1,
                     LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
+                    BlockShakeBoundary = false,
                 };
             }
             else if (settled.AirHit)
@@ -2166,6 +2235,7 @@ public sealed class BattleSimulation
                         ? null : defenderState.HitLaunchGravity,
                     LaunchReaction = defenderState.LaunchReaction?.Phase == LaunchReactionPhase.AirTech
                         ? null : defenderState.LaunchReaction,
+                    BlockShakeBoundary = false,
                     RecoveryAfterHit = default,
                     LastHitAttackStartFrame = settled.AttackStartFrame,
                     LastHitContactGroups = settled.ContactGroups,
@@ -2192,6 +2262,7 @@ public sealed class BattleSimulation
                     VelocityX = settled.KnockbackX,
                     VelocityY = FixedPoint.Zero,
                     KnockbackFriction = settled.KnockbackFriction,
+                    BlockShakeBoundary = false,
                     LastHitAttackStartFrame = settled.AttackStartFrame,
                     LastHitContactGroups = settled.ContactGroups,
                     MoveStartedFrame = -1, // 招式中断（D78）：实例身份随 MoveId 一并清除。
@@ -2238,8 +2309,11 @@ public sealed class BattleSimulation
             };
             fighters[defender] = fighters[defender] with
             {
-                HitstopRemainingFrames = Math.Max(
-                    fighters[defender].HitstopRemainingFrames, settled.Hitstop.DefenderFrames),
+                // Source p2stateno 231 uses hitshake (not hitpause) and clears any leftover
+                // attacker hitpause from the defender's interrupted attack on the next tick.
+                HitstopRemainingFrames = fighters[defender].LaunchReaction?.Profile.AirCombo == true
+                    ? settled.Hitstop.DefenderFrames
+                    : Math.Max(fighters[defender].HitstopRemainingFrames, settled.Hitstop.DefenderFrames),
             };
         }
     }
@@ -4701,6 +4775,8 @@ public sealed class BattleSimulation
     /// </summary>
     public static bool IsMoveInvulnerable(FighterDefinition definition, FighterState fighter, HitImmunity kind)
     {
+        if (kind != HitImmunity.None && fighter.LaunchReaction is { Profile.AirCombo: true })
+            return true;
         if (kind != HitImmunity.None && fighter.LaunchReaction is { Profile.Slide: { } slide } landing &&
             (landing.IsInInitialFlight && slide.ProtectsFlight || landing.Phase == LaunchReactionPhase.Lying && slide.ProtectsSlide))
             return true;

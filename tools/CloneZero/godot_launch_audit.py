@@ -68,10 +68,91 @@ def parse_audit(log: str) -> list[dict]:
     return [rows[key] for key in sorted(rows)]
 
 
+def run_air_combo_audit(godot: str) -> int:
+    roster = build_roster()
+    log_path = WORK / 'air_combo_audit.log'
+    # P1 HeavyPunch=K, HeavyKick=I (default bindings, --frozen-default-bindings).
+    # Walk forward briefly then press K+I chord -> ground State 250 CD.
+    keys = [
+        '20:down:D', '34:up:D',
+        '38:down:K', '38:down:I', '42:up:K', '42:up:I',
+    ]
+    command = [
+        godot, '--path', str(ROOT),
+        '--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan',
+        '--audio-driver', 'Dummy', '--',
+        '--ui-roster=' + roster,
+        '--ui-auto-start=duel', '--ui-maxfps=60', '--ui-logic',
+        '--frozen-default-bindings', '--ui-quit-frame=420',
+        '--sprite-frame-audit', '--move-audit', '--visual-audit',
+        *['--ui-logic-key=' + key for key in keys],
+    ]
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=240)
+    log = (result.stdout + result.stderr).decode('utf-8', errors='replace')
+    log_path.write_text(log, encoding='utf-8')
+    if result.returncode != 0:
+        print(f'godot exited {result.returncode}; see {log_path}')
+        return 1
+    for line in log.splitlines():
+        if line.startswith(('ERROR:', 'SCRIPT ERROR:')):
+            print(line)
+            return 1
+    samples = parse_audit(log)
+    p2 = [row for row in samples if row['fighter'] == 1]
+    p1 = [row for row in samples if row['fighter'] == 0]
+    p2_clips: list[dict] = []
+    for row in p2:
+        if not p2_clips or p2_clips[-1]['clip'] != row['clip']:
+            p2_clips.append({k: row[k] for k in ('logic', 'clip', 'action', 'state', 'tick')})
+    seq = [(c['clip'], c['action'], c['state']) for c in p2_clips]
+    expected = [
+        ('air_combo_231', 231, 'AirHitstun'),
+        ('air_combo_232', 232, 'Knockdown'),
+        ('air_combo_5120', 5120, 'Wakeup'),
+    ]
+    ok = any(seq[i:i + len(expected)] == expected for i in range(len(seq) - len(expected) + 1))
+    clip_ticks = {name: sorted({row['tick'] for row in p2 if row['clip'] == name})
+                  for name in ('air_combo_231', 'air_combo_232', 'air_combo_5120')}
+    # Exact local tick sets (reaction.Ticks per snapshot, defender not hitstop-frozen).
+    ticks_ok = (clip_ticks['air_combo_231'] == list(range(0, 35))
+                and clip_ticks['air_combo_232'] == list(range(1, 30))
+                and clip_ticks['air_combo_5120'] == list(range(1, 28)))
+    healths = [int(m.group(1)) for m in re.finditer(
+        r'\[MoveAudit\] logic=\d+ fighter=1 .*? health=(\d+) ', log)]
+    p2_health = min(healths) if healths else None
+    p1_moves = sorted({row['move'] for row in samples if False} | {
+        m.group(1) for m in re.finditer(r'move=(CloneZero2000Normal250)\b', log)})
+    report = {
+        'runtime': 'actual Godot 4.7.2 Mono / Vulkan Game shell (Game.tscn managed)',
+        'inputs': keys,
+        'temporaryRoster': 'build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)',
+        'p2HealthMin': p2_health,
+        'p1Move250Seen': bool(p1_moves),
+        'p2ClipTransitions': p2_clips,
+        'expectedAirComboClips': expected,
+        'airComboSequenceMatched': ok,
+        'clipTicksExact': ticks_ok,
+        'clipTickRanges': {k: ([v[0], v[-1], len(v)] if v else None) for k, v in clip_ticks.items()},
+        'notes': 'Real K+I chord triggers ground 250 CD; P2 renders air_combo_231 (action 231), '
+                 'air_combo_232 (action 232) and air_combo_5120 (action 5120) via FighterVisual.',
+    }
+    out = ROOT / 'docs' / 'clone-zero-import' / 'godot-air-combo-audit.json'
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    print(f'p2HealthMin={p2_health} seqMatched={ok} ticksExact={ticks_ok} p1Move250={bool(p1_moves)}')
+    if not ok or not ticks_ok or p2_health != 855 or not p1_moves:
+        print('seq:', seq[:30])
+        print('tick ranges:', report['clipTickRanges'])
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--godot', required=True)
+    parser.add_argument('--mode', choices=['ground-slam', 'air-combo'], default='ground-slam')
     args = parser.parse_args()
+    if args.mode == 'air-combo':
+        return run_air_combo_audit(args.godot)
     roster = build_roster()
     log_path = WORK / 'launch_audit.log'
     command = [

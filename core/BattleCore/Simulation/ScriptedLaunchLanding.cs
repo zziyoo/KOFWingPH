@@ -17,6 +17,8 @@ internal static class ScriptedLaunchLanding
         LaunchReactionProfile profile = reaction.Profile;
         if (profile.GroundSlam is { } groundSlam)
             return AdvanceGroundSlam(fighter, reaction, groundSlam);
+        if (profile.AirCombo)
+            return AdvanceAirCombo(fighter, reaction);
         if (profile.AirTech is { } airTech && reaction.IsInInitialFlight)
         {
             reaction = reaction with { AirElapsedTicks = checked(reaction.AirElapsedTicks + 1) };
@@ -142,6 +144,180 @@ internal static class ScriptedLaunchLanding
                     LaunchReaction = reaction with { Ticks = reaction.Ticks + 1 } };
             default:
                 throw new InvalidOperationException($"Unsupported launch reaction phase {reaction.Phase}.");
+        }
+    }
+
+    // ── Source p2stateno 231 → 232 → 5120 (Alive) reaction (opt-in AirCombo) ──
+    // Engine PositionY is positive upward; native MUGEN PosY/VelY are downward positive.
+    // Snapshot Ticks equals native Time/curtime: 231 snapshots tm=0..34 (ground target),
+    // 232 snapshots tm=1..29, 5120 snapshots tm=1..27, then Standing (91 non-frozen steps
+    // from 231 entry to Standing on a ground target).
+    internal static bool IsAirComboPhase(LaunchReactionPhase phase) =>
+        phase is LaunchReactionPhase.AirCombo231 or LaunchReactionPhase.AirCombo232
+            or LaunchReactionPhase.AirCombo5120;
+
+    internal static FixedPoint Expected231VerticalVelocity(int ticks) =>
+        ticks <= 12 ? FixedPoint.Zero
+            : FixedPoint.FromFraction(9, 2) - FixedPoint.FromFraction(2, 5) * (ticks - 12);
+
+    internal static FixedPoint Expected231HorizontalVelocity(FixedPoint away, int ticks) =>
+        ticks <= 12 ? FixedPoint.Zero : away * FixedPoint.FromInt(8);
+
+    internal static FixedPoint Expected232HorizontalVelocity(FixedPoint away, int snapshotTicks) =>
+        snapshotTicks <= 20
+            ? away * (FixedPoint.FromInt(4) - FixedPoint.FromFraction(1, 10) * snapshotTicks)
+            : FixedPoint.Zero;
+
+    /// <summary>Exact snapshot invariants for AirCombo231/232/5120 (shared with FighterState.Validate).</summary>
+    internal static bool IsExactAirComboSnapshot(FighterState fighter, LaunchReactionState reaction)
+    {
+        FixedPoint away = reaction.ImpactHorizontalVelocity;
+        if (away != FixedPoint.One && away != -FixedPoint.One ||
+            reaction.GroundCrossed || reaction.TechInputTicks != 0 || reaction.AirElapsedTicks != 0 ||
+            reaction.LaunchOwner != -1 || fighter.HitLaunchGravity is not null ||
+            fighter.LandingKnockdownFrames != 0 || fighter.LandingWakeupFrames != 0 ||
+            fighter.KnockbackFriction != FixedPoint.Zero || fighter.JumpKind != JumpKind.None ||
+            fighter.LogicState != reaction.LogicState)
+            return false;
+
+        int ticks = reaction.Ticks;
+        switch (reaction.Phase)
+        {
+            case LaunchReactionPhase.AirCombo231:
+                // Landing transition fires on the tick starting from a snapshot with PositionY <= 0
+                // and vy(t+1) < 0, so a negative entry snapshot's predecessor had PositionY > 0:
+                // PositionY(t) = PositionY(t-1) + vy(t) implies PositionY(t) > vy(t) (handles high air hits).
+                return ticks >= 0 && ticks <= 600 &&
+                    fighter.VelocityY == Expected231VerticalVelocity(ticks) &&
+                    fighter.VelocityX == Expected231HorizontalVelocity(away, ticks) &&
+                    fighter.StunRemainingFrames == 0 &&
+                    (ticks > 12 || fighter.PositionY >= FixedPoint.Zero) &&
+                    (fighter.PositionY >= FixedPoint.Zero || fighter.PositionY > Expected231VerticalVelocity(ticks));
+            case LaunchReactionPhase.AirCombo232:
+                return ticks is >= 1 and <= 29 &&
+                    fighter.PositionY == FixedPoint.Zero && fighter.VelocityY == FixedPoint.Zero &&
+                    fighter.VelocityX == Expected232HorizontalVelocity(away, ticks) &&
+                    fighter.StunRemainingFrames == 30 - ticks;
+            case LaunchReactionPhase.AirCombo5120:
+                return ticks is >= 1 and <= 27 &&
+                    fighter.PositionY == FixedPoint.Zero && fighter.VelocityY == FixedPoint.Zero &&
+                    fighter.VelocityX == FixedPoint.Zero &&
+                    fighter.StunRemainingFrames == 28 - ticks;
+            default:
+                return false;
+        }
+    }
+
+    private static FighterState AdvanceAirCombo(FighterState fighter, LaunchReactionState reaction)
+    {
+        FixedPoint away = reaction.ImpactHorizontalVelocity;
+        switch (reaction.Phase)
+        {
+            case LaunchReactionPhase.AirCombo231:
+            {
+                int t = reaction.Ticks;
+                FixedPoint vyStep = Expected231VerticalVelocity(t + 1);
+                FixedPoint vxStep = Expected231HorizontalVelocity(away, t + 1);
+                // Native 231 controller order: VelSet (curtime=12) + VelAdd .4, then Pos Y >= 0 &&
+                // Vel Y > 0 check before physics=N integration; ChangeState 232 runs 232's Time=0
+                // (PosSet y=0, velset=-4,0) and 232's first VelAdd +.1 step (+3.9 away).
+                if (fighter.PositionY <= FixedPoint.Zero && vyStep < FixedPoint.Zero)
+                {
+                    FixedPoint firstStep = Expected232HorizontalVelocity(away, 1);
+                    return fighter with
+                    {
+                        LogicState = FighterLogicState.Knockdown,
+                        PositionX = fighter.PositionX + firstStep,
+                        PositionY = FixedPoint.Zero,
+                        VelocityX = firstStep,
+                        VelocityY = FixedPoint.Zero,
+                        HitLaunchGravity = null,
+                        LandingKnockdownFrames = 0,
+                        LandingWakeupFrames = 0,
+                        StunRemainingFrames = 29,
+                        LaunchReaction = reaction with { Phase = LaunchReactionPhase.AirCombo232, Ticks = 1 },
+                    };
+                }
+                return fighter with
+                {
+                    LogicState = FighterLogicState.AirHitstun,
+                    PositionX = fighter.PositionX + vxStep,
+                    PositionY = fighter.PositionY + vyStep,
+                    VelocityX = vxStep,
+                    VelocityY = vyStep,
+                    StunRemainingFrames = 0,
+                    LaunchReaction = reaction with { Ticks = t + 1 },
+                };
+            }
+            case LaunchReactionPhase.AirCombo232:
+            {
+                int s = reaction.Ticks;
+                if (s >= 29)
+                    return fighter.Health > 0
+                        ? fighter with
+                        {
+                            LogicState = FighterLogicState.Wakeup,
+                            PositionY = FixedPoint.Zero,
+                            VelocityX = FixedPoint.Zero,
+                            VelocityY = FixedPoint.Zero,
+                            HitLaunchGravity = null,
+                            LandingKnockdownFrames = 0,
+                            LandingWakeupFrames = 0,
+                            StunRemainingFrames = 27,
+                            LaunchReaction = reaction with { Phase = LaunchReactionPhase.AirCombo5120, Ticks = 1 },
+                        }
+                        : fighter with
+                        {
+                            LogicState = FighterLogicState.Knockdown,
+                            PositionY = FixedPoint.Zero,
+                            VelocityX = FixedPoint.Zero,
+                            VelocityY = FixedPoint.Zero,
+                            HitLaunchGravity = null,
+                            LandingKnockdownFrames = 0,
+                            LandingWakeupFrames = 0,
+                            StunRemainingFrames = 240,
+                            LaunchReaction = null,
+                        };
+                int next = s + 1;
+                FixedPoint vx = Expected232HorizontalVelocity(away, next);
+                return fighter with
+                {
+                    PositionX = fighter.PositionX + vx,
+                    PositionY = FixedPoint.Zero,
+                    VelocityX = vx,
+                    VelocityY = FixedPoint.Zero,
+                    StunRemainingFrames = 30 - next,
+                    LaunchReaction = reaction with { Ticks = next },
+                };
+            }
+            case LaunchReactionPhase.AirCombo5120:
+            {
+                int s = reaction.Ticks;
+                if (s >= 27)
+                    return fighter with
+                    {
+                        LogicState = FighterLogicState.Standing,
+                        PositionY = FixedPoint.Zero,
+                        VelocityX = FixedPoint.Zero,
+                        VelocityY = FixedPoint.Zero,
+                        HitLaunchGravity = null,
+                        LandingKnockdownFrames = 0,
+                        LandingWakeupFrames = 0,
+                        StunRemainingFrames = 0,
+                        LaunchReaction = null,
+                    };
+                int next = s + 1;
+                return fighter with
+                {
+                    PositionY = FixedPoint.Zero,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = FixedPoint.Zero,
+                    StunRemainingFrames = 28 - next,
+                    LaunchReaction = reaction with { Ticks = next },
+                };
+            }
+            default:
+                throw new InvalidOperationException($"Unsupported air combo phase {reaction.Phase}.");
         }
     }
 

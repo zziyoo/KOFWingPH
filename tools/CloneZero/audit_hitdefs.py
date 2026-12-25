@@ -38,11 +38,11 @@ def sha256_text(text: str) -> str:
 
 
 def section_owner(owner, section_name):
-    m = re.fullmatch(r'statedef\s+(-?\d+)', section_name, re.I)
+    """Controller ownership comes from the nearest preceding Statedef, never the label."""
+    m = re.fullmatch(r'\s*statedef\s+(-?\d+)\s*', section_name, re.I)
     if m:
         return int(m.group(1))
-    ms = re.match(r'state\s+(-?\d+)', section_name, re.I)
-    return int(ms.group(1)) if ms else owner
+    return owner
 
 
 def controller_id(section):

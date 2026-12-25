@@ -16,6 +16,9 @@ public enum LaunchReactionPhase
     Wakeup,
     Tech,
     AirTech,
+    AirCombo231,
+    AirCombo232,
+    AirCombo5120,
 }
 
 /// <summary>The authored reaction phase and its local clock. Shake duration is owned by the hitstop snapshot.</summary>
@@ -44,8 +47,9 @@ public readonly record struct LaunchReactionState(LaunchReactionProfile Profile,
 
     public FighterLogicState LogicState => Phase switch
     {
-        LaunchReactionPhase.Impact or LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying => FighterLogicState.Knockdown,
-        LaunchReactionPhase.Wakeup or LaunchReactionPhase.Tech => FighterLogicState.Wakeup,
+        LaunchReactionPhase.Impact or LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying
+            or LaunchReactionPhase.AirCombo232 => FighterLogicState.Knockdown,
+        LaunchReactionPhase.Wakeup or LaunchReactionPhase.Tech or LaunchReactionPhase.AirCombo5120 => FighterLogicState.Wakeup,
         _ => FighterLogicState.AirHitstun,
     };
 }

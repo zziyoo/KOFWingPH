@@ -782,6 +782,81 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "move_250",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_255",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "air_combo_231",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "air_combo_232",
+      "loop": true,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "air_combo_5120",
+      "loop": true,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {
@@ -890,6 +965,16 @@
       "startup": "move_640",
       "active": "move_640",
       "recovery": "move_640"
+    },
+    "CloneZero2000Normal250": {
+      "startup": "move_250",
+      "active": "move_250",
+      "recovery": "move_250"
+    },
+    "CloneZero2000Normal255": {
+      "startup": "move_255",
+      "active": "move_255",
+      "recovery": "move_255"
     },
     "CloneZero2000Special260": {
       "startup": "move_260",

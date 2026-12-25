@@ -262,6 +262,12 @@ public sealed class AttackDefinition
                 throw new ArgumentException("Ground slam requires a downward launch magnitude.",
                     nameof(launchVelocityY));
         }
+        if (launchReaction?.AirCombo == true)
+        {
+            if (!forceKnockdown || launchOnAirborneOnly || launchVelocityX == FixedPoint.Zero)
+                throw new ArgumentException("Air combo (231/232) requires forceKnockdown for both postures and a nonzero launchVelocityX direction carrier.",
+                    nameof(launchReaction));
+        }
         if (airLaunchVelocityX is { } airX)
         {
             // Signed magnitude: the sign carries the source air.velocity direction, so bound |x|.

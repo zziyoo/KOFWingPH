@@ -1,13 +1,14 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六/第七阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六/第七/第八阶段验收
 
 - 工作树：`build/isolated/clone-zero`
-- 分支：`codex/clone-zero-import`（第五阶段 `4a3b920`、第六阶段 `1ad2c26` 已推送；第七阶段基于 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d` 完成并普通推送）
-- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`；第七阶段基线 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d`
+- 分支：`codex/clone-zero-import`（第五阶段 `4a3b920`、第六阶段 `1ad2c26` 已推送；第七阶段基于 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d` 完成并普通推送；第八阶段基于 `e17dcddcb0e84f0ec73fb1402092c348ca3ad66e` 完成并普通推送）
+- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`；第七阶段基线 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d`；第八阶段基线 `e17dcddcb0e84f0ec73fb1402092c348ca3ad66e`
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
-- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六/七阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4703 通过 / 0 失败 / 0 跳过**（45 s；第六阶段 4677 + 第七阶段 `CloneZeroStage7Tests` 26 项）
-- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **92** 个用例；探针 `v9` 逐帧时间线、92 例严格观测契约与新增高空/墙角触界/KO/受身/空中取消门控场景全部通过门禁（`test_native_gate.py` 12 项）
+- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六/七/八阶段未重新导出
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4734 通过 / 0 失败 / 0 跳过**（约 46 s；第七阶段 4703 基础上第八阶段净增 31 项，含 `CloneZeroAirComboTests` 逐帧回放/边界/KO/无敌/Godot 契约与状态校验）
+- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **116** 个用例；探针 `v9` 逐帧时间线、116 例严格观测契约全部通过门禁（P1 非零 **31** 例、P2 全 0，`test_native_gate.py` 12 项 OK）
+- 第八阶段 Godot 逐帧动画验收：`docs/clone-zero-import/godot-air-combo-audit.json`（真实 `K+I` 键入触发地面 250，P2 渲染 `air_combo_231(231)→air_combo_232(232)→air_combo_5120(5120)` 序列与 tick 集合精确匹配；原 GroundSlam Godot 审计复跑结果不变）
 - 实际 Godot 逐帧动画验收：`docs/clone-zero-import/godot-launch-audit.json`（真实 Godot Game 壳 Vulkan + 真实逻辑帧按键；P2 被 260 命中高空目标并逐帧验证 `launch_Shake→Lift→Rise→Fall→Impact→Bounce→LyingImpact→Lying→Wakeup`）
 
 ## 1. 原包核对与绑定修复（第一阶段保留）
@@ -18,7 +19,7 @@
 - 素材审计复用 R19Q：`visual.pixelMismatch = 0`、`dimensionMismatch = 0`、`rawFileMismatches = []`、`binding.issueCount = 0`，证据 `asset-audit.json`。
 - 蹲姿 `crouch` 绑定 action 11（源 AIR 11 复用 group 0 帧，去掉紫色剪影）；站防待机 `guard=130`；新增站防受击 `block_hit=150`；蹲防受击 `guard_crouch=151`；`presentation.states.Blockstun = block_hit`。
 
-## 2. 已实装招式（17 普通技 + 投技 C/D + 移动/防御/受击/倒地/起身）
+## 2. 已实装招式（18 普通技（含 250 地面 CD）+ 防御取消 CD 255 + 投技 C/D + 移动/防御/受击/倒地/起身；250/255/230/640 受击反应见第 14 节）
 
 | 源 State | 招式 | 指令 | 起手/生效/收招 | 伤害（普通/反击，源 Ceil 公式） | 硬直 | 防御硬直 | 停顿（命中/防御） | 击退 | 回气（攻/受） | 防御高度 | 原生普通伤害 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -28,7 +29,7 @@
 | 215 | 5C 近 | 5C | 6/5/16 | 125 / 145 | 19 | 18 | 44,44 / 32,30 | 10.35 | 125 / 20 | Mid | 125 |
 | 220 | 5B 远 | 5B | 3/4/14 | 56 / 69 | 11 | 9 | 0,1 / 0,1 | 5.75 | 62 / 20 | Mid | 56 |
 | 225 | 5B 近 | 5B | 3/3/13 | 56 / 69 | 11 | 9 | 0,1 / 0,1 | 5.75 | 62 / 20 | Mid | 56 |
-| 230 | 5D 远 | 5D | 7/11/30 | 118 / 132 | 击飞 | 18 | 11,11 / 11,9 | 击飞 8/4.5/0.4 → 倒地29/起身27 | 125 / 20 | Mid | 118 |
+| 230 | 5D 远 | 5D | 7/11/30 | 118 / 132 | `p2stateno` 231 | 18 | 本地 10,0 / 10,9（源 11,11 / 11,9） | AirCombo 231→232→5120（空中水平 8、232 滑行、5120 起身 27） | 125 / 20 | Mid | 118 |
 | 235 | 5D 近 | 5D | 5/10/24 | 118 / 132 | 19 | 18 | 11,11 / 11,9 | 10.35 | 125 / 20 | Mid | 118 |
 | 400 | 2A | 2A | 3/4/25 | 56 / 69 | 11 | 10 | 11,11 / 11,9 | 5.75 | 62 / 20 | Low | 56 |
 | 410 | 2C | 2C | 13/5/16 | 125 / 145 | 19 | 18 | 44,44 / 32,30 | 10.35 | 125 / 20 | Mid | 125 |
@@ -38,9 +39,13 @@
 | 610 | jC | jC | 3/12/1 | 118 / 132 | 19 | 10 | 11,11 / 11,9 | 5.75 | 125 / 20 | High | 118 |
 | 620 | jB | jB | 3/12/1 | 69 / 83 | 11 | 10 | 11,11 / 11,9 | 5.75 | 62 / 20 | High | 69 |
 | 630 | jD | jD | 3/12/1 | 125 / 125 | 19 | 10 | 11,11 / 11,9 | 5.75 | 125 / 20 | High | 125 |
-| 640 | jCD | C+D（空中） | 3/12/1 | 132 / 132 | 击飞 | 22 | 11,11 / 11,9 | 击飞 8/4.5/0.4 → 倒地29/起身27；防御击退 4 | 166 / 20 | Mid | 132 |
+| 640 | jCD | C+D（空中） | 3/12/1 | 132 / 132 | `p2stateno` 231 | 22 | 本地 10,0 / 10,9（源 11,11 / 11,9） | AirCombo 231→232→5120（本地与 trace `hp`/`sh` 对齐）；防御击退 4 | 166 / 20 | Mid | 132 |
+| 250 | 地面 CD | C+D（地面/蹲姿 `jCD`） | 9/7/36 | 145 / 166（反击静态源式*） | `p2stateno` 231 | 21（源滑硬 21） | 本地 10,0 / 10,9；`guard.ctrltime` 21→blockstun 22 | AirCombo 231→232→5120；源 `guard.velocity` -13.75 | 166 / 20 | Mid（`guardflag=M`） | 145 |
+| 255 | 防御取消 CD | `gcCD`（150/152 shake 中 C+D，`Power>=1000`） | 8/6/30 | 0 / 0 | `p2stateno` 231 | 21 | 本地 10,0 / 10,9 | `Pause(10,10)`；`NotHitBy SCA`（本地 tick 0..12）；扣气 1000 仅一次；AirCombo 231→232→5120 | 166 / 20 | Mid | 0 |
 | 800 | 投技 C | 前/后 + C | 1/1/52（总 54） | 187（第 49 tick） | 捕获 53 tick | — | 0 | 释放 (4,6)/重力0.4，朝投技者身后 | 0 / 0 | 不可防御 | 187 |
 | 800 | 投技 D | 前/后 + D | 1/1/52（总 54） | 187（第 49 tick） | 捕获 53 tick | — | 0 | 同上 | 0 / 0 | 不可防御 | 187 |
+
+*250 `counter=24` 对应源公式 `Ceil(24*1000/145)=166` 的静态推导；原生从待机入 250 在 `Time=0` 锁存伤害时 `var(5)` 尚未写入 3（实测普通伤害 145，`counterUsesPreviousState` 与全普通技一致）；255 `damage=0` 故反击也为 0。
 
 说明：反击列是源公式 `Ceil((base+var(5))*fvar(1)*1000/145)` 的精确结果（第二阶段已用 `hitDefRounding=ceil` 替换第一阶段 7×125/126 近似，5C/2C 反击由 146 修正为 145）。**原生 Ikemen 实测**中，普通技 HitDef 在 `Time=0` 锁存伤害时 `var(5)` 尚未由 State -2 写入（见第 3 节），因此原生 5A/5C/2C 反击实际伤害为 56/125/125。**第三阶段已通过 `counterUsesPreviousState` 锁存对齐这三条原生值**（见 8.2 节）；`HitDefDamageRoundingTests` 仍保留源公式 145/69 的 Ceil 数学回归，用于后续非入口帧 HitDef 执行。未逐项实测的反击值（如 5D/2D/空中技）在表中按源公式静态推导，已明确标注。
 
@@ -554,3 +559,91 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 
 - `var(9)` 未支持条件：搭档 `EnemyNear(var(58))`、`var(11)=[1,2]`、`P2StateNo=1005` 设置、`NumPartner`、多目标 `NumTarget` 多实体语义、`NumTarget(2030)` 无 HitDef ID 证据条件、Projectile-origin `2410..2427` 目标排除与一切 projectile/Helper HitDef 的 var(9)（loader/构造器明确拒绝携带伪造标记）。
 - 260/265 与其他共享项：`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`、模式变量 `var(12)/var(13)`、墙角反推、连段击退修正、265 空中分支与 P2 自定义逐帧动画/击退时间线、其余 14 条必杀/超必杀/MAX 路由，继续阻塞；小月的 `AttackDist`/`priority`/`NoAirGuard`/防御倍率留在实验分支择取，不整体合并。
+
+
+## 14. 第八阶段：250 地面 CD、255 防御取消 CD 与共用 `p2stateno 231→232→5120`（230/250/255/640）
+
+### 14.1 快速修复项与源码边界（同轮完成）
+
+- 导入器边界（`tools/CloneZero/test_importer_boundaries.py` 12 项全过）：
+  - `verified_hitdef` 验证 trigger **分组**语义（同组多 `triggerN` 为 AND、不同组为 OR），拒绝 `trigger1=!var(9)` 与 `trigger2=Time=0` 分属不同组的伪等价 HitDef；`AnimElem` 严格限制为有效正索引（拒绝 0、负数与超出动作元素数）。
+  - `audit_hitdefs.py` 的 `section_owner` 按最近前置 `Statedef` 归属，不再按 `[State X,...]` 标签数字误判归属。
+- GroundSlam Bounce 第 1 拍与 Impact→Bounce 转换一致：`IsExact...`/快照校验拒绝伪造 `LandingKnockdownFrames`/`LandingWakeupFrames` 与非零初始 `VelocityX`，并逐拍复核其他阶段必要字段（`CloneZeroStage7Tests` 与 `CloneZeroAirComboTests` 覆盖）。
+
+### 14.2 CMD、CNS 源事实与数据生成（`build_clone_zero.py`）
+
+- CMD `c+d` = 物理 `HeavyPunch + HeavyKick`（探针键 `['y','b']`，Godot 默认键 `K`+`I`）。
+- 250（`Zero2k0.cmd` State -1）：`RoundState=2, StateType!=A, !var(59)`，`Trigger1 = Ctrl || (StateNo=[100,101])`。本地普通地面/蹲姿选招经共享指令 `jCD`（priority 9）按姿态分流：`Standing,Crouching` 选 250（`Normal250`），`Airborne` 选 640（`Normal640`）。奔跑 `100/101` 取消进 250 不在普通选招内，明确记为差异而非伪造。
+- 255：CMD `Trigger1 = !var(12) && !var(13)` 与 `Trigger1 = (StateNo=150 || StateNo=152) && Power>=1000` 同组 AND（`var(12)/var(13)` 在常态非模式变体下为 0，`!var(59)` 同理）。本地用独立指令 `gcCD`（priority 10，与 `jCD` 互不抢占普通选招）+ `GuardCancelDefinition(commandId=gcCD, powerCost=1000, allowDuringBlockShake=true)` 精确表达 `150/152` shake 窗口：
+  - `GuardCancelDefinition` 新增 `allowDuringBlockShake`；`FighterStateMachine.TryGuardCancel` 在 hitstop 冻结分支（`Blockstun && HitstopRemainingFrames > 0`，对应原生 `150/152` 的 `sh=9..1`）与非冻结 `BlockShakeBoundary` 边界拍（`hs` 1→0 的快照，对应 `150/152` 的 `sh=0` 最后一拍）尝试发动，跳过 `MinimumBlockstunTicks`。
+  - hitstop 路径手动构造 255 `Startup` candidate、当拍清 `HitstopRemainingFrames=0`（原生 255 入口行 `hp=0`）、扣 `guardCancel.PowerCost`、设置 `superPauseRequest=(i,10,10)`，`frozenThisFrame[i]` 保持 false；非冻结路径复用主路径统一扣气与 `SuperPause` 请求。
+  - **只扣一次气**：`guardCancel.powerCost=1000` 而 `move.PowerCost` 保持 **0**（避免主路径 `costMove.PowerCost` 二次扣气）。
+  - `Pause(time=10, movetime=10)` 用本地 `SuperPause(time=10, movetime=10)` 表达，`SuperPauseState` 时钟与原生 trace `spt`（入口行 `spt=10` 至 `E+10` 的 `spt=0`）逐拍 0 差异。`State 255` 出口为源 `ChangeState AnimTime=0 → 0`：空挥总动作长 44（`8+6+30`），命中时因 P1 `hitpause` 在快照 `E+8`..`E+18`（`hs=10..0`）冻结 10 拍，于快照 `E+54` 退出（如 `E=14` 时 `255` 运行 rel 14..67、rel 68 退出，与原生 trace 完全一致）。
+- 255 `NotHitBy value=SCA` 条件 `AnimElem = 8, < 0`：由 AIR 255 元素起点与 `curtime = tm`（非冻结时 `tm = MoveElapsedFrames + 1`）换算得闭区间 `MoveElapsedFrames ∈ 0..12`（`MoveInvulnerabilityWindow(0, 12, All)`；本地 `IsMoveInvulnerable` 在命中检测时的 `nextFighters` 上读取 `MoveElapsedFrames`）。`CloneZeroAirComboTests.State255InvulnerabilityWindowCoversOnlyTicks0Through12` 对 Strike/Projectile/Throw 三类型验证 0..12 免疫、13+ 不免疫、`None` 不免疫。
+- HitDef 伤害/气量/防御硬直：
+  - 250 `damage = Ceil((21+var(5))*fvar(1)*1000/145)`：`dynamicDamage` 普通基 21（`Ceil(21000/145)=145`）、反击基 24（`Ceil(24000/145)=166` 静态公式值；原生从待机入 250 的 `Time=0` 锁存实测 `var(5)=0` 伤害为 **145**，`counterUsesPreviousState=true` 与其余普通技一致）。255 `damage=0` → `base=0, counter=0`（原生实测 255 命中 P2 不掉血）。
+  - `getpower` 230=125、250/255/640=166，`givepower` 均 20；`guard.ctrltime` 230=17（blockstun 18）、250/255/640=21（blockstun 22）；`guard.velocity` 250/255 为 `-13.75` → `blockKnockback = 55/4`。
+  - `audit_hitdefs.py`：全包 `HitDef` 控制器仍为 **86** 个；已实现源状态 HitDef 由 19 增至 **21** 个（新增 250、255），生成 `AttackDefinition` 由 22 增至 **26** 个（250/255 各 2 个 Clsn1 段共享同一 `retainedHitDef.identity` 与 `ticks=[0]`）。250/255 自动纳入 `Normal*` 审计命名与 `Time=0`/`!var(9)`/`ID` 检查。更新后 `hitdef-audit.json` SHA-256 为 `7dcbb80b71f0ca50c6608b84a2ffdff31ec711562810a926d9d9d5e6faf24990`（`audit_hitdefs.py --check` 一致）。
+  - 命名说明：255 在招式表命名为 `CloneZero2000Normal255`（对应源状态号 255、sourceHitDefId=255），但因带 `GuardCancel` 不进入普通 `EligibleGroundMove`（构造器/选招均已过滤 `GuardCancel != null`）；在 MoveList 中因 `SuperPause` 归入 Super 展示组（测试已固定该分组）。
+
+### 14.3 `AirCombo` 受击方程、hitstop、SuperPause 与 `var(9)` 精确对齐
+
+- `LaunchReactionProfile` 新增 opt-in `airCombo`（与 `startInFall`/受身/滑行/俯冲/砸地互斥；`AttackDefinition` 要求 `forceKnockdown`、非 `launchOnAirborneOnly`、非零 `launchVelocityX` 作为方向载体，且 `launchGravity` 非空以过通用入口校验；进入 AirCombo 结算后这些弹道参数被清为精确 AirCombo 状态）。
+- 离散方程（快照 `Ticks` 与原生 trace `tm` 逐拍相等；本地引擎 `PositionY` 向上为正 = `-trace.y`）：
+  - `231`：`Ticks = t`（入口 `t=0`），`t<=12` 时 `vx=vy=0`，`t>=13` 时 `vx = away*8`、`vy = 4.5 - 0.4*(t-12)`（即 `t=13` 为 4.1，已含 VelSet(-4.5)+VelAdd(.4) 的当拍积分顺序）；`Stun=0`；入口保持目标位置（空中目标保留进入 `PositionY`）。在从快照 `t` 推进到 `t+1` 时计算 `vyStep = vy(t+1)`，若 `PositionY <= 0 && vyStep < 0` 则产出 232 首拍（`Ticks=1, PositionY=0, VelocityY=0, PositionX += away*3.9, VelocityX=away*3.9, Stun=29`），否则积分至 `t+1`。`IsExactAirComboSnapshot` 对负 `PositionY` 快照使用精确离散下界 `PositionY > vy(t)`（等价于前驱 `PositionY > 0`），支持高空目标，不做深度魔数钳制。
+  - `232`：`s = Ticks ∈ 1..29`，`PositionY=0, VelocityY=0, Stun=30-s`，`vx = away*(4 - 0.1*s)`（`s<=20`；`s>=21` 为 0）。第 `s>=29` 拍步进至 `5120`（Alive）或本地 `Knockdown`（`Health==0` 非 outro 兜底路径）。
+  - `5120`：`s = Ticks ∈ 1..27`，`PositionY=0, vx=vy=0, Stun=28-s`；`s=27` 的下一步回 `Standing`（清 `LaunchReaction, Stun=0`）。地面目标自 231 `Ticks=0` 快照到 `Standing` 共 `35+29+27 = 91` 个非冻结步进（230 rel 13→104、250 rel 15→106，与 trace 逐帧一致）。
+- hitstop 与残留 hitpause 清理：
+  - `hitstopByOutcome.hit` 配为 `{attackerFrames: 10, defenderFrames: 0}`：原生 trace 命中行 `P1 hp=10` 并在 10 拍后归 0（`tm` 从 `hp=10` 的 8/9/10 恢复），本地快照 `E+startup` 起 P1 `HitstopRemainingFrames` 为 `10..0`，随后恢复 `MoveElapsedFrames`，`230` 于快照 rel 64、`250` 于 rel 68、`255` 于 `E+54` 退出，均与原生 P1 `tm` 全帧一致。`defenderFrames=0` 保证 P2 的 231 不被本地 hitstop 冻结而像原生那样按 `Time` 推进。
+  - 关键修复：255 在 P2 自身招式（如 `230`）仍有残余攻击方 hitstop（`hs≈8`）时命中 P2，本地旧结算末段 `Math.Max` 会把 P2 残余 `hs` 带进 231 冻结其 `Ticks` 约 10 拍。现对 AirCombo 目标将 `HitstopRemainingFrames` 直接设为 `DefenderFrames`（0），清掉被中断旧招式的残余 hitstop（原生 231 用 `hitshaketime` 而非 hitpause 冻结 `Time`）。修复后 P2 `Ticks`/`tm` 在 GC 255 命中中逐拍 0 差异。
+  - SuperPause 豁免：原生 `char.go` 的 `pauseMovetime = Max(pauseMovetime, hitshaketime)` 使 P2 一进入带 `sh` 的 231 便摆脱 `Pause` 冻结。本地 `BattleSimulation` SuperPause 冻结条件改为 `state.SuperPause.Frozen(i) && fighter.LaunchReaction?.Profile.AirCombo != true`（显式 `!= true` 避免 `bool?` 误放非 AirCombo 反应）。P2 在 150 中被 255 命中的 tick（`E+7→E+8`）仍因 P2 处于 hitstop/`Blockstun` 冻结分支而可正常被命中结算送入 231。
+- `var(9)` 精确对齐（`SourceVar9TargetStateTypeA` 修正）：
+  - 源 State -2 设置组：`trigger1 = P2Statetype=A && MoveHit=1`（适用于 230，230 不在 `latchHitDefIds`）；`trigger2 = NumTarget(250)||NumTarget(255)||... && MoveHit=1`（250/255/640 已在 `latch_ids` 中，不依赖 `StateType`）。复位组含 `P2StateType=L`。
+  - trace 实测：地面目标经 `p2stateno` 进 231 的入口行（`tm=0`）`stt` 仍为 `S`、下一行（`tm=1`）才变 `A`；因此 230 地面命中的 `v9` 在 `231入口+2`（`hit_230` rel 15）置 1，而空中目标进入 231 时原本 `stt` 即为 `A`，故空中目标 `v9` 在 `231入口+1`（如空中 230 rel 25）置 1。250/255/640 因走 `NumTarget` 分支均在 `231入口+1` 置 1。所有场景 `v9` 都在进入 232（`StateType=L`）后下一行清零。
+  - 本地映射：`SourceVar9TargetStateTypeA` 对 `AirCombo231` 在 `Ticks=0` 时仅当 `PositionY > 0`（空中入口）返回 true，`Ticks>=1` 恒 true；配合 `latchHitDefIds` 的 NumTarget 分支与 `ComputeVar9Latch` 读取 `state.Fighters` 写入 `nextFighters` 的既有节拍，使本地 `Var9Latch` 在所有 23 个 bundle 回放案例（含地面/空中/镜像/230/250/640/255 GC）与原生 trace `p1v9` **逐帧布尔值完全相等**。
+  - AirCombo 期间 `IsMoveInvulnerable` 对 Strike/Projectile/Throw 恒 true（对应 231/232/5120 各自的 `NotHitBy SCA`），测试逐帧断言。
+
+### 14.4 原生探针门禁与逐事件 / 两席镜像 / KO 证据
+
+- `tools/CloneZero/native_compare.py`：
+  - `BUTTONS` 增加 `250: ['y','b']`、`HIT_DELAY[250]=9`（自动生成 `hit_250`、`whiff_250`、`block_250`）；`case()`/`scenario_payload` 支持 `p1Power`；`ensure_stage` 新增 `no_screen_wall=True`（物理墙仍 ±1000，但 `screenleft/screenright=-400` 消除屏幕边推挤钳制，使 `232` 滑行至闭式终点 x≈225/245/313 不被 trace 墙截断），默认 False 不改变既有场景场地与哈希。
+  - `perFrame` 扩展到 `hit_230/block_230/hit_640/block_640/hit_250/block_250` 及新 `air_combo_replay`/`guard_cancel_255` 案例，含 `p1tm/p1hp/p1spt/p1pw/p1v9/p2st/p2tm/p2x/p2y/p2sh/p2lf` 等。
+  - 新增案例 **24** 个，另有 `BUTTONS[250]` 自动 3 个 → 原生报告由 **92** 增至 **116** 例，全部通过原生完整性/trace 哈希/逐事件/严格 `var(9)` 契约：
+    - `air_combo_replay`（8 例，`expectedDamage` 固定）：`ac_230_far_hit`（118）、`ac_230_air_target_hit`（118，空中 231 持续 **46** 拍 rel 24..69）、`ac_250_far_hit`（145）、`ac_250_close_hit`（近距 x=-55/-25 仍 250 且 145）、`ac_250_crouch_hit`（蹲姿 C+D 仍 250 且 145）、`ac_250_mirror_hit`（两席左右镜像：P1 facing=-1、P2 向左飞 231、伤害 145、`v9` 置/清帧与正向完全一致）、`ac_250_air_target_hit`（空中目标 231 持续 **40** 拍 rel 30..69，伤害 145）、`ac_640_air_target_hit`（640 命中空中目标 231 持续 **43** 拍 rel 17..59，伤害 132，`v9` 清 0 时 P1 已在 `52`）。
+    - `air_combo_ko`（3 例，`p2Life=80`）：`ac_230_ko`、`ac_250_ko`、`ac_640_ko`。原生门禁精确锁定 P2 序列 `231 → 232 → 5150`（232 后不进 5120 而进 `5150`，`minP2Life=0`，`v9` 于 232 `L` 后清零，如 `ac_230_ko` `(15,1)/(49,0)`、`ac_250_ko` `(16,1)/(51,0)`、`ac_640_ko` `(18,1)/(53,0)`）。
+    - `guard_cancel_255`（10 例，统一远 `230` 防御几何距离 60 避免近远 5C/5D 变体差异，`p1Power=2000` 避免全局 `MaxPower=3000` 上限截断）：
+      - `150` 站姿 shake 窗口：`gc255_150_k13`（k=13 接受 → 255 入口 rel **14**）、`gc255_150_k22`（k=22 最后接受 → 255 入口 rel **23**）、`gc255_150_k12_reject`（k=12 拒绝）、`gc255_150_k23_reject`（k=23 拒绝，进 `151`）、`gc255_150_low_power`（`p1Power=900`，k=15 拒绝；含防御奖励后 `pw` 最高 920 < 1000）、`gc255_150_mirror_k13`（镜像站位 `p1_x=70, p2_x=10`、P1 按 `right` 防御、facing=-1：k=13 触发 255 入口 rel 14，P2 左飞 231，帧表与正向逐项一致）。
+      - `152` 蹲防 shake 窗口（`down+left` 防 `b`）：`152` 在 rel 13..22，`gc255_152_crouch_k13`（k=13 接受，255 入口 14，收招后按 `down` 回 `10/11`）、`gc255_152_crouch_k22`（k=22 接受，入口 23）、`gc255_152_crouch_k12_reject`、`gc255_152_crouch_k23_reject`（`153`）。
+      - 原生门禁逐例校验：255 run 精确 `[first,last]`（命中时 `E..E+53`）、P2 序列 `230 → 231 → 232 → 5120 → 0` 及精确起点、`damage == 0`（255 不掉血且无 `lifeChanges`）、`spt` 序列 `10..0`、入口行 `pw == power - 1000 + 20`（扣气只一次）、`p1Var9` 完整六元组时间线（接受例 `v9` 在 P2 231 入口+1 置 1、232 入口+1 清 0）。严格 `var(9)` 审计同步固定全部 116 例（P1 非零 **31** 例、P2 恒 0），`test_native_gate.py` 12 项（含类型冒充与篡改时间线负例）全过。
+  - 全量重跑与缓存说明：原生重跑曾因同轮沙箱单命令 50 次文件删除阈值中断旧缓存刷新，后续分批完成并通过；最终一次重生成 **116 例全部缓存命中（0 次引擎重跑，`EXIT=0`）**；探针 Go 源码与 `Ikemen_GO.exe` 二进制未在本轮重编或改动；相对第七阶段报告，当前运行时哈希更新为已插桩 `p1Power`/`pw`/`spt` 的版本（engineHash=`35fc84a0…`、probeSourceHash=`2b669bc4…`，全值见 `native-probe.json` 的 `gate` 字段），`docs/clone-zero-import/native-probe.json` 新 SHA-256 为 `c09a71da933c3842c36cff6010bb839bfa53593541a0304615a5d59bac924014`。
+
+### 14.5 C# 逐帧回放测试与本地生命周期边界
+
+- 新增 `docs/clone-zero-import/air-combo-native.json`（由 `native_compare.py` 门禁通过后直接导出，SHA-256 `d0c8dbaa98def263b64c7289b394ddf11a1d226d6837475dd36da114d87294ac`）与 `tests/BattleCore.Tests/CloneZeroAirComboTests.cs`（`.csproj` 复制到测试输出目录 `data/clone-zero-air-combo-native.json`）。
+- 23 个 bundle 案例（8 个 `air_combo_replay`、10 个 `guard_cancel_255`、以及 `hit_250`、`block_250`、`whiff_250`、`hit_640`、`block_230`）在本地 `BattleSimulation`（`StageDefinition(-1000,1000,0,0)`，物理墙内无屏幕推挤）按相同初始坐标/血量/气量与逐 `rel` 输入重放，逐拍断言：
+  - `Var9Latch` 等于 trace `p1v9` 布尔值，且本地 latch 变化帧列表与 trace 变化帧列表完全一致；
+  - `state.SuperPause.RemainingFrames` 等于 trace `spt`；
+  - 本地处于 230/250/255 时：trace P1 必在对应 state 号、`MoveElapsedFrames + 1 == p1tm`、`HitstopRemainingFrames == p1hp`（全帧精确）；
+  - P2 在 AirCombo 三阶段时：phase 对应原生 state 号（231/232/5120）与 trace `p2st` 相同、`Ticks == p2tm`、`HitstopRemainingFrames == 0`、`PositionX/Y` 与 trace（`-p2y`）误差 < 0.05、`StunRemainingFrames` 精确等于 `0 / 30-Ticks / 28-Ticks`、`LogicState` 与 phase 映射一致、`Health` 等于下一 trace 行的 `p2lf`（吸收原生 1 拍 `lf` 写入相位），且 Strike/Projectile/Throw 免疫均成立；反之 trace P2 在 231/232/5120 的每一行本地都必在对应 AirCombo phase；
+  - GC 接受例本地在 255 入口快照（`E`）的 `Power == power - 1000 + 20`，最终结算后本地 `Power` 等于 `power + 20 - 1000 + 166` 且等于 trace 末行 `p1pw`（净额一致，气量未重复扣减）；255 本地 run 的首末帧与原生完全相同；
+  - GC 拒绝例本地 `MoveId` 全程不为 255、P2 零伤害、本地 `Power` 从不因 255 下降（低气例本地最高 `Power < 1000`），并在窗口末脱离 `Blockstun`；
+  - `block_230`/`block_250`：trace `150/152` 行本地 `LogicState == Blockstun` 且 `HitstopRemainingFrames == trace p2sh`（全帧精确），零伤害、P2 未进 AirCombo；`whiff_250` 零接触、P1 正常收招。
+  - 以上全部 **0 失败**（`LocalSimulationReplaysNativeFramesForAllBundleCases` 23 例全绿）。
+- 本地 KO 与已记录边界（不捏造）：
+  - 原生 KO 为 `231 → 232 → 5150`；本地默认 outro 在 `koDetected` 拍走全引擎统一的 `ForceKnockoutFall` → 本地 `Knockdown(Stun=240, LaunchReaction=null)`、清双方 `Var9Latch`、目标 `Health=0`，永不伪造 `5120` 起身或 `5150`（测试 `AirComboKoLocalRoundLifecycleNeverFakes5150AndClearsLatch` 锁定，且每步 `Validate` 通过）；非 outro 模式（`playRoundEndOutro=false`）在 `Round.IsFinished` 后按既有 D89 终局冻结停住，测试固定位置不再变化。
+  - `lf`/`pw` trace 相位差：本地在命中结算快照提交伤害/奖励/扣气，原生 `before-command` trace 的 `lf`/`pw` 晚 1 行显示。因此在 block 接触的**同一入口快照**上，本地 `Power` 已含该次防御的 `givepower`（`+20`），而原生 State -1 `Power>=1000` 检查看到的是未加奖励的值——仅当 `Power ∈ [1000-20, 999]` 且指令恰好打在接触入口那一拍时判定可能相差 1 拍；低气拒绝契约因此选 `p1Power=900`（加 20 后 920 < 1000）干净拒绝。测试不断言任何人为延迟。
+  - 接触前预防御态 `120/130/131`（源 `ctrl=0`）在本地不是独立 `LogicState`：若 C+D 指令在块接触发生前的预防御段（如 `230` 接触 rel 13 前的 `k=11`）按下，本地可能按站姿/蹲姿普通选招启动 250，而原生在 `130/131`（`ctrl=0`）中拒绝。`150/152` shake 窗口内外的精确边界（`k=12` 拒绝、`k=13` 接受、`k=22` 接受、`k=23` 拒绝）已实测两端完全一致；接触前 `120/131` 的 `ctrl=0` 差异记录为既有防御状态模型差异。
+  - 空中技落地相位（`640`）：本地 `AirAttack` 落地积分在位置 `<=0` 后于下一拍转 `Landing`（本地 `Landing` 为 5 帧 `Stun 5..1`），因此 `640` 本地于 rel 54 进 `Landing`、rel 59 回 `Standing`，原生于 rel 53 进 `52`、rel 58 回 `0`（整体晚 1 拍，与 `600/610` 等全引擎 `AirAttack` 共用规则一致）。本地 `640` 的 AirCombo 受击方 P2 序列/位置/`tm`/`var(9)` 在回放中全帧一致。
+  - 255 原生空挥证据说明：255 的前向 `Clsn1`（`x=36..115`）比 `230`（`x=8..70`）更远且 P2 在 `sh`/`Pause` 中被钉在原地，因此在 230 能防御到的几何内 GC 255 都会命中 P2（扫描全部历史 trace 中 42 次 255 进入也全部命中 P2）。本地 255 空挥恢复（44 拍、不二次扣气）由源 AIR 总长 44 与 `AnimTime=0 → 0` CNS 契约推导，并由本地单测 `Local255WhiffExitsAtExact44TicksWithoutDoublePowerCharge` 精确验证；未伪造原生 255 空挥 trace。
+  - 全局 `FighterState.MaxPower=3000` 为既有引擎上限，未改动；`priority=7,Hit`、通用 `AttackDist`、`NoAirGuard`、按血量防御倍率、`var(12)/var(13)`/`var(59)` 模式变量仍按通用约束保留给通用负责人，不在本地伪造近似。
+
+### 14.6 Godot 真实壳动画验收
+
+- `tools/CloneZero/godot_launch_audit.py` 新增 `--mode air-combo`（默认 `ground-slam` 模式行为不变）。临时 roster 仅派生到 `build/`（`CloneZero2000.hidden` 在正式 `data/roster.json` 中保持 `true`）。
+- 使用真实 `Godot_v4.7.2-stable_mono_win64`（4.7.2 Mono / Vulkan forward_plus）与 `--frozen-default-bindings`（P1 `HeavyPunch=K`、`HeavyKick=I`），通过 `--ui-logic-key` 让 P1 前进后在逻辑帧 38 同时按 `K` 与 `I`：
+  - P1 实进 `CloneZero2000Normal250`（`p1Move250Seen=True`），P2 最低血量 **855**（1000 − 145）；
+  - P2 的 `[SpriteFrameAudit]` clip/action/state 序列依次包含精确三元组：`air_combo_231(action=231, AirHitstun)` → `air_combo_232(action=232, Knockdown)` → `air_combo_5120(action=5120, Wakeup)`；
+  - 各 clip 的 `tick` 集合精确等于 `0..34`（35 帧）、`1..29`（29 帧）、`1..27`（27 帧），且实际渲染源精灵（`5030,*` / `5040,*` / `5120,*` 组，含 231 末帧 `duration=-1` 停留与 232 第 29 拍循环回第 0 帧）；
+  - 零 `ERROR:`/`SCRIPT ERROR:`，报告写入 `docs/clone-zero-import/godot-air-combo-audit.json`（SHA-256 `c7db768d46a5acab451c290824a70b4c6d481668fbe9af7614b5dc5288183ad8`）。
+- 同机复跑原 `ground-slam` Godot 审计：`hitY=63.2528`、`p2Health=875`、`launchSequenceMatched=True`，`docs/clone-zero-import/godot-launch-audit.json` 内容零变化。
+- `dotnet build core/BattleCore/BattleCore.csproj -c Release` 与 `dotnet build NewKOF.csproj` 均 **0 警告 0 错误**；全量 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` 为 **4734 通过 / 0 失败 / 0 跳过**；Python `test_native_gate.py`（12 项）、`test_importer_boundaries.py`（12 项）与 `audit_hitdefs.py --check` 全部通过。

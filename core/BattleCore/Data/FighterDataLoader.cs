@@ -468,7 +468,7 @@ public static class FighterDataLoader
                 ? new GuardCancelDefinition(
                     RequiredString(guardCancel.CommandId, source, path + ".guardCancel.commandId"),
                     RequiredInt(guardCancel.PowerCost, source, path + ".guardCancel.powerCost"),
-                    guardCancel.MinimumBlockstunTicks ?? 0)
+                    guardCancel.MinimumBlockstunTicks ?? 0, guardCancel.AllowDuringBlockShake)
                 : null,
             maxMode: dto.MaxMode is { } maxMode
                 ? new MaxModeDefinition(
@@ -870,7 +870,7 @@ public static class FighterDataLoader
                     Fraction(dto.GroundSlamBounceEndDepth ?? throw Fail(source, path + ".groundSlamBounceEndDepth", "地面砸地弹地结束深度缺失。"), source, path + ".groundSlamBounceEndDepth"),
                     Fraction(dto.GroundSlamImpactHorizontalRetention ?? throw Fail(source, path + ".groundSlamImpactHorizontalRetention", "地面砸地冲击水平保留缺失。"), source, path + ".groundSlamImpactHorizontalRetention"),
                     Fraction(dto.GroundSlamLyingHorizontalRetention ?? throw Fail(source, path + ".groundSlamLyingHorizontalRetention", "地面砸地躺地水平保留缺失。"), source, path + ".groundSlamLyingHorizontalRetention"))
-                : null),
+                : null, dto.AirCombo),
         source, path);
 
     private static GroundTechProfile BuildGroundTech(GroundTechDto dto, string source, string path) => Guard(

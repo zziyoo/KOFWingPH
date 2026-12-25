@@ -146,7 +146,7 @@ public sealed record LaunchReactionProfile
         GroundTechProfile? groundTech = null, bool suppressOwnerProjectilesDuringFall = false,
         bool allowOwnerProjectilesOnCounter = false, LaunchAnimationType animationType = LaunchAnimationType.Standard,
         int liftFrames = 1, AirTechProfile? airTech = null, LaunchSlide? slide = null, LaunchDiveSlam? diveSlam = null,
-        LaunchGroundSlam? groundSlam = null)
+        LaunchGroundSlam? groundSlam = null, bool airCombo = false)
     {
         if (impactFrames < 1 || riseFrames < 1 || lieDownFrames < 2 || wakeupFrames < 1 ||
             lieImpactFrames < 1 || lieImpactFrames >= lieDownFrames)
@@ -197,6 +197,10 @@ public sealed record LaunchReactionProfile
         if (groundSlam is not null)
             groundSlam.ValidateBounce(bounceVerticalVelocity, bounceGravity);
         GroundSlam = groundSlam;
+        if (airCombo && (startInFall || groundTech is not null || airTech is not null ||
+            slide is not null || diveSlam is not null || groundSlam is not null))
+            throw new ArgumentException("Air combo p2stateno 231/232/5120 replaces free fall and tech paths.");
+        AirCombo = airCombo;
     }
 
     public int ImpactFrames { get; }
@@ -222,4 +226,7 @@ public sealed record LaunchReactionProfile
     public LaunchSlide? Slide { get; }
     public LaunchDiveSlam? DiveSlam { get; }
     public LaunchGroundSlam? GroundSlam { get; }
+
+    /// <summary>Source p2stateno 231 -> 232 -> 5120 (Alive) reaction with fixed 231/232/5120 timings.</summary>
+    public bool AirCombo { get; }
 }

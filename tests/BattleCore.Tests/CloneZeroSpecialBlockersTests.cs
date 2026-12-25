@@ -41,7 +41,7 @@ public sealed class CloneZeroSpecialBlockersTests
         Assert.Equal(["CloneZero2000Special260"], fighter.FindMoves("6A").Select(m => m.MoveId));
         Assert.Equal(["CloneZero2000Special260", "CloneZero2000Special265"],
             fighter.FindCancelMoves("6A").Select(m => m.MoveId));
-        Assert.Equal(21, fighter.Moves.Count);
+        Assert.Equal(23, fighter.Moves.Count);
         Assert.Equal([19], m260.Attacks[0].RetainedHitDef!.Ticks);
         Assert.Equal([13], m265.Attacks[0].RetainedHitDef!.Ticks);
         Assert.Equal((18, 21), (m260.Attacks[0].DynamicDamage!.NormalBase, m260.Attacks[0].DynamicDamage!.CounterBase));

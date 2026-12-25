@@ -34,6 +34,8 @@
              CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\presentation\*.json" Link="data\presentation\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\clone-zero-import\air-combo-native.json" Link="data\clone-zero-air-combo-native.json"
+             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

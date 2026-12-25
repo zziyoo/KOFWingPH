@@ -7,7 +7,8 @@ namespace NewKOF.BattleCore.Combat;
 /// </summary>
 public sealed class GuardCancelDefinition
 {
-    public GuardCancelDefinition(string commandId, int powerCost, int minimumBlockstunTicks = 0)
+    public GuardCancelDefinition(string commandId, int powerCost, int minimumBlockstunTicks = 0,
+        bool allowDuringBlockShake = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("Guard cancel command cannot be empty.", nameof(commandId));
@@ -20,6 +21,7 @@ public sealed class GuardCancelDefinition
         CommandId = commandId;
         PowerCost = powerCost;
         MinimumBlockstunTicks = minimumBlockstunTicks;
+        AllowDuringBlockShake = allowDuringBlockShake;
     }
 
     public string CommandId { get; }
@@ -27,4 +29,7 @@ public sealed class GuardCancelDefinition
 
     /// <summary>Ticks the fighter must already have spent in Blockstun (original HitShakeOver).</summary>
     public int MinimumBlockstunTicks { get; }
+
+    /// <summary>Source 150/152 shake window (StateNo=150 || StateNo=152), instead of HitShakeOver-based blockstun ticks.</summary>
+    public bool AllowDuringBlockShake { get; }
 }

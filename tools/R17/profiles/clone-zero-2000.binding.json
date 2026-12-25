@@ -793,6 +793,131 @@
     "walk_back": {
       "action": 21,
       "loop": true
+    },
+    "move_250": {
+      "action": 250,
+      "clock": "move",
+      "loop": false,
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        12,
+        13,
+        13,
+        14,
+        14,
+        15,
+        15,
+        16,
+        16,
+        17,
+        17,
+        18,
+        18,
+        18
+      ]
+    },
+    "move_255": {
+      "action": 255,
+      "clock": "move",
+      "loop": false,
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12,
+        12,
+        13,
+        13,
+        14,
+        14,
+        15,
+        15,
+        16,
+        16,
+        17,
+        17,
+        18,
+        18,
+        19,
+        19,
+        19
+      ]
+    },
+    "air_combo_231": {
+      "action": 231,
+      "clock": "phase",
+      "loop": false
+    },
+    "air_combo_232": {
+      "action": 232,
+      "clock": "phase",
+      "loop": true
+    },
+    "air_combo_5120": {
+      "action": 5120,
+      "clock": "phase",
+      "loop": true
     }
   },
   "states": {},
@@ -911,6 +1036,16 @@
       "Active": "state810",
       "Recovery": "state810",
       "Startup": "state810"
+    },
+    "CloneZero2000Normal250": {
+      "Startup": "move_250",
+      "Active": "move_250",
+      "Recovery": "move_250"
+    },
+    "CloneZero2000Normal255": {
+      "Startup": "move_255",
+      "Active": "move_255",
+      "Recovery": "move_255"
     }
   },
   "moveSounds": {
@@ -1183,6 +1318,25 @@
         "original": "5,7",
         "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
         "tick": 49
+      }
+    ],
+    "CloneZero2000Normal250": [
+      {
+        "tick": 7,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal255": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-2.wav",
+        "original": "2,2"
+      },
+      {
+        "tick": 6,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
       }
     ]
   }

@@ -140,15 +140,15 @@
     "hitDefsWithNotVar9": 84,
     "hitDefsWithExplicitId": 85,
     "uniqueHitDefIds": 85,
-    "implementedMoveSourceHitDefs": 19,
-    "implementedAttackDefinitions": 22,
+    "implementedMoveSourceHitDefs": 21,
+    "implementedAttackDefinitions": 26,
     "projectileIdExclusionsConverted": 0,
     "unresolved2030LatchConverted": 0,
     "latchIdsNotSourceHitDefs": 0,
     "blockedByStatus": {
       "blocked-unimplemented-route": 60,
-      "blocked-unimplemented-state": 7,
-      "implemented-1v1-var9-subset": 19
+      "blocked-unimplemented-state": 5,
+      "implemented-1v1-var9-subset": 21
     }
   },
   "runtimeConvertedRule": {
@@ -467,6 +467,50 @@
       "executionTriggerEvidence": "moveTime=0"
     },
     {
+      "moveId": "CloneZero2000Normal250",
+      "attackIndex": 0,
+      "sourceHitDefId": 250,
+      "requiresVar9Clear": true,
+      "sourceLine": 1142,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal250",
+      "attackIndex": 1,
+      "sourceHitDefId": 250,
+      "requiresVar9Clear": true,
+      "sourceLine": 1142,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal255",
+      "attackIndex": 0,
+      "sourceHitDefId": 255,
+      "requiresVar9Clear": true,
+      "sourceLine": 1270,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal255",
+      "attackIndex": 1,
+      "sourceHitDefId": 255,
+      "requiresVar9Clear": true,
+      "sourceLine": 1270,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
       "moveId": "CloneZero2000Special260",
       "attackIndex": 0,
       "sourceHitDefId": 260,
@@ -739,8 +783,8 @@
       ],
       "timingKind": "Time=0",
       "executionTriggerEvidence": "moveTime=0",
-      "implementedInSlice": false,
-      "runtimeStatus": "blocked-unimplemented-state"
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
     },
     {
       "file": "Zero2k0.cns",
@@ -767,8 +811,8 @@
       ],
       "timingKind": "Time=0",
       "executionTriggerEvidence": "moveTime=0",
-      "implementedInSlice": false,
-      "runtimeStatus": "blocked-unimplemented-state"
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
     },
     {
       "file": "Zero2k0.cns",

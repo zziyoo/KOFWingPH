@@ -819,6 +819,9 @@ public sealed class GuardCancelDto
 
     [JsonPropertyName("minimumBlockstunTicks")]
     public int? MinimumBlockstunTicks { get; set; }
+
+    [JsonPropertyName("allowDuringBlockShake")]
+    public bool AllowDuringBlockShake { get; set; }
 }
 
 public sealed class MoveAirMotionDto
@@ -1393,6 +1396,7 @@ public sealed class LaunchSlideDto
 
 public sealed class LaunchReactionDto
 {
+    [JsonPropertyName("airCombo")] public bool AirCombo { get; set; }
     [JsonPropertyName("slide")] public LaunchSlideDto? Slide { get; set; }
     [JsonPropertyName("diveSlamBounceSpeedX")] public FractionDto? DiveSlamBounceSpeedX { get; set; }
     [JsonPropertyName("groundSlamBounceStartDepth")] public FractionDto? GroundSlamBounceStartDepth { get; set; }

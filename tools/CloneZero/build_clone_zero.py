@@ -153,11 +153,11 @@ MOVES = {
               get=62, give=20, threat=7, air_launch=Fraction(3), air_launch_y=Fraction(6),
               air_gravity=Fraction(11, 20)),
     230: dict(cmd='5D', stance='Standing', near=None,
-              height='Mid', hitstun=19, blockstun=18, hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              height='Mid', hitstun=19, blockstun=18, hitstop_hit=(10, 0), hitstop_block=(10, 9),
               knockback=Fraction(207, 20), block=Fraction(207, 20), base=17, counter=19,
               get=125, give=20, threat=18,
               launch=Fraction(8), launch_y=Fraction(9, 2), launch_gravity=Fraction(2, 5),
-              knockdown=29, wakeup=27, force_knockdown=True),
+              knockdown=29, wakeup=27, force_knockdown=True, air_combo=True),
     235: dict(cmd='5D', stance='Standing', near=28,
               height='Mid', hitstun=19, blockstun=18, hitstop_hit=(11, 11), hitstop_block=(11, 9),
               knockback=Fraction(207, 20), block=Fraction(207, 20), base=17, counter=19,
@@ -205,11 +205,25 @@ MOVES = {
               get=125, give=20, threat=15, air=True,
               air_launch=Fraction(4), air_launch_y=Fraction(7), air_gravity=Fraction(13, 20)),
     640: dict(cmd='jCD', stance='Airborne', near=None,
-              height='Mid', hitstun=23, blockstun=22, hitstop_hit=(11, 11), hitstop_block=(11, 9),
+              height='Mid', hitstun=23, blockstun=22, hitstop_hit=(10, 0), hitstop_block=(10, 9),
               knockback=Fraction(0), block=Fraction(4), base=19, counter=19,
               get=166, give=20, threat=15, air=True,
               launch=Fraction(8), launch_y=Fraction(9, 2), launch_gravity=Fraction(2, 5),
-              knockdown=29, wakeup=27, force_knockdown=True),
+              knockdown=29, wakeup=27, force_knockdown=True, air_combo=True),
+    # Ground CD (State 250, CMD "c+d"): shared p2stateno 231/232/5120 air-combo reaction.
+    250: dict(cmd='jCD', stance='Standing,Crouching', near=None,
+              height='Mid', hitstun=21, blockstun=22, hitstop_hit=(10, 0), hitstop_block=(10, 9),
+              knockback=Fraction(4), block=Fraction(55, 4), base=21, counter=24,
+              get=166, give=20, threat=15,
+              launch=Fraction(4), launch_y=Fraction(15, 2), launch_gravity=Fraction(2, 5),
+              knockdown=29, wakeup=27, force_knockdown=True, air_combo=True),
+    # Guard-cancel CD (State 255): PowerAdd -1000 + Pause(10,10) + NotHitBy SCA AnimElem 8..<8.
+    255: dict(cmd='gcCD', stance='Standing,Crouching', near=None,
+              height='Mid', hitstun=21, blockstun=22, hitstop_hit=(10, 0), hitstop_block=(10, 9),
+              knockback=Fraction(4), block=Fraction(55, 4), base=0, counter=0,
+              get=166, give=20, threat=None,
+              launch=Fraction(4), launch_y=Fraction(15, 2), launch_gravity=Fraction(11, 20),
+              knockdown=29, wakeup=27, force_knockdown=True, air_combo=True, guard_cancel=True),
 }
 
 NEAR = {205: 26, 215: 18, 225: 24, 235: 28}
@@ -231,6 +245,11 @@ COMMANDS = {
     'jCD': dict(directions=[], buttons=['HeavyPunch', 'HeavyKick'], priority=9, exactButtons=True,
                 matchHeldChord=True, chordWindowFrames=0, maxSequenceFrames=1, buttonToleranceFrames=0,
                 bufferLifetimeFrames=2),
+    # Dedicated guard-cancel chord for 255; shares C+D keys with jCD but is only
+    # consumed by GuardCancelDefinition during the 150/152 block-shake window.
+    'gcCD': dict(directions=[], buttons=['HeavyPunch', 'HeavyKick'], priority=10, exactButtons=True,
+                 matchHeldChord=True, chordWindowFrames=0, maxSequenceFrames=1, buttonToleranceFrames=0,
+                 bufferLifetimeFrames=2),
     # CMD `"x" && "holdfwd" && !"holddown"` (Zero2k0.cmd L768/L791): forward held + LP.
     # Input pressed during the long 5C hitstop must survive to the thaw (native rel13 -> rel56).
     '6A': dict(directions=['Forward'], buttons=['LightPunch'], priority=6,
@@ -290,32 +309,48 @@ def verified_hitdef(state, action, time_zero):
     if len(id_fields) != 1 or not re.fullmatch(r'\s*\d+\s*', id_fields[0]['value']):
         raise SystemExit(f"missing/ambiguous integer HitDef ID in {ctrl['section']}")
     source_id = int(id_fields[0]['value'])
-    triggers = [(f['value'].strip(), f.get('line', ctrl['line']))
+    triggers = [(f['key'], f['value'].strip(), f.get('line', ctrl['line']))
                 for f in ctrl['fields'] if f['key'].lower().startswith('trigger')]
-    compact = [re.sub(r'\s+', '', value).lower() for value, _ in triggers]
-    requires_var9 = '!var(9)' in compact
+    compacts = [re.sub(r'\s+', '', value).lower() for _, value, _ in triggers]
+    requires_var9 = '!var(9)' in compacts
     if time_zero:
-        allowed = {'!var(9)', 'time=0'}
         tick = 0
         exec_key = 'time=0'
     else:
-        m = next((re.fullmatch(r'animelem\s*=\s*(\d+)', t[0], re.I) for t in triggers
-                  if re.fullmatch(r'animelem\s*=\s*(\d+)', t[0], re.I)), None)
-        if m is None:
+        elem_values = [int(m.group(1)) for _, value, _ in triggers
+                       if (m := re.fullmatch(r'animelem\s*=\s*(-?\d+)', value, re.I))]
+        if not elem_values:
             raise SystemExit(f"expected AnimElem HitDef trigger in {ctrl['section']}")
-        elem = int(m.group(1))
+        elem = elem_values[-1]
+        elem_count = len(action['frames'])
+        if elem < 1 or elem > elem_count:
+            raise SystemExit(
+                f"AnimElem {elem} out of valid 1..{elem_count} range in {ctrl['section']}")
         tick = elem_starts(action)[elem - 1]
         exec_key = f'animelem={elem}'
-        allowed = {'!var(9)', exec_key}
-    unknown = [value for value, _ in triggers if re.sub(r'\s+', '', value).lower() not in allowed]
-    if not requires_var9 or unknown or exec_key not in compact:
+    # MUGEN trigger semantics: same group = AND, distinct triggerN groups = OR,
+    # triggerall ANDs into every group. Pure conjunction !var(9) AND exec_key holds
+    # iff every resulting DNF term consists of exactly those two atoms.
+    all_terms = []
+    groups = {}
+    for (key, _, _), value in zip(triggers, compacts):
+        mk = re.fullmatch(r'trigger(?:all|(\d+))', key.strip(), re.I)
+        if mk is None:
+            raise SystemExit(f"unsupported trigger key {key!r} in {ctrl['section']}")
+        if key.strip().lower() == 'triggerall':
+            all_terms.append(value)
+        else:
+            groups.setdefault(int(mk.group(1)), []).append(value)
+    terms = [set(all_terms) | set(g) for g in groups.values()]
+    expected = {'!var(9)', exec_key}
+    if not groups or any(term != expected for term in terms):
         raise SystemExit(
             f"unsupported or unproven HitDef triggers in {ctrl['section']} line {ctrl['line']}: "
-            f"{[v for v, _ in triggers]}")
+            f"{[v for _, v, _ in triggers]}")
     return {
         'id': source_id, 'requiresVar9Clear': requires_var9, 'tick': tick,
         'line': ctrl['line'], 'idLine': id_fields[0].get('line', ctrl['line']),
-        'triggerLines': [line for _, line in triggers],
+        'triggerLines': [line for _, _, line in triggers],
     }
 
 
@@ -517,6 +552,20 @@ def build():
                 attack['knockdownFrames'] = spec['knockdown']
                 attack['wakeupFrames'] = spec['wakeup']
                 attack['forceKnockdown'] = True
+            if spec.get('air_combo'):
+                attack['launchReaction'] = {
+                    'impactFrames': 4,
+                    'bounceHorizontalRetention': frac(Fraction(0)),
+                    'bounceVerticalVelocity': frac(Fraction(9, 2)),
+                    'bounceGravity': frac(Fraction(2, 5)),
+                    'lieDownFrames': 30,
+                    'wakeupFrames': 27,
+                    'riseFrames': 15,
+                    'lieImpactFrames': 3,
+                    'transitionGravitySteps': 2,
+                    'startInFall': False,
+                    'airCombo': True,
+                }
             elif spec.get('air_launch'):
                 attack['launchVelocityX'] = frac(spec['air_launch'])
                 attack['launchVelocityY'] = frac(spec['air_launch_y'])
@@ -583,6 +632,17 @@ def build():
                 'windowLastFrame': hi, 'phases': 'Startup,Active,Recovery',
                 'allowWhiff': False, 'requiresWhiff': True, 'requiresHitConfirm': False,
                 'requiresBlockConfirm': False, 'allowSameMove': False})
+
+        if spec.get('guard_cancel'):
+            move['guardCancel'] = {
+                'commandId': cmd_id, 'powerCost': 1000, 'allowDuringBlockShake': True,
+            }
+            move['superPause'] = {'time': 10, 'movetime': 10}
+            # Source NotHitBy AnimElem = 8, < 0: elem 8 starts at tick 14 of anim 255
+            # (curtime = tm = MoveElapsedFrames + 1 while unfrozen -> ticks 0..12 inclusive).
+            move['invulnerabilityWindows'] = [
+                {'firstFrame': 0, 'lastFrame': 12, 'immunity': 'All'},
+            ]
 
         moves.append(move)
 
@@ -820,6 +880,11 @@ def build():
         sounds = move_sounds(state810, actions[810], actions[810]['frames'])
         if sounds:
             move_sounds_map[move_id] = sounds
+
+    # Source p2stateno 231 / 232 / 5120 sprite timelines (clock='phase' -> FighterVisual tick).
+    binding['clips'].setdefault('air_combo_231', {'action': 231, 'clock': 'phase', 'loop': False})
+    binding['clips'].setdefault('air_combo_232', {'action': 232, 'clock': 'phase', 'loop': True})
+    binding['clips'].setdefault('air_combo_5120', {'action': 5120, 'clock': 'phase', 'loop': True})
 
     # Keep presentation animations in sync with binding clips (audit contract).
     existing = {a['name'] for a in presentation['animations']}
