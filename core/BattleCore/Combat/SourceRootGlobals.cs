@@ -19,6 +19,7 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RootOnly {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OwnMinusThree {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OwnMinusThreeWithRootCreators {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatOwnedRootCreator {get;}
     internal bool IsIsolatedOwnBank=>RootOnly || OwnMinusThreeWithRootCreators;
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
@@ -29,10 +30,10 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false,bool ownMinusThreeWithRootCreators=false)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false,bool ownMinusThreeWithRootCreators=false,bool repeatOwnedRootCreator=false)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;OwnMinusThreeWithRootCreators=ownMinusThreeWithRootCreators;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
+        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;OwnMinusThreeWithRootCreators=ownMinusThreeWithRootCreators;RepeatOwnedRootCreator=repeatOwnedRootCreator;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Phase).ThenBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
@@ -53,6 +54,7 @@ public sealed class SourceRootScope
         bool phased=OwnMinusThree || OwnMinusThreeWithRootCreators;
         if(Writes.Any(w=>w.Phase is not (0 or -3)) ||
             OwnMinusThreeWithRootCreators && (RootOnly || OwnMinusThree) ||
+            RepeatOwnedRootCreator && !OwnMinusThreeWithRootCreators ||
             OwnMinusThree && !RootOnly ||
             phased && (!Writes.Any(w=>w.Phase==-3) || !Writes.Any(w=>w.Phase==0)) ||
             !phased && Writes.Any(w=>w.Phase!=0))
@@ -73,6 +75,7 @@ public sealed partial class SourceObjectPlan
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
     private readonly Dictionary<int,SourceRootScope> _scopes=new();
     private readonly Dictionary<int,GlobalSite[]> _sites=new();
+    private readonly Dictionary<int,int> _repeatOwnedIds=new();
     internal bool RequiresSourceGameTime {get;private set;}
     internal bool RequiresNativePaletteHost {get;private set;}
     internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
@@ -263,7 +266,7 @@ public sealed partial class SourceObjectPlan
     // have not run. Expose only the seat-local count, never a fabricated
     // instance, bank, input sample or state body for an unmaterialized birth.
     private int CountRootReservations(GlobalFrame frame,int seat,int id) =>
-        frame.View.CountOwned(seat,id)+(_orderedRootBirths?frame.Accepted.Count(r=>
+        frame.View.CountOwned(seat,id)+((_orderedRootBirths || _repeatOwnedIds.ContainsKey(seat))?frame.Accepted.Count(r=>
             r.OwnerSeat==seat && (id<=0 || _defs[r.TargetDefinitionId].SourceId==id)):0);
 
     // Post-choice -1 tail. Every direct command is explicitly represented as earlier;
@@ -336,7 +339,7 @@ public sealed partial class SourceObjectPlan
         return id=>{
             var guard=scope.Guards.FirstOrDefault(g=>g.CommandId==id);
             if(guard is null)return true;
-            try{return program.GlobalValue(guard.Condition,state,seat,n=>frame is not null && _orderedRootBirths?CountRootReservations(frame,seat,n):committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat],objectView:frame?.PriorityActors is not null?committed:null)!=0;}
+            try{return program.GlobalValue(guard.Condition,state,seat,n=>frame is not null && (_orderedRootBirths || _repeatOwnedIds.ContainsKey(seat))?CountRootReservations(frame,seat,n):committed?.CountOwned(seat,n)??0,committed?.RootVariables?[seat],objectView:frame?.PriorityActors is not null?committed:null)!=0;}
             catch(SourceObjectReadException){return false;} // unknown operand rejects this candidate, never zero
         };
     }
@@ -359,15 +362,16 @@ public sealed partial class SourceObjectPlan
         }
         Visit(condition);
     }
-    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false,bool nativePalette=false){
+    private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false,bool nativePalette=false,bool ownedRepeatCount=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true,nativePalette:nativePalette);
         if(global && scope?.IsIsolatedOwnBank==true)CheckRootOnly(e);
         Walk(e);
-        static void CheckRootOnly(JsonElement n){
+        void CheckRootOnly(JsonElement n){
             var kind=n.GetProperty("kind").GetString();var op=n.GetProperty("value").GetString();
             bool pure=kind switch {
                 "number"=>true,
                 "rootvar"=>op=="var",
+                "numhelper"=>ownedRepeatCount && scope is not null && _repeatOwnedIds.TryGetValue(scope.Seat,out int id) && IsOwnedRepeatCount(n,id),
                 "symbol"=>op is "alive" or "ishelper" or "gametime",
                 "group"=>op is "&&" or "||",
                 "unary"=>op is "!" or "+" or "-",

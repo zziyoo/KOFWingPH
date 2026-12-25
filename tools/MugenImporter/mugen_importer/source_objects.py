@@ -139,6 +139,8 @@ class ObjectLink:
     root_only: bool = False
     own_minus_three: bool = False
     own_minus_three_with_root_creators: bool = False
+    repeat_owned_root_creator: bool = False
+    isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
     source_locations: dict = field(default_factory=dict)
@@ -386,19 +388,22 @@ class ObjectLink:
                 if self.own_minus_three:
                     expect({w.get("phase",0) for w in self.global_controllers}=={-3,0},root,"ownMinusThree",
                            "own-minus-three needs actual writers in both distinct source phases")
-                def pure(expr):
+                def pure(expr, allow_count=False):
                     kind=expr['kind'];op=expr['value'];args=expr['args']
                     if kind=='number':return True
                     if kind=='rootvar':
                         return op=='var' and len(args)==3 and f"var({args[0]['value']})" in slots and all(a['kind']=='number' for a in args)
                     if kind=='symbol':return op in ('alive','ishelper','gametime') and not args
-                    if kind=='unary':return op in ('!','+','-') and len(args)==1 and pure(args[0])
+                    if kind=='numhelper':
+                        return (allow_count and self.repeat_owned_root_creator and op=='' and
+                                len(args)==1 and args[0]==constant(self.isolated_phase_source_id).document())
+                    if kind=='unary':return op in ('!','+','-') and len(args)==1 and pure(args[0],allow_count)
                     if kind in ('group','binary'):
-                        return op in ('&&','||','=','!=','>','>=','<','<=','+','-','*','**') and len(args)==2 and all(pure(a) for a in args)
+                        return op in ('&&','||','=','!=','>','>=','<','<=','+','-','*','**') and len(args)==2 and all(pure(a,allow_count) for a in args)
                     return False
-                expect(all(pure(w['condition']) and pure(w['value']) for w in self.global_controllers) and
-                       all(v is None or pure(v) for v in guards.values()) and
-                       all(pure(r['condition']) for r in self.rules),root,"rootOnly","root-only global expression requires a pure same-seat integer operand")
+                expect(all(pure(w['condition'],True) and pure(w['value']) for w in self.global_controllers) and
+                       all(v is None or pure(v,True) for v in guards.values()) and
+                       all(pure(r['condition'],True) for r in self.rules),root,"rootOnly","root-only global expression requires a pure same-seat integer operand")
             # finish occurs after the initial report separately collected the linker gaps.
             for gap in self.gaps:
                 if gap not in report["gaps"]:report["gaps"].append(gap)
@@ -432,6 +437,7 @@ class ObjectLink:
             if self.root_only:report["sourceObjectPlan"]["rootOnly"]=True
             if self.root_only and self.own_minus_three:report["sourceObjectPlan"]["ownMinusThree"]=True
             if self.own_minus_three_with_root_creators:report["sourceObjectPlan"]["ownMinusThreeWithRootCreators"]=True
+            if self.repeat_owned_root_creator:report["sourceObjectPlan"]["repeatOwnedRootCreator"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -530,6 +536,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.schema_version=domain["schemaVersion"]
     link.root_only=domain.get("rootOnly") is True
     link.own_minus_three_with_root_creators=domain.get("ownMinusThreeWithRootCreators") is True
+    link.repeat_owned_root_creator=domain.get("repeatOwnedRootCreator") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -543,10 +550,19 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                    set(fields)<={'type','id','stateno','keyctrl','helpertype','pausemovetime','supermovetime','persistent','ignorehitpause'}|
                         {k for k in fields if re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)},site,"helper",
                    "only a direct inputless normal -2 Helper with explicit zero pause budgets is admitted")
-            gates=[n for n in clauses(cond(site),'&&') if n.kind=='binary' and n.value=='=' and
-                   n.args[0]==Expr('symbol','gametime') and n.args[1].kind=='number' and
-                   re.fullmatch(r'\d{1,9}',n.args[1].value)]
-            expect(len(gates)==1,site,'trigger','isolated birth needs a mandatory single GameTime equality')
+            if link.repeat_owned_root_creator:
+                sid=literal(fields.get('id'),site,'id')
+                expect(sid>0,site,'id','repeat birth requires a positive literal source identity')
+                count=Expr('call','numhelper',(constant(sid),))
+                terms=list(clauses(cond(site),'&&'))
+                gates=[n for n in terms if n==Expr('binary','=',(count,constant(0)))]
+                expect(len(gates)==1,site,'trigger','repeat birth needs one mandatory exact owned NumHelper(id)=0 gate')
+                link.isolated_phase_source_id=sid
+            else:
+                gates=[n for n in clauses(cond(site),'&&') if n.kind=='binary' and n.value=='=' and
+                       n.args[0]==Expr('symbol','gametime') and n.args[1].kind=='number' and
+                       re.fullmatch(r'\d{1,9}',n.args[1].value)]
+                expect(len(gates)==1,site,'trigger','isolated birth needs a mandatory single GameTime equality')
             target=literal(fields.get('stateno'),site,'stateno')
             bodies=[state for state in ir['states'] if state['number']==target]
             expect(target>=0 and len(bodies)==1 and target!=domain.get('rootNeutralState') and

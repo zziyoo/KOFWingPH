@@ -290,11 +290,16 @@ public sealed partial class SourceObjectPlan
                 if(sites.Length!=1 || sites[0] is not { Phase:SourceObjectSpawnRule.Timing.GlobalTick, Order:not null,
                        PauseClock:{PauseMoveTime:0,SuperMoveTime:0}, IgnoreHitPause:false, Condition:{} guard,
                        Space:{X:0,Y:0,FacingFactor:1}, PaletteOwnership:null } ||
-                   !HasSingleGameTimeGate(guard))
+                   (!scope.RepeatOwnedRootCreator && !HasSingleGameTimeGate(guard)))
                     throw new ArgumentException("Own -3 creator requires one ordinary, zero-budget direct birth with a mandatory single-tick gate.");
                 var candidates=list.Where(d=>d.Id==sites[0].TargetDefinitionId).ToArray();
                 if(candidates.Length!=1)throw new ArgumentException("Own -3 creator requires a unique local body.");
                 var def=candidates[0];
+                if(scope.RepeatOwnedRootCreator){
+                    if(def.SourceId<=0 || !HasSingleOwnedRepeatGate(guard,def.SourceId))
+                        throw new ArgumentException("Repeat creator needs exactly one mandatory positive owned NumHelper(id)=0 gate.");
+                    _repeatOwnedIds.Add(scope.Seat,def.SourceId);
+                }
                 if( ordered.Count(r=>r.TargetDefinitionId==def.Id)!=1 ||
                    def.Input is not null || def.Combat is not null || def.Phases is not null || def.WinnerUntilRoundEnd ||
                    def.Programs.Count()!=1 || def.Program.InitialStateType!="S" || def.Program.InitialMoveType!="I" ||
@@ -350,11 +355,11 @@ public sealed partial class SourceObjectPlan
                 // BindOpeningPaletteProviders and the later actual-fighter bind check the writer identity and its full source corpus.
                 ValidateScopeExpression(scope,p,w.Condition,liveRootHold:!w.IgnoreHitPause,
                     ownedEffectPredicate:w.OwnedEffectSources is {Count:>0} && OpeningOrOwnedEffect(w.Condition,out _),
-                    rootIdentityPredicate:true);
+                    rootIdentityPredicate:true,ownedRepeatCount:true);
                 ValidateScopeExpression(scope,p,w.Value);
             }
             foreach(var w in scope.PaletteWrites??[])ValidatePaletteGuard(scope,p,w.Condition);
-            foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition);
+            foreach(var g in scope.Guards)ValidateScopeExpression(scope,p,g.Condition,ownedRepeatCount:true);
             var globals=ordered.Where(r=>r.OwnerSeat==scope.Seat && r.Phase==SourceObjectSpawnRule.Timing.GlobalTick).ToArray();
             if((scope.Writes.Count>0 || scope.PaletteWrites is not null) && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
             var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null))
@@ -401,7 +406,7 @@ public sealed partial class SourceObjectPlan
             if(rule.Condition is {} guard) {
                 var ownerScope=_scopes.GetValueOrDefault(rule.OwnerSeat!.Value);
                 ValidateScopeExpression(ownerScope,target.Program,guard,teamPreIntro:
-                    ownerScope?.OpeningPalette is {FirstTeamSidePreIntro:true} opening && opening.SourceId==target.SourceId);
+                    ownerScope?.OpeningPalette is {FirstTeamSidePreIntro:true} opening && opening.SourceId==target.SourceId,ownedRepeatCount:true);
             }
             if(rule.PauseClock.HasValue) {
                 if(target.Combat is not null || target.Input is {} binding && (binding.SampleDuring!=0 || binding.AdvanceDuring!=0))
@@ -756,6 +761,29 @@ public sealed partial class SourceObjectPlan
         };
     }
 
+    private static bool ExactRepeatLiteral(JsonElement node,int value)=>
+        node.GetProperty("kind").GetString()=="number" &&
+        node.GetProperty("args").GetArrayLength()==0 &&
+        node.GetProperty("value").GetString()==value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static bool IsOwnedRepeatCount(JsonElement node,int id){
+        try {
+            return node.GetProperty("kind").GetString()=="numhelper" && node.GetProperty("value").GetString()=="" &&
+                node.GetProperty("args").GetArrayLength()==1 && ExactRepeatLiteral(node.GetProperty("args")[0],id);
+        } catch(Exception e) when(e is KeyNotFoundException or InvalidOperationException){return false;}
+    }
+    private static bool HasSingleOwnedRepeatGate(JsonElement expr,int id){
+        static IEnumerable<JsonElement> Terms(JsonElement n){
+            if(n.GetProperty("kind").GetString() is "group" or "binary" && n.GetProperty("value").GetString()=="&&")
+                return n.GetProperty("args").EnumerateArray().SelectMany(Terms);
+            return [n];
+        }
+        try {
+            return Terms(expr).Count(n=>n.GetProperty("kind").GetString()=="binary" &&
+                n.GetProperty("value").GetString()=="=" && n.GetProperty("args").GetArrayLength()==2 &&
+                IsOwnedRepeatCount(n.GetProperty("args")[0],id) && ExactRepeatLiteral(n.GetProperty("args")[1],0))==1;
+        } catch(Exception e) when(e is KeyNotFoundException or InvalidOperationException){return false;}
+    }
+
     private static bool HasSingleGameTimeGate(JsonElement expr){
         static IEnumerable<JsonElement> Terms(JsonElement n) {
             if(n.GetProperty("kind").GetString() is "group" or "binary" && n.GetProperty("value").GetString()=="&&")
@@ -899,6 +927,8 @@ public sealed partial class SourceObjectPlan
     {
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        if(_repeatOwnedIds.Any(kv=>state.Instances.Count(i=>i.OwnerSeat==kv.Key)>1))
+            throw new ArgumentException("Repeat creator checkpoint exceeds its single owned Helper population.");
         if(state.BarAssertion is {} bar) {
             var producer=state.Instances.FirstOrDefault(i=>i.InstanceId==bar.Emitter);
             if(producer is null || !_defs.TryGetValue(producer.DefinitionId,out var hud) ||
