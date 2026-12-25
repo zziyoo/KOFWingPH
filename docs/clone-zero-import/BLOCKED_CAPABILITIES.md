@@ -4,7 +4,7 @@
 
 ## 1. 动态伤害 `Ceil` 取整（第二阶段已实现）
 
-- 源码：`Zero2k0.cns` L342（200）、L518（210）、L878（230）、L1559（400）、L1821（430）、L1894（600）、L2370（640）、L1375（260）、L1471（265）、L?（810 TargetLifeAdd）
+- 源码：`Zero2k0.cns` L342（200）、L518（210）、L878（230）、L1559（400）、L1821（430）、L1894（600）、L2370（640）、L1375（260）、L1471（265）、L2776（810 TargetLifeAdd）
   `damage = Ceil((base+var(5))*fvar(1)*1000/145)`；`var(5)` 由 `Zero2k0_-2.cns` L141/L151/L158/L165/L172 设置。
 - 已实现：`damageRules.hitDefRounding = "ceil"`（缺省 `"legacy"` 保持旧角色 floor/nearest）；Clone Zero 使用 `baseScale=1000/145`、`attackMultiplier=1/1`；Ceil 在原始表达式位置（含模式倍率）取整，再应用受击方防御/受击修正；零伤害保持 0；投技 `TargetLifeAdd` 在 Ceil 模式同位置 Ceil（27→187），Legacy 投技与飞行道具保持原顺序。
 - 贯通 JSON/加载校验/`FighterAuthoringView.DamageRules`/`MoveListRow.HitDefRounding`/AI 估算。
@@ -43,7 +43,7 @@
 
 ## 6. HitDef `priority` 与拼招判定
 
-- 源码：`Zero2k0.cns` L342 `priority=3,Hit`、L518 `7,Hit`、L878 `7,Hit`、L1559 `4,Hit`、L1821 `6,Hit`、L1894 `4,Hit`、L2370 `7,Hit`；260 L1380 `6,Hit`；265 L? `5,Hit`（见 `specials-audit.json`）。
+- 源码：`Zero2k0.cns` L342 `priority=3,Hit`、L518 `7,Hit`、L878 `7,Hit`、L1559 `4,Hit`、L1821 `6,Hit`、L1894 `4,Hit`、L2370 `7,Hit`；260 L1380 `6,Hit`；265 L1476 `5,Hit`（见 `specials-audit.json`）。
 - 现状：`AttackDefinition` 无 priority 字段；引擎仅保留通用 `allowStrikeClash` 默认 true。
 - 最小运行时能力：招式 `priorityLevel/priorityType` 及按优先级结算的拼招规则。
 - 回归：`CloneZeroImportTests.UnsupportedSourceMechanicsArePinnedNotSilentlyFaked`。
