@@ -20,15 +20,18 @@ DLL_DIR = r'C:\Users\32360\Desktop\Ikemen-GO\test-runtime\tools\msys64\mingw64\b
 
 
 def run(name: str, max_frames: int, inputs: list[dict], p1: str, p2: str, output: Path,
-        stage: str = 'stages/kfm.def'):
+        stage: str = 'stages/kfm.def', extra: dict | None = None):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     trace = output / f'{name}.ndjson'
     if trace.exists():
         trace.unlink()
     scenario = output / f'{name}.scenario.json'
-    scenario.write_text(json.dumps({'name': name, 'maxFrames': max_frames, 'seed': 1337,
-                                    'inputs': inputs, 'assertInputs': []}), encoding='utf-8')
+    payload = {'name': name, 'maxFrames': max_frames, 'seed': 1337,
+               'inputs': inputs, 'assertInputs': []}
+    if extra:
+        payload.update(extra)
+    scenario.write_text(json.dumps(payload), encoding='utf-8')
     env = dict(os.environ)
     env['PATH'] = DLL_DIR + os.pathsep + env.get('PATH', '')
     env['R19T_TRACE'] = str(trace)

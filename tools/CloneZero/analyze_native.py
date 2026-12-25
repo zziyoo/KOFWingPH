@@ -83,5 +83,28 @@ for n in ('walk_forward', 'short_hop', 'high_jump', 'run', 'back_dash'):
     print(n, 'p1 states', [(r['st'], r['f'], r['end'], round(r['x'], 2), round(r['y'], 2)) for r in runs(c['p1States'])[:8]],
           'p1MaxY', round(c['p1MaxY'], 2), 'xrange', round(c['p1MinX'], 2), round(c['p1MaxX'], 2))
 print('==== THROW ====')
-print(json.dumps(by['throw_C_hit']['p2States'][:14], ensure_ascii=False))
-print('p1', json.dumps(by['throw_C_hit']['p1States'][:6], ensure_ascii=False))
+for n in ('throw_C_hit', 'throw_D_hit'):
+    c = by[n]
+    print(n, 'damage', c['damage'], 'p1', [(s['f'], s['st'], s['tm']) for s in c['p1States'][:8]],
+          'p2', [(s['f'], s['st'], s['tm'], s['lf']) for s in c['p2States'][:14]])
+print('==== COUNTER / DEFENSE ====')
+for n in ('counter_5a_far', 'counter_5c_near', 'counter_2c', 'defense_5a_chain'):
+    c = by[n]
+    print(n, 'damage', c['damage'], 'v5 entry/hit', c['p1Var5AtEntry'], c['p1Var5AtHit'],
+          'fv1', c['p1Fvar1AtHit'], 'hitdefDamage', c['p1HitDefDamageMax'],
+          'defense before/after', c['p2DefenseBefore'], c['p2DefenseAfter'],
+          'lifeChanges', c['lifeChanges'])
+print('==== MIRROR / CORNER ====')
+for n in ('mirror_hit_200', 'mirror_block_200', 'corner_right_hit_210', 'corner_right_block_210',
+          'corner_left_hit_210', 'corner_left_block_210'):
+    c = by[n]
+    print(n, 'damage', c['damage'], 'facing', c['p1FacingAtMove'], 'p1', c['p1StateSet'][:8],
+          'p2', c['p2StateSet'][:8], 'p2X', round(c['p2MinX'], 1), round(c['p2MaxX'], 1))
+print('==== SPECIAL 260/265 ====')
+for n in ('special260_hit', 'special260_whiff', 'special265_from_2a_hit', 'special265_from_5c_hit',
+          'special265_from_5c_block'):
+    c = by[n]
+    print(n, 'damage', c['damage'], 'p1', [(s['f'], s['st'], s['tm'], round(s['x'], 1), s.get('hd'))
+                                            for s in c['p1States'][:12]],
+          'p2', [(s['f'], s['st'], s['tm'], round(s['x'], 1), round(s['y'], 1), s['lf'])
+                 for s in c['p2States'][:14]])
