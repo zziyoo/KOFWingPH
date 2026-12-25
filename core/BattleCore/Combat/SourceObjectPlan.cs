@@ -271,20 +271,32 @@ public sealed partial class SourceObjectPlan
             spawnBudget is <1 or >SourceObjectsState.MaxSupportedInstances)
             throw new ArgumentException("Source object capacity or execution budget is outside the supported bounds.");
         var list=definitions.Take(129).ToArray();var ordered=rules.Take(129).ToArray();
-        if(list.Length is <1 or >128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
+        var scopes=(rootScopes??[]).Take(3).ToArray();
+        bool rootOnly=scopes.Any(s=>s?.RootOnly==true);
+        if(scopes.Length>2 || scopes.Any(s=>s is null) ||
+           rootOnly && (list.Length!=0 || ordered.Length!=0 || scopes.Any(s=>!s.RootOnly) ||
+                commandRoutes?.Any()==true || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
+                winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true))
+            throw new ArgumentException("Root-only source domains cannot contain or mix object/lifecycle plans.");
+        if((list.Length==0 && !rootOnly) || list.Length>128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
             throw new ArgumentException("Invalid source object schedule size.");
         if(roundExit is null && ordered.Any(r=>r.WinnerDuration>SourceObjectSpawnRule.MaxWinnerFrames))throw new ArgumentException("Extended source duration requires a bounded round exit policy.");
         RoundExit=roundExit;
         _automaticPrograms=automaticPrograms?.ToArray()??new SourceRootNeutralProgram?[2];
         if(_automaticPrograms.Length!=2)throw new ArgumentException("Invalid automatic fighter seats.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
-        foreach(var scope in rootScopes??[]) {
+        foreach(var scope in scopes) {
+            if(scope.RootOnly && (_automaticPrograms[scope.Seat] is not {} neutral ||
+               neutral.RootModeSlots.Count==0 || neutral.RootModeSlots.Any(k=>!scope.Slots.Contains(k)) ||
+               neutral.PrefixCopies.Length!=0 || neutral.Automatic.Length!=0 || neutral.OpeningPalette is not null ||
+               neutral.UsesNativeOpeningRandom || neutral.NativeStandingTurn is not null))
+                throw new ArgumentException("Root-only scope requires its genuine owned neutral integer consumer.");
             if(scope.NativeIntegers is {} native &&
                _automaticPrograms[scope.Seat]?.RootModeSlots.Intersect(native.Slots.Select(SourceRootIntegerBank.Key)).Any()!=true &&
                !(_automaticPrograms[scope.Seat] is null && NativeTailBank(scope,ordered)))
                 throw new ArgumentException("Native source integers require a bound authored root mode or isolated -1 sync consumer.");
             if(!_scopes.TryAdd(scope.Seat,scope))throw new ArgumentException("Duplicate root scope.");
-            var p=list[0].Program;
+            var p=GlobalProgram(scope.Seat);
             if(scope.RoundEntry is {} entry){
                 entry.Bind(scope.NativeIntegers,_automaticPrograms[scope.Seat]);
                 foreach(var w in entry.Writes)
@@ -700,8 +712,31 @@ public sealed partial class SourceObjectPlan
                 System.Globalization.CultureInfo.InvariantCulture,out int actual) && actual==value;
     }
 
+    internal void ValidateRootOnlyFighter(FighterDefinition fighter,int seat)
+    {
+        if(_scopes.GetValueOrDefault(seat)?.RootOnly!=true)return;
+        if(fighter.SourceNeutral is not {} neutral || !ReferenceEquals(neutral,_automaticPrograms[seat]) ||
+           fighter.WinnerClockCorpus is not null || fighter.Moves.Count==0)
+            throw new ArgumentException("Root-only source plan requires its authored root fighter.");
+        static bool ForeignRead(JsonElement n)=>n.ValueKind switch {
+            JsonValueKind.Array=>n.EnumerateArray().Any(ForeignRead),
+            JsonValueKind.Object=>
+                n.TryGetProperty("kind",out var k) && k.ValueKind==JsonValueKind.String &&
+                    k.GetString() is ("numhelper" or "objectvar" or "objectstate" or "currenthelpervar" or "numexplod" or "targetread" or "numtarget" or "gethitvar" or "parentvar" or "helpercommand" or "randomrange")
+                || n.EnumerateObject().Any(p=>ForeignRead(p.Value)),
+            _=>false
+        };
+        if(fighter.Moves.Any(m=>m.SourceProgram is not {} p || p.UsesRandom || p.UsesTargetConsumers ||
+            p.HasTargetSelectionId || ForeignRead(p.Document) ||
+            p.Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "hitdef" or "posadd" or "posset" or "velset" or "veladd" or "velmul" or "changeanim")) ||
+            m.Projectiles.Count!=0 || m.Throws.Count!=0 || m.Reversals.Count!=0 || m.StrikeCapture is not null ||
+            m.SuperPause is not null || m.MaxMode is not null))
+            throw new ArgumentException("Root-only source fighter contains an unproved object, target or nonlocal action.");
+    }
+
     internal void ValidateRoster(FightRoster roster)
     {
+        for(int seat=0;seat<2;seat++)ValidateRootOnlyFighter(roster.Fighter(seat),seat);
         ValidateNativeActionScopes(roster);
         ValidateRootIdentityRoster(roster);
         ValidateRootPaletteRoster(roster);

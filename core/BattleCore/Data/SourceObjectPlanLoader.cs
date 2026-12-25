@@ -54,6 +54,8 @@ public static class SourceObjectPlanLoader
         try {
             var plan=new SourceObjectPlan(definitions,rules,commandRoutes:routes,rootScopes:scopes,winnerSelectors:winnerSelectors,winnerRootBranches:winnerRootBranches,winnerWaits:winnerWaits,roundExit:roundExit,targetStateDomains:transferDomains,automaticPrograms:[p1?.Fighter.SourceNeutral,p2?.Fighter.SourceNeutral],resultBankSeats:resultBankSeats);
             plan.BindPairedFighters(p1?.Fighter,p2?.Fighter);
+            if(p1 is not null)plan.ValidateRootOnlyFighter(p1.Fighter,0);
+            if(p2 is not null)plan.ValidateRootOnlyFighter(p2.Fighter,1);
             if(p1 is not null){plan.ValidateOwnedEffectSources(p1.Fighter,0);plan.ValidateWinnerSourceCorpus(p1.Fighter,0);}
             if(p2 is not null){plan.ValidateOwnedEffectSources(p2.Fighter,1);plan.ValidateWinnerSourceCorpus(p2.Fighter,1);}
             if(p1?.Fighter.SourceNeutral?.RootModeSlots.Count>0)plan.ValidateAutomaticRoster(p1.Fighter,0);
@@ -76,7 +78,17 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
+                if(rootOnly){
+                    if(version!=2 || rootMarker.ValueKind!=JsonValueKind.True)
+                        throw new ArgumentException("Root-only marker must be explicitly true in source schema v2.");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    if(Items(root,"definitions").Any() || Items(root,"spawnRules").Any() || Items(root,"commandRoutes").Any() ||
+                        !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
+                        !root.TryGetProperty("globalControllers",out _))
+                        throw new ArgumentException("Root-only source scope cannot create actual objects and must have its native bank.");
+                }
                 if(root.TryGetProperty("winnerClockEndpoints",out var endpoints)){
                     Fields(endpoints,"anchor","terminal");
                     if(doc.Fighter.WinnerClockCorpus is not {} source || source.Anchor!=Int(endpoints,"anchor") || source.Terminal!=Int(endpoints,"terminal"))
@@ -91,7 +103,7 @@ public static class SourceObjectPlanLoader
                 }
                 if(version is not (1 or 2))throw new ArgumentException("Unsupported schemaVersion.");
                 if(Text(root,"fighterId")!=doc.Fighter.FighterId)throw new ArgumentException("fighterId does not match isolated fighter.");
-                if(version==2 && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro" or "RootMinusOneTail"))
+                if(version==2 && !rootOnly && !Items(root,"spawnRules").Any(r=>Text(r,"phase") is "GlobalTick" or "RootController" or "WinnerOutro" or "RootMinusOneTail"))
                     throw new ArgumentException("Version 2 requires an authored GlobalTick, RootController, WinnerOutro or RootMinusOneTail rule.");
                 var opening=root.TryGetProperty("rootPaletteBootstrap",out var openingRow)?SourcePaletteBootstrap.Read(openingRow):null;
                 if(opening!=doc.Fighter.SourceNeutral?.OpeningPalette)
@@ -178,7 +190,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {
@@ -231,7 +243,7 @@ public static class SourceObjectPlanLoader
                     winnerWaits.Add(new(seat,Int(wait,"sourceId")));
                 }
                 var raw=Items(root,"definitions").ToArray();
-                if(raw.Length==0)throw new ArgumentException("No source object definitions.");
+                if(raw.Length==0 && !rootOnly)throw new ArgumentException("No source object definitions.");
                 var names=new Dictionary<string,string>(StringComparer.Ordinal);
                 // SourceId is a source-language query key, not a runtime instance or definition key.
                 // SourceObjectDefinition has a 64-character limit; retain even valid full-length source names.

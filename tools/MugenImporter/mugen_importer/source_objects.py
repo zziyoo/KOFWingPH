@@ -136,6 +136,7 @@ class ObjectLink:
     winner_result_slot: str | None = None
     native_state: int | None = None
     schema_version: int = 1
+    root_only: bool = False
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
     local_programs: dict = field(default_factory=dict)
@@ -345,6 +346,32 @@ class ObjectLink:
             if reason:
                 self.failure(ObjectGap(self.original["states"][0],"rootPalette",reason),"root-palette-ownership")
                 report["gaps"].append(self.gaps[-1])
+        if self.root_only:
+            with self.checking("root-only"):
+                root=self.original["states"][0]
+                slots={f"var({n})" for n in (self.native_integers or {}).get("slots",())}
+                expect(bool(slots) and slots==set(self.root_ranges) and bool(self.global_controllers) and
+                       slots=={w['slot'] for w in self.global_controllers},root,"rootOnly",
+                       "root-only requires a declared and written pure integer bank")
+                expect(not definitions and not self.rules and not self.command_routes and not self.parsed_bodies and
+                       not self.prefix_copies and not self.winner and
+                       "sourceNeutral" in fighter and not fighter["sourceNeutral"].get("automaticEntries"),
+                       root,"rootOnly","root-only requires an actual neutral program without source object or competing lifecycle")
+                def pure(expr):
+                    kind=expr['kind'];op=expr['value'];args=expr['args']
+                    if kind=='number':return True
+                    if kind=='rootvar':
+                        return op=='var' and len(args)==3 and f"var({args[0]['value']})" in slots and all(a['kind']=='number' for a in args)
+                    if kind=='symbol':return op in ('alive','ishelper','gametime') and not args
+                    if kind=='unary':return op in ('!','+','-') and len(args)==1 and pure(args[0])
+                    if kind in ('group','binary'):
+                        return op in ('&&','||','=','!=','>','>=','<','<=','+','-','*','**') and len(args)==2 and all(pure(a) for a in args)
+                    return False
+                expect(all(pure(w['condition']) and pure(w['value']) for w in self.global_controllers) and
+                       all(v is None or pure(v) for v in guards.values()),root,"rootOnly","root-only global expression requires a pure same-seat integer operand")
+            # finish occurs after the initial report separately collected the linker gaps.
+            for gap in self.gaps:
+                if gap not in report["gaps"]:report["gaps"].append(gap)
         linked=not (report["gaps"] or self.gaps or len(root_closed)+int("sourceNeutral" in fighter)!=len(report["states"]))
         if not linked:
             report["status"]="incomplete"
@@ -372,6 +399,7 @@ class ObjectLink:
                 "definitions":self.all_definitions(),"spawnRules":[{k:v for k,v in r.items() if not k.startswith("_")} for r in self.rules],
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
+            if self.root_only:report["sourceObjectPlan"]["rootOnly"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -468,6 +496,19 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     from .helper_presentation import HelperPresentation
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
+    link.root_only=domain.get("rootOnly") is True
+    if link.root_only:
+        with link.checking("root-only"):
+            for state in ir["states"]:
+                number=state["number"]
+                allowed=({"null","varset","varadd"} if number==-2 else
+                         {"null","changestate"} if number==-1 else
+                         {"null","changeanim","velset"} if number==domain.get("rootNeutralState") else
+                         {"null","varset","varadd","hitdef","posadd","posset","velset","veladd","velmul","changeanim","changestate"} if number>=0 else set())
+                for ctl in state["controllers"]:
+                    expect(ctl["type"] in allowed and not any(":=" in v for _,v in ctl["entries"]),ctl,"rootOnly",
+                           "root-only source needs its bounded root-local controller set without implicit writes")
+
     if domain.get("rootIdentityPredicates") is True:
         anchor=ir["states"][0]
         with link.checking("root-identity"):
@@ -609,7 +650,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                  for m in c["stateDependencies"]}
     authored_states=direct_bodies|(reachable_bodies-other_reads-{int(x) for x in domain["nativeTerminals"]})
     with link.checking("object-inventory"):
-        expect(bool(authored_states),link.ir["states"][0],"helper","object plan has no source-owned creators")
+        expect(link.root_only or bool(authored_states),link.ir["states"][0],"helper","object plan has no source-owned creators")
         expect(start not in authored_states,link.ir["states"][0],"roundStart",
                "native initializer cannot be an object state")
     for number,rows in state_rows.items():
@@ -894,7 +935,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         from .automatic_root import prefix as minus_one_prefix
         minus_one_prefix(link,domain,normalized)
         with link.checking("global-state"):
-            expect(any(rule["phase"] in ("GlobalTick","RootController","WinnerOutro") for rule in link.rules),link.ir["states"][0],
+            expect(link.root_only or any(rule["phase"] in ("GlobalTick","RootController","WinnerOutro") for rule in link.rules),link.ir["states"][0],
                    "sourceObjects","v2 requires an actual source GlobalTick or RootController creator" if not link.winner else "no validated v2 creator")
     for s in link.ir["states"]:
         n=s["number"]

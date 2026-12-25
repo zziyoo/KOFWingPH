@@ -112,7 +112,7 @@ public sealed partial class SourceObjectPlan
         }
         foreach(var r in ordered){
             if(neutral.PrefixCopies.Length>r.Order)throw new ArgumentException("Automatic entry preempts prefix.");
-            ValidateScopeExpression(scope,_defs.First().Value.Program,r.Condition);
+            ValidateScopeExpression(scope,GlobalProgram(seat),r.Condition);
             foreach(var slot in r.Slots)
                 if(!ready.Contains(slot))
                     throw new ArgumentException("Missing unconditional -2 root initializer: "+slot);
@@ -130,7 +130,7 @@ public sealed partial class SourceObjectPlan
             if(r.From!=body.State || r.Time is int time && time!=root.MoveElapsedFrames+1)continue;
             // The earlier winning -1 ChangeState terminates the negative block.
             if(competing is int earlier && r.Prior.Contains(earlier))return false;
-            if(_defs.First().Value.Program.GlobalValue(r.Condition,state,seat,id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat])!=0)return true;
+            if(GlobalProgram(seat).GlobalValue(r.Condition,state,seat,id=>frame.View.CountOwned(seat,id),frame.View.RootVariables![seat])!=0)return true;
         }
         return false;
     }

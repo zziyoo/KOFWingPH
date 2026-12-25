@@ -143,6 +143,10 @@ def _scope(domain):
             not isinstance(slots,list) or not 0<len(slots)<=60 or
             any(type(n) is not int or not 0<=n<60 for n in slots) or len(set(slots))!=len(slots)):
             raise ValueError('native root integers need unique bounded slots in an isolated source root-neutral v2 domain')
+    if isinstance(domain.get('sourceObjects'),dict) and domain['sourceObjects'].get('rootOnly') is True:
+        if ('rootNeutralState' not in domain or 'rootIntegerSlots' not in domain or
+            set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','sourceObjects','rootNeutralState','rootIntegerSlots'}):
+            raise ValueError('root-only bank requires its own authored neutral and integer domain without other runtime adapters')
     if 'nativeRoundEntry' in domain and (domain['nativeRoundEntry'] is not True or 'rootIntegerSlots' not in domain
                                             or 'rootOpeningConfigHelper' in domain or 'rootPaletteBootstrap' in domain):
         raise ValueError('source native round entry requires its own root owner and no competing opening host')

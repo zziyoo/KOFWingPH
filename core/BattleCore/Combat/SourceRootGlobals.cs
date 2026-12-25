@@ -14,6 +14,7 @@ public sealed record SourceRootPaletteWrite(int Order,JsonElement Condition,Sour
 public sealed class SourceRootScope
 {
     public int Seat {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RootOnly {get;}
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
@@ -23,10 +24,10 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
+        Seat=seat;RootOnly=rootOnly;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
@@ -44,6 +45,12 @@ public sealed class SourceRootScope
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
             throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
+        if(RootOnly && (NativeIntegers is null || NativeIntegers.FloatSlots is not null ||
+            !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(NativeIntegers.Keys) ||
+            Writes.Count==0 || !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(Writes.Select(w=>w.Slot)) ||
+            OpeningPalette is not null || RoundEntry is not null || Identity is not null || PaletteWrites is not null ||
+            Writes.Any(w=>w.OwnedEffectSources is not null)))
+            throw new ArgumentException("Root-only base requires its declared and written integer cells without another runtime domain.");
     }
 }
 public sealed partial class SourceObjectPlan
@@ -58,6 +65,11 @@ public sealed partial class SourceObjectPlan
     internal bool RequiresNativePaletteHost {get;private set;}
     internal bool HasRootPalette(int seat)=>_scopes.GetValueOrDefault(seat)?.PaletteWrites is not null;
     private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
+    // A root-only scope already has a real authored neutral program. Use that
+    // very program for checked global operands; never synthesize a Helper.
+    private SourceControllerProgram GlobalProgram(int seat)=>_scopes.GetValueOrDefault(seat)?.RootOnly==true
+        ? _automaticPrograms[seat]!.Program : _defs.First().Value.Program;
+
     private void ValidateRootPaletteRoster(FightRoster roster){
         for(int seat=0;seat<2;seat++)if(HasRootPalette(seat)){
             var moves=roster.Fighter(seat).Moves;
@@ -156,9 +168,9 @@ public sealed partial class SourceObjectPlan
         var banks=CopyBanks(prior);
         var yes=new HashSet<SourceObjectSpawnRule>();int scans=priorityScans;
         SourcePaletteLiteral?[]? paletteUpdates=HasRootPalettes?new SourcePaletteLiteral?[2]:null;
-        var program=_defs.First().Value.Program;
         for(int seat=0;seat<2;seat++){
             if(!_sites.TryGetValue(seat,out var sites) || state.Fighter(seat).Health<=0)continue;
+            var program=GlobalProgram(seat);
             var reserved=new Dictionary<int,int>();
             int Count(int id)=>(prior?.CountOwned(seat,id)??0)+(id<=0?reserved.Values.Sum():reserved.GetValueOrDefault(id));
             int Eval(JsonElement node)=>program.GlobalValue(node,state,seat,Count,banks[seat],objectView:priorityActors is not null?prior:null);
@@ -194,6 +206,7 @@ public sealed partial class SourceObjectPlan
         // Cross-seat mutable banks and arbitrary actor selectors are not admitted.
         int?[]? entryAir=null;FighterState[]? entryRoots=HasNativeEntryLife?state.Fighters.ToArray():null;
         for(int seat=0;seat<2;seat++)if(state.Fighter(seat).PendingNativeRoundAir.HasValue){
+            var program=GlobalProgram(seat);
             var entry=NativeEntry(seat)??throw new ArgumentException("Unowned native root entry.");
             if(ages is not {} age)throw new ArgumentException("Native entry needs authoritative per-side age.");
             var steps=entry.AnimationSteps;int active=entry.FirstAnimation,index=0,ep=0;
@@ -307,7 +320,7 @@ public sealed partial class SourceObjectPlan
     internal Func<string,bool>? CommandGate(BattleState state,int seat,GlobalFrame? frame){
         if(!_scopes.TryGetValue(seat,out var scope) || scope.Guards.Count==0)return null;
         var committed=frame?.View??state.SourceObjects;
-        var program=_defs.First().Value.Program;
+        var program=GlobalProgram(seat);
         return id=>{
             var guard=scope.Guards.FirstOrDefault(g=>g.CommandId==id);
             if(guard is null)return true;
@@ -336,7 +349,22 @@ public sealed partial class SourceObjectPlan
     }
     private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false,bool nativePalette=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true,nativePalette:nativePalette);
+        if(global && scope?.RootOnly==true)CheckRootOnly(e);
         Walk(e);
+        static void CheckRootOnly(JsonElement n){
+            var kind=n.GetProperty("kind").GetString();var op=n.GetProperty("value").GetString();
+            bool pure=kind switch {
+                "number"=>true,
+                "rootvar"=>op=="var",
+                "symbol"=>op is "alive" or "ishelper" or "gametime",
+                "group"=>op is "&&" or "||",
+                "unary"=>op is "!" or "+" or "-",
+                "binary"=>op is "=" or "!=" or "<" or "<=" or ">" or ">=" or "&&" or "||" or "+" or "-" or "*" or "**",
+                _=>false
+            };
+            if(!pure)throw new ArgumentException("Root-only globals require pure same-seat integer operands.");
+            foreach(var child in n.GetProperty("args").EnumerateArray())CheckRootOnly(child);
+        }
         void Walk(JsonElement n){
             if(n.ValueKind==JsonValueKind.Array){foreach(var v in n.EnumerateArray())Walk(v);return;}
             if(n.ValueKind!=JsonValueKind.Object)return;
