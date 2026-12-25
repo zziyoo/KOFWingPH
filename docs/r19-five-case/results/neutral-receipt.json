@@ -1,0 +1,272 @@
+{
+  "schemaVersion": 1,
+  "scope": "registered-source-compile-only",
+  "manifestSha256": "bdc4f3060cb0739db88237110a37be0ae809276fc6edd8d26bdac1ab94a05465",
+  "compilerSha256": "baedf9da33d9c9015d46b4c88bf68012551d444e22d5877497b7976ddeaea91e",
+  "cases": [
+    {
+      "caseId": "Terry98",
+      "expectedArchiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "definitionSha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+      "policySha256": "809c117b45f153abf4992cf5fef1b11ce0d290a28f1d7644e8c5748023dc3430",
+      "sourceDomainSha256": "7957a813ae9c070a8df9b443258c309614ece5fe4269372aff67caf0239c66fa",
+      "status": "compiled",
+      "missingInputs": [],
+      "failureStage": null,
+      "compileStatus": "incomplete",
+      "phaseCounts": {
+        "parsed": {
+          "root": 228,
+          "object": 30
+        },
+        "localSemantics": {
+          "root": 0,
+          "object": 1
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 1
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        },
+        "coreVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "windowsVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "blockedUpstream": {
+          "root": 131,
+          "object": 24
+        }
+      },
+      "gapCount": 1082,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 612,
+        "globalControllers": 438,
+        "objectDependencies": 32
+      },
+      "objectGraphs": 23,
+      "closedObjectGraphs": 0,
+      "finalLinkedObjectGraphs": 0,
+      "wholeSourceLinked": false,
+      "releaseAccepted": false
+    },
+    {
+      "caseId": "CloneZero2000",
+      "expectedArchiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "definitionSha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+      "policySha256": "b663c57600182c34da8d089caad3366076d34fff6d8badb805749fb527380377",
+      "sourceDomainSha256": "7957a813ae9c070a8df9b443258c309614ece5fe4269372aff67caf0239c66fa",
+      "status": "compiled",
+      "missingInputs": [],
+      "failureStage": null,
+      "compileStatus": "incomplete",
+      "phaseCounts": {
+        "parsed": {
+          "root": 121,
+          "object": 7
+        },
+        "localSemantics": {
+          "root": 0,
+          "object": 0
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        },
+        "coreVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "windowsVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "blockedUpstream": {
+          "root": 55,
+          "object": 6
+        }
+      },
+      "gapCount": 451,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 184,
+        "globalControllers": 248,
+        "objectDependencies": 19
+      },
+      "objectGraphs": 7,
+      "closedObjectGraphs": 0,
+      "finalLinkedObjectGraphs": 0,
+      "wholeSourceLinked": false,
+      "releaseAccepted": false
+    },
+    {
+      "caseId": "Rugal2002",
+      "expectedArchiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "archiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "definitionSha256": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb",
+      "policySha256": "0926af4b56ff055b9b9086165f28eacfbc8cad90c52ed9773841f554ab82831a",
+      "sourceDomainSha256": "7957a813ae9c070a8df9b443258c309614ece5fe4269372aff67caf0239c66fa",
+      "status": "compiled",
+      "missingInputs": [],
+      "failureStage": null,
+      "compileStatus": "incomplete",
+      "phaseCounts": {
+        "parsed": {
+          "root": 196,
+          "object": 16
+        },
+        "localSemantics": {
+          "root": 0,
+          "object": 0
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        },
+        "coreVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "windowsVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "blockedUpstream": {
+          "root": 81,
+          "object": 15
+        }
+      },
+      "gapCount": 861,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 303,
+        "globalControllers": 502,
+        "objectDependencies": 56
+      },
+      "objectGraphs": 14,
+      "closedObjectGraphs": 0,
+      "finalLinkedObjectGraphs": 0,
+      "wholeSourceLinked": false,
+      "releaseAccepted": false
+    },
+    {
+      "caseId": "Krizalid",
+      "expectedArchiveSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "archiveSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "definitionSha256": "a2da0b4195f728ed6925145929bcb610d865153ba63f1530f7ac046c978490cd",
+      "policySha256": "35941007fa5b2dbc8b301d1d888929dd9ec62db071362f9e28aeeb270f8263b2",
+      "sourceDomainSha256": "7957a813ae9c070a8df9b443258c309614ece5fe4269372aff67caf0239c66fa",
+      "status": "compiled",
+      "missingInputs": [],
+      "failureStage": null,
+      "compileStatus": "incomplete",
+      "phaseCounts": {
+        "parsed": {
+          "root": 142,
+          "object": 8
+        },
+        "localSemantics": {
+          "root": 0,
+          "object": 0
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        },
+        "coreVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "windowsVerified": {
+          "root": 0,
+          "object": 0
+        },
+        "blockedUpstream": {
+          "root": 94,
+          "object": 7
+        }
+      },
+      "gapCount": 334,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 248,
+        "globalControllers": 77,
+        "objectDependencies": 9
+      },
+      "objectGraphs": 6,
+      "closedObjectGraphs": 0,
+      "finalLinkedObjectGraphs": 0,
+      "wholeSourceLinked": false,
+      "releaseAccepted": false
+    }
+  ],
+  "totals": {
+    "compiledCases": 4,
+    "unmeasuredCases": 0,
+    "fullyLinkedCases": 0,
+    "runtimeVerifiedCases": 0,
+    "releaseAcceptedCases": 0
+  },
+  "commonGapLayers": {
+    "explicitlyUnsupported": {
+      "occurrences": 1347,
+      "caseIds": [
+        "Terry98",
+        "CloneZero2000",
+        "Rugal2002",
+        "Krizalid"
+      ]
+    },
+    "globalControllers": {
+      "occurrences": 1265,
+      "caseIds": [
+        "Terry98",
+        "CloneZero2000",
+        "Rugal2002",
+        "Krizalid"
+      ]
+    },
+    "objectDependencies": {
+      "occurrences": 116,
+      "caseIds": [
+        "Terry98",
+        "CloneZero2000",
+        "Rugal2002",
+        "Krizalid"
+      ]
+    }
+  }
+}

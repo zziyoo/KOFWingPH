@@ -1,0 +1,290 @@
+{
+  "cases": [
+    {
+      "caseId": "Terry98",
+      "measurement": {
+        "closedObjectGraphs": 0,
+        "compileStatus": "incomplete",
+        "finalLinkedObjectGraphs": 0,
+        "gapCount": 1084,
+        "gapsByLayer": {
+          "explicitlyUnsupported": 612,
+          "globalControllers": 440,
+          "objectDependencies": 32
+        },
+        "objectGraphs": 23,
+        "phaseCounts": {
+          "blockedUpstream": {
+            "object": 24,
+            "root": 131
+          },
+          "coreVerified": {
+            "object": 0,
+            "root": 0
+          },
+          "dependencyClosed": {
+            "object": 0,
+            "root": 0
+          },
+          "finalLinked": {
+            "object": 0,
+            "root": 0
+          },
+          "localSemantics": {
+            "object": 1,
+            "root": 0
+          },
+          "locallyGenerated": {
+            "object": 1,
+            "root": 0
+          },
+          "parsed": {
+            "object": 30,
+            "root": 228
+          },
+          "windowsVerified": {
+            "object": 0,
+            "root": 0
+          }
+        },
+        "releaseAccepted": false,
+        "wholeSourceLinked": false
+      },
+      "ownPalReasons": {
+        "dynamic-palette": 25
+      },
+      "sameBatchMetrics": true,
+      "slot": 4,
+      "status": "compiled"
+    },
+    {
+      "caseId": "CloneZero2000",
+      "measurement": {
+        "closedObjectGraphs": 0,
+        "compileStatus": "incomplete",
+        "finalLinkedObjectGraphs": 0,
+        "gapCount": 451,
+        "gapsByLayer": {
+          "explicitlyUnsupported": 184,
+          "globalControllers": 248,
+          "objectDependencies": 19
+        },
+        "objectGraphs": 7,
+        "phaseCounts": {
+          "blockedUpstream": {
+            "object": 6,
+            "root": 55
+          },
+          "coreVerified": {
+            "object": 0,
+            "root": 0
+          },
+          "dependencyClosed": {
+            "object": 0,
+            "root": 0
+          },
+          "finalLinked": {
+            "object": 0,
+            "root": 0
+          },
+          "localSemantics": {
+            "object": 0,
+            "root": 0
+          },
+          "locallyGenerated": {
+            "object": 0,
+            "root": 0
+          },
+          "parsed": {
+            "object": 7,
+            "root": 121
+          },
+          "windowsVerified": {
+            "object": 0,
+            "root": 0
+          }
+        },
+        "releaseAccepted": false,
+        "wholeSourceLinked": false
+      },
+      "ownPalReasons": {
+        "dynamic-palette": 2
+      },
+      "sameBatchMetrics": true,
+      "slot": 7,
+      "status": "compiled"
+    },
+    {
+      "caseId": "KyoOrochiType",
+      "measurement": {
+        "closedObjectGraphs": 0,
+        "compileStatus": "incomplete",
+        "finalLinkedObjectGraphs": 0,
+        "gapCount": 379,
+        "gapsByLayer": {
+          "explicitlyUnsupported": 219,
+          "globalControllers": 157,
+          "objectDependencies": 3
+        },
+        "objectGraphs": 9,
+        "phaseCounts": {
+          "blockedUpstream": {
+            "object": 9,
+            "root": 93
+          },
+          "coreVerified": {
+            "object": 0,
+            "root": 0
+          },
+          "dependencyClosed": {
+            "object": 0,
+            "root": 0
+          },
+          "finalLinked": {
+            "object": 0,
+            "root": 0
+          },
+          "localSemantics": {
+            "object": 0,
+            "root": 0
+          },
+          "locallyGenerated": {
+            "object": 0,
+            "root": 0
+          },
+          "parsed": {
+            "object": 9,
+            "root": 107
+          },
+          "windowsVerified": {
+            "object": 0,
+            "root": 0
+          }
+        },
+        "releaseAccepted": false,
+        "wholeSourceLinked": false
+      },
+      "ownPalReasons": {
+        "dynamic-palette": 9
+      },
+      "sameBatchMetrics": true,
+      "slot": 1,
+      "status": "compiled"
+    },
+    {
+      "caseId": "Rugal2002",
+      "measurement": {
+        "closedObjectGraphs": 0,
+        "compileStatus": "incomplete",
+        "finalLinkedObjectGraphs": 0,
+        "gapCount": 861,
+        "gapsByLayer": {
+          "explicitlyUnsupported": 303,
+          "globalControllers": 502,
+          "objectDependencies": 56
+        },
+        "objectGraphs": 14,
+        "phaseCounts": {
+          "blockedUpstream": {
+            "object": 15,
+            "root": 81
+          },
+          "coreVerified": {
+            "object": 0,
+            "root": 0
+          },
+          "dependencyClosed": {
+            "object": 0,
+            "root": 0
+          },
+          "finalLinked": {
+            "object": 0,
+            "root": 0
+          },
+          "localSemantics": {
+            "object": 0,
+            "root": 0
+          },
+          "locallyGenerated": {
+            "object": 0,
+            "root": 0
+          },
+          "parsed": {
+            "object": 16,
+            "root": 196
+          },
+          "windowsVerified": {
+            "object": 0,
+            "root": 0
+          }
+        },
+        "releaseAccepted": false,
+        "wholeSourceLinked": false
+      },
+      "ownPalReasons": {
+        "dynamic-palette": 5
+      },
+      "sameBatchMetrics": true,
+      "slot": 1,
+      "status": "compiled"
+    },
+    {
+      "caseId": "Krizalid",
+      "measurement": {
+        "closedObjectGraphs": 0,
+        "compileStatus": "incomplete",
+        "finalLinkedObjectGraphs": 0,
+        "gapCount": 334,
+        "gapsByLayer": {
+          "explicitlyUnsupported": 248,
+          "globalControllers": 77,
+          "objectDependencies": 9
+        },
+        "objectGraphs": 6,
+        "phaseCounts": {
+          "blockedUpstream": {
+            "object": 7,
+            "root": 88
+          },
+          "coreVerified": {
+            "object": 0,
+            "root": 0
+          },
+          "dependencyClosed": {
+            "object": 0,
+            "root": 0
+          },
+          "finalLinked": {
+            "object": 0,
+            "root": 0
+          },
+          "localSemantics": {
+            "object": 0,
+            "root": 0
+          },
+          "locallyGenerated": {
+            "object": 0,
+            "root": 0
+          },
+          "parsed": {
+            "object": 8,
+            "root": 142
+          },
+          "windowsVerified": {
+            "object": 0,
+            "root": 0
+          }
+        },
+        "releaseAccepted": false,
+        "wholeSourceLinked": false
+      },
+      "ownPalReasons": {
+        "dynamic-palette": 1
+      },
+      "sameBatchMetrics": true,
+      "slot": 4,
+      "status": "compiled"
+    }
+  ],
+  "scope": "supplementary-registry-def-default"
+}

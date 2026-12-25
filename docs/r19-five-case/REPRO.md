@@ -7,13 +7,15 @@
 在仓库根目录使用 Python 3.11 以上版本，实测 Windows Python 3.14.10。将五包置于同一个本地目录，命令中的 `.` 可换为该目录。脚本只扫描这一层，按 SHA-256 选包，校验唯一 DEF。每次使用新的 `build/` 子目录，保留私有 manifest 和配置在本机。
 
 ```sh
-python -B tools/R19E/five_case/prepare.py --archives . --work build/r19-five-case
+python -B tools/R19E/five_case/prepare.py --archives . --work build/r19-five-case --reference-layout
 python -B tools/R19E/batch_import_audit.py --manifest build/r19-five-case/standard.json --output build/r19-five-case/standard-receipt.json
 python -B tools/R19E/batch_import_audit.py --manifest build/r19-five-case/ordered.json --output build/r19-five-case/ordered-receipt.json
 python -B tools/R19E/five_case/reproduce.py --work build/r19-five-case
 ```
 
 两个 manifest 均调用注册表整人入口。按各自绑定配合共享测试策略，只用于覆盖调查，排除手工招式、招式音效及特效映射。诊断域允许检查 S/C/A，循环观测上限 60，空原生终点表，`sourceObjects.schemaVersion=2`。唯一的域变量是第二次指定 `routeModel=E3`。E3 自身仍受接地姿态限制。没有提供角色 JSON、源外常量或控制器替身。
+
+`--reference-layout` 用于复现本页两份回执，沿用 [单包脚本 L151–157](../../tools/R19E/compare_whole_coverage.py#L151-L157) 的嵌套策略层级。[主审计](README.md) 改按实际消费方的顶层字段组织共享策略，重新测得同一异常。
 
 | 同一 Krizalid | 普通 [回执](standard-receipt.json) | E3 [回执](ordered-receipt.json) |
 | --- | --- | --- |

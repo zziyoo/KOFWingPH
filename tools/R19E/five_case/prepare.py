@@ -1,4 +1,4 @@
-"""Build two private, compile-only manifests from the five authorized, pinned ZIPs."""
+"""Build private, compile-only manifests from the five authorized, pinned ZIPs."""
 import argparse
 from collections import Counter
 import hashlib
@@ -10,6 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / 'tools/R19E'))
 import batch_import_audit as batch
+from mugen_importer.source_ir import build_ir
 
 TERRY = 'Terry98'
 TERRY_ARCHIVE = '299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698'
@@ -57,11 +58,16 @@ def verify(path, record, def_sha):
         return PurePosixPath(definition.filename.replace('\\', '/')).name, len(files)
 
 
-def diagnostic_policy(profile):
-    # Follow compare_whole_coverage's shared test adapter, never borrow another fighter.
+def diagnostic_policy(profile, reference_layout=False):
     policy = read(ROOT / 'tests/fixtures/generic-import/policy.json')
-    policy['attack'] = read(ROOT / 'tools/R19D/native-combat-policy.json')
-    policy['attack'].pop('note')
+    native = read(ROOT / 'tools/R19D/native-combat-policy.json')
+    native.pop('note')
+    # action_profile.load_adapter_inputs expects three peer keys. Preserve
+    # compare_whole_coverage's nested layout only for the original reproduction.
+    if reference_layout:
+        policy['attack'] = native
+    else:
+        policy.update(native)
     binding = read(profile)
     for key in ('moves', 'moveSounds', 'effects'):
         binding.pop(key, None)
@@ -69,15 +75,17 @@ def diagnostic_policy(profile):
     return policy
 
 
-def diagnostic_domain(ordered):
+def diagnostic_domain(mode):
     domain = read(ROOT / 'tests/fixtures/whole-import/domain.json')
     domain.update(entryPostures=['S', 'C', 'A'], nativeTerminals={}, sourceObjects={'schemaVersion': 2})
-    if ordered:
+    if mode == 'ordered':
         domain['routeModel'] = 'E3'
+    if mode == 'neutral':
+        domain.update(entryPostures=['S'], nativeTerminals={'0': 'Standing'}, rootNeutralState=0)
     return domain
 
 
-def prepare(directory, work):
+def prepare(directory, work, reference_layout):
     if not work.resolve().is_relative_to((ROOT / 'build').resolve()):
         raise ValueError('private files must stay under build/')
     archives = {batch.digest(path): path.resolve() for path in directory.iterdir()
@@ -93,12 +101,18 @@ def prepare(directory, work):
 
     work.mkdir(parents=True, exist_ok=False)
     manifests = {'standard': [], 'ordered': []}
+    if not reference_layout:
+        manifests['neutral'] = []
     for label, path, sha, definition, profile in cases:
         policy = f'{label}.policy.json'
-        save(work / policy, diagnostic_policy(profile))
+        save(work / policy, diagnostic_policy(profile, reference_layout))
         for mode, rows in manifests.items():
+            if mode == 'neutral':
+                source, air, _, _ = batch.archive_inputs(path, definition)
+                if sum(s['number'] == 0 for s in build_ir(source, air)['states']) != 1:
+                    continue  # never supply a native stand-in for a missing source zero
             domain = f'{label}.{mode}.domain.json'
-            save(work / domain, diagnostic_domain(mode == 'ordered'))
+            save(work / domain, diagnostic_domain(mode))
             rows.append(dict(caseId=label, archive=path.as_posix(), archiveSha256=sha,
                              defFile=definition, policy=policy, sourceDomain=domain))
     for mode, rows in manifests.items():
@@ -109,5 +123,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--archives', type=Path, required=True)
     parser.add_argument('--work', type=Path, required=True)
+    parser.add_argument('--reference-layout', action='store_true', help='reproduce the nested comparison policy')
     args = parser.parse_args()
-    prepare(args.archives, args.work)
+    prepare(args.archives, args.work, args.reference_layout)
