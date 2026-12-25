@@ -246,8 +246,10 @@ def build(root=ROOT):
                 hit(dh[1],1700,6,time(1700,6)-ds,de-ds-1,2,air_only=True),
         contactResetTicks=[time(1700,6)],throws=[],cancels=[])
     # Separate command alias, same move instance. Alias resolution keeps the correct generated table entry.
-    commands[-2].update(matchHeldMotion=False,matchInitialCardinalRelease=False,matchCompletedMotion=False)
-    commands[-1].update(aliasOf=double+'A',matchHeldMotion=False,matchInitialCardinalRelease=False,matchCompletedMotion=False)
+    # Source ~f,d,df starts on release rather than entry of a held forward.
+    # Use the same held/finished motion recognition as the other modes' 623 routes.
+    commands[-2].update(matchHeldMotion=True,matchInitialCardinalRelease=True,matchCompletedMotion=True)
+    commands[-1].update(aliasOf=double+'A',matchHeldMotion=True,matchInitialCardinalRelease=True,matchCompletedMotion=True)
     bind(double,1700,[(ds,'0,2'),(time(1700,5),'10,13'),(time(1700,5),'0,2')])
     effect(double,0,1701,layer=5,bind_ticks=total(1701))
     evidence[double]=dict(cmd=[r.line for r in choose(1700)],body=d.line,hitDefs=[h.line for h in dh],air=[1700,1701])
