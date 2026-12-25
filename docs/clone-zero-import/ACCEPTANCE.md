@@ -1,4 +1,4 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四阶段验收
 
 - 工作树：`build/isolated/clone-zero`
 - 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三阶段在其上提交）
@@ -160,14 +160,14 @@ python -c "import sys,json; sys.path.insert(0,r'tools\R19Q'); sys.path.insert(0,
 # 3) 必杀/超必杀/MAX 路由完整依赖图审计
 python tools\CloneZero\audit_specials.py
 
-# 4) 原生证据门禁原创负例（无需启动引擎；空移动 trace/265 单次聚合 146/投技错误帧或未恢复/帧断裂/旧指纹）
+# 4) 原生证据门禁原创负例（无需启动引擎；9 项：空移动 trace/265 单次聚合 146/投技错误帧或未恢复/帧断裂/旧指纹/260 逐帧状态动画与 HitPause/260 防御双时钟/反击取消入口 var(5)）
 python tools\CloneZero\test_native_gate.py
 
-# 5) 原生对照（需 R19T 隔离探针运行时；75 例，带 trace SHA-256/逐帧连续性/根完整性/逐事件门禁）
+# 5) 原生对照（需 R19T 隔离探针运行时；86 例，带 trace SHA-256/逐帧连续性/根完整性/逐事件门禁）
 python tools\CloneZero\native_compare.py
 python tools\CloneZero\analyze_native.py
 
-# 6) 全量回归（4598 项）
+# 6) 全量回归（4617 项）
 dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 ```
 
@@ -231,8 +231,8 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 ### 9.2 假零 6A、260、265 数据（源证据驱动）
 
 - 指令 `6A`：`Zero2k0.cmd` L768/L791 `Command="x" && Command="holdfwd" && Command!="holddown"`，即按住前 + LP；`directions=["Forward"]`、`matchHeldDirection=true`、priority 6、`bufferLifetimeFrames=2`、`bufferPolicy.preserveDuringHitPause=true`（原生 5C 命中后 rel13 按下、44 帧 hitstop 后 rel56 进入 265）。验证 Down+Forward+LP 不会误入 260。
-- `CloneZero2000Special260`：allowedFrom Standing/Crouching、faceOpponentOnStart；AIR 260 起手 19 / 生效 3 / 收招 18（总 40）；Clsn1 与逐帧 Clsn2 由 AIR 260 生成；PosAdd +8 在源 AnimElem 6/7（tick 15/17，`positionSteps`）；HitDef 在 tick 19（AnimElem=8），`dynamicDamage 18/21` + Ceil，`hitstun/blockstun=17`，hitstop 11/11、guard 11/9，height High（guardflag H），blockKnockback 10.35（guard.velocity -10.35），`groundKnockback=0`（**不伪造地面向下速度/弹地**），get/give 285/20。
-- `CloneZero2000Special265`：`cancelOnly=true`，AIR 265 起手 13 / 生效 3 / 收招 18（总 34）；Clsn1/Clsn2 由 AIR 265 生成；PosAdd +8 在源 AnimElem 6/7（tick 9/11）；HitDef 在 tick 13（AnimElem=8），`dynamicDamage 13/16` + Ceil（正常 90），hitstun/blockstun=17，hitstop 11/11、guard 11/9，height Mid（guardflag M），`groundKnockback=10.35`、摩擦 0.85（源 ground.velocity -10.35 可表达）；`blockKnockback=0` 且 `guardVelocityDefaultsToGround=true`（源省略 guard.velocity；Ikemen `char.go:946` `ifnanset(&hd.guard_velocity[0], hd.ground_velocity[0])` 默认取 ground.velocity.x；显式 0 仍保持 0，见 `GuardVelocityDefaultsTests`）；get/give 186/20。
+- `CloneZero2000Special260`：allowedFrom Standing/Crouching、faceOpponentOnStart；AIR 260 起手 19 / 生效 3 / 收招 18（总 40）；Clsn1 与逐帧 Clsn2 由 AIR 260 生成；PosAdd +8 在源 AnimElem 6/7（tick 15/17，`positionSteps`）；HitDef 在 tick 19（AnimElem=8），`dynamicDamage 18/21` + Ceil，`hitstun=19`、`blockstun=18`，hitstop 命中 10/11、防御 10/9（原生 trace 攻击方状态时间在命中 tick 前进，故后续冻结 10 帧；防守方 11/9 帧），height High（guardflag H），blockKnockback 10.35（guard.velocity -10.35），`groundKnockback=0`，get/give 285/20；**第四阶段**：`launchVelocityX=20/17`、`airLaunchVelocityX=-2`、`launchVelocityY=20`、`launchGravity=0.55`、`knockdownFrames=30`、`wakeupFrames=27`、`forceKnockdown=true` 与 `LaunchGroundSlam` 弹地参数（见第 10 节）。
+- `CloneZero2000Special265`：`cancelOnly=true`，AIR 265 起手 13 / 生效 3 / 收招 18（总 34）；Clsn1/Clsn2 由 AIR 265 生成；PosAdd +8 在源 AnimElem 6/7（tick 9/11）；HitDef 在 tick 13（AnimElem=8），`dynamicDamage 13/16` + Ceil（正常 90），`hitstun=19`、`blockstun=18`，hitstop 命中 10/11、防御 10/9，height Mid（guardflag M），`groundKnockback=10.35`、摩擦 0.85（源 ground.velocity -10.35 可表达）；`blockKnockback` 字段**省略**且 `guardVelocityDefaultsToGround=true`（源省略 guard.velocity；Ikemen `char.go:946` `ifnanset(&hd.guard_velocity[0], hd.ground_velocity[0])` 默认取 ground.velocity.x；显式 0 仍保持 0，见 `GuardVelocityDefaultsTests`）；get/give 186/20。
 - 假零配置 `continueGroundGuardWhileHeld=true`，允许防御硬直中继续持后防御（匹配原生 5C 防御后 265 第二段防御）。
 - 取消路由（全部源 CMD State -1 L768–L812）：
   - 12 个地面普通技 → 265：200/205/220/225 使用 `MoveContact=[1,3]`；210/215/230/235/400/410/420/430 使用 `MoveContact=[1,5]`（`minimumContactAge=1`、`maximumContactAge=3/5`，命中/防御确认）。
@@ -249,7 +249,7 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
   - `special265_from_5c_block`：两次防御事件 f12（215/time7/HitDef125）与 f57（265/time14/HitDef90）；P2 guard 序列 150→151→150→151→140→20→0，生命保持 1500；265 时长 44。
   - 投技与移动：见 8.3 节逐事件契约（与原生 trace 完全一致）。
 - 假零功能回归 `CloneZeroSpecialRoutingTests`（29 项）：12 个地面普通技命中/防御在接触年龄 1 与上限（3/5）均进入 265、超过上限（4/6）不进入 265/260；中立/行走/跑步/镜像朝向 6A 进入 260 且永不选 265；Down+Forward+LP 不进入 6A；2A 命中取消 265 后命中并自身重入新实例；265 空挥 AnimElem 8..9 转 260、窗口外不取消不泄漏；失败取消输入过期不残留；成功取消消费输入不重复触发；5C 空挥窗口转 260；5C 防御取消 265 后第二段防御成功且 P2 获得 10.35 击退/0.85 摩擦；2A→265 伤害 56+90=146、5C→265 125+90=215、5C→265 双防御 0 伤害；AI 中立不选 265、命中确认后取消规划选 265；镜像朝向取消选 265。
-- `CloneZeroSpecialBlockersTests` 更新：路由/字段/编辑器/出招表回归；仍保留 `State260NeedsDownwardGroundVelocityAndGroundBounceReaction` 作为未实现能力固定断言。**这些阻塞断言不是功能验收**：260 的完整地面击飞弹地、`var(9)`、`Width(edge)`、`AttackDist`、priority 仍缺失，不能把 260/265 宣称为原生逐帧完全等价。
+- `CloneZeroSpecialBlockersTests` 第四阶段已更新：260 地面/空中砸地弹地已实装并由 `CloneZeroGroundSlamTests` 逐帧验收；`var(9)`、`Width(edge)`、`AttackDist`、priority 仍保留为未实现能力固定断言。**这些阻塞断言不是功能验收**。
 
 ### 9.4 真实已实装 vs 仍阻塞
 
@@ -266,3 +266,64 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 - 265 空中分支（`air.velocity -4,-7.5`、`air.hittime=60`、`air.fall=1`、`fall.recover=0`）在正常 1v1 因 `var(9)` 不可达，按源码静态推导登记，未实测。
 - 受击/防御自定义状态时间线：265 命中/防御目前使用通用 Hitstun/Blockstun；原生 P2 的 5000/5001 与 150/151 逐帧状态时长/动画未逐帧等价；265 命中后 P2 击退位置与恢复帧未逐帧对齐（伤害、双防御事件、滑行初速/摩擦已对齐）。
 - 其余 14 条必杀/超必杀/MAX 路由仍阻塞（第二阶段依赖图见 `specials-audit.json`），第二阶段列出的生命值防御补正、NoAirGuard、p2stateno 231/232、`var(10)/var(11)` 精确窗口、`var(12)/var(13)` 模式状态、墙角反推、受击 animtype、防御进出/蹲防待机等仍由小月推进。
+
+## 10. 第四阶段：guard 默认修复、260 地面砸地弹地、反击锁存补证
+
+基线 `f5d9d7a`；工作树 `build/isolated/clone-zero`，分支 `codex/clone-zero-import`。
+
+### 10.1 `guardVelocityDefaultsToGround` 实证问题与 `cancelOnly` 歧义
+
+- `BattleSimulation.ApplyProjectileHit` 改用 `hit.EffectiveBlockKnockback`（近战与投掷物/ timeline span 同一套有效值）；普通飞行道具无 `SpawnFacing` 且 `VelocityX == 0` 时方向回退到发射者朝向，修复镜像防御方向错误；有速度的普通弹仍按飞行速度方向。近战、普通弹、timeline/span 在左右朝向、省略字段（默认取 ground x）、显式 0、旧数据默认行为均加入 `GuardVelocityDefaultsTests`。
+- `AttackDefinition` 在 `guardVelocityDefaultsToGround=true` 时只允许**省略** `blockKnockback`：显式 0 或任意非零（含负数）直接抛 `ArgumentException`，避免 `-1` 被静默忽略；非 opt-in 的负 `blockKnockback` 仍由 `ValidateMagnitude` 抛 `ArgumentOutOfRangeException`。生成器对 265 不再写出 `blockKnockback: 0`。
+- `cancelOnly` 组合歧义：`MoveDefinition` 拒绝 `cancelOnly` 与 `isFollowUp`、`guardCancel`、`maxMode` 或 `maxModeCommandIds` 组合；`FighterDefinition` 拒绝保留指令（`reserveGroundInput`）组中出现 cancelOnly 变体；`FighterStateMachine` 的 ReservedCancel 目标显式过滤 `!CancelOnly`，不再按数组顺序误选。`CancelOnlyRoutingTests` 新增别名解析（中立不选、取消显式目标可选）、保留指令含 cancelOnly 拒绝、GuardCancel 与 cancelOnly 共享指令按上下文分离、非法组合校验。
+
+### 10.2 State260 幻魔刻翔地面/空中命中反应（已实装）
+
+- 源证据：`Zero2k0.cns` L1380 `priority=6,Hit`、L1386 `pausetime=11,11`、L1387 `guard.pausetime=11,9`、L1388–L1390 `ground.slidetime/hittime/guard.ctrltime=17`、L1391–L1394 `air.hittime=60/air.fall=1/fall=1/fall.recover=0`、L1395 `ground.velocity=-1/0.85,20`、L1396 `guard.velocity=-10.35-(var(12)||var(13))`、L1397 `air.velocity=2,20`、L1401 `yaccel=.55`；`Zero2k0.cns` L8 `liedown.time=30`；`Zero2k0_common.cns` L1251–L2197 状态 5000/5020/5030/5050/5100/5101/5110/5120；AIR 260/5030/5050/5100/5160/5170/5110/5120。
+- 通用显式 opt-in：
+  - `LaunchGroundSlam(BounceStartDepth, BounceEndDepth, ImpactHorizontalRetention, LyingHorizontalRetention)` 挂在 `LaunchReactionProfile.GroundSlam`；只允许与 `StartInFall`/`Slide`/`DiveSlam`/`GroundTech`/`AirTech` 互斥；`AttackDefinition` 要求 `forceKnockdown=true`、`launchOnAirborneOnly=false`、正向下幅值 `launchVelocityY`。
+  - `AttackDefinition.AirLaunchVelocityX`（可空、带符号的远离攻击者幅值）用于源 `air.velocity` 与地面 `ground.velocity` 水平方向不同的情况；地面使用 `LaunchVelocityX * direction`，空中使用 `AirLaunchVelocityX * direction`。`ResolveAttack` 对 `GroundSlam` 把 `launchVelocityY` 取负为向下速度（绝不改成向上击飞）。
+  - `ScriptedLaunchLanding.AdvanceGroundSlam` 逐帧复用现有 phase/动画时钟：Shake(hitstop) → Lift(1 tick, 5030) → Fall(1 tick, 5050，`HitLaunchGravity * TransitionGravitySteps=2`) → Impact(`impactFrames=4`, 5100) → Bounce(19 ticks, 5160；`BounceStartDepth=20`，`BounceVerticalVelocity=4.5`、`BounceGravity=0.4`，`BounceEndDepth=12`) → LyingImpact(3 ticks, 5170) → Lying(27 ticks, 5110；水平 `*0.85`) → Wakeup(27 ticks, 5120)。Impact 前水平 `*0.75`（源 5100 `VelMul x .75`）；LyingImpact/Lying 逐帧 `VelocityX *= 0.85` 并位移。
+  - `FighterState` 仅在该 opt-in 的 Lift/Fall/Bounce 允许负 `PositionY`（原生地面下深度），并在 Bounce `GroundCrossed` 与 LyingImpact/Lying 水平滑行放行；`ApplySeparation` 把 GroundSlam Bounce 视为源 StateType=L 的地面推挤参与者（原生 5101 仍与站立对手互相推挤，空中命中 5101 的 -0.75/帧位移由此对齐）。
+  - 假零绑定新增 `launch_Shake/Lift/Fall/Impact/Bounce/LyingImpact/Lying/Wakeup` → AIR 5030/5030/5050/5100/5160/5170/5110/5120；`FighterVisual` 对 GroundSlam 使用从 0 起的 phase tick（Ticks-1）。
+  - 假零 260 数据：`launchVelocityX=20/17`、`airLaunchVelocityX=-2`、`launchVelocityY=20`、`launchGravity=0.55`、`knockdownFrames=30`、`wakeupFrames=27`、`forceKnockdown=true`、`groundSlamBounceStartDepth=20`、`groundSlamBounceEndDepth=12`、`groundSlamImpactHorizontalRetention=3/4`、`groundSlamLyingHorizontalRetention=17/20`、`transitionGravitySteps=2`、`bounceVerticalVelocity=9/2`、`bounceGravity=2/5`；`hitstun=19`、`blockstun=18`、命中 hitstop 10/11、防御 10/9。265 同步修正 `hitstun=19`、`blockstun=18`、hitstop 10/11、10/9（原生 5000 12 行 + 5001 18 行 = 30；150 10 行 + 151 17 行 = 27；265 行动 44 = 34+10）。
+- 原生逐帧（`native-probe.json` 共 86 例；`special260_hit` 等逐帧摘要写入 `perFrame`）：
+  - `special260_hit`：P1 260 rel6 进入、时长 50；伤害 125@sourceFrame25（P1 260/time20/HitDef125）；P2 5000 12 行（`sh 11..0`）→5030(y=20)→5050(y=41.1)→5100 4 行→5101 19 行（y=20,16.3,…,14.6；x 5030/5050 各 +1.176，5101 每帧 +0.882）→5110 30 行（前 3 行 anim5170，其余 5110）→5120 27 行→0@offset94；P1 tm20 11 行、tm21@offset11。
+  - `special260_air_hit`：P2 空中 y=-8.8 命中进入 5020 12 行；5030 y=11.2、5050 y=32.3；5100 起归零；5101 起同地面 -20 深度弹地；水平 5030/5050 各 -2（源 air.velocity x=2 向攻击者），5100 推挤 +2，5101 受推挤后每帧 -0.75。
+  - `special260_block`/`special260_mirror_block`：0 伤害；guard 事件 f25（P1 260/time20/HitDef125）；P2 150 10 行（sh 9..0）→151 17 行→140；P1 tm20 11 行、tm21@offset11；防御击退方向随朝向翻转。
+  - `special260_corner_right_hit`/`special260_corner_left_hit`/`special260_mirror_hit`：逐帧状态/动画/y/时钟与地面一致，水平方向按攻击者/受击者朝向镜像，墙角 ±1000 内无越界；`special260_whiff` 0 伤害、260 40 行。
+  - 门禁加强：`native_compare.py` 逐帧校验上述状态/动画/位置/硬直/P1 时钟/恢复，`test_native_gate.py` 增至 9 项（新增 260 逐帧篡改、260 防御双时钟/guard、反击取消入口 var(5) 未锁存拒绝）。
+- 假零逐帧回归 `CloneZeroGroundSlamTests`（7 项）：真实 6A 输入地面命中逐帧对照 95 行（状态/phase/tick/位置/速度/硬直/`GroundCrossed`/P1 时钟与恢复）；空中命中真实跳跃输入；镜像与左右墙角；260 空挥 40 帧；265 命中 30 帧、防御 27 帧、265 动作 44 帧；绑定 clip→源 AIR 动作逐 phase 对照。
+- 仍阻塞/未实测：265 空中分支（`Zero2k0.cns` L1491 `air.velocity=-4-(var(12)||var(13)),-7.5`、L1487–L1489）因 `var(9)` 与 265 仅可由接触取消触发，正常 1v1 仍不可达，按源码静态推导登记；未伪造 265 空中反应。
+
+### 10.3 `CounterUsesPreviousState` 补证与修正
+
+- 修正：`BattleSimulation.EntryCounterScript` 不再整份继承旧 `DamageScript`，只把上一状态反击锁存（`CounterAge`，对应 var(5)）复制到新实例当前帧脚本，保留新帧自己的 Variance/ContactDivisor/Pause；新增 `PersistentHitDefTests.EntryCounterInheritsOnlyCounterAgeNotWholePreviousDamageScript` 固定（旧 Variance=3/ContactDivisor=3 不泄漏，当前帧 Variance=0/divisor=1 → 24，而非旧脚本 7）。
+- 原生补证（5 例）：
+  - `counter_cancel_5a_5b`：5A 空挥取消 5B，入口 rel14 旧 StateNo=200 且对手攻击中 → `var(5)=2`、HitDef 锁存 69（非普通 56），命中 sourceFrame17 伤害 69。
+  - `counter_exit_5a_5b`：对手 5A 于 P1 5B 入口次帧退出，入口仍锁存 69，随后命中 69。
+  - `counter_same_frame_5c`：双方同帧进入 5C，入口 `var(5)=0`、双方 HitDef 锁存 125，互击各 125（var(5) 下一帧才可见）。
+  - `counter_5c_cancel265`：P2 2C 攻击中，P1 5C 入口普通 125；HitPause 中取消 265；265 入口/命中 `var(5)=0`、HitDef 90，总 215；P2 序列 `[5010,5011,5010,5011,0]`。
+  - `reentry_265`：2A 56 → 265 90 → 265 自身重入 90，总 236；两次 265 命中 `var(5)=0`、HitDef 90；P2 序列 `[5000,5001,0,5000,5001,5000,5001,0]`。
+- 假零真实入口回归 `CloneZeroCounterLatchTests`（5 项）逐一对齐上述原生场景（含取消入口 payload Counter/69、同帧进入双方普通 125、5C→265 普通 90、重入 236）。
+
+### 10.4 `var(9)` 审计（仅证据，未实装）
+
+- 源码 `Zero2k0_-2.cns` L247–L285（`ignorehitpause=1`）：设置条件 `P2MoveType=H && !NumTarget(...)` 且（`P2Statetype=A && MoveHit=1` 或目标状态 250/255/260/430/640/1005/1106/1206/1305/2030 等且 MoveHit=1 或 `P2StateNo=1005`）；复位条件 `EnemyNear(var(58)),Ctrl`、`var(11)=[1,2]`、`P2MoveType!=H`、`P2StateType=L`、`P2StateNo=5120` 或搭档条件。
+- 现状：本轮未新增运行时可观测字段，未修改探针源码/哈希；`var(9)` 仍为未建模能力，260/265 的 `!var(9)`（L1372/L1468 附近）未精确表达，继续登记在 `BLOCKED_CAPABILITIES.md` 第 13/16 条。
+
+### 10.5 真实已实装 vs 仍阻塞（第四阶段更新）
+
+真实已实装并通过回归：
+
+- 第 10.1 节 guard 默认修复（近战/普通弹/timeline span、双向、显式 0 与省略）与 cancelOnly 组合歧义校验。
+- 260 地面/空中真实命中反应：向下速度 20、水平 20/17 或空中 -2、HitPause 10/11（防御 10/9）、5030→5050→5100→5101→5110→5120 逐帧位置/状态/动画/恢复、镜像/墙角/空挥/防御；265 命中 30 帧、防御 27 帧、265 动作 44 帧。
+- 反击入口锁存只继承 `CounterAge`，取消/对手次帧退出/同帧进入/HitPause 取消/265 重入均有原生与真实入口回归。
+
+仍阻塞（未伪造，阻塞断言不作为功能验收）：
+
+- `var(9)` 跨帧空中连击锁存/复位（见 10.4 静态审计）。
+- `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响（交小月独立推进）。
+- 265 空中命中分支（正常 1v1 不可达，未实测）。
+- 265 命中/防御的 P2 自定义逐帧状态/动画时间线（5000/5001、150/151 当前由通用 Hitstun/Blockstun 表达，时长已对齐但未逐帧绑定源动画）。
+- 其余 14 条必杀/超必杀/MAX 路由，以及生命值防御补正、NoAirGuard、p2stateno 231/232、`var(10)/var(11)` 精确窗口、墙角反推、受击 animtype、防御进出/蹲防待机等共享能力。

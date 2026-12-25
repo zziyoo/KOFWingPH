@@ -1,4 +1,4 @@
-# 假零第一/二/三阶段 · 阻塞能力清单与最小运行时需求
+# 假零第一/二/三/四阶段 · 阻塞能力清单与最小运行时需求
 
 所有源码证据来自 `local-mugen/r17/raw/clone-zero-2000/V1.3克隆Zero（2000版）` 原文件行号（与 `local-mugen/r17/parsed/clone-zero-2000.json` 一致；本文件以原文件行号为准）。第二阶段已按用户授权新增 Ceil 取整、`minimumContactAge`/`requiresWhiff`；第三阶段新增 `counterUsesPreviousState`、独立 `throwRounding`、`cancelOnly`、`guardVelocityDefaultsToGround` 并落地 260/265 取消路由（第 1、5、8、16 条已部分/全部实现）；其余共享 BattleCore/导入器需求仍交小月对接，不做未经证据支持的大范围修改。
 
@@ -96,7 +96,7 @@
 ## 13. 墙角反推、连段击退修正与 `var(9)` 空中连击限制
 
 - 源码：`Zero2k0_-2.cns` L488/L502/L517/L536（`BackEdgeBodyDist<=10` 反推）；`Zero2k0.cns` L342/L1559 等 `ground.velocity` 连段 0.8 倍；`Zero2k0_-2.cns` L247/L274 `var(9)` 设置/复位；260/265 HitDef L1372/L1468 `!var(9)`。
-- 现状：未实现墙角反推、连段 0.8 倍；`var(9)` 未精确表达（现有 `rejectsFallingTargets/rejectsLyingTargets` 只是近似，见第 16 条）。
+- 现状：未实现墙角反推、连段 0.8 倍；`var(9)` 未精确表达（现有 `rejectsFallingTargets/rejectsLyingTargets` 只是近似，见第 16 条）。第四阶段已完成 `Zero2k0_-2.cns` L247–L285 静态审计（设置：P2MoveType=H 且 MoveHit=1 时 P2Statetype=A 或目标状态 250/255/260/430/640/1005/1106/1206/1305/2030 等；复位：EnemyNear(var(58)),Ctrl / var(11)=[1,2] / P2MoveType!=H / P2StateType=L / P2StateNo=5120 / 搭档条件；`ignorehitpause=1`），未改探针哈希，未实装。
 - 最小运行时能力：`-2` 级位置/速度规则或 `cornerPushback`；连段来源状态与击退倍率表达式；角色级 `var(9)` 跨帧锁存/复位（含目标状态 250/255/260/430/640/1005/5120 与 Ctrl/受击态条件）。
 - 回归：`CloneZeroImportTests.CornerClampsDefenderAndStillResolvesHit`、`HitstopHitstunKnockbackAndFrictionMatchSource`；原生 `corner_right_hit_210`/`corner_left_hit_210` 等。
 
@@ -108,27 +108,27 @@
 
 ## 15. 共享需求交接（小月）
 
-本分支第二/三阶段落地用户授权的通用可选配置（HitDef Ceil 取整、独立 throwRounding、minimumContactAge/requiresWhiff、counterUsesPreviousState、cancelOnly、guardVelocityDefaultsToGround），其余共享需求按优先级交小月：
+本分支第二/三/四阶段落地用户授权的通用可选配置（HitDef Ceil 取整、独立 throwRounding、minimumContactAge/requiresWhiff、counterUsesPreviousState、cancelOnly、guardVelocityDefaultsToGround、GroundSlam 地面砸地弹地与 AirLaunchVelocityX），其余共享需求按优先级交小月：
 
 1. 模式状态（Counter/Armor）对伤害、硬直、击退、护甲、削血、过热与能量清零的数据驱动支持。
 2. 防御倍率按生命值分段（含 onHit/mulType 生效时机）。
 3. `MovementDefinition.airGuardAllowed` 全局空中防御开关。
 4. 反击窗口状态机 `var(10)/var(11)`（含 ProjHit 与每状态 var(5) 表）；入口帧 HitDef 锁存已由 `counterUsesPreviousState` 实现。
-5. 260/265 剩余：地面向下速度与弹地反应（`LaunchReactionProfile` 地面 DiveSlam/5030→5050→5100→5101→5110→5120）；`var(9)` 精确锁存；`Width(edge)`；`AttackDist`；`HitDef priority`。取消专用路由已由 `cancelOnly` 实现；省略 `guard.velocity` 已由 `guardVelocityDefaultsToGround` 实现（Ikemen `char.go:946` 默认取 ground.velocity.x，不是保持旧滑行速度）。
+5. 260/265 剩余：`var(9)` 精确锁存；`Width(edge)`；`AttackDist`；`HitDef priority`；模式变量 `var(12)/var(13)`。260 地面/空中向下速度与 5030→5050→5100→5101→5110→5120 已由第四阶段 `LaunchGroundSlam` + `AirLaunchVelocityX` 实装；取消专用路由由 `cancelOnly` 实现；省略 `guard.velocity` 由 `guardVelocityDefaultsToGround` 实现（Ikemen `char.go:946` 默认取 ground.velocity.x，不是保持旧滑行速度；近战/普通弹/timeline span 均使用 `EffectiveBlockKnockback`，显式 0 与省略字段语义分离）。
 6. `p2stateno`/完整 `LaunchReactionProfile` 自定义受击序列；墙角反推；连段击退修正；受击 `animtype` 选图；防御进出/蹲防待机表现。
 
-## 16. State 260/265 幻魔刻翔（第三阶段：取消路由与可表达部分已实装；260 弹地/var(9)/Width/AttackDist/priority 仍阻塞）
+## 16. State 260/265 幻魔刻翔（第四阶段：取消路由、260 地面/空中砸地弹地已实装；var(9)/Width/AttackDist/priority 仍阻塞）
 
 - 入口与源码：见 `ACCEPTANCE.md` 第 4、9 节与 `specials-audit.json`；`Zero2k0.cmd` L768–L820（`Command="x" && holdfwd && !holddown`，即前+A）；`Zero2k0.cns` L1323（260）/L1426（265）及全局 -2 L1334–L1353 / L1436–L1449、Width L1355/L1451、PosAdd L1406/L1499、HitDef L1370–L1404 / L1466–L1498、End L1418/L1511；Ikemen `char.go:946` `ifnanset(&hd.guard_velocity[0], hd.ground_velocity[0])`。
 - 第三阶段已实装：
   - 通用 `MoveDefinition.CancelOnly`（JSON `cancelOnly`）：`FindMoves` 排除、`FindCancelMoves` 包含；贯通加载/校验/编辑器/出招表/AI/恢复缓冲。不借用 `IsFollowUp`。
   - 6A 共享指令（前+LP，priority 6，`preserveDuringHitPause=true`，`bufferLifetimeFrames=2`）：中立/行走/跑步/镜像朝向选 260；12 个地面普通技按 `MoveContact=[1,3]`（200/205/220/225）或 `[1,5]`（210/215/230/235/400/410/420/430）命中/防御取消到 265；265 自身重入 `[1,5]`；265 空挥 `AnimElem=8..9` 转 260；普通技空挥窗口转 260；Down+Forward+LP 不误入 6A。
-  - 260/265 数据：AIR 260 起手19/生效3/收招18（总40），PosAdd tick15/17，HitDef tick19，动态伤害 18/21 Ceil=125，height High，blockKnockback 10.35，`groundKnockback=0`（不伪造弹地）；AIR 265 起手13/生效3/收招18（总34），PosAdd tick9/11，HitDef tick13，动态伤害 13/16 Ceil=90，height Mid，`groundKnockback=10.35`/摩擦0.85，`blockKnockback=0` + `guardVelocityDefaultsToGround=true`（省略 guard.velocity 默认取 ground.velocity.x；显式 0 保持 0，`GuardVelocityDefaultsTests`）。假零配置 `continueGroundGuardWhileHeld=true` 支持 5C 防御后 265 第二段防御。
-  - 功能回归：`CloneZeroSpecialRoutingTests`（29 项）覆盖 MoveContact 上下界/越界、自身重入、空挥转260、正反朝向、输入消费与失败边界、5C→265 双防御与滑行速度、连段伤害 146/215、AI 中立/取消规划；`CancelOnlyRoutingTests`（3 项）与 `GuardVelocityDefaultsTests`（2 项）固定通用 opt-in；`CloneZeroSpecialBlockersTests` 更新为路由/编辑器/出招表回归。
-  - 原生逐事件：`special265_from_2a_hit` 56@sourceFrame9 + 90@sourceFrame33 =146；`special265_from_5c_hit` 125@12 + 90@69 =215；`special265_from_5c_block` 双 guard 事件 f12（215/time7/HitDef125）与 f57（265/time14/HitDef90）、生命 1500 不变；`special260_hit` 125@sourceFrame25（260/time20/HitDef125），P2 `5000→5030(y=20)→5050(y=41.1)→5100→5101→5110→5120→0`。门禁逐事件校验见 8.3 节。
+  - 260/265 数据：AIR 260 起手19/生效3/收招18（总40），PosAdd tick15/17，HitDef tick19，动态伤害 18/21 Ceil=125，height High，blockKnockback 10.35；AIR 265 起手13/生效3/收招18（总34），PosAdd tick9/11，HitDef tick13，动态伤害 13/16 Ceil=90，height Mid，`groundKnockback=10.35`/摩擦0.85，`blockKnockback` 省略 + `guardVelocityDefaultsToGround=true`（省略 guard.velocity 默认取 ground.velocity.x；显式 0 保持 0，`GuardVelocityDefaultsTests`）。假零配置 `continueGroundGuardWhileHeld=true` 支持 5C 防御后 265 第二段防御。
+  - 第四阶段实装 260 地面/空中砸地弹地：`LaunchGroundSlam` opt-in（BounceStartDepth=20、BounceEndDepth=12、ImpactHorizontalRetention=3/4、LyingHorizontalRetention=17/20）+ `AirLaunchVelocityX=-2` + `launchVelocityX=20/17`、`launchVelocityY=20`、`launchGravity=0.55`、`knockdownFrames=30`、`wakeupFrames=27`、`forceKnockdown=true`；`ScriptedLaunchLanding.AdvanceGroundSlam` 逐帧复现 Shake(hitstop 10/11, 防御 10/9)→Lift(5030)→Fall(5050)→Impact(5100×4)→Bounce(5101×19, 5160)→LyingImpact(5170×3)→Lying(5110×27)→Wakeup(5120×27)；绑定 `launch_*` clips 对应源 AIR 动作；`ApplySeparation` 对 GroundSlam Bounce 按源 StateType=L 参与地面推挤。265 `hitstun=19`、`blockstun=18`、hitstop 10/11、10/9。
+  - 功能回归：`CloneZeroSpecialRoutingTests`（29 项）、`CloneZeroGroundSlamTests`（7 项，逐帧 95 行/空中/镜像墙角/空挥/265 30/27/44 帧/绑定动画）、`CloneZeroCounterLatchTests`（5 项，取消/次帧退出/同帧进入/5C→265/重入）、`CancelOnlyRoutingTests`（7 项）、`GuardVelocityDefaultsTests`（4 项）固定通用 opt-in 与歧义；`CloneZeroSpecialBlockersTests` 更新为路由/编辑器/出招表/新 opt-in 校验回归。
+  - 原生逐事件/逐帧：`special265_from_2a_hit` 56@sourceFrame9 + 90@sourceFrame33 =146；`special265_from_5c_hit` 125@12 + 90@69 =215；`special265_from_5c_block` 双 guard 事件 f12/f57、生命 1500 不变；`special260_hit` 125@sourceFrame25，P2 `5000(12行)→5030(y=20)→5050(y=41.1)→5100(4)→5101(19)→5110(3+27)→5120(27)→0`，共 86 例；`counter_cancel_5a_5b`/`counter_exit_5a_5b` 69、`counter_same_frame_5c` 双 125、`counter_5c_cancel265` 125+90、`reentry_265` 56+90+90。门禁逐帧/逐事件校验与 9 项负例见 `test_native_gate.py`。
 - 仍阻塞（未伪造；阻塞断言不是功能验收）：
-  - 260 地面击飞：`ground.velocity` y=+20 向下速度与弹地序列 5030→5050→5100→5101→5110→5120；当前 260 仅路由/动画位移/判定框/伤害/防御，地面命中按通用受击处理。`CloneZeroSpecialBlockersTests.State260NeedsDownwardGroundVelocityAndGroundBounceReaction` 固定 `AttackDefinition` 拒绝负击飞与地面 DiveSlam。
-  - `var(9)` 跨帧空中连击锁存/复位（`Zero2k0_-2.cns` L247–L285）：260/265/普通技的 `!var(9)` 未建模，可能命中源会限制的空中目标。
-  - `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响。
-  - 265 命中/防御使用通用 Hitstun/Blockstun；原生 P2 5000/5001、150/151 逐帧状态时长/动画与 265 命中后击退位置/恢复帧未逐帧等价（伤害、双防御事件、滑行初速/摩擦已对齐）。
-- 未实测结论：265 空中命中分支（`air.velocity -4,-7.5`、`air.hittime=60`、`air.fall=1`、`fall.recover=0`）因 `var(9)` 在接触取消后阻止命中空中目标，正常 1v1 不可达，按源码静态推导登记；260 空中分支同理。
+  - `var(9)` 跨帧空中连击锁存/复位（`Zero2k0_-2.cns` L247–L285）：已完成静态审计（见第 13 条），260/265/普通技的 `!var(9)` 仍未建模，可能命中源会限制的空中目标。
+  - `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响（交小月独立推进）。
+  - 265 命中/防御使用通用 Hitstun/Blockstun：时长（30/27 行）与 265 动作 44 帧已对齐，但原生 P2 5000/5001、150/151 的逐帧动画绑定未逐帧等价；265 命中后击退位置/恢复帧未逐帧对齐。
+- 未实测结论：265 空中命中分支（`Zero2k0.cns` L1491 `air.velocity=-4-(var(12)||var(13)),-7.5`、L1487–L1489 `air.hittime=60/air.fall=1/fall.recover=0`）因 `var(9)` 在接触取消后阻止命中空中目标，正常 1v1 不可达，按源码静态推导登记；260 空中分支第四阶段已实测并接入（`special260_air_hit`）。
