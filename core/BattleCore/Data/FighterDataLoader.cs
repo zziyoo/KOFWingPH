@@ -781,9 +781,24 @@ public static class FighterDataLoader
             Fraction(dto.DeltaX, source, path + ".deltaX")),
         source, path);
 
+    private static void ValidateProjectileVar9Dto(AttackDto? dto, string source, string path)
+    {
+        if (dto is null)
+            return;
+        if (dto.SourceHitDefId is { } sourceId && sourceId != 0)
+            throw Fail(source, path + ".sourceHitDefId",
+                "Projectile HitDef does not support sourceHitDefId (var(9) rule is melee HitDef only).");
+        if (dto.RequiresVar9Clear)
+            throw Fail(source, path + ".requiresVar9Clear",
+                "Projectile HitDef does not support requiresVar9Clear (var(9) rule is melee HitDef only).");
+    }
+
     private static ProjectileDefinition BuildProjectile(
         ProjectileDto dto, string source, string path) => Guard(
-        () => new ProjectileDefinition(
+        () =>
+        {
+            ValidateProjectileVar9Dto(dto.Hit, source, path + ".hit");
+            return new ProjectileDefinition(
             projectileTypeId: RequiredString(dto.ProjectileTypeId, source,
                 path + ".projectileTypeId"),
             hit: BuildAttack(
@@ -804,11 +819,15 @@ public static class FighterDataLoader
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
-                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null),
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null);
+        },
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(
-        () => new ProjectileHitSpan(
+        () =>
+        {
+            ValidateProjectileVar9Dto(dto.Hit, source, path + ".hit");
+            return new ProjectileHitSpan(
             RequiredInt(dto.FirstFrame, source, path + ".firstFrame"),
             RequiredInt(dto.LastFrame, source, path + ".lastFrame"),
             BuildHurtbox(dto.LocalHitbox ?? throw Fail(source, path + ".localHitbox", "必填对象缺失或为 null。"),
@@ -820,7 +839,8 @@ public static class FighterDataLoader
             dto.LaunchReaction is { } reaction ? BuildLaunchReaction(reaction, source, path + ".launchReaction") : null,
             dto.ClashHitbox is { } clash ? BuildHurtbox(clash, source, path + ".clashHitbox") : null,
             dto.RequiresTargetAheadOfOwner,
-            dto.AirLaunchReaction is { } airReaction ? BuildLaunchReaction(airReaction, source, path + ".airLaunchReaction") : null),
+            dto.AirLaunchReaction is { } airReaction ? BuildLaunchReaction(airReaction, source, path + ".airLaunchReaction") : null);
+        },
         source, path);
 
     private static LaunchReactionProfile BuildLaunchReaction(LaunchReactionDto dto, string source, string path) => Guard(

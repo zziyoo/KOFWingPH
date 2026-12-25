@@ -8,7 +8,7 @@
     "42:up:Up"
   ],
   "temporaryRoster": "build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)",
-  "p2HitHeight": 59.403076171875,
+  "p2HitHeight": 63.2528076171875,
   "p2HealthAfter260": 875,
   "p2ClipTransitions": [
     {
@@ -33,70 +33,70 @@
       "sprite": "41,0"
     },
     {
-      "logic": 64,
+      "logic": 63,
       "clip": "launch_Shake",
       "action": 5030,
       "state": "AirHitstun",
       "sprite": "5030,10"
     },
     {
-      "logic": 76,
+      "logic": 75,
       "clip": "launch_Lift",
       "action": 5030,
       "state": "AirHitstun",
       "sprite": "5030,10"
     },
     {
-      "logic": 77,
+      "logic": 76,
       "clip": "launch_Rise",
       "action": 5035,
       "state": "AirHitstun",
       "sprite": "5030,10"
     },
     {
-      "logic": 80,
+      "logic": 79,
       "clip": "launch_Fall",
       "action": 5050,
       "state": "AirHitstun",
       "sprite": "5030,20"
     },
     {
-      "logic": 81,
+      "logic": 80,
       "clip": "launch_Impact",
       "action": 5100,
       "state": "Knockdown",
       "sprite": "5040,0"
     },
     {
-      "logic": 85,
+      "logic": 84,
       "clip": "launch_Bounce",
       "action": 5160,
       "state": "AirHitstun",
       "sprite": "5030,30"
     },
     {
-      "logic": 104,
+      "logic": 103,
       "clip": "launch_LyingImpact",
       "action": 5170,
       "state": "Knockdown",
       "sprite": "5040,10"
     },
     {
-      "logic": 107,
+      "logic": 106,
       "clip": "launch_Lying",
       "action": 5110,
       "state": "Knockdown",
       "sprite": "5040,10"
     },
     {
-      "logic": 134,
+      "logic": 133,
       "clip": "launch_Wakeup",
       "action": 5120,
       "state": "Wakeup",
       "sprite": "5120,0"
     },
     {
-      "logic": 161,
+      "logic": 160,
       "clip": "idle",
       "action": 0,
       "state": "Standing",

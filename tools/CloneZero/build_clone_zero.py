@@ -16,6 +16,7 @@ gaps are recorded in docs/clone-zero-import/ACCEPTANCE.md and pinned by tests.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from fractions import Fraction
 from pathlib import Path
@@ -267,6 +268,70 @@ SPECIALS = {
 }
 
 
+def lower_fields(section):
+    result = {}
+    for field in section['fields']:
+        result[field['key'].lower()] = field['value']
+    return result
+
+
+def verified_hitdef(state, action, time_zero):
+    """Read the actual HitDef controller's ID, !var(9) and execution trigger.
+
+    Never infer the source HitDef ID from the state number, and never silently drop
+    extra source triggers on implemented moves.
+    """
+    controllers = [c for c in state['controllers']
+                   if lower_fields(c).get('type', '').lower() == 'hitdef']
+    if len(controllers) != 1:
+        raise SystemExit(f"expected exactly one HitDef controller, found {len(controllers)}")
+    ctrl = controllers[0]
+    id_fields = [f for f in ctrl['fields'] if f['key'].lower() == 'id']
+    if len(id_fields) != 1 or not re.fullmatch(r'\s*\d+\s*', id_fields[0]['value']):
+        raise SystemExit(f"missing/ambiguous integer HitDef ID in {ctrl['section']}")
+    source_id = int(id_fields[0]['value'])
+    triggers = [(f['value'].strip(), f.get('line', ctrl['line']))
+                for f in ctrl['fields'] if f['key'].lower().startswith('trigger')]
+    compact = [re.sub(r'\s+', '', value).lower() for value, _ in triggers]
+    requires_var9 = '!var(9)' in compact
+    if time_zero:
+        allowed = {'!var(9)', 'time=0'}
+        tick = 0
+        exec_key = 'time=0'
+    else:
+        m = next((re.fullmatch(r'animelem\s*=\s*(\d+)', t[0], re.I) for t in triggers
+                  if re.fullmatch(r'animelem\s*=\s*(\d+)', t[0], re.I)), None)
+        if m is None:
+            raise SystemExit(f"expected AnimElem HitDef trigger in {ctrl['section']}")
+        elem = int(m.group(1))
+        tick = elem_starts(action)[elem - 1]
+        exec_key = f'animelem={elem}'
+        allowed = {'!var(9)', exec_key}
+    unknown = [value for value, _ in triggers if re.sub(r'\s+', '', value).lower() not in allowed]
+    if not requires_var9 or unknown or exec_key not in compact:
+        raise SystemExit(
+            f"unsupported or unproven HitDef triggers in {ctrl['section']} line {ctrl['line']}: "
+            f"{[v for v, _ in triggers]}")
+    return {
+        'id': source_id, 'requiresVar9Clear': requires_var9, 'tick': tick,
+        'line': ctrl['line'], 'idLine': id_fields[0].get('line', ctrl['line']),
+        'triggerLines': [line for _, line in triggers],
+    }
+
+
+def all_source_hitdef_ids(parsed):
+    ids = set()
+    for file in parsed:
+        for section in file['sections']:
+            d = lower_fields(section)
+            if d.get('type', '').lower() != 'hitdef':
+                continue
+            values = [f['value'] for f in section['fields'] if f['key'].lower() == 'id']
+            if values and re.fullmatch(r'\s*\d+\s*', values[-1]):
+                ids.add(int(values[-1]))
+    return ids
+
+
 def source_states_by_action(parsed):
     st = states(parsed)
     return st
@@ -390,6 +455,9 @@ def build():
             move['guardThreatFrames'] = spec['threat']
         move['hurtboxTimeline'] = hurtbox_timeline(action)
 
+        hd = verified_hitdef(state, action, time_zero=True)
+        if hd['tick'] != 0:
+            raise SystemExit(f"normal {state_no} HitDef expected Time=0 tick 0, got {hd['tick']}")
         attacks = []
         for seg in segments:
             # Segment geometry: Clsn1 boxes are already in foot-origin world coords.
@@ -408,8 +476,8 @@ def build():
             attack = {
                 'firstActiveFrame': seg['first'],
                 'lastActiveFrame': seg['last'],
-                'sourceHitDefId': state_no,
-                'requiresVar9Clear': True,
+                'sourceHitDefId': hd['id'],
+                'requiresVar9Clear': hd['requiresVar9Clear'],
                 'offsetForward': frac(Fraction(str(offset_x))),
                 'offsetUp': frac(Fraction(str(offset_y))),
                 'halfWidth': frac(Fraction(str(half_w))),
@@ -420,7 +488,7 @@ def build():
                                   'useContactDivisor': False, 'useVariance': False},
                 # Source HitDef trigger is Time = 0; State -2 still sees the previous state on
                 # the entry tick, so var(5) is latched from that previous state.
-                'retainedHitDef': {'identity': f'normal{state_no}', 'ticks': [0],
+                'retainedHitDef': {'identity': f'normal{state_no}', 'ticks': [hd['tick']],
                                    'counterUsesPreviousState': True},
                 'hitstunFrames': spec['hitstun'],
                 'blockstunFrames': spec['blockstun'],
@@ -554,6 +622,9 @@ def build():
         }
         if spec['cancel_only']:
             move['cancelOnly'] = True
+        hd = verified_hitdef(state, action, time_zero=False)
+        if hd['tick'] != startup:
+            raise SystemExit(f"special {state_no} HitDef tick {hd['tick']} != startup {startup}")
         attacks = []
         for seg in segments:
             boxes = seg['boxes']
@@ -570,8 +641,8 @@ def build():
             attack = {
                 'firstActiveFrame': seg['first'],
                 'lastActiveFrame': seg['last'],
-                'sourceHitDefId': state_no,
-                'requiresVar9Clear': True,
+                'sourceHitDefId': hd['id'],
+                'requiresVar9Clear': hd['requiresVar9Clear'],
                 'offsetForward': frac(Fraction(str(offset_x))),
                 'offsetUp': frac(Fraction(str(offset_y))),
                 'halfWidth': frac(Fraction(str(half_w))),
@@ -581,7 +652,7 @@ def build():
                 'dynamicDamage': {'normalBase': spec['base'], 'counterBase': spec['counter'],
                                   'useContactDivisor': False, 'useVariance': False},
                 # Source HitDef trigger1 = !var(9) is enforced by the var9Rule + requiresVar9Clear gate.
-                'retainedHitDef': {'identity': f'special{state_no}', 'ticks': [startup]},
+                'retainedHitDef': {'identity': f'special{state_no}', 'ticks': [hd['tick']]},
                 'hitstunFrames': spec['hitstun'],
                 'blockstunFrames': spec['blockstun'],
                 'hitstopFrames': max(max(spec['hitstop_hit']), max(spec['hitstop_block'])),
@@ -776,6 +847,32 @@ def build():
             raise SystemExit(f'missing {pose} source Clsn2')
         ground_hurtboxes[pose] = [json_box(b) for b in boxes]
 
+    # Only HitDef IDs actually present on type=HitDef controllers are converted.
+    # NumTarget(2030) has no ID=2030 HitDef controller in the package, and 2410..2427 are
+    # Projectile IDs in State 2100 (not HitDef IDs); both stay blocked rather than faked.
+    latch_ids = [250, 255, 260, 430, 640, 1005, 1106, 1206, 1305]
+    excluded_ids = (
+        [900, 950]
+        + list(range(1000, 1005))
+        + list(range(1100, 1106))
+        + list(range(1200, 1206))
+        + list(range(1300, 1305))
+        + list(range(2000, 2030))
+    )
+    proven_ids = all_source_hitdef_ids(parsed)
+    missing_proof = [i for i in latch_ids + excluded_ids if i not in proven_ids]
+    if missing_proof:
+        raise SystemExit(f'var9Rule contains IDs without a source HitDef controller: {missing_proof}')
+    var9_rule = {
+        # Zero2k0_-2.cns L247-L285 1v1 subset: set on MoveHit=1 with P2MoveType=H and
+        # P2StateType=A or a source-proven HitDef ID; reset on MoveType!=H / StateType=L / 5120.
+        'latchHitDefIds': latch_ids,
+        'excludedHitDefIds': excluded_ids,
+        'resetOnTargetCanAct': True,
+        'resetOnTargetLying': True,
+        'resetOnTargetWakeupState': True,
+    }
+
     fighter = {
         'schemaVersion': 2,
         'fighterId': FIGHTER_ID,
@@ -829,26 +926,7 @@ def build():
             'hitDefRounding': 'ceil',
             'throwRounding': 'ceil',
         },
-        'var9Rule': {
-            # Zero2k0_-2.cns L247-L285 1v1 subset: set on MoveHit=1 with P2MoveType=H and
-            # P2StateType=A or NumTarget(HitDef ID); reset on P2MoveType!=H / StateType=L / 5120.
-            # Unsupported source conditions (partner reset, var(11), P2StateNo=1005 triggers)
-            # are deliberately not converted.
-            'latchHitDefIds': [250, 255, 260, 430, 640, 1005, 1106, 1206, 1305, 2030],
-            'excludedHitDefIds': (
-                [900, 950]
-                + list(range(1000, 1005))
-                + list(range(1100, 1106))
-                + list(range(1200, 1206))
-                + list(range(1300, 1305))
-                + list(range(2000, 2030))
-                + list(range(2410, 2418))
-                + list(range(2420, 2428))
-            ),
-            'resetOnTargetCanAct': True,
-            'resetOnTargetLying': True,
-            'resetOnTargetWakeupState': True,
-        },
+        'var9Rule': var9_rule,
         'groundHurtboxes': ground_hurtboxes,
         'commands': commands,
         'moves': moves,

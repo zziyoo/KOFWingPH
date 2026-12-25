@@ -1,13 +1,13 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六/第七阶段验收
 
 - 工作树：`build/isolated/clone-zero`
-- 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三/第四阶段在其上提交；第五阶段 `4a3b920` 已推送；第六阶段基于 `4a3b920` 完成并普通推送）
-- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`
+- 分支：`codex/clone-zero-import`（第五阶段 `4a3b920`、第六阶段 `1ad2c26` 已推送；第七阶段基于 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d` 完成并普通推送）
+- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`；第七阶段基线 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d`
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
-- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4677 通过 / 0 失败 / 0 跳过**（45 s；第五阶段 4631 + 第六阶段 `CloneZeroStage6Tests` 35 项 + `CloneZeroVar9Tests` 11 项）
-- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **92** 个用例；探针 `v9` 逐帧时间线、92 例严格观测契约与新增高空/墙角触界/KO/受身/空中取消门控场景全部通过门禁（`test_native_gate.py` 11 项）
+- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六/七阶段未重新导出
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4703 通过 / 0 失败 / 0 跳过**（45 s；第六阶段 4677 + 第七阶段 `CloneZeroStage7Tests` 26 项）
+- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **92** 个用例；探针 `v9` 逐帧时间线、92 例严格观测契约与新增高空/墙角触界/KO/受身/空中取消门控场景全部通过门禁（`test_native_gate.py` 12 项）
 - 实际 Godot 逐帧动画验收：`docs/clone-zero-import/godot-launch-audit.json`（真实 Godot Game 壳 Vulkan + 真实逻辑帧按键；P2 被 260 命中高空目标并逐帧验证 `launch_Shake→Lift→Rise→Fall→Impact→Bounce→LyingImpact→Lying→Wakeup`）
 
 ## 1. 原包核对与绑定修复（第一阶段保留）
@@ -425,7 +425,7 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 
 ### 12.2 `var(9)` 证据门禁与探针基线
 
-- `native_compare.py` 对当前全部 **92** 例（原 86 + 6 个新场景）严格核对 **P1 与 P2 双方** `var(9)` 时间线：逐例固定观测契约 `VAR9_OBSERVED_LATCHES`（13 例锁存，其余恒 0；P2 全部恒 0），拒绝额外写入、缺失、重复/乱序帧、负帧或 ≥`traceFrames` 的越界帧、非法值、错误 ownState/目标状态/StateType/MoveType，且 `var(9)=1` 必须对应目标 StateType A + MoveType H。该门禁只声明当前 92 个既有场景的观测契约，不声称所有游戏历史都不可达。
+- `native_compare.py` 对当前全部 **92** 例（原 86 + 6 个新场景）严格核对 **P1 与 P2 双方** `var(9)` 时间线：逐例固定观测契约 `VAR9_OBSERVED_LATCHES`（**14** 例锁存，其余恒 0；P2 全部恒 0；第七阶段修正原报告的 13 例误写），拒绝额外写入、缺失、重复/乱序帧、负帧或 ≥`traceFrames` 的越界帧、非法值、错误 ownState/目标状态/StateType/MoveType，且严格拒绝 `bool`/`float` 冒充 `v9`/`f`/`ownState`/`targetState`/`traceFrames`，且 `var(9)=1` 必须对应目标 StateType A + MoveType H。该门禁只声明当前 92 个既有场景的观测契约，不声称所有游戏历史都不可达。
 - `test_native_gate.py` 11 项负例通过：新增 `test_strict_var9_gate_rejects_fake_extra_missing_out_of_range_and_wrong_fields`，覆盖向 `hit_200` P1 伪造非零记录、向 `hit_230` P2 伪造非零记录、额外/缺失写入、越界帧、负帧、乱序/重复、错误状态/姿态/ownState/非法值、缺失 timeline；原 260/265 锁存负例同步更新。
 - 原创探针补丁与固定源码基线已提交（纯文本，无原包/引擎二进制/私有素材）：
   - `tools/CloneZero/probe/r19t_probe.patch`（888 行；包含 `src/r19t_probe.go` 新增与 `bytecode.go/char.go/input.go/system.go` 插桩，含 `v9: c.varGet(9).ToI()`）；
@@ -436,12 +436,12 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 ### 12.3 `var(9)` 1v1 可选运行时最小子集（已实装）
 
 - 源码核对 `Zero2k0_-2.cns` L247–L285：State -2 顺序为先设置 VarSet（P2MoveType=H + MoveHit=1 +［P2Statetype=A 或目标 HitDef ID ∈ {250,255,260,430,640,1005,1106,1206,1305,2030}］且不在 16 组 NumTarget 排除名单，或 P2StateNo=1005）再复位 VarSet（`P2StateType=L`、`P2MoveType!=H`、`P2StateNo=5120` 等）；两者均 `ignorehitpause=1`，同拍同时满足时后执行的复位赢。`MoveHit` 是当前招式实例的持久命中标志（跨暂停保持，换招/失效清零）；`NumTarget(id)` 统计当前目标中 `ghv.hitid` 等于该 ID 的目标。
-- 通用可选配置 `var9Rule`（`SourceVar9Rule`）+ 攻击字段 `sourceHitDefId`/`requiresVar9Clear`：CloneZero 17 普通技、260、265 的全部 AttackDefinition 由生成器写入 `sourceHitDefId=state_no`、`requiresVar9Clear=true`，顶层写入精确 1v1 规则：`latchHitDefIds=[250,255,260,430,640,1005,1106,1206,1305,2030]`、`excludedHitDefIds=[900,950,1000-1004,1100-1105,1200-1205,1300-1304,2000-2029,2410-2417,2420-2427]`、`resetOnTargetCanAct/Lying/WakeupState=true`。
+- 通用可选配置 `var9Rule`（`SourceVar9Rule`）+ 攻击字段 `sourceHitDefId`/`requiresVar9Clear`：生成器读取源 HitDef 控制器的 `ID=`、`!var(9)` 和 `Time=0`/`AnimElem=8` 写入并拒绝多余 trigger（第七阶段已移除旧 `sourceHitDefId=state_no` 硬编码）；顶层规则经第七阶段核实后只包含源码确实存在 `type=HitDef` 的 ID：`latchHitDefIds=[250,255,260,430,640,1005,1106,1206,1305]`（移除原包不存在的 HitDef ID `2030`）、`excludedHitDefIds=[900,950,1000-1004,1100-1105,1200-1205,1300-1304,2000-2029]`（移除属于 Projectile 而非 HitDef 的 `2410-2417/2420-2427`）、`resetOnTargetCanAct/Lying/WakeupState=true`（未证明/不支持的源分支见第 13.5 节阻塞说明）。
 - 明确拒绝未支持条件（不近似）：loader 对 `var9Rule.partnerReset=true`、`counterWindowReset=true`、`setOnTargetStateNo`、`resetOnTargetStateNo` 抛 `FighterDataException`（字段级路径）；要求至少一个 `requiresVar9Clear` 攻击、任一 gated 攻击必须有规则、带 `var9Rule` 的角色不得有 projectile move（当前仅支持 1v1 近战）。
 - 运行时：
   - `FighterState` 新增强制快照字段 `Var9Latch`、`LastReceivedHitDefId`（`BattleState.CurrentStateVersion=30`，旧版本快照携带非零值抛 `ArgumentException`；`BattleState` 与其他新状态一起在 Step 中升级版本）。
-  - 每逻辑帧（含 hitstop 冻结帧，等价 `ignorehitpause=1`）在命中检测前由上一快照计算：`MoveHit = IsInMove && HitConfirmFrame >= MoveStartedFrame`；设置条件=目标 MoveType H（Hitstun/AirHitstun/Blockstun/AirBlockstun/Knockdown/Thrown）、未命中排除 ID、且 MoveHit 且（目标 StateType A（AirHitstun 且非 Bounce）或目标 LastReceivedHitDefId ∈ latchHitDefIds）；复位条件=目标非 MoveType H / 目标 StateType L（Knockdown/Wakeup/Bounce）/目标 Wakeup(5120)；复位优先。首次对空命中在命中帧 `Var9Latch` 仍为 0，下一帧才置 1；目标落地/倒地/恢复后下一拍清除。
-  - `!var(9)` 在 `FighterBoxes.GetActiveHitboxesWithIndex` 的 HitDef 激活处检查（`attack.RequiresVar9Clear && fighter.Var9Latch` → 整段 HitDef 不产生攻击框，调试框同源隐藏），不是“目标在空中/倒地”过滤。
+  - 在非全局暂停（`!SuperPause.Frozen(seat)`，即 `pauseBool=false`）的逻辑帧（含普通 hitstop 冻结帧，等价 `ignorehitpause=1`）在命中检测前由上一快照计算；`pauseBool=true` 时冻结 latch：`MoveHit = IsInMove && HitConfirmFrame >= MoveStartedFrame`；设置条件=目标 MoveType H（Hitstun/AirHitstun/Blockstun/AirBlockstun/Knockdown/Thrown）、未命中排除 ID、且 MoveHit 且（目标 StateType A（AirHitstun 且非 Bounce）或目标 LastReceivedHitDefId ∈ latchHitDefIds）；复位条件=目标非 MoveType H / 目标 StateType L（Knockdown/Wakeup/Bounce）/目标 Wakeup(5120)；复位优先。首次对空命中在命中帧 `Var9Latch` 仍为 0，下一帧才置 1；目标落地/倒地/恢复后下一拍清除。
+  - `!var(9)` 在真实 HitDef controller 执行/锁存处 `BattleSimulation.AdvanceHitDefPayloads` 检查（`attack.RequiresVar9Clear && fighter.Var9Latch` 时不安装该执行拍的 payload）；`GetActiveHitboxesWithIndex` 不再按每帧 latch 隐藏已安装攻击。无 payload 的 gated Retained HitDef 不产生攻击框也不结算。
   - KO/回合结束帧清除双方 `Var9Latch`；新回合默认 false。
   - 未实现/不转换条件：`EnemyNear(var(58))` 搭档复位、`var(10)/var(11)` 反击窗口复位、`P2StateNo=1005` 设置 trigger、搭档/多目标 `NumPartner`、projectile HitDef 的 var(9)，继续列为阻塞。
 - 测试 `CloneZeroVar9Tests`（11 项，全绿）：
@@ -453,7 +453,7 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 已实现并通过测试/原生/Godot 验收：
 
 - 复审四类反例：弹/span/AirLaunchReaction DiveSlam 符号与 MAX 例外、GroundSlam 弹地配置加载拒绝与状态不变式、高空 Rise/Fall 物理与 native/Godot 逐帧验证、普通弹非法时间线标志拒绝与回合/审计修正。
-- 静/动态 `var(9)` 证据：92 例严格双方时间线门禁 + 11 项负例 + 探针补丁/固定基线。
+- 静/动态 `var(9)` 证据：92 例严格双方时间线门禁（14 例 P1 非零、P2 全 0）+ 12 项负例 + 探针补丁/固定基线。
 - CloneZero `var(9)` 1v1 最小子集：配置/加载校验/快照字段/每帧锁存与复位/首次对空命中允许/命中后次帧锁存/落地清除/265 地面重入不误判/HitDef 激活门控/两席镜像/暂停与 KO/回放快照。
 
 仍未实现（阻塞，不伪造）：
@@ -461,3 +461,96 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 - `var(9)` 未支持条件：`EnemyNear(var(58))` 搭档复位、`var(11)=[1,2]` 复位、`P2StateNo=1005` 设置、`NumPartner` 多目标、projectile HitDef 的 var(9)、其他角色复用该规则时的非 CloneZero 源条件。
 - 260/265 其他：`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`、模式变量 `var(12)/var(13)`、265 空中分支（仍按源码静态推导未实测）、265 命中/防御 P2 自定义逐帧动画、其他 14 条必杀/超必杀/MAX 路由以及共享能力阻塞项（详见 `BLOCKED_CAPABILITIES.md`）。
 - 真实 Godot 逐帧验收覆盖当前 260 地面/高空落地路径与 `launch_Rise`；未逐帧捕获 265 全部自定义动画或 Godot 实机高空的更高多帧 Rise（引擎/原生已覆盖 7/15 拍 Rise 曲线）。
+
+## 13. 第七阶段：控制器级 `!var(9)`、`pauseBool` 时钟、弹载荷入口与精确 GroundSlam 快照修复
+
+基线精确为 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d`；工作树 `build/isolated/clone-zero`，分支 `codex/clone-zero-import`。本轮只修复复审反例、收紧证据门禁与已证明 1v1 子集边界，不接其余 14 条必杀/超必杀/MAX 路由，不合并 main、不动正式包/实验分支、不上传原包/引擎二进制/私有素材；`CloneZero2000.hidden` 保持 `true`。小月的 `AttackDist`/`priority`/`NoAirGuard`/防御倍率保持实验隔离，未合并、未重写。
+
+### 13.1 `!var(9)` 接入真实 HitDef controller 执行/锁存（`AdvanceHitDefPayloads`）
+
+- 原反例：普通技 `RetainedHitDef.ticks=[0]`，进入 Time=0 时 `Var9Latch=true` 且目标仍在 `H`；目标随后退出 `H`，latch 在启动阶段清零，Active 帧时仍能生成 payload 并扣 10。根因是门控只放在 `GetActiveHitboxesWithIndex` 每帧隐藏攻击框，而 `AdvanceHitDefPayloads` 在 latch=true 的 Time=0 照样安装 payload，latch 清零后框又出现。
+- 修复：
+  - 删除 `GetActiveHitboxesWithIndex` 中的 `RequiresVar9Clear && fighter.Var9Latch` 每帧过滤；Retained HitDef 的出框与结算仍按既有 `HitDefPayloads` 存在且未 Disabled 检查。
+  - 在 `AdvanceHitDefPayloads` 的执行拍检查 `if (attack.RequiresVar9Clear && fighter.Var9Latch) continue;`：在 `MoveElapsedFrames` 命中 `execution.Ticks` 的那一拍检查，门控失败不安装 payload，之后 latch 清零不会补装/复活；若同 identity 已有先前合法安装的 payload，本拍被门控也不删除它（直接 `continue`，不执行 `RemoveAll`）。
+  - `AttackDefinition` 构造器要求 `requiresVar9Clear` 必须带正 `sourceHitDefId` 与 `retainedHitDef`；无 Retained controller 的 HitDef 无法走 controller 锁存门控，加载/构造期拒绝。
+  - `MoveDefinition` 对同 `RetainedHitDef.Identity` 分组新增 `SourceHitDefId` 与 `RequiresVar9Clear` 一致性校验，避免 `DistinctBy(identity)` 只取第一框时门控元数据分歧。
+- 测试（`CloneZeroStage7Tests` + 收紧的 `CloneZeroVar9Tests`）：
+  - 真实复现修复前失败：Time=0、260 `MoveElapsedFrames=19`、265 `MoveElapsedFrames=13` 三个测试在修复前均报告 `Assert.Null` 实际存在 payload（special260 125、special265 90、probe 10）；修复后对应拍 `HitDefPayloads == null` 且后续 latch 清零也不出现 payload/命中。
+  - 反向生命周期：`LegitimatelyInstalledHitDefIsNotKilledOrHiddenByLaterLatch` 证明 Time=0 latch=false 合法安装 payload 后，后续 `Var9Latch=true`（目标持续 `H`）不销毁 payload 且仍能命中 10 扣血（health 990）；修复前该测试因框被后续 latch 隐藏而失败。
+  - 多框共 identity：两块不同几何 AttackDefinition 共享 `HitDefExecution("shared",[0])` 只安装一个 payload；被门控时 `null`；同 identity 不同 `sourceHitDefId` 或不同 `requiresVar9Clear` 抛 `ArgumentException`；缺 `sourceHitDefId`/`retainedHitDef` 的 gated 构造拒绝。
+  - 覆盖真实 260/265 执行拍、重入/取消（2A→hitstop 取消→265→265 自重入 `56/90/90` 全程 latch=0；空中 5A→5A 取消第二段连 `HitDefPayloads` 都未安装）、HitPause（见下节）、P1/P2 两席 × 左右镜像 4 组。
+
+### 13.2 `pauseBool` 与 `ignorehitpause=1`：实际 frozen clock 与暂停矩阵
+
+源码证明（已写入 `docs/clone-zero-import/hitdef-audit.json` 的 `pauseBoolSourceEvidence`，含提交和 SHA-256 并逐行断言核对）：
+
+- 上游 `https://github.com/ikemen-engine/Ikemen-GO.git` 提交 `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`；插桩源 `char.go` SHA-256 `84da6e61a7d00499b24245f1ba3f95679c09bb042221265046ac82820fa99463`、`bytecode.go` SHA-256 `f98e86e07ea6c16f4d08f0cb9e96fd65002d45188568cfe0a55854d860890039`（引擎二进制不改、不提交）。
+- `src/char.go` L12250–L12258（`actionPrepare`）：`pauseBool` 初值 false；仅当 `sys.supertime>0 && c.superMovetime==0` 或 `sys.pausetime>0 && c.pauseMovetime==0` 置 true。局部 `hitPauseTime` 不在 `pauseBool` 条件里。
+- `src/char.go` L12473–L12487（`actionRun`）：State -3 / **State -2** / State -1 整体包在 `if !c.pauseBool { ... }` 中；因此 `pauseBool=true` 时连 State -2 本身都不运行，`VarSet` 上的 `ignorehitpause=1` 不会执行。
+- `src/bytecode.go` L5070–L5074（`StateBlock.Run`）与 `src/char.go` L9560–L9562：`c.hitPause()` 是局部 `c.hitPauseTime > 0`；`ignorehitpause` 只绕过这一层。源 `Zero2k0_-2.cns` L247–L272（设置）与 L274–L285（复位）均为 `ignorehitpause = 1`。
+
+引擎修正与矩阵：
+
+- 根因：主 Step 的 `frozenThisFrame` 同时混入 SuperPause 冻结与普通 hitstop；原代码无条件对每席执行 `ComputeVar9Latch(i, state.Fighters)`，导致 `SuperPause` 冻结席位在暂停中清除/写入 latch。
+- 修复：主 Step 中 `Var9Latch = state.SuperPause.Frozen(i) ? fighter.Var9Latch : ComputeVar9Latch(i, state.Fighters)`；`ScriptedPause` 早退分支与 `CommitMaxActivationPause` 本来就不调用 `ComputeVar9Latch`，保持冻结值。
+
+| 场景 | 原生/本地判定 | 本轮结果 |
+| --- | --- | --- |
+| SuperPause 非发起者，或发起者 `MovetimeRemaining<=0` | `SuperPause.Frozen=true` → `pauseBool=true` | latch 冻结不变（即使目标非 H、且本地同时有 hitstop） |
+| SuperPause 发起者 `MovetimeRemaining>0` | `pauseBool=false` | 正常重算 latch（非 H 目标会清 latch） |
+| 普通 HitPause（`HitstopRemainingFrames>0`） | `pauseBool=false` 且 `hitPause=true` | `ignorehitpause=1` 继续运行，锁存/复位照常；HitDef controller 时钟冻结不刷新 payload |
+| SuperPause 与本地 HitPause 同时存在 | 全局 `pauseBool=true` 优先 | latch 冻结不变，不被 `ignorehitpause` 绕过 |
+| ScriptedPause（`ScriptedPause.IsActive`） | 本地全局脚本暂停早退 | latch 保持不变；MAX 墙钟按既有规则递减（100→99） |
+| MAX activation 画面冻结拍 | 本地 `CommitMaxActivationPause` | latch 保持不变；MAX 计时按墙钟递减；非冻结拍（`MoveElapsedFrames>=ActivationEffectFrames`）恢复正常计算 latch |
+| KO / `Round.IsFinished` | **本地回合生命周期约束（非原生等价）** | KO/回合完成帧清 `Var9Latch`，终局帧冻结 |
+
+- KO 原生差异明确登记：原生 `special260_ko` trace 中 P1 `var(9)` 在 rel26 置 1（P2 5000 A/H），P2 于 rel39 进入 5100（StateType `L`），rel40 State -2 复位为 0；P2 后续进 5110 后直接进入 5150（不进 5120）， latch 并未等到起身才清。原生不是“KO 立即清 latch”，本地在 KO/回合结算帧清 latch 只是本地回合生命周期约束，测试 `Var9RoundFinishClearsLatch` 只断言这一本地约束，不冒充原生语义。
+- 旧角色行为：无 `var9Rule` 的角色 `ComputeVar9Latch` 恒 false，冻结分支只保留既有 false；新增 `LegacyCharacterWithoutVar9RuleNeverAcquiresLatchAcrossPauseOrRoundLifecycle` 与全量回归保证不变。
+
+### 13.3 Projectile / Timeline span 真实载荷入口拒绝与 Authoring 透明
+
+- `ProjectileDefinition` 构造器对 `hit`（以及 timeline spans 的 `hit`）检查；`ProjectileHitSpan` 构造器直接对载荷 `hit` 检查：只要 `RequiresVar9Clear == true` 或 `SourceHitDefId != 0` 即抛 `ArgumentException`。这类弹/Helper var(9) 机制尚未实装，绝不允许只写标记而忽略门控。
+- `FighterDataLoader` 在构造弹和 span 前按精确字段路径拒绝：`...projectiles[i].hit.sourceHitDefId/.requiresVar9Clear` 与 `...projectiles[i].timeline.hitSpans[j].hit.sourceHitDefId/.requiresVar9Clear`，抛 `FighterDataException`。
+- 验证：Kai 不带 `var9Rule` 时，`projectile.hit` 写 `sourceHitDefId=500`+`requiresVar9Clear=true` 修复前可加载、修复后 loader 拒绝；直接 `new ProjectileDefinition` 与 `new ProjectileHitSpan` 对 `requiresVar9Clear`、仅 `sourceHitDefId` 均拒绝；timeline span 在 loader 层分别测试仅 ID 和仅 gate。
+- Authoring/read-only view：`AuthoringAttack` 新增 `SourceHitDefId`/`RequiresVar9Clear`（非默认才输出 JSON），`FighterAuthoringView` 新增只读 `Var9Rule`（`AuthoringVar9Rule`），普通弹与 span 经 `ToAttack` 同步透明。`AuthoringReadOnlyViewExposesSourceHitDefAndVar9FieldsTransparently` 通过 `FighterAuthoring.Load` 与 JSON 断言验证字段可见。
+
+### 13.4 GroundSlam 离散运动方程逐拍精确快照验证
+
+- 共享方程：`LaunchGroundSlam.AdvanceBounceStep(y, vy, gravity)` 返回 `(y+vy', vy-gravity)`（其中 `vy' = vy - gravity`），由 `ValidateBounce`、快照校验与 `ScriptedLaunchLanding.AdvanceGroundSlam` 共同调用，不做位置盲钳。
+- `FighterState.Validate` 对 `GroundSlam` 各阶段验证阶段白名单、`Ticks`、`GroundCrossed`、重力/高度/速度/Stun 剩余拍与转换可达性：
+  - `Shake`：`ticks=0`、`PositionY>=0`、`VelocityY<0`、有 `HitLaunchGravity`；
+  - `Lift`：`ticks=1`、`VelocityY<0`、`PositionY-VelocityY>=0`（反推 Shake 高度 ≥0）；
+  - `Rise`：`1..RiseFrames`，用 `g` 与 `TransitionGravitySteps` 逐拍反推每个前驱 Rise 快照（前驱必须未超时且 `PositionY > -10`），并校验 tick1 前驱 Lift 满足 `y_L > -10` 及 `Shake` 高度 ≥0；
+  - `Fall`：逐拍反推要求每个 Fall 前驱 `PositionY > -25`（否则上一拍应已转 Impact），对 Fall tick1 检验来自 Lift（`y_L<=-10`）或任一合法 Rise 超时/穿阈（`riseTick==RiseFrames` 或 `y_R<=-10`）的真实离散转换；
+  - `Impact`：`1..ImpactFrames`、`y=0, vx=vy=0, gravity=null`、`StunRemainingFrames == ImpactFrames - ticks + 1`；
+  - `Bounce`：由 `BounceAtTick(ticks)` 算出**精确** `PositionY`/`VelocityY` 与 `limit`，要求 `1<=ticks<=limit`、`PositionY==y`、`VelocityY==vy`、`GroundCrossed==(ticks==limit)`、`HitLaunchGravity==null`；第 1 拍固定为 `(-BounceStartDepth, BounceVerticalVelocity-BounceGravity)`；
+  - `LyingImpact`/`Lying`/`Wakeup`：`y=0, vy=0, gravity=null`，`ticks` 范围与 `StunRemainingFrames` 按 GroundSlam 转移方程逐项核对（`Wakeup` 还要求 `vx=0`）。
+- 反例 fail→pass：旧代码允许 `Bounce(ticks=1, y=-0.5, vy=4)` 构造并在下一拍因 `y=3.100006` 抛错；修复后 `forged.Validate()` 和 `new BattleState(...)` 快照接受时都立即抛 `InvalidOperationException`。额外覆盖 y 上越界（`>起点`）、y 下越界（`<-StartDepth`）、错误 vy、tick 与 GroundCrossed 错配。
+- 合法覆盖：真实 260 高空（y=160，含两席×左右镜像与 HitPause 冻结不改变 snapshot）、y=500 高空超时 Rise、墙角触界、KO、受身、Slam 边界配置 `(20,1)/(20,18)` 均逐拍 `Validate` 推进到恢复，无异常。
+
+### 13.5 原包全部 HitDef 核实、ID 证据与保持阻塞项
+
+- 新增可重跑脚本 `tools/CloneZero/audit_hitdefs.py`（支持 `--check`）与脱敏证据 `docs/clone-zero-import/hitdef-audit.json`（SHA-256 `6d2696fc79f6c4ffad3a68410bc5162cb939d67fbd72eb570b6c043664329906`）。文件只包含来源文件名/SHA-256、控制器行号/字段行号、ID、结构化 trigger、控制器 canonical SHA-256 与关键行哈希，不含源文本块、原包、引擎二进制或私有素材。
+- 核实结果（全包 `type=HitDef` 共 **86** 个控制器）：
+  - **84** 个带 `!var(9)` trigger；**85** 个有显式整数 `ID=`（85 个唯一 ID，无重复 ID；唯一无 `ID=` 的是 State 800 投技 HitDef L2710）；另有 State 1500 HitDef（L5384）无 `!var(9)`。
+  - 19 个已实现源状态 HitDef 对应 22 个生成的 `AttackDefinition`（400/420/430 的多个 Clsn1 段共享同一 HitDef `identity`/`ID`）；每一个都已核对源 `ID`、`!var(9)`、`Time=0`（tick 0）或 `AnimElem=8`（260/265 tick 19/13 且等于 `startup`）。
+- `build_clone_zero.py` 不再写 `sourceHitDefId=state_no`、`requiresVar9Clear=True`：改为从解析后的源 HitDef 控制器读取 `ID=`、扫描所有 trigger 行得出 `requiresVar9Clear`，从 `Time = 0` 或 `AnimElem = N` 计算锁存 tick，并对已实现状态执行 fail-closed：缺/多 ID、缺 `!var(9)`、缺执行 trigger 或存在任何未转换额外 trigger 都直接终止生成。
+- **不能证明/不支持的字段从运行时规则移除并保持阻塞**：
+  - `NumTarget(2030)`（`Zero2k0_-2.cns` L268）在整个原包中没有任何 `ID=2030` 的 `type=HitDef` 控制器，也没有 Statedef 2030 控制器证据；因此不再伪造为可匹配 HitDef ID，从 `latchHitDefIds` 移除并保持该源条件阻塞。
+  - `NumTarget(2410..2417 / 2420..2427)`（L260–L263）对应的是 State 2100 的 `type=Projectile` 控制器 `ID`（`ID=2410` 的控制器 section 位于 L7257，其余逐条行号见审计 JSON 与源码），**不是 HitDef ID**，且弹载荷的 `LastReceivedHitDefId`/var(9) 均未建模；从 `excludedHitDefIds` 移除，连同 projectile HitDef 的 var(9) 一起保持阻塞并在弹入口拒绝伪造标记。
+  - `P2StateNo=1005` 设置 trigger（L270）、搭档 `EnemyNear(var(58))`（L276）、`var(11)=[1,2]`（L277）、`NumPartner`（L281–L283）继续未转换并阻塞；`SourceVar9Rule` 中其余 latch/excluded ID 均断言属于原包真实 `type=HitDef` 的 `ID` 集合（`latchIdsNotSourceHitDefs=0`）。
+
+### 13.6 严格 `var(9)` 门禁、快照断言与验证汇总
+
+- 修正计数：`native-probe.json` 92 例中 **P1 实际 14 例**出现 `var(9)=1`（列表：`air_normal_cancel_gate`、`hit_230`、`hit_430`、`hit_640`，以及 10 个 `special260_*` 命中变体：hit、air_hit、mirror_hit、corner_left_hit、corner_right_hit、high_hit、very_high_hit、corner_contact_hit、ko、no_tech），**P2 为 0 例**。
+- 严格类型门禁：`type(x) is int` 用于 `f`、`v9`（且只 0/1）、`ownState`、`targetState`、`traceFrames`；`targetStateType`/`targetMoveType` 必须为 `str`；原始 trace 的 `v9` 也检查严格 int 0/1。时间线仍逐例固定 92 场景双方观测契约，拒绝额外/缺失/越界/负帧/乱序/重复/错误状态或姿态；只声明这 92 个既有场景，不宣称其他历史不可达。
+- 类型冒充 fail→pass 实证（用 `git show HEAD:` 旧 `native_compare.py` 与新代码对比同一报告）：将 `hit_230` 的置位记录改为 `v9=True`、`v9=1.0`、`ownState=230.0` 时，旧 `_validate_var9_audit` 三种全部返回 `[]`（漏检），新实现三种均返回非空错误。
+- `test_native_gate.py` 由 11 项增至 **12 项，全部 OK**：新增全报告 92 例严格复核、14/0 非零计数、原生 KO latch 到 L 证据，以及对上述 `True`/`1.0`/`230.0`/`1.0` 状态号/`True` 原始 trace 等全部拒绝的负例。全量 `native_compare.py` 重跑汇总 92 例（缓存命中 0 次引擎重跑）通过，`native-probe.json` 的探针哈希仍为 `967f7931…`。
+- 快照测试清理：删除 `CloneZeroVar9Tests` 的 `LastReceivedHitDefId == 0 || true` 无效断言及 `finalState... || p1Frames[^1]...` 同义反复，改为精确断言 P1 latch 方 `LastReceivedHitDefId==0`、被击 P2 `LastReceivedHitDefId==205`；新 `SnapshotRecordsExactReceivedHitDefIdAndReplaysDeterministicallyWithCompatibility` 验证中途快照恢复 `LastReceivedHitDefId`、后续逐帧与真实回放完全一致、无 var9 字段的旧版本 29 快照仍兼容而携带非零 var9 数据的 v29 拒绝。
+- 全量 core：**4703 通过 / 0 失败 / 0 跳过**（45 s，含 `CloneZeroStage7Tests` 26 项与 `CloneZeroVar9Tests` 更新）。
+- 实际 Godot 验收：先 `dotnet build NewKOF.csproj`（0 警告/0 错误），再跑 `tools/CloneZero/godot_launch_audit.py`（Godot 4.7.2 Mono/Vulkan 真实 Game 壳与 `--ui-logic-key` 按键）：`p2Health=875`、`riseFrames=1`（`launch_Rise` action 5035 实际渲染）、`launchSequenceMatched=True`，完整序列 `launch_Shake(5030)→launch_Lift(5030)→launch_Rise(5035)→launch_Fall(5050)→launch_Impact(5100)→launch_Bounce(5160)→launch_LyingImpact(5170)→launch_Lying(5110)→launch_Wakeup(5120)→idle` 逐帧匹配；最新一次命中的高度为 63.2528（P2 跳起相位略有提前一帧的脚本相对帧位移），结果已写入 `docs/clone-zero-import/godot-launch-audit.json`。
+
+### 13.7 本轮后仍阻塞（不伪造）
+
+- `var(9)` 未支持条件：搭档 `EnemyNear(var(58))`、`var(11)=[1,2]`、`P2StateNo=1005` 设置、`NumPartner`、多目标 `NumTarget` 多实体语义、`NumTarget(2030)` 无 HitDef ID 证据条件、Projectile-origin `2410..2427` 目标排除与一切 projectile/Helper HitDef 的 var(9)（loader/构造器明确拒绝携带伪造标记）。
+- 260/265 与其他共享项：`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`、模式变量 `var(12)/var(13)`、墙角反推、连段击退修正、265 空中分支与 P2 自定义逐帧动画/击退时间线、其余 14 条必杀/超必杀/MAX 路由，继续阻塞；小月的 `AttackDist`/`priority`/`NoAirGuard`/防御倍率留在实验分支择取，不整体合并。

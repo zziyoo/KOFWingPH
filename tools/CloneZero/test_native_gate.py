@@ -171,6 +171,37 @@ def throw_summary() -> dict:
     }
 
 
+class AllReportedVar9EvidenceTests(unittest.TestCase):
+    def test_all_92_reported_cases_pass_strict_var9_and_counts_are_14_p1_zero_p2(self):
+        root = Path(__file__).resolve().parents[2]
+        report = json.loads((root / 'docs/clone-zero-import/native-probe.json').read_text(encoding='utf-8'))
+        cases = {c['name']: c for c in nc.build_cases()}
+        self.assertEqual(92, len(report['cases']))
+        p1_nonzero = []
+        p2_nonzero = []
+        for summary in report['cases']:
+            name = summary['case']
+            self.assertIn(name, cases)
+            payload = {k: v for k, v in summary.items() if k not in ('case', 'kind')}
+            errors = nc.validate(cases[name], payload)
+            self.assertEqual([], errors, f'{name}: {errors}')
+            if any(e['v9'] == 1 for e in summary['p1Var9']):
+                p1_nonzero.append(name)
+            if any(e['v9'] == 1 for e in summary['p2Var9']):
+                p2_nonzero.append(name)
+        self.assertEqual(14, len(p1_nonzero))
+        self.assertEqual([], p2_nonzero)
+        # Native KO sample keeps var(9)=1 until P2 enters StateType L (5100), then resets;
+        # local engine clears on KO round lifecycle instead (documented, not native parity).
+        ko = next(x for x in report['cases'] if x['case'] == 'special260_ko')
+        lying = next(r['first'] for r in ko['p2Runs'] if r['st'] == 5100)
+        latch_until_clear = [(e['f'], e['v9'], e['targetState'], e['targetStateType'])
+                             for e in ko['p1Var9']]
+        self.assertEqual([(0, 0, 0, 'S'), (26, 1, 5000, 'A'), (40, 0, 5100, 'L')], latch_until_clear)
+        self.assertEqual(lying, 39)  # rel39 enters L, rel40 State -2 reset takes effect
+
+
+
 class NativeGateNegativeTests(unittest.TestCase):
     def test_empty_movement_trace_rejected(self):
         c = case_by_name('walk_forward')
@@ -309,6 +340,15 @@ class NativeGateNegativeTests(unittest.TestCase):
         del missing_var9[1]['actors'][0]['v9']
         self.assertTrue(any('missing' in e and 'v9' in e for e in
                             nc.validate_trace_rows(missing_var9, payload, 'probe')))
+
+        bool_v9 = base_rows()
+        bool_v9[1]['actors'][0]['v9'] = True
+        self.assertTrue(any('v9' in e for e in
+                            nc.validate_trace_rows(bool_v9, payload, 'probe')))
+        float_v9 = base_rows()
+        float_v9[1]['actors'][0]['v9'] = 0.0
+        self.assertTrue(any('v9' in e for e in
+                            nc.validate_trace_rows(float_v9, payload, 'probe')))
 
         bad_done = base_rows()
         bad_done[-1]['frame'] = 1
@@ -526,6 +566,23 @@ class Special260AndCounterGateTests(unittest.TestCase):
         missing_timeline.pop('p1Var9')
         self.assertTrue(any('P1 var(9) frame timeline missing' in e
                             for e in nc.validate(c200, missing_timeline)))
+
+        # Exact type gate: values equal to the expected values under Python == must still fail.
+        for field, bad_value in (('v9', True), ('v9', 1.0), ('ownState', 230.0),
+                                 ('targetState', 231.0), ('f', 15.0)):
+            impostor = copy.deepcopy(valid230)
+            impostor['p1Var9'][1][field] = bad_value
+            self.assertTrue(nc.validate(c230, impostor),
+                            f'{field}={bad_value!r} impostor unexpectedly passed strict gate')
+        bool_zero = copy.deepcopy(valid200)
+        bool_zero['p1Var9'][0]['v9'] = False
+        self.assertTrue(nc.validate(c200, bool_zero))
+        wrong_posture_type = copy.deepcopy(valid230)
+        wrong_posture_type['p1Var9'][1]['targetStateType'] = 65
+        self.assertTrue(nc.validate(c230, wrong_posture_type))
+        bad_trace_type = copy.deepcopy(valid230)
+        bad_trace_type['traceFrames'] = True
+        self.assertTrue(any('traceFrames' in e for e in nc.validate(c230, bad_trace_type)))
 
     def test_var9_timeline_gate_rejects_missing_misplaced_and_fake_latches(self):
         for name in ('special260_hit', 'special260_air_hit'):

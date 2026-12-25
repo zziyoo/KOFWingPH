@@ -47,6 +47,10 @@ public sealed class ProjectileDefinition
 
         if (string.IsNullOrWhiteSpace(projectileTypeId))
             throw new ArgumentException("投掷物类型 ID 不能为空。", nameof(projectileTypeId));
+        ValidateVar9Payload(hit, nameof(hit));
+        if (timeline is not null)
+            foreach (ProjectileHitSpan span in timeline.HitSpans)
+                ValidateVar9Payload(span.Hit, nameof(timeline));
         if (hit.HitstopByOutcome is not null)
             throw new ArgumentException("投掷物使用 hitstopFrames；hitstopByOutcome 仅用于近身攻击。", nameof(hit));
         if (hit.ContactOnEdge)
@@ -101,6 +105,13 @@ public sealed class ProjectileDefinition
         Timeline = timeline;
         EdgeBound = edgeBound;
         Interaction = interaction;
+    }
+
+    private static void ValidateVar9Payload(AttackDefinition hit, string paramName)
+    {
+        if (hit.RequiresVar9Clear || hit.SourceHitDefId != 0)
+            throw new ArgumentException(
+                "Projectile payloads do not support requiresVar9Clear or sourceHitDefId.", paramName);
     }
 
     /// <summary>投掷物类型 ID（同一招式内唯一；事件 MoveId 用它）。</summary>

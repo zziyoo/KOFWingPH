@@ -1,0 +1,2908 @@
+{
+  "schemaVersion": 1,
+  "scope": "Sanitized HitDef controller audit; line numbers, structured triggers, SHA-256 hashes only (no source blocks or assets).",
+  "sourceFiles": [
+    {
+      "file": "Zero2k0.cmd",
+      "sha256": "b7e96dd3a238b38b9af3ddfe0174b894f38209e72328968339b8636a3154a0b1",
+      "parsedSectionCount": 140
+    },
+    {
+      "file": "Zero2k0.cns",
+      "sha256": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588",
+      "parsedSectionCount": 706
+    },
+    {
+      "file": "Zero2k0Boss.def",
+      "sha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+      "parsedSectionCount": 2
+    },
+    {
+      "file": "Zero2k0_-2.cns",
+      "sha256": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684",
+      "parsedSectionCount": 88
+    },
+    {
+      "file": "Zero2k0_Helper.cns",
+      "sha256": "1d9a290e079482c47c2e9a60fe3c6db9f3efbeaec9138aa63e9e44f75e424838",
+      "parsedSectionCount": 117
+    },
+    {
+      "file": "Zero2k0_common.cns",
+      "sha256": "6158b9322d70e5947ae367837113800fe5c2700810e2d7089250f654e59e9619",
+      "parsedSectionCount": 325
+    }
+  ],
+  "var9SourceEvidence": {
+    "file": "Zero2k0_-2.cns",
+    "sha256": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684",
+    "lines": [
+      247,
+      272,
+      274,
+      285
+    ],
+    "setController": {
+      "line": 247,
+      "endLine": 272,
+      "ignoreHitPause": true,
+      "moveTypeHLine": 249,
+      "latchListsLine": 266,
+      "airOrLatchBranchLine": 264,
+      "moveHitLines": [
+        265,
+        267,
+        269
+      ]
+    },
+    "resetController": {
+      "line": 274,
+      "endLine": 285,
+      "ignoreHitPause": true,
+      "moveTypeNotHLine": 278,
+      "stateTypeLLine": 279,
+      "state5120Line": 280
+    },
+    "blockedConditions": [
+      {
+        "condition": "EnemyNear(var(58)) partner reset",
+        "line": 276
+      },
+      {
+        "condition": "var(11)=[1,2] reset",
+        "line": 277
+      },
+      {
+        "condition": "P2StateNo=1005 set trigger",
+        "line": 270
+      },
+      {
+        "condition": "NumPartner/partner NumTarget reset",
+        "lines": [
+          281,
+          282,
+          283
+        ]
+      },
+      {
+        "condition": "NumTarget(2030) unresolved ID (no source HitDef ID=2030)",
+        "line": 268
+      },
+      {
+        "condition": "NumTarget(2410..2427) Projectile-origin targets (Projectile IDs, not HitDef IDs)",
+        "lines": [
+          260,
+          261,
+          262,
+          263
+        ]
+      }
+    ]
+  },
+  "pauseBoolSourceEvidence": {
+    "upstreamRepository": "https://github.com/ikemen-engine/Ikemen-GO.git",
+    "upstreamCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "charGoSha256": "84da6e61a7d00499b24245f1ba3f95679c09bb042221265046ac82820fa99463",
+    "bytecodeGoSha256": "f98e86e07ea6c16f4d08f0cb9e96fd65002d45188568cfe0a55854d860890039",
+    "actionPreparePauseBool": {
+      "lines": [
+        12250,
+        12258
+      ],
+      "semantics": "pauseBool=false initially; true only when sys.supertime>0 and superMovetime==0, or sys.pausetime>0 and pauseMovetime==0. Local hitPauseTime is not part of pauseBool."
+    },
+    "actionRunStateMinus2Gate": {
+      "lines": [
+        12473,
+        12487
+      ],
+      "semantics": "State -3, State -2 and State -1 controllers run only inside if !c.pauseBool."
+    },
+    "stateBlockHitPauseRule": {
+      "file": "src/bytecode.go",
+      "lines": [
+        5070,
+        5074
+      ],
+      "semantics": "When c.hitPause() is true, a StateBlock runs only if ignorehitpause=true; pauseBool already gated State -2 outside it."
+    },
+    "hitPauseDefinition": {
+      "file": "src/char.go",
+      "lines": [
+        9560,
+        9562
+      ],
+      "semantics": "c.hitPause() is c.hitPauseTime > 0 (local HitPause), distinct from pauseBool."
+    }
+  },
+  "summary": {
+    "hitDefControllers": 86,
+    "hitDefsWithNotVar9": 84,
+    "hitDefsWithExplicitId": 85,
+    "uniqueHitDefIds": 85,
+    "implementedMoveSourceHitDefs": 19,
+    "implementedAttackDefinitions": 22,
+    "projectileIdExclusionsConverted": 0,
+    "unresolved2030LatchConverted": 0,
+    "latchIdsNotSourceHitDefs": 0,
+    "blockedByStatus": {
+      "blocked-unimplemented-route": 60,
+      "blocked-unimplemented-state": 7,
+      "implemented-1v1-var9-subset": 19
+    }
+  },
+  "runtimeConvertedRule": {
+    "latchHitDefIds": [
+      250,
+      255,
+      260,
+      430,
+      640,
+      1005,
+      1106,
+      1206,
+      1305
+    ],
+    "excludedHitDefIds": [
+      900,
+      950,
+      1000,
+      1001,
+      1002,
+      1003,
+      1004,
+      1100,
+      1101,
+      1102,
+      1103,
+      1104,
+      1105,
+      1200,
+      1201,
+      1202,
+      1203,
+      1204,
+      1205,
+      1300,
+      1301,
+      1302,
+      1303,
+      1304,
+      2000,
+      2001,
+      2002,
+      2003,
+      2004,
+      2005,
+      2006,
+      2007,
+      2008,
+      2009,
+      2010,
+      2011,
+      2012,
+      2013,
+      2014,
+      2015,
+      2016,
+      2017,
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024,
+      2025,
+      2026,
+      2027,
+      2028,
+      2029
+    ],
+    "resetOnTargetCanAct": true,
+    "resetOnTargetLying": true,
+    "resetOnTargetWakeupState": true
+  },
+  "projectileIdReferences": {
+    "idsFrom2100": [
+      2410,
+      2411,
+      2412,
+      2413,
+      2414,
+      2415,
+      2416,
+      2417,
+      2420,
+      2421,
+      2422,
+      2423,
+      2424,
+      2425,
+      2426,
+      2427
+    ],
+    "status": "Projectile controllers, not HitDef IDs; projectile var(9)/exclusion modeling remains blocked.",
+    "controllerLineSample": 7257
+  },
+  "implementedAttacks": [
+    {
+      "moveId": "CloneZero2000Normal205",
+      "attackIndex": 0,
+      "sourceHitDefId": 205,
+      "requiresVar9Clear": true,
+      "sourceLine": 431,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal200",
+      "attackIndex": 0,
+      "sourceHitDefId": 200,
+      "requiresVar9Clear": true,
+      "sourceLine": 342,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal215",
+      "attackIndex": 0,
+      "sourceHitDefId": 215,
+      "requiresVar9Clear": true,
+      "sourceLine": 609,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal210",
+      "attackIndex": 0,
+      "sourceHitDefId": 210,
+      "requiresVar9Clear": true,
+      "sourceLine": 518,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal225",
+      "attackIndex": 0,
+      "sourceHitDefId": 225,
+      "requiresVar9Clear": true,
+      "sourceLine": 790,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal220",
+      "attackIndex": 0,
+      "sourceHitDefId": 220,
+      "requiresVar9Clear": true,
+      "sourceLine": 701,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal235",
+      "attackIndex": 0,
+      "sourceHitDefId": 235,
+      "requiresVar9Clear": true,
+      "sourceLine": 1053,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal230",
+      "attackIndex": 0,
+      "sourceHitDefId": 230,
+      "requiresVar9Clear": true,
+      "sourceLine": 878,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal400",
+      "attackIndex": 0,
+      "sourceHitDefId": 400,
+      "requiresVar9Clear": true,
+      "sourceLine": 1559,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal400",
+      "attackIndex": 1,
+      "sourceHitDefId": 400,
+      "requiresVar9Clear": true,
+      "sourceLine": 1559,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal410",
+      "attackIndex": 0,
+      "sourceHitDefId": 410,
+      "requiresVar9Clear": true,
+      "sourceLine": 1646,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal420",
+      "attackIndex": 0,
+      "sourceHitDefId": 420,
+      "requiresVar9Clear": true,
+      "sourceLine": 1734,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal420",
+      "attackIndex": 1,
+      "sourceHitDefId": 420,
+      "requiresVar9Clear": true,
+      "sourceLine": 1734,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal430",
+      "attackIndex": 0,
+      "sourceHitDefId": 430,
+      "requiresVar9Clear": true,
+      "sourceLine": 1821,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal430",
+      "attackIndex": 1,
+      "sourceHitDefId": 430,
+      "requiresVar9Clear": true,
+      "sourceLine": 1821,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal600",
+      "attackIndex": 0,
+      "sourceHitDefId": 600,
+      "requiresVar9Clear": true,
+      "sourceLine": 1894,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal610",
+      "attackIndex": 0,
+      "sourceHitDefId": 610,
+      "requiresVar9Clear": true,
+      "sourceLine": 2013,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal620",
+      "attackIndex": 0,
+      "sourceHitDefId": 620,
+      "requiresVar9Clear": true,
+      "sourceLine": 2132,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal630",
+      "attackIndex": 0,
+      "sourceHitDefId": 630,
+      "requiresVar9Clear": true,
+      "sourceLine": 2251,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Normal640",
+      "attackIndex": 0,
+      "sourceHitDefId": 640,
+      "requiresVar9Clear": true,
+      "sourceLine": 2370,
+      "retainedTicks": [
+        0
+      ],
+      "executionTriggerEvidence": "moveTime=0"
+    },
+    {
+      "moveId": "CloneZero2000Special260",
+      "attackIndex": 0,
+      "sourceHitDefId": 260,
+      "requiresVar9Clear": true,
+      "sourceLine": 1369,
+      "retainedTicks": [
+        19
+      ],
+      "executionTriggerEvidence": "AnimElem = 8"
+    },
+    {
+      "moveId": "CloneZero2000Special265",
+      "attackIndex": 0,
+      "sourceHitDefId": 265,
+      "requiresVar9Clear": true,
+      "sourceLine": 1465,
+      "retainedTicks": [
+        13
+      ],
+      "executionTriggerEvidence": "AnimElem = 8"
+    }
+  ],
+  "hitDefs": [
+    {
+      "file": "Zero2k0.cns",
+      "line": 342,
+      "section": "State 200, HitDef",
+      "state": 200,
+      "anim": 200,
+      "controllerSha256": "7c1c8cb8d91d9694748567844720cf5555543fe198aef35f62701396eddaec3a",
+      "id": 200,
+      "idLine": 372,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 344
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 345
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 431,
+      "section": "State 205, HitDef",
+      "state": 205,
+      "anim": 200,
+      "controllerSha256": "1edd71ddad68cc480b82dd22275921ea942d0f706f5e703f8add89bf548773b0",
+      "id": 205,
+      "idLine": 461,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 433
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 434
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 518,
+      "section": "State 210, HitDef1",
+      "state": 210,
+      "anim": 210,
+      "controllerSha256": "499d515e4da709c1ec62254c488b08b9042ecbc77bfc6b7b37f177c8f7cf06ca",
+      "id": 210,
+      "idLine": 548,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 520
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 521
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 609,
+      "section": "State 215, HitDef1",
+      "state": 215,
+      "anim": 215,
+      "controllerSha256": "95f0352ecfa2a8cd097da255410a4e10b6a035d0d98d18c27ffa6b36307ec478",
+      "id": 215,
+      "idLine": 639,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 611
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 612
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 701,
+      "section": "State 220, HitDef",
+      "state": 220,
+      "anim": 220,
+      "controllerSha256": "9cd66f60d9ec8a58bb7795065df239dfab5a3c998701cc825b19b60401a0c316",
+      "id": 220,
+      "idLine": 731,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 703
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 704
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 790,
+      "section": "State 225, HitDef",
+      "state": 225,
+      "anim": 225,
+      "controllerSha256": "0d3a920d2f2ddd314db1a946808808012149b4d7c531dedfce3bb9555fc85591",
+      "id": 225,
+      "idLine": 820,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 792
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 793
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 878,
+      "section": "State 230, HitDef1",
+      "state": 230,
+      "anim": 230,
+      "controllerSha256": "7040e6836463d70f31272ac4cee9abf20f4a0dc5d2865464ad82349337842029",
+      "id": 230,
+      "idLine": 909,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 880
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 881
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1053,
+      "section": "State 235, HitDef1",
+      "state": 235,
+      "anim": 235,
+      "controllerSha256": "8fe58d3d44f15c755c766da66c1f48a5548cb41b0ccbd2739a3728250fbd46a1",
+      "id": 235,
+      "idLine": 1083,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1055
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1056
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1142,
+      "section": "State 250, HitDef",
+      "state": 250,
+      "anim": 250,
+      "controllerSha256": "a65c36b45c2fd4c46d6de9963a220e1e558510c07803de2a8564f78afa9291ad",
+      "id": 250,
+      "idLine": 1176,
+      "idLineSha256": "437bd11e87170d5aa34cbb10a6401b30c2b488b99170bfe5d083ef7b6745f7c8",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1144
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1145
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1270,
+      "section": "State 255, HitDef",
+      "state": 255,
+      "anim": 255,
+      "controllerSha256": "b22a85d3734b3f857c28c60b65773573991f15e005b701cb649675b35a16f214",
+      "id": 255,
+      "idLine": 1304,
+      "idLineSha256": "437bd11e87170d5aa34cbb10a6401b30c2b488b99170bfe5d083ef7b6745f7c8",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1272
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1273
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1369,
+      "section": "State 260, HitDef",
+      "state": 260,
+      "anim": 260,
+      "controllerSha256": "4e3178bc0aeff88c5cc78cb60dc5d5dcf5ad0fced8fa8e01f66765bc2e11b980",
+      "id": 260,
+      "idLine": 1403,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1371
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 1372
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1465,
+      "section": "State 265, HitDef",
+      "state": 265,
+      "anim": 265,
+      "controllerSha256": "7e0a7f3ababc732ae5960cd08689d7bd91be15fc63be7d71f9ce65d023e7e655",
+      "id": 265,
+      "idLine": 1496,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1467
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 1468
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1559,
+      "section": "State 400, HitDef1",
+      "state": 400,
+      "anim": 400,
+      "controllerSha256": "f7c85c604418227df4b05bbca7379cd37777a63369a771503856cc44b88f28d9",
+      "id": 400,
+      "idLine": 1589,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1561
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1562
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1646,
+      "section": "State 410, HitDef1",
+      "state": 410,
+      "anim": 410,
+      "controllerSha256": "59e08872360927853cba673e788dc1c8b47d5244f6d13ac4ece7e30d303a57bf",
+      "id": 410,
+      "idLine": 1676,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1648
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1649
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1734,
+      "section": "State 420, HitDef1",
+      "state": 420,
+      "anim": 400,
+      "controllerSha256": "197d41fda78bf23c73b82865dfc0ebac898dad9c9aba192c94b3c7eae39f11f9",
+      "id": 420,
+      "idLine": 1764,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1736
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1737
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1821,
+      "section": "State 430, HitDef1",
+      "state": 430,
+      "anim": 430,
+      "controllerSha256": "1f7a7a7cdff754368cfd99cf350f7e7314463d2f5efa998c50f967db012fe19e",
+      "id": 430,
+      "idLine": 1853,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1823
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1824
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1894,
+      "section": "State 600, HitDef",
+      "state": 600,
+      "anim": 600,
+      "controllerSha256": "1c62f276eed3549eb6965f85afc071b885a85d6faf0eeb2005a2139a3f956834",
+      "id": 600,
+      "idLine": 1925,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1896
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1897
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 1954,
+      "section": "State 605, HitDef",
+      "state": 605,
+      "anim": 600,
+      "controllerSha256": "2d0cd082a210ba4238c69a5f62e9ad204fa34c85c58230d622824ad1d67423c0",
+      "id": 605,
+      "idLine": 1985,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 1956
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 1957
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2013,
+      "section": "State 610, HitDef1",
+      "state": 610,
+      "anim": 600,
+      "controllerSha256": "e53ce084d4ecbeeb5875996fd919e91f34c42b0387095d1796d340611f33ff54",
+      "id": 610,
+      "idLine": 2044,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2015
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2016
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2072,
+      "section": "State 615, HitDef1",
+      "state": 615,
+      "anim": 600,
+      "controllerSha256": "7fb77b983e94a9cb44af3aab49707493bcd0b566c82c7975c61fa32981aa2ef2",
+      "id": 615,
+      "idLine": 2103,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2074
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2075
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2132,
+      "section": "State 620, HitDef",
+      "state": 620,
+      "anim": 600,
+      "controllerSha256": "742403908aeee19652a6df482fc452c559c2683c68c3f6f3f040eaf8f35ebaf0",
+      "id": 620,
+      "idLine": 2163,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2134
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2135
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2192,
+      "section": "State 625, HitDef",
+      "state": 625,
+      "anim": 600,
+      "controllerSha256": "ff67b04fad003dd0cc7898688d0375a5c8fae88066d369879c53b3a0a7fc2359",
+      "id": 625,
+      "idLine": 2223,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2194
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2195
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2251,
+      "section": "State 630, HitDef",
+      "state": 630,
+      "anim": 600,
+      "controllerSha256": "4aabfe42a00df7a6ce9960f0d8b9b5ef2dfe6586d9e1a2784bceb4314921e83b",
+      "id": 630,
+      "idLine": 2282,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2253
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2254
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2310,
+      "section": "State 635, HitDef",
+      "state": 635,
+      "anim": 600,
+      "controllerSha256": "05a4f7e4a0953612c6ddcfea94d75ad8171a90dc2356fac301358a5ab11bf6ec",
+      "id": 635,
+      "idLine": 2341,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2312
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2313
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2370,
+      "section": "State 640, HitDef",
+      "state": 640,
+      "anim": 640,
+      "controllerSha256": "b932f29df174b892e7aa37b78da9d681fd08ae548a90d6b9e0e9ad2d5b8a35bc",
+      "id": 640,
+      "idLine": 2403,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 2372
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2373
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": true,
+      "runtimeStatus": "implemented-1v1-var9-subset"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 2710,
+      "section": "State 800, HitDef",
+      "state": 800,
+      "anim": 800,
+      "controllerSha256": "37d2fc251b928e7654aee638ad3e96d01df442486afbdd5f517239beaa23f3f5",
+      "id": null,
+      "idLine": null,
+      "idLineSha256": null,
+      "hasNotVar9": false,
+      "triggers": [
+        {
+          "field": "triggerall",
+          "value": "(abs(P2BodyDist X) <= 24)",
+          "line": 2712
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 2713
+        },
+        {
+          "field": "trigger1",
+          "value": "P2Movetype != H",
+          "line": 2714
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-state"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3005,
+      "section": "State 900, HitDef",
+      "state": 900,
+      "anim": 900,
+      "controllerSha256": "6561cc3e6ef33525c57488b56c91f04112897e1945820eeeaebd1ebf9a6de20c",
+      "id": 900,
+      "idLine": 3037,
+      "idLineSha256": "437bd11e87170d5aa34cbb10a6401b30c2b488b99170bfe5d083ef7b6745f7c8",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3007
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 3008
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3121,
+      "section": "State 950, HitDef",
+      "state": 950,
+      "anim": 900,
+      "controllerSha256": "20922279690cf8598c2d51e009c0916b244e14574f52a60789939aeec0c64df7",
+      "id": 950,
+      "idLine": 3153,
+      "idLineSha256": "437bd11e87170d5aa34cbb10a6401b30c2b488b99170bfe5d083ef7b6745f7c8",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3123
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 3124
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3277,
+      "section": "State 1000, HitDef1",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "3aced2109473a84b127ff0d749d7aa71eff841bbbc7985156b3e61c4cb74f208",
+      "id": 1000,
+      "idLine": 3311,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3279
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 3280
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3313,
+      "section": "State 1000, HitDef2",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "2e829fecf70109ab9776f0f8d6457b994939cc0eca6f6af685ade572e160041f",
+      "id": 1001,
+      "idLine": 3347,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3315
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 9",
+          "line": 3316
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 9",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3349,
+      "section": "State 1000, HitDef3",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "36a80d463049e3ad9a7ee06d34503df3dec6f22a2bbd00ef60f0497ade4ee034",
+      "id": 1002,
+      "idLine": 3383,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3351
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 3352
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 10",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3385,
+      "section": "State 1000, HitDef4",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "e81c9764f716e1e942d84a9cf9ca58111b9c6dab98c3d1a7bd4a46d732c4f6cb",
+      "id": 1003,
+      "idLine": 3419,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3387
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 11",
+          "line": 3388
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 11",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3421,
+      "section": "State 1000, HitDef5",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "67d0179bc3d6a4f135544a5390b0b3d0ada40c4bd3b247fa92752a6d51cee828",
+      "id": 1004,
+      "idLine": 3455,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3423
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 12",
+          "line": 3424
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 12",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3457,
+      "section": "State 1000, HitDef6",
+      "state": 1000,
+      "anim": 1000,
+      "controllerSha256": "1167c640acd5592d340ee6ebd66ccf4febf0447f902ef6d6269e8ffe4b0b72bf",
+      "id": 1005,
+      "idLine": 3492,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3459
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 13, = 1",
+          "line": 3460
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 13, = 1",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3776,
+      "section": "State 1100, HitDef1",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "20b48b2f48146fe3bb6eadfc881a263e2459efb0babd72693c8a27ec070e6a09",
+      "id": 1100,
+      "idLine": 3808,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3778
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 7",
+          "line": 3779
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 7",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3812,
+      "section": "State 1100, HitDef2",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "f9246d56d4ffb560ca152a80cae5a152f5197ea5eedeacb409c3ee91ed3600ce",
+      "id": 1101,
+      "idLine": 3844,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3814
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 3815
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3848,
+      "section": "State 1100, HitDef3",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "2a48318f6ed3323818acd35a73ee32fa9d6a3a3ef14073fb2a3bb3aa5cc5f653",
+      "id": 1102,
+      "idLine": 3880,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3850
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 9",
+          "line": 3851
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 9",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3884,
+      "section": "State 1100, HitDef4",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "ac20ad0f22c0a05326bfcc29eea1d8edd357aadb988854c4f624e11317a66596",
+      "id": 1103,
+      "idLine": 3916,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3886
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 3887
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 10",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3920,
+      "section": "State 1100, HitDef5",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "90041ef6e57c9af75934783006c467d402d9858f9e1aeaf8a9cbe583aa1fbcbe",
+      "id": 1104,
+      "idLine": 3952,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3922
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 11",
+          "line": 3923
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 11",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3956,
+      "section": "State 1100, HitDef6",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "82f904247f17c9cfe48b19ffce5daaa7b05193a61863699ba83fb7d09c97aa8a",
+      "id": 1105,
+      "idLine": 3988,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3958
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 12",
+          "line": 3959
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 12",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 3992,
+      "section": "State 1100, HitDef7",
+      "state": 1100,
+      "anim": 1100,
+      "controllerSha256": "27ae63eb3c4ebd4d19cbb14ba357770ba9e70a3cf96d9bc08508f116f55faca0",
+      "id": 1106,
+      "idLine": 4025,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 3994
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 13",
+          "line": 3995
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 13",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4188,
+      "section": "State 1200, HitDef1",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "3b26224cc108d1c56d1c9a1887dc74e76581d06431e160fd53ef463626299550",
+      "id": 1200,
+      "idLine": 4219,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4190
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 7",
+          "line": 4191
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 7",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4223,
+      "section": "State 1200, HitDef2",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "5a2c1ed9fa9a15fcd1a734525b45dbf7b6f54c5a4d94209ea17ad7166e358278",
+      "id": 1201,
+      "idLine": 4254,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4225
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 4226
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4258,
+      "section": "State 1200, HitDef3",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "1c8b18937bab772000c51215ad1ad095fecc9a494a139ac43466c0eeee1d60f9",
+      "id": 1202,
+      "idLine": 4289,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4260
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 9",
+          "line": 4261
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 9",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4293,
+      "section": "State 1200, HitDef4",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "ced7d9309202dc1241f7ebc299957da3436ccd7bd0e05d589431a382a8c0239e",
+      "id": 1203,
+      "idLine": 4324,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4295
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 4296
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 10",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4328,
+      "section": "State 1200, HitDef5",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "e4d40d2a46356e4caffe0b3a2f0b79af509383a4f3585071aa7ae2dfacc871bc",
+      "id": 1204,
+      "idLine": 4359,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4330
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 11",
+          "line": 4331
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 11",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4363,
+      "section": "State 1200, HitDef6",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "db97fba32bd6c88502fc46f57862f8d5cc3f86dd57490fdf6ad306e92d04a537",
+      "id": 1205,
+      "idLine": 4394,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4365
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 12",
+          "line": 4366
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 12",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4398,
+      "section": "State 1200, HitDef7",
+      "state": 1200,
+      "anim": 1200,
+      "controllerSha256": "b7bc1ce23fd854610235576cee256e77bf48fbce38d74c86180f99e0cf41337b",
+      "id": 1206,
+      "idLine": 4429,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4400
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 13, = 1",
+          "line": 4401
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 13, = 1",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4627,
+      "section": "State 1300, HitDef1",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "0023a897143b3e3c74513e2979f0ee1a6d8ed62603a1f79c69c077dc8e002c77",
+      "id": 1300,
+      "idLine": 4658,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4629
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 9",
+          "line": 4630
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 9",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4662,
+      "section": "State 1300, HitDef2",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "ffdceb7d86c5d5f4c1b558d103a6ae6f39c56e3c97181d5e723c810231f20087",
+      "id": 1301,
+      "idLine": 4693,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4664
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 4665
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 10",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4697,
+      "section": "State 1300, HitDef3",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "83ead96716546693d919d27a33752036b42bfe122e8042fc6b15036ad0b61aa4",
+      "id": 1302,
+      "idLine": 4728,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4699
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 11",
+          "line": 4700
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 11",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4732,
+      "section": "State 1300, HitDef4",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "59f7802f098998f679b777ef466b6e7c2566b185b2bfb58554d0466d2f1aa067",
+      "id": 1303,
+      "idLine": 4763,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4734
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 12",
+          "line": 4735
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 12",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4767,
+      "section": "State 1300, HitDef5",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "a33a784fae94fd77c424335ecd17574b613a2ffc14124cb43c6f73c5309cbcd9",
+      "id": 1304,
+      "idLine": 4798,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4769
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 13",
+          "line": 4770
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 13",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4802,
+      "section": "State 1300, HitDef6",
+      "state": 1300,
+      "anim": 1300,
+      "controllerSha256": "5038e0a19535556375c27317e929718ad29ca56ad0bb499564e98352179d767c",
+      "id": 1305,
+      "idLine": 4833,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4804
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 14, = 1",
+          "line": 4805
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 14, = 1",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 4987,
+      "section": "State 1400, HitDef1",
+      "state": 1400,
+      "anim": 1400,
+      "controllerSha256": "285d39b56e626273110b6de387f2d91e3d59a1b753458627f96a334a2818246b",
+      "id": 1400,
+      "idLine": 5008,
+      "idLineSha256": "cb8644c5e6f4f06b6cd806b909a6dc7f2711ac77bfe02ff680cd5d09db57842f",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 4989
+        },
+        {
+          "field": "trigger1",
+          "value": "Time = 0",
+          "line": 4990
+        }
+      ],
+      "timingKind": "Time=0",
+      "executionTriggerEvidence": "moveTime=0",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 5384,
+      "section": "State 1500, HitDef",
+      "state": 1500,
+      "anim": 1500,
+      "controllerSha256": "77a5ae67dab48b74db069fd3b39dad9d29f177b89c3cbf94f30684d0126436ec",
+      "id": 1500,
+      "idLine": 5402,
+      "idLineSha256": "5bc0dcf8c0fda2b597da0fd05aaeb8b2a913b0ebf80f857ce838638d12b0b539",
+      "hasNotVar9": false,
+      "triggers": [
+        {
+          "field": "triggerall",
+          "value": "!(P2StateNo = [130,155])",
+          "line": 5386
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 19",
+          "line": 5387
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 19",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 5937,
+      "section": "State 2000, HitDef1",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "36a58ab7c13fe56fb9ec7bcea332df168de8c2b4ff0fdeb0f46b67a2b0f1693d",
+      "id": 2000,
+      "idLine": 5970,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 5939
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 6",
+          "line": 5940
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 6",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 5972,
+      "section": "State 2000, HitDef2",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "36db0e501d9177a9b059614bbadc82e74a5c8dc0e698546cb81ce23bad432996",
+      "id": 2001,
+      "idLine": 6005,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 5974
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 7",
+          "line": 5975
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 7",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6007,
+      "section": "State 2000, HitDef3",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "1ce037339d68d694575a0d29e3b37e0d6b12db2a74bce9d71709446c4200c2b9",
+      "id": 2002,
+      "idLine": 6040,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6009
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 8",
+          "line": 6010
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 8",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6042,
+      "section": "State 2000, HitDef4",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "87ab90aa50ff72a8d66319ded3db7e99077c503e322e08433fae90aaef7fc99d",
+      "id": 2003,
+      "idLine": 6075,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6044
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 9",
+          "line": 6045
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 9",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6077,
+      "section": "State 2000, HitDef5",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "7f774d9f10bb324b818ffbcbf39c94029a8245fd6a46e2b485551b5f2362fe83",
+      "id": 2004,
+      "idLine": 6110,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6079
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 10",
+          "line": 6080
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 10",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6112,
+      "section": "State 2000, HitDef6",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "7ae1d1e62a39d91f8f230899232db3ca540f6958b496475c90c425c1c0af2354",
+      "id": 2005,
+      "idLine": 6145,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6114
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 11",
+          "line": 6115
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 11",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6147,
+      "section": "State 2000, HitDef7",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "a06543ff167b86b5861d03fb51354c42ac8cfefbb9ca9c81cb98a24b2c4447b5",
+      "id": 2006,
+      "idLine": 6180,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6149
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 12",
+          "line": 6150
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 12",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6182,
+      "section": "State 2000, HitDef8",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "2589c5bdac2c5709b43f368ec34e3de528f9337aacad7cf1f5ee9d931580cc86",
+      "id": 2007,
+      "idLine": 6215,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6184
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 15",
+          "line": 6185
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 15",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6217,
+      "section": "State 2000, HitDef9",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "5049f4d03ce02506d2818002adc91d77f44568f686d5e1eb9bf8d5e38018455c",
+      "id": 2008,
+      "idLine": 6250,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6219
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 16",
+          "line": 6220
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 16",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6252,
+      "section": "State 2000, HitDef10",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "079fec9ee4e1801a6ce3552503bccfdfff060bc4c3b0a3424360c59a1cba143a",
+      "id": 2009,
+      "idLine": 6285,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6254
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 20",
+          "line": 6255
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 20",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6287,
+      "section": "State 2000, HitDef11",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "33b49facc5311d3194662487490db0ddf4469a3865c4203a52883772a81fb6cf",
+      "id": 2010,
+      "idLine": 6320,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6289
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 21",
+          "line": 6290
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 21",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6322,
+      "section": "State 2000, HitDef12",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "2317ce8741abe6f675583221cb2d3a89212d92c6d40ad9a805b02c22e40e4705",
+      "id": 2011,
+      "idLine": 6355,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6324
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 22",
+          "line": 6325
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 22",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6357,
+      "section": "State 2000, HitDef13",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "b3ef0c79f980389a08146129a4c4d9ff2da1558a2079447103afeccd2f8cfab3",
+      "id": 2012,
+      "idLine": 6390,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6359
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 23",
+          "line": 6360
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 23",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6392,
+      "section": "State 2000, HitDef14",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "8b38a0cdd56fc33e3f88b154f107bd970a5e0fc4f1a1e6eef8187b051bfa9598",
+      "id": 2013,
+      "idLine": 6425,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6394
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 24",
+          "line": 6395
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 24",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6427,
+      "section": "State 2000, HitDef15",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "b2ce793674aae6b8d892cc3827a2787a0e1b8b12be4fdc4c98bb78afce9aff3c",
+      "id": 2014,
+      "idLine": 6460,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6429
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 25",
+          "line": 6430
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 25",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6462,
+      "section": "State 2000, HitDef16",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "c1bddf3ca1e6aa8fd61993c0824ec5c10b74ead556849a7b66693a9fa6e9cddf",
+      "id": 2015,
+      "idLine": 6495,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6464
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 26",
+          "line": 6465
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 26",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6497,
+      "section": "State 2000, HitDef17",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "9f76da473290719ad17a1bbfd7fca7e2706ae2f0ba8afa435b90dc9448046d2d",
+      "id": 2016,
+      "idLine": 6530,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6499
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 27",
+          "line": 6500
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 27",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6532,
+      "section": "State 2000, HitDef18",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "e7d03446db51afcc843074c86d11ba20b6301f56b1ddd8277879f189699eeb58",
+      "id": 2017,
+      "idLine": 6565,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6534
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 31",
+          "line": 6535
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 31",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6567,
+      "section": "State 2000, HitDef19",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "4f7b3446511d00f6ebe88f69aa26f550f32853625d8fe3b3b6d3a5ebf02c5026",
+      "id": 2018,
+      "idLine": 6600,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6569
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 32",
+          "line": 6570
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 32",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6602,
+      "section": "State 2000, HitDef20",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "a430a06192966977619deef3f54139b35a6033784ad6f41b4d42f0dc2f27f804",
+      "id": 2019,
+      "idLine": 6635,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6604
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 33",
+          "line": 6605
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 33",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6637,
+      "section": "State 2000, HitDef21",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "5c66c9be08d13b27211b94c3aaae29e12f5ca722f37b549ad6753ddf49b3baa4",
+      "id": 2020,
+      "idLine": 6670,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6639
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 34",
+          "line": 6640
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 34",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6672,
+      "section": "State 2000, HitDef22",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "50ac2f1cefe7454c750a874fc4719d390580ff86c48457b4792736762a93e0c5",
+      "id": 2021,
+      "idLine": 6705,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6674
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 35",
+          "line": 6675
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 35",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6707,
+      "section": "State 2000, HitDef23",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "8ab13ac44d17144d146529de9b3f5f3ce87651fde191ec8057fe13321a146ce8",
+      "id": 2022,
+      "idLine": 6740,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6709
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 36",
+          "line": 6710
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 36",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6742,
+      "section": "State 2000, HitDef24",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "314788cfc634e38e0aac8e5d0efd7f3d154686aec4b7809dea2c1d001f6b5803",
+      "id": 2023,
+      "idLine": 6775,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6744
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 40",
+          "line": 6745
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 40",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6777,
+      "section": "State 2000, HitDef25",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "9fe9c88f40f98a4c22f01833e3e0d29c8c95d95d5f28765e1bac39540745ccc0",
+      "id": 2024,
+      "idLine": 6810,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6779
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 46",
+          "line": 6780
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 46",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6812,
+      "section": "State 2000, HitDef26",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "44cbaa98681aef082a981a514814743626fab46c3de389af12026b35f9badad2",
+      "id": 2025,
+      "idLine": 6843,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6814
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 47",
+          "line": 6815
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 47",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6845,
+      "section": "State 2000, HitDef27",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "ead77fd7c01a0975a2f19c48a6b24181f8b66db45c1b95a2422f5a2c7324dbeb",
+      "id": 2026,
+      "idLine": 6878,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6847
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 48",
+          "line": 6848
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 48",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6880,
+      "section": "State 2000, HitDef28",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "5b6daa3ca8d73a9d73764ff8dec22400441ee6d2d55a0e0f840716748c637943",
+      "id": 2027,
+      "idLine": 6913,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6882
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 49",
+          "line": 6883
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 49",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6915,
+      "section": "State 2000, HitDef29",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "d16733a5d3579fcb1db2f0ab6ac8f2e8ee4e8c87697d67905a262a678b478016",
+      "id": 2028,
+      "idLine": 6948,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6917
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 50",
+          "line": 6918
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 50",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    },
+    {
+      "file": "Zero2k0.cns",
+      "line": 6950,
+      "section": "State 2000, HitDef30",
+      "state": 2000,
+      "anim": null,
+      "controllerSha256": "69d88131897112258ab684c17249ff92ea4b25f9319cd7310c39d462ff8269b8",
+      "id": 2029,
+      "idLine": 6985,
+      "idLineSha256": "a4ea7f1375ccc1495b325333cd36c2f2c93456aefe47c82096970406e5199dcc",
+      "hasNotVar9": true,
+      "triggers": [
+        {
+          "field": "trigger1",
+          "value": "!var(9)",
+          "line": 6952
+        },
+        {
+          "field": "trigger1",
+          "value": "AnimElem = 51, = 1",
+          "line": 6953
+        }
+      ],
+      "timingKind": "AnimElem",
+      "executionTriggerEvidence": "AnimElem = 51, = 1",
+      "implementedInSlice": false,
+      "runtimeStatus": "blocked-unimplemented-route"
+    }
+  ],
+  "stateMinus2FileSha256": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684"
+}

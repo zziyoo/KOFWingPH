@@ -225,10 +225,6 @@ public static class FighterBoxes
         for (int i = 0; i < move.Attacks.Count; i++)
         {
             AttackDefinition attack = move.Attacks[i];
-            // Source HitDef trigger1 = !var(9) is an activation gate: the whole HitDef is inactive
-            // while the owner latch is set (checked before any target filtering/geometry).
-            if (attack.RequiresVar9Clear && fighter.Var9Latch)
-                continue;
             if (elapsed < attack.FirstActiveFrame || elapsed > attack.LastActiveFrame ||
                 attack.RetainedHitDef is null && fighter.ReversedStrike?.Group == attack.ContactGroup ||
                 attack.RetainedHitDef is { } execution &&

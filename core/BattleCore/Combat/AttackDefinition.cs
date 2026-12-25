@@ -130,6 +130,10 @@ public sealed class AttackDefinition
         if (sourceHitDefId < 0)
             throw new ArgumentOutOfRangeException(nameof(sourceHitDefId), sourceHitDefId,
                 "Source HitDef ID cannot be negative.");
+        if (requiresVar9Clear && (sourceHitDefId <= 0 || retainedHitDef is null))
+            throw new ArgumentException(
+                "requiresVar9Clear requires a positive sourceHitDefId and a retained HitDef controller.",
+                nameof(requiresVar9Clear));
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
         if (halfHeight <= FixedPoint.Zero)
@@ -318,7 +322,10 @@ public sealed class AttackDefinition
     public bool RespectsAirFollowupRestriction { get; }
     /// <summary>Source HitDef ID used by NumTarget(...) variable conditions (0 = unspecified).</summary>
     public int SourceHitDefId { get; }
-    /// <summary>Source HitDef trigger1 = !var(9): the attack is inactive while the owner latch is set.</summary>
+    /// <summary>
+    /// Source HitDef trigger = !var(9). Evaluated at HitDef controller execution/latching
+    /// (AdvanceHitDefPayloads), never as a per-frame target filter on installed payloads.
+    /// </summary>
     public bool RequiresVar9Clear { get; }
 
     /// <summary>攻击框中心相对脚底锚点的向上偏移（世界单位）。</summary>

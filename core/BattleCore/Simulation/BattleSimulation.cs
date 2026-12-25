@@ -1054,7 +1054,12 @@ public sealed class BattleSimulation
 
             nextFighters[i] = fighter with
             {
-                Var9Latch = ComputeVar9Latch(i, state.Fighters),
+                // Native pauseBool is true only for global Pause/SuperPause with movetime exhausted
+                // (char.go L12250-L12258, L12473-L12487). Ordinary hitpause is not pauseBool, so the
+                // source's ignorehitpause=1 State -2 latch continues to run during hitstop.
+                Var9Latch = state.SuperPause.Frozen(i)
+                    ? fighter.Var9Latch
+                    : ComputeVar9Latch(i, state.Fighters),
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
                 PhaseRemainingFrames = candidates[i].PhaseRemainingFrames,
@@ -1502,6 +1507,9 @@ public sealed class BattleSimulation
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
+        // Local round lifecycle constraint, not native parity: native special260_ko keeps
+        // P1 var(9)=1 from rel26 until P2 enters 5100 'L' at rel39 (reset observed at rel40),
+        // whereas the local engine clears Var9Latch when KO/round finish is established.
         if (nextRound.IsFinished || koDetected)
             for (int i = 0; i < nextFighters.Length; i++)
                 if (nextFighters[i].Var9Latch)
@@ -1894,6 +1902,11 @@ public sealed class BattleSimulation
                 {
                     if (attack.RetainedHitDef is not { } execution || !execution.Ticks.Contains(fighter.MoveElapsedFrames))
                         continue;
+                    // Source trigger !var(9) is evaluated by the HitDef controller at its execution
+                    // tick. If false there, this HitDef never installs a payload and a later latch
+                    // reset cannot revive it; an already-installed payload keeps its own lifetime.
+                    if (attack.RequiresVar9Clear && fighter.Var9Latch)
+                        continue;
                     FighterState target = fighters[1 - seat];
                     if (execution.OnlyWhileUnconfirmed && (fighter.ReversedStrike is not null ||
                         fighter.HitConfirmFrame >= fighter.MoveStartedFrame || fighter.BlockConfirmFrame >= fighter.MoveStartedFrame))
@@ -1989,7 +2002,8 @@ public sealed class BattleSimulation
             (SourceVar9TargetStateTypeA(defender) || rule.LatchesOnHitDefId(defender.LastReceivedHitDefId));
         bool value = attacker.Var9Latch || latchSet;
         // Reset VarSet executes after the set VarSet in source State -2 (L247..285), so a reset
-        // condition in the same tick wins. ignorehitpause=1: evaluated every Step, including hitstop.
+        // condition in the same tick wins. ignorehitpause=1 runs through ordinary hitstop, but
+        // never while pauseBool freezes the seat (handled by the caller).
         bool reset = rule.ResetOnTargetCanAct && !targetH ||
             rule.ResetOnTargetLying && SourceVar9TargetStateTypeL(defender) ||
             rule.ResetOnTargetWakeupState && defender.LogicState == FighterLogicState.Wakeup;

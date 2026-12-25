@@ -96,7 +96,9 @@ public sealed class CloneZeroVar9Tests
         // Latch clears once the target leaves StateType A / hitstun, before or at recovery.
         int latchClear = p1Frames.FindIndex(hitFrame + 1, f => !f.Var9Latch);
         Assert.True(latchClear > secondMoveFrame, "latch cleared before follow-up finished");
-        Assert.True(finalState.Fighter(0).Var9Latch == false || p1Frames[^1].Var9Latch == false);
+        Assert.False(finalState.Fighter(0).Var9Latch);
+        Assert.All(p1Frames.Where(f => f.IsInMove && f.MoveStartedFrame == secondStart),
+            f => Assert.Null(f.HitDefPayloads));
     }
 
     [Fact]
@@ -171,9 +173,14 @@ public sealed class CloneZeroVar9Tests
         };
         JsonObject firstAttack = projectile["moves"]![0]!["attacks"]![0]!.AsObject();
         firstAttack["requiresVar9Clear"] = true;
+        firstAttack["sourceHitDefId"] = 500;
+        firstAttack["retainedHitDef"] = new JsonObject
+        {
+            ["identity"] = "kaitest", ["ticks"] = new JsonArray(0),
+        };
         FighterDataException projectileError = Assert.Throws<FighterDataException>(
             () => FighterDataLoader.Load(projectile.ToJsonString(), "projectile-var9.json"));
-        Assert.Contains("projectile", projectileError.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.True(projectileError.Reason.Contains("projectile", StringComparison.OrdinalIgnoreCase), projectileError.Reason);
     }
 
     private static AttackDefinition ProbeAttack(int hitId, bool gated, int hitstop = 0) => new(
@@ -181,6 +188,7 @@ public sealed class CloneZeroVar9Tests
         firstActiveFrame: 0, lastActiveFrame: 1, height: AttackHeight.Mid,
         damage: 10, hitstunFrames: 20, blockstunFrames: 10, hitstopFrames: hitstop,
         groundKnockback: FixedPoint.Zero, groundKnockbackFriction: FixedPoint.Zero,
+        retainedHitDef: new HitDefExecution($"probe{hitId}", [0]),
         sourceHitDefId: hitId, requiresVar9Clear: gated);
 
     private static FighterDefinition Var9Probe(bool gated = true, int hitstop = 0)
@@ -358,7 +366,8 @@ public sealed class CloneZeroVar9Tests
         var (sim, state, events, _, _) = RunAirCancelScenario(zero, frames: 24);
         FighterState latched = state.Fighter(0);
         Assert.True(latched.Var9Latch, "scenario should reach latch before snapshot");
-        Assert.True(latched.LastReceivedHitDefId == 0 || true);
+        Assert.Equal(0, latched.LastReceivedHitDefId);
+        Assert.Equal(205, state.Fighter(1).LastReceivedHitDefId);
         var snapshot = new BattleState(state.Frame, state.Fighters, state.StateVersion);
         Assert.True(snapshot.Fighter(0).Var9Latch);
         Assert.Equal(latched, snapshot.Fighter(0));

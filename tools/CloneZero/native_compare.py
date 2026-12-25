@@ -419,6 +419,10 @@ def validate_trace_rows(rows: list[dict], payload: dict, name: str) -> list[str]
                 errors.append(f'frame {row.get("frame")} root p{actor.get("p")} missing {missing}')
                 root_ok = False
                 break
+            if 'v9' in actor and (type(actor['v9']) is not int or actor['v9'] not in (0, 1)):
+                errors.append(f'frame {row.get("frame")} root p{actor.get("p")} invalid v9 {actor["v9"]}')
+                root_ok = False
+                break
         if not root_ok:
             break
     if len(dones) == 1 and root_ok:
@@ -1407,10 +1411,10 @@ VAR9_OBSERVED_LATCHES = {
 def _validate_var9_audit(c: dict, s: dict) -> list[str]:
     """Strictly pin both seats' observed var(9) timelines for every existing case.
 
-    This is an evidence contract for the current 91 scenarios only: it does not
+    This is an evidence contract for the current 92 scenarios only: it does not
     claim other game histories are unreachable. Extra writes, missing writes,
     frames outside the recorded trace, duplicate/reordered frames, wrong states
-    or state types/move types are all rejected.
+    or state types/move types, and bool/float type impostors are rejected.
     """
     errors: list[str] = []
     name = c.get('name')
@@ -1419,41 +1423,46 @@ def _validate_var9_audit(c: dict, s: dict) -> list[str]:
         'P2': VAR9_ZERO,
     }
     trace_frames = s.get('traceFrames')
-    if not isinstance(trace_frames, int) or trace_frames < 1:
+    if type(trace_frames) is not int or trace_frames < 1:
         errors.append('traceFrames missing or invalid for var(9) audit')
     for label, key in (('P1', 'p1Var9'), ('P2', 'p2Var9')):
         timeline = s.get(key)
-        if not isinstance(timeline, list) or not timeline:
+        if type(timeline) is not list or not timeline:
             errors.append(f'{label} var(9) frame timeline missing')
             continue
         normalized = []
         malformed = False
         prev_f = -1
         for entry in timeline:
-            if not isinstance(entry, dict):
+            if type(entry) is not dict:
                 errors.append(f'{label} var(9) timeline entry malformed: {entry}')
                 malformed = True
                 break
             frame = entry.get('f')
             value = entry.get('v9')
-            if not isinstance(frame, int) or isinstance(frame, bool):
-                errors.append(f'{label} var(9) timeline frame malformed at {entry}')
+            own_state = entry.get('ownState')
+            target_state = entry.get('targetState')
+            state_type = entry.get('targetStateType')
+            move_type = entry.get('targetMoveType')
+            if type(frame) is not int:
+                errors.append(f'{label} var(9) timeline frame type must be int at {entry}')
                 malformed = True
                 break
-            if frame < 0 or (isinstance(trace_frames, int) and frame >= trace_frames):
+            if frame < 0 or (type(trace_frames) is int and frame >= trace_frames):
                 errors.append(f'{label} var(9) frame {frame} outside trace range 0..{trace_frames - 1}')
             if frame <= prev_f:
                 errors.append(f'{label} var(9) timeline order/duplicate error at {entry}')
                 malformed = True
                 break
-            if value not in (0, 1):
-                errors.append(f'{label} var(9) value invalid at {entry}')
-            state_type = entry.get('targetStateType')
-            move_type = entry.get('targetMoveType')
-            if value == 1 and (state_type != 'A' or move_type != 'H'):
+            if type(value) is not int or value not in (0, 1):
+                errors.append(f'{label} var(9) value invalid (strict int 0/1) at {entry}')
+            if type(own_state) is not int or type(target_state) is not int:
+                errors.append(f'{label} var(9) state number must be strict int at {entry}')
+            if type(state_type) is not str or type(move_type) is not str:
+                errors.append(f'{label} var(9) posture fields must be strings at {entry}')
+            if type(value) is int and value == 1 and (state_type != 'A' or move_type != 'H'):
                 errors.append(f'{label} var(9)=1 requires target StateType A / MoveType H: {entry}')
-            normalized.append((frame, value, entry.get('ownState'), entry.get('targetState'),
-                               state_type, move_type))
+            normalized.append((frame, value, own_state, target_state, state_type, move_type))
             prev_f = frame
         if not malformed and normalized != expected[label]:
             errors.append(f'{label} var(9) timeline {normalized} != expected {expected[label]} for {name}')

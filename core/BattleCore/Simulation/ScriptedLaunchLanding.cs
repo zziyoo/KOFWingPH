@@ -7,10 +7,8 @@ namespace NewKOF.BattleCore.Simulation;
 /// <summary>Advances an opted-in launch reaction once on the unfrozen world clock.</summary>
 internal static class ScriptedLaunchLanding
 {
-    // Engine PositionY is positive upward. Source 5030/5035 leave at native PosY >= 10
-    // (engine <= -10); source 5050 enters 5100 at native PosY >= 25 (engine <= -25).
-    private static readonly FixedPoint GroundSlamTransitionDepth = FixedPoint.FromInt(-10);
-    private static readonly FixedPoint GroundSlamImpactDepth = FixedPoint.FromInt(-25);
+    private static readonly FixedPoint GroundSlamTransitionDepth = LaunchGroundSlam.TransitionDepth;
+    private static readonly FixedPoint GroundSlamImpactDepth = LaunchGroundSlam.ImpactDepth;
 
     public static FighterState Advance(FighterState fighter, bool groundTechPressed, bool airTechPressed = false,
         int airTechHorizontalDirection = 0, bool includeDescendingTransitions = false)
@@ -225,8 +223,8 @@ internal static class ScriptedLaunchLanding
                         Phase = LaunchReactionPhase.LyingImpact, Ticks = 1, GroundCrossed = false,
                     }, profile.LieDownFrames, slam);
                 FixedPoint vx = reaction.Ticks == 1 ? reaction.ImpactHorizontalVelocity : fighter.VelocityX;
-                FixedPoint vy = fighter.VelocityY - profile.BounceGravity;
-                FixedPoint y = fighter.PositionY + vy;
+                (FixedPoint y, FixedPoint vy) = LaunchGroundSlam.AdvanceBounceStep(
+                    fighter.PositionY, fighter.VelocityY, profile.BounceGravity);
                 bool crossed = vy < FixedPoint.Zero && y <= -slam.BounceEndDepth;
                 return fighter with
                 {

@@ -316,6 +316,7 @@ public MoveDefinition(
             if (execution.Ticks.Any(t => t >= moveLength) || group.Any(a =>
                 !a.RetainedHitDef!.Ticks.SequenceEqual(execution.Ticks) || a.ContactGroup != first.ContactGroup ||
                 a.RetainedHitDef.OnlyWhileUnconfirmed != execution.OnlyWhileUnconfirmed ||
+                a.SourceHitDefId != first.SourceHitDefId || a.RequiresVar9Clear != first.RequiresVar9Clear ||
                 a.Damage != first.Damage || a.CounterDamage != first.CounterDamage || a.GuardDamage != first.GuardDamage ||
                 a.DamageAfterPriorContact.HasValue ||
                 !Equals(Expression(a.DynamicDamage), Expression(first.DynamicDamage)) ||

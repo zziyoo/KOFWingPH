@@ -69,6 +69,10 @@ public sealed record LaunchGroundSlam(
     FixedPoint ImpactHorizontalRetention,
     FixedPoint LyingHorizontalRetention)
 {
+    // Engine PositionY is positive upward; source PosY >= 10 / >= 25 are below-foot depths.
+    internal static readonly FixedPoint TransitionDepth = FixedPoint.FromInt(-10);
+    internal static readonly FixedPoint ImpactDepth = FixedPoint.FromInt(-25);
+
     internal void Validate()
     {
         if (BounceStartDepth <= FixedPoint.Zero ||
@@ -100,8 +104,7 @@ public sealed record LaunchGroundSlam(
         FixedPoint endY = FixedPoint.Zero - BounceEndDepth;
         for (int steps = 1; steps <= 600; steps++)
         {
-            vy = vy - bounceGravity;
-            y = y + vy;
+            (y, vy) = AdvanceBounceStep(y, vy, bounceGravity);
             if (y >= FixedPoint.Zero)
                 throw new ArgumentOutOfRangeException(nameof(BounceStartDepth), BounceStartDepth,
                     $"Ground slam bounce trajectory rises above the floor at bounce tick {steps}.");
@@ -113,6 +116,25 @@ public sealed record LaunchGroundSlam(
         }
         throw new ArgumentOutOfRangeException(nameof(bounceVelocity), bounceVelocity,
             "Ground slam bounce trajectory exceeds 600 ticks without crossing the landing depth.");
+    }
+
+    internal static (FixedPoint Y, FixedPoint Vy) AdvanceBounceStep(FixedPoint y, FixedPoint vy,
+        FixedPoint bounceGravity)
+    {
+        FixedPoint nextVy = vy - bounceGravity;
+        return (y + nextVy, nextVy);
+    }
+
+    /// <summary>Exact (y, vy) at a legal 1-based Bounce snapshot tick.</summary>
+    internal (FixedPoint Y, FixedPoint Vy, int Limit) BounceAtTick(int tick, FixedPoint bounceVelocity,
+        FixedPoint bounceGravity)
+    {
+        int limit = ValidateBounce(bounceVelocity, bounceGravity);
+        FixedPoint y = -BounceStartDepth;
+        FixedPoint vy = bounceVelocity - bounceGravity;
+        for (int t = 2; t <= tick && t <= limit; t++)
+            (y, vy) = AdvanceBounceStep(y, vy, bounceGravity);
+        return (y, vy, limit);
     }
 }
 

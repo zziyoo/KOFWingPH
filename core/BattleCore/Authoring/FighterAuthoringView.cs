@@ -68,7 +68,8 @@ public sealed record FighterAuthoringView(
     AuthoringMove[] Moves,
     AuthoringAiMove[] AiMoves,
     FighterAiHints? AiHints = null,
-    AuthoringDamageRules? DamageRules = null)
+    AuthoringDamageRules? DamageRules = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringVar9Rule? Var9Rule = null)
 {
     private static readonly JsonSerializerOptions CompactJson = new()
     {
@@ -112,8 +113,13 @@ public sealed record FighterAuthoringView(
             definition.ProtectGroundBlockstunExit, definition.HoldGroundBlockstunExitPosition,
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
-            authoringCommands, moves, aiMoves, definition.AiHints, ToDamageRules(definition.DamageRules));
+            authoringCommands, moves, aiMoves, definition.AiHints, ToDamageRules(definition.DamageRules),
+            ToVar9Rule(definition.Var9Rule));
     }
+
+    private static AuthoringVar9Rule? ToVar9Rule(SourceVar9Rule? rule) => rule is null ? null : new(
+        rule.LatchHitDefIds.ToArray(), rule.ExcludedHitDefIds.ToArray(), rule.ResetOnTargetCanAct,
+        rule.ResetOnTargetLying, rule.ResetOnTargetWakeupState);
 
     private static AuthoringDamageRules? ToDamageRules(DynamicDamageRules? rules) => rules is null ? null : new(
         rules.BaseScale.Numerator / (double)rules.BaseScale.Denominator,
@@ -226,7 +232,8 @@ public sealed record FighterAuthoringView(
         ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(),
         attack.RetainedHitDef is { } execution ? new AuthoringHitDefExecution(execution.Identity, execution.Ticks.ToArray(),
             execution.OnlyWhileUnconfirmed, execution.CounterUsesPreviousState) : null,
-        attack.GuardVelocityDefaultsToGround, attack.AirLaunchVelocityX?.ToDouble());
+        attack.GuardVelocityDefaultsToGround, attack.AirLaunchVelocityX?.ToDouble(),
+        attack.SourceHitDefId, attack.RequiresVar9Clear);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -389,7 +396,13 @@ public sealed record AuthoringAttack(
     double? GroundLaunchSpeedY = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringHitDefExecution? RetainedHitDef = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool GuardVelocityDefaultsToGround = false,
-    double? AirLaunchVelocityX = null);
+    double? AirLaunchVelocityX = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int SourceHitDefId = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RequiresVar9Clear = false);
+
+public sealed record AuthoringVar9Rule(
+    int[] LatchHitDefIds, int[] ExcludedHitDefIds, bool ResetOnTargetCanAct,
+    bool ResetOnTargetLying, bool ResetOnTargetWakeupState);
 
 public sealed record AuthoringHitDefExecution(string Identity, int[] Ticks, bool OnlyWhileUnconfirmed,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CounterUsesPreviousState = false);

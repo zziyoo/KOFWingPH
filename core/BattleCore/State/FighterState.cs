@@ -477,6 +477,8 @@ public readonly record struct FighterState(
 
         if (LaunchReaction is { } slamReaction && slamReaction.Profile.GroundSlam is { } slam)
         {
+            LaunchReactionProfile profile = slamReaction.Profile;
+            int ticks = slamReaction.Ticks;
             if (slamReaction.Phase is not (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
                 or LaunchReactionPhase.Rise or LaunchReactionPhase.Fall or LaunchReactionPhase.Impact
                 or LaunchReactionPhase.Bounce or LaunchReactionPhase.LyingImpact
@@ -485,63 +487,62 @@ public readonly record struct FighterState(
             if (slamReaction.GroundCrossed && slamReaction.Phase != LaunchReactionPhase.Bounce)
                 throw new InvalidOperationException(
                     $"角色 {Id} 的地面砸地仅弹地阶段可携带 GroundCrossed，收到阶段 {slamReaction.Phase}。");
-            if (slamReaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
-                or LaunchReactionPhase.Rise or LaunchReactionPhase.Fall)
-            {
-                if (VelocityY >= FixedPoint.Zero)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 必须向下运动，收到垂直速度 {VelocityY}。");
-            }
-            int ticks = slamReaction.Ticks;
+
+            bool valid = true;
             switch (slamReaction.Phase)
             {
-                case LaunchReactionPhase.Shake when ticks != 0:
-                case LaunchReactionPhase.Lift when ticks != 1:
-                case LaunchReactionPhase.Rise when ticks < 1 || ticks > slamReaction.Profile.RiseFrames:
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 阶段计数非法：{ticks}。");
-                case LaunchReactionPhase.Fall when ticks < 1:
-                case LaunchReactionPhase.Impact when ticks < 1 || ticks > slamReaction.Profile.ImpactFrames:
-                case LaunchReactionPhase.LyingImpact when ticks < 1 || ticks > slamReaction.Profile.LieImpactFrames:
-                case LaunchReactionPhase.Lying when ticks < 1 ||
-                    ticks > slamReaction.Profile.LieDownFrames - slamReaction.Profile.LieImpactFrames:
-                case LaunchReactionPhase.Wakeup when ticks < 1 || ticks > slamReaction.Profile.WakeupFrames:
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 阶段计数非法：{ticks}。");
-            }
-            if (slamReaction.Phase == LaunchReactionPhase.Bounce)
-            {
-                int bounceLimit;
-                try
+                case LaunchReactionPhase.Shake:
+                    valid = ticks == 0 && PositionY >= FixedPoint.Zero && VelocityY < FixedPoint.Zero &&
+                        HitLaunchGravity is not null;
+                    break;
+                case LaunchReactionPhase.Lift:
+                    // Lift comes from Shake by PositionY' = PositionY + vy with unchanged vy,
+                    // so the original Shake height was PositionY - VelocityY >= 0.
+                    valid = ticks == 1 && VelocityY < FixedPoint.Zero && HitLaunchGravity is not null &&
+                        PositionY - VelocityY >= FixedPoint.Zero;
+                    break;
+                case LaunchReactionPhase.Rise:
+                    valid = HitLaunchGravity is { } riseGravity &&
+                        IsReachableGroundSlamRise(PositionY, VelocityY, ticks, riseGravity, profile, slam);
+                    break;
+                case LaunchReactionPhase.Fall:
+                    valid = HitLaunchGravity is { } fallGravity &&
+                        IsReachableGroundSlamFall(PositionY, VelocityY, ticks, fallGravity, profile, slam);
+                    break;
+                case LaunchReactionPhase.Impact:
+                    valid = ticks >= 1 && ticks <= profile.ImpactFrames &&
+                        PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                        VelocityX == FixedPoint.Zero && HitLaunchGravity is null &&
+                        StunRemainingFrames == profile.ImpactFrames - ticks + 1;
+                    break;
+                case LaunchReactionPhase.Bounce:
+                    valid = IsExactGroundSlamBounce(slam, profile, ticks);
+                    break;
+                case LaunchReactionPhase.LyingImpact:
+                    valid = ticks >= 1 && ticks <= profile.LieImpactFrames &&
+                        PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                        HitLaunchGravity is null &&
+                        StunRemainingFrames == profile.LieDownFrames - ticks + 1;
+                    break;
+                case LaunchReactionPhase.Lying:
                 {
-                    bounceLimit = slam.ValidateBounce(slamReaction.Profile.BounceVerticalVelocity,
-                        slamReaction.Profile.BounceGravity);
+                    int lyingTicks = profile.LieDownFrames - profile.LieImpactFrames;
+                    valid = ticks >= 1 && ticks <= lyingTicks &&
+                        PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                        HitLaunchGravity is null && StunRemainingFrames == lyingTicks - ticks + 1;
+                    break;
                 }
-                catch (ArgumentException ex)
-                {
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地配置无法产生合法快照：{ex.Message}", ex);
-                }
-                if (ticks < 1 || ticks > bounceLimit)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地阶段计数 {ticks} 超出合法范围 1..{bounceLimit}。");
-                bool lastBounceTick = ticks == bounceLimit;
-                if (slamReaction.GroundCrossed != lastBounceTick)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地 GroundCrossed={slamReaction.GroundCrossed} 与阶段计数 {ticks}/{bounceLimit} 不匹配。");
-                if (PositionY >= FixedPoint.Zero)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地必须位于脚下（高度 {PositionY} 必须 < 0）。");
-                if (HitLaunchGravity is not null)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地不得携带受击重力 {HitLaunchGravity}。");
-                if (PositionY < -slam.BounceStartDepth)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地深度 {PositionY} 超过起始深度 -{slam.BounceStartDepth}。");
-                if (slamReaction.GroundCrossed && PositionY > -slam.BounceEndDepth)
-                    throw new InvalidOperationException(
-                        $"角色 {Id} 的地面砸地弹地在高度 {PositionY} 标记触地，但尚未到达结束深度 -{slam.BounceEndDepth}。");
+                case LaunchReactionPhase.Wakeup:
+                    valid = ticks >= 1 && ticks <= profile.WakeupFrames &&
+                        PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                        VelocityX == FixedPoint.Zero && HitLaunchGravity is null &&
+                        StunRemainingFrames == profile.WakeupFrames - ticks + 1;
+                    break;
             }
+            if (!valid)
+                throw new InvalidOperationException(
+                    $"角色 {Id} 的地面砸地快照与离散运动方程不一致：阶段={slamReaction.Phase}，" +
+                    $"ticks={ticks}，y={PositionY}，vy={VelocityY}，crossed={slamReaction.GroundCrossed}。");
         }
 
         // 落地计划（阶段 07C，D93）：AirHitstun 携带「倒地/起身帧数」计划；
@@ -643,6 +644,79 @@ public readonly record struct FighterState(
                 $"({HitConfirmFrame}/{BlockConfirmFrame})（必须为 -1）。");
         }
     }
+    private bool IsExactGroundSlamBounce(LaunchGroundSlam slam, LaunchReactionProfile profile, int ticks)
+    {
+        try
+        {
+            (FixedPoint y, FixedPoint vy, int limit) = slam.BounceAtTick(ticks,
+                profile.BounceVerticalVelocity, profile.BounceGravity);
+            return ticks >= 1 && ticks <= limit && PositionY == y && VelocityY == vy &&
+                HitLaunchGravity is null && LaunchReaction is { GroundCrossed: var crossed } &&
+                crossed == (ticks == limit);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsReachableGroundSlamRise(FixedPoint y, FixedPoint vy, int ticks,
+        FixedPoint gravity, LaunchReactionProfile profile, LaunchGroundSlam slam)
+    {
+        if (ticks < 1 || ticks > profile.RiseFrames || vy >= FixedPoint.Zero)
+            return false;
+        FixedPoint currentY = y, currentVy = vy;
+        for (int t = ticks; t >= 2; t--)
+        {
+            FixedPoint previousY = currentY - currentVy;
+            FixedPoint previousVy = currentVy + gravity;
+            if (previousY <= LaunchGroundSlam.TransitionDepth || previousVy >= FixedPoint.Zero)
+                return false;
+            currentY = previousY;
+            currentVy = previousVy;
+        }
+        // Tick 1 came from Lift only when Lift's height had not crossed TransitionDepth.
+        FixedPoint liftVy = currentVy + gravity * profile.TransitionGravitySteps;
+        FixedPoint liftY = currentY - currentVy;
+        return liftVy < FixedPoint.Zero && liftY > LaunchGroundSlam.TransitionDepth &&
+            liftY - liftVy >= FixedPoint.Zero;
+    }
+
+    private static bool IsReachableGroundSlamFall(FixedPoint y, FixedPoint vy, int ticks,
+        FixedPoint gravity, LaunchReactionProfile profile, LaunchGroundSlam slam)
+    {
+        if (ticks < 1 || vy >= FixedPoint.Zero)
+            return false;
+        FixedPoint currentY = y, currentVy = vy;
+        for (int t = ticks; t >= 2; t--)
+        {
+            FixedPoint previousY = currentY - currentVy;
+            FixedPoint previousVy = currentVy + gravity;
+            if (previousY <= LaunchGroundSlam.ImpactDepth || previousVy >= FixedPoint.Zero)
+                return false;
+            currentY = previousY;
+            currentVy = previousVy;
+        }
+
+        FixedPoint transitionVy = gravity * profile.TransitionGravitySteps;
+        FixedPoint fromLiftY = currentY - currentVy;
+        FixedPoint fromLiftVy = currentVy + transitionVy;
+        if (fromLiftVy < FixedPoint.Zero && fromLiftY <= LaunchGroundSlam.TransitionDepth &&
+            fromLiftY - fromLiftVy >= FixedPoint.Zero)
+            return true;
+
+        // Otherwise tick 1 came from a Rise tick that timed out or crossed TransitionDepth.
+        FixedPoint riseY = currentY - currentVy;
+        FixedPoint riseVy = currentVy + transitionVy;
+        for (int riseTick = 1; riseTick <= profile.RiseFrames; riseTick++)
+        {
+            if ((riseTick == profile.RiseFrames || riseY <= LaunchGroundSlam.TransitionDepth) &&
+                IsReachableGroundSlamRise(riseY, riseVy, riseTick, gravity, profile, slam))
+                return true;
+        }
+        return false;
+    }
+
 }
 
 /// <summary>A disabled strike group and its confirmation on the effective clock of the owning move.</summary>

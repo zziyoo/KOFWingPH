@@ -12,6 +12,9 @@ public sealed class ProjectileHitSpan
         LaunchReactionProfile? airLaunchReaction = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
+        if (hit.RequiresVar9Clear || hit.SourceHitDefId != 0)
+            throw new ArgumentException(
+                "Entity span payloads do not support requiresVar9Clear or sourceHitDefId.", nameof(hit));
         if (firstFrame < 1 || lastFrame < firstFrame)
             throw new ArgumentException("Entity hit spans must begin after spawn and have a valid inclusive end.");
         if (localHitbox.MaxX <= localHitbox.MinX || localHitbox.MaxY <= localHitbox.MinY)
