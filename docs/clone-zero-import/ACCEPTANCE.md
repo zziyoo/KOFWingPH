@@ -1,13 +1,13 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五阶段验收
 
 - 工作树：`build/isolated/clone-zero`
-- 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三阶段在其上提交）
-- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`
+- 分支：`codex/clone-zero-import`（已推送第一阶段 `995739a`；第二/第三/第四阶段在其上提交；第五阶段为本地提交，按用户要求暂不推送）
+- 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
-- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4598 通过 / 0 失败 / 0 跳过**
-- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **75** 个用例，全部通过第三阶段逐事件证据门禁（见第 3、8.3 节）
+- 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五阶段未重新导出
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4631 通过 / 0 失败 / 0 跳过**（38 s；第四阶段 4617 + 第五阶段 `CloneZeroStage5Tests` 14 项）
+- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **86** 个用例；第五阶段探针新增只读 `v9`（var(9)）并全量重跑，全部通过逐事件与 `var(9)` 时间线门禁（见第 11 节）
 
 ## 1. 原包核对与绑定修复（第一阶段保留）
 
@@ -327,3 +327,66 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 - 265 空中命中分支（正常 1v1 不可达，未实测）。
 - 265 命中/防御的 P2 自定义逐帧状态/动画时间线（5000/5001、150/151 当前由通用 Hitstun/Blockstun 表达，时长已对齐但未逐帧绑定源动画）。
 - 其余 14 条必杀/超必杀/MAX 路由，以及生命值防御补正、NoAirGuard、p2stateno 231/232、`var(10)/var(11)` 精确窗口、墙角反推、受击 animtype、防御进出/蹲防待机等共享能力。
+
+## 11. 第五阶段：MAX 方向语义、弹反应 profile、定点弹朝向、真实换边、GroundSlam 不变式与 `var(9)` 真实逐帧审计
+
+基线 `8e10425`；工作树 `build/isolated/clone-zero`，分支 `codex/clone-zero-import`（本地提交，按用户要求**未推送**；未合并 main、未动正式包或实验分支）。
+
+### 11.1 核心修正（4 个生产文件 + 1 个测试文件）
+
+1. **飞行道具/span 实际反应 profile 与向下击飞**
+   - `BattleSimulation.ApplyProjectileHit` 的选中反应改为 `selectedReaction = defenderAirborne ? span?.AirLaunchReaction ?? span?.LaunchReaction ?? hit.LaunchReaction : span?.LaunchReaction ?? hit.LaunchReaction`（按目标是否在空中选择，并回退到 `hit.LaunchReaction`，不再只看 span）；`profile = PlayerHitRecovery.ApplyGroundTechPermission(selectedReaction, ...)`。
+   - GroundSlam 判定改用实际选中的 `profile?.GroundSlam is not null`：普通弹 `hit.LaunchReaction`、span `LaunchReaction`、span `AirLaunchReaction` 任一为 GroundSlam 时，`projectileLaunchY = -Impact(hit.LaunchVelocityY)`（绝不保持向上）；水平速度对空中目标取带符号 `AirLaunchVelocityX`（源 `-2`），地面取 `LaunchVelocityX`（源 `+3`）；`HitLaunchGravity = span?.LaunchGravity ?? hit.LaunchGravity`（修复普通弹丢失 `hit.LaunchGravity`）。
+   - 修复前：span `LaunchReaction=Regular` + `AirLaunchReaction=GroundSlam` 对空中目标虽选中 GroundSlam profile 却按旧 `hit.LaunchReaction?.GroundSlam` 判方向（保持 `+20` 向上）；普通弹 `hit.LaunchReaction=GroundSlam` 也不取负；`HitLaunchGravity` 对普通弹为 null。
+2. **MAX 加成方向语义（`AttackDefinition.ApplyImpactBonus`）**
+   - 新增公开纯函数 `ApplyImpactBonus(speed, bonus, maxModeActive)`：MAX 关闭、`bonus==0` 或 `speed==0` 返回原值；正速度 `+bonus`，**负速度 `-bonus`（幅值增大、方向不变）**。近战 `ResolveAttack` 与飞行道具 `ApplyProjectileHit` 统一使用；GroundSlam 竖直 `-Impact(launchY)`、Slide/DiveSlam/地面抬升/近战水平均走同一函数。
+   - `airLaunchVelocityX` 的 MAX 越界校验改为按幅值 `(|airX| + bonus) > MaxLaunchUnits(64)` 抛 `ArgumentOutOfRangeException`：`-64 + 0.5` 与 `+64 + 0.5` 均拒绝，`-63 + 0.5` 接受；修复旧代码“带符号相加”会把负速度的幅值增长漏检并错误校正方向的问题。
+3. **未支持组合在加载期拒绝（`ProjectileHitSpan`）**
+   - 构造器对 `launchReaction` 与 `airLaunchReaction` 均调用 `ValidateSpanLaunchReaction`：仅当 `reaction?.GroundSlam is not null` 时要求 `hit.ForceKnockdown == true`（否则抛 `Ground slam reaction requires a hit with forceKnockdown.`）且 `hit.LaunchOnAirborneOnly == false`（否则抛 `... launchOnAirborneOnly is unsupported.`）；反应与 `launchGravity` 的配对由 `ProjectileHitSpan`/`AttackDefinition` 校验（`launchGravity` 需有效击飞与正重力）。
+   - 经 `FighterDataLoader.Load`（Kai.json 注入 `projectiles[0].timeline.hitSpans[0]`）验证 4 类非法组合均抛 `FighterDataException`：缺 `forceKnockdown`、`launchOnAirborneOnly=true` + `airLaunchReaction=Slam`、`launchVelocityY=0` 去掉 `launchGravity`（`requires a launch`）、span 去 `launchGravity`（`launch gravity`）；`FieldPath` 均以 `.projectiles[0].timeline.hitSpans[0]` 结尾。
+4. **定点弹发射朝向锁存（含普通弹）**
+   - 生成时所有弹 `SpawnFacing: fighter.Facing`（此前仅 timeline 弹）；`ApplyProjectileHit` 方向优先取 `projectile.SpawnFacing`（仅旧快照缺失时回退飞行方向/发射者当前朝向），发射后角色换边/转向不影响已有实体。
+   - `StepProjectiles` 运动/命中分支改以 `incomingDefinition.Timeline is not null` 区分时间线弹与普通弹（普通弹走 `PositionX + VelocityX` 并保留 `incomingDefinition`）；timeline 快照缺 `SpawnFacing` 明确抛 `InvalidOperationException`；回合结束时只保留 timeline 弹（`ResolveProjectile(p).Timeline is null` 过滤普通弹）；`ReversalDef` 候选跳过 `definition.Timeline is null`/无命中 span 的普通弹。
+   - 测试 `StationaryProjectileDirectionFollowsSpawnFacingNotCurrentOwnerFacing`：P1 在右面向右、P2 在左面向右，P1 帧末 Phase 9 转左后，锁定 `SpawnFacing=Right` 的静止弹仍向右击退 P2（`VelocityX=3`、摩擦 0.5）；`OrdinaryProjectileLatchesSpawnFacingAtSpawn` 验证生成即锁存与 `SpawnFacing=Right`。
+5. **真实换边（真实输入，而非直接改状态）**
+   - 新测试 `RealCrossoverKeepsFacingFrozenInAirAndUpdatesOnLanding` 用真实 `Up|Right` 输入越过对手：空中越过对手后仍 `Facing.Right`（不空中翻面），落地回 `Standing` 同帧更新为 `Facing.Left`；生产逻辑无需改动，补齐此前仅靠状态构造的近似验证。
+6. **GroundSlam 状态不变式（`FighterState.Validate`）**
+   - 仅当 `LaunchReaction.Profile.GroundSlam` 存在时新增：阶段只允许 `Shake/Lift/Fall/Impact/Bounce/LyingImpact/Lying/Wakeup`；`Shake/Lift/Fall` 必须 `VelocityY < 0`；`Bounce` 必须 `PositionY < 0`、`HitLaunchGravity is null`、`PositionY >= -BounceStartDepth`，若 `GroundCrossed` 则 `PositionY <= -BounceEndDepth`。`GroundSlamStateInvariantRejectsInvalidReactionSnapshots` 用真实 6A 260 逐帧（Shake/Lift/Fall/Bounce tick1/Bounce crossed/Impact/Wakeup）构造快照，断言非法阶段/速度/高度/重力/超深抛 `InvalidOperationException`，合法边界通过。
+
+### 11.2 新增测试（`CloneZeroStage5Tests`，14 项，全部通过）
+
+- MAX 方向：`ApplyImpactBonusPreservesNegativeDirectionAndValidatesMagnitude`（-2+0.5→-2.5、+2+0.5→+2.5、0→0、MAX 关闭不变、±64 越界拒绝、-63 接受）；`MaxModeProjectileSlamPreservesSignAndGrowsMagnitude`（地面 -20.5/3.5、空中 -20.5/-2.5）；`MaxModeMeleeSlamPreservesNegativeAirVelocity`（近战空中 -20.5/-2.5）。
+- 真实命中三路 profile：`OrdinaryProjectileSlamUsesDownwardLaunchAndSignedAirVelocity`（普通弹 `hit.LaunchReaction=Slam`：地面 -20/3、空中 -20/-2、`HitLaunchGravity=0.55`、GroundSlam profile 且 `target.Validate()`；反例断言不为 `+20`、不为 `+2/-3`）；`SpanLaunchReactionSelectsGroundSlamProfileForSelectedTarget`（span 携带 GroundSlam、`hit.LaunchReaction=Regular`；地面走 span `LaunchReaction=Slam`，空中走 span `AirLaunchReaction=Slam`，验证 -20/3、-20/-2、0.55、选中 profile 相等）；`AirborneSpanReactionAcceptsAirLaunchReactionWhenLaunchReactionIsAbsent`（span 仅 `AirLaunchReaction=Slam` 时空中命中仍为 -20/-2 GroundSlam）。**三路均覆盖 `-20/+20` 与 `-2/+3` 两项反例。**
+- 加载拒绝：`LoaderRejectsUnsupportedGroundSlamSpanCombinations`（4 类非法组合，如上）。
+- 定点弹与换边：`OrdinaryProjectileLatchesSpawnFacingAtSpawn`、`StationaryProjectileDirectionFollowsSpawnFacingNotCurrentOwnerFacing`、`RealCrossoverKeepsFacingFrozenInAirAndUpdatesOnLanding`。
+- 不变式：`GroundSlamStateInvariantRejectsInvalidReactionSnapshots`。
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4631 通过 / 0 失败 / 0 跳过**（38 s）。
+
+### 11.3 原生探针 `v9`、门禁与全量重跑
+
+- 探针：`build/isolated/r19t/build/probe-runtime/src/r19t_probe.go` 的 `r19tBrief` 在 `v5` 后新增只读字段 `v9: c.varGet(9).ToI()`；直接 `go build` 重建 `Ikemen_GO.exe`（SHA-256 `64c5f0e578b9eb6bbec4d9396773c5c0111122c37b73baa9fa443f3a31929ae3`，旧文件保留为 `Ikemen_GO.exe.bak`；探针源码 SHA-256 `967f79319a4b5b6190b8149f6915e255440d07eb636dcdc500e7b0c940eacda9`）；未改动原包、正式包或实验分支。
+- `tools/CloneZero/native_compare.py`：`validate_trace_rows` 要求 root actor 必带 `v9`（旧探针/旧 trace 直接拒绝）；`summarize` 全 trace（before-command 采样）记录 `p1Var9`/`p2Var9`（变化帧、值、自身状态、目标状态/StateType/MoveType）；`validate` 新增 `_validate_var9_audit`：时间线从 f0=0 起单调且值∈{0,1}；`v9=1` 时目标必须 StateType `A` 且 MoveType `H`；`hit_230`/`hit_430`/`hit_640`（地面击飞 231/5070/231）精确锁定置位/清零帧与双方状态；四类 260 命中（`special260_hit`/`special260_air_hit`/`special260_mirror_hit`/`special260_corner_hit`）精确要求：命中帧 `+1` 置 1（P1=260、P2=5000 或空中 5020、A/H），P2 首个 5100 run 的 `+1` 清 0（P1=260、P2=5100、L/H），P2 时间线恒 `[(0,0)]`；`special260_block`/`special260_mirror_block`/`special260_whiff`/`chain265`/`chain265_block`/`chain265_counter`/`reentry265`/`throw`/`movement` 要求 P1/P2 均恒 `[(0,0)]`。
+- `tools/CloneZero/test_native_gate.py` 负例由 9 项增至 10 项：trace 完整性用例追加缺 `v9` 字段拒绝；新增 `test_var9_timeline_gate_rejects_missing_misplaced_and_fake_latches` 对 260 地面/空中、265 两例以及 `hit_230`/`hit_430`/`hit_640` 篡改时间线（去锁存、锁存帧偏移、StateType 改 S、原点改为 f1、伪造 P2 锁存、给 265 伪造锁存）全部拒绝。
+- 全量重跑：`python tools/CloneZero/native_compare.py`（旧探针哈希缓存全部失效）→ 86 例全部重新运行；`docs/clone-zero-import/native-probe.json` 恢复 86 个用例，全部通过逐事件与 `var(9)` 门禁；`python tools/CloneZero/test_native_gate.py` → **Ran 10 tests in 0.09 s — OK**（原 9 项；新增 `test_var9_timeline_gate_rejects_missing_misplaced_and_fake_latches`，并在 trace 完整性负例追加缺 `v9` 断言）。
+
+### 11.4 `var(9)` 真实逐帧审计与可实现范围
+
+- 探针逐帧采样（`after-charUpdate` 与 `before-command` 一致，以下为相对 rs2 起始帧 rel）：
+
+| 用例 | 命中帧与目标状态 | `var(9)` 0→1 | 锁存期间 | `var(9)` 1→0 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| `special260_hit` | rel25 命中，P2→5000 | rel26（P1 260 tm20；P2 5000 tm1，StateType A / MoveType H） | P2 5000×12 → 5030 → 5050 → 5100 | rel40（P1 260 tm25；P2 5100 tm2，StateType L；P2 于 rel39 进入 5100） | P1 于 rel6 已进 260（总 50 帧），命中当帧 var9 仍 0，次帧置 1；P2 于 rel39 进入 5100 'L'，次帧清 0 |
+| `special260_air_hit` | rel25 命中，P2→5020 | rel26（P1 260 tm20；P2 5020 tm1，A/H） | P2 5020×12 → 5030 → 5050 → 5100 | rel40（P2 5100 tm2，L） | 空中目标首次命中仍允许（命中帧 var9=0），随后同样锁存/复位 |
+| `special265_from_2a_hit` | rel9 2A 命中 56；rel33 265 命中 90 | 无（全程 0） | — | — | P2 5000/5001 均为 StateType S / MoveType H，不满足 `P2Statetype=A`，265 也不在 `NumTarget` 名单 |
+| `special265_from_5c_hit` | rel12 5C 命中 125；rel69 265 命中 90 | 无（全程 0） | — | — | 同上 |
+
+- 全量 86 例摘要：86 例均含 `p1Var9`/`p2Var9` 且通过门禁。P1 `var(9)` 出现 1 的仅 **8** 例：`special260_hit`/`special260_air_hit`/`special260_mirror_hit`/`special260_corner_left_hit`/`special260_corner_right_hit`（均 rel26 置 1、rel40 清 0，目标 5000/5020→5100）、`hit_230`（rel15 置 1：自身 230、目标 231 StateType A/MoveType H；rel49 清 0：目标 232 StateType L）、`hit_430`（rel16 置 1：自身 430、目标 5070 A/H；rel60 清 0：自身已回 0、目标 5110 L/H）、`hit_640`（rel18 置 1：自身 640、目标 231 A/H；rel53 清 0：自身 52、目标 232 L/H）。其余 **78** 例 P1 恒 0（含全部 265 命中/取消/重入/防御、5A/5B/2A/2C/2B/5C/5D 近身、投技、防御、移动）；P2 在全部 86 例恒 0。
+
+- 结论：`var(9)` 是 P1 自身角色级 State -2 锁存变量（`Zero2k0_-2.cns` L247–L285，`ignorehitpause=1`）；在命中后的下一帧 State -2 置 1（命中当帧仍为 0，因此 `trigger1 = !var(9)` 的 HitDef 可在命中帧生效，如 260 空中命中 125），设置前提 `P2MoveType=H` 且 `MoveHit=1` 且（`P2Statetype=A` 或目标处于 250/255/260/430/640/1005/1106/1206/1305/2030 等；另有 16 组 `NumTarget` 排除名单与 `P2StateNo=1005`）；复位由 `P2StateType=L` 等条件在下一帧 State -2 生效（故 rel39 进入 5100 后 rel40 清零）。265 命中把目标留在 5000/5001（StateType S），因此 265 自身命中/重入/防御全程 var9=0，`!var(9)` 不会阻止 265 地面连段（`reentry_265` 双 90）。
+
+- **可实现范围（本轮交付真实审计与门禁；`!var(9)` 门控仍未实装，明确列为阻塞）**：
+  - 已可实测/验收：探针 `v9` 逐帧值、上表时间线、86 例 `p1Var9/p2Var9` 摘要、`native_compare` 时间线门禁与负例；后续任何实现都必须保持这些时间线。
+  - 完整语义阻塞：需通用 State -2 跨帧变量执行、`MoveHit` 持久命中标志、`NumTarget` 多目标及排除名单、`EnemyNear(var(58))` 搭档、`var(10)/var(11)` 反击窗口、`P2StateNo=1005/5120` 等条件；`!var(9)` 是 101 个 HitDef 的激活 trigger（贯穿 17 普通技、260/265 与未实装必杀态），不是“目标过滤”字段。现共享运行时均无对应能力，按现有近似（`rejectsFallingTargets/rejectsLyingTargets`）无法表达且 Clone Zero 数据未启用该近似。
+  - 最小可实现子集（仍未实装、列阻塞）：针对已实装的 1v1 单目标，可新增角色级“空中命中锁存”：命中当帧不置位，次帧起在目标处于空中受击（'A'/MoveType H）时置位，目标进入倒地（'L'）/5120 或可行动/脱离受击后复位；带该门控的 HitDef 在锁存期间不得命中。它需要新增通用状态字段、命中历史与招式激活门控及配套原生行为场景验收；不能用“目标在空中即跳过”近似，否则会错拒首次对空命中（`special260_air_hit` 命中帧 var9=0 仍造成 125 伤害）和 265 地面重入（`reentry_265` var9 恒 0 双 90）。本轮不伪造该门控，保留 `CloneZeroSpecialBlockersTests` 的未建模断言。
+- 仍阻塞（第五阶段更新，未伪造、阻塞断言不是功能验收）：`!var(9)` 门控与完整 State -2 语义；`Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)`；265 空中命中分支（正常 1v1 不可达，按源码静态推导登记）；265 命中/防御的 P2 自定义逐帧动画/位置时间线；其余 14 条必杀/超必杀/MAX 路由及共享能力阻塞项见 `BLOCKED_CAPABILITIES.md`。
+

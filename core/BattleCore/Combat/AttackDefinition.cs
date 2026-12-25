@@ -258,10 +258,12 @@ public sealed class AttackDefinition
         {
             // Signed magnitude: the sign carries the source air.velocity direction, so bound |x|.
             ValidateSignedMagnitude(airX, nameof(airLaunchVelocityX), MaxLaunchUnits);
-            // The signed airborne launch shares the MAX impact bonus applied to launchVelocityX;
-            // validate the boosted magnitude so a legal base value cannot overflow it.
-            if (maxModeImpactSpeedBonus != FixedPoint.Zero)
-                ValidateSignedMagnitude(airX + maxModeImpactSpeedBonus, nameof(airLaunchVelocityX), MaxLaunchUnits);
+            // The MAX bonus enlarges the source magnitude without reversing the signed direction;
+            // validate the boosted magnitude (|x| + bonus), not the signed sum.
+            if (maxModeImpactSpeedBonus != FixedPoint.Zero &&
+                (airX < FixedPoint.Zero ? -airX : airX) + maxModeImpactSpeedBonus > FixedPoint.FromInt(MaxLaunchUnits))
+                throw new ArgumentOutOfRangeException(nameof(airLaunchVelocityX), airX,
+                    $"带符号速度叠加 MAX 加成后的绝对值超过每帧上限 {MaxLaunchUnits}：{airX} + {maxModeImpactSpeedBonus}。");
         }
         GroundLaunchSpeedY = groundLaunchSpeedY;
         LaunchVelocityX = launchVelocityX;
@@ -402,6 +404,16 @@ public sealed class AttackDefinition
     /// <summary>这一击是否配置了击飞（垂直初速 &gt; 0）。</summary>
     public bool Launches => LaunchVelocityY > FixedPoint.Zero;
     public bool LaunchesAgainst(bool airborne) => Launches && (!LaunchOnAirborneOnly || airborne);
+
+    /// <summary>
+    /// Applies the source MAX-mode impact bonus to the <b>magnitude</b> of a velocity:
+    /// positive speeds grow upward, negative signed speeds grow downward (never toward zero).
+    /// Zero stays zero; the bonus is ignored outside MAX mode.
+    /// </summary>
+    public static FixedPoint ApplyImpactBonus(FixedPoint speed, FixedPoint bonus, bool maxModeActive) =>
+        !maxModeActive || bonus == FixedPoint.Zero || speed == FixedPoint.Zero
+            ? speed
+            : speed > FixedPoint.Zero ? speed + bonus : speed - bonus;
 
     /// <summary>单帧击退/摩擦配置上限（健全性边界）。</summary>
     public const int MaxKnockbackUnits = 32;

@@ -1,6 +1,6 @@
-# 假零第一/二/三/四阶段 · 阻塞能力清单与最小运行时需求
+# 假零第一/二/三/四/五阶段 · 阻塞能力清单与最小运行时需求
 
-所有源码证据来自 `local-mugen/r17/raw/clone-zero-2000/V1.3克隆Zero（2000版）` 原文件行号（与 `local-mugen/r17/parsed/clone-zero-2000.json` 一致；本文件以原文件行号为准）。第二阶段已按用户授权新增 Ceil 取整、`minimumContactAge`/`requiresWhiff`；第三阶段新增 `counterUsesPreviousState`、独立 `throwRounding`、`cancelOnly`、`guardVelocityDefaultsToGround` 并落地 260/265 取消路由（第 1、5、8、16 条已部分/全部实现）；其余共享 BattleCore/导入器需求仍交小月对接，不做未经证据支持的大范围修改。
+所有源码证据来自 `local-mugen/r17/raw/clone-zero-2000/V1.3克隆Zero（2000版）` 原文件行号（与 `local-mugen/r17/parsed/clone-zero-2000.json` 一致；本文件以原文件行号为准）。第二阶段已按用户授权新增 Ceil 取整、`minimumContactAge`/`requiresWhiff`；第三阶段新增 `counterUsesPreviousState`、独立 `throwRounding`、`cancelOnly`、`guardVelocityDefaultsToGround` 并落地 260/265 取消路由（第 1、5、8、16 条已部分/全部实现）；第四阶段落地 `LaunchGroundSlam`/`AirLaunchVelocityX` 与 260 地面/空中弹地；第五阶段落地 `ApplyImpactBonus` 方向语义、span 反应 profile 选择与加载拒绝、普通弹发射朝向锁存、`FighterState` GroundSlam 不变式，并完成 `var(9)` 真实逐帧审计（第 16 条，仍阻塞、未实装）。其余共享 BattleCore/导入器需求仍交小月对接，不做未经证据支持的大范围修改。
 
 ## 1. 动态伤害 `Ceil` 取整（第二阶段已实现）
 
@@ -96,8 +96,8 @@
 ## 13. 墙角反推、连段击退修正与 `var(9)` 空中连击限制
 
 - 源码：`Zero2k0_-2.cns` L488/L502/L517/L536（`BackEdgeBodyDist<=10` 反推）；`Zero2k0.cns` L342/L1559 等 `ground.velocity` 连段 0.8 倍；`Zero2k0_-2.cns` L247/L274 `var(9)` 设置/复位；260/265 HitDef L1372/L1468 `!var(9)`。
-- 现状：未实现墙角反推、连段 0.8 倍；`var(9)` 未精确表达（现有 `rejectsFallingTargets/rejectsLyingTargets` 只是近似，见第 16 条）。第四阶段已完成 `Zero2k0_-2.cns` L247–L285 静态审计（设置：P2MoveType=H 且 MoveHit=1 时 P2Statetype=A 或目标状态 250/255/260/430/640/1005/1106/1206/1305/2030 等；复位：EnemyNear(var(58)),Ctrl / var(11)=[1,2] / P2MoveType!=H / P2StateType=L / P2StateNo=5120 / 搭档条件；`ignorehitpause=1`），未改探针哈希，未实装。
-- 最小运行时能力：`-2` 级位置/速度规则或 `cornerPushback`；连段来源状态与击退倍率表达式；角色级 `var(9)` 跨帧锁存/复位（含目标状态 250/255/260/430/640/1005/5120 与 Ctrl/受击态条件）。
+- 现状：未实现墙角反推、连段 0.8 倍；`var(9)` 未精确表达（现有 `rejectsFallingTargets/rejectsLyingTargets` 只是近似，见第 16 条）。第四阶段完成 `Zero2k0_-2.cns` L247–L285 静态审计；**第五阶段已用探针 `v9` 字段完成真实逐帧审计**：`special260_hit`/`special260_air_hit` 的 P1 `var(9)` 在命中后下一帧（相对 rs2 rel26，P1 260 tm20，P2 5000/5020 tm1 且 StateType A/MoveType H）由 0→1，在 P2 进入 5100 'L' 的下一帧（rel40，P1 260 tm25，P2 5100 tm2）由 1→0；`special265_from_2a_hit`/`special265_from_5c_hit` 全程 0（P2 5000/5001 为 StateType S，不满足 trigger1 `P2Statetype=A`，且无 265 在 NumTarget 名单），证明 265 地面命中/重入不会被 `!var(9)` 锁存；普通技地面击飞 `hit_230`/`hit_430`/`hit_640` 也在目标进入 231/5070/231（StateType A/MoveType H）时置 1、目标进入 232/5110/232（StateType L）时清 0，证明锁存由目标 StateType A→L 驱动而非 260 专属。全量 86 例 `native-probe.json` 均记录 `p1Var9/p2Var9` 逐帧变化并纳入 `native_compare` 门禁（86 例中仅上述 8 例出现 P1 `var(9)=1`，P2 全部为 0）。仍**未实装**门控，且不可用“目标在空中即过滤”近似（命中当帧 var(9)=0 仍须允许首次对空命中；`reentry_265` 地面重入 var(9)=0 仍须允许）。
+- 最小运行时能力：`-2` 级位置/速度规则或 `cornerPushback`；连段来源状态与击退倍率表达式；角色级 `var(9)` 跨帧锁存/复位（含目标状态 250/255/260/430/640/1005/5120 与 Ctrl/受击态条件）。第五阶段审计后明确：可实现子集（1v1 单目标、只在目标处于 AirHitstun/'A' 且已发生空中命中后阻止带门控的后续 HitDef，目标倒地/'L'、5120 或可行动时复位）仍需新增通用角色级状态字段、命中历史（MoveHit 等价）、招式激活门控与配套原生行为用例，本轮只交付审计与门禁证据，门控本身仍列为阻塞，不伪造已实装。
 - 回归：`CloneZeroImportTests.CornerClampsDefenderAndStillResolvesHit`、`HitstopHitstunKnockbackAndFrictionMatchSource`；原生 `corner_right_hit_210`/`corner_left_hit_210` 等。
 
 ## 14. 生命值 1500 与必杀/超必杀/MAX 路由
@@ -114,10 +114,10 @@
 2. 防御倍率按生命值分段（含 onHit/mulType 生效时机）。
 3. `MovementDefinition.airGuardAllowed` 全局空中防御开关。
 4. 反击窗口状态机 `var(10)/var(11)`（含 ProjHit 与每状态 var(5) 表）；入口帧 HitDef 锁存已由 `counterUsesPreviousState` 实现。
-5. 260/265 剩余：`var(9)` 精确锁存；`Width(edge)`；`AttackDist`；`HitDef priority`；模式变量 `var(12)/var(13)`。260 地面/空中向下速度与 5030→5050→5100→5101→5110→5120 已由第四阶段 `LaunchGroundSlam` + `AirLaunchVelocityX` 实装；取消专用路由由 `cancelOnly` 实现；省略 `guard.velocity` 由 `guardVelocityDefaultsToGround` 实现（Ikemen `char.go:946` 默认取 ground.velocity.x，不是保持旧滑行速度；近战/普通弹/timeline span 均使用 `EffectiveBlockKnockback`，显式 0 与省略字段语义分离）。
+5. 260/265 剩余：`var(9)` 精确锁存（第五阶段已完成探针 `v9` 真实逐帧审计与 86 例时间线门禁，仍阻塞/未实装门控）；`Width(edge)`；`AttackDist`；`HitDef priority`；模式变量 `var(12)/var(13)`。260 地面/空中向下速度与 5030→5050→5100→5101→5110→5120 已由第四阶段 `LaunchGroundSlam` + `AirLaunchVelocityX` 实装；取消专用路由由 `cancelOnly` 实现；省略 `guard.velocity` 由 `guardVelocityDefaultsToGround` 实现（Ikemen `char.go:946` 默认取 ground.velocity.x，不是保持旧滑行速度；近战/普通弹/timeline span 均使用 `EffectiveBlockKnockback`，显式 0 与省略字段语义分离）。
 6. `p2stateno`/完整 `LaunchReactionProfile` 自定义受击序列；墙角反推；连段击退修正；受击 `animtype` 选图；防御进出/蹲防待机表现。
 
-## 16. State 260/265 幻魔刻翔（第四阶段：取消路由、260 地面/空中砸地弹地已实装；var(9)/Width/AttackDist/priority 仍阻塞）
+## 16. State 260/265 幻魔刻翔（第四阶段：取消路由、260 地面/空中砸地弹地已实装；第五阶段：var(9) 真实逐帧审计完成，门控/Width/AttackDist/priority 仍阻塞）
 
 - 入口与源码：见 `ACCEPTANCE.md` 第 4、9 节与 `specials-audit.json`；`Zero2k0.cmd` L768–L820（`Command="x" && holdfwd && !holddown`，即前+A）；`Zero2k0.cns` L1323（260）/L1426（265）及全局 -2 L1334–L1353 / L1436–L1449、Width L1355/L1451、PosAdd L1406/L1499、HitDef L1370–L1404 / L1466–L1498、End L1418/L1511；Ikemen `char.go:946` `ifnanset(&hd.guard_velocity[0], hd.ground_velocity[0])`。
 - 第三阶段已实装：
@@ -128,7 +128,7 @@
   - 功能回归：`CloneZeroSpecialRoutingTests`（29 项）、`CloneZeroGroundSlamTests`（7 项，逐帧 95 行/空中/镜像墙角/空挥/265 30/27/44 帧/绑定动画）、`CloneZeroCounterLatchTests`（5 项，取消/次帧退出/同帧进入/5C→265/重入）、`CancelOnlyRoutingTests`（7 项）、`GuardVelocityDefaultsTests`（4 项）固定通用 opt-in 与歧义；`CloneZeroSpecialBlockersTests` 更新为路由/编辑器/出招表/新 opt-in 校验回归。
   - 原生逐事件/逐帧：`special265_from_2a_hit` 56@sourceFrame9 + 90@sourceFrame33 =146；`special265_from_5c_hit` 125@12 + 90@69 =215；`special265_from_5c_block` 双 guard 事件 f12/f57、生命 1500 不变；`special260_hit` 125@sourceFrame25，P2 `5000(12行)→5030(y=20)→5050(y=41.1)→5100(4)→5101(19)→5110(3+27)→5120(27)→0`，共 86 例；`counter_cancel_5a_5b`/`counter_exit_5a_5b` 69、`counter_same_frame_5c` 双 125、`counter_5c_cancel265` 125+90、`reentry_265` 56+90+90。门禁逐帧/逐事件校验与 9 项负例见 `test_native_gate.py`。
 - 仍阻塞（未伪造；阻塞断言不是功能验收）：
-  - `var(9)` 跨帧空中连击锁存/复位（`Zero2k0_-2.cns` L247–L285）：已完成静态审计（见第 13 条），260/265/普通技的 `!var(9)` 仍未建模，可能命中源会限制的空中目标。
+  - `var(9)` 跨帧空中连击锁存/复位（`Zero2k0_-2.cns` L247–L285）：第五阶段已完成探针 `v9` 真实逐帧审计与 86 例时间线门禁（`special260_hit`/`special260_air_hit` 在 rel26 置 1、rel40 清 0；265 两例全程 0；见第 13 条与 `ACCEPTANCE.md` 第 11 节）；完整 State -2 语义与 `!var(9)` HitDef 激活门控仍未建模、列为阻塞，可能命中源会限制的空中连击目标。
   - `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响（交小月独立推进）。
   - 265 命中/防御使用通用 Hitstun/Blockstun：时长（30/27 行）与 265 动作 44 帧已对齐，但原生 P2 5000/5001、150/151 的逐帧动画绑定未逐帧等价；265 命中后击退位置/恢复帧未逐帧对齐。
 - 未实测结论：265 空中命中分支（`Zero2k0.cns` L1491 `air.velocity=-4-(var(12)||var(13)),-7.5`、L1487–L1489 `air.hittime=60/air.fall=1/fall.recover=0`）因 `var(9)` 在接触取消后阻止命中空中目标，正常 1v1 不可达，按源码静态推导登记；260 空中分支第四阶段已实测并接入（`special260_air_hit`）。

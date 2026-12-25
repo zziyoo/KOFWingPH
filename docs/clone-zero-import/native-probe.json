@@ -1,8 +1,8 @@
 {
  "runtime": "Ikemen-GO R19T instrumented scratch runtime",
  "gate": {
-  "engineHash": "d15fdabcc85456db2ccc94ea1f3a76d29976023e5ab2a2ca2b8d3a89edf255ac",
-  "probeSourceHash": "9449f7c63324bea9797d6818df841f21a599cc9df9a5d4e1a561e6adde04cce0",
+  "engineHash": "64c5f0e578b9eb6bbec4d9396773c5c0111122c37b73baa9fa443f3a31929ae3",
+  "probeSourceHash": "967f79319a4b5b6190b8149f6915e255440d07eb636dcdc500e7b0c940eacda9",
   "rawSourceHash": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
   "runtime": "Ikemen-GO R19T instrumented scratch runtime",
   "traceIntegrity": "sha256 trace digest + contiguous unique frames + root actors"
@@ -46,8 +46,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "abfccc4dd302cdaadfd537c3fa3fe882c269849817461da21690a237c9068ae1",
-   "evidenceFingerprint": "bb3280ab0c67ba11b4cb86f59deca1a3e30f809348187bfcd3f45bb737c81fed",
+   "traceSha256": "4bab404d6a55789a7381767df7da99618b3c2ed97ac98b6376ee369883804097",
+   "evidenceFingerprint": "7ea0a66a8d662fee5fed242f7c32be3b32c8582aa3bd81f5db7c9d07485f663b",
    "traceFrames": 177,
    "samples": [
     {
@@ -1027,6 +1027,26 @@
    "p2HitStates": [],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "movement": {
     "frames": 177,
     "runs": [
@@ -1175,8 +1195,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "24b154b8d90cd921d270dcac97670452a6917883e6ce5a0981538025827ab52d",
-   "evidenceFingerprint": "d708891bd09556832e9ae09d440914d6a9319c36536235272807e3821057bd41",
+   "traceSha256": "53f194c65bfa85a64867a7a8b6f565bb67f096827bcb863a08fb6930df53481b",
+   "evidenceFingerprint": "b5376c873bb63c577a5958dec59dd9e7c47201e727b44f9e9f50dc8e18f90e81",
    "traceFrames": 177,
    "samples": [
     {
@@ -4556,6 +4576,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -4594,8 +4634,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "b738fd1fc7f3207bad5080b1199eb4573e9053091477c819b50daacd8c5209c1",
-   "evidenceFingerprint": "4fce71f80657d76882b2895126ffa9272eb87c9cb8d48fb03b326b6e85950e2e",
+   "traceSha256": "0f2b31d8bfdaacea4507d9d59428778145080dd97dad510e8933211692fc825f",
+   "evidenceFingerprint": "5f31d2bd7fb6c2bdbe9e3487383329ecde7a53d62ce8cf5b2b37b498e71e0c3f",
    "traceFrames": 177,
    "samples": [
     {
@@ -7975,6 +8015,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -8013,8 +8073,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "64247c84b5efd51f48f36a5ec3e0083746aec964b93ccadf4c7392d4db43842e",
-   "evidenceFingerprint": "3cd86fa6ff74cd184424c9e6464d842c519ccc919cfdc9d82e48b7a731b57efb",
+   "traceSha256": "1a4c43774df4d0fd46fc766ab65d33862f014fac1fc200eecd46cbe610742a74",
+   "evidenceFingerprint": "0049f83dc36bdf2363e53ef5ceab530bf1d754646ff8fc33b5e915bc55225ed7",
    "traceFrames": 177,
    "samples": [
     {
@@ -10798,6 +10858,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -10836,8 +10916,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "d632675f1070257e75c1e1e85881e43e9f30bc44fa49cf34a3c51c648b7bfb03",
-   "evidenceFingerprint": "a3ff5c9e1cacc1b52f1d128c6df1872f850d9722a704b193bcd531f59c37a599",
+   "traceSha256": "0e7fabbbadbee499c24ba133d73f9a7c8e15c8520134d79f7ae2cb9bf2a2b058",
+   "evidenceFingerprint": "fd662e6f83a0bd01867ea7128a7fff9d405f9c5b619cd56333d22642e9d9ea9a",
    "traceFrames": 177,
    "samples": [
     {
@@ -13621,6 +13701,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -13659,8 +13759,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "aa55aad1e3c1121007bc6144c40ca0d033b097936eacd0ff6aa7c8da2da20125",
-   "evidenceFingerprint": "9160f1f5704ddac378964871b726da822184829dd810b911bfc668e2cc571c09",
+   "traceSha256": "59c844b3b5af98c15c257103ae4c7141904567f70aac9a63786136f46f16f1b7",
+   "evidenceFingerprint": "7dade02c0e61ae6f27d3be6faf43c9d0b08660f7fc1a6413ac839fe98ee97f8a",
    "traceFrames": 177,
    "samples": [
     {
@@ -17040,6 +17140,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -17078,8 +17198,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "d226d3f2cc6291d64185bdfd4264e85cf146a4deb1627e91aecfdcbe791ab999",
-   "evidenceFingerprint": "fd1f0ea5f26969386e8364afe49ce0824f71343cd84e9e21c12aa837aa901b20",
+   "traceSha256": "261ea3a305498c02bf093cbe5d04fc50bbcbcd1e99f30ec0e31f991f935b1379",
+   "evidenceFingerprint": "544eedbb1c45e1bb3f3b4c3ed50026e229461518c0271dff1b6b1bd7f24c7785",
    "traceFrames": 177,
    "samples": [
     {
@@ -20459,6 +20579,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -20497,8 +20637,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "e01c929fb7e7e6629364292c80485b1030be38c01731a348a790906f8ef77876",
-   "evidenceFingerprint": "a7c9a37f909384b5e5ef883ffd3e338a8496fa10888848fdd9acf228c13895f0",
+   "traceSha256": "c80b2e5e20ddd1b125c59a6b516b6d44859fc30c2441b7437c4031830941c850",
+   "evidenceFingerprint": "399416f906c24851edfd16822266d0fd5ad9c8ddb9584e9ef24a9bad86ba28f8",
    "traceFrames": 177,
    "samples": [
     {
@@ -23786,6 +23926,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -23824,8 +23984,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "98d986351879cf6ff355c9d3fb3a9aa7420ee5a16e59e307bcd17649e4eefe25",
-   "evidenceFingerprint": "519841e9657797725d018aed06cec8fcea05ecd52341403bc92e4d61ca74e9ce",
+   "traceSha256": "21a952edf12d171f5f6e80c399a8a91f17e4e81be0753acff34d7e6da0001df4",
+   "evidenceFingerprint": "99c539ca9c937088bdc47603ceff3e4d843b7c168ca9ddd7af6d9242ada46db4",
    "traceFrames": 177,
    "samples": [
     {
@@ -27113,6 +27273,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -27153,8 +27333,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "3db363fe16fbec218b8bb6b2ba0894c2f387f636780e8189db749fa054deed27",
-   "evidenceFingerprint": "58d662783d0b82be4e1ee979c86be6da30bffd94ad444672444924a35f39b112",
+   "traceSha256": "d50518a59a68e20a9e964ba73742fb92c63f82b81f26bbb84e0c5adda65d2058",
+   "evidenceFingerprint": "bd22ec28fd2f6392abbfa1754e086ae55ca9b2d47a9499682e4d25cf6db5da01",
    "traceFrames": 177,
    "samples": [
     {
@@ -30668,6 +30848,26 @@
    "p2GuardStates": [
     152,
     153
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -30707,8 +30907,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c15d9fe21f8b01a3539fce9eae80324be2af450fcd76dbf84cf74f1fabee242a",
-   "evidenceFingerprint": "de3bad03616371546847eb6e33810ce5c2830b55455903f64df3cc18d690f3e2",
+   "traceSha256": "f1dc81286219dd7d3d4423249f6f8d10b37104e763af447c8587fc235d0b615e",
+   "evidenceFingerprint": "4ec44ead39bdcaf0f77f8d6eaef735bda2498e7572eeb79e98c3f608836ea2d3",
    "traceFrames": 177,
    "samples": [
     {
@@ -33519,6 +33719,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -33559,8 +33779,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "784f14e0d906b27033f217bef7b6f151bb8d2309cdf7df8d1b04f0709d671e54",
-   "evidenceFingerprint": "8eb586abf1b8c0355138214cb19fea8b35e671e19b91c99d2331726bfdc4db93",
+   "traceSha256": "2548500b9f14f01a32bdb25e80ff5457cc8ad1d4a6aa4a1ebed3d2f285f0928c",
+   "evidenceFingerprint": "8fb02fddd5257e0ddc17dda0939454650d9182fe91e8891b7618ef5e38e556c8",
    "traceFrames": 177,
    "samples": [
     {
@@ -37047,6 +37267,26 @@
    "p2GuardStates": [
     152,
     153
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -37087,8 +37327,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "75ebf29c3bb37def58de50e7fb9e1f344209759801b07842ed3c9da98c1211ec",
-   "evidenceFingerprint": "f15dda0f7bea9e7c7703c9ab6969d710109960317c27153a68b659a6864ae749",
+   "traceSha256": "50c7d5a8173e5dfcb5955ca92af93d5f10ef3a6b1b051b8b6b1c35db065df74b",
+   "evidenceFingerprint": "976997608af749dfee4be9e95c5432339664c8d44816bce0d2f2d6013245a773",
    "traceFrames": 177,
    "samples": [
     {
@@ -40455,6 +40695,26 @@
    "p2GuardStates": [
     152,
     153
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -40501,8 +40761,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "67ddbe203b46ed3e151913d447d2fc9c8d0fdcfb25d51819d2cf731c52411205",
-   "evidenceFingerprint": "cc939f04892bb97e6b5e230b77426e6b64558718f03b54855297254d07063265",
+   "traceSha256": "4f28fa4938f56664deaf166aad7bd8314dff0c576c97ba3c66ff350ccbcf7e47",
+   "evidenceFingerprint": "4b7cde5beb05a2f60ed4d721aecb4afbecb735d070762c1b163ba0a7e0a91a5d",
    "traceFrames": 201,
    "samples": [
     {
@@ -44091,6 +44351,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -44137,8 +44417,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "24499cb33026e2651b780bdfe35bfa9cc7f292879379fb912002a887ad6fd0b9",
-   "evidenceFingerprint": "c421e3da8c44245f21d6d073756c57982b5ee3007c36bfde7c92487ca81c48d0",
+   "traceSha256": "570ec20a2c4e0a49578b5dedc6cc0c77132ca2435cc36c3a6d959bb6debd135b",
+   "evidenceFingerprint": "b7edae398772cafa04bcb9dd794b7d7d5646565269494e97a44021f0967beefe",
    "traceFrames": 201,
    "samples": [
     {
@@ -47727,6 +48007,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -47773,8 +48073,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "8fde85f46b29e54ab9a80b54f2dbc8a0748f880a6ce1c4f330ee1c5a83ee2902",
-   "evidenceFingerprint": "684f477c6cce0bc27f2db3770d7ff8b835a998e0aee86d4d9ac4dd93b2a4bd08",
+   "traceSha256": "ea4503d91100179d72729b2334e11ec6cf078f4bd1e66cd58d178658d1a2012f",
+   "evidenceFingerprint": "5e20d8f3432a9dd89d0101ac8df354fc069dc1c88c82b9d8a56f2d7b5202fd31",
    "traceFrames": 201,
    "samples": [
     {
@@ -51363,6 +51663,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -51409,8 +51729,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "4554945dfadf8bb96dd560a6c43760efd55a18b81511d9de1e69875d7e408045",
-   "evidenceFingerprint": "87fe2d3f574265b4f98e44638817a0fc1784ad4bb016a4f86f5f8d029aaed822",
+   "traceSha256": "68c150368bfd0ca7d0ee3e98a6b111356924a21345fd474674b25a589688587b",
+   "evidenceFingerprint": "24e7de9174d962806a4c5d93b6d09e5dda1eef5553ab05b810fc1e06a313dc4d",
    "traceFrames": 201,
    "samples": [
     {
@@ -54999,6 +55319,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -55046,8 +55386,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "a62b2c1f8e7bc241a8c8f8e4dab3292d2fe32f0dc66a7cbf4cf40bc9cd442d7e",
-   "evidenceFingerprint": "649bed0e83d37a9ea35c31ad01b2c48e76a0ff496dd8407c1dddbb0732bb5c32",
+   "traceSha256": "567091c9490edb87ce4b913b026b6e5f50c03c6dbc56c4628d4e37f19fb98f6f",
+   "evidenceFingerprint": "842ceefc0609c09cfe0e116dc64d04d55641e6a880861b5243d17a0d8d6fef3a",
    "traceFrames": 201,
    "samples": [
     {
@@ -58320,6 +58660,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -58358,8 +58718,8 @@
     "camera_x": -900,
     "wide": true
    },
-   "traceSha256": "e504b0ea345b608a9d8e8dfbb3bdef43162849ed74ed0bf2a5ad5dc60e1569db",
-   "evidenceFingerprint": "f23a4d6fbfe442a740bbb3b028e03fd550b87e6a6d98f65bd595f4b16836efb9",
+   "traceSha256": "e92b929d09858ba5d1065986c330dac545454527620f802222e194fd539666a6",
+   "evidenceFingerprint": "b9bf3974df84f278b3c9000d6df0ef4a89341d0b0bf77f82bab7f529662a0b22",
    "traceFrames": 177,
    "samples": [
     {
@@ -59651,6 +60011,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -59681,8 +60061,8 @@
     "camera_x": -900,
     "wide": true
    },
-   "traceSha256": "44d5437e9b1ab02ff029285b158aeb096b06a59d7eeb9112eb62af8046d0c2ab",
-   "evidenceFingerprint": "a107d7e4665609ec4a36e74e5231d193e2c8720b0d3a82540f7ff216c9cb6fed",
+   "traceSha256": "4057697c58b7622bf2845de4ae63d69ca4a6119adbf2411de9be7aef0f9397e2",
+   "evidenceFingerprint": "97679f98b7f43d538fcae16028db1a53de17035af4c132a3e093cb82d46f8e8a",
    "traceFrames": 177,
    "samples": [
     {
@@ -61911,7 +62291,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "corner_right_block_210",
@@ -61949,8 +62349,8 @@
     "camera_x": 900,
     "wide": true
    },
-   "traceSha256": "b59e23c24b9ac3985c5d8a08d174f719bb874071f31a00c4ce05db09f7473367",
-   "evidenceFingerprint": "3cc48ece8a57e9f5de9cf9e0a260288c1b7a2e4f6a07dea0006837549451fe58",
+   "traceSha256": "3f2a0f261e509ce6658ba86cace27edc9a660932a02678b3e9ce8a78643fdde5",
+   "evidenceFingerprint": "9b50c6b56d85e97ebaebd28fdfa17264bb5081ce432f1e7e1fc787afc4ef0766",
    "traceFrames": 177,
    "samples": [
     {
@@ -63242,6 +63642,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -63272,8 +63692,8 @@
     "camera_x": 900,
     "wide": true
    },
-   "traceSha256": "7558d105df565d9839706e63895a7d0e8e41164fbe85b57ce5aea87a63afc851",
-   "evidenceFingerprint": "fe26fb56f2f57639a9b347093a269887dc4cb79d49f146be72c4592c6da38893",
+   "traceSha256": "ecb428a82f6afb9162e8cb16e7205ab6dcf6b87ff4b8583fd23da62f4b32ed24",
+   "evidenceFingerprint": "f9680c6db8483d909cb9ddbb5e6fee4732d8bfd1241da31ad9ae2e0ce9338b59",
    "traceFrames": 177,
    "samples": [
     {
@@ -65502,7 +65922,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_2c",
@@ -65542,8 +65982,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "94231a24dfd8a53ce3b28c4be7e9428a5a630864192f18c6dff95c8239759bd5",
-   "evidenceFingerprint": "17c04cfaedb2ae420227d2a46093ecaff6fd5631a9d1ce5387b7f50bc1c80227",
+   "traceSha256": "10a8750ed6d30c4d6abe189cd260d5e41f481e8777de7d73f22f64b74332854a",
+   "evidenceFingerprint": "c1bdede5134d9b29a078257702d81b2da18406d1e8eeec20eec2bb778a5e3f98",
    "traceFrames": 177,
    "samples": [
     {
@@ -67827,7 +68267,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_5a_far",
@@ -67865,8 +68325,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "0b2f77ed8976895a8824190fb52ced90ccce1f8bf030adcea6920df5aeb5049b",
-   "evidenceFingerprint": "d0390fc134de2aedead8d4821494d2d48e360cb0e2e4d7a633bdea1489cea162",
+   "traceSha256": "f65ca1abfc0a794ad1a4ee8b1d969086dfa467b266f8fe6ccd7a8149e86defdd",
+   "evidenceFingerprint": "0b7d76b6e8668962cb214dbed8331122fe73d21567330d8b91e51625dc9cfac4",
    "traceFrames": 177,
    "samples": [
     {
@@ -68899,7 +69359,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_5c_cancel265",
@@ -68947,8 +69427,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c27408e47842cf1823d72e19261e52d8445bb0401e7e8ef7368949d0ce10f1ad",
-   "evidenceFingerprint": "28673252921981be07db143fc2367eeeca72cb393250c530adff3709bef0da2a",
+   "traceSha256": "8c0f19659a980994b2a5d90324c0305efd1f058ab9b9514a718bb761dea9812a",
+   "evidenceFingerprint": "a93825d8d362ff206183d56dee79fe5ea48c3fffac5451dc3f20a928d62af3d8",
    "traceFrames": 201,
    "samples": [
     {
@@ -71817,7 +72297,27 @@
     5011
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_5c_near",
@@ -71857,8 +72357,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "738019fa53fd94f6d1b3be04516907eb1505ba55b2f3dbd3f7e48ed11e18c7dc",
-   "evidenceFingerprint": "2af6ffdf833a70908bf4a2f1bb164c27c73b4326355bc257d3720264f1ccf496",
+   "traceSha256": "253e8cf6cb46b1c2b66ccfa73c1b3e0ff6106c7a04c3a102032943a128a304a2",
+   "evidenceFingerprint": "557169c24f8040d95b5335951a75136df4ab9e724454f15fb3fa68a077be2e6b",
    "traceFrames": 177,
    "samples": [
     {
@@ -74051,7 +74551,27 @@
     5011
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_cancel_5a_5b",
@@ -74097,8 +74617,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "fae9eac10ad106818669ada5a6034f0ae5d939b1441b91607449e6f226a5057d",
-   "evidenceFingerprint": "fae9536992cf9857d488fd6f14829d6ba0aa26fafdf4d7ffb8255503d7456079",
+   "traceSha256": "b804d9aa694b3b7f1403677fd9be48a546f47669c87393e0f58d4214832fa34e",
+   "evidenceFingerprint": "8f4133be599afd8e8cc6b30ee80842fda28f6087f6b80e63c7f8c6208c80f3f8",
    "traceFrames": 177,
    "samples": [
     {
@@ -75158,7 +75678,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_exit_5a_5b",
@@ -75204,8 +75744,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "5f83cf06f0c2d7cb769f4f271a7a143ffed20085c3cd3fd6443033bac9e282bd",
-   "evidenceFingerprint": "e37629d2432b4a6ce64ac1273f33e0bec2531c8982bb3844307ec10d1897664a",
+   "traceSha256": "a7c169b57d99eb0133491e8942e4ca939b089185eee90b3803ca7e85d6eb8d69",
+   "evidenceFingerprint": "90dc399d4fdc6539007ac4a08b6fa48f5d8e73e49fb8de8f6603c89cd3abe922",
    "traceFrames": 177,
    "samples": [
     {
@@ -76292,7 +76832,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "counter_same_frame_5c",
@@ -76330,8 +76890,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c0ad3d5c8fc3dc37347b214a876c33ecada61f57c8e499257f42e047480c2b12",
-   "evidenceFingerprint": "d1e0bc8bad08a5d677ab15be827ecf9930e665043042200fe57d3ab027d3a85e",
+   "traceSha256": "48d79cd5aea4961bd19c9000f261240ab0d422bc36f82d11bf79229150246db4",
+   "evidenceFingerprint": "768cba0c2192cc72f9e2462a8523580a9ca193aaefdc2a3449d120e8de2880ae",
    "traceFrames": 177,
    "samples": [
     {
@@ -78492,7 +79052,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "defense_5a_chain",
@@ -78531,8 +79111,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c6b3e9f9e70d45c049bca4b7650bd15d6aaa5086e8be869318b3d70808ac00f8",
-   "evidenceFingerprint": "92c37ebf6da88a2fefc5145b6d9e62580f686ac8615e7ff60251fd54447eed65",
+   "traceSha256": "400dc7d037ad9b64a03f079499255f4c5b6e5b94a8331d1848bf05c21739e051",
+   "evidenceFingerprint": "edb988f89c2042b7b7c0cb3a5c565c84cde435440f2271c3cfca0d793b9bf2a0",
    "traceFrames": 177,
    "samples": [
     {
@@ -79637,7 +80217,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "guard_mismatch_high_600_crouch",
@@ -79684,8 +80284,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "92ce0834a904282faba2732b1496b70355a2a309325c24c1289e2d044ad93010",
-   "evidenceFingerprint": "23c3a22283f7084ff8b9321381e4a1bc4ceff9ff4e43538e4b840bac60273605",
+   "traceSha256": "c656c273c5c4f196c042882ca19d5c2d370a1e54b8e7bd2d18261474abd3e504",
+   "evidenceFingerprint": "74b00c30b8ec925dc44e7fced899a32e5c2ffd21c0ab6a9797d968558a2d4bd7",
    "traceFrames": 201,
    "samples": [
     {
@@ -84414,7 +85014,27 @@
     5011
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "guard_mismatch_low_400_standing",
@@ -84453,8 +85073,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "b8e0fdc086c71ea4138887553744fe43022a6de9c60da9b76b684a280f36f445",
-   "evidenceFingerprint": "8090f92d459dbc13316ecf613c5f24006dab2f57eed377f212d84f76c139e402",
+   "traceSha256": "7ba833f7f1f7939d43d90737016f5d42557f3bed3ed4cb573470c1dbc3e70399",
+   "evidenceFingerprint": "12cc4a79a4a2b7c8ba1bf06bb67920a5cfbf390a9be404f95d73c14213ea4e13",
    "traceFrames": 177,
    "samples": [
     {
@@ -87900,7 +88520,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "high_jump",
@@ -87930,8 +88570,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "1dd06a07bb5ef4493fefbf1a4e7f3c50942f657c1dd5740a2177f60bbe875ddc",
-   "evidenceFingerprint": "9321a1f9f3c11d44434d510590e38506563bc2f955aa33a115c383639b954b0a",
+   "traceSha256": "76f1b41a8163d20ae24cd64bbf28aa5fde761630173e7cb1e30d8cc14583b151",
+   "evidenceFingerprint": "6b3ff6a940e4340e779704a04a9443079d885c492db95af9e06f6f1025d7fdc6",
    "traceFrames": 177,
    "samples": [
     {
@@ -88885,6 +89525,26 @@
    "p2HitStates": [],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "movement": {
     "frames": 177,
     "runs": [
@@ -89009,8 +89669,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "2e7ff874a512e36578362939b012d5fdc819de2f7e5bae6e6ddb10cc25c64361",
-   "evidenceFingerprint": "9edf493ce8ba8f0438142e27e4b2de2784f00ab768d8000ce862c55bc969fa03",
+   "traceSha256": "47c9010952baf03e0d938e0799b05db25c4b5b70ea020a0a29cded5b95f2af79",
+   "evidenceFingerprint": "f47e0e304a299f3ed54714122e41838d0225b1fff9f1e357d61047974352c639",
    "traceFrames": 177,
    "samples": [
     {
@@ -90015,7 +90675,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_205",
@@ -90045,8 +90725,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "db1ef6e7d7b98c779be2bd4c64624b95d9b1948866d197cef7b4648b1d5e67d7",
-   "evidenceFingerprint": "a88a48e72e333594d0917de478d5225162980a69151e0a65d5b50e6d03b03728",
+   "traceSha256": "068904222b51615e27cb53163c57fbf51ccb4e2ce679b9fbd8d96dc180a981e5",
+   "evidenceFingerprint": "9c111291ce475488ff16e2462499bd75dfd2079387d13fd1f556c970ea99d6f0",
    "traceFrames": 177,
    "samples": [
     {
@@ -91051,7 +91731,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_210",
@@ -91081,8 +91781,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "2f231b0f8a0f2a21920ea1b883dba62a05616af20e47359ecc92d5370c4e4e16",
-   "evidenceFingerprint": "4240a682f46b65a9f3e4a868374003474b2724d599fac806504f8406a8b4d465",
+   "traceSha256": "1929d3a69bb393408073fa760e81d229710a47bc4c51d21c1b444637abeaa624",
+   "evidenceFingerprint": "2e80d4dc221d8d02fe067ebcdf72b5bcf31a4c6789c981c78883d5b8b44a1ee0",
    "traceFrames": 177,
    "samples": [
     {
@@ -93311,7 +94011,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_215",
@@ -93341,8 +94061,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "504a31b26ba9a589c7eca6a82015df4859a64ef187851bb36d27c98d9841979c",
-   "evidenceFingerprint": "c39f791afa147c781aa7211aa98443bfaf7543dc255e428778c8a6ac150c2502",
+   "traceSha256": "2421a335c9ba966467685b06f663fc218b03a57b97e0c372e1d6c9c4f2e8ae3a",
+   "evidenceFingerprint": "dd940de3a13fca23e4f8ff97c000596747ced3852895eb5fef3d7145dbbc8e66",
    "traceFrames": 177,
    "samples": [
     {
@@ -95403,7 +96123,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_220",
@@ -95433,8 +96173,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "4d05c67b3da6075a66057197c2e09aa934e7c2f063c8d2c9e74a2fe87f357bb1",
-   "evidenceFingerprint": "f9c5f4b9a2fafd7095010cd8a775438bbf481f0f83cf10487394e33a3aa3d8ff",
+   "traceSha256": "05bf63fd4d25363cd57fd2547a861488db7abcf4b3fa1362a646a12d6f216051",
+   "evidenceFingerprint": "c0e7430cfc8a3c1d11f9100fc8327320cde6b5dfc0ca562a4c27cd89734cf52e",
    "traceFrames": 177,
    "samples": [
     {
@@ -96439,7 +97179,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_225",
@@ -96469,8 +97229,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "8380eccfb4dae918eb1ce0d114e4f32437e43b850f1080218cacb71b87fa25a1",
-   "evidenceFingerprint": "6ea8a47a6a3f811d365890fccbab5d036e663b9420c2d46e4ff09b62e3079f1f",
+   "traceSha256": "c0d28fb30e27e221f22c3e505662e5c815ef3e8fcc08aaaa1b90604a92ae9cd1",
+   "evidenceFingerprint": "d09155039e1c7f841563fb6c3eff591276354e0c6bef8a7001247f29fb77fb0f",
    "traceFrames": 177,
    "samples": [
     {
@@ -97475,7 +98235,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_230",
@@ -97505,8 +98285,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "b214f78c833d6b4ab8aa2e3c8e23d4b554bc6e0a840383be8d9880a75af8bc39",
-   "evidenceFingerprint": "046dd4d3264fae23a6e2c712c2f9343c15d769d2c101d40b90116843890ee206",
+   "traceSha256": "8e3e25a8bbd059aa35351e068aa0a10e3d2e3d407ccb10fe088b3c68cc8f7b2f",
+   "evidenceFingerprint": "06ea55bcd14ac807ebf42837d5b055a70c0fd5a2089c67bbec17f111ab2e18de",
    "traceFrames": 177,
    "samples": [
     {
@@ -100292,7 +101072,43 @@
     5120
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 15,
+     "v9": 1,
+     "ownState": 230,
+     "targetState": 231,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 49,
+     "v9": 0,
+     "ownState": 230,
+     "targetState": 232,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_235",
@@ -100322,8 +101138,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "86e641f1b8118e8d1f67ccf533e12ff335c744469514be0204c5b6a6d61e91d5",
-   "evidenceFingerprint": "907e5337b6af358ed95d72b144c64174c9183fef14fbc2a2ba5da6f190abbe2a",
+   "traceSha256": "e1973b5832d543406727ab1c85a442cbe539a4381aafd987680961fca53ffd9d",
+   "evidenceFingerprint": "ff387f6f4ca8349b1fde32d2ba8adcae5d78c0534f8253a2ac6d4b76867227a7",
    "traceFrames": 177,
    "samples": [
     {
@@ -101568,7 +102384,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_400",
@@ -101599,8 +102435,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "7d86da27fabddbe77fce534662b0915d8674e3b259def9513db6667e85e749bd",
-   "evidenceFingerprint": "95c823fcba1f45f5f7551035f8a939291494ff8a79039bf594cc09e79b85a7c2",
+   "traceSha256": "c702a9ea58f51fb857e97741037af69fae0c0927cdddf94e16f2d2e93db05179",
+   "evidenceFingerprint": "798fd83354260be0345f8a0dd6d4adad70106dbb31e1f9c9beea4076c3b784b4",
    "traceFrames": 177,
    "samples": [
     {
@@ -102659,7 +103495,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_410",
@@ -102690,8 +103546,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "962b5452718a345f2c2d65dc11cec928b3f177a3ee151f7a064dfd0566035d44",
-   "evidenceFingerprint": "a017e2b414dd4d9fc6b902461429635862f43eb697ca432add498616e6e3332d",
+   "traceSha256": "a143694ff63b9318eff4f106efde4a3e507b7d3f4f86468d07e27ab9aadac17b",
+   "evidenceFingerprint": "a7da29209f4d98c643b22c6011b155f1c535aff3e05c7a70e95c97f1b78d4ecd",
    "traceFrames": 177,
    "samples": [
     {
@@ -104947,7 +105803,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_420",
@@ -104978,8 +105854,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "4f6677da117f3f9f42f408f7f1c05f98f6336e2e0742cd190abc626db50096a8",
-   "evidenceFingerprint": "f28ddbd40f0316b12633498f4efb7558e8457356d0fb38f1fc099ccffd9f2ade",
+   "traceSha256": "575bac2155ea4cfe70ac80dab06c3233d79e7d75f72a662075a6ef672938900d",
+   "evidenceFingerprint": "8155cb70125da202867963b9fae444a610ac4005b079febae378b9a89df6d6f4",
    "traceFrames": 177,
    "samples": [
     {
@@ -106011,7 +106887,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_430",
@@ -106042,8 +106938,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "af333fa83099a3df22a1fa660a3f7733420413e8c8215ef4791d683988dcf6bc",
-   "evidenceFingerprint": "4ddc42583eb0085faff1f15f04802f8e7ffb5375144ef31fbbcc79caecb9d725",
+   "traceSha256": "0accae123192d00c2e7bf05488275d894cbdcff965131949d7c4c7e1ca834eca",
+   "evidenceFingerprint": "d4ff48d05cc13a441c8be96f487f0209c806e3172c3aa32e6874b5bbd0dc800e",
    "traceFrames": 177,
    "samples": [
     {
@@ -109173,7 +110069,43 @@
     5120
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 16,
+     "v9": 1,
+     "ownState": 430,
+     "targetState": 5070,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 60,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 5110,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_600",
@@ -109211,8 +110143,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "ffb0aa93d2c39bd5100eb69bbe0a1064a164deeaecd920d411f6f1eecdb7837e",
-   "evidenceFingerprint": "e3fc20bd969ba9ce569cd23dd9a68022fd8a2acae43884864d5eb5ab4b3bb7e6",
+   "traceSha256": "6bcf62d63a4b4d23446b6767298024d54d3808a49cdfb78a71b0634e39c09a50",
+   "evidenceFingerprint": "f5b9cd9182048aa2a516c87fe57ef197e403d79000bba8960343e98c38189c74",
    "traceFrames": 201,
    "samples": [
     {
@@ -110490,7 +111422,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_610",
@@ -110528,8 +111480,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "e5306f13957b45f56ab26fafea9a25e7e92324c1e5c6a8e50b2b7694b72e7402",
-   "evidenceFingerprint": "3f67f7da815304f48683131a6d438e1bf3697054514afd29c8c0287ca05134f3",
+   "traceSha256": "bda11d70b27ad01d693e994d3bcf3a28dce046c9f14e00868b5a3ca65165a87b",
+   "evidenceFingerprint": "706efbdc0e1c60f48a1a50d6f5a0594663153e0c9e0759888ea5e5927d01b9bc",
    "traceFrames": 201,
    "samples": [
     {
@@ -111807,7 +112759,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_620",
@@ -111845,8 +112817,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "f6834ff4cb29ca4824618c5fa21dadbbc92095fa99dfb306d12cfa8ed3c693a7",
-   "evidenceFingerprint": "d91980495c31f164a34ec9018a990bc1eb186c4aa7c48cab2df0809d92b77496",
+   "traceSha256": "5a31de2d31d325f4b222b1f8cc4f34e3f43c0fe572a82311445b0a2acd6c2320",
+   "evidenceFingerprint": "02525dabffa0e69470fdd1edc3156cd288eee3abc30fcb63b0c22f48d601399f",
    "traceFrames": 201,
    "samples": [
     {
@@ -113124,7 +114096,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_630",
@@ -113162,8 +114154,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "6083e3c236c4b02bedeb8610e222358730b9a994f565f5ae272f9df4f0c0dac1",
-   "evidenceFingerprint": "4bc127f5362d8e3bf5c3ed05dcdc7cd28742a0ef02ea001b27a9de55ff3d2b0c",
+   "traceSha256": "911b01bc922ba4862e1d66497a2a7e733d7120e520179f9c0a4973ee142a6d6d",
+   "evidenceFingerprint": "ae82656ea8389d5e12bb4b7996f3678cd0623c424d622e5e6d39f07184bcd2f9",
    "traceFrames": 201,
    "samples": [
     {
@@ -114441,7 +115433,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "hit_640",
@@ -114480,8 +115492,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "6e69418f0762245fda1fe8e7e6003ec9376d904ab1122dd02abfae64dece7cb6",
-   "evidenceFingerprint": "d851bc7b2cfd12cb5283a9e495b84db4f719de84491a53b7d9a3d699e6a6c633",
+   "traceSha256": "b3297027c7d2de602d17cf935e1210ef09de4cb86a8007675a9e68be02a594b7",
+   "evidenceFingerprint": "c01fca5937db589c13f7169c71c1564f873bc4e8bb277c81eac704b24dfe02b0",
    "traceFrames": 201,
    "samples": [
     {
@@ -117444,7 +118456,43 @@
     5120
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 18,
+     "v9": 1,
+     "ownState": 640,
+     "targetState": 231,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 53,
+     "v9": 0,
+     "ownState": 52,
+     "targetState": 232,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "mirror_block_200",
@@ -117482,8 +118530,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c949f022de99edc8217dbb082f8b418ed65d762d98131ca36812803a4844ed51",
-   "evidenceFingerprint": "c6434b1ba3743f8ba7f9fa205676c5c36512b8bda756ba00f051a4375054a4ff",
+   "traceSha256": "82d7816ea9816a9bfaee0b59f36d90dda68c2376ada568a52bdb21551b89cc16",
+   "evidenceFingerprint": "27c74b699fc21a7626bc93621ba2bd9a8fac51988e571352d0d9bf26d3f1239b",
    "traceFrames": 177,
    "samples": [
     {
@@ -118535,6 +119583,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -118565,8 +119633,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "2a03bc5d6f5e973adb2184740ad824fe398498f5613fddbf44f6e7467f6774bc",
-   "evidenceFingerprint": "123c9e117ff83b566182143a32095873e7eef01f2dbc4c68f1bc9afd21d5f697",
+   "traceSha256": "c17538bcb8f54940b9a4b6ef7f0f1dc9cbe540be51664f3d20d898095bc85ebf",
+   "evidenceFingerprint": "425cf59a6e954ab011809c687508ed637cfac206582a5fb1a25ad1dc523e35df",
    "traceFrames": 177,
    "samples": [
     {
@@ -119571,7 +120639,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "reentry_265",
@@ -119620,8 +120708,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "1d8e34334f652596047852282ffa79e7e7eace14a6f24bff6bfb2a2d3b497e71",
-   "evidenceFingerprint": "3a2b1f523af82f98190bbd9e87e2ad4fc12a80fb22bde3d4d5dcc78fa7aa96a7",
+   "traceSha256": "239770d27cb4cb2f677710ce0d3b0b248119cdf50c0cab5a92f5bed539abd461",
+   "evidenceFingerprint": "8a01bc66616516300fcbbb1a2ec336c18509f31169b6f16f33b2e5dafa53dda2",
    "traceFrames": 201,
    "samples": [
     {
@@ -122122,7 +123210,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "run",
@@ -122160,8 +123268,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "1c7001b78a97acd835e4106e0d02d5521b3eeca0e393165b6f13a0911e87be3b",
-   "evidenceFingerprint": "cf0719edd4990e891d8f587b456d8442d1d830c1e78307703966b477c0b574cb",
+   "traceSha256": "cf8bd7b20d939a22b470b43892954953306959d8ca17337030ca8505bb96ad3e",
+   "evidenceFingerprint": "d6e170e3933fc128acb8fd52d19396135f26d003e9f0f15e21d5f93339016b02",
    "traceFrames": 177,
    "samples": [
     {
@@ -123141,6 +124249,26 @@
    "p2HitStates": [],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "movement": {
     "frames": 177,
     "runs": [
@@ -123281,8 +124409,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "f7de881d19dfab86b54fba269c0a8ff7a0be6036938850d6a335cb2f2d002703",
-   "evidenceFingerprint": "f7be0805a88bff18c3500e54b686369752ff6713a12aa942ebfb8f72b31e89f2",
+   "traceSha256": "8f582176894332bda3713d82f7d96b495e2a400b4623560437105a9fe716b5b2",
+   "evidenceFingerprint": "b9c0430925b0c0255b01ff92018a04abafc688e24d042df3cc65ff2b5172cb4b",
    "traceFrames": 137,
    "samples": [
     {
@@ -124236,6 +125364,26 @@
    "p2HitStates": [],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "movement": {
     "frames": 137,
     "runs": [
@@ -124369,8 +125517,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "d91a1a972efd120d4086acb15c729598c774cf8c71d5036c658c7bf47f77544e",
-   "evidenceFingerprint": "dd79e38f8c39efe31f3f1712469e39572cd244673c963bb96cea5985f7d51382",
+   "traceSha256": "d41b50bc3a077aaf910a1c8cb7053a260f0ec59489ae7e33eb16c860e48d0205",
+   "evidenceFingerprint": "1abf351e2dd9736d8632b40f2b6b729810437bc6e0ca5720bf56427c52c3b0ca",
    "traceFrames": 201,
    "samples": [
     {
@@ -130482,6 +131630,42 @@
      "p2f": -1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 26,
+     "v9": 1,
+     "ownState": 260,
+     "targetState": 5020,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 40,
+     "v9": 0,
+     "ownState": 260,
+     "targetState": 5100,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -130521,8 +131705,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "8b9576f49c60cc8e692853ce1e9908871006022ad8ba0b383923fb00fd4c55cf",
-   "evidenceFingerprint": "8698d61d62b6a264b1821687ed14064db6802741701313555e151f1690c8d81d",
+   "traceSha256": "d95bf714c5817c0ce7c98013b8ac635357906147f4c61948e6f6dcaacb9fe5bc",
+   "evidenceFingerprint": "89851b5fe2856c0fb73f1f16beb1bb1eca27c462a1d653ec40775fd487171b3c",
    "traceFrames": 197,
    "samples": [
     {
@@ -137068,6 +138252,26 @@
      "p2f": -1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -137099,8 +138303,8 @@
     "camera_x": -900,
     "wide": true
    },
-   "traceSha256": "146c7f65a9d0800a8e597e334756080d0feaa2397843c3a295b5f9214ad21933",
-   "evidenceFingerprint": "8d06ec77836ae7958a11121d94df69536a3c7a4d6ceb9a6edc50a02554752876",
+   "traceSha256": "50011d2919eb61dfcea3c47872f170263d404a5f47657b8bbd5f892c835d9373",
+   "evidenceFingerprint": "22b68bb1815ef3663fde0dbba3c90058b677197e82f8e2be21b38417c19e637d",
    "traceFrames": 177,
    "samples": [
     {
@@ -143184,6 +144388,42 @@
      "p2f": 1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 26,
+     "v9": 1,
+     "ownState": 260,
+     "targetState": 5000,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 40,
+     "v9": 0,
+     "ownState": 260,
+     "targetState": 5100,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -143215,8 +144455,8 @@
     "camera_x": 900,
     "wide": true
    },
-   "traceSha256": "a50aead2d61f936f69f87837849bd095fe7a3e27cc1c6de109c47004a395e50c",
-   "evidenceFingerprint": "c530f5cfafe08474c754e65f0abc41c48031f8e25f4a5afd74741a7757e937c7",
+   "traceSha256": "7b70fa43530e8ec003095742d3056881e1d07667a79aa69c1699e726593c3067",
+   "evidenceFingerprint": "81f516853e122113f95892dc8d14369d9e762e5fcd3f0673bf8291b544475410",
    "traceFrames": 177,
    "samples": [
     {
@@ -149300,6 +150540,42 @@
      "p2f": -1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 26,
+     "v9": 1,
+     "ownState": 260,
+     "targetState": 5000,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 40,
+     "v9": 0,
+     "ownState": 260,
+     "targetState": 5100,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -149331,8 +150607,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "331211b6940668d0f577ead0e8e660a47506e276070f551e768f8f1fab679f98",
-   "evidenceFingerprint": "080b61652501d74cd7c3ad3d59c2e95816cbf0fefbabb21183593c8baa555564",
+   "traceSha256": "31d8d51928e9d63d66cf47d94b448f11df6c92fa92f066ec2df54cb9ae5bf803",
+   "evidenceFingerprint": "dcbecfa49e268b3b5706e9c3a2c3c06cc6a11a90d0732605eea092311e275723",
    "traceFrames": 177,
    "samples": [
     {
@@ -155416,6 +156692,42 @@
      "p2f": -1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 26,
+     "v9": 1,
+     "ownState": 260,
+     "targetState": 5000,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 40,
+     "v9": 0,
+     "ownState": 260,
+     "targetState": 5100,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -155455,8 +156767,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "325caf425b509b56d241ac479ab19b61c935a966f9fe22801baf81114577acd0",
-   "evidenceFingerprint": "24486c9f374efe34753cae8f9771fae96bd4ddebc95ae846df65156e06bf45ca",
+   "traceSha256": "af4bba64fa9d563098eaa6202147f07d27c960b50f8e8f2998df87ef78e55f92",
+   "evidenceFingerprint": "c9281880cd9b688882d106902223c13affb55658180aea3f6e549477e4ed17c1",
    "traceFrames": 197,
    "samples": [
     {
@@ -162002,6 +163314,26 @@
      "p2f": 1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -162033,8 +163365,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "067cc61c1c986c6e64e9a40539afd468afe5f7037bb3ef6363c56f1513367f34",
-   "evidenceFingerprint": "15804c5056f1d4b2d88565a9580201955cbe648b6726b6d5fbe170f7cd989512",
+   "traceSha256": "09a3471713a39d41778bb3529dde360aed0719b2973e9811f661d429c4101c93",
+   "evidenceFingerprint": "0fe89a87e77b7796de152dcb184a1e1f55759dfd59045f0932b6821921ba84ef",
    "traceFrames": 177,
    "samples": [
     {
@@ -168118,6 +169450,42 @@
      "p2f": 1,
      "p2ctrl": true
     }
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    },
+    {
+     "f": 26,
+     "v9": 1,
+     "ownState": 260,
+     "targetState": 5000,
+     "targetStateType": "A",
+     "targetMoveType": "H"
+    },
+    {
+     "f": 40,
+     "v9": 0,
+     "ownState": 260,
+     "targetState": 5100,
+     "targetStateType": "L",
+     "targetMoveType": "H"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -168149,8 +169517,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "40a580644e95791bce04e74c1409942d58f8f18607b6b85e59682372df30ab18",
-   "evidenceFingerprint": "781f83aff8c43adf90e6a3220d6d0beabd30cac0b54f843eee660f179da95974",
+   "traceSha256": "0c91f6b255f5e0d24b97d394915f3502db3c69cd2e591988bf98abce88771223",
+   "evidenceFingerprint": "c3bb479ad5fcb2a37a43fda8b3014207aa1858e1038e8fec7de1e9f6d771b5f8",
    "traceFrames": 177,
    "samples": [
     {
@@ -169049,7 +170417,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "special265_from_2a_hit",
@@ -169089,8 +170477,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "9b0b057aeaa6acdc3c7f8f2d4ed4043af3ade3f861d38e015d0abb31c0e118a1",
-   "evidenceFingerprint": "e19b360db12ca359a0e5787860991102ec814cfc3993158f8f726d432490822c",
+   "traceSha256": "3720bb880e028997e84820e91fdac0675c00483e406dfc03dda5b1c4e4da25a5",
+   "evidenceFingerprint": "b00f293507f2143c7e59119e4f860fda70aa0fcfc68c2f95530c5e456e900728",
    "traceFrames": 197,
    "samples": [
     {
@@ -170942,7 +172330,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "special265_from_5c_block",
@@ -170989,8 +172397,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "06bf769320af167a9386cd93aee2b8c963d081fd9c32603de4d9b2c1f4c74e6d",
-   "evidenceFingerprint": "cf126572d19832e0cfc507d9520d2174955f18a00178a66a1bf730bfb84f0be9",
+   "traceSha256": "8662c87b610ebe1253af3075ce51671ff365625a5fe6842119c7bd617537dedc",
+   "evidenceFingerprint": "fcef92c7f09db0151d5718f3cff366a126d7ccbf2fb35a4d87ff8dc4a7e93c2d",
    "traceFrames": 197,
    "samples": [
     {
@@ -173289,6 +174697,26 @@
    "p2GuardStates": [
     150,
     151
+   ],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
    ]
   },
   {
@@ -173328,8 +174756,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "596d2958025f1f5b6812a65621c2b33f3dbd4199922dea9c5ff20034668563c0",
-   "evidenceFingerprint": "07d93ee3dab6910c63dc98468c4c6bbb034fa91b24d2204a7c2d84b067acacd4",
+   "traceSha256": "9f1fc1145e695f9715e5cd734b51283187f84f9f48e68a2e74d36fd898379ea8",
+   "evidenceFingerprint": "0c332125ddf6fb13718f4f6df105ee623f9216a0a1fabfba1dc824d4ececb251",
    "traceFrames": 197,
    "samples": [
     {
@@ -176066,7 +177494,27 @@
     5001
    ],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "throw_C_hit",
@@ -176105,8 +177553,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "a33c507f840e7ce921d525bc567c887d0d8d450b83bc485ac3373a0e9c59b783",
-   "evidenceFingerprint": "46cae6d656469c2a5d002679189fb569c7bd370f7882efb14287c8daac3244f7",
+   "traceSha256": "c625ae6bc840f238a57856fd946ba546c36da9cbbc68d0203ac599008055f2b9",
+   "evidenceFingerprint": "31e8fb255a955a9e980e3b8426bbe503278b7c6ab75552512adec729d66739b8",
    "traceFrames": 201,
    "samples": [
     {
@@ -180637,6 +182085,26 @@
    ],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "throw": {
     "grabFrame": 10,
     "grab": {
@@ -180727,8 +182195,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "77729284d11796c7d9a8cf25add128e4298758b35e4a4d83d0423bbe7f6bc970",
-   "evidenceFingerprint": "13f8af9c5ca39be487b250b4668b76a20d39907383fab4a60a04b3fddcf334ce",
+   "traceSha256": "b05d37809a2e9b2138d48d968c5b002a697287f65f2f90a4df3a20b0b674e12b",
+   "evidenceFingerprint": "ef5c0247a9cde871e89b46a5d6f0cf90a73418ba3a1391240a6ce5e169d5a995",
    "traceFrames": 201,
    "samples": [
     {
@@ -185259,6 +186727,26 @@
    ],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "throw": {
     "grabFrame": 10,
     "grab": {
@@ -185340,8 +186828,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "b82775fbc02eba947dfb4a46483a3efdebeb3b24c7cc9cbe1cca1f0529912c4d",
-   "evidenceFingerprint": "3433b86330abfd9c53a7cf853ae1d32eeadbd868fc7540b87583ccba0ab5c192",
+   "traceSha256": "2c0995ca713ec314dfce5723b93949f7a4c2d6bb1b248cc73f49b80155b7a6d0",
+   "evidenceFingerprint": "5bc3562838918e864ba170613be4167d02caec2f5f641d2bf379c88dabbf2ad0",
    "traceFrames": 137,
    "samples": [
     {
@@ -186241,6 +187729,26 @@
    "p2HitStates": [],
    "p1GuardStates": [],
    "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
    "movement": {
     "frames": 137,
     "runs": [
@@ -186333,8 +187841,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "2388b4a00a9bf5c2d7836ac8565c46aca3e61f854de04e79ea2c685cee669cee",
-   "evidenceFingerprint": "a7a7a2a7b8fe17c13be627ef77ae7a0d51d6948860b4e019bf336a9c2617250f",
+   "traceSha256": "c8e1d70a48bf82d022548293fa4d728658d2131436b17c74dc03b456cd5bc422",
+   "evidenceFingerprint": "a18fb55ff45afb2a47a90a59b90eb1a34ae78b6e73f2518b0765b6cc3ca4f7a3",
    "traceFrames": 177,
    "samples": [
     {
@@ -187233,7 +188741,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_205",
@@ -187263,8 +188791,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "090871aea91a779e2eaec9eb4ec4dc46b3faa01e25bd9437c82492f3a8c66f99",
-   "evidenceFingerprint": "138bde9022f43752c9642b9a0bf861f68e2ac9dd99a112e989be5f334b335b2c",
+   "traceSha256": "118ba2909bf8586bc8e40cdda4d61140afffe77f3400009e220f5576ba5fe746",
+   "evidenceFingerprint": "e9d8711fcb960c982517aa4cc8d76fbba8ee563c88b3f3a8e55a8e782224d24f",
    "traceFrames": 177,
    "samples": [
     {
@@ -188163,7 +189691,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_210",
@@ -188193,8 +189741,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "fbdf0cc0e3318d20d8bbf074129c787c78b09e8804c3b9f318c81fddcc342527",
-   "evidenceFingerprint": "7697d87f5082cf2640fc709f60b702ac51dfb7d1375456a10b828e4535cf3b89",
+   "traceSha256": "59a7e59c72e6455d1027aca26b95dae66e4af713a3b5a19c5d75bb03cb383542",
+   "evidenceFingerprint": "ced96d8c8f5299c2b90d72ca76c2b1f334657f381a489240cb1bb94b92741c49",
    "traceFrames": 177,
    "samples": [
     {
@@ -189093,7 +190641,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_215",
@@ -189123,8 +190691,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "e94f028eb853ad2a9444dffcfddb322814d2148d9ae847324199c4a207e8af9b",
-   "evidenceFingerprint": "56592d219ad123d8045a3f249818daa86589a65b947cf284f2e299cdcc31931a",
+   "traceSha256": "d89644ee762a963a0c37bf0d15844faa6f2b974c357529707e50dfe2fc59e90e",
+   "evidenceFingerprint": "8064f38a7c9b6a9fccd75cbc2b23340b73df90efeed374795825f5a458b10fd9",
    "traceFrames": 177,
    "samples": [
     {
@@ -190023,7 +191591,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_220",
@@ -190053,8 +191641,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c7369a306971e04fba855fe251828156c305c09f8d26184a649d45ec73da87d3",
-   "evidenceFingerprint": "17a668a25a4f24ad5d9e6669926103fb126bb0e2bd2edb386877efdb0b89cc52",
+   "traceSha256": "3df830ebdfe1ff53ece5f3bccf54cdeb98d1087610a36c1bcf8b9c6d58b89e28",
+   "evidenceFingerprint": "f92883381e7fb9c8988181e97cedbf94d3fdef9942cca2c692633b9db8f5511c",
    "traceFrames": 177,
    "samples": [
     {
@@ -190953,7 +192541,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_225",
@@ -190983,8 +192591,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "76a7cd64c653d998c61c4e6c62c5b58315d3bed908447175b324c69f5c8468a0",
-   "evidenceFingerprint": "06b93b8beb71318f38c8cb71c19d86f8daf061290d93ee1533e5e2e90acebdb2",
+   "traceSha256": "0b63a3aa0d4035671ff8999968c7dfb905c7a030f394ac84a9541979e31f0c3c",
+   "evidenceFingerprint": "3fb99a35cb85f69730680d935ed75f2548565c9e552531bce934337c07bc412e",
    "traceFrames": 177,
    "samples": [
     {
@@ -191883,7 +193491,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_230",
@@ -191913,8 +193541,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "fb37ed5ac1a8658bb75818da744dcb97e8547a65db7beea93741aafdde0d8d4c",
-   "evidenceFingerprint": "a045c729259772171a2cec507df8f8c9b9b12086667905f5470cb1c6f91e0207",
+   "traceSha256": "8bed812ca2d62613d3065e95053ca50a7e258b71f1df7029cda0cdde43445240",
+   "evidenceFingerprint": "79f212b5deaa243cd9059b4ae7c81904c884d396a162a16da37e2a190c316328",
    "traceFrames": 177,
    "samples": [
     {
@@ -192813,7 +194441,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_235",
@@ -192843,8 +194491,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "5bfcb9badb879390b36422589c258728f76608db22cd147d5fa6ae950b79ebea",
-   "evidenceFingerprint": "0b8f01e8730afb9da11a20ff922ef4fa07f5a227fba565d986f62a14c1ee83d0",
+   "traceSha256": "dd15aa470b587c3e639d4e06f28bee813022de10fa2583a776a1dd13bca5bc43",
+   "evidenceFingerprint": "1b4b28b917588ef7675246995e92bae2458ae4b230c2b29a668fa29ef70e5113",
    "traceFrames": 177,
    "samples": [
     {
@@ -193743,7 +195391,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_400",
@@ -193774,8 +195442,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "9dc133f5010f64ab0d769cd9d002d8c8516c3cdff3eb13e8845d8e1f356ec449",
-   "evidenceFingerprint": "514bcc000442fd8b28f1c860ae6265e706ce422ab69902a06b4cdc450e896441",
+   "traceSha256": "182ba37435457b01f3dffc05db3149b929afae3ca301ebdcb36ef95f189ab894",
+   "evidenceFingerprint": "9f799dc06b645fd315bb69a73463623128d0ca4a2f92e4bc6a268462a4a75a96",
    "traceFrames": 177,
    "samples": [
     {
@@ -194728,7 +196396,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_410",
@@ -194759,8 +196447,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "6437b5cb25955057c7aecb5bce66ac79468250a1c780b77af896e50df12db94d",
-   "evidenceFingerprint": "1467fb36d2be13135cc6b00595912b2824ea1d779b37e9dcc1eefb17b4896a5b",
+   "traceSha256": "5baf166597f4a32dc1ef7e0f3986774d770c8668236fe05155c2a5d46b5aaf72",
+   "evidenceFingerprint": "2eb642c5d8fcda70505b9ba01ceb865555fa99bb355c2dc773129af7c2add4b7",
    "traceFrames": 177,
    "samples": [
     {
@@ -195686,7 +197374,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_420",
@@ -195717,8 +197425,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "8f08e92d68e04502814a94beb25f0e2e93dfe974ec651f259d7d7ae85aade198",
-   "evidenceFingerprint": "83251c2b5f0215eb27656ecff4bc2f0732aa540561c5282abc0c30cd67779816",
+   "traceSha256": "43fdbf20d7ddda93183156baaeea9bb9ce988f42d5b203b38dfbfdad5fcf2310",
+   "evidenceFingerprint": "5c05b2514dc199b5c82929890eb5cc8199a92578047ba16b86fe61689bab089f",
    "traceFrames": 177,
    "samples": [
     {
@@ -196644,7 +198352,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_430",
@@ -196675,8 +198403,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "560c16bc4b04f88ae18d4f4b48007e70932e32d173f45dd0dc01d528661983fb",
-   "evidenceFingerprint": "9461173926dc5fe5a0bfaaa7193d562cbabf397783d276a273e81c56e82a45bd",
+   "traceSha256": "bde0a8d8c3c2a6a51a27efb7e1c355e8d46802fe1b03e7cb77802ae00197b8ff",
+   "evidenceFingerprint": "9543640ea451b3cc458d0e8d34d55827f8697fe1b00d55d704bfd1934eb795f7",
    "traceFrames": 177,
    "samples": [
     {
@@ -197602,7 +199330,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_600",
@@ -197640,8 +199388,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "c85aba6f6c1fcdae2aef0710382ade99d37348ee06de360777aac15073232bce",
-   "evidenceFingerprint": "29a10b10838456b913e1c0adba84f5c9a95d043d2efdda8f990a3f3a6138a6e4",
+   "traceSha256": "07a90a4c7492661b7d5a886fcfff3c251766162b3a02199890e62337d226f65d",
+   "evidenceFingerprint": "d612d40c42c360daac5b3479ccfef1324871ef12447250ca357ae8579632a380",
    "traceFrames": 201,
    "samples": [
     {
@@ -198621,7 +200369,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_610",
@@ -198659,8 +200427,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "a5c4424ce165ba805518676d2ec82302c1fc605b9a5322a5edfba2eb91f94ce3",
-   "evidenceFingerprint": "ac35306b57253a95049974f6b5ce2d586e19dcb66363fb6d4331a6f899e83858",
+   "traceSha256": "7a2b44739e7d862af5fef48af08f0537c18717071abb74f92f32d37eef1773bd",
+   "evidenceFingerprint": "6e2d7f5fbdb26132839d60a70a928602bf50a40b8f6036fd5fc3cde63ba0b110",
    "traceFrames": 201,
    "samples": [
     {
@@ -199640,7 +201408,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_620",
@@ -199678,8 +201466,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "5cd184919cbd9de5476eb683d5d09d4d922c7cc1095442665a1b61eb3bb83a67",
-   "evidenceFingerprint": "13a2f7b0d1c4672130618d311021df64940043651be0fb7d561f97d3c3618999",
+   "traceSha256": "75194fc567ea03bdd20a8f8a81b95572cc9013d5974ab9fd2cb2a8d9a93a6177",
+   "evidenceFingerprint": "a1c7d24645d322913a78f1fae3a9817b94ad0849460e180b0c5c822580d04b17",
    "traceFrames": 201,
    "samples": [
     {
@@ -200659,7 +202447,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_630",
@@ -200697,8 +202505,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "724bbc33e24aec5f0e0153bdcc0834e9b1af228ff861264e4de3e3789104200e",
-   "evidenceFingerprint": "89af7958070e6966f6a1022b5bf47c97b9a51f8d0bc4227a4f3102cf6aabc8ac",
+   "traceSha256": "c6f1e5cdabafff2154c26d0c09adc807500b9729ed12876483d761557148acd7",
+   "evidenceFingerprint": "664e72880b2c17349d7a88ade7cdab962856c436a0f5858109e722330c958d81",
    "traceFrames": 201,
    "samples": [
     {
@@ -201678,7 +203486,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   },
   {
    "case": "whiff_640",
@@ -201717,8 +203545,8 @@
     "camera_x": 0,
     "wide": false
    },
-   "traceSha256": "4830d8c9c2a732e92307091fa7dc72c0b67a8093ac2ff3116d9dba691292322e",
-   "evidenceFingerprint": "523940f654b678d3eea9c60dab3f8059b64d701a28bf67349ad6ba6610f0b84d",
+   "traceSha256": "e55dd49b64795505602dde6a1bb88648d6898c02ab3da246ea5f94d0b055d102",
+   "evidenceFingerprint": "0bf24f2e558903952e23d5dfbe2fd31450904264fac5e2c40a811edafbeae093",
    "traceFrames": 201,
    "samples": [
     {
@@ -202698,7 +204526,27 @@
    "p1HitStates": [],
    "p2HitStates": [],
    "p1GuardStates": [],
-   "p2GuardStates": []
+   "p2GuardStates": [],
+   "p1Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ],
+   "p2Var9": [
+    {
+     "f": 0,
+     "v9": 0,
+     "ownState": 0,
+     "targetState": 0,
+     "targetStateType": "S",
+     "targetMoveType": "I"
+    }
+   ]
   }
  ]
 }

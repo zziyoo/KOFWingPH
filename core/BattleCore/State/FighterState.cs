@@ -469,6 +469,36 @@ public readonly record struct FighterState(
                 reaction.Phase is not (LaunchReactionPhase.Fall or LaunchReactionPhase.Rise or LaunchReactionPhase.Bounce))))
             throw new InvalidOperationException($"角色 {Id} 的击飞恢复快照与当前状态不符。");
 
+        if (LaunchReaction is { } slamReaction && slamReaction.Profile.GroundSlam is { } slam)
+        {
+            if (slamReaction.Phase is not (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
+                or LaunchReactionPhase.Fall or LaunchReactionPhase.Impact or LaunchReactionPhase.Bounce
+                or LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying or LaunchReactionPhase.Wakeup))
+                throw new InvalidOperationException($"角色 {Id} 的地面砸地反应阶段非法：{slamReaction.Phase}。");
+            if (slamReaction.Phase is LaunchReactionPhase.Shake or LaunchReactionPhase.Lift
+                or LaunchReactionPhase.Fall)
+            {
+                if (VelocityY >= FixedPoint.Zero)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地 {slamReaction.Phase} 必须向下运动，收到垂直速度 {VelocityY}。");
+            }
+            else if (slamReaction.Phase == LaunchReactionPhase.Bounce)
+            {
+                if (PositionY >= FixedPoint.Zero)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地必须位于脚下（高度 {PositionY} 必须 < 0）。");
+                if (HitLaunchGravity is not null)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地不得携带受击重力 {HitLaunchGravity}。");
+                if (PositionY < -slam.BounceStartDepth)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地深度 {PositionY} 超过起始深度 -{slam.BounceStartDepth}。");
+                if (slamReaction.GroundCrossed && PositionY > -slam.BounceEndDepth)
+                    throw new InvalidOperationException(
+                        $"角色 {Id} 的地面砸地弹地在高度 {PositionY} 标记触地，但尚未到达结束深度 -{slam.BounceEndDepth}。");
+            }
+        }
+
         // 落地计划（阶段 07C，D93）：AirHitstun 携带「倒地/起身帧数」计划；
         // 落地后倒地帧数转为 StunRemaining，起身帧数继续携带到倒地结束。
         if (LogicState is FighterLogicState.AirHitstun or FighterLogicState.Knockdown)

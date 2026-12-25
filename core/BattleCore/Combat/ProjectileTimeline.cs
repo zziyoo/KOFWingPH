@@ -25,6 +25,8 @@ public sealed class ProjectileHitSpan
             throw new ArgumentException("Entity launch gravity requires a launch and a valid gravity value.", nameof(launchGravity));
         if ((launchReaction is not null || airLaunchReaction is not null) && launchGravity is null)
             throw new ArgumentException("Entity launch reaction requires launch gravity.", nameof(launchReaction));
+        ValidateSpanLaunchReaction(launchReaction, hit, nameof(launchReaction));
+        ValidateSpanLaunchReaction(airLaunchReaction, hit, nameof(airLaunchReaction));
         if (hit.HitstopByOutcome is { } stop && (stop.Hit.AttackerFrames != 0 || stop.Block.AttackerFrames != 0))
             throw new ArgumentException("Entity contact can only freeze the defender.", nameof(hit));
         if (hit.DynamicDamage is not null || hit.CounterDamage is not null || hit.ContactGroup != 0 ||
@@ -57,6 +59,19 @@ public sealed class ProjectileHitSpan
     public FixedRect? ClashHitbox { get; }
     public bool RequiresTargetAheadOfOwner { get; }
     public LaunchReactionProfile? AirLaunchReaction { get; }
+
+    private static void ValidateSpanLaunchReaction(LaunchReactionProfile? reaction, AttackDefinition hit,
+        string paramName)
+    {
+        if (reaction?.GroundSlam is null)
+            return;
+        if (!hit.ForceKnockdown)
+            throw new ArgumentException("Ground slam reaction requires a hit with forceKnockdown.", paramName);
+        if (hit.LaunchOnAirborneOnly)
+            throw new ArgumentException(
+                "Ground slam reaction applies to airborne and grounded targets; launchOnAirborneOnly is unsupported.",
+                paramName);
+    }
 }
 
 /// <summary>Authoritative entity animation timing, with spawn-frame movement and one lifetime contact.</summary>

@@ -47,6 +47,10 @@ def chain265_summary_2a() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 146, 'p2InitialLife': 1500, 'minP2Life': 1354,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
     }
 
 
@@ -75,6 +79,10 @@ def chain265_summary_5c() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 215, 'p2InitialLife': 1500, 'minP2Life': 1285,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
     }
 
 
@@ -106,6 +114,10 @@ def chain265_block_summary() -> dict:
         ],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 0, 'p2InitialLife': 1500, 'minP2Life': 1500,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
     }
 
 
@@ -135,6 +147,10 @@ def throw_summary() -> dict:
         'guardEvents': [],
         'p1Recovered': True, 'p2Recovered': True,
         'damage': 187, 'p2InitialLife': 1500, 'minP2Life': 1313,
+        'p1Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
+        'p2Var9': [{'f': 0, 'v9': 0, 'ownState': 190, 'targetState': 190,
+                    'targetStateType': 'S', 'targetMoveType': 'I'}],
         'throw': {
             'grabFrame': 10,
             'grab': {'p1State': 810, 'p1Time': 0, 'p2State': 820, 'p2Time': 0},
@@ -251,7 +267,8 @@ class NativeGateNegativeTests(unittest.TestCase):
                    'inputs': [], 'assertInputs': [], 'suppressAi': True}
 
         def actor(p):
-            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500, 'mt': 'I'}
+            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500,
+                    'mt': 'I', 'v9': 0}
 
         def base_rows():
             return [
@@ -284,6 +301,11 @@ class NativeGateNegativeTests(unittest.TestCase):
         self.assertTrue(any('missing' in e for e in
                             nc.validate_trace_rows(missing_field, payload, 'probe')))
 
+        missing_var9 = base_rows()
+        del missing_var9[1]['actors'][0]['v9']
+        self.assertTrue(any('missing' in e and 'v9' in e for e in
+                            nc.validate_trace_rows(missing_var9, payload, 'probe')))
+
         bad_done = base_rows()
         bad_done[-1]['frame'] = 1
         self.assertTrue(any('done record mismatch' in e for e in
@@ -294,7 +316,8 @@ class NativeGateNegativeTests(unittest.TestCase):
                    'inputs': [], 'assertInputs': [], 'suppressAi': True}
 
         def actor(p):
-            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500, 'mt': 'I'}
+            return {'role': 'root', 'p': p, 'st': 0, 'tm': 0, 'x': 0, 'y': 0, 'lf': 1500,
+                    'mt': 'I', 'v9': 0}
 
         rows = [
             {'rec': 'start', 'scenario': 'probe', 'maxFrames': 3, 'seed': 1337, 'frame': 0},
@@ -427,6 +450,60 @@ class Special260AndCounterGateTests(unittest.TestCase):
         wrong_damage = copy.deepcopy(valid)
         wrong_damage['p1HitDefDamageMax'] = 56
         self.assertTrue(any('cancel entry latched HitDef' in e for e in nc.validate(c, wrong_damage)))
+
+    def test_var9_timeline_gate_rejects_missing_misplaced_and_fake_latches(self):
+        for name in ('special260_hit', 'special260_air_hit'):
+            c = case_by_name(name)
+            valid = self._summary(name)
+            self.assertEqual([], nc.validate(c, valid))
+            self.assertEqual([e['v9'] for e in valid['p1Var9']], [0, 1, 0])
+            latch = valid['p1Var9'][1]
+            self.assertEqual(latch['targetStateType'], 'A')
+            self.assertEqual(latch['targetMoveType'], 'H')
+
+            no_latch = copy.deepcopy(valid)
+            no_latch['p1Var9'] = [no_latch['p1Var9'][0], no_latch['p1Var9'][2]]
+            self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c, no_latch)))
+
+            shifted = copy.deepcopy(valid)
+            shifted['p1Var9'][1]['f'] += 1
+            self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c, shifted)))
+
+            bad_type = copy.deepcopy(valid)
+            bad_type['p1Var9'][1]['targetStateType'] = 'S'
+            errors = nc.validate(c, bad_type)
+            self.assertTrue(any('StateType A / MoveType H' in e for e in errors), errors)
+            self.assertTrue(any('P1 var(9) timeline' in e for e in errors), errors)
+
+            bad_origin = copy.deepcopy(valid)
+            bad_origin['p1Var9'][0]['f'] = 1
+            self.assertTrue(any('frame 0 value 0' in e for e in nc.validate(c, bad_origin)))
+
+            p2_fake = copy.deepcopy(valid)
+            p2_fake['p2Var9'].append({'f': 149, 'v9': 1, 'ownState': 5000,
+                                      'targetState': 260, 'targetStateType': 'A',
+                                      'targetMoveType': 'H'})
+            self.assertTrue(any('P2 var(9) timeline' in e for e in nc.validate(c, p2_fake)))
+
+        for name in ('hit_230', 'hit_430', 'hit_640'):
+            c = case_by_name(name)
+            valid = self._summary(name)
+            self.assertEqual([], nc.validate(c, valid))
+            self.assertEqual([e['v9'] for e in valid['p1Var9']], [0, 1, 0])
+            shifted = copy.deepcopy(valid)
+            shifted['p1Var9'][1]['f'] += 1
+            self.assertTrue(any('P1 var(9) timeline' in e for e in nc.validate(c, shifted)))
+
+        for name in ('special265_from_2a_hit', 'special265_from_5c_hit'):
+            c = case_by_name(name)
+            valid = self._summary(name)
+            self.assertEqual([], nc.validate(c, valid))
+            self.assertEqual([(e['f'], e['v9']) for e in valid['p1Var9']], [(0, 0)])
+            fake = copy.deepcopy(valid)
+            fake['p1Var9'].append({'f': 143, 'v9': 1, 'ownState': 265,
+                                   'targetState': 5000, 'targetStateType': 'S',
+                                   'targetMoveType': 'H'})
+            self.assertTrue(any('!= [(0, 0)]' in e for e in nc.validate(c, fake)))
 
 
 if __name__ == '__main__':

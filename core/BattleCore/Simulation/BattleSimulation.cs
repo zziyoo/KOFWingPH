@@ -1502,7 +1502,7 @@ public sealed class BattleSimulation
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
-            nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
+            nextRound.IsFinished ? projectileStep.Projectiles.Where(p => ResolveProjectile(p).Timeline is null).ToArray()
                 : projectileStep.Projectiles,
             projectileStep.NextProjectileId, timerAfter,
             nextRound.IsFinished || koDetected ? null : pending,
@@ -2726,11 +2726,12 @@ public sealed class BattleSimulation
             int life = projectile.RemainingLifetime - 1;
             if (life <= 0)
                 continue;
-            if (projectile.SpawnFacing is not null)
+            if (incomingDefinition.Timeline is not null)
             {
-                ProjectileDefinition definition = ResolveProjectile(projectile);
-                ProjectileTimeline timeline = definition.Timeline ??
-                    throw new InvalidOperationException($"实体 {projectile.ProjectileId} 携带时间线状态但缺少时间线定义。");
+                ProjectileDefinition definition = incomingDefinition;
+                if (projectile.SpawnFacing is null)
+                    throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的时间线快照缺少出生朝向。");
+                ProjectileTimeline timeline = definition.Timeline;
                 // Native projremovetime=1: a contacted entity survives its contact tick, then leaves.
                 if (projectile.HasContact && timeline.RemoveAfterFirstContact)
                     continue;
@@ -2765,10 +2766,9 @@ public sealed class BattleSimulation
                 continue;
 
             alive.Add(projectile with { PositionX = x, PositionY = y, RemainingLifetime = life });
-            ProjectileDefinition ordinary = ResolveProjectile(projectile);
-            if (ordinary.Timeline is not null)
-                throw new InvalidOperationException($"实体 {projectile.ProjectileId} 的时间线快照缺少出生朝向。");
-            definitions.Add(ordinary);
+            // Ordinary projectiles latch their launch facing at spawn; a legacy timeline snapshot
+            // without SpawnFacing is still rejected inside the timeline branch above.
+            definitions.Add(incomingDefinition);
         }
 
         // ② 投掷物 × 投掷物：不同发射者、正面积重叠 → 同归于尽。
@@ -2908,9 +2908,9 @@ public sealed class BattleSimulation
                     continue;
 
                 ProjectileDefinition definition = definitions[i];
-                // This controller targets Helper HitDefs. Ordinary engine projectiles have no Helper state.
-                if (entity.SpawnFacing is null || entity.HasContact ||
-                    definition.Timeline?.HitAt(definition.LifetimeFrames - entity.RemainingLifetime) is not { } span)
+                // This controller targets Helper HitDefs (timeline entities). Ordinary engine projectiles have no Helper state.
+                if (entity.SpawnFacing is null || entity.HasContact || definition.Timeline is null ||
+                    definition.Timeline.HitAt(definition.LifetimeFrames - entity.RemainingLifetime) is not { } span)
                     continue;
                 candidatesForReversal.Add(new ProjectileReversalCandidate(entity.ProjectileId, EntityHitbox(entity, span)));
             }
@@ -3103,7 +3103,7 @@ public sealed class BattleSimulation
                     VelocityX: velocityX,
                     VelocityY: definition.SpeedY,
                     RemainingLifetime: definition.LifetimeFrames,
-                    SpawnFacing: usesTimeline ? fighter.Facing : null,
+                    SpawnFacing: fighter.Facing,
                     DynamicDamagePayload: dynamicPayload,
                     DynamicCounterHit: dynamicCounter));
             }
@@ -3306,9 +3306,8 @@ public sealed class BattleSimulation
             span is null ? ProjectileBox(projectile, definition) : EntityHitbox(projectile, span),
             projectile.ProjectileId, guarding);
 
-        // 方向 = 投掷物自己的飞行方向（不是「远离发射者」——弹可能已经飞过发射者）。
-        // Ordinary fixed projectiles have no SpawnFacing and zero velocity; use the owner's
-        // authoritative facing so mirrored blocks push the correct way.
+        // 方向 = 投掷物发射时锁存的朝向（普通弹与时间线弹在生成时都写入 SpawnFacing，
+        // 发射后角色换边/转向不会改变已有实体的方向；旧快照无 SpawnFacing 时才回退）。
         int direction = projectile.SpawnFacing is { } facing
             ? (facing == Facing.Right ? 1 : -1)
             : projectile.VelocityX > FixedPoint.Zero ? 1
@@ -3383,16 +3382,23 @@ public sealed class BattleSimulation
 
         if (hit.LaunchesAgainst(defenderAirborne))
         {
+            LaunchReactionProfile? selectedReaction = defenderAirborne
+                ? span?.AirLaunchReaction ?? span?.LaunchReaction ?? hit.LaunchReaction
+                : span?.LaunchReaction ?? hit.LaunchReaction;
             LaunchReactionProfile? profile = PlayerHitRecovery.ApplyGroundTechPermission(
-                defenderAirborne ? span?.AirLaunchReaction ?? span?.LaunchReaction : span?.LaunchReaction,
-                _roster.UsePlayerRecoveryRules, hit.ForceKnockdown);
+                selectedReaction, _roster.UsePlayerRecoveryRules, hit.ForceKnockdown);
             // Mirror melee ResolveAttack: an airborne target uses the signed AirLaunchVelocityX
-            // (source air.velocity) while a grounded target uses LaunchVelocityX, and the ground
-            // slam's downward launchVelocityY is negated for both paths (never an upward launch).
-            FixedPoint projectileLaunchX = defenderAirborne && hit.AirLaunchVelocityX is { } airX
-                ? airX : hit.LaunchVelocityX;
-            bool groundSlamLaunch = hit.LaunchReaction?.GroundSlam is not null;
-            FixedPoint projectileLaunchY = groundSlamLaunch ? -hit.LaunchVelocityY : hit.LaunchVelocityY;
+            // (source air.velocity) while a grounded target uses LaunchVelocityX, and the selected
+            // reaction profile decides whether the vertical launch is a downward ground slam.
+            bool maxModeActive = fighters[projectile.OwnerFighterId].MaxModeActive;
+            FixedPoint Impact(FixedPoint speed) =>
+                AttackDefinition.ApplyImpactBonus(speed, hit.MaxModeImpactSpeedBonus, maxModeActive);
+            FixedPoint projectileLaunchX = Impact(defenderAirborne && hit.AirLaunchVelocityX is { } airX
+                ? airX : hit.LaunchVelocityX);
+            bool groundSlamLaunch = profile?.GroundSlam is not null;
+            FixedPoint projectileLaunchY = Impact(hit.LaunchVelocityY);
+            if (groundSlamLaunch)
+                projectileLaunchY = -projectileLaunchY;
             fighters[target] = defender with
             {
                 LogicState = FighterLogicState.AirHitstun,
@@ -3408,7 +3414,7 @@ public sealed class BattleSimulation
                 KnockbackFriction = FixedPoint.Zero,
                 LandingKnockdownFrames = hit.KnockdownFrames,
                 LandingWakeupFrames = hit.WakeupFrames,
-                HitLaunchGravity = span?.LaunchGravity,
+                HitLaunchGravity = span?.LaunchGravity ?? hit.LaunchGravity,
                 LaunchReaction = profile is not null
                     ? LaunchReactionState.Begin(profile, projectile.OwnerFighterId, counterHit) : null,
                 RecoveryAfterHit = _roster.UsePlayerRecoveryRules && profile is null && hit.ForceKnockdown
@@ -3654,8 +3660,8 @@ public sealed class BattleSimulation
             : defenderState.PositionX < attackerState.PositionX ? -1
             : (attackerState.Facing == Facing.Right ? 1 : -1);
 
-        FixedPoint Impact(FixedPoint speed) => speed != FixedPoint.Zero && attackerState.MaxModeActive
-            ? speed + attack.MaxModeImpactSpeedBonus : speed;
+        FixedPoint Impact(FixedPoint speed) =>
+            AttackDefinition.ApplyImpactBonus(speed, attack.MaxModeImpactSpeedBonus, attackerState.MaxModeActive);
         FixedPoint knockback = guarding ? Impact(attack.EffectiveBlockKnockback) : Impact(attack.GroundKnockback);
         FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
         FixedPoint friction = knockback == FixedPoint.Zero
@@ -3705,11 +3711,10 @@ public sealed class BattleSimulation
             AirHit: airborne, Launch: launches,
             KnockbackX: launches ? FixedPoint.Zero : knockbackX,
             KnockbackFriction: launches ? FixedPoint.Zero : friction,
-            LaunchVelocityX: launches ? (attack.LaunchReaction is { Slide: not null } or { DiveSlam: not null }
-                or { GroundSlam: not null } ? launchX : Impact(launchX)) * direction : FixedPoint.Zero,
+            LaunchVelocityX: launches ? Impact(launchX) * direction : FixedPoint.Zero,
             LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ||
-                attack.LaunchReaction?.GroundSlam is not null ? -attack.LaunchVelocityY
-                : attack.LaunchReaction?.Slide is not null ? attack.LaunchVelocityY
+                attack.LaunchReaction?.GroundSlam is not null ? -Impact(attack.LaunchVelocityY)
+                : attack.LaunchReaction?.Slide is not null ? Impact(attack.LaunchVelocityY)
                 : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
             KnockdownFrames: launches ? attack.KnockdownFrames : 0,
             WakeupFrames: launches ? attack.WakeupFrames : 0,

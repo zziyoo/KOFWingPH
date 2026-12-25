@@ -392,7 +392,7 @@ def validate_trace_rows(rows: list[dict], payload: dict, name: str) -> list[str]
             root_ok = False
             break
         for actor in roots:
-            missing = [k for k in ('st', 'tm', 'x', 'y', 'lf', 'mt') if k not in actor]
+            missing = [k for k in ('st', 'tm', 'x', 'y', 'lf', 'mt', 'v9') if k not in actor]
             if missing:
                 errors.append(f'frame {row.get("frame")} root p{actor.get("p")} missing {missing}')
                 root_ok = False
@@ -477,6 +477,29 @@ def _state_runs(frame_rows: list[dict], key: str) -> list[dict]:
         else:
             run['xMonotonic'] = 'mixed'
     return runs
+
+
+def _var9_changes(trace: list[dict], start: int, seat: int) -> list[dict]:
+    """Full-trace var(9) transitions for one root seat (before-command samples)."""
+    out: list[dict] = []
+    prev = None
+    for row in trace:
+        rel = row['frame'] - start
+        if rel < 0:
+            continue
+        roots = {a['p']: a for a in row['actors'] if a.get('role') == 'root'}
+        own, other = roots.get(seat), roots.get(3 - seat)
+        if own is None or other is None:
+            continue
+        value = own.get('v9')
+        if value != prev:
+            out.append({
+                'f': rel, 'v9': value, 'ownState': own.get('st'),
+                'targetState': other.get('st'), 'targetStateType': other.get('stt'),
+                'targetMoveType': other.get('mt'),
+            })
+            prev = value
+    return out
 
 
 def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -> dict:
@@ -620,6 +643,8 @@ def summarize(c: dict, rows: list[dict], done: dict, meta: dict | None = None) -
 
     result['p1Runs'] = _state_runs(frame_rows, 'p1')
     result['p2Runs'] = _state_runs(frame_rows, 'p2')
+    result['p1Var9'] = _var9_changes(trace, start, 1)
+    result['p2Var9'] = _var9_changes(trace, start, 2)
     result['p1StateSet'] = sorted(p1_states)
     result['p2StateSet'] = sorted(p2_states)
     result['p1Recovered'] = p1_recovered
@@ -1335,11 +1360,83 @@ def _validate_movement(c: dict, s: dict) -> list[str]:
     return errors
 
 
+def _validate_var9_audit(c: dict, s: dict) -> list[str]:
+    """Gate the runtime P1/P2 var(9) timelines against the observed source rules.
+
+    Structural invariants come from Zero2k0_-2.cns L247-L285: the latch requires
+    the opponent in StateType A / MoveType H (hit while airborne); the release is
+    observed when the opponent becomes StateType L (lying) or leaves hit state.
+    State 260 hit cases additionally pin the exact latch/clear frames learned from
+    the native traces (hit frame + 1, first 5100 frame + 1).
+    """
+    errors: list[str] = []
+    kind = c['kind']
+    for label, key in (('P1', 'p1Var9'), ('P2', 'p2Var9')):
+        timeline = s.get(key)
+        if not isinstance(timeline, list) or not timeline:
+            errors.append(f'{label} var(9) frame timeline missing')
+            continue
+        if timeline[0].get('f') != 0 or timeline[0].get('v9') != 0:
+            errors.append(f'{label} var(9) timeline must start at frame 0 value 0: {timeline[0]}')
+        prev_f = -1
+        for entry in timeline:
+            if (not isinstance(entry.get('f'), int) or entry['f'] <= prev_f or
+                    entry.get('v9') not in (0, 1)):
+                errors.append(f'{label} var(9) timeline entry malformed: {entry}')
+                break
+            prev_f = entry['f']
+            if entry.get('v9') == 1 and (entry.get('targetStateType') != 'A' or
+                                         entry.get('targetMoveType') != 'H'):
+                errors.append(f'{label} var(9)=1 requires target StateType A / MoveType H: {entry}')
+    launched_latches = {
+        'hit_230': [(15, 1, 230, 231, 'A', 'H'), (49, 0, 230, 232, 'L', 'H')],
+        'hit_430': [(16, 1, 430, 5070, 'A', 'H'), (60, 0, 0, 5110, 'L', 'H')],
+        'hit_640': [(18, 1, 640, 231, 'A', 'H'), (53, 0, 52, 232, 'L', 'H')],
+    }
+    if c['name'] in launched_latches:
+        actual = [(e.get('f'), e.get('v9'), e.get('ownState'), e.get('targetState'),
+                   e.get('targetStateType'), e.get('targetMoveType'))
+                  for e in (s.get('p1Var9') or [])]
+        expected_tail = launched_latches[c['name']]
+        if (not actual or actual[0][:2] != (0, 0) or
+                actual[1:] != expected_tail or len(actual) != len(expected_tail) + 1):
+            errors.append(f'P1 var(9) timeline {actual} != [(0, 0), {expected_tail}]')
+    if kind in ('special260_hit', 'special260_air_hit', 'special260_mirror_hit', 'special260_corner_hit'):
+        hit = s.get('p2HitFrame')
+        lying = next((r['first'] for r in s.get('p2Runs', []) if r['st'] == 5100), None)
+        if hit is None or lying is None:
+            errors.append('var(9) contract needs P2 hit frame and 5100 run')
+        else:
+            hit_state = 5020 if kind == 'special260_air_hit' else 5000
+            expected_tail = [
+                (hit + 1, 1, 260, hit_state, 'A', 'H'),
+                (lying + 1, 0, 260, 5100, 'L', 'H'),
+            ]
+            actual = [(e.get('f'), e.get('v9'), e.get('ownState'), e.get('targetState'),
+                       e.get('targetStateType'), e.get('targetMoveType'))
+                      for e in (s.get('p1Var9') or [])]
+            if (not actual or actual[0][:2] != (0, 0) or
+                    actual[1:] != expected_tail or len(actual) != 3):
+                errors.append(f'P1 var(9) timeline {actual} != [(0, 0), {expected_tail}]')
+        p2_actual = [(e.get('f'), e.get('v9')) for e in (s.get('p2Var9') or [])]
+        if p2_actual != [(0, 0)]:
+            errors.append(f'P2 var(9) timeline {p2_actual} != [(0, 0)]')
+    elif kind in ('special260_block', 'special260_mirror_block', 'special260_whiff',
+                  'chain265', 'chain265_block', 'chain265_counter', 'reentry265',
+                  'throw', 'movement'):
+        for label, key in (('P1', 'p1Var9'), ('P2', 'p2Var9')):
+            actual = [(e.get('f'), e.get('v9')) for e in (s.get(key) or [])]
+            if actual != [(0, 0)]:
+                errors.append(f'{label} var(9) timeline {actual} != [(0, 0)] for {kind}')
+    return errors
+
+
 def validate(c: dict, s: dict) -> list[str]:
     errors: list[str] = []
     if s.get('error'):
         return [s['error']]
     kind = c['kind']
+    errors.extend(_validate_var9_audit(c, s))
     expected = c.get('expectedState')
     p1_states = set(s['p1StateSet'])
     p2_states = set(s['p2StateSet'])
