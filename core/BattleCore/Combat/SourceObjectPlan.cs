@@ -223,6 +223,7 @@ public sealed partial class SourceObjectPlan
     private readonly SourceObjectSpawnRule[] _rootMinusOneTail;
     internal bool HasRootMinusOneTail=>_rootMinusOneTail.Length!=0;
     private readonly bool _orderedRootBirths;
+    private readonly bool _mixedNativeIdle;
     internal bool HasNativeTailRoundState=>_defs.Values.Any(d=>d.Program.UsesNativePriorityRoundState);
     private readonly int _maxObjects,_controllerBudget,_spawnBudget;
     private readonly string _fingerprint;
@@ -411,10 +412,17 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Unproved source root palette ownership for a reachable visual, combat or Explod object.");
             foreach(var id in reachable)foreach(var p in _defs[id].Programs)ValidateScopeExpression(_scopes.GetValueOrDefault(seat),p,p.Document,false);
         }
-        // This priority transaction intentionally admits only the isolated, local A-helper corpus.
-        // A separately authored tail site may create these actors; root synchronization and mixed graphs remain separate.
+        // The extra mixed domain is specifically a direct, ordered -2 I
+        // population and a native A -1 tail. Legacy, nested, and other
+        // mixed populations retain the original fail-closed restrictions.
+        _mixedNativeIdle=list.Any(d=>d.NativePriorityActor) &&
+            list.Any(NativeIdleCandidate) &&
+            ordered.Any(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail) &&
+            ordered.Any(r=>r.Phase==SourceObjectSpawnRule.Timing.GlobalTick);
+        bool AdmittedPriorityPopulation(SourceObjectDefinition d)=>d.NativePriorityActor ||
+            _mixedNativeIdle && NativeIdleCandidate(d);
         if(list.Any(d=>d.NativePriorityActor) &&
-            (list.Any(d=>!d.NativePriorityActor || d.PersistentLifetime) || ordered.Any(r=>r.OwnerSeat is not int seat ||
+            (list.Any(d=>!AdmittedPriorityPopulation(d) || d.PersistentLifetime) || ordered.Any(r=>r.OwnerSeat is not int seat ||
                 !_scopes.ContainsKey(seat) || r.Space is not null || r.Phase is not (SourceObjectSpawnRule.Timing.RoundStart or SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootMinusOneTail)) ||
              _scopes.Values.Any(scope=>scope.NativeIntegers is not null && !NativeTailBank(scope,ordered) || scope.RoundEntry is not null || scope.OpeningPalette is not null || scope.PaletteWrites is not null) ||
              _automaticPrograms.Any(p=>p is not null) || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
@@ -439,11 +447,13 @@ public sealed partial class SourceObjectPlan
             // prefix followed by a single -1 tail per seat are admitted.
             if(ordered.Any(r=>r.Phase is not (SourceObjectSpawnRule.Timing.RootMinusOneTail or SourceObjectSpawnRule.Timing.GlobalTick) ||
                 r.OwnerSeat is not int seat || !_scopes.ContainsKey(seat) || r.IgnoreHitPause || r.Space is not null || r.PauseClock is null ||
-                r.PaletteOwnership is not null || !_defs[r.TargetDefinitionId].NativePriorityActor) ||
-               list.Any(d=>!d.NativePriorityActor) ||
+                r.PaletteOwnership is not null || !AdmittedPriorityPopulation(_defs[r.TargetDefinitionId]) ||
+                r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail && !_defs[r.TargetDefinitionId].NativePriorityActor) ||
+               list.Any(d=>!AdmittedPriorityPopulation(d)) ||
                ordered.GroupBy(r=>r.OwnerSeat).Any(g=>g.Count(r=>r.Phase==SourceObjectSpawnRule.Timing.RootMinusOneTail)!=1))
                 throw new ArgumentException("Unproved mixed population or creation site in -1 tail.");
             if(_orderedRootBirths)ValidateOrderedRootBirths(ordered);
+            if(_mixedNativeIdle)ValidateMixedNativeIdle(list,ordered);
             foreach(var rule in _rootMinusOneTail) {
                 var scope=_scopes[rule.OwnerSeat!.Value];
                 int id=_defs[rule.TargetDefinitionId].SourceId;
@@ -597,6 +607,55 @@ public sealed partial class SourceObjectPlan
             if(scope.Guards.Any(g=>!CountOrInteger(g.Condition)))
                 throw new ArgumentException("Ordered root birth command guards cannot observe a deferred actor body.");
         }
+    }
+
+    private static bool NativeIdleCandidate(SourceObjectDefinition def)=>
+        def.Input?.NativeCommands is not null && def.Program.InitialMoveType=="I";
+
+    private void ValidateMixedNativeIdle(SourceObjectDefinition[] definitions,SourceObjectSpawnRule[] rules)
+    {
+        foreach(var def in definitions.Where(NativeIdleCandidate)){
+            var p=def.Program;
+            if(def.PersistentLifetime || def.Combat is not null || def.Presentation || def.Machine is not null ||
+               def.Input!.FaceOpponent || p.InitialStateType!="S" || p.InitialPhysics!="N" ||
+               p.HasMotion || p.RequiresObjectSpace || p.UsesRandom ||
+               p.Controllers.Any(c=>c.IgnoreHitPause || c.Kind is not ("null" or "varset" or "varadd" or "terminal")))
+                throw new ArgumentException("Mixed native I helper requires a bounded stationary, local noncontact body.");
+            var creators=rules.Where(r=>r.TargetDefinitionId==def.Id).ToArray();
+            if(creators.Length==0 || creators.Any(r=>r.Phase!=SourceObjectSpawnRule.Timing.GlobalTick ||
+                r.OwnerSeat is not int seat || !NativeTailBank(_scopes[seat],rules)))
+                throw new ArgumentException("Mixed native I helper needs a direct ordered -2 site with the exact own typed -1 bank.");
+            foreach(var creator in creators){
+                int seat=creator.OwnerSeat!.Value;
+                var rootSlot=_scopes[seat].NativeIntegers!.Slots[0];
+                var ids=rules.Where(r=>r.OwnerSeat==seat).Select(r=>_defs[r.TargetDefinitionId].SourceId).ToHashSet();
+                void Local(JsonElement node){
+                    string kind=node.GetProperty("kind").GetString()!,value=node.GetProperty("value").GetString()!;
+                    var args=node.GetProperty("args");
+                    if(kind=="rootvar"){
+                        if(value!="var" || !Literal(args[0],rootSlot))
+                            throw new ArgumentException("Mixed native I helper may read only the proved own sync cell.");
+                        return;
+                    }
+                    if(kind=="numhelper"){
+                        if(!ids.Any(id=>id>0 && Literal(args[0],id)))
+                            throw new ArgumentException("Mixed native I helper count needs a declared positive own singleton ID.");
+                        return;
+                    }
+                    if(kind is not ("number" or "string" or "symbol" or "binary" or "unary" or "group" or "bounded" or "call" or "helpercommand") ||
+                       kind=="symbol" && value is not ("time" or "movetype" or "statetype" or "ctrl") && !p.InitialVariables.ContainsKey(value))
+                        throw new ArgumentException("Mixed native I helper body contains an unproved nonlocal operand.");
+                    foreach(var child in args.EnumerateArray())Local(child);
+                }
+                foreach(var c in p.Controllers){
+                    Local(c.Condition);
+                    foreach(var v in c.Values.Values)Local(v);
+                }
+            }
+        }
+        static bool Literal(JsonElement n,int value)=>n.GetProperty("kind").GetString()=="number" &&
+            int.TryParse(n.GetProperty("value").GetString(),System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture,out int actual) && actual==value;
     }
 
     internal void ValidateRoster(FightRoster roster)
@@ -943,7 +1002,13 @@ public sealed partial class SourceObjectPlan
         var alive=new Dictionary<int,int>();var advanced=new List<SourceObjectInstance>();
         // A SuperPause requested by the current root action enters the native source clock next frame.
         var sourcePause=requestedSuper ? pause & ~SourceObjectPause.Super : pause;
-        foreach(var objectState in prior?.Instances ?? Array.Empty<SourceObjectInstance>()) {
+        // Same-seat native A helpers precede I helpers even when an active
+        // root ran before A. Newborns still append in birth order below.
+        // Persist the allocator order, not this action-pass order.
+        bool rootBirthsMaterialized=false;
+        IEnumerable<SourceObjectInstance> actionOrder=prior?.Instances??Array.Empty<SourceObjectInstance>();
+        if(_mixedNativeIdle)actionOrder=actionOrder.OrderByDescending(h=>_defs[h.DefinitionId].NativePriorityActor).ThenBy(h=>h.InstanceId);
+        foreach(var objectState in actionOrder) {
             if(objectState.ParentInstanceId is int parent && !alive.ContainsKey(parent))continue;
             var root=state.Fighter(objectState.OwnerSeat);
             if(next[objectState.OwnerSeat].Health<=0 && executionPhase is null)continue;
@@ -1040,6 +1105,7 @@ public sealed partial class SourceObjectPlan
         if(global is not null)foreach(var rule in _rootMinusOneTail)
             if(global.Accepted.Contains(rule) && next[rule.OwnerSeat!.Value].Health>0)
                 Create(rule,rule.OwnerSeat.Value,state.Fighter(rule.OwnerSeat.Value),null);
+        rootBirthsMaterialized=true;
         foreach(var request in actionCreations??[]) {
             var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
                 ??throw new InvalidOperationException("Unresolved executed source creation site.");
@@ -1088,7 +1154,11 @@ public sealed partial class SourceObjectPlan
             if(!grant.MayRun)continue;
             var space=Context(born);
             var advancedBirth=Tick(def,born,null,InputBits.None,null,space);
-            if(advancedBirth is null){(retired??=new()).Add(born.InstanceId);continue;}
+            if(advancedBirth is null){
+                (retired??=new()).Add(born.InstanceId);
+                if(_mixedNativeIdle)discarded.Add(born.InstanceId); // mark before later appended bodies
+                continue;
+            }
             space?.AdvanceMotion();
             var init=advancedBirth with {PauseClock=grant.Next,Space=space?.Pose??advancedBirth.Space,FloatMotion=space?.FloatMotion??advancedBirth.FloatMotion,RootBinding=space?.Binding,Facing=space?.Facing??advancedBirth.Facing};
             survivors[alive[born.InstanceId]]=init;
@@ -1105,6 +1175,7 @@ public sealed partial class SourceObjectPlan
                 bars??=new(state.Frame,actor.InstanceId);
             }
         }
+        if(_mixedNativeIdle)survivors.Sort((x,y)=>x.InstanceId.CompareTo(y.InstanceId));
         return new(_fingerprint,nextId,survivors,_inputModel,_combatModel,banks,_pauseClockModel,_spaceModel,_machineModel,_floatMotionModel) {Explods=effects.Commit(state.Frame,next,survivors,pause),PhaseModel=PhaseModel,BarAssertion=bars,Signals=signals.Count==0?null:signals.AsReadOnly(),Assertions=roundNotOver||roundNotSkip?new(state.Frame,roundNotOver,roundNotSkip):null};
 
         SourceObjectInstance? Tick(SourceObjectDefinition def,SourceObjectInstance receiver,RelativeInput? sample,InputBits edge,HashSet<string>? latched,ObjectSpaceContext? space)
@@ -1114,8 +1185,14 @@ public sealed partial class SourceObjectPlan
             if(def.Program.UsesNativePriorityRoundState && (MatchPhase()!=2 || state.Round.IsFinished || state.SourceOpening is not null))
                 throw new NotSupportedException("Native -1 RoundState reader has only its ordinary live battle host.");
             var bank=banks?[receiver.OwnerSeat];
-            int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id))+
-                (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0);
+            int HelperCount(int id)=>survivors.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) &&
+                    (!_mixedNativeIdle || !discarded.Contains(i.InstanceId)))+
+                (prior?.Instances.Count(i=>i.OwnerSeat==receiver.OwnerSeat && (id<=0 || i.SourceId==id) && !alive.ContainsKey(i.InstanceId) && !discarded.Contains(i.InstanceId))??0)+
+                // Root -2/-1 creations precede old late I bodies. Their
+                // reservation is count-visible, not a fake reader or sampled
+                // instance. After allocation the survivor list owns the count.
+                (_mixedNativeIdle && !rootBirthsMaterialized && global is not null?
+                    global.Accepted.Count(r=>r.OwnerSeat==receiver.OwnerSeat && (id<=0 || _defs[r.TargetDefinitionId].SourceId==id)):0);
             void Signal(int sourceState,int site,int group,int number,int channel){
                 if(signals.Count>=128)throw new InvalidOperationException("Source object event budget exceeded.");
                 signals.Add(new(state.Frame,receiver.InstanceId,receiver.OwnerSeat,sourceState,site,receiver.DefinitionId,group,number,channel));
