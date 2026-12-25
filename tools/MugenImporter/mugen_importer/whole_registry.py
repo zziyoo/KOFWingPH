@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','nativeStandingTurn','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','nativeStandingTurn','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal','constantOnHitDefense'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -303,6 +303,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}',fighter_id) or not re.fullmatch(r'[a-z0-9_-]+',visual_id):
         raise ValueError('invalid isolated character identity')
     postures,terminals=_scope(domain)
+    from .constant_on_hit_defense import FLAG as defense_flag, FIELD as defense_field, check_configuration, inspect as inspect_defense
+    check_configuration(domain,policy)
     from .air import select_equivalent_air_blocks
     # Native round birth has a separate stronger full-table proof: it must
     # see every authored AIR header (including equivalent duplicates).
@@ -310,7 +312,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     air_selection=None
     if not domain.get('nativeRoundEntry'):
         air,air_selection=select_equivalent_air_blocks(air)
-    ir,source_selection=select_archive_positive_states(build_ir(sources,air))
+    raw_ir=build_ir(sources,air)
+    defense_site,defense_receipt,defense_gap=inspect_defense(raw_ir) if domain.get(defense_flag) else (None,None,None)
+    ir,source_selection=select_archive_positive_states(raw_ir)
     from .winner_outro import markers
     from .winner_selector import sections as selector_sections
     from .winner_root import sections as root_sections
@@ -343,6 +347,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     states=defaultdict(list);routes=defaultdict(list);commands=defaultdict(list);actions=defaultdict(list)
     gaps=list(ir['parseIssues'])
     unknown_globals=list(object_link.gaps) if object_link else []
+    if defense_gap:unknown_globals.append(defense_gap)
     gaps.extend(unknown_globals)
     for section in ir['otherSections']:
         if section['title']=='remap' and any(k!=v for k,v in section['entries']):
@@ -367,6 +372,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     from .automatic_root import automatic
                     if not automatic(c,int(val),domain.get('rootNeutralState')):
                         routes[int(val)].append(c)
+                elif defense_site is not None and (c['file'],c['line'])==(defense_site['file'],defense_site['line']):
+                    # The immutable source factor is installed only when the entire simple domain closes.
+                    continue
                 elif c['type']!='null':
                     reason=SourceGap(c,'global','unconverted global controller or dynamic route: '+c['type']).gap
                     gaps.append(reason)
@@ -862,4 +870,13 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     evidence=collect(original_ir,sources)
     if evidence['reads']:
         report['objectDependencies']=evidence
+    if defense_receipt is not None:
+        report[defense_flag]=defense_receipt
+        if report['gaps'] or report['status']!='isolated-generated-pending-runtime-validation' or not closed:
+            from .combat import apply_archive_gaps
+            apply_archive_gaps(fighter,binding,report,[SourceGap(defense_site,defense_flag,
+                'constant defense certificate needs a fully closed, nonempty simple root corpus').gap])
+        else:
+            fighter[defense_field]=defense_receipt['ratio'].copy()
+            defense_receipt['finalLinked']=True
     return fighter,binding,report

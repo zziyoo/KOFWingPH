@@ -85,6 +85,24 @@ public sealed class R19TOnHitDefenseTests
     }
 
     [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void SourceRegistryConstantDefenseFixtureReachesRealRootContact(int owner)
+    {
+        var path=Path.Combine(AppContext.BaseDirectory,"../../../../../tests/fixtures/r19t-constant-defense/fighter.json");
+        var imported=FighterDataLoader.Load(File.ReadAllText(path));
+        Assert.NotEmpty(imported.Moves);
+        foreach(var posture in new[]{FighterLogicState.Standing,FighterLogicState.Hitstun,FighterLogicState.Blockstun}){
+            // This source fixture uses the default guard policy. Receive a real
+            // hit in each posture; separate tests exercise continued guard chip.
+            var sim=new BattleSimulation(Roster(owner,Attacker("melee"),imported));
+            var result=Step(sim,Duel(owner,posture,true,false),owner);
+            Assert.Single(result.Events,e=>e.Type==BattleEventType.Hit);
+            Assert.Equal(posture==FighterLogicState.Standing?975:987,result.State.Fighter(1-owner).Health);
+        }
+        Assert.Equal(new DamageRatio(1,2),imported.HitDefOnHitDefenseMultiplier);
+    }
+
+    [Theory]
     [InlineData(0,"melee")] [InlineData(1,"melee")]
     [InlineData(0,"ordinary")] [InlineData(1,"ordinary")]
     [InlineData(0,"span")] [InlineData(1,"span")]
