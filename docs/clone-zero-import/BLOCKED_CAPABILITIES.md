@@ -1,14 +1,14 @@
-# 假零第二/一阶段 · 阻塞能力清单与最小运行时需求
+# 假零第一/二/三阶段 · 阻塞能力清单与最小运行时需求
 
-所有源码证据来自 `local-mugen/r17/raw/clone-zero-2000/V1.3克隆Zero（2000版）` 原文件行号（与 `local-mugen/r17/parsed/clone-zero-2000.json` 一致；本文件以原文件行号为准）。第二阶段已按用户授权在本分支新增两类通用可选配置（第 1、8 条已实现）；其余共享 BattleCore/导入器需求仍交小月对接，不做未经证据支持的大范围修改。
+所有源码证据来自 `local-mugen/r17/raw/clone-zero-2000/V1.3克隆Zero（2000版）` 原文件行号（与 `local-mugen/r17/parsed/clone-zero-2000.json` 一致；本文件以原文件行号为准）。第二阶段已按用户授权新增 Ceil 取整、`minimumContactAge`/`requiresWhiff`；第三阶段新增 `counterUsesPreviousState`、独立 `throwRounding`、`cancelOnly`、`guardVelocityDefaultsToGround` 并落地 260/265 取消路由（第 1、5、8、16 条已部分/全部实现）；其余共享 BattleCore/导入器需求仍交小月对接，不做未经证据支持的大范围修改。
 
 ## 1. 动态伤害 `Ceil` 取整（第二阶段已实现）
 
 - 源码：`Zero2k0.cns` L342（200）、L518（210）、L878（230）、L1559（400）、L1821（430）、L1894（600）、L2370（640）、L1375（260）、L1471（265）、L2776（810 TargetLifeAdd）
   `damage = Ceil((base+var(5))*fvar(1)*1000/145)`；`var(5)` 由 `Zero2k0_-2.cns` L141/L151/L158/L165/L172 设置。
-- 已实现：`damageRules.hitDefRounding = "ceil"`（缺省 `"legacy"` 保持旧角色 floor/nearest）；Clone Zero 使用 `baseScale=1000/145`、`attackMultiplier=1/1`；Ceil 在原始表达式位置（含模式倍率）取整，再应用受击方防御/受击修正；零伤害保持 0；投技 `TargetLifeAdd` 在 Ceil 模式同位置 Ceil（27→187），Legacy 投技与飞行道具保持原顺序。
-- 贯通 JSON/加载校验/`FighterAuthoringView.DamageRules`/`MoveListRow.HitDefRounding`/AI 估算。
-- 回归：`HitDefDamageRoundingTests`（5 项，覆盖正常/反击基数、零伤害、模式倍率、受击修正、投技/飞行道具顺序、JSON/编辑器/出招表）；`CloneZeroImportTests.CounterHitDynamicDamageMatchesSourceCeilFormula`（5C 反击 145、5A 反击 69）。
+- 已实现：`damageRules.hitDefRounding = "ceil"`（缺省 `"legacy"` 保持旧角色 floor/nearest）；Clone Zero 使用 `baseScale=1000/145`、`attackMultiplier=1/1`；Ceil 在原始表达式位置（含模式倍率）取整，再应用受击方防御/受击修正；零伤害保持 0。第三阶段将投技取整改为独立显式配置 `damageRules.throwRounding = "ceil"`（缺省 `"legacy"`）：`hitDefRounding` 只影响近战 HitDef，投技 `TargetLifeAdd` 只在 `throwRounding="ceil"` 时 Ceil（27→187）；只开 HitDef Ceil 投技仍 186；飞行道具与旧角色保持原顺序。
+- 贯通 JSON/加载校验/`FighterAuthoringView.DamageRules`（`HitDefRounding`/`ThrowRounding`）/`MoveListRow.HitDefRounding`/`MoveListRow.ThrowRounding`/AI 估算。
+- 回归：`HitDefDamageRoundingTests`（5 项，覆盖正常/反击基数、零伤害、模式倍率、受击修正、投技/飞行道具顺序与 `throwRounding` 独立性、JSON/编辑器/出招表）；`CloneZeroImportTests.CounterHitDynamicDamageMatchesSourceCeilFormula`（第三阶段对齐原生入口锁存 5C=125、5A=56，源公式 145/69 由 `HitDefDamageRoundingTests` 保留）。
 
 ## 2. Counter Mode / Armor Mode 倍率与模式效果（`fvar(1)=1.25`、`var(12)/var(13)`）
 
@@ -37,9 +37,10 @@
 
 - 源码：`Zero2k0_-2.cns` L287（`P2MoveType=A` 开启）、L295（递增）、L301（`var(10)>10 && P2MoveType!=A && ProjHit=0` 或 `var(11)` 重置）、L349（命中后 `var(11)=1`）；`var(5)` 组 L141–L172。
 - 原生实测（第二阶段）：Ikemen 执行顺序为 State -2 → `stateChange2()` → 当前 State，进入招式首帧 State -2 仍见旧 StateNo，`var(5)` 第 2 帧才写入；而普通技 HitDef 在 `Time=0` 首帧锁存伤害。因此 `counter_5c_near`/`counter_2c` 命中帧 `var(5)=3`、`fvar(1)=1`，但 `HitDef.hitdamage=125`、真实伤害 125；`counter_5a_far` `var(5)=2`、hitdamage/真实 56。
-- 现状：NewKOF 用 `counterGraceTicks=10`、`counterAirAttacks=true` 与源公式 counterBase（5C/2C=21→145、5A=10→69）模拟反击；未区分 `var(11)`、`ProjHit`，也不模拟 Ikemen 首帧锁存差异。表中未实测反击值按源公式静态推导。
-- 最小运行时能力：按角色配置的反击窗口状态机；如需与 Ikemen 原生逐点一致，还需 HitDef 伤害锁存/State -2 执行顺序的可配置语义（或按招式选择“首帧锁存旧 var(5)”）。
-- 回归：`CloneZeroImportTests.CounterHitDynamicDamageMatchesSourceCeilFormula`；原生 `counter_5a_far`/`counter_5c_near`/`counter_2c` 记录 v5/fv1/hitdefDamage/真实伤害。
+- 第三阶段已实现入口帧锁存：通用 opt-in `HitDefExecution.CounterUsesPreviousState`（JSON `retainedHitDef.counterUsesPreviousState`，缺省 false）；假零 17 普通技配置 `retainedHitDef ticks=[0]` + 该开关。首帧 HitDef 按上一状态资格读取 var(5)（上一状态非反击状态时置 0），后续 tick 重新执行 HitDef 仍读取当前 State -2 已见新状态的 CounterAge；同时保留 `DamageRules.Ceil` 数学公式（`HitDefDamageRoundingTests`）。假零 5C/2C 反击=125、5A 反击=56 已对齐原生；同步起手/连招/取消/重新执行 HitDef 均有回归。
+- 仍阻塞：`var(10)/var(11)` 精确 10 帧窗口与 `ProjHit` 区分、`var(5)` 按源状态表/复位条件（MoveHit 等）的完整状态机；当前用 `counterGraceTicks=10` 与“上一状态含 DynamicDamage”近似 var(5) 资格。表中未实测反击值按源公式静态推导。
+- 最小运行时能力：按角色配置的反击窗口状态机（含 ProjHit/var(11) 与每状态 var(5) 表）；当前已满足入口锁存需求。
+- 回归：`CloneZeroImportTests.CounterHitDynamicDamageMatchesSourceCeilFormula`、`CounterLatchFollowsSourceEntryStateAcrossCancelAndSimultaneousStart`；`PersistentHitDefTests.EntryCounterUsesPreviousStateButLaterHitDefExecutionUsesCurrentCounter`；原生 `counter_5a_far`/`counter_5c_near`/`counter_2c` 记录 v5/fv1/hitdefDamage/真实伤害。
 
 ## 6. HitDef `priority` 与拼招判定
 
@@ -55,19 +56,20 @@
 - 最小运行时能力：`p2stateno` 自定义受击状态/动画或完整 `LaunchReactionProfile` 曲线。
 - 回归：`CloneZeroImportTests.FiveDAndJumpCdUseSourceCustomLaunchReactionPlan`；原生 `hit_230`/`hit_640`。
 
-## 8. CMD `MoveContact=[5,8]` 下界与 `!MoveContact` 空挥取消（第二阶段已实现）
+## 8. CMD `MoveContact=[5,8]` 下界与 `!MoveContact` 空挥取消（第二阶段已实现；第三阶段修正兼容性）
 
 - 源码：`Zero2k0.cmd` L942/L966（2A/2B `StateNo=400/420 && !MoveContact && AnimElem=7,>=0 && AnimElem=15,<0`）；L487–L500 普通技 `MoveContact=[1,3]/[1,5]` 与 `!MoveContact && AnimElem...`；L653 等必杀取消窗口。
 - 已实现：`CancelDefinition`/`ReservedCancelDefinition` 新增 `minimumContactAge`（与 maximum 组成闭区间 [min,max]，默认 min=1，沿用 HitPause 冻结的 `MoveElapsedFrames` 接触时钟）与 `requiresWhiff`（仅当前招式实例无命中/防御/反击确认时可取消）；校验、JSON、加载、Authoring、MoveCancelSummary、AI 均已贯通。
-- Clone Zero 数据：5A/5B 空挥窗口 7..13（requiresWhiff）；接触窗口 `minimumContactAge=5, maximumContactAge=8`；2A/2B 空挥窗口 11..26（requiresWhiff，含自身重入）。
-- 回归：`CancelContactConditionTests`（8 项：命中/防御/空挥、下界/上界、HitPause、重入、6A 残留、校验、ConfirmSatisfied）；`CloneZeroImportTests.UnsupportedSourceMechanicsArePinnedNotSilentlyFaked` 更新为断言精确区间与 requiresWhiff。
+- 第三阶段兼容修复：旧反击确认（未配置 min/max）恢复 `frame > reversal.Frame`，不再附加有效年龄≥1；只配置 maximum 保留历史 age≥1；显式 min/max 闭区间。AI 同招空挥仅 `requiresWhiff` 明确启用；旧角色同招命中确认规则空挥不触发。
+- Clone Zero 数据：5A/5B 空挥窗口 7..13（requiresWhiff）；接触窗口 `minimumContactAge=5, maximumContactAge=8`；2A/2B 空挥窗口 11..26（requiresWhiff，含自身重入）；第三阶段新增 12 个地面普通技 → 265 `MoveContact=[1,3]/[1,5]`、265 自身重入 `[1,5]`、265 空挥 `AnimElem=8..9` → 260、普通技空挥窗口 → 260（见第 16 条）。
+- 回归：`CancelContactConditionTests`（10 项：命中/防御/空挥、下界/上界、HitPause、重入、实际注册 6A 的失效/残留/重入、旧反击语义与 min/max、校验、ConfirmSatisfied、编辑器字段）；`AiGeneralTests.SameMoveWhiffCancel_OnlyRequiresWhiffChangesLegacyAiBehavior`；`CloneZeroImportTests.UnsupportedSourceMechanicsArePinnedNotSilentlyFaked` 更新为断言精确区间与 requiresWhiff。
 
 ## 9. 空中普通技 `Vel X = 0 / != 0` 分支（605/615/625/635）
 
 - 源码：`Zero2k0.cmd` L990/L1002/L1014/L1026/L1038/L1050/L1062/L1074。
 - 现状：招式选择无“起手水平速度”条件；仅实装静止版 600/610/620/630 与 jCD 640；移动版 605/615/625/635 未伪造。
 - 最小运行时能力：`horizontalVelocityZero`（或通用表达式条件）。
-- 回归：`R17CharacterIntegrationTests.IndependentDocumentsLoadThroughAllFormalAuthoringEntryPoints`（当前 19 招集合）。
+- 回归：`R17CharacterIntegrationTests.IndependentDocumentsLoadThroughAllFormalAuthoringEntryPoints`（当前 21 招集合，含 260/265）。
 
 ## 10. 投技时间线耦合与 810 尾部/空挥转换
 
@@ -106,20 +108,27 @@
 
 ## 15. 共享需求交接（小月）
 
-本分支第二阶段仅落地用户授权的两类通用可选配置（HitDef Ceil 取整、minimumContactAge/requiresWhiff），其余共享需求按优先级交小月：
+本分支第二/三阶段落地用户授权的通用可选配置（HitDef Ceil 取整、独立 throwRounding、minimumContactAge/requiresWhiff、counterUsesPreviousState、cancelOnly、guardVelocityDefaultsToGround），其余共享需求按优先级交小月：
 
 1. 模式状态（Counter/Armor）对伤害、硬直、击退、护甲、削血、过热与能量清零的数据驱动支持。
 2. 防御倍率按生命值分段（含 onHit/mulType 生效时机）。
 3. `MovementDefinition.airGuardAllowed` 全局空中防御开关。
-4. 反击窗口状态机 `var(10)/var(11)`；如需 Ikemen 原生逐点一致，增加 HitDef 首帧伤害锁存/State -2 顺序语义。
-5. 260/265 所需：地面向下速度与弹地反应（`LaunchReactionProfile` 地面 DiveSlam/5030→5050→5100→5101→5110→5120）；不可中立选招但可取消匹配的上下文招式路由；`var(9)` 精确锁存；`Width(edge)`；`HitDef priority`；无 `guard.velocity` 时保持既有滑行速度。
+4. 反击窗口状态机 `var(10)/var(11)`（含 ProjHit 与每状态 var(5) 表）；入口帧 HitDef 锁存已由 `counterUsesPreviousState` 实现。
+5. 260/265 剩余：地面向下速度与弹地反应（`LaunchReactionProfile` 地面 DiveSlam/5030→5050→5100→5101→5110→5120）；`var(9)` 精确锁存；`Width(edge)`；`AttackDist`；`HitDef priority`。取消专用路由已由 `cancelOnly` 实现；省略 `guard.velocity` 已由 `guardVelocityDefaultsToGround` 实现（Ikemen `char.go:946` 默认取 ground.velocity.x，不是保持旧滑行速度）。
 6. `p2stateno`/完整 `LaunchReactionProfile` 自定义受击序列；墙角反推；连段击退修正；受击 `animtype` 选图；防御进出/蹲防待机表现。
 
-## 16. State 260/265 幻魔刻翔（第二阶段审计结论：保持未实装）
+## 16. State 260/265 幻魔刻翔（第三阶段：取消路由与可表达部分已实装；260 弹地/var(9)/Width/AttackDist/priority 仍阻塞）
 
-- 入口与源码：见 `ACCEPTANCE.md` 第 4 节与 `specials-audit.json`；`Zero2k0.cmd` L768–L820（`Command="x" && holdfwd && !holddown`，即前+A）；`Zero2k0.cns` L1323（260）/L1426（265）及全局 -2 L1334–L1353 / L1436–L1449、Width L1355/L1451、PosAdd L1406/L1499、HitDef L1370–L1404 / L1466–L1498、End L1418/L1511。
-- 逐帧原生结果：`native-probe.json` 的 `special260_hit`、`special260_whiff`、`special265_from_2a_hit`、`special265_from_5c_hit`、`special265_from_5c_block` 及 `build/clone-zero-native/s260_hit`、`s265_2a_hit`、`s265_5c_hit`、`s265_5c_block`：
-  - 260：总 40 tick（19/3/18），P1 x tm17/tm19 由 -70→-62→-57，Active 命中于 rel25，hitdamage/伤害 125，P2 `5000→5030(y=20)→5050(y=41.1)→5100→5101→5110→5120→0`，命中→站立 94 帧。
-  - 265：总 34 tick（13/3/18），PosAdd tm12/tm14 由 -70→-62→-54；2A 取消路径 rel20 进入 265、rel33 命中（90）；5C 取消路径 rel56 进入、rel69 命中（90）；命中→站立 30 帧；防御路径 rel57 防住 265（伤害 0，150→151→140），P2 延续 5C 防御滑行速度。
-- 最小失败/固定回归：`CloneZeroSpecialBlockersTests.State260And265AreNotFakedInCharacterData`（无占位数据）、`NeutralSixAFallsBackToFiveAUntilState260Exists`（中立 6A 当前回退 5A）、`State260NeedsDownwardGroundVelocityAndGroundBounceReaction`（负击飞/地面 DiveSlam 被拒绝）、`CancelOnlyCommandTargetRoutingIsNotAvailable`（IsFollowUp 不能作取消目标）。共享接口落地后这些断言需翻转并补 260/265 实装回归。
+- 入口与源码：见 `ACCEPTANCE.md` 第 4、9 节与 `specials-audit.json`；`Zero2k0.cmd` L768–L820（`Command="x" && holdfwd && !holddown`，即前+A）；`Zero2k0.cns` L1323（260）/L1426（265）及全局 -2 L1334–L1353 / L1436–L1449、Width L1355/L1451、PosAdd L1406/L1499、HitDef L1370–L1404 / L1466–L1498、End L1418/L1511；Ikemen `char.go:946` `ifnanset(&hd.guard_velocity[0], hd.ground_velocity[0])`。
+- 第三阶段已实装：
+  - 通用 `MoveDefinition.CancelOnly`（JSON `cancelOnly`）：`FindMoves` 排除、`FindCancelMoves` 包含；贯通加载/校验/编辑器/出招表/AI/恢复缓冲。不借用 `IsFollowUp`。
+  - 6A 共享指令（前+LP，priority 6，`preserveDuringHitPause=true`，`bufferLifetimeFrames=2`）：中立/行走/跑步/镜像朝向选 260；12 个地面普通技按 `MoveContact=[1,3]`（200/205/220/225）或 `[1,5]`（210/215/230/235/400/410/420/430）命中/防御取消到 265；265 自身重入 `[1,5]`；265 空挥 `AnimElem=8..9` 转 260；普通技空挥窗口转 260；Down+Forward+LP 不误入 6A。
+  - 260/265 数据：AIR 260 起手19/生效3/收招18（总40），PosAdd tick15/17，HitDef tick19，动态伤害 18/21 Ceil=125，height High，blockKnockback 10.35，`groundKnockback=0`（不伪造弹地）；AIR 265 起手13/生效3/收招18（总34），PosAdd tick9/11，HitDef tick13，动态伤害 13/16 Ceil=90，height Mid，`groundKnockback=10.35`/摩擦0.85，`blockKnockback=0` + `guardVelocityDefaultsToGround=true`（省略 guard.velocity 默认取 ground.velocity.x；显式 0 保持 0，`GuardVelocityDefaultsTests`）。假零配置 `continueGroundGuardWhileHeld=true` 支持 5C 防御后 265 第二段防御。
+  - 功能回归：`CloneZeroSpecialRoutingTests`（29 项）覆盖 MoveContact 上下界/越界、自身重入、空挥转260、正反朝向、输入消费与失败边界、5C→265 双防御与滑行速度、连段伤害 146/215、AI 中立/取消规划；`CancelOnlyRoutingTests`（3 项）与 `GuardVelocityDefaultsTests`（2 项）固定通用 opt-in；`CloneZeroSpecialBlockersTests` 更新为路由/编辑器/出招表回归。
+  - 原生逐事件：`special265_from_2a_hit` 56@sourceFrame9 + 90@sourceFrame33 =146；`special265_from_5c_hit` 125@12 + 90@69 =215；`special265_from_5c_block` 双 guard 事件 f12（215/time7/HitDef125）与 f57（265/time14/HitDef90）、生命 1500 不变；`special260_hit` 125@sourceFrame25（260/time20/HitDef125），P2 `5000→5030(y=20)→5050(y=41.1)→5100→5101→5110→5120→0`。门禁逐事件校验见 8.3 节。
+- 仍阻塞（未伪造；阻塞断言不是功能验收）：
+  - 260 地面击飞：`ground.velocity` y=+20 向下速度与弹地序列 5030→5050→5100→5101→5110→5120；当前 260 仅路由/动画位移/判定框/伤害/防御，地面命中按通用受击处理。`CloneZeroSpecialBlockersTests.State260NeedsDownwardGroundVelocityAndGroundBounceReaction` 固定 `AttackDefinition` 拒绝负击飞与地面 DiveSlam。
+  - `var(9)` 跨帧空中连击锁存/复位（`Zero2k0_-2.cns` L247–L285）：260/265/普通技的 `!var(9)` 未建模，可能命中源会限制的空中目标。
+  - `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响。
+  - 265 命中/防御使用通用 Hitstun/Blockstun；原生 P2 5000/5001、150/151 逐帧状态时长/动画与 265 命中后击退位置/恢复帧未逐帧等价（伤害、双防御事件、滑行初速/摩擦已对齐）。
 - 未实测结论：265 空中命中分支（`air.velocity -4,-7.5`、`air.hittime=60`、`air.fall=1`、`fall.recover=0`）因 `var(9)` 在接触取消后阻止命中空中目标，正常 1v1 不可达，按源码静态推导登记；260 空中分支同理。
