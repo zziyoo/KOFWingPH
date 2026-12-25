@@ -137,6 +137,8 @@ class ObjectLink:
     native_state: int | None = None
     schema_version: int = 1
     root_only: bool = False
+    own_minus_three: bool = False
+    global_phases: dict = field(default_factory=dict)
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
     local_programs: dict = field(default_factory=dict)
@@ -357,6 +359,9 @@ class ObjectLink:
                        not self.prefix_copies and not self.winner and
                        "sourceNeutral" in fighter and not fighter["sourceNeutral"].get("automaticEntries"),
                        root,"rootOnly","root-only requires an actual neutral program without source object or competing lifecycle")
+                if self.own_minus_three:
+                    expect({w.get("phase",0) for w in self.global_controllers}=={-3,0},root,"ownMinusThree",
+                           "own-minus-three needs actual writers in both distinct source phases")
                 def pure(expr):
                     kind=expr['kind'];op=expr['value'];args=expr['args']
                     if kind=='number':return True
@@ -400,6 +405,7 @@ class ObjectLink:
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
             if self.root_only:report["sourceObjectPlan"]["rootOnly"]=True
+            if self.own_minus_three:report["sourceObjectPlan"]["ownMinusThree"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -497,11 +503,12 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     link.root_only=domain.get("rootOnly") is True
+    link.own_minus_three=link.root_only and domain.get("ownMinusThree") is True
     if link.root_only:
         with link.checking("root-only"):
             for state in ir["states"]:
                 number=state["number"]
-                allowed=({"null","varset","varadd"} if number==-2 else
+                allowed=({"null","varset","varadd"} if number==-2 or number==-3 and link.own_minus_three else
                          {"null","changestate"} if number==-1 else
                          {"null","changeanim","velset"} if number==domain.get("rootNeutralState") else
                          {"null","varset","varadd","hitdef","posadd","posset","velset","veladd","velmul","changeanim","changestate"} if number>=0 else set())
@@ -679,7 +686,17 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
         with link.checking("opening-palette-bootstrap"):
             source_palette_bootstrap.declare(link,domain,state_rows,sources)
         with link.checking("global-state"):
-            bank.collect(link,state_rows.get(-2,[]),normalized)
+            if link.own_minus_three:
+                for phase in (-3,-2):
+                    rows=state_rows.get(phase,[])
+                    expect(len(rows)==1,link.ir["states"][0],"ownMinusThree",
+                           "own-minus-three requires unique authored Statedef -3 and -2")
+                    owner=rows[0]
+                    expect(global_objects.executable_cns_member(link.original.get("sourceInfo",{}),owner["file"]),
+                           owner,"ownMinusThree","phase must belong to the DEF-referenced executable CNS corpus")
+                bank.collect(link,[*state_rows[-3],*state_rows[-2]],normalized)
+            else:
+                bank.collect(link,state_rows.get(-2,[]),normalized)
             if link.phases:
                 from .object_phases import parent_intervals
                 parent_intervals(link,state_rows)

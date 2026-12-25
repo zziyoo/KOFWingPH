@@ -4,10 +4,12 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
-/// <summary>Typed -2 bank writes. Slot declarations authorize storage, not a starting value.</summary>
+/// <summary>Typed root global bank writes (legacy -2, explicit own -3). Slot declarations authorize storage, not a starting value.</summary>
 public sealed record SourceRootWrite(int Order,bool Add,string Slot,JsonElement Condition,JsonElement Value,bool IgnoreHitPause=false){
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceOwnedEffectSite>? OwnedEffectSources {get;init;}
+    // Zero is the legacy wire default, representing State -2.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public int Phase {get;init;}
 }
 public sealed record SourceCommandGuard(string CommandId,JsonElement Condition);
 public sealed record SourceRootPaletteWrite(int Order,JsonElement Condition,SourcePaletteLiteral Tint,bool IgnoreHitPause);
@@ -15,6 +17,7 @@ public sealed class SourceRootScope
 {
     public int Seat {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RootOnly {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OwnMinusThree {get;}
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
@@ -24,11 +27,11 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;RootOnly=rootOnly;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
-        Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Order).ToArray());
+        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
+        Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Phase).ThenBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
         if(paletteWrites is not null){
@@ -45,6 +48,10 @@ public sealed class SourceRootScope
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
             throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
+        if(Writes.Any(w=>w.Phase is not (0 or -3)) ||
+            OwnMinusThree && (!RootOnly || !Writes.Any(w=>w.Phase==-3) || !Writes.Any(w=>w.Phase==0)) ||
+            !OwnMinusThree && Writes.Any(w=>w.Phase!=0))
+            throw new ArgumentException("Own -3 requires an explicit root-only scope with real -3 and -2 writers.");
         if(RootOnly && (NativeIntegers is null || NativeIntegers.FloatSlots is not null ||
             !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(NativeIntegers.Keys) ||
             Writes.Count==0 || !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(Writes.Select(w=>w.Slot)) ||
@@ -55,7 +62,7 @@ public sealed class SourceRootScope
 }
 public sealed partial class SourceObjectPlan
 {
-    private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn,SourceRootPaletteWrite? Palette=null);
+    private sealed record GlobalSite(int Order,SourceRootWrite? Write,SourceObjectSpawnRule? Spawn,SourceRootPaletteWrite? Palette=null) { internal int Phase=>Write?.Phase??0; }
     internal int BufferedRootSeatMask {get; private set;}
     internal int ClockedRootSeatMask {get;private set;}
     internal bool UsesBufferedRootCommand => BufferedRootSeatMask!=0;
@@ -189,7 +196,7 @@ public sealed partial class SourceObjectPlan
                 }
             }
         }
-        // All -2 sites are committed. A verified unconditional -1 prefix cannot
+        // All admitted -3/-2 sites are committed. A verified unconditional -1 prefix cannot
         // be jumped over by a preceding ChangeState. Each seat sees only its own
         // provider bank; unlike -2 ignorehitpause it never writes under hitstop.
         for(int seat=0;seat<2;seat++){

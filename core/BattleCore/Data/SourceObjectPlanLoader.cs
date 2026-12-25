@@ -78,12 +78,15 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
+                bool ownMinusThree=root.TryGetProperty("ownMinusThree",out var phaseMarker);
+                if(ownMinusThree && (!rootOnly || version!=2 || phaseMarker.ValueKind!=JsonValueKind.True))
+                    throw new ArgumentException("Own -3 marker must be explicitly true in root-only v2.");
                 if(rootOnly){
                     if(version!=2 || rootMarker.ValueKind!=JsonValueKind.True)
                         throw new ArgumentException("Root-only marker must be explicitly true in source schema v2.");
-                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
                     if(Items(root,"definitions").Any() || Items(root,"spawnRules").Any() || Items(root,"commandRoutes").Any() ||
                         !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
                         !root.TryGetProperty("globalControllers",out _))
@@ -111,13 +114,18 @@ public static class SourceObjectPlanLoader
                 if(version==2 && (root.TryGetProperty("rootPaletteControllers",out _) || root.TryGetProperty("rootIdentity",out _) || root.TryGetProperty("nativeRoundEntry",out _) || root.TryGetProperty("rootPaletteBootstrap",out _) || root.TryGetProperty("rootNativeIntegers",out _) || root.TryGetProperty("rootVariableSlots",out _) || root.TryGetProperty("globalControllers",out _) || root.TryGetProperty("commandGuards",out _))){
                     IEnumerable<JsonElement> Optional(string key)=>root.TryGetProperty(key,out _)?Items(root,key).ToArray():Array.Empty<JsonElement>();
                     var writes=Optional("globalControllers").Select(r=>{
-                        Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources");
+                        Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources","phase");
+                        int phase=0;
+                        if(r.TryGetProperty("phase",out var phaseValue)){
+                            if(!ownMinusThree || phaseValue.ValueKind!=JsonValueKind.Number || !phaseValue.TryGetInt32(out phase) || phase!=-3)
+                                throw new ArgumentException("Only explicit phase -3 is admitted in own-minus-three root scope.");
+                        }
                         var effects=r.TryGetProperty("ownedEffectSources",out _)?Items(r,"ownedEffectSources").Take(129).Select(item=>{
                             Fields(item,"state","controller","animation");
                             return new SourceOwnedEffectSite(Int(item,"state"),Int(item,"controller"),Int(item,"animation"));
                         }).ToArray():null;
                         return new SourceRootWrite(Int(r,"order"),Text(r,"kind") switch {"VarSet"=>false,"VarAdd"=>true,_=>throw new ArgumentException("Unsupported global controller.")},
-                            Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean()){OwnedEffectSources=effects};
+                            Text(r,"slot"),r.GetProperty("condition"),r.GetProperty("value"),r.GetProperty("ignoreHitPause").GetBoolean()){OwnedEffectSources=effects,Phase=phase};
                     });
                     var palette=root.TryGetProperty("rootPaletteControllers",out _)?Items(root,"rootPaletteControllers").Select(r=>{
                         Fields(r,"order","condition","time","add","mul","ignoreHitPause");
@@ -190,7 +198,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

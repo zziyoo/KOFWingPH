@@ -32,7 +32,7 @@ def declare(link, domain, rows):
         if 'identityCondition' in row:
             used.update(f"var({int(n.args[0].value)})" for n in ast_document(row['identityCondition']).walk()
                         if n.kind=='rootvar' and n.value=='var')
-    for root in rows.get(-2,[]):
+    for root in ([*rows.get(-3,[]),*rows.get(-2,[])] if link.own_minus_three else rows.get(-2,[])):
         for ctl in root['controllers']:
             if ctl['type'] in ('varset','varadd'):
                 try:slot,_,_=root_assignment(ctl,dict(ctl['entries']),domain.get('rootFloatSlots',[]))

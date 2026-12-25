@@ -7,7 +7,9 @@ from .combat_profile import constant
 def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if 'rootOnly' in cfg:
-        return cfg['schemaVersion']==2 and cfg['rootOnly'] is True and set(cfg)=={'schemaVersion','rootOnly'}
+        return (cfg['schemaVersion']==2 and cfg['rootOnly'] is True and
+                set(cfg)<={'schemaVersion','rootOnly','ownMinusThree'} and
+                ('ownMinusThree' not in cfg or cfg['ownMinusThree'] is True))
     if cfg['schemaVersion']==1:
         return set(cfg)=={'schemaVersion','nativeRoundStartState'} and type(cfg['nativeRoundStartState']) is int
     return (cfg['schemaVersion']==2 and set(cfg)<={'schemaVersion','nativeRoundStartState','hitStateObjects','targetStateRuntime','attackStateObjects','targetBindRuntime','rootIdentityPredicates','rootPaletteFxRuntime'} and

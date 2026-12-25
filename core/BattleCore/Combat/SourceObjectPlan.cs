@@ -328,8 +328,8 @@ public sealed partial class SourceObjectPlan
             if((scope.Writes.Count>0 || scope.PaletteWrites is not null) && globals.Any(r=>r.Order is null))throw new ArgumentException("Ordered global writes require ordered creation sites.");
             var sites=scope.Writes.Select(w=>new GlobalSite(w.Order,w,null))
                 .Concat((scope.PaletteWrites??[]).Select(w=>new GlobalSite(w.Order,null,null,w)))
-                .Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Order).ToArray();
-            if(sites.Any(x=>x.Order<0)||sites.Select(x=>x.Order).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
+                .Concat(globals.Select((r,i)=>new GlobalSite(r.Order??i,null,r))).OrderBy(x=>x.Phase).ThenBy(x=>x.Order).ToArray();
+            if(sites.Any(x=>x.Order<0)||sites.Select(x=>(x.Phase,x.Order)).Distinct().Count()!=sites.Length)throw new ArgumentException("Invalid or ambiguous global control order.");
             _sites.Add(scope.Seat,sites);
         }
         if(HasRootPalettes){

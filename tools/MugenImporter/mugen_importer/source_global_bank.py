@@ -86,7 +86,7 @@ def prove_copies(link,copies,pending,ranges):
             if kind in ('varrandom','varrangeset'):
                 raise ObjectGap(ctl,'variable','random or range writer is not proved for isolated root copy')
             if kind not in ('varset','varadd','parentvarset','parentvaradd'):continue
-            if state['number']==-2 and kind in ('varset','varadd'):continue
+            if (state['number']==-2 or link.own_minus_three and state['number']==-3) and kind in ('varset','varadd'):continue
             fields=dict(ctl['entries'])
             # Plain, statically identified integer writes to unrelated slots
             # cannot affect these intervals; an unknown writer is a blocker.
@@ -96,7 +96,8 @@ def prove_copies(link,copies,pending,ranges):
             leaves=[k for k,_ in ctl['entries'] if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
             expect(set(leaves)<=used|{'type','ignorehitpause','persistent'} and len(leaves)==len(set(leaves)),
                    ctl,'variable','unmapped or duplicate writer fields for isolated root copy')
-            expect(other not in involved,ctl,'variable','root copy slot has another possible writer outside State -2')
+            expect(other not in involved,ctl,'variable','root copy slot has another possible writer outside State -2' if not link.own_minus_three else
+                   'root copy slot has another possible writer outside admitted global phases')
     for dst,src,row in copies:
         lo,hi=ranges[src]
         old=ranges[dst]
@@ -122,34 +123,35 @@ def collect(link,rows,normalized):
     if not rows:
         link.root_ranges.update(native)
         return
-    expect(len(rows)==1,rows[0],'statedef','ambiguous continuous global state')
-    g=rows[0]
-    expect(not g['entries'],g,'statedef','unsupported global header has unmodelled effects')
+    expect(len(rows)==(2 if link.own_minus_three else 1),rows[0],'statedef','ambiguous continuous global state')
     pending=[]; ranges=dict(native); adds=[]; copies=[]
-    for order,row in enumerate(g['controllers']):
-        link.global_order[(row['file'],row['line'])]=order
-        if row['type']=='palfx' and link.root_palette_enabled:
-            link.palette_pending.append((row,order));continue
-        if row['type'] not in ('varset','varadd'):continue
-        with link.checking('global-writer'):
-            env=dict(row['entries']);slot,raw,keys=root_assignment(row,env,floats)
-            keys|={'type','ignorehitpause','persistent'}
-            leaves=[k for k,_ in row['entries'] if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
-            expect(set(leaves)<=keys and len(leaves)==len(set(leaves)),row,'variable','unmapped/duplicate global writer fields')
-            expect(env.get('persistent','1')=='1' and env.get('ignorehitpause','0') in ('0','1'),row,'pause','unsupported global writer persistence or pause')
-            try:value=parse_expression(raw)
-            except ExpressionError as err:raise ObjectGap(row,'value',str(err)) from err
-            ref=slot_ref(value)
-            if ref and row['type']=='varset' and slot.startswith('var(') and ref.startswith('var(') and link.native_integers:
-                copies.append((slot,ref,row))
-                pending.append((row,order,slot,value))
-                continue
-            amount=explicit_value(value,row)
-            if row['type']=='varset':
-                old=ranges.get(slot,(amount,amount));ranges[slot]=(min(old[0],amount),max(old[1],amount))
+    for g in rows:
+        expect(not g['entries'],g,'statedef','unsupported global header has unmodelled effects')
+        for order,row in enumerate(g['controllers']):
+            link.global_order[(row['file'],row['line'])]=order
+            if g['number']==-3:link.global_phases[(row['file'],row['line'])]=-3
+            if row['type']=='palfx' and link.root_palette_enabled:
+                link.palette_pending.append((row,order));continue
+            if row['type'] not in ('varset','varadd'):continue
+            with link.checking('global-writer'):
+                env=dict(row['entries']);slot,raw,keys=root_assignment(row,env,floats)
+                keys|={'type','ignorehitpause','persistent'}
+                leaves=[k for k,_ in row['entries'] if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
+                expect(set(leaves)<=keys and len(leaves)==len(set(leaves)),row,'variable','unmapped/duplicate global writer fields')
+                expect(env.get('persistent','1')=='1' and env.get('ignorehitpause','0') in ('0','1'),row,'pause','unsupported global writer persistence or pause')
+                try:value=parse_expression(raw)
+                except ExpressionError as err:raise ObjectGap(row,'value',str(err)) from err
+                ref=slot_ref(value)
+                if ref and row['type']=='varset' and slot.startswith('var(') and ref.startswith('var(') and link.native_integers:
+                    copies.append((slot,ref,row))
+                    pending.append((row,order,slot,value))
+                    continue
+                amount=explicit_value(value,row)
+                if row['type']=='varset':
+                    old=ranges.get(slot,(amount,amount));ranges[slot]=(min(old[0],amount),max(old[1],amount))
 
-            else:adds.append((slot,amount,row))
-            pending.append((row,order,slot,value))
+                else:adds.append((slot,amount,row))
+                pending.append((row,order,slot,value))
     for slot,amount,row in adds:
         with link.checking('global-writer-range'):
             expect(slot in ranges,row,'variable','root VarAdd lacks an authored VarSet')
@@ -178,7 +180,9 @@ def lower_writers(link,normalized,policy):
                 value=read(value,link,row,'value',node,'pre-CMD/source-order')
             link.global_controllers.append(dict(order=order,kind={'varset':'VarSet','varadd':'VarAdd'}[row['type']],slot=slot,
                 condition=pred.document(),value=value.document(),ignoreHitPause=dict(row['entries']).get('ignorehitpause')=='1'))
-            link.edge('contains','state:-2',node,row,phase='pre-CMD')
+            phase=link.global_phases.get((row['file'],row['line']))
+            if phase is not None:link.global_controllers[-1]['phase']=phase
+            link.edge('contains',f'state:{phase if phase is not None else -2}',node,row,phase='pre-CMD')
             link.edge('writes-root-variable',node,'root:'+slot,row,'value','pre-CMD/source-order')
             normalized.add((row['file'],row['line']))
 

@@ -1,0 +1,27 @@
+# R19E6 — Explicit own-code root -3 integer phase
+
+Baseline: `8b10ce100905d2f799a94b7d5e0de83e6bb19c52` (E5), CI #102 all three jobs passed. Scope: an isolated registered-source compiler and BattleCore experiment, not an installed roster update.
+
+## Source anchor and admitted subset
+
+The independent native scheduling audit at `fd902324d49f0dffdced7578800fca804f4efe2c` documents exact native order in `docs/r19-root-scheduling/ENGINE.md` and `evidence/{order,frames-F,witness-F}.csv`. The pinned Ikemen-GO source `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`, `src/char.go:12434–12469` (blob `82c17cfd35a9a404979b97f0aa708b10a441e837`), runs -3 in own code, then -2, then -1, under the corresponding keyctrl/ownership predicates and pauseBool. F-order t8/f43 demonstrates a -3 write visible to -2 and subsequently -1. F-foreign demonstrates that borrowed code changes eligibility. `src/bytecode.go:5059–5095` and `src/compiler.go:7279–7297` distinguish HitPause controller eligibility and negative-state persistence.
+
+E6 only admits the **root-only**, currently own-code, pure same-seat bounded integer subset. An explicit `sourceObjects: {schemaVersion: 2, rootOnly: true, ownMinusThree: true}` requires unique real -3 and -2 Statedefs in DEF-confirmed executable CNS members, with at least one actual writer in each. The integer declaration, interval proof and copy dependency proof cover both phases together. Writes may be literal/proved arithmetic VarSet, isolated VarSet copy, or bounded VarAdd, with the prior root-only constraints. The generated sidecar uses explicit `ownMinusThree: true` and `phase: -3` per -3 writer; missing phase retains legacy -2. Local ordinals remain independent; sort by (phase, order), not flattened file order or offsets. The linker graph contains each writer under its actual Statedef. The existing neutral program is the evaluator host; no dummy Helper, object, target transfer, palette or additional entry is created.
+
+The actual -1 command gate reads the completed -3/-2 bank. E6 does not implement arbitrary -3/-2 ChangeState, -1 VarSet, code-owner transitions, borrowed roots, -4, helper keyctrl scheduling, state-changing HitPause suppression, nondefault negative persistence, independent native Pause/SuperPause movetime, teams, winner/KO negative-state behavior, or unbounded script arithmetic. Existing NewKOF full-freeze and round lifecycle behavior is retained, not declared native-equivalent. The mixed object/transfer domain remains rejected; generic throw or other opponent-specific native ownership equivalence is not established.
+
+## Original tests and regression
+
+The new original fixture derives from the existing original Lantern corpus while removing object controllers and bodies. Its actual -3 Statedef is physically after -2, one label deliberately still says -2, its first VarSet writes 8 and a bounded VarAdd brings it to 9. A separate ordinary mode write and ignorehitpause providers distinguish HitPause scheduling. -2 copies the value in the same phase pass, -1 admits the real action, and the HitDef consumes the copied value. Both phases use ordinal zero. The tests cover both seats, incoming ordinary hits, actual hit/guard/whiff, ordinary HitPause versus full global freeze, persistence/rematch, empty object registry, direct scope and malformed wire rejection, and checkpoint replay. The source opt-in regression initially rejected the new domain; the direct wire regression initially rejected the new phase. Both now pass. False/absent markers, non-root domains, duplicate/missing Statedef, redirects, unsupported ChangeState, nondefault persistence, wrong phase types and duplicate local orders fail closed.
+
+- Focused/wide C# selection: **104 passed, 0 failed, 0 skipped** (new E6 35, previous E3/E4/E5/F54 selected tests). Local existing CS8602 and NuGet offline audit warnings are unchanged/environmental. Full CI still to run on the pushed tree.
+- Python selection: **30 passed** (actual E3, E4 copy, E5 root-only, E6 phase, F54 root integer and batch audit).
+- E5 exact production versus E6: two original legacy fixture types (object-bearing E4 and root-only E5), both seats, 37 frames each: **148/148 identical checkpoint SHA-256 rows**, aggregate `fb0b363fb3149feb0d55b7e05917d2910a3a2762b6074cc3136c2ac81a96d837`. The final test locks this aggregate; only the authored test inputs and digest are committed.
+
+## Five-source compile-only matrix
+
+The five authorized archives and every DEF/member inventory were checked privately (no extraction uploaded). Standard 5, ordered 5, neutral 4 cases: **14/14 case rows, totals and common gap layers identical to E5**. Compiler SHA-256 `0cee27e7e44f514aceca50d3fa0cb53fab1e28a54558c20f64e2aab08b2b6b59`. The three receipts under `docs/r19-e6-five-case/` contain only safe labels, hashes, counts and gap layers. Their manifest hashes track the fresh private manifest; they are not expected to equal the E5 manifest hashes. None of these actual five characters has been converted to this narrow opt-in scope or claims whole-source linkage, runtime verification, or release acceptance.
+
+The independent audit counted 358 actual -3 sites, including 25 VarSet/VarAdd and nine observed passing sites in the sampled real native traces (one in HitPause). Those counts are a source inventory, not conversion progress. All five have other -3 controllers and Helper dependencies, so their unproved capabilities remain blocked.
+
+No main, official package, roster, settings, original archive, asset, DS branch or PR status changes.
