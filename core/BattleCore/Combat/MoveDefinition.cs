@@ -334,6 +334,8 @@ public MoveDefinition(
             throw new ArgumentException("Contact reset ticks must be unique and inside the move.", nameof(contactResetTicks));
         ContactResetTicks = Array.AsReadOnly(resets.Order().ToArray());
         if (SourceProgram is { } authored) {
+            if(authored.ZeroAttackDistanceController.HasValue && GuardThreatFrames!=moveLength)
+                throw new ArgumentException("AttackDist requires a full state-entry guard threat window.");
             if(authored.AttackOwners.Count!=attackCopy.Length)
                 throw new ArgumentException("Every attack in a source program needs its authored controller.");
             for(int i=0;i<attackCopy.Length;i++)

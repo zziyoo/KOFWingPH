@@ -372,7 +372,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 item.update(bufferLifetimeFrames=ordered['buffer']-1,priority=ordered['priority'])
             if i:item['aliasOf']=command_id
             fighter['commands'].append(item)
-        controllers=[];hitdefs={};sounds=[];terminal=None
+        controllers=[];hitdefs={};sounds=[];terminal=None;zero_attack_dist=False
         for index,c in enumerate(state['controllers']):
             file=c['file'];line=c['line'];row=fields(Section(c['title'],line,c['entries']));kind=c['type']
             if c['condition'] is None:raise ValueError('body controller has an unparsed condition')
@@ -436,6 +436,26 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 allowed={'excludeid','keepone'}
                 from .source_targets import drop_values
                 values=drop_values({k:v for k,v in row.items() if k not in common})
+            elif kind=='attackdist':
+                allowed={'value'}
+                distance=fighter.get('forwardGuardDistance')
+                # No arbitrary expressions, extra axes or inferred default source distance.
+                valid_distance=(isinstance(distance,dict) and set(distance)=={'numerator','denominator'}
+                    and type(distance['numerator']) is int and type(distance['denominator']) is int
+                    and 0<distance['numerator']<=2147483647 and 0<distance['denominator']<=2147483647
+                    and distance['denominator']<=65536*distance['numerator']
+                    and distance['numerator']<=8192*distance['denominator'])
+                valid_time=condition==constant(1)
+                if condition.kind=='binary' and condition.value=='=' and len(condition.args)==2:
+                    subject,at=condition.args
+                    if subject==Expr('symbol','time') and at.kind=='number' and re.fullmatch(r'\d+',at.value):
+                        valid_time=int(at.value)<total
+                    elif subject.kind=='symbol' and at==constant(0):
+                        match=re.fullmatch(r'animelemtime\(([1-9]\d*)\)',subject.value)
+                        valid_time=match is not None and int(match[1])<=len(starts)
+                if (zero_attack_dist or air_attack or pause or row.get('value')!='0' or not valid_distance or not valid_time):
+                    raise ValueError('AttackDist requires one literal zero-front root write, explicit default range and finite clock')
+                zero_attack_dist=True;values={'value':constant(0).document()}
             elif kind=='hitdef':
                 if pause:raise ValueError('paused HitDef requires an explicit freeze-time contact policy')
                 allowed={'attr','damage','getpower','givepower','animtype','air.animtype','guardflag','hitflag','priority','pausetime','guard.pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','airguard.velocity','ground.cornerpush.veloff','air.cornerpush.veloff','air.type','air.velocity','air.hittime','fall.yvelocity','yaccel','id'}
@@ -624,6 +644,8 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             'hurtboxTimeline':[{'frames':f['time'],'boxes':[rectangle(b) for b in frame_boxes]} for f,frame_boxes in zip(action['frames'],boxes[2])],
             'sourceProgram':{'format':1,'state':entry_state,'animation':action_id,'frameStarts':starts,'initialMoveType':'A','initialStateType':header['type'],
                 'initialVariables':variables,'attackOwners':owners,'controllers':controllers}}
+        if zero_attack_dist:
+            move['guardThreatFrames']=total
         if air_attack:
             move['sourceProgram'].update(initialPhysics='A',landingState=terminal)
             if velocity is not None:

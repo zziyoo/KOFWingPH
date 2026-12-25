@@ -295,6 +295,8 @@ public sealed class FighterDefinition
                     $"角色 {fighterId} 的招式 {move.MoveId} 引用了指令表中不存在的 " +
                     $"CommandId：{move.CommandId}。", nameof(moves));
 
+            if(move.SourceProgram?.ZeroAttackDistanceController.HasValue==true && !ForwardGuardDistance.HasValue)
+                throw new ArgumentException("AttackDist requires an explicit positive default forward guard distance.",nameof(moves));
             foreach (AttackDefinition attack in move.Attacks)
             {
                 foreach (DynamicAttackDamage? damage in new[] { attack.DynamicDamage, attack.DynamicGuardDamage })

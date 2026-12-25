@@ -8,7 +8,8 @@ public static class GuardThreat
 {
     public static bool FromMove(FixedPoint defenderX, FighterState attacker, FighterDefinition definition) =>
         definition.ForwardGuardDistance is { } range && attacker.MoveId is { } id &&
-        definition.FindMoveById(id)?.GuardThreatFrames is { } end && attacker.MoveElapsedFrames < end &&
+        definition.FindMoveById(id) is { GuardThreatFrames: { } end } move && attacker.MoveElapsedFrames < end &&
+        move.SourceProgram?.SuppressesForwardGuard(attacker)!=true &&
         Ahead(defenderX, attacker.PositionX, attacker.Facing, range);
 
     public static bool FromProjectile(FixedPoint defenderX, ProjectileState entity,

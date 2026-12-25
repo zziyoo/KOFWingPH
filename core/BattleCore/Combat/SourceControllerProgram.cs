@@ -40,6 +40,19 @@ public sealed class SourceControllerProgram
     internal SourceOwnHitMask? OwnHitFilterAt(SourceActionState execution,int tick) =>
         tick>=0 && OwnHitFilter is {} own && execution.FiredTicks[own.Schedule.Controller]==tick ? own.Mask : null;
     internal SourceOwnHitMask? ActiveOwnHitFilter(SourceObjectInstance item) => OwnHitFilterAt(item.Execution,item.StateTicks-1);
+    // A single zero-front-distance write persists for this root state instance.
+    // It uses the ordinary controller's actual firing record, not an inferred animation cutoff.
+    internal int? ZeroAttackDistanceController {get;private set;}
+    private int? _zeroAttackDistanceTick;
+    internal bool SuppressesForwardGuard(FighterState actor)
+    {
+        if(ZeroAttackDistanceController is not int site || actor.SourceAction is not {} action ||
+           action.MoveId!=actor.MoveId || action.StartedFrame!=actor.MoveStartedFrame ||
+           action.FiredTicks.Count!=Controllers.Count)return false;
+        int fired=action.FiredTicks[site];
+        return action.MoveType!="A" || fired>=0 && fired<=actor.MoveElapsedFrames &&
+            (!_zeroAttackDistanceTick.HasValue || fired==_zeroAttackDistanceTick.Value);
+    }
     private readonly JsonElement _document;
     public int State { get; }
     internal bool UsesTargetConsumers {get;private set;}
@@ -215,7 +228,7 @@ public sealed class SourceControllerProgram
             string kind=c.GetProperty("kind").GetString()!;
             if(neutralProgram && kind is not ("changeanim" or "velset" or "null") && !(nativeOpeningOwnRandom&&kind=="varset"))
                 throw new ArgumentException("Unsupported root-neutral controller: "+kind);
-            if (!neutralProgram && kind is not ("varrangeset" or "varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind"))
+            if (!neutralProgram && kind is not ("varrangeset" or "varset" or "varadd" or "hitdef" or "statetypeset" or "null" or "playsnd" or "movehitreset" or "velset" or "veladd" or "velmul" or "posadd" or "posset" or "assertspecial" or "terminal" or "helper" or "explod" or "removeexplod" or "targetdrop" or "targetstate" or "targetbind" or "attackdist"))
                 if(!(_objectProgram && kind is "parentvarset" or "parentvaradd" or "selfstate" or "changestate" or "turn" or "bindtoroot" or "nothitby" or "hitby"))
                     throw new ArgumentException("Unsupported source controller: "+kind);
             if(kind is "targetdrop" or "targetstate" or "targetbind")UsesTargetConsumers=true;
@@ -288,6 +301,7 @@ public sealed class SourceControllerProgram
                     : kind is "varset" or "varadd" ? Variable.IsMatch(p.Name) && variables.ContainsKey(p.Name)
                     : kind is "parentvarset" or "parentvaradd" ? Variable.IsMatch(p.Name)
                     : kind is "selfstate" or "changestate" ? p.Name=="target" && Nonnegative(p.Value)
+                    : kind=="attackdist" ? !_objectProgram && p.Name=="value"
                     : kind=="hitdef" ? p.Name is "disable" or "keepstate" or "id" || CaptureFields.Contains(p.Name) : kind=="assertspecial" ? p.Name=="noautoturn" || _objectProgram && p.Name is "roundnotover" or "roundnotskip" or "invisible" or "noshadow" or "nobardisplay"
                     : kind is "nothitby" or "hitby" ? _objectProgram && p.Name is "slot" or "duration" or "stateMask" or "classMask"
                     : kind=="statetypeset" && p.Name is "movetype" or "statetype";
@@ -363,6 +377,15 @@ public sealed class SourceControllerProgram
                 else
                     throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
             }
+            if(kind=="attackdist"){
+                if(_objectProgram || neutralProgram || InitialMoveType!="A" || UsesAirPhysics ||
+                   _animationLoopStart.HasValue || ZeroAttackDistanceController.HasValue ||
+                   c.GetProperty("ignoreHitPause").GetBoolean() || values.Count!=1 ||
+                   !OwnHitOperand(values,"value",out int distance) || distance!=0 ||
+                   !TryZeroAttackDistanceTime(condition,out _zeroAttackDistanceTick))
+                    throw new ArgumentException("AttackDist requires a single ordinary root zero-front write on a proved finite clock.");
+                ZeroAttackDistanceController=controllers.Count;
+            }
             if(kind is "nothitby" or "hitby") {
                 bool emptyPositive=kind=="hitby";
                 if(OwnHitFilter is not null || !_objectProgram || values.Count!=4 || persistent!=1 ||
@@ -423,6 +446,11 @@ public sealed class SourceControllerProgram
 
     internal void ValidateCapture(SourceActionState source,int elapsed)
     {
+        if(ZeroAttackDistanceController is int guardSite &&
+           (source.FiredTicks.Count!=Controllers.Count ||
+            source.FiredTicks[guardSite]>elapsed ||
+            source.FiredTicks[guardSite]>=0 && _zeroAttackDistanceTick is int tick && source.FiredTicks[guardSite]!=tick))
+            throw new ArgumentException("AttackDist checkpoint does not match its ordinary source clock.");
         if(source.ActiveHitDef<0)return;
         if(source.ActiveHitDef>=Controllers.Count)throw new ArgumentException("Unknown source HitDef in checkpoint.");
         var controller=Controllers[source.ActiveHitDef];
@@ -679,6 +707,18 @@ public sealed class SourceControllerProgram
             return false;
         tick=at;
         return true;
+    }
+    private bool TryZeroAttackDistanceTime(JsonElement expression,out int? tick)
+    {
+        if(TryOwnOrdinaryTime(expression,out tick))
+            return !tick.HasValue || tick.Value<_totalFrames;
+        var terms=expression.GetProperty("args").EnumerateArray().ToArray();
+        if(expression.GetProperty("kind").GetString()!="binary" || expression.GetProperty("value").GetString()!="=" ||
+           terms is not [var left,var right] || left.GetProperty("kind").GetString()!="symbol" ||
+           !Literal(right,out int at) || at!=0)return false;
+        var m=Regex.Match(left.GetProperty("value").GetString()??"",@"^animelemtime\(([1-9]\d*)\)$",RegexOptions.CultureInvariant);
+        if(!m.Success || !int.TryParse(m.Groups[1].Value,out int index) || index>FrameStarts.Count)return false;
+        tick=FrameStarts[index-1];return true;
     }
     internal static bool TryCheckedSourcePower(int n,int exponent,out int result) {
         result=0;
