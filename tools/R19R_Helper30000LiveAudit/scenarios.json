@@ -1,0 +1,97 @@
+{
+  "suite": "r19r-helper30000-live-replay",
+  "seed": 1337,
+  "scenarios": [
+    {
+      "name": "baseline_idle",
+      "purpose": "Dual Terry, no input: RoundState 0/1/2 progression, helper 30000 and helper 7600 birth/cmd-init and timeout exit, no var(59) writes while idle.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 330,
+      "inputs": [],
+      "assertInputs": []
+    },
+    {
+      "name": "press_c_rs2_p1",
+      "purpose": "Dual Terry, P1 presses logical c for two frames right after RoundState 2: helper -1 write, root move trigger and delayed sync, DestroySelf and same-frame removal, ghost spawn cycle.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 326,
+      "inputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "press_z_rs2_p2",
+      "purpose": "Dual Terry, P2 presses logical z for two frames right after RoundState 2: symmetric seat-2 source z path and its ordering relative to P2 move state.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 326,
+      "inputs": [
+        {"seat": 1, "startRS2": 3, "lenRS2": 2, "buttons": ["z"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "both_press_s_intro",
+      "purpose": "Dual Terry, P1 presses logical s (Start) at frame 8 and P2 at frame 12 during RoundState 1: helper 7600 DestroySelf and helper 30000 -1/sync/DestroySelf per seat, early intro animation completion and RoundState 2 timing.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 206,
+      "inputs": [
+        {"seat": 0, "startFrame": 8, "endFrame": 10, "buttons": ["s"]},
+        {"seat": 1, "startFrame": 12, "endFrame": 14, "buttons": ["s"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "prehold_c_from_frame0_p1",
+      "purpose": "Dual Terry, P1 holds logical c from frame 0: helper cmd allocation at end of birth tick, first helper input at frame 1 during RoundState 0, -1 write and same-tick root sync, second -1 write via RoundState 0/1 branch, DestroySelf/removal.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 12,
+      "inputs": [
+        {"seat": 0, "startFrame": 0, "endFrame": 30, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "prehold_z_from_frame0_p2",
+      "purpose": "Dual Terry, P2 holds logical z from frame 0: seat-2 pre-held z path during RoundState 0, sync order, destroy/removal and ghost cycle.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 12,
+      "inputs": [
+        {"seat": 1, "startFrame": 0, "endFrame": 30, "buttons": ["z"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "hold_c_from_frame5_p1",
+      "purpose": "Dual Terry, P1 holds logical c starting at frame 5 (after helper cmd buffer already exists) during RoundState 1: press edge write, same-tick root sync, hold branch rewrite on next frame and destroy.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 16,
+      "inputs": [
+        {"seat": 0, "startFrame": 5, "endFrame": 30, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "pause_press_c",
+      "purpose": "P1 Terry vs original passive Pause dummy: root frozen by Pause SCTRL, helper 30000 keeps running, c during Pause writes helper -1 while root stays 0, root sync deferred until first unpaused tick, then DestroySelf/removal.",
+      "fighters": ["terry", "r19q_pause/r19q_def.def"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 0, "startRS2": 6, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "hitpause_attack_then_c",
+      "purpose": "P1 Terry vs original passive target fixture: root-only AssertInput a starts an attack (hitPauseTime>0 on attacker), then shared logical c during attacker HitPause writes helper -1, root sync with ignorehitpause copies -1 while root hitPause is active, helper destroys and is removed while root remains in hitpause.",
+      "fighters": ["terry", "r19q_passive/r19q_def.def"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 0, "startRS2": 10, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 1, "buttons": ["a"]}
+      ]
+    }
+  ]
+}

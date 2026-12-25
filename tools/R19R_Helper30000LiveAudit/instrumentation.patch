@@ -1,0 +1,172 @@
+diff --git a/src/bytecode.go b/src/bytecode.go
+index f8e6981c..f3939f35 100644
+--- a/src/bytecode.go
++++ b/src/bytecode.go
+@@ -5982,7 +5982,9 @@ func (sc destroySelf) Run(c *Char, _ []int32) bool {
+ 	})
+ 
+ 	// Destroyself stops execution of current state, like ChangeState
+-	return crun.destroySelf(rec, rem, rtx) && self
++	res := crun.destroySelf(rec, rem, rtx)
++	r19qEventDestroySelf(crun, c, res, self)
++	return res && self
+ }
+ 
+ type changeAnim StateControllerBase
+@@ -6268,6 +6270,7 @@ func (sc helper) Run(c *Char, _ []int32) bool {
+ 		h.localcoord = crun.localcoord
+ 	}
+ 	crun.helperInit(h, st, pt, pos, f, rp)
++	r19qEventHelperCreate(crun, h)
+ 	return false
+ }
+ 
+diff --git a/src/char.go b/src/char.go
+index 82c17cfd..be0ca32f 100644
+--- a/src/char.go
++++ b/src/char.go
+@@ -7130,6 +7130,7 @@ func (c *Char) destroy() {
+ 		sys.charList.enemyNearChanged = true
+ 	}
+ 
++	r19qEventCharRemove(c)
+ 	sys.charList.delete(c)
+ 	c.helperIndex = -1
+ 	c.setCSF(CSF_destroy)
+@@ -8350,7 +8351,14 @@ func (c *Char) varSet(i, v int32) BytecodeValue {
+ 		return BytecodeUndefined()
+ 	}
+ 
++	var r19qOld59 int32
++	if i == 59 {
++		r19qOld59 = c.varGet(59).ToI()
++	}
+ 	c.cnsvar[i] = v       // Create or update the key
++	if i == 59 {
++		r19qEventVarSet59(c, "set", v, r19qOld59, v)
++	}
+ 	return BytecodeInt(v) // We also return the value because var assignment can be used in expressions
+ }
+ 
+@@ -8390,11 +8398,18 @@ func (c *Char) varAdd(i, v int32) BytecodeValue {
+ 		return BytecodeUndefined()
+ 	}
+ 
++	var old59 int32
++	if i == 59 {
++		old59 = c.cnsvar[59]
++	}
+ 	if _, ok := c.cnsvar[i]; ok {
+ 		c.cnsvar[i] += v
+ 	} else {
+ 		c.cnsvar[i] = v
+ 	}
++	if i == 59 {
++		r19qEventVarSet59(c, "add", v, old59, c.cnsvar[59])
++	}
+ 	return BytecodeInt(c.cnsvar[i])
+ }
+ 
+@@ -8488,7 +8503,15 @@ func varRangeSetSub[T int32 | float32](c *Char, m *map[int32]T, first, last int3
+ }
+ 
+ func (c *Char) varRangeSet(first, last, val int32) {
++	r19qLog59 := first <= 59 && last >= 59
++	var r19qOld59 int32
++	if r19qLog59 {
++		r19qOld59 = c.varGet(59).ToI()
++	}
+ 	varRangeSetSub(c, &c.cnsvar, first, last, val)
++	if r19qLog59 {
++		r19qEventVarRange59(c, first, last, r19qOld59, c.varGet(59).ToI())
++	}
+ }
+ 
+ func (c *Char) fvarRangeSet(first, last int32, val float32) {
+@@ -13040,8 +13063,10 @@ func (c *Char) tick() {
+ 				c.cmd[i].CopyList(sys.chars[c.playerNo][0].cmd[i])
+ 				c.cmd[i].BufReset()
+ 			}
++			r19qEventCmdInit(c, true)
+ 		} else {
+ 			c.cmd = sys.chars[c.playerNo][0].cmd
++			r19qEventCmdInit(c, false)
+ 		}
+ 	}
+ 	if c.hitdefContact {
+@@ -14001,28 +14026,33 @@ func (cl *CharList) updateRunOrder() {
+ }
+ 
+ func (cl *CharList) action() {
++	r19qBeginTick()
+ 	// Reorder the slice so the following loop hits characters in priority order
+ 	// Sorting the characters first makes new helpers wait for their turn and allows RunOrder trigger accuracy
+ 	cl.updateRunOrder()
+ 
+ 	// Update commands for all chars
+ 	cl.commandUpdate()
++	r19qTrace("after-command", nil)
+ 
+ 	// Prepare characters before performing their actions
+ 	for _, c := range cl.runOrder {
+ 		c.actionPrepare()
+ 	}
++	r19qTrace("after-prepare", nil)
+ 
+ 	// Run actions for each character in the sorted list
+ 	// We use an index-based loop instead of a range so that appended helpers are also processed
+ 	for i := 0; i < len(cl.runOrder); i++ {
+ 		c := cl.runOrder[i]
+ 		c.actionRun()
++		r19qTrace("after-actionRun", c)
+ 	}
+ 
+ 	// Finish performing character actions
+ 	for _, c := range cl.runOrder {
+ 		c.actionFinish()
++		r19qTrace("after-actionFinish", c)
+ 	}
+ }
+ 
+diff --git a/src/input.go b/src/input.go
+index 68f7f0be..60dd8fe7 100644
+--- a/src/input.go
++++ b/src/input.go
+@@ -2822,6 +2822,7 @@ func (cl *CommandList) InputUpdate(char *Char, controller int) bool {
+ 		}
+ 	}
+ 
++	buttons = r19qInjectInput(char, buttons)
+ 	// Convert bool slice back to named inputs
+ 	U, D, L, R := buttons[0], buttons[1], buttons[2], buttons[3]
+ 	a, b, c := buttons[4], buttons[5], buttons[6]
+diff --git a/src/system.go b/src/system.go
+index 3d1adce4..c9ab08df 100644
+--- a/src/system.go
++++ b/src/system.go
+@@ -2830,6 +2830,7 @@ func (s *System) action() {
+ 	if s.matchPaused() {
+ 		return
+ 	}
++	defer r19qFrameEnd()
+ 
+ 	var x, y, scl float32 = s.cam.Pos[0], s.cam.Pos[1], s.cam.Scale / s.cam.BaseScale()
+ 	s.cam.ResetTracking()
+@@ -2912,6 +2913,7 @@ func (s *System) action() {
+ 	// This function runs every tick
+ 	// It should be placed between "tick frame" and "tick next frame"
+ 	s.charUpdate()
++	r19qTrace("after-charUpdate", nil)
+ 
+ 	// Update the fight screen
+ 	// Lifebar and combo must update after character states but before hit detection for accurate detection
+@@ -2922,7 +2924,9 @@ func (s *System) action() {
+ 
+ 	if s.tickNextFrame() {
+ 		s.globalCollision() // This could perhaps happen during "tick frame" instead? Would need more testing
++		r19qTrace("after-collision", nil)
+ 		s.globalTick()
++		r19qTrace("after-globalTick", nil)
+ 	}
+ 
+ 	// Run camera

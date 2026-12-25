@@ -1,0 +1,14 @@
+[Info]
+name = "R19Q Live Fixture"
+displayname = "R19Q Fixture"
+mugenversion = 1.0
+localcoord = 320,240
+author = "R19Q original fixture"
+[Files]
+cmd = r19q_dummy.cmd
+cns = kfm.cns
+st = r19q_dummy.cns
+stcommon = common1.cns
+sprite = kfm.sff
+anim = r19q_dummy.air
+sound = kfm.snd
