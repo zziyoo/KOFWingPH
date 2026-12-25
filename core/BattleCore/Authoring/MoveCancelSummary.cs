@@ -38,7 +38,8 @@ public static class MoveCancelSummary
             (!whiff && reversal && conditions.HasFlag(CancelWindowCondition.Reversal));
         foreach (CancelDefinition rule in move.Cancels)
             if (fighter.FindMoveById(rule.TargetMoveId) is { GuardCancel: null } &&
-                Includes(rule.AllowWhiff, rule.RequiresHitConfirm, rule.RequiresBlockConfirm, rule.RequiresReversalConfirm))
+                Includes(rule.AllowWhiff || rule.RequiresWhiff, rule.RequiresHitConfirm,
+                    rule.RequiresBlockConfirm, rule.RequiresReversalConfirm))
                 AddPhaseSpans(spans, rule.WindowFirstFrame, rule.WindowLastFrame, rule.Phases, move, total);
         foreach (ReservedCancelDefinition rule in move.ReservedCancels)
             if (fighter.UseCommandPriority && fighter.FindMoves(rule.CommandId).Any(target => target.GuardCancel is null) &&

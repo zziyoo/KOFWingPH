@@ -154,6 +154,10 @@ public sealed class DamageRulesDto
 
     [JsonPropertyName("counterGraceTicks")]
     public int? CounterGraceTicks { get; set; }
+
+    /// <summary>Optional HitDef damage rounding: "legacy" (default) or "ceil".</summary>
+    [JsonPropertyName("hitDefRounding")]
+    public string? HitDefRounding { get; set; }
 }
 
 public sealed class DynamicAttackDamageDto
@@ -1035,6 +1039,12 @@ public sealed class CancelDto
     [JsonPropertyName("maximumContactAge")]
     public int? MaximumContactAge { get; set; }
 
+    [JsonPropertyName("minimumContactAge")]
+    public int? MinimumContactAge { get; set; }
+
+    [JsonPropertyName("requiresWhiff")]
+    public bool RequiresWhiff { get; set; }
+
     [JsonPropertyName("retainBufferedMotionHelper")]
     public bool RetainBufferedMotionHelper { get; set; }
 }
@@ -1067,6 +1077,12 @@ public sealed class ReservedCancelDto
 
     [JsonPropertyName("maximumContactAge")]
     public int? MaximumContactAge { get; set; }
+
+    [JsonPropertyName("minimumContactAge")]
+    public int? MinimumContactAge { get; set; }
+
+    [JsonPropertyName("requiresWhiff")]
+    public bool RequiresWhiff { get; set; }
 }
 
 public sealed class ThrowDto

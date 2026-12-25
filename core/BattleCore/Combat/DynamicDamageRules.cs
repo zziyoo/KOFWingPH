@@ -40,11 +40,21 @@ public sealed class DynamicAttackDamage
     public bool UseVariance { get; }
 }
 
+/// <summary>Optional rounding position for script-authored HitDef damage expressions.</summary>
+public enum HitDefDamageRounding
+{
+    /// <summary>Historical behavior: floor after base scaling, then nearest after attack/defense multipliers.</summary>
+    Legacy = 0,
+    /// <summary>Source expression rounding: ceil((base+var)*modeScale*baseScale) before defender modifiers.</summary>
+    Ceil = 1,
+}
+
 /// <summary>普通技脚本伤害的角色级参数与运算顺序。</summary>
 public sealed class DynamicDamageRules
 {
     public DynamicDamageRules(DamageRatio baseScale, DamageRatio attackMultiplier, DamageRatio defenseMultiplier,
-        DamageRatio hitstunDefenseMultiplier, int varianceMaximum, int counterGraceTicks, bool counterAirAttacks = false)
+        DamageRatio hitstunDefenseMultiplier, int varianceMaximum, int counterGraceTicks, bool counterAirAttacks = false,
+        HitDefDamageRounding hitDefRounding = HitDefDamageRounding.Legacy)
     {
         if (baseScale.Numerator == 0 || attackMultiplier.Denominator == 0 ||
             defenseMultiplier.Numerator == 0 || hitstunDefenseMultiplier.Numerator == 0)
@@ -53,6 +63,8 @@ public sealed class DynamicDamageRules
             throw new ArgumentOutOfRangeException(nameof(varianceMaximum), "伤害波动越界。");
         if (counterGraceTicks is < 0 or > DamageScriptState.MaxCounterGraceTicks)
             throw new ArgumentOutOfRangeException(nameof(counterGraceTicks), "反击延续越界。");
+        if (!Enum.IsDefined(hitDefRounding))
+            throw new ArgumentOutOfRangeException(nameof(hitDefRounding));
         BaseScale = baseScale;
         AttackMultiplier = attackMultiplier;
         DefenseMultiplier = defenseMultiplier;
@@ -60,6 +72,7 @@ public sealed class DynamicDamageRules
         VarianceMaximum = varianceMaximum;
         CounterGraceTicks = counterGraceTicks;
         CounterAirAttacks = counterAirAttacks;
+        HitDefRounding = hitDefRounding;
     }
 
     public DamageRatio BaseScale { get; }
@@ -69,6 +82,7 @@ public sealed class DynamicDamageRules
     public int VarianceMaximum { get; }
     public int CounterGraceTicks { get; }
     public bool CounterAirAttacks { get; }
+    public HitDefDamageRounding HitDefRounding { get; }
 
     internal int Compute(DynamicAttackDamage attack, DamageScriptState script,
         DynamicDamageRules? defenderRules, bool defenderInHitReaction)
@@ -76,12 +90,43 @@ public sealed class DynamicDamageRules
         return ApplyPayload(EvaluatePayload(attack, script), defenderRules, defenderInHitReaction);
     }
 
+    /// <summary>Melee HitDef payload path; Legacy delegates to the historical methods unchanged.</summary>
+    internal long EvaluateMeleePayload(DynamicAttackDamage attack, DamageScriptState script) =>
+        HitDefRounding == HitDefDamageRounding.Ceil ? EvaluateCeilPayload(attack, script)
+            : EvaluatePayload(attack, script);
+
+    /// <summary>Melee HitDef apply path; Ceil mode already consumed AttackMultiplier inside the expression.</summary>
+    internal int ApplyMeleePayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
+        HitDefRounding == HitDefDamageRounding.Ceil
+            ? raw <= 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction)
+            : ApplyPayload(raw, defenderRules, defenderInHitReaction);
+
+    internal int ComputeMelee(DynamicAttackDamage attack, DamageScriptState script,
+        DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
+        ApplyMeleePayload(EvaluateMeleePayload(attack, script), defenderRules, defenderInHitReaction);
+
     internal long EvaluatePayload(DynamicAttackDamage attack, DamageScriptState script)
     {
         int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
         int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
         int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
         return (long)((Int128)quotient * BaseScale.Numerator / BaseScale.Denominator);
+    }
+
+    /// <summary>
+    /// Ceil at the original source expression position: ceil(quotient * BaseScale * AttackMultiplier),
+    /// before any defender defense/hitstun modifiers. Zero/negative bases stay zero.
+    /// </summary>
+    private long EvaluateCeilPayload(DynamicAttackDamage attack, DamageScriptState script)
+    {
+        int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
+        int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
+        int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
+        if (quotient <= 0 || AttackMultiplier.Numerator == 0)
+            return 0;
+        Int128 numerator = (Int128)quotient * BaseScale.Numerator * AttackMultiplier.Numerator;
+        Int128 denominator = (Int128)BaseScale.Denominator * AttackMultiplier.Denominator;
+        return (long)((numerator + denominator - 1) / denominator);
     }
 
     internal int ApplyPayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction) =>
@@ -98,10 +143,14 @@ public sealed class DynamicDamageRules
         int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
         int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
         int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
-        if (quotient <= 0)
+        if (quotient <= 0 || AttackMultiplier.Numerator == 0)
             return 0;
-        return (long)((Int128)quotient * BaseScale.Numerator * AttackMultiplier.Numerator /
-            ((Int128)BaseScale.Denominator * AttackMultiplier.Denominator));
+        Int128 numerator = (Int128)quotient * BaseScale.Numerator * AttackMultiplier.Numerator;
+        Int128 denominator = (Int128)BaseScale.Denominator * AttackMultiplier.Denominator;
+        // Source throws use TargetLifeAdd value = -Ceil(...); Legacy keeps the original floor order.
+        return HitDefRounding == HitDefDamageRounding.Ceil
+            ? (long)((numerator + denominator - 1) / denominator)
+            : (long)(numerator / denominator);
     }
 
     internal int ApplyThrowPayload(long raw, DynamicDamageRules? defenderRules) =>

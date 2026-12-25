@@ -56,6 +56,7 @@ public sealed record MoveListRow(MoveListEntry Entry, MoveDefinition Move, int A
     public IReadOnlyList<MoveFrameWindow> CancelBlockWindows { get; init; } = Array.Empty<MoveFrameWindow>();
     public IReadOnlyList<MoveFrameWindow> CancelReversalWindows { get; init; } = Array.Empty<MoveFrameWindow>();
     public bool CancelCoversWholeMove { get; init; }
+    public string? HitDefRounding { get; init; }
     public int StartupFrames => FrameData.StartupFrames;
     public int ActiveFrames => FrameData.ActiveFrames;
     public int RecoveryFrames => FrameData.RecoveryFrames;
@@ -110,6 +111,7 @@ public static class MoveListBuilder
             var placement = Placement(origin, definition.Commands.FirstOrDefault(c => c.CommandId == origin.CommandId));
             var row = new MoveListRow(entry, move, frames, far) {
                 Page = placement.Page,
+                HitDefRounding = definition.DamageRules?.HitDefRounding.ToString(),
                 AutoAirTechOnAirHit = roster.UsePlayerRecoveryRules && PlayerHitRecovery.IsOrdinaryNormal(definition, move) &&
                     move.Attacks.Any(hit => !(hit.LaunchesAgainst(airborne: true) && hit.ForceKnockdown)),
                 Chains = move.ContactTransition is null ? Array.Empty<MoveChainFrameData>()

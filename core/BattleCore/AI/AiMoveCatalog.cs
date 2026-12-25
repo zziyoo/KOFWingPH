@@ -334,6 +334,8 @@ internal sealed class AiMoveCatalog
             value *= rules.BaseScale.Numerator / (double)rules.BaseScale.Denominator;
             value *= rules.AttackMultiplier.Numerator / (double)rules.AttackMultiplier.Denominator;
         }
-        return Math.Max(1, (int)Math.Round(value));
+        return rules?.HitDefRounding == HitDefDamageRounding.Ceil
+            ? Math.Max(0, (int)Math.Ceiling(value))
+            : Math.Max(1, (int)Math.Round(value));
     }
 }

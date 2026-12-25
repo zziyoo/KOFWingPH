@@ -949,7 +949,8 @@ public sealed class AiController : IAiPolicy
 
         foreach (CancelDefinition cancel in sourceMove.Cancels)
         {
-            if (cancel.TargetMoveId == sourceMove.MoveId && !hitConfirmed && !blockConfirmed) continue;
+            if (cancel.TargetMoveId == sourceMove.MoveId && !hitConfirmed && !blockConfirmed &&
+                !cancel.AllowWhiff && !cancel.RequiresWhiff) continue;
             if (catalog.Find(cancel.TargetMoveId) is not { } target) continue;
             if (target.IsMaxActivation || target.IsGuardCancel || target.Move.IsFollowUp) continue;
             AiCommandStep[]? plan = PickPlan(target);
@@ -962,7 +963,7 @@ public sealed class AiController : IAiPolicy
             if (!cancel.ConfirmSatisfied(execFrame, self.HitConfirmFrame, self.BlockConfirmFrame,
                 self.MoveStartedFrame, predElapsed, self.LastContactMoveTick, self.ReversedStrike))
                 continue;
-            if (!hitConfirmed && !blockConfirmed && !cancel.AllowWhiff) continue;
+            if (!hitConfirmed && !blockConfirmed && !cancel.AllowWhiff && !cancel.RequiresWhiff) continue;
             bool maxActiveAtExec = self.MaxModeRemainingFrames > k;
             int cost = EffectiveCost(target.Move, self.Power, maxActiveAtExec);
             if (cost < 0) continue;

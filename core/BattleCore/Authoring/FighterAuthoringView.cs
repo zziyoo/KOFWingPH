@@ -67,7 +67,8 @@ public sealed record FighterAuthoringView(
     AuthoringCommand[] Commands,
     AuthoringMove[] Moves,
     AuthoringAiMove[] AiMoves,
-    FighterAiHints? AiHints = null)
+    FighterAiHints? AiHints = null,
+    AuthoringDamageRules? DamageRules = null)
 {
     private static readonly JsonSerializerOptions CompactJson = new()
     {
@@ -111,8 +112,16 @@ public sealed record FighterAuthoringView(
             definition.ProtectGroundBlockstunExit, definition.HoldGroundBlockstunExitPosition,
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
-            authoringCommands, moves, aiMoves, definition.AiHints);
+            authoringCommands, moves, aiMoves, definition.AiHints, ToDamageRules(definition.DamageRules));
     }
+
+    private static AuthoringDamageRules? ToDamageRules(DynamicDamageRules? rules) => rules is null ? null : new(
+        rules.BaseScale.Numerator / (double)rules.BaseScale.Denominator,
+        rules.AttackMultiplier.Numerator / (double)rules.AttackMultiplier.Denominator,
+        rules.DefenseMultiplier.Numerator / (double)rules.DefenseMultiplier.Denominator,
+        rules.HitstunDefenseMultiplier.Numerator / (double)rules.HitstunDefenseMultiplier.Denominator,
+        rules.VarianceMaximum, rules.CounterGraceTicks, rules.CounterAirAttacks,
+        rules.HitDefRounding.ToString());
 
     private static AuthoringMovement ToMovement(MovementDefinition movement) => new(
         movement.WalkForwardSpeed.ToDouble(), movement.WalkBackwardSpeed.ToDouble(), movement.PreJumpFrames,
@@ -181,12 +190,14 @@ public sealed record FighterAuthoringView(
             cancel.WindowLastFrame, MoveCancelPhaseNames(cancel.Phases), cancel.RequiresHitConfirm,
             cancel.RequiresBlockConfirm, cancel.RequiresReversalConfirm, cancel.AllowWhiff,
             cancel.AllowSameMove, cancel.StandingInputOnly, cancel.MaximumInputAge,
-            cancel.MaximumContactAge, cancel.RequireFreshMotion, cancel.RetainBufferedMotionHelper)).ToArray(),
+            cancel.MaximumContactAge, cancel.RequireFreshMotion, cancel.RetainBufferedMotionHelper,
+            cancel.MinimumContactAge, cancel.RequiresWhiff)).ToArray(),
         move.ReservedCancels.Select(cancel => new AuthoringReservedCancel(cancel.CommandId,
             cancel.WindowFirstFrame, cancel.WindowLastFrame, MoveCancelPhaseNames(cancel.Phases),
             cancel.RequiresHitConfirm, cancel.RequiresBlockConfirm, cancel.RequiresReversalConfirm,
             cancel.MaximumContactAge, cancel.RequireFreshMotion,
-            !cancel.RequiresHitConfirm && !cancel.RequiresBlockConfirm && !cancel.RequiresReversalConfirm)).ToArray(),
+            !cancel.RequiresHitConfirm && !cancel.RequiresBlockConfirm && !cancel.RequiresReversalConfirm,
+            cancel.MinimumContactAge, cancel.RequiresWhiff)).ToArray(),
         move.ContactTransition is { } transition ? new AuthoringContactTransition(transition.TargetMoveId,
             transition.EarliestTick, transition.LatestTick, transition.WhiffTick,
             transition.RequiresHit, transition.RetainContactDivisor) : null,
@@ -374,12 +385,20 @@ public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
     bool RequiresHitConfirm, bool RequiresBlockConfirm, bool RequiresReversalConfirm,
     bool AllowWhiff, bool AllowSameMove, bool StandingInputOnly, int? MaximumInputAge,
-    int? MaximumContactAge, bool RequireFreshMotion = false, bool RetainBufferedMotionHelper = false);
+    int? MaximumContactAge, bool RequireFreshMotion = false, bool RetainBufferedMotionHelper = false,
+    int? MinimumContactAge = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RequiresWhiff = false);
 
 public sealed record AuthoringReservedCancel(
     string CommandId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
     bool RequiresHitConfirm, bool RequiresBlockConfirm, bool RequiresReversalConfirm,
-    int? MaximumContactAge, bool RequireFreshMotion = false, bool AllowWhiff = false);
+    int? MaximumContactAge, bool RequireFreshMotion = false, bool AllowWhiff = false,
+    int? MinimumContactAge = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool RequiresWhiff = false);
+
+public sealed record AuthoringDamageRules(
+    double BaseScale, double AttackMultiplier, double DefenseMultiplier, double HitstunDefenseMultiplier,
+    int VarianceMaximum, int CounterGraceTicks, bool CounterAirAttacks, string HitDefRounding);
 
 public sealed record AuthoringLaunchSlide(double Speed, double Retention, int StopTick, int Duration,
     bool ProtectsFlight, bool ProtectsSlide);

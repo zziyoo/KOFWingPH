@@ -337,8 +337,9 @@ public MoveDefinition(
         if (reservedCopy.Any(rule => rule is null || rule.WindowLastFrame >= (long)startupFrames + activeFrames + recoveryFrames))
             throw new ArgumentException("Reserved cancel windows must end before natural move recovery.", nameof(reservedCancels));
         ReservedCancels = Array.AsReadOnly(reservedCopy);
-        TracksContactAge = StrikeCapture is not null || Cancels.Any(rule => rule.MaximumContactAge.HasValue) ||
-            reservedCopy.Any(rule => rule.MaximumContactAge.HasValue);
+        TracksContactAge = StrikeCapture is not null ||
+            Cancels.Any(rule => rule.MaximumContactAge.HasValue || rule.MinimumContactAge.HasValue) ||
+            reservedCopy.Any(rule => rule.MaximumContactAge.HasValue || rule.MinimumContactAge.HasValue);
 
         // 投技定义（D97）：生效帧窗口必须在 Active 阶段内，ThrowId 在本招式内唯一。
         ThrowDefinition[] throwCopy = (throws ?? Array.Empty<ThrowDefinition>()).ToArray();

@@ -1889,9 +1889,9 @@ public sealed class BattleSimulation
                     bool counter = attack.DynamicDamage is not null
                         ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target, _roster.Fighter(1-seat));
                     payloads.Add(new HitDefPayload(execution.Identity, fighter.MoveElapsedFrames,
-                        attack.DynamicDamage is { } damage ? rules!.EvaluatePayload(damage, fighter.DamageScript)
+                        attack.DynamicDamage is { } damage ? rules!.EvaluateMeleePayload(damage, fighter.DamageScript)
                             : counter ? attack.CounterDamage ?? attack.Damage : attack.Damage,
-                        attack.DynamicGuardDamage is { } guard ? rules!.EvaluatePayload(guard, fighter.DamageScript) : attack.GuardDamage,
+                        attack.DynamicGuardDamage is { } guard ? rules!.EvaluateMeleePayload(guard, fighter.DamageScript) : attack.GuardDamage,
                         counter));
                 }
             }
@@ -3642,8 +3642,8 @@ public sealed class BattleSimulation
         {
             int chipDamage = attack.DynamicGuardDamage is { } dynamicGuard
                 ? payload?.GuardDamage is { } rawGuard
-                    ? attackerRules!.ApplyPayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState))
-                    : attackerRules!.Compute(dynamicGuard, attackerState.DamageScript, defenderRules,
+                    ? attackerRules!.ApplyMeleePayload(rawGuard, defenderRules, HasHitMoveType(defenderState.LogicState))
+                    : attackerRules!.ComputeMelee(dynamicGuard, attackerState.DamageScript, defenderRules,
                     HasHitMoveType(defenderState.LogicState))
                 : attack.GuardDamage;
             return new CombatSettlement(
@@ -3665,8 +3665,8 @@ public sealed class BattleSimulation
             : payload?.Counter ?? defenderAttacking;
         int damage = attack.DynamicDamage is { } dynamic
             ? payload?.Damage is { } rawDamage
-                ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
-                : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
+                ? attackerRules!.ApplyMeleePayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
+                : attackerRules!.ComputeMelee(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
             : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
             : priorGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
             : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage;

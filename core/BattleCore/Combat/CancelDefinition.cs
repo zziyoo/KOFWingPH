@@ -67,7 +67,9 @@ public sealed class CancelDefinition
         bool retainBufferedMotionHelper = false,
         int? maximumContactAge = null,
         bool requiresReversalConfirm = false,
-        bool requireFreshMotion = false)
+        bool requireFreshMotion = false,
+        int? minimumContactAge = null,
+        bool requiresWhiff = false)
     {
         if (string.IsNullOrWhiteSpace(targetMoveId))
             throw new ArgumentException("取消目标招式 ID 不能为空。", nameof(targetMoveId));
@@ -79,15 +81,29 @@ public sealed class CancelDefinition
                 $"取消窗口非法（first={windowFirstFrame} > last={windowLastFrame}）。", nameof(windowLastFrame));
         if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
             throw new ArgumentException($"取消阶段只能是 Startup/Active/Recovery 的组合，收到 {phases}。", nameof(phases));
-        if (!requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm && !allowWhiff)
+        if (!requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm && !allowWhiff && !requiresWhiff)
             throw new ArgumentException(
                 "取消规则必须至少配置一种确认条件（命中确认 / 防御确认 / 空挥取消），否则永远无法触发。",
                 nameof(allowWhiff));
         if (maximumInputAge < 0)
             throw new ArgumentOutOfRangeException(nameof(maximumInputAge), "按键年龄不能为负。");
-        if (maximumContactAge is <= 0 || maximumContactAge.HasValue && allowWhiff)
+        if (minimumContactAge is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(minimumContactAge),
+                "Contact age requires a confirmed contact and at least one effective tick.");
+        if (maximumContactAge is <= 0)
             throw new ArgumentOutOfRangeException(nameof(maximumContactAge),
                 "Contact age requires a confirmed contact and at least one effective tick.");
+        if (minimumContactAge is { } minAge && maximumContactAge is { } maxAge && minAge > maxAge)
+            throw new ArgumentException("minimumContactAge cannot exceed maximumContactAge.", nameof(minimumContactAge));
+        bool hasContactAge = minimumContactAge.HasValue || maximumContactAge.HasValue;
+        if (hasContactAge && (allowWhiff || requiresWhiff ||
+            (!requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm)))
+            throw new ArgumentOutOfRangeException(nameof(maximumContactAge),
+                "Contact age requires a confirmed contact and at least one effective tick.");
+        if (requiresWhiff && (allowWhiff || requiresHitConfirm || requiresBlockConfirm || requiresReversalConfirm))
+            throw new ArgumentException(
+                "requiresWhiff cannot be combined with hit/block/reversal confirmation or allowWhiff.",
+                nameof(requiresWhiff));
 
         TargetMoveId = targetMoveId;
         WindowFirstFrame = windowFirstFrame;
@@ -103,6 +119,8 @@ public sealed class CancelDefinition
         MaximumInputAge = maximumInputAge;
         RetainBufferedMotionHelper = retainBufferedMotionHelper;
         MaximumContactAge = maximumContactAge;
+        MinimumContactAge = minimumContactAge;
+        RequiresWhiff = requiresWhiff;
     }
 
     /// <summary>目标招式 ID（同角色配置内）。</summary>
@@ -135,6 +153,12 @@ public sealed class CancelDefinition
     /// <summary>Optional age of the most recent contact in effective move ticks, excluding freeze.</summary>
     public int? MaximumContactAge { get; }
 
+    /// <summary>Optional lower bound (inclusive) on the most recent contact age in effective move ticks.</summary>
+    public int? MinimumContactAge { get; }
+
+    /// <summary>Only allow the cancel while the current move instance has not contacted the opponent.</summary>
+    public bool RequiresWhiff { get; }
+
     /// <summary>阶段是否允许（纯函数，供状态机与测试共用）。</summary>
     public bool AllowsPhase(FighterLogicState state) => AllowsPhase(Phases, state);
 
@@ -152,9 +176,15 @@ public sealed class CancelDefinition
     /// <param name="frame">当前逻辑帧号。</param>
     /// <param name="attackStartFrame">当前攻击实例的发动帧（确认必须属于同一实例）。</param>
     public bool ConfirmSatisfied(int frame, int hitConfirmFrame, int blockConfirmFrame, int attackStartFrame,
-        int elapsed = 0, int? lastContactMoveTick = null, ReversalConfirmation? reversed = null) => AllowWhiff ||
-        ContactConfirmation.Allows(RequiresHitConfirm, RequiresBlockConfirm, RequiresReversalConfirm, MaximumContactAge,
-            frame, hitConfirmFrame, blockConfirmFrame, attackStartFrame, elapsed, lastContactMoveTick, reversed);
+        int elapsed = 0, int? lastContactMoveTick = null, ReversalConfirmation? reversed = null)
+    {
+        if (RequiresWhiff)
+            return hitConfirmFrame < attackStartFrame && blockConfirmFrame < attackStartFrame &&
+                !(reversed is { } rv && rv.Frame >= attackStartFrame);
+        return AllowWhiff || ContactConfirmation.Allows(RequiresHitConfirm, RequiresBlockConfirm,
+            RequiresReversalConfirm, MinimumContactAge, MaximumContactAge, frame, hitConfirmFrame, blockConfirmFrame,
+            attackStartFrame, elapsed, lastContactMoveTick, reversed);
+    }
 }
 
 /// <summary>A source window for a reserved command, whether or not its target is loaded.</summary>
@@ -163,17 +193,31 @@ public sealed class ReservedCancelDefinition
     public ReservedCancelDefinition(string commandId, int windowFirstFrame, int windowLastFrame, MoveCancelPhases phases,
         bool requiresHitConfirm = false, bool requiresBlockConfirm = false, int? maximumContactAge = null,
         bool requiresReversalConfirm = false,
-        bool requireFreshMotion = false)
+        bool requireFreshMotion = false,
+        int? minimumContactAge = null,
+        bool requiresWhiff = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commandId);
         if (windowFirstFrame < 0 || windowLastFrame < windowFirstFrame)
             throw new ArgumentOutOfRangeException(nameof(windowFirstFrame), "Reserved cancel requires a valid action window.");
         if (phases == MoveCancelPhases.None || (phases & ~(MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery)) != 0)
             throw new ArgumentOutOfRangeException(nameof(phases), "Reserved cancel requires a startup, active or recovery phase.");
-        if (maximumContactAge is <= 0 || maximumContactAge.HasValue &&
-            !requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm)
+        if (minimumContactAge is <= 0)
+            throw new ArgumentOutOfRangeException(nameof(minimumContactAge),
+                "Contact age requires a confirmed contact and at least one effective tick.");
+        if (maximumContactAge is <= 0)
             throw new ArgumentOutOfRangeException(nameof(maximumContactAge),
                 "Contact age requires a confirmed contact and at least one effective tick.");
+        if (minimumContactAge is { } minAge && maximumContactAge is { } maxAge && minAge > maxAge)
+            throw new ArgumentException("minimumContactAge cannot exceed maximumContactAge.", nameof(minimumContactAge));
+        bool hasContactAge = minimumContactAge.HasValue || maximumContactAge.HasValue;
+        if (hasContactAge && (requiresWhiff ||
+            (!requiresHitConfirm && !requiresBlockConfirm && !requiresReversalConfirm)))
+            throw new ArgumentOutOfRangeException(nameof(maximumContactAge),
+                "Contact age requires a confirmed contact and at least one effective tick.");
+        if (requiresWhiff && (requiresHitConfirm || requiresBlockConfirm || requiresReversalConfirm))
+            throw new ArgumentException(
+                "requiresWhiff cannot be combined with hit/block/reversal confirmation.", nameof(requiresWhiff));
         CommandId = commandId;
         WindowFirstFrame = windowFirstFrame;
         WindowLastFrame = windowLastFrame;
@@ -183,6 +227,8 @@ public sealed class ReservedCancelDefinition
         RequiresReversalConfirm = requiresReversalConfirm;
         RequireFreshMotion = requireFreshMotion;
         MaximumContactAge = maximumContactAge;
+        MinimumContactAge = minimumContactAge;
+        RequiresWhiff = requiresWhiff;
     }
 
     public string CommandId { get; }
@@ -195,31 +241,41 @@ public sealed class ReservedCancelDefinition
     /// <summary>Motion input must start after the source action started; held charge is exempt.</summary>
     public bool RequireFreshMotion { get; }
     public int? MaximumContactAge { get; }
+    public int? MinimumContactAge { get; }
+    public bool RequiresWhiff { get; }
 
     internal bool IsOpen(FighterLogicState state, int elapsed) =>
         elapsed >= WindowFirstFrame && elapsed <= WindowLastFrame && CancelDefinition.AllowsPhase(Phases, state);
 
     internal bool ConfirmSatisfied(int frame, int hitConfirmFrame, int blockConfirmFrame, int attackStartFrame,
-        int elapsed, int? lastContactMoveTick, ReversalConfirmation? reversed) =>
-        !RequiresHitConfirm && !RequiresBlockConfirm && !RequiresReversalConfirm ||
-        ContactConfirmation.Allows(RequiresHitConfirm, RequiresBlockConfirm, RequiresReversalConfirm, MaximumContactAge,
-            frame, hitConfirmFrame, blockConfirmFrame, attackStartFrame, elapsed, lastContactMoveTick, reversed);
+        int elapsed, int? lastContactMoveTick, ReversalConfirmation? reversed)
+    {
+        if (RequiresWhiff)
+            return hitConfirmFrame < attackStartFrame && blockConfirmFrame < attackStartFrame &&
+                !(reversed is { } rv && rv.Frame >= attackStartFrame);
+        return !RequiresHitConfirm && !RequiresBlockConfirm && !RequiresReversalConfirm ||
+            ContactConfirmation.Allows(RequiresHitConfirm, RequiresBlockConfirm, RequiresReversalConfirm,
+                MinimumContactAge, MaximumContactAge, frame, hitConfirmFrame, blockConfirmFrame, attackStartFrame,
+                elapsed, lastContactMoveTick, reversed);
+    }
 }
 
 internal static class ContactConfirmation
 {
-    internal static bool Allows(bool requiresHit, bool requiresBlock, bool requiresReversal, int? maximumAge,
+    internal static bool Allows(bool requiresHit, bool requiresBlock, bool requiresReversal,
+        int? minimumAge, int? maximumAge,
         int frame, int hitFrame, int blockFrame, int startFrame, int elapsed, int? lastContactMoveTick,
         ReversalConfirmation? reversed)
     {
+        bool AgeAllows(int age) =>
+            age >= (minimumAge ?? 1) && (maximumAge is not int limit || age <= limit);
         if (reversed is { } reversal && reversal.Frame >= startFrame && reversal.Frame >= Math.Max(hitFrame, blockFrame))
-            return requiresReversal && frame > reversal.Frame && (maximumAge is not int age ||
-                elapsed - reversal.MoveTick >= 1 && elapsed - reversal.MoveTick <= age);
+            return requiresReversal && frame > reversal.Frame && AgeAllows(elapsed - reversal.MoveTick);
         bool hit = requiresHit && hitFrame >= startFrame && frame > hitFrame;
         bool block = requiresBlock && blockFrame >= startFrame && frame > blockFrame;
-        if (maximumAge is not int limit)
+        if (minimumAge is null && maximumAge is null)
             return hit || block;
-        if (lastContactMoveTick is not int tick || elapsed - tick < 1 || elapsed - tick > limit)
+        if (lastContactMoveTick is not int tick || !AgeAllows(elapsed - tick))
             return false;
         return (hit && hitFrame >= blockFrame) || (block && blockFrame >= hitFrame);
     }

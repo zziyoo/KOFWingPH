@@ -266,13 +266,21 @@ public static class FighterDataLoader
     private static DynamicDamageRules BuildDamageRules(DamageRulesDto dto, string source)
     {
         const string path = "damageRules";
+        string? roundingText = dto.HitDefRounding?.Trim().ToLowerInvariant();
+        HitDefDamageRounding rounding = roundingText switch
+        {
+            null or "" or "legacy" => HitDefDamageRounding.Legacy,
+            "ceil" => HitDefDamageRounding.Ceil,
+            _ => throw Fail(source, path + ".hitDefRounding", "hitDefRounding must be \"legacy\" or \"ceil\"."),
+        };
         return Guard(() => new DynamicDamageRules(
             DamageFraction(dto.BaseScale, source, path + ".baseScale"),
             DamageFraction(dto.AttackMultiplier, source, path + ".attackMultiplier"),
             DamageFraction(dto.DefenseMultiplier, source, path + ".defenseMultiplier"),
             DamageFraction(dto.HitstunDefenseMultiplier, source, path + ".hitstunDefenseMultiplier"),
             RequiredInt(dto.VarianceMaximum, source, path + ".varianceMaximum"),
-            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks), source, path);
+            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks,
+            rounding), source, path);
     }
 
     private static DamageRatio DamageFraction(FractionDto? dto, string source, string path)
@@ -656,7 +664,9 @@ public static class FighterDataLoader
             retainBufferedMotionHelper: dto.RetainBufferedMotionHelper,
             maximumContactAge: dto.MaximumContactAge,
             requiresReversalConfirm: dto.RequiresReversalConfirm,
-            requireFreshMotion: dto.RequireFreshMotion),
+            requireFreshMotion: dto.RequireFreshMotion,
+            minimumContactAge: dto.MinimumContactAge,
+            requiresWhiff: dto.RequiresWhiff),
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(
@@ -666,7 +676,8 @@ public static class FighterDataLoader
             RequiredInt(dto.WindowLastFrame, source, path + ".windowLastFrame"),
             ParseFlags(RequiredString(dto.Phases, source, path + ".phases"),
                 source, path + ".phases", MoveCancelPhases.Startup | MoveCancelPhases.Active | MoveCancelPhases.Recovery),
-            dto.RequiresHitConfirm, dto.RequiresBlockConfirm, dto.MaximumContactAge, dto.RequiresReversalConfirm, dto.RequireFreshMotion),
+            dto.RequiresHitConfirm, dto.RequiresBlockConfirm, dto.MaximumContactAge, dto.RequiresReversalConfirm,
+            dto.RequireFreshMotion, dto.MinimumContactAge, dto.RequiresWhiff),
         source, path);
 
     private static ThrowDefinition BuildThrow(ThrowDto dto, string source, string path) => Guard(
