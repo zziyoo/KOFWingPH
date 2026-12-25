@@ -1795,9 +1795,11 @@ public partial class BattleScene : Node2D
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
         if(winnerRoot is {Seat:0} first)_visual1!.ApplyWinnerRoot(p1,first,logicFrame);
-        else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
+        else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0),
+            _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
         if(winnerRoot is {Seat:1} second)_visual2!.ApplyWinnerRoot(p2,second,logicFrame);
-        else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
+        else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1),
+            _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
     }
 }
 
@@ -2299,9 +2301,11 @@ public partial class BattleScene
             if (maxPaused)
                 _fx.HoldOneFrame();
             _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0));
+                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0),
+                _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
             _visual2?.ObserveFrame(frame, 1, !maxPaused && ResolveGuardStance(frame, 1),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1));
+                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1),
+                _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
             {

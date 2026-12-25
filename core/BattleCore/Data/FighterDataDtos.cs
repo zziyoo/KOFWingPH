@@ -288,6 +288,9 @@ public sealed class MovementDto
     [JsonPropertyName("shortHopCanGuard")]
     public bool ShortHopCanGuard { get; set; } = true;
 
+    [JsonPropertyName("noAirGuard")]
+    public bool NoAirGuard { get; set; }
+
     [JsonPropertyName("walkForwardSpeed")]
     public FractionDto? WalkForwardSpeed { get; set; }
 

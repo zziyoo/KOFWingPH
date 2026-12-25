@@ -202,6 +202,7 @@ public sealed class AiController : IAiPolicy
                 bool interrupted = next.PlanIndex < next.Plan.Count;
                 Clear(interrupted ? "Interrupted" : "Recover");
                 if (logic is FighterLogicState.Airborne or FighterLogicState.AirBlockstun &&
+                    !current.Definition.Movement.NoAirGuard &&
                     threat && height != AttackHeight.Low && since >= 0 &&
                     current.Frame - since >= _profile.ReactionDelayFrames)
                 {

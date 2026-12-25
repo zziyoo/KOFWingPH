@@ -3908,7 +3908,7 @@ public sealed partial class BattleSimulation
         bool? heldGuard = HeldGroundBlockstunGuard(defender, defenderDefinition, backHeld, downHeld);
         bool guarding = heldGuard is { } crouching
             ? GuardCovers(hit.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
-            : CanGuard(defender, backHeld, hit.Height, hit.GroundGuardOnly, defenderDefinition.Movement.ShortHopCanGuard) ||
+            : CanGuard(defender, backHeld, hit.Height, hit.GroundGuardOnly, defenderDefinition.Movement) ||
               (span is not null && hit.Height == AttackHeight.Mid &&
                (defenderDefinition.RetainProjectileGuard || hit.RetainsGroundGuardOnFollowup) &&
                (defender.LogicState == FighterLogicState.Blockstun || defender.ProjectileGuardRecoveryRemaining > 0));
@@ -4253,7 +4253,7 @@ public sealed partial class BattleSimulation
             ? downHeld : HeldGroundBlockstunGuard(defenderState, defenderDefinition, backHeld, downHeld);
         bool guarding = followupGuardCrouching is { } crouching
             ? GuardCovers(attack.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
-            : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, defenderDefinition.Movement.ShortHopCanGuard) ||
+            : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, defenderDefinition.Movement) ||
                 (lifetimeGroups != 0 && defenderState.LogicState == FighterLogicState.Blockstun && attack.Height == AttackHeight.Mid);
 
         // 击退/击飞方向（D92/D93）：按<b>命中时双方的权威相对位置</b>决定「远离攻击者」；
@@ -4354,10 +4354,9 @@ public sealed partial class BattleSimulation
             ? downHeld : null;
 
     /// <summary>防御高度表（D77）：High 只能站防、Low 只能蹲防、Mid 皆可。</summary>
-    private static bool CanGuard(FighterState defender, bool backHeld, AttackHeight height, bool groundGuardOnly, bool shortHopCanGuard) =>
+    private static bool CanGuard(FighterState defender, bool backHeld, AttackHeight height, bool groundGuardOnly, MovementDefinition movement) =>
         backHeld && (defender.LogicState == FighterLogicState.Airborne
-            ? !groundGuardOnly && (shortHopCanGuard ||
-                defender.JumpKind is not (JumpKind.ShortHop or JumpKind.HyperHop)) &&
+            ? !groundGuardOnly && movement.CanAirGuard(defender.JumpKind) &&
               height is (AttackHeight.High or AttackHeight.Mid)
             : defender.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching &&
               GuardCovers(height, defender.LogicState));

@@ -31,6 +31,7 @@
     <Compile Include="tests\GodotHudAcceptance\F59CountHudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\F59ScreenEffectProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\F59WinnerClockProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\R19TNoAirGuardProbe.cs" Condition="'$(NewKofNoAirGuardAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>

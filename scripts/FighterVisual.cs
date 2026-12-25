@@ -253,7 +253,7 @@ public sealed class FighterVisual
     /// <b>帧开始状态</b>的 <c>HitstopRemainingFrames</c>——递减到 0 的那一帧仍是冻结帧。</para>
     /// </summary>
     public void ObserveFrame(in PresentationFrame frame, int fighterIndex, bool guardStance = false,
-        bool maxPaused = false, bool holdBurstPose = false)
+        bool maxPaused = false, bool holdBurstPose = false, bool noAirGuard = false)
     {
         FighterState before = frame.StateBefore.Fighter(fighterIndex);
         FighterState after = frame.StateAfter.Fighter(fighterIndex);
@@ -274,7 +274,7 @@ public sealed class FighterVisual
         string? incoming = frame.Events.FirstOrDefault(e => e.TargetFighterId == fighterIndex
             && e.Type is BattleEventType.Hit or BattleEventType.ProjectileHit).MoveId;
         _hitReaction.Observe(after.LogicState == FighterLogicState.Hitstun || after.LaunchReaction.HasValue, frozen, incoming);
-        (string clip, int? tick) = SpriteClip(after, AnimationResolver.ResolveClipName(after, _set, _walkDirection));
+        (string clip, int? tick) = SpriteClip(after, AnimationResolver.ResolveClipName(after, _set, _walkDirection, noAirGuard));
         _clock.Observe(
             frame.LogicFrame,
             after.LogicState,
@@ -290,13 +290,14 @@ public sealed class FighterVisual
     }
 
     /// <summary>按权威状态刷新一次画面（只读投影；不再自行推进时钟）。</summary>
-    public void Apply(FighterState fighter, int logicFrame, bool maxPaused = false, bool holdBurstPose = false)
+    public void Apply(FighterState fighter, int logicFrame, bool maxPaused = false, bool holdBurstPose = false,
+        bool noAirGuard = false)
     {
         if (holdBurstPose) fighter = BurstPose(fighter);
         // 时钟只由 ObserveFrame 推进：渲染频率、重复渲染都不会改变动画时间线。
         int visualFrame = _clock.VisualFrame;
 
-        ResolvedPose pose = AnimationResolver.Resolve(fighter, _set, visualFrame, _walkDirection);
+        ResolvedPose pose = AnimationResolver.Resolve(fighter, _set, visualFrame, _walkDirection, noAirGuard);
         PoseFrame frame = pose.Frame;
         (string spriteClip, int? tick) = SpriteClip(fighter, pose.ClipName);
         visualFrame = tick ?? visualFrame;

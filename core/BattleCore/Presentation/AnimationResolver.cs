@@ -119,10 +119,10 @@ public static class AnimationResolver
     /// <param name="set">表现配置（缺失时用 <see cref="AnimationSet.CreateFallback"/>）。</param>
     /// <param name="visualFrame">表现时钟的当前值（用于非招式循环动画）。</param>
     public static ResolvedPose Resolve(FighterState fighter, AnimationSet set, int visualFrame,
-        CommandDirection? walkDirection = null)
+        CommandDirection? walkDirection = null, bool noAirGuard = false)
     {
         ArgumentNullException.ThrowIfNull(set);
-        string clipName = ResolveClipName(fighter, set, walkDirection);
+        string clipName = ResolveClipName(fighter, set, walkDirection, noAirGuard);
         AnimationClip clip = set.FindClip(clipName) ?? set.FallbackClip;
 
         int elapsed = fighter.IsInMove
@@ -135,7 +135,7 @@ public static class AnimationResolver
 
     /// <summary>解析应播放的动画名（缺失时降级，不抛异常）。</summary>
     public static string ResolveClipName(FighterState fighter, AnimationSet set,
-        CommandDirection? walkDirection = null)
+        CommandDirection? walkDirection = null, bool noAirGuard = false)
     {
         ArgumentNullException.ThrowIfNull(set);
 
@@ -152,7 +152,7 @@ public static class AnimationResolver
             };
         }
 
-        if (fighter.LogicState == FighterLogicState.Airborne &&
+        if (!noAirGuard && fighter.LogicState == FighterLogicState.Airborne &&
             fighter.RecognitionState.Directions.Count > 0 &&
             fighter.RecognitionState.Directions[^1].Direction is CommandDirection.Back or CommandDirection.UpBack or CommandDirection.DownBack &&
             set.FindClip("air_guard") is not null)
