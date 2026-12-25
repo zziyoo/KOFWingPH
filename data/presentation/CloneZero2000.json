@@ -169,7 +169,7 @@
       ]
     },
     {
-      "name": "crouch_guard",
+      "name": "guard_crouch",
       "loop": false,
       "framesPerStep": 1,
       "frames": [
@@ -422,6 +422,51 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "landing",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "air_guard",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "run_stop",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {
@@ -431,12 +476,16 @@
     "PreJump": "pre_jump",
     "Airborne": "jump",
     "Running": "run",
+    "RunStop": "run_stop",
     "BackDash": "back_dash",
+    "BackDashLanding": "landing",
     "Hitstun": "hurt",
     "AirHitstun": "air_hurt",
     "Blockstun": "guard",
+    "AirBlockstun": "air_guard",
     "Knockdown": "knockdown",
     "Wakeup": "wakeup",
+    "Landing": "landing",
     "Startup": "idle",
     "Active": "idle",
     "Recovery": "idle"

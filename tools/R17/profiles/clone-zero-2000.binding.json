@@ -48,10 +48,6 @@
       "action": 150,
       "loop": false
     },
-    "crouch_guard": {
-      "action": 151,
-      "loop": false
-    },
     "hurt": {
       "action": 5000,
       "loop": false
@@ -471,6 +467,22 @@
         2,
         3
       ]
+    },
+    "air_guard": {
+      "action": 151,
+      "loop": false
+    },
+    "guard_crouch": {
+      "action": 151,
+      "loop": false
+    },
+    "landing": {
+      "action": 47,
+      "loop": false
+    },
+    "run_stop": {
+      "action": 101,
+      "loop": false
     }
   },
   "states": {},
@@ -539,116 +551,116 @@
   "moveSounds": {
     "CloneZero2000Normal200": [
       {
-        "tick": 1,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 1
       }
     ],
     "CloneZero2000Normal210": [
       {
-        "tick": 12,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 12
       },
       {
-        "tick": 12,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 12
       }
     ],
     "CloneZero2000Normal220": [
       {
-        "tick": 2,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 2
       }
     ],
     "CloneZero2000Normal230": [
       {
-        "tick": 1,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 1
       },
       {
-        "tick": 4,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 4
       }
     ],
     "CloneZero2000Normal400": [
       {
-        "tick": 1,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 1
       }
     ],
     "CloneZero2000Normal410": [
       {
-        "tick": 12,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 12
       },
       {
-        "tick": 12,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 12
       }
     ],
     "CloneZero2000Normal420": [
       {
-        "tick": 1,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 1
       }
     ],
     "CloneZero2000Normal430": [
       {
-        "tick": 3,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 3
       },
       {
-        "tick": 5,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 5
       }
     ],
     "CloneZero2000Normal600": [
       {
-        "tick": 0,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 0
       }
     ],
     "CloneZero2000Normal610": [
       {
-        "tick": 0,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 0
       },
       {
-        "tick": 0,
+        "original": "4,0",
         "sound": "res://data/characters/clone-zero-2000/audio/4-0.wav",
-        "original": "4,0"
+        "tick": 0
       }
     ],
     "CloneZero2000Normal620": [
       {
-        "tick": 0,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 0
       }
     ],
     "CloneZero2000Normal630": [
       {
-        "tick": 0,
+        "original": "2,1",
         "sound": "res://data/characters/clone-zero-2000/audio/2-1.wav",
-        "original": "2,1"
+        "tick": 0
       },
       {
-        "tick": 0,
+        "original": "4,1",
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
+        "tick": 0
       }
     ]
   }
