@@ -572,7 +572,8 @@ def main():
         existing = {s['case']: s for s in json.loads(out.read_text(encoding='utf-8'))['cases']}
         for s in summaries:
             existing[s['case']] = s
-        summaries = [existing[k] for k in sorted(existing)]
+        summaries = list(existing.values())
+    summaries.sort(key=lambda s: s['case'])
     out.write_text(json.dumps({
         'runtime': 'Ikemen-GO R19T instrumented scratch runtime',
         'gate': manifest['gate'],
