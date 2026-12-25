@@ -26,6 +26,9 @@ public sealed class SourceControllerProgram
             LocalTick is {} at ? (completed>at?at:-1) : completed-1;
     }
     internal OwnOrdinaryAssertion? OwnProjection {get;private set;}
+    // An exact Invisible-only assertion belongs to the already nonpresentation
+    // native input actor. Do not synthesize NoShadow or an ordinary visible body.
+    internal int? NativeInvisibleController {get;private set;}
     internal bool HidesOwnBody(SourceObjectInstance item) => item.StateTicks>0 && OwnProjection is {} proof &&
         item.Execution.FiredTicks[proof.Controller]==item.StateTicks-1;
     internal readonly record struct OwnHitFilterAssertion(OwnOrdinaryAssertion Schedule,SourceOwnHitMask Mask,bool RefreshThrough)
@@ -350,11 +353,15 @@ public sealed class SourceControllerProgram
                 BarController=controllers.Count;BarRootSlot=key;
             }
             if(kind=="assertspecial" && (values.ContainsKey("invisible") || values.ContainsKey("noshadow"))) {
-                if(OwnProjection is not null || !_objectProgram || values.Count!=2 ||
-                   !values.ContainsKey("invisible") || !values.ContainsKey("noshadow") ||
+                if(OwnProjection is not null || NativeInvisibleController.HasValue || !_objectProgram ||
                    persistent!=1 || c.GetProperty("ignoreHitPause").GetBoolean() || !TryOwnOrdinaryTime(condition,out int? assertionTick))
                     throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
-                OwnProjection=new(controllers.Count,assertionTick);
+                if(values.Count==1 && values.ContainsKey("invisible") && assertionTick is null)
+                    NativeInvisibleController=controllers.Count;
+                else if(values.Count==2 && values.ContainsKey("invisible") && values.ContainsKey("noshadow"))
+                    OwnProjection=new(controllers.Count,assertionTick);
+                else
+                    throw new ArgumentException("Own presentation needs one ordinary, eligible invisible/noshadow pair.");
             }
             if(kind=="nothitby") {
                 if(OwnHitFilter is not null || !_objectProgram || values.Count!=4 || persistent!=1 ||
@@ -1170,6 +1177,8 @@ public sealed class SourceControllerProgram
     internal void ValidateObjectLogic(SourceObjectInputProfile? input=null,bool machine=false,SourceObjectCombatPhase? actor=null,bool hitCapable=false)
     {
         bool nativePriority=InitialMoveType=="A" && input?.NativeCommands is not null && !machine && actor is null && !hitCapable;
+        if(NativeInvisibleController.HasValue && !nativePriority)
+            throw new ArgumentException("Invisible-only assertion requires the nonpresentation native A input actor.");
         if(State<0 || InitialMoveType!="I" && !nativePriority && !(hitCapable && InitialMoveType=="H") &&
             !(machine && hitCapable && InitialMoveType=="A" && actor?.SourceHitDefController is not null) || InitialStateType is not ("S" or "C") && !(machine && InitialStateType=="A") ||
             InitialPhysics!="N" || HasMotion && !(_objectProgram && MotionControllers.Count==0 && InitialVelocitySet &&
@@ -1194,7 +1203,8 @@ public sealed class SourceControllerProgram
         bool NativeIdentity(Controller c)=>nativePriority && (RootOnlyEscape(c) || HelperExit(c));
         if(nativePriority) {
             if(input!.FaceOpponent || InitialStateType!="S" || InitialPhysics!="N" || HasMotion || RequiresObjectSpace ||
-                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal") && !RootOnlyEscape(c)))
+                Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal") && !RootOnlyEscape(c) &&
+                    !(NativeInvisibleController is int site && ReferenceEquals(c,Controllers[site]))))
                 throw new ArgumentException("Early native A helper requires local non-contact logic and stable independent facing.");
             void Local(JsonElement e,bool helperIdentity=false){
                 string k=e.GetProperty("kind").GetString()!,v=e.GetProperty("value").GetString()!;

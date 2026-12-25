@@ -422,7 +422,7 @@ public sealed partial class SourceObjectPlan
         // merely to a variable name in some scope. Only the single, direct,
         // owned native sync cell is supported in the priority domain. The exact
         // identity/escape pair uses this same direct birth domain.
-        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0 || d.Program.UsesNativePriorityRoundState || d.Program.UsesNativePriorityHelperIdentity)){
+        foreach(var def in list.Where(d=>d.Program.NativePriorityRootReads.Count!=0 || d.Program.UsesNativePriorityRoundState || d.Program.UsesNativePriorityHelperIdentity || d.Program.NativeInvisibleController.HasValue)){
             var creators=ordered.Where(r=>r.TargetDefinitionId==def.Id).ToArray();
             if(creators.Length==0 || creators.Any(r=>r.OwnerSeat is not int seat ||
                 !_scopes.TryGetValue(seat,out var scope) || !NativeTailBank(scope,ordered) ||
@@ -763,6 +763,9 @@ public sealed partial class SourceObjectPlan
             if(current.OwnProjection is {} projection &&
                item.Execution.FiredTicks[projection.Controller]!=projection.ExpectedFiring(item.StateTicks))
                 throw new ArgumentException("Object projection firing is not consistent with its own authored clock.");
+            if(current.NativeInvisibleController is int invisible &&
+               item.Execution.FiredTicks[invisible]!=item.StateTicks-1)
+                throw new ArgumentException("Native Invisible firing is not consistent with its own authored clock.");
             if(item.LastBarEmissionFrame.HasValue && (!IsOpeningConfigProvider(item) || current.BarController is not int hudSite ||
                item.Execution.FiredTicks[hudSite]<0))
                 throw new ArgumentException("HUD world-frame evidence is not attached to its executed source program.");
