@@ -1,0 +1,688 @@
+{
+  "archiveMemberCount": 41,
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "attackDistAudit": {
+    "archiveConstants": {
+      "afterState30000AttackDist": [
+        0,
+        0,
+        1000,
+        1000,
+        4,
+        4
+      ],
+      "attackDist": 230,
+      "attackDistLine": 32,
+      "derivedDefaultGuardDist": [
+        230,
+        0,
+        1000,
+        1000,
+        4,
+        4
+      ],
+      "derivedFrom": "Constants.cns size.attack.dist=230; default width[1]=0, height=[1000,1000], depth=[4,4]"
+    },
+    "compilerModel": {
+      "argCounts": {
+        "x": 1
+      },
+      "axesSet": [
+        "x"
+      ],
+      "clamp": "Max(0, value*redirscale)",
+      "paramValueMapsTo": "attackDist_x",
+      "x0": 0.0,
+      "x1": "unchanged",
+      "y0y1": "unchanged",
+      "z0z1": "unchanged"
+    },
+    "engineModel": {
+      "consumer": "hitDetectionPlayer guard distance block, only when attacker c.atktmp != 0 and c.ss.moveType == MT_A and target getter.inguarddist is false",
+      "direction": "distX = c.distX(getter, c) * c.facing; front uses guard_dist_x[0] (distX < x0), back uses guard_dist_x[1] (distX > -x1)",
+      "facingEffect": "facing selects which side is positive; with x0=0 and archive default x1=0, the X condition distX < 0 && distX > 0 is impossible for either facing",
+      "movetypeA": "StateDef 30000 sets movetype=A, so atktmp becomes 1 and the helper itself takes the attacker guard-distance path; zero x range prevents it from marking targets inguarddist",
+      "perChar": "c.hitdef.guard_dist_* belongs to the executing char only; root and other helpers keep their own guard_dist values",
+      "rangeScope": "proximity guard distance only; does not change attack Clsn boxes, HitDef attr, hit detection ranges or damage; sets getter.inguarddist used by guard/auto-turn triggers",
+      "reset": "StateDef.run with default hitdefpersist=0 resets guard_dist_x/y/z to size.attack.dist width/height/depth on state entry, before controllers run",
+      "writes": "crun.hitdef.guard_dist_x[0]; guard_dist_x[1], guard_dist_y and guard_dist_z are untouched by single-argument value"
+    },
+    "line": 2733,
+    "order": 3,
+    "paramsPresent": [
+      "value"
+    ],
+    "trigger": {
+      "allTriggersLiteralOne": true,
+      "hasCommand": false,
+      "hasHelper": false,
+      "hasRoundState": false,
+      "hasVar": false,
+      "triggerAllPresent": false,
+      "triggerLineCount": 1,
+      "triggerTexts": [
+        "1"
+      ]
+    },
+    "triggerAlwaysTrue": true,
+    "type": "attackdist",
+    "valueRaw": "0"
+  },
+  "audit": "R19T State 30000 HitBy and AttackDist static corpus audit",
+  "crossChecks": {
+    "archiveShaExpected": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+    "attackDistValueIsZero": true,
+    "hitByAndAttackDistBothTrigger1One": true,
+    "hitByOldSyntaxKeys": [
+      "value",
+      "value2"
+    ],
+    "hitByOrderBeforeAttackDist": true,
+    "state30000ControllerTypes": [
+      "selfstate",
+      "assertspecial",
+      "hitby",
+      "attackdist",
+      "varset",
+      "varset",
+      "destroyself"
+    ]
+  },
+  "engineAnchors": {
+    "actionFinish": {
+      "file": "char.go",
+      "line": 12689
+    },
+    "actionPrepare": {
+      "file": "char.go",
+      "line": 12215
+    },
+    "actionPrepareHitPauseGate": {
+      "file": "char.go",
+      "line": 12510
+    },
+    "actionRun": {
+      "file": "char.go",
+      "line": 12434
+    },
+    "atktmpAssign": {
+      "file": "char.go",
+      "line": 12921
+    },
+    "attackDistCompiler": {
+      "file": "compiler_functions.go",
+      "line": 3914
+    },
+    "attackDistRun": {
+      "file": "bytecode.go",
+      "line": 11664
+    },
+    "attackDistValueParam": {
+      "file": "compiler_functions.go",
+      "line": 437
+    },
+    "attackDistXAssign": {
+      "file": "bytecode.go",
+      "line": 11675
+    },
+    "attackDistXCase": {
+      "file": "bytecode.go",
+      "line": 11674
+    },
+    "attackDistYCase": {
+      "file": "bytecode.go",
+      "line": 11682
+    },
+    "attackDistZCase": {
+      "file": "bytecode.go",
+      "line": 11687
+    },
+    "attrMask": {
+      "file": "compiler.go",
+      "line": 734
+    },
+    "attrMaskStateTypeLoop": {
+      "file": "compiler.go",
+      "line": 737
+    },
+    "charListAction": {
+      "file": "char.go",
+      "line": 14003
+    },
+    "charListActionLoop": {
+      "file": "char.go",
+      "line": 14018
+    },
+    "charListUpdate": {
+      "file": "char.go",
+      "line": 14036
+    },
+    "charListUpdateDestroy": {
+      "file": "char.go",
+      "line": 14041
+    },
+    "charTickCmdAlloc": {
+      "file": "char.go",
+      "line": 13036
+    },
+    "charTickCmdGate": {
+      "file": "char.go",
+      "line": 13034
+    },
+    "charTickSharedRootCmd": {
+      "file": "char.go",
+      "line": 13044
+    },
+    "charUpdate": {
+      "file": "char.go",
+      "line": 12815
+    },
+    "checkHitByAllSlots": {
+      "file": "char.go",
+      "line": 10998
+    },
+    "checkHitByAllSlotsNonStackFalse": {
+      "file": "char.go",
+      "line": 11023
+    },
+    "checkHitBySlot": {
+      "file": "char.go",
+      "line": 10970
+    },
+    "checkHitBySlotAllMatch": {
+      "file": "char.go",
+      "line": 10992
+    },
+    "checkHitBySlotAtkMatch": {
+      "file": "char.go",
+      "line": 10975
+    },
+    "checkHitBySlotAttrCheck": {
+      "file": "char.go",
+      "line": 10973
+    },
+    "checkHitBySlotScaMatch": {
+      "file": "char.go",
+      "line": 10974
+    },
+    "clearState": {
+      "file": "char.go",
+      "line": 3888
+    },
+    "defaultSizeAttackDistDepth": {
+      "file": "char.go",
+      "line": 399
+    },
+    "defaultSizeAttackDistHeight": {
+      "file": "char.go",
+      "line": 398
+    },
+    "defaultSizeAttackDistWidth": {
+      "file": "char.go",
+      "line": 397
+    },
+    "destroy": {
+      "file": "char.go",
+      "line": 7086
+    },
+    "destroySelfRun": {
+      "file": "bytecode.go",
+      "line": 5963
+    },
+    "guardDistanceDistX": {
+      "file": "char.go",
+      "line": 14098
+    },
+    "guardDistanceGate": {
+      "file": "char.go",
+      "line": 14096
+    },
+    "guardDistanceXCheck": {
+      "file": "char.go",
+      "line": 14103
+    },
+    "helperInit": {
+      "file": "char.go",
+      "line": 7229
+    },
+    "helperInitActionPrepare": {
+      "file": "char.go",
+      "line": 7263
+    },
+    "helperInitCall": {
+      "file": "bytecode.go",
+      "line": 6270
+    },
+    "helperRun": {
+      "file": "bytecode.go",
+      "line": 6132
+    },
+    "hitByAttrEval": {
+      "file": "bytecode.go",
+      "line": 5500
+    },
+    "hitByCompiler": {
+      "file": "compiler_functions.go",
+      "line": 14
+    },
+    "hitByLegacyAttrParse": {
+      "file": "compiler_functions.go",
+      "line": 21
+    },
+    "hitByLegacySlot0": {
+      "file": "compiler_functions.go",
+      "line": 77
+    },
+    "hitByLegacyValue": {
+      "file": "compiler_functions.go",
+      "line": 75
+    },
+    "hitByLegacyValue2Gate": {
+      "file": "compiler_functions.go",
+      "line": 82
+    },
+    "hitByRequiresAnyParam": {
+      "file": "compiler_functions.go",
+      "line": 106
+    },
+    "hitByRun": {
+      "file": "bytecode.go",
+      "line": 5519
+    },
+    "hitByRunSub": {
+      "file": "bytecode.go",
+      "line": 5468
+    },
+    "hitBySetSkipNegativeSlot": {
+      "file": "bytecode.go",
+      "line": 5479
+    },
+    "hitBySetStoredPlayerno": {
+      "file": "bytecode.go",
+      "line": 5487
+    },
+    "hitBySlotDefault": {
+      "file": "bytecode.go",
+      "line": 5469
+    },
+    "hitByTimeDefault": {
+      "file": "bytecode.go",
+      "line": 5471
+    },
+    "hitByTimerClear": {
+      "file": "char.go",
+      "line": 12306
+    },
+    "hitByTimerDecrement": {
+      "file": "char.go",
+      "line": 12304
+    },
+    "hitDefReset": {
+      "file": "char.go",
+      "line": 728
+    },
+    "hitDefResetPreserveGuardDist": {
+      "file": "char.go",
+      "line": 813
+    },
+    "hitDetectionPlayer": {
+      "file": "char.go",
+      "line": 14059
+    },
+    "hitPause": {
+      "file": "char.go",
+      "line": 9530
+    },
+    "iniSectionParse": {
+      "file": "common.go",
+      "line": 1071
+    },
+    "iniSectionStoreEmpty": {
+      "file": "common.go",
+      "line": 1087
+    },
+    "paramValue": {
+      "file": "compiler.go",
+      "line": 6487
+    },
+    "paramValueEmptyGate": {
+      "file": "compiler.go",
+      "line": 6492
+    },
+    "stateBlockHitPauseGate": {
+      "file": "bytecode.go",
+      "line": 5070
+    },
+    "stateBlockHitPauseSkip": {
+      "file": "bytecode.go",
+      "line": 5072
+    },
+    "stateBlockRun": {
+      "file": "bytecode.go",
+      "line": 5059
+    },
+    "stateChange1": {
+      "file": "char.go",
+      "line": 6817
+    },
+    "stateDefResetGuardDist": {
+      "file": "bytecode.go",
+      "line": 5417
+    },
+    "stateDefRun": {
+      "file": "bytecode.go",
+      "line": 5401
+    },
+    "stateParam": {
+      "file": "compiler.go",
+      "line": 6338
+    },
+    "systemAction": {
+      "file": "system.go",
+      "line": 2829
+    },
+    "systemActionCharListAction": {
+      "file": "system.go",
+      "line": 2902
+    },
+    "systemActionCharUpdate": {
+      "file": "system.go",
+      "line": 2914
+    },
+    "systemActionGlobalTick": {
+      "file": "system.go",
+      "line": 2925
+    },
+    "systemCharUpdateListUpdate": {
+      "file": "system.go",
+      "line": 2695
+    },
+    "systemGlobalTickCharListTick": {
+      "file": "system.go",
+      "line": 3220
+    }
+  },
+  "evidenceGrade": "archive-metadata + pinned-static-source-anchor + compiler-model",
+  "hitByAudit": {
+    "compilerModel": {
+      "anyParamSatisfiedByLegacyValueKey": true,
+      "attrMask": 0,
+      "attrMaskSource": "empty legacy value parsed by attrMask over empty string -> 0",
+      "clsnGroup": -1,
+      "clsnIndex": -1,
+      "legacySyntax": true,
+      "mixedSyntax": false,
+      "not": false,
+      "playerid": -1,
+      "rawPlayerno": -1,
+      "slot": 0,
+      "stack": false,
+      "storedPlayerno": -2,
+      "time": 1,
+      "timeSource": "default local variable, no time parameter",
+      "value2Processed": false,
+      "value2Reason": "legacy value key sets any=true, value2 is only parsed when no value/attr/playerno/playerid exists"
+    },
+    "durationAndRefreshModel": {
+      "birthFrame": "helperInit calls actionPrepare on the new helper before the appended helper actionRun; State 30000 then applies slot 0 time 1 in the same tick",
+      "controllerRunsWhen": "every action tick in which State 30000 executes its controller block (trigger1 = 1)",
+      "ghost": "second-generation 30000 runs the same State 30000 controller order in its birth tick, then DestroySelf marks CSF_destroy and charList.update removes it before globalTick/Char.tick command allocation",
+      "hitByTimerDecrement": "actionPrepare decrements c.hitby[i].time when !pauseBool and !hitPause(); reaching 0 clears the slot",
+      "hitPause": "helper 30000 hitPauseTime stays 0 unless hit; actionRun executes State 30000 during root HitPause; StateBlock skips controllers when c.hitPause() is true and ignorehitpause is false",
+      "pause": "helper 30000 has pauseMovetime=supermovetime=max, so pauseBool stays false; State 30000 runs during system Pause and refreshes slot 0",
+      "refresh": "actionRun then executes State 30000 and sets slot 0 time back to 1"
+    },
+    "engineModel": {
+      "allMatch": "false because attrCheck is true but scaMatch/atkMatch are false",
+      "atkMatch": "flag & ghdattr & ^ST_MASK != 0 is false for flag 0",
+      "attrCheck": "flag >= 0 is true for flag 0",
+      "effectiveSemantics": "slot 0 is an active non-stack HitBy with mask 0; checkHitBySlot returns false for every attack attribute, so checkHitByAllSlots returns false and the helper is immune to all HitBy-checked attacks while the slot is active",
+      "nonStackSlotBlocksAttack": true,
+      "scaMatch": "flag & attrsca != 0 is false for flag 0",
+      "scope": "per-character c.hitby[8] array; root and other helpers have independent arrays"
+    },
+    "ignoreHitPausePresent": false,
+    "legacyKeysPresent": [
+      "value",
+      "value2"
+    ],
+    "legacyValuesEmpty": true,
+    "line": 2727,
+    "newSyntaxKeysPresent": [],
+    "order": 2,
+    "redirectIdPresent": false,
+    "timeParamPresent": false,
+    "trigger": {
+      "allTriggersLiteralOne": true,
+      "hasCommand": false,
+      "hasHelper": false,
+      "hasRoundState": false,
+      "hasVar": false,
+      "triggerAllPresent": false,
+      "triggerLineCount": 1,
+      "triggerTexts": [
+        "1"
+      ]
+    },
+    "triggerAlwaysTrue": true,
+    "type": "hitby"
+  },
+  "pinnedEngineBlobs": {
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "common.go": "a741eab79603480e04b31b126971a21dcec71e7c",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "referenceEngineCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "state30000": {
+    "controllerCount": 7,
+    "controllers": [
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "trigger1",
+          "value"
+        ],
+        "labelMismatch": false,
+        "line": 2717,
+        "order": 0,
+        "triggers": {
+          "allTriggersLiteralOne": false,
+          "hasCommand": false,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": false,
+          "triggerAllPresent": false,
+          "triggerLineCount": 1,
+          "triggerTexts": [
+            "!IsHelper"
+          ]
+        },
+        "type": "selfstate"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "trigger1",
+          "flag"
+        ],
+        "labelMismatch": false,
+        "line": 2722,
+        "order": 1,
+        "triggers": {
+          "allTriggersLiteralOne": true,
+          "hasCommand": false,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": false,
+          "triggerAllPresent": false,
+          "triggerLineCount": 1,
+          "triggerTexts": [
+            "1"
+          ]
+        },
+        "type": "assertspecial"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "trigger1",
+          "value",
+          "value2"
+        ],
+        "labelMismatch": false,
+        "line": 2727,
+        "order": 2,
+        "triggers": {
+          "allTriggersLiteralOne": true,
+          "hasCommand": false,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": false,
+          "triggerAllPresent": false,
+          "triggerLineCount": 1,
+          "triggerTexts": [
+            "1"
+          ]
+        },
+        "type": "hitby"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "trigger1",
+          "value"
+        ],
+        "labelMismatch": false,
+        "line": 2733,
+        "order": 3,
+        "triggers": {
+          "allTriggersLiteralOne": true,
+          "hasCommand": false,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": false,
+          "triggerAllPresent": false,
+          "triggerLineCount": 1,
+          "triggerTexts": [
+            "1"
+          ]
+        },
+        "type": "attackdist"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "trigger1",
+          "trigger2",
+          "trigger3",
+          "trigger4",
+          "trigger5",
+          "trigger6",
+          "trigger7",
+          "trigger8",
+          "trigger9",
+          "trigger10",
+          "trigger11",
+          "trigger12",
+          "var(59)"
+        ],
+        "labelMismatch": false,
+        "line": 2738,
+        "order": 4,
+        "triggers": {
+          "allTriggersLiteralOne": false,
+          "hasCommand": true,
+          "hasHelper": false,
+          "hasRoundState": true,
+          "hasVar": false,
+          "triggerAllPresent": false,
+          "triggerLineCount": 12,
+          "triggerTexts": [
+            "Command = \"a\" && Command = \"AI\"",
+            "Command = \"b\" && Command = \"AI\"",
+            "Command = \"c\" && Command = \"AI\"",
+            "Command = \"x\" && Command = \"AI\"",
+            "Command = \"y\" && Command = \"AI\"",
+            "Command = \"z\" && Command = \"AI\"",
+            "Command = \"start\" && Command = \"AI\"",
+            "Command = \"F\" && Command = \"AI\"",
+            "Command = \"B\" && Command = \"AI\"",
+            "Command = \"U\" && Command = \"AI\"",
+            "Command = \"D\" && Command = \"AI\"",
+            "(RoundState = 0 || RoundState = 1) && Command = \"/command\""
+          ]
+        },
+        "type": "varset"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "triggerall",
+          "trigger1",
+          "trigger2",
+          "trigger3",
+          "var(59)"
+        ],
+        "labelMismatch": false,
+        "line": 2754,
+        "order": 5,
+        "triggers": {
+          "allTriggersLiteralOne": false,
+          "hasCommand": true,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": true,
+          "triggerAllPresent": true,
+          "triggerLineCount": 4,
+          "triggerTexts": [
+            "!var(59) && !root,var(59)",
+            "Command = \"/command\"",
+            "Command = \"AI\" || Command = \"F\" || Command = \"B\" || Command = \"U\" || Command = \"D\"",
+            "Command = \"a\" || Command = \"b\" || Command = \"c\" || Command = \"x\" || Command = \"y\" || Command = \"z\" || Command = \"start\""
+          ]
+        },
+        "type": "varset"
+      },
+      {
+        "bracketLabel": 30000,
+        "fieldNames": [
+          "type",
+          "triggerall",
+          "trigger1"
+        ],
+        "labelMismatch": false,
+        "line": 2762,
+        "order": 6,
+        "triggers": {
+          "allTriggersLiteralOne": false,
+          "hasCommand": false,
+          "hasHelper": false,
+          "hasRoundState": false,
+          "hasVar": true,
+          "triggerAllPresent": true,
+          "triggerLineCount": 2,
+          "triggerTexts": [
+            "IsHelper",
+            "root,var(59)"
+          ]
+        },
+        "type": "destroyself"
+      }
+    ],
+    "headerLine": 2712,
+    "props": {
+      "anim": "0",
+      "ctrl": "0",
+      "movetype": "A"
+    }
+  }
+}

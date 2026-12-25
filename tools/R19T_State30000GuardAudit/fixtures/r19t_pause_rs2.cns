@@ -1,0 +1,51 @@
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+[State 5900, to-intro]
+type = ChangeState
+trigger1 = Time = 0
+value = 190
+
+[Statedef 190]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+[State 190, wait-for-fight]
+type = ChangeState
+trigger1 = RoundState = 2
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+[State 0, trigger-pause]
+type = ChangeState
+trigger1 = RoundState = 2 && Time = 3
+value = 900
+
+[Statedef 900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+velset = 0,0
+[State 900, pause]
+type = Pause
+trigger1 = Time = 0
+time = 10
+movetime = 0
+endcmdbuftime = 0
+pausebg = 0
+[State 900, finish]
+type = ChangeState
+trigger1 = Time >= 22
+value = 0

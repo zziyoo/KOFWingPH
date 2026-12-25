@@ -1,0 +1,14 @@
+[Info]
+name = "R19T Guard Audit Fixture"
+displayname = "R19T Fixture"
+mugenversion = 1.0
+localcoord = 320,240
+author = "R19T original fixture"
+[Files]
+cmd = r19t_dummy.cmd
+cns = kfm.cns
+st = r19t_dummy.cns
+stcommon = common1.cns
+sprite = kfm.sff
+anim = r19t_dummy.air
+sound = kfm.snd

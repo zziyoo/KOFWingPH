@@ -1,0 +1,94 @@
+{
+  "suite": "r19t-state30000-guard-controllers",
+  "seed": 1337,
+  "scenarios": [
+    {
+      "name": "birth_dual_no_input",
+      "purpose": "Dual archive Terry, no input: primary helper 30000 birth frame on both seats; HitBy/AttackDist application order relative to helper_create and cmd_init; facing and default guard distance of root and other helpers.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 8,
+      "inputs": [],
+      "assertInputs": []
+    },
+    {
+      "name": "ghost_prehold_c_p1",
+      "purpose": "Dual archive Terry, P1 holds c from frame 0: second-generation helper 30000 spawned by parent helper 7600 every frame, HitBy/AttackDist applied on its birth frame, DestroySelf accepted and removed before command buffer initialization; P2 seat stays unaffected.",
+      "fighters": ["terry", "terry"],
+      "maxFrames": 12,
+      "inputs": [
+        {"seat": 0, "startFrame": 0, "endFrame": 12, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "pause_primary_rs2",
+      "purpose": "P1 archive Terry vs original RS2 pause fixture, no input: primary helper 30000 alive through Pause; HitBy timer decrement/refresh and AttackDist refresh during every pause frame while root is paused.",
+      "fighters": ["terry", "r19t_pause_rs2"],
+      "maxFrames": 330,
+      "inputs": [],
+      "assertInputs": []
+    },
+    {
+      "name": "pause_ghost_rs2",
+      "purpose": "P1 archive Terry vs original RS2 pause fixture, c pressed at RS2+1: primary 30000 destroyed before Pause, helper 99999 spawns second-generation 30000 every frame including Pause; each ghost applies HitBy/AttackDist then destroys and removes before command init.",
+      "fighters": ["terry", "r19t_pause_rs2"],
+      "maxFrames": 330,
+      "inputs": [
+        {"seat": 0, "startRS2": 1, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "hitpause_attack_c",
+      "purpose": "P1 archive Terry vs original passive target: root AssertInput attack produces attacker HitPause; c during HitPause writes primary 30000 -1, root sync with ignorehitpause, primary destroy and helper 99999 ghosts during HitPause; primary and ghosts refresh HitBy/AttackDist.",
+      "fighters": ["terry", "r19t_passive"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 0, "startRS2": 10, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 1, "buttons": ["a"]}
+      ]
+    },
+    {
+      "name": "hitby_fixture_empty",
+      "purpose": "P1 archive Terry vs original fixture running HitBy with empty value/value2 trigger1=1 from frame 0; archive attack at RS2+3 must miss after hundreds of refreshes, validating empty attr mask and duration/refresh semantics.",
+      "fighters": ["terry", "r19t_hitby_probe"],
+      "maxFrames": 344,
+      "inputs": [],
+      "assertInputs": [
+        {"seat": 0, "startRS2": 3, "lenRS2": 1, "buttons": ["a"]}
+      ]
+    },
+    {
+      "name": "guard_default_control",
+      "purpose": "P1 archive Terry vs original guard fixture, fixture enters movetype A state without AttackDist at RS2+1 while 40 units in front of P1: control shows proximity guard distance sets P1 inguarddist.",
+      "fighters": ["terry", "r19t_guard_probe"],
+      "maxFrames": 326,
+      "inputs": [
+        {"seat": 1, "startRS2": 1, "lenRS2": 2, "buttons": ["b"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "guard_zero_attackdist",
+      "purpose": "P1 archive Terry vs original guard fixture, fixture enters movetype A state with AttackDist value=0 at RS2+1 at the same 40-unit front distance: P1 inguarddist stays false while only the fixture guard distance is zeroed.",
+      "fighters": ["terry", "r19t_guard_probe"],
+      "maxFrames": 326,
+      "inputs": [
+        {"seat": 1, "startRS2": 1, "lenRS2": 2, "buttons": ["a"]}
+      ],
+      "assertInputs": []
+    },
+    {
+      "name": "guard_fixture_attack",
+      "purpose": "P1 archive Terry vs original guard fixture, fixture attacks P1 root at RS2+1 while P1 helper 30000 has HitBy active: root can still be hit and root hit state/pause is observed independently of helper 30000 invulnerability.",
+      "fighters": ["terry", "r19t_guard_probe"],
+      "maxFrames": 344,
+      "inputs": [
+        {"seat": 1, "startRS2": 1, "lenRS2": 2, "buttons": ["c"]}
+      ],
+      "assertInputs": []
+    }
+  ]
+}

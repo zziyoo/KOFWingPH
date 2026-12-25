@@ -1,0 +1,27 @@
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+[State 5900, to-idle]
+type = ChangeState
+trigger1 = Time = 0
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+[State 0, place-close]
+type = PosSet
+trigger1 = Time = 0
+x = -30
+y = 0
+[State 0, empty-hitby]
+type = HitBy
+trigger1 = 1
+value =
+value2=

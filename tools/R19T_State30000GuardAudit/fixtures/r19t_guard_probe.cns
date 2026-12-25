@@ -1,0 +1,103 @@
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+[State 5900, to-intro]
+type = ChangeState
+trigger1 = Time = 0
+value = 190
+
+[Statedef 190]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+[State 190, wait-for-fight]
+type = ChangeState
+trigger1 = RoundState = 2
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = S
+anim = 0
+ctrl = 0
+[State 0, place-close]
+type = PosSet
+trigger1 = Time = 0
+x = -30
+y = 0
+[State 0, guard-default]
+type = ChangeState
+trigger1 = Command = "b"
+value = 1100
+[State 0, guard-zero]
+type = ChangeState
+trigger1 = Command = "a"
+value = 1101
+[State 0, attack]
+type = ChangeState
+trigger1 = Command = "c"
+value = 1200
+
+[Statedef 1100]
+type = S
+movetype = A
+physics = S
+anim = 0
+ctrl = 0
+[State 1100, end]
+type = ChangeState
+trigger1 = Time >= 12
+value = 0
+
+[Statedef 1101]
+type = S
+movetype = A
+physics = S
+anim = 0
+ctrl = 0
+[State 1101, zero-guard-dist]
+type = AttackDist
+trigger1 = 1
+value = 0
+[State 1101, end]
+type = ChangeState
+trigger1 = Time >= 12
+value = 0
+
+[Statedef 1200]
+type = S
+movetype = A
+physics = S
+anim = 200
+ctrl = 0
+[State 1200, hit]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+damage = 10
+hitflag = MAF
+guardflag = MA
+pausetime = 8, 8
+sparkno = 0
+guard.sparkno = 0
+hitsound = 5, 0
+guardsound = 6, 0
+ground.type = High
+ground.slidetime = 5
+ground.hittime = 11
+ground.velocity = -4
+airguard.velocity = -1.9,-.8
+air.type = High
+air.velocity = -1.4,-3
+air.hittime = 15
+[State 1200, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
