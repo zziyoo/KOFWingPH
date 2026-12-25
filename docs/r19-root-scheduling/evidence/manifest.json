@@ -1,0 +1,201 @@
+{
+  "base": "2c7fe75091d15c65c2b991f2fad07c35586ed7b7",
+  "binary": "51ef0e6266836ed678012aa5d997f8acac32a76b000aefb9955b1322641bc782",
+  "build": [
+    "go",
+    "build",
+    "-mod=readonly",
+    "-trimpath",
+    "-buildvcs=false",
+    "-ldflags",
+    "-s -w -X main.Version=5dac5ca-root",
+    "-o",
+    "Ikemen_Root.exe",
+    "./src"
+  ],
+  "common": {
+    "ACTION": "5b47c678f5824806998bc0d48cd9a0fc64adcd4dda9a5dea26c3cb4349fdc60e",
+    "BASE": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+    "DEMO": "e2d3f2840c5014f22714b4d06f0206edfc44f5c046aef1254e0ded252c2d6d5e",
+    "DIZZY": "94b43f95176e07c1daf932055903c6f6560d75c6e99d1d80473efcdc0842d82d",
+    "FUNC": "e7c1df0f5352bf95aeee5ce885a57e45a0558326e2f6d0013d6f3f8075f3dc27",
+    "GUARD": "4f359686ba667a40c24531ea888e79b616e193a64da786ce2dec9e61f9d71bd2",
+    "SCORE": "cf8d0a8d63fe579415a9d6775e8a3cf1a353075ffdc88f2072e101ace0753707",
+    "SYSTEM": "50c1264c0cf5f4e0fb86860b5fef9c3e60c614de0004e7cdc701557d294d56a5",
+    "TAG": "4fd31fe4e5bdb3a6a2d3b4d3dd5b7173abd5ef58f1bfc2fc4704098358039104",
+    "TRAIN": "573fb4eed0a35f0ceedab66beed4bb7f1e83ae354dd518bac92a1a2b9059b9d1",
+    "air": "71307992d9e5d26f05c29ef846dd878de998345ad584f66324cb6cf294e7f177",
+    "cmd": "69ff9e05bdcca58a625d5438b11e7c51ba57a7bc57b62272337d554a4020d6f1",
+    "const": "bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081"
+  },
+  "dll": {
+    "SDL2.dll": "53e8fa7e9ed43c30bd650c39396f0d9d2067d2fff0b926c9433b75202592e4aa",
+    "avcodec-61.dll": "0209f3620970037bbade73939e53bd51f4422b3a79f290b130c2eb1224087cf7",
+    "avdevice-61.dll": "53144e6fc84c0e2d977cdd10c347d35ca886e30b6eb72f339abaa3c570262661",
+    "avfilter-10.dll": "910321e4a32329dcd8057ce189a003f4be3c631a645daa34c9dcc344a0aa767e",
+    "avformat-61.dll": "233cd46f0f5860c032d65d7bd124ae945470883b85e1d1bc248991fe8115a28e",
+    "avutil-59.dll": "2e6cd0a65a892c3af3d0cc1b6588e2ed8304c0e22e7488b7629e2b3e98cd8573",
+    "libwinpthread-1.dll": "8aea76a1541fa76faf73b2c44eeb718dacd988d05c5c6970761a5c4ef94b776c",
+    "libxmp.dll": "9b57bf0750c74e1bfa74263f5409e2bef2b07edfcdaaa1c5df6abdceac088d2f",
+    "postproc-58.dll": "079d7da925d44d399daac6d4f0503154e4ff655cf4cb026246cf56fb3f4a3246",
+    "swresample-5.dll": "d0294107447a14168ce4343fc54105886d2b595efd5d52f51fe04177fbd230ca",
+    "swscale-8.dll": "c01dd5d2995ec445315b9e67ad444e349d3186b5c0efd31ea599b48594b51250"
+  },
+  "experiment": "4b58c8fc3105006289fe743c54b32a7008195f52",
+  "fallback": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+  "fixture": {
+    "blank.def": "7addda31bf02e4ae0395c3696592e9f52ea7cda8f1887df829331875295a4383",
+    "clock.cmd": "56c6f80a50f5e46d76f189f8cd856b82ae06295b11af4d940890971092a59117",
+    "clock.cns": "e495e1d680b0e0d5d9b2f87c80df33fa55e56f01da5aa2d7d8e9fd181594821e",
+    "clock.def": "b07656b33656aa2d740f911ba6fe91af152597fbbbf93020fe3bfa4c2b15c884",
+    "contact.air": "06de1a28b33a4303766cf7a2cdd690fa9f10dc34de7ef7b247366ff1481315b5",
+    "empty.def.in": "7fdbf82e3a0dd902ffc5283030a3925ea304c0e157812a68be61587cffba5294",
+    "peer.cmd": "408f301e12b596131d86f825343040654389955376a857b87f85eec33838510b",
+    "peer.cns": "96b5b2a96ec12db385c8cd6bf392dfe818b7018c5cbc0af8b2c99afac93ee393",
+    "peer.def": "7c6ba86b61e4f5682ba192a1137988afccd8684b67ee39928c315f44a0164596",
+    "probe.ini": "5d8d86ef4939498876c14ac43e5399ae24822f977d911bd3a0135980d9899020",
+    "round.def": "b44cf8740bd8af1fe9b1f0f72e8452d33e1ad6d4789ac3c326509328da6456e8"
+  },
+  "go": "go version go1.27.5 windows/amd64",
+  "mod": "c006b98f90c7c682514ef6b3ff5b4516ca7d62ed932615b64858dfb042aa9c4a",
+  "observedSources": {
+    "bytecode.go": "12f27a6e2fc0e2c8ef69a58fcd4706718f96c30731c3d46577c4e93ec1c32972",
+    "char.go": "834cb0bb4d1b68370000c86f335ec7afee6e6d7ebe3c9cd8a42de49dfb5511c5",
+    "compiler.go": "94ad9282092d9bcc6e4bb592a435eaf3fbb5fc29d8eea9b9f2fef94a084913d1",
+    "input.go": "8c553ac1c31fccc5a6a7a417ff28a646c1a7f6f1b29271e87f45a92d6b52b153",
+    "root_probe.go": "11550c023663b7dea3c5f6e892ef4af5a74e5322cbb0c3712a671e5bb2683ffe",
+    "system.go": "eec28daf3bc111e024004e42406741615ec8e99232fafd1be6d5782ab4f48df4",
+    "system_sdl.go": "892f376c96693149ae33de4cc67108bfed37f37e7d5727851f7d3138492d2e43",
+    "util_desktop.go": "538a54e001ae303ffeff8d1092ca1f96e5ecc688e21ac68fa003ad44c02be102"
+  },
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "sum": "2563f4576ccd3e5dc4ea5f1ac438332979aab6ecb21a98db1e3d4b7c22f06ef9",
+  "tables": {
+    "access": {
+      "rows": 2155,
+      "sha256": "9177d0f6f922066d663d3f8fae19c8d9d89d77881dc812d060c72e81ef839da9"
+    },
+    "candidates": {
+      "rows": 34,
+      "sha256": "ba0e5d4c7a9ffe7002c0a17e8d474e99353f114851ba5d5f48c3e57dda969cd2"
+    },
+    "changes": {
+      "rows": 945,
+      "sha256": "aa77526b45cced5f9e615b7ffda6b7c1e3baa15ef5a171bf0cb2658c1656f1a4"
+    },
+    "commands": {
+      "rows": 103,
+      "sha256": "519410cad89cfa9e31a70b5b4ae344b6e7819bcc1d4e8a4b84cad71c86535c4c"
+    },
+    "frames-D": {
+      "rows": 2436,
+      "sha256": "fc1a7ef2c69f78caa2cc1dcc37f8d20b9db6adc42b1b1e81475b47dea5925573"
+    },
+    "frames-F": {
+      "rows": 566,
+      "sha256": "7bf09a0c3293457301f10d563825a69f3069b45a07852c5d753633cd718fd0e0"
+    },
+    "frames-K": {
+      "rows": 3561,
+      "sha256": "169c4affdd9cddd3f43e78d22bedc4f2640515e020f3eafa0742256ae46d734e"
+    },
+    "frames-R": {
+      "rows": 2241,
+      "sha256": "7e49a89aac101c2b67bba933bb4efd2b087f078a0d9bb422412d6dcb5827112a"
+    },
+    "frames-T": {
+      "rows": 3725,
+      "sha256": "9a6aa85f82ff7220367a88b35ac6c7441a09642be9e39b8f9ff3f3a021d5fcfb"
+    },
+    "frames-Z": {
+      "rows": 3006,
+      "sha256": "63157224493c6d8bac806aaa71f8cef9289cfaa2f41982d66d8eea639a42ae54"
+    },
+    "intro-D": {
+      "rows": 732,
+      "sha256": "4d8847c7a9c70553f2fda4ce218efd3ba2bf47eff86a6a8dee0086b452e9631d"
+    },
+    "intro-F": {
+      "rows": 70,
+      "sha256": "24a9b7e31ccd321b8e7847ac5bf0e15166a7b5eda6be90094af90e6079e439b7"
+    },
+    "intro-K": {
+      "rows": 615,
+      "sha256": "2dcb79df54dc9e7a4ef942e242ba1728ad76857b2de8e0f3c76154f2387cca72"
+    },
+    "intro-R": {
+      "rows": 1540,
+      "sha256": "bb37ef5f6b2c93f37c5480706a67b70cdbf7f75893df9177a301bde6ce0aaf28"
+    },
+    "intro-T": {
+      "rows": 1690,
+      "sha256": "712f879efb33f8729cfd29b13e835c90aca93e846d2f238476b4dc3c5677be82"
+    },
+    "intro-Z": {
+      "rows": 492,
+      "sha256": "54ba1ebfcf406de975a6ac3bd0825043343606ddad3eac483f292ef69ca32e51"
+    },
+    "negative": {
+      "rows": 18,
+      "sha256": "f52291f73a088f8bedc7eebaaa601b7f04ce3975f25840934a6fd836e0ce76a6"
+    },
+    "order": {
+      "rows": 1442,
+      "sha256": "5262db6d4c4d3ba1c9126743fe2b4b267bf7914c098faeecf047f4d2a714dc74"
+    },
+    "patterns": {
+      "rows": 331,
+      "sha256": "cd58fa5c3dba48dec9eff9c8b623cfa6e7c49ec570490ca99d8ec8ece2322c3e"
+    },
+    "ranges": {
+      "rows": 7622,
+      "sha256": "2602c4a28a4cbb97feeaa4ac1353f207570775d967d336c5f205faf51104fa08"
+    },
+    "reset": {
+      "rows": 987,
+      "sha256": "37ba2a5b35fe17e8a4ea6e18b0c1cda4eb4c6303d2dc4e60b3cc5b5e3879ff58"
+    },
+    "root-values": {
+      "rows": 166,
+      "sha256": "780de425d1820de4bd811a7db97c4cc4074252935d8918141497a2ef13abc1f8"
+    },
+    "runs": {
+      "rows": 135,
+      "sha256": "ae0907c4906fcfeee90a4632d681d213b30beb8f512613620316fc4f5cf9c539"
+    },
+    "sources": {
+      "rows": 6,
+      "sha256": "63d221b7622c7d9c26877a4486ba1f5daa1eb1dc0e0dfa4a1c07d3ffa20fb469"
+    },
+    "static-slots": {
+      "rows": 964,
+      "sha256": "c93747f3f0b18c99899a37a7bbb2b7f157a354542ed2ee5e55fafc154e339d95"
+    },
+    "witness-D": {
+      "rows": 1201,
+      "sha256": "cc84156bd74de39c86ad8907e7e3cf1f1b0716ea27e85ab520166ed5af137166"
+    },
+    "witness-F": {
+      "rows": 930,
+      "sha256": "13a54a9d0f5fdb7458e184787ad26cba84f5b782964c8b025f6abc49b8f5a9aa"
+    },
+    "witness-K": {
+      "rows": 1935,
+      "sha256": "1e7b8e2aef806663dcf75b9145000ea7cff5168bea3477d80ebf186001c1f46d"
+    },
+    "witness-R": {
+      "rows": 2148,
+      "sha256": "d999972326929a4c8a5d2ed93a4a78b36177f3671e51a69dc23e9754ec42f5ee"
+    },
+    "witness-T": {
+      "rows": 3962,
+      "sha256": "58588b397b3b52459be586ec78a4f72d4999ddd7ff593cabec85707858739866"
+    },
+    "witness-Z": {
+      "rows": 2462,
+      "sha256": "d273216ff0f6133dbdff02bc7f0d739bd4d5085cd3912474842f00346ab90430"
+    }
+  },
+  "ticks": 45240,
+  "trials": 135
+}

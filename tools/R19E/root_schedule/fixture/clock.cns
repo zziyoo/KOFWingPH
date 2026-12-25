@@ -1,0 +1,179 @@
+[Data]
+life = 250
+intpersistindex = 4
+floatpersistindex = 2
+
+[Size]
+ground.back = 12
+ground.front = 12
+
+[Statedef -3]
+[State -3, inclusive clock]
+type = VarAdd
+trigger1 = RoundState = 2
+var(0) = 1
+ignorehitpause = 1
+
+[State -3, ordinary clock]
+type = VarAdd
+trigger1 = RoundState = 2
+var(1) = 1
+
+[Statedef -2]
+[State -2, forward a write]
+type = VarSet
+trigger1 = RoundState = 2
+var(2) = var(0)
+ignorehitpause = 1
+
+[State -2, float below boundary]
+type = VarAdd
+trigger1 = RoundState = 2
+fvar(1) = 0.25
+
+[State -2, float on boundary]
+type = VarAdd
+trigger1 = RoundState = 2
+fvar(2) = 0.25
+
+[State -2, intermediate selection]
+type = ChangeState
+trigger1 = Ctrl
+trigger1 = Command = "chain"
+value = 703
+ctrl = 0
+
+[Statedef 5900]
+type = S
+anim = 0
+
+[State 5900, begin]
+type = ChangeState
+trigger1 = 1
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+
+[Statedef 701]
+type = S
+movetype = A
+physics = N
+anim = 701
+ctrl = 0
+
+[State 701, contact]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+guardflag = M
+damage = 12
+pausetime = 6,4
+ground.type = High
+ground.hittime = 9
+ground.velocity = 0,0
+hitonce = 1
+
+[State 701, periodic when moving]
+type = VarAdd
+trigger1 = 1
+var(10) = 1
+persistent = 2
+
+[State 701, periodic including hitpause]
+type = VarAdd
+trigger1 = 1
+var(11) = 1
+persistent = 2
+ignorehitpause = 1
+
+[State 701, end]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+[Statedef 702]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 702, end]
+type = ChangeState
+trigger1 = Time >= 2
+value = 0
+ctrl = 1
+
+[Statedef 703]
+type = S
+movetype = I
+physics = N
+anim = 0
+
+[State 703, distinguish an executed state from a pending change]
+type = VarSet
+trigger1 = 1
+var(5) = 1
+
+[Statedef 704]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 704, read from the active state]
+type = VarSet
+trigger1 = Time = 0
+var(6) = var(3)
+
+[State 704, end]
+type = ChangeState
+trigger1 = Time >= 3
+value = 0
+ctrl = 1
+
+[Statedef 705]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 705, once unfrozen]
+type = ChangeState
+trigger1 = Time >= 2
+value = 0
+ctrl = 1
+
+[Statedef 5000]
+type = S
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5000, fall]
+type = ChangeState
+trigger1 = !Alive
+value = 5150
+
+[State 5000, recover]
+type = ChangeState
+trigger1 = HitOver
+value = 0
+ctrl = 1
+
+[Statedef 5150]
+type = L
+movetype = H
+physics = N
+anim = 0
+ctrl = 0

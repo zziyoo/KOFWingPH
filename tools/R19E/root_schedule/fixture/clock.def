@@ -1,0 +1,12 @@
+[Info]
+name = "Clock"
+displayname = "Clock"
+mugenversion = 1.0
+localcoord = 320,240
+
+[Files]
+cmd = clock.cmd
+cns = clock.cns
+st = clock.cns
+stcommon = common1.cns
+anim = contact.air

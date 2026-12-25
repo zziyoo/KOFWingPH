@@ -1,0 +1,144 @@
+[Data]
+life = 1800
+attack = 100
+defence = 100
+
+[Size]
+ground.back = 12
+ground.front = 12
+
+[Statedef 5900]
+type = S
+anim = 0
+
+[State 5900, begin]
+type = ChangeState
+trigger1 = 1
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+
+[Statedef 701]
+type = S
+movetype = A
+physics = N
+anim = 701
+ctrl = 0
+
+[State 701, single contact]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+guardflag = M
+damage = IfElse(Command = "last", 380, 20)
+pausetime = 5,6
+ground.type = High
+ground.hittime = 13
+ground.velocity = 0,0
+hitonce = 1
+
+[State 701, finish]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+[Statedef 5000]
+type = S
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5000, stay still]
+type = VelSet
+trigger1 = 1
+x = 0
+y = 0
+
+[State 5000, finish]
+type = ChangeState
+trigger1 = HitOver
+value = 0
+ctrl = 1
+
+[Statedef 5010]
+type = S
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5010, same hold]
+type = ChangeState
+trigger1 = 1
+value = 5000
+
+[Statedef 5020]
+type = S
+movetype = H
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5020, same hold]
+type = ChangeState
+trigger1 = 1
+value = 5000
+
+[Statedef 180]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 180, win]
+type = AssertSpecial
+trigger1 = Time < 5
+flag = RoundNotOver
+
+[Statedef 779]
+type = S
+movetype = A
+physics = N
+anim = 701
+ctrl = 0
+
+[State 779, ordinary contact with a temporary foreign state]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+damage = 20
+pausetime = 5,6
+ground.type = High
+ground.hittime = 13
+ground.velocity = 0,0
+hitonce = 1
+p2stateno = 780
+p2getp1state = 1
+
+[State 779, finish]
+type = ChangeState
+trigger1 = AnimTime = 0
+value = 0
+ctrl = 1
+
+[Statedef 780]
+type = S
+movetype = H
+physics = N
+ctrl = 0
+
+[State 780, release]
+type = SelfState
+trigger1 = Time >= 8
+value = 0
+ctrl = 1
