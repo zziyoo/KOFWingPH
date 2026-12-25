@@ -6,6 +6,8 @@ from .combat_profile import constant
 
 def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
+    if 'ownMinusThreeWithRootCreators' in cfg:
+        return cfg=={'schemaVersion':2,'ownMinusThreeWithRootCreators':True} and cfg['ownMinusThreeWithRootCreators'] is True
     if 'rootOnly' in cfg:
         return (cfg['schemaVersion']==2 and cfg['rootOnly'] is True and
                 set(cfg)<={'schemaVersion','rootOnly','ownMinusThree'} and

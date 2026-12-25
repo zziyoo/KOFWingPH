@@ -18,6 +18,8 @@ public sealed class SourceRootScope
     public int Seat {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RootOnly {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OwnMinusThree {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool OwnMinusThreeWithRootCreators {get;}
+    internal bool IsIsolatedOwnBank=>RootOnly || OwnMinusThreeWithRootCreators;
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
     public IReadOnlyList<SourceCommandGuard> Guards {get;}
@@ -27,10 +29,10 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false,bool ownMinusThreeWithRootCreators=false)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
+        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;OwnMinusThreeWithRootCreators=ownMinusThreeWithRootCreators;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Phase).ThenBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
@@ -48,11 +50,14 @@ public sealed class SourceRootScope
            Writes.Count>128 || Writes.Any(w=>w.Order<0 || !Slots.Contains(w.Slot)) || Guards.Count>128 ||
            NativeIntegers?.Keys.Any(k=>!Slots.Contains(k))==true || Guards.Any(g=>string.IsNullOrWhiteSpace(g.CommandId)) || Guards.Select(g=>g.CommandId).Distinct().Count()!=Guards.Count)
             throw new ArgumentException("Duplicate, invalid, or undeclared root control.");
+        bool phased=OwnMinusThree || OwnMinusThreeWithRootCreators;
         if(Writes.Any(w=>w.Phase is not (0 or -3)) ||
-            OwnMinusThree && (!RootOnly || !Writes.Any(w=>w.Phase==-3) || !Writes.Any(w=>w.Phase==0)) ||
-            !OwnMinusThree && Writes.Any(w=>w.Phase!=0))
-            throw new ArgumentException("Own -3 requires an explicit root-only scope with real -3 and -2 writers.");
-        if(RootOnly && (NativeIntegers is null || NativeIntegers.FloatSlots is not null ||
+            OwnMinusThreeWithRootCreators && (RootOnly || OwnMinusThree) ||
+            OwnMinusThree && !RootOnly ||
+            phased && (!Writes.Any(w=>w.Phase==-3) || !Writes.Any(w=>w.Phase==0)) ||
+            !phased && Writes.Any(w=>w.Phase!=0))
+            throw new ArgumentException("Own -3 requires an explicit isolated scope with real -3 and -2 writers.");
+        if(IsIsolatedOwnBank && (NativeIntegers is null || NativeIntegers.FloatSlots is not null ||
             !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(NativeIntegers.Keys) ||
             Writes.Count==0 || !Slots.ToHashSet(StringComparer.Ordinal).SetEquals(Writes.Select(w=>w.Slot)) ||
             OpeningPalette is not null || RoundEntry is not null || Identity is not null || PaletteWrites is not null ||
@@ -74,7 +79,7 @@ public sealed partial class SourceObjectPlan
     private bool HasRootPalettes=>_scopes.Values.Any(s=>s.PaletteWrites is not null);
     // A root-only scope already has a real authored neutral program. Use that
     // very program for checked global operands; never synthesize a Helper.
-    private SourceControllerProgram GlobalProgram(int seat)=>_scopes.GetValueOrDefault(seat)?.RootOnly==true
+    private SourceControllerProgram GlobalProgram(int seat)=>_scopes.GetValueOrDefault(seat)?.IsIsolatedOwnBank==true
         ? _automaticPrograms[seat]!.Program : _defs.First().Value.Program;
 
     private void ValidateRootPaletteRoster(FightRoster roster){
@@ -356,7 +361,7 @@ public sealed partial class SourceObjectPlan
     }
     private void ValidateScopeExpression(SourceRootScope? scope,SourceControllerProgram program,JsonElement e,bool global=true,bool liveRootHold=false,bool teamPreIntro=false,bool ownedEffectPredicate=false,bool rootIdentityPredicate=false,bool nativePalette=false){
         if(global)program.ValidateGlobalGuard(e,liveRootHold,teamPreIntro,scope?.NativeIntegers?.FloatSlots?.Any(i=>i>=40)==true,nativePalette:nativePalette);
-        if(global && scope?.RootOnly==true)CheckRootOnly(e);
+        if(global && scope?.IsIsolatedOwnBank==true)CheckRootOnly(e);
         Walk(e);
         static void CheckRootOnly(JsonElement n){
             var kind=n.GetProperty("kind").GetString();var op=n.GetProperty("value").GetString();

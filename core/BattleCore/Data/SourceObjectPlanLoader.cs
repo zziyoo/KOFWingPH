@@ -78,9 +78,19 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
                 bool ownMinusThree=root.TryGetProperty("ownMinusThree",out var phaseMarker);
+                bool ownCreatorPhase=root.TryGetProperty("ownMinusThreeWithRootCreators",out var creatorMarker);
+                if(ownCreatorPhase){
+                    if(rootOnly || ownMinusThree || version!=2 || creatorMarker.ValueKind!=JsonValueKind.True)
+                        throw new ArgumentException("Own -3 creator marker requires a distinct explicitly true v2 scope.");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    if(Items(root,"definitions").Count()!=1 || Items(root,"spawnRules").Count()!=1 || Items(root,"commandRoutes").Any() ||
+                        !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
+                        !root.TryGetProperty("globalControllers",out _))
+                        throw new ArgumentException("Own -3 creator scope requires its single direct birth and native integer bank.");
+                }
                 if(ownMinusThree && (!rootOnly || version!=2 || phaseMarker.ValueKind!=JsonValueKind.True))
                     throw new ArgumentException("Own -3 marker must be explicitly true in root-only v2.");
                 if(rootOnly){
@@ -117,7 +127,7 @@ public static class SourceObjectPlanLoader
                         Fields(r,"order","kind","slot","condition","value","ignoreHitPause","ownedEffectSources","phase");
                         int phase=0;
                         if(r.TryGetProperty("phase",out var phaseValue)){
-                            if(!ownMinusThree || phaseValue.ValueKind!=JsonValueKind.Number || !phaseValue.TryGetInt32(out phase) || phase!=-3)
+                            if(!(ownMinusThree || ownCreatorPhase) || phaseValue.ValueKind!=JsonValueKind.Number || !phaseValue.TryGetInt32(out phase) || phase!=-3)
                                 throw new ArgumentException("Only explicit phase -3 is admitted in own-minus-three root scope.");
                         }
                         var effects=r.TryGetProperty("ownedEffectSources",out _)?Items(r,"ownedEffectSources").Take(129).Select(item=>{
@@ -198,7 +208,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

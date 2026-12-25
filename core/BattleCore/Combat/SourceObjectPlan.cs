@@ -278,6 +278,37 @@ public sealed partial class SourceObjectPlan
                 commandRoutes?.Any()==true || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
                 winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true))
             throw new ArgumentException("Root-only source domains cannot contain or mix object/lifecycle plans.");
+        bool ownCreatorPhase=scopes.Any(s=>s.OwnMinusThreeWithRootCreators);
+        if(ownCreatorPhase){
+            if(scopes.Any(s=>!s.OwnMinusThreeWithRootCreators) || list.Length!=scopes.Length || ordered.Length!=scopes.Length ||
+               list.Any(d=>d is null) || ordered.Any(r=>r is null) ||
+               commandRoutes?.Any()==true || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
+               winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true)
+                throw new ArgumentException("Own -3 creator scopes cannot mix unrelated object/lifecycle plans.");
+            foreach(var scope in scopes){
+                var sites=ordered.Where(r=>r.OwnerSeat==scope.Seat).ToArray();
+                if(sites.Length!=1 || sites[0] is not { Phase:SourceObjectSpawnRule.Timing.GlobalTick, Order:not null,
+                       PauseClock:{PauseMoveTime:0,SuperMoveTime:0}, IgnoreHitPause:false, Condition:{} guard,
+                       Space:{X:0,Y:0,FacingFactor:1}, PaletteOwnership:null } ||
+                   !HasSingleGameTimeGate(guard))
+                    throw new ArgumentException("Own -3 creator requires one ordinary, zero-budget direct birth with a mandatory single-tick gate.");
+                var candidates=list.Where(d=>d.Id==sites[0].TargetDefinitionId).ToArray();
+                if(candidates.Length!=1)throw new ArgumentException("Own -3 creator requires a unique local body.");
+                var def=candidates[0];
+                if( ordered.Count(r=>r.TargetDefinitionId==def.Id)!=1 ||
+                   def.Input is not null || def.Combat is not null || def.Phases is not null || def.WinnerUntilRoundEnd ||
+                   def.Programs.Count()!=1 || def.Program.InitialStateType!="S" || def.Program.InitialMoveType!="I" ||
+                   def.Program.InitialPhysics!="N" || def.Program.HasMotion || def.Program.SourceFloatMotion ||
+                   def.Program.UsesRandom || def.Program.UsesTargetConsumers || def.Program.HasTargetSelectionId ||
+                   def.Program.ParentReads.Count!=0 || def.Program.OwnProjection is not null || def.Program.OwnHitFilter is not null ||
+                   def.Program.BarController is not null || def.Program.InitialVariables.Any(kv=>!kv.Key.StartsWith("var(",StringComparison.Ordinal) || kv.Value!=0) ||
+                   def.Program.Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal") || c.IgnoreHitPause ||
+                       c.Values.Keys.Any(k=>!k.StartsWith("var(",StringComparison.Ordinal)) ||
+                       !IsLocalPhaseHelperExpression(c.Condition,def.Program) ||
+                       c.Values.Values.Any(v=>!IsLocalPhaseHelperExpression(v,def.Program))))
+                    throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
+            }
+        }
         if((list.Length==0 && !rootOnly) || list.Length>128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
             throw new ArgumentException("Invalid source object schedule size.");
         if(roundExit is null && ordered.Any(r=>r.WinnerDuration>SourceObjectSpawnRule.MaxWinnerFrames))throw new ArgumentException("Extended source duration requires a bounded round exit policy.");
@@ -286,7 +317,7 @@ public sealed partial class SourceObjectPlan
         if(_automaticPrograms.Length!=2)throw new ArgumentException("Invalid automatic fighter seats.");
         _defs=new ReadOnlyDictionary<string,SourceObjectDefinition>(list.ToDictionary(d=>d.Id,StringComparer.Ordinal));
         foreach(var scope in scopes) {
-            if(scope.RootOnly && (_automaticPrograms[scope.Seat] is not {} neutral ||
+            if(scope.IsIsolatedOwnBank && (_automaticPrograms[scope.Seat] is not {} neutral ||
                neutral.RootModeSlots.Count==0 || neutral.RootModeSlots.Any(k=>!scope.Slots.Contains(k)) ||
                neutral.PrefixCopies.Length!=0 || neutral.Automatic.Length!=0 || neutral.OpeningPalette is not null ||
                neutral.UsesNativeOpeningRandom || neutral.NativeStandingTurn is not null))
@@ -712,9 +743,40 @@ public sealed partial class SourceObjectPlan
                 System.Globalization.CultureInfo.InvariantCulture,out int actual) && actual==value;
     }
 
+    private static bool IsLocalPhaseHelperExpression(JsonElement n,SourceControllerProgram program){
+        string? k=n.GetProperty("kind").GetString(),v=n.GetProperty("value").GetString();
+        var args=n.GetProperty("args");
+        return k switch {
+            "number"=>args.GetArrayLength()==0 && int.TryParse(v,out _),
+            "symbol"=>args.GetArrayLength()==0 && (v=="time" || v is not null && program.InitialVariables.ContainsKey(v)),
+            "group" or "binary" or "unary"=>
+                v is "&&" or "||" or "=" or "!=" or ">" or ">=" or "<" or "<=" or "+" or "-" or "*" or "!" &&
+                args.EnumerateArray().All(a=>IsLocalPhaseHelperExpression(a,program)),
+            _=>false
+        };
+    }
+
+    private static bool HasSingleGameTimeGate(JsonElement expr){
+        static IEnumerable<JsonElement> Terms(JsonElement n) {
+            if(n.GetProperty("kind").GetString() is "group" or "binary" && n.GetProperty("value").GetString()=="&&")
+                return n.GetProperty("args").EnumerateArray().SelectMany(Terms);
+            return [n];
+        }
+        static bool Tick(JsonElement n)=>n.GetProperty("kind").GetString()=="number" &&
+            int.TryParse(n.GetProperty("value").GetString(),out int t) && t is >=0 and <=999_999_999;
+        try {
+            return Terms(expr).Count(n=>n.GetProperty("kind").GetString()=="binary" &&
+                n.GetProperty("value").GetString()=="=" && n.GetProperty("args").GetArrayLength()==2 &&
+                n.GetProperty("args")[0].GetProperty("kind").GetString()=="symbol" &&
+                n.GetProperty("args")[0].GetProperty("value").GetString()=="gametime" && Tick(n.GetProperty("args")[1]))==1;
+        } catch(Exception e) when(e is KeyNotFoundException or InvalidOperationException) {
+            return false;
+        }
+    }
+
     internal void ValidateRootOnlyFighter(FighterDefinition fighter,int seat)
     {
-        if(_scopes.GetValueOrDefault(seat)?.RootOnly!=true)return;
+        if(_scopes.GetValueOrDefault(seat)?.IsIsolatedOwnBank!=true)return;
         if(fighter.SourceNeutral is not {} neutral || !ReferenceEquals(neutral,_automaticPrograms[seat]) ||
            fighter.WinnerClockCorpus is not null || fighter.Moves.Count==0)
             throw new ArgumentException("Root-only source plan requires its authored root fighter.");
@@ -1209,7 +1271,8 @@ public sealed partial class SourceObjectPlan
                 var root=next[seat];
                 if(root.Health<=0)continue;
                 if(rule.Phase==SourceObjectSpawnRule.Timing.GlobalTick) {
-                    if(global is not null && _sites.ContainsKey(seat))continue;
+                    if(_scopes.GetValueOrDefault(seat)?.OwnMinusThreeWithRootCreators==true ||
+                       global is not null && _sites.ContainsKey(seat))continue;
                     if(state.Fighter(seat).HitstopRemainingFrames>0 && !rule.IgnoreHitPause)continue;
                     if(--budget<0)throw new InvalidOperationException("Source global controller budget exceeded.");
                     var definition=_defs[rule.TargetDefinitionId];

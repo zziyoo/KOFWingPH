@@ -138,6 +138,8 @@ class ObjectLink:
     schema_version: int = 1
     root_only: bool = False
     own_minus_three: bool = False
+    own_minus_three_with_root_creators: bool = False
+    isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
@@ -348,15 +350,37 @@ class ObjectLink:
             if reason:
                 self.failure(ObjectGap(self.original["states"][0],"rootPalette",reason),"root-palette-ownership")
                 report["gaps"].append(self.gaps[-1])
-        if self.root_only:
+        if self.root_only or self.own_minus_three_with_root_creators:
             with self.checking("root-only"):
                 root=self.original["states"][0]
                 slots={f"var({n})" for n in (self.native_integers or {}).get("slots",())}
                 expect(bool(slots) and slots==set(self.root_ranges) and bool(self.global_controllers) and
                        slots=={w['slot'] for w in self.global_controllers},root,"rootOnly",
                        "root-only requires a declared and written pure integer bank")
-                expect(not definitions and not self.rules and not self.command_routes and not self.parsed_bodies and
-                       not self.prefix_copies and not self.winner and
+                if self.own_minus_three_with_root_creators:
+                    expect(self.isolated_phase_body is not None and len(definitions)==len(self.rules)==1 and
+                           self.rules[0]['phase']=='GlobalTick' and self.rules[0].get('order') is not None and
+                           self.rules[0].get('pauseClock')=={'pauseMoveTime':0,'superMoveTime':0} and
+                           not any(k in definitions[0] for k in ('input','combat','states','stateCombat','runtimePhases')) and
+                           self.parsed_bodies=={self.isolated_phase_body},root,"ownMinusThreeWithRootCreators",
+                           "own phase creator needs exactly one isolated neutral body and direct zero-budget -2 birth")
+                    program=definitions[0]['program']
+                    local_slots=set(program['initialVariables'])
+                    def local(expr):
+                        k,v,a=expr['kind'],expr['value'],expr['args']
+                        if k=='number':return not a and bool(re.fullmatch(r'-?\d+',v))
+                        if k=='symbol':return not a and (v=='time' or v in local_slots)
+                        return (k in ('group','binary','unary') and
+                                v in ('&&','||','=','!=','>','>=','<','<=','+','-','*','!') and
+                                all(local(child) for child in a))
+                    expect(all(re.fullmatch(r'var\(\d+\)',slot) and program['initialVariables'][slot]==0 for slot in local_slots) and
+                           all(local(ctl['condition']) and all(local(v) for v in ctl['values'].values())
+                               for ctl in program['controllers']),root,"ownMinusThreeWithRootCreators",
+                           "isolated Helper expressions must read only its local time and integer cells")
+                else:
+                    expect(not definitions and not self.rules and not self.parsed_bodies,root,"rootOnly",
+                           "root-only cannot contain object bodies")
+                expect(not self.command_routes and not self.prefix_copies and not self.winner and
                        "sourceNeutral" in fighter and not fighter["sourceNeutral"].get("automaticEntries"),
                        root,"rootOnly","root-only requires an actual neutral program without source object or competing lifecycle")
                 if self.own_minus_three:
@@ -373,7 +397,8 @@ class ObjectLink:
                         return op in ('&&','||','=','!=','>','>=','<','<=','+','-','*','**') and len(args)==2 and all(pure(a) for a in args)
                     return False
                 expect(all(pure(w['condition']) and pure(w['value']) for w in self.global_controllers) and
-                       all(v is None or pure(v) for v in guards.values()),root,"rootOnly","root-only global expression requires a pure same-seat integer operand")
+                       all(v is None or pure(v) for v in guards.values()) and
+                       all(pure(r['condition']) for r in self.rules),root,"rootOnly","root-only global expression requires a pure same-seat integer operand")
             # finish occurs after the initial report separately collected the linker gaps.
             for gap in self.gaps:
                 if gap not in report["gaps"]:report["gaps"].append(gap)
@@ -405,7 +430,8 @@ class ObjectLink:
                 "commandRoutes":[{"sourceId":sid,"slot":slot,"commandId":moves[mid]["commandId"]}
                                  for sid,slot,mid in self.command_routes]}
             if self.root_only:report["sourceObjectPlan"]["rootOnly"]=True
-            if self.own_minus_three:report["sourceObjectPlan"]["ownMinusThree"]=True
+            if self.root_only and self.own_minus_three:report["sourceObjectPlan"]["ownMinusThree"]=True
+            if self.own_minus_three_with_root_creators:report["sourceObjectPlan"]["ownMinusThreeWithRootCreators"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -503,8 +529,42 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     link.root_only=domain.get("rootOnly") is True
-    link.own_minus_three=link.root_only and domain.get("ownMinusThree") is True
-    if link.root_only:
+    link.own_minus_three_with_root_creators=domain.get("ownMinusThreeWithRootCreators") is True
+    link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
+    if link.own_minus_three_with_root_creators:
+        with link.checking("own-phase-creator"):
+            sites=[(state,ctl) for state in ir['states'] for ctl in state['controllers'] if ctl['type']=='helper']
+            anchor=ir['states'][0]
+            expect(len(sites)==1,anchor,"helper","isolated own phase needs one direct root creator")
+            owner,site=sites[0]
+            fields=dict(site['entries'])
+            expect(owner['number']==-2 and fields.get('helpertype','normal').lower()=='normal' and
+                   fields.get('keyctrl','0')=='0' and fields.get('ignorehitpause','0')=='0' and fields.get('pausemovetime')==fields.get('supermovetime')=='0' and
+                   set(fields)<={'type','id','stateno','keyctrl','helpertype','pausemovetime','supermovetime','persistent','ignorehitpause'}|
+                        {k for k in fields if re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)},site,"helper",
+                   "only a direct inputless normal -2 Helper with explicit zero pause budgets is admitted")
+            gates=[n for n in clauses(cond(site),'&&') if n.kind=='binary' and n.value=='=' and
+                   n.args[0]==Expr('symbol','gametime') and n.args[1].kind=='number' and
+                   re.fullmatch(r'\d{1,9}',n.args[1].value)]
+            expect(len(gates)==1,site,'trigger','isolated birth needs a mandatory single GameTime equality')
+            target=literal(fields.get('stateno'),site,'stateno')
+            bodies=[state for state in ir['states'] if state['number']==target]
+            expect(target>=0 and len(bodies)==1 and target!=domain.get('rootNeutralState') and
+                   str(target) not in domain.get('nativeTerminals',{}) and
+                   not any(target in ctl['stateDependencies'] for state in ir['states'] for ctl in state['controllers']
+                           if ctl['type'] in ('changestate','selfstate')),site,"stateno","ambiguous or root-reachable isolated Helper body")
+            body=bodies[0]
+            header=dict(body['entries'])
+            expect(set(header)=={'type','movetype','physics','anim'} and
+                   [header[k].upper() for k in ('type','movetype','physics')]==['S','I','N'] and
+                   global_objects.executable_cns_member(link.original.get("sourceInfo",{}),body['file']),
+                   body,"statedef","isolated Helper requires its own executable stationary S/I/N body")
+            for ctl in body['controllers']:
+                expect(ctl['type'] in ('null','varset','varadd','destroyself') and dict(ctl['entries']).get('ignorehitpause','0')=='0' and
+                       not any(re.search(r'[:,]|\b(?:parent|root|enemy|helper|command)\b',v,re.I) for k,v in ctl['entries'] if k!='type'),
+                       ctl,"type","isolated Helper body requires only local integer/retirement controllers")
+            link.isolated_phase_body=target
+    if link.root_only or link.own_minus_three_with_root_creators:
         with link.checking("root-only"):
             for state in ir["states"]:
                 number=state["number"]
@@ -512,6 +572,9 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                          {"null","changestate"} if number==-1 else
                          {"null","changeanim","velset"} if number==domain.get("rootNeutralState") else
                          {"null","varset","varadd","hitdef","posadd","posset","velset","veladd","velmul","changeanim","changestate"} if number>=0 else set())
+                if link.own_minus_three_with_root_creators:
+                    if number==-2:allowed=allowed|{'helper'}
+                    if number==link.isolated_phase_body:allowed={'null','varset','varadd','destroyself'}
                 for ctl in state["controllers"]:
                     expect(ctl["type"] in allowed and not any(":=" in v for _,v in ctl["entries"]),ctl,"rootOnly",
                            "root-only source needs its bounded root-local controller set without implicit writes")
@@ -740,6 +803,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 rule.update(link.winner.rules[(c["file"],c["line"])])
             elif continuous:
                 global_objects.global_rule(link,owner,c,target,sid,rule,key)
+                if link.own_minus_three_with_root_creators:rule['space']={'basis':'Parent','x':0,'y':0}
                 info=link.original.get("sourceInfo",{})
                 proof=global_objects.cns_negative_persistence(c,owner,info)
                 if proof is not None:
