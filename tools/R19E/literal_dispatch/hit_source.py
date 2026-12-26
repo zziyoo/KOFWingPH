@@ -16,7 +16,6 @@ from mugen_importer.expressions import parse_expression
 from mugen_importer.state200 import collision_boxes
 
 DOC = d.ROOT / "docs/r19-global-literal-real-source"
-START = 462  # First action tick of the real match, relative ticks in the pipe.
 NORMAL = {"persistent": "1", "ignorehitpause": "0"}
 
 
@@ -114,7 +113,58 @@ def attacks(ir):
     return strikes
 
 
+def verify_receiver(ir):
+    """Check only the observed gates. No fallback for the earlier dynamic route."""
+    rows = state(ir, -2)["controllers"]
+    prefix = rows[7]
+    require(prefix["type"] == "selfstate" and isinstance(parsed(prefix, "value"), tuple)
+            and not prefix["stateDependencies"] and len(rows) == 249, "revisit dynamic prefix")
+    pal = ("=", "palno", 12)
+    hurt = ("=", "movetype", ("H",))
+    lying = ("=", "statetype", ("L",))
+    damage = ("gethitvar", "damage")
+    prefix_guard = ("&&", ("&&", pal, "movereversed"), ("!", "ishelper"))
+    require(tree(prefix["condition"]) == prefix_guard, "reversal domain")
+    add, clear, select = rows[189:192]
+    live_hit = ("&&", (">", "life", 0), ("&&", hurt, ("!=[]", "stateno", 120, 159)))
+    attacking = ("=", "p2movetype", ("A",))
+    release = ("||", ("!=", "movetype", ("H",)), ("=[]", "stateno", 120, 159))
+    require(tree(add["condition"]) == ("&&", ("&&", ("&&", live_hit, attacking), pal), damage)
+            and tree(clear["condition"]) ==
+            ("&&", pal, ("||", ("||", ("||", release, ("=", "life", 0)), "ctrl"), lying)),
+            "damage accumulator")
+    threshold = lambda n: (">=", ("var", 8), ("ceil", ("/", "lifemax", n)))
+    domain = ("&&", ("&&", pal, ("!=", "stateno", 5050)), ("&&", hurt, ("!=", "statetype", ("L",))))
+    combo = ("&&", threshold(5), (">", ("gethitvar", "hitcount"), 20))
+    require(tree(select["condition"]) == ("&&", domain, ("||", threshold(3), combo)) and
+            select["stateDependencies"] == [5050] and "ctrl" not in dict(select["entries"]),
+            "nonliteral or unverified escape")
+
+    ground = state(ir, 5000)["controllers"]
+    slide = state(ir, 5001)["controllers"]
+    body = state(ir, 5050)["controllers"]
+    escape = state(ir, 5200)["controllers"]
+    for n in (5000, 5001, 5020, 5050, 5200):
+        header = dict(state(ir, n)["entries"])
+        require("anim" not in header and header["movetype"].upper() == "H", "hit header")
+    require(parsed(ground[0], "value") == ("+", ("ifelse", ("=", ("gethitvar", "groundtype"), 1),
+                                                  5000, 5010), ("gethitvar", "animtype"))
+            and tree(ground[3]["condition"]) == (">", "time", 0) and parsed(ground[3], "value") == "anim"
+            and parsed(ground[5], "value") == 5001 and tree(slide[1]["condition"]) == ("=", "animtime", 0),
+            "ground clock")
+    require(parsed(body[1], "value") == 5050 and parsed(body[3], "y") ==
+            parsed(escape[1], "y") == ("gethitvar", "yaccel")
+            and not any(a["action"] == 5060 for a in ir["actions"]), "unexpected AIR branch")
+    command, = [dict(c["entries"]) for c in ir["commands"]
+                if dict(c["entries"]).get("name", "").strip('"').lower() == "recovery"]
+    require(command["command"] == "x+a" and command["time"] == "1", "unsupported chord")
+    idle = unique(ir, "actions", "action", 0)
+    require([f["time"] for f in idle["frames"]] == [10, 12, 55, 12, 10, 49] and
+            idle["loop_start"] == 0, "neutral loop")
+
+
 def victim(ir):
+    verify_receiver(ir)
     data = dict(unique(ir, "otherSections", "title", "data")["entries"])
     require(int(data["life"]) == 1000 and int(data["defence"]) == 200, "defence")
     route = state(ir, -2)["controllers"][189:192]
@@ -204,13 +254,75 @@ def extract(directory):
     return {"strikes": strikes, "hurt": hurt}
 
 
+def verify_spacing(inputs, trace_root):
+    """Cross-check source rectangles without feeding measured positions into Core."""
+    import csv
+    import gzip
+    import hashlib
+    from decimal import Decimal
+
+    docs = DOC.parent / "r19-global-literal-hit-context"
+    receipt = json.loads((docs / "native.json").read_bytes())
+
+    def load(name, key):
+        text = (docs / name).read_text("ascii")
+        require(hashlib.sha256(text.encode("ascii")).hexdigest() == receipt["tables"][name], "projection")
+        return {(r["case"], int(r[key])): r for r in csv.DictReader(text.splitlines())}
+
+    hits = load("native.csv", "contact")
+    clocks = load("native.clocks.csv", "t")
+    count = 0
+    for case in ("chain", "palette11", "recover"):
+        for side in (1, 2):
+            with gzip.open(trace_root / (case + str(side)) / "trace.gz", "rb") as stream:
+                next(stream)
+                n = 0
+                for line in stream:
+                    before = json.loads(line)
+                    after = json.loads(next(stream), parse_float=Decimal)
+                    t = before["t"]
+                    if not 494 <= t <= 554 or (case, t) not in hits:
+                        continue
+                    row, strike = hits[case, t], inputs["strikes"][n]
+                    event, = [e for e in after["events"] if e[0] == "contact"]
+                    a, b = after["p2"], event[2][0]
+                    require(before["begin"] == after["end"] and event[1][7] == int(row["id"]) and
+                            strike["tick"] == t-462 and int(row["hit"]) == n+1, "impact timeline")
+                    # Use receiver coordinates at impact and opposing root at tick end.
+                    # Prove the entire interval, not just these two anchor readings.
+                    gap = (b[13] - a[13]) * a[15]
+                    drop = int(clocks[case, t]["endY100"])
+                    require(a[15] == -b[15] and 26 <= gap <= 60 and abs(b[14]*100-drop) < 1,
+                            "outside checked spacings")
+                    action, element = int(row["contactAnim"]), int(row["contactElem"])
+                    require(b[8:10] == [action, element] and element == int(row["contactDrawIndex"])+1,
+                            "collision element")
+                    left, top, right, bottom = strike["box"]
+                    valid = []
+                    for x1, y1, x2, y2 in inputs["hurt"][str(action)][element-1]:
+                        # Target faces the opposite direction. Strict interior
+                        # intersection avoids relying on edge-contact rounding.
+                        if (y1-bottom)*100 < -drop-1 and (y2-top)*100 > -drop+1:
+                            valid.append((left+x1, right+x2))
+                    require(any(low < 26 and high > 60 for low, high in valid)
+                            and all(high < 440 for _, high in valid), "spacing-dependent contact")
+                    n += 1
+                require(n == 23, "missing impact")
+                count += n
+    print(f"Checked {count} source intersections over gaps 26..60 and separation at 440.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archives", required=True, type=Path)
+    parser.add_argument("--check-spacing", type=Path, help="check the local D6 traces without emitting boxes")
     args = parser.parse_args()
     try:
-        require(not sys.stdout.isatty(), "private pipe required")
+        require(args.check_spacing is not None or not sys.stdout.isatty(), "private pipe required")
         result = extract(args.archives)
+        if args.check_spacing is not None:
+            verify_spacing(result, args.check_spacing)
+            sys.exit(0)
     except Exception:
         parser.exit(1, "Private hit inputs not verified.\n")
     print(json.dumps(result, separators=(",", ":")))

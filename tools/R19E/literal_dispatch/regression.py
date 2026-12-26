@@ -97,6 +97,7 @@ if __name__ == "__main__":
     p.add_argument("--shard", type=int, choices=range(8), help=argparse.SUPPRESS)
     p.add_argument("--baseline", type=Path)
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--d6", action="store_true", help="compare the receiver audit against exact D5")
     mode.add_argument("--a2", action="store_true", help="compare the full stack against integrated A2")
     mode.add_argument("--live", action="store_true", help="Compare the live link to 6d4dcef (build/livebase)")
     args = p.parse_args()
@@ -111,9 +112,17 @@ if __name__ == "__main__":
             p.error("Supply the baseline worktree")
         base = args.baseline.resolve()
         db, dc = [python_results(out, tag) for tag in ("db", "dc")]
-        if db != dc or len(db) != (704 if args.a2 else 697):
+        if db != dc or len(db) != (704 if args.a2 or args.d6 else 697):
             raise ValueError("Python test IDs or outcomes changed")
-        if args.a2:
+        if args.d6:
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
+            if revision != "ef7bc9d43f2cd55dbcfca9f2a116eb3ca2c652f2":
+                raise ValueError("Wrong D5 baseline")
+            total, added, group = 6180, 11, ".R19HitContextTests."
+            for name in ("e20-0.txt", "e20-1.txt", "c2.txt"):
+                if (base / "build" / name).read_bytes() != (ROOT / "build" / name).read_bytes():
+                    raise ValueError("Historical checkpoint rows differ")
+        elif args.a2:
             revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
             if revision != "5bc102c386b900cfa2777f630bafb5b89cc414d2":
                 raise ValueError("Wrong integration baseline")
