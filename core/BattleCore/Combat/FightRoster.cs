@@ -72,8 +72,8 @@ public sealed class FightRoster
     };
 
     /// <summary>
-    /// 每次攻击实际扣血前调用一次。传入原生结算后的整数伤害和当前归属席位。
-    /// 双方倍率合乘后一次四舍五入，正伤害至少为 1。零倍率可归零，自损不参与。
+    /// 计算原生整数伤害经过双方平衡倍率后的值，尚未按剩余体力截断。
+    /// 合乘后只四舍五入一次，正伤害在 1..Int32.MaxValue 内。零伤害和自损原样返回。
     /// </summary>
     public int ScaleAttackDamage(int attacker, int defender, int damage)
     {
@@ -84,12 +84,22 @@ public sealed class FightRoster
         long product = (long)outgoing * incoming;
         if (attacker == defender || product == divisor || damage == 0)
             return damage;
-        if (product == 0)
-            return 0;
 
-        // 三个非负 Int32 的乘积小于 2^93。只在返回整数伤害时检查溢出。
+        // 参数已在加载时严格校验。仅对舍入结果饱和，避免合法的大伤害在转回 int 时溢出。
         Int128 scaled = ((Int128)damage * product + divisor / 2) / divisor;
-        return Math.Max(1, checked((int)scaled));
+        return (int)Int128.Clamp(scaled, 1, int.MaxValue);
+    }
+
+    /// <summary>
+    /// 统一攻击扣血入口。传入去重后的原生伤害，每次有效接触或投技伤害事件只调用一次。
+    /// 先缩放再按当前体力算实扣；训练保护与回合裁决在本帧全部攻击结算后处理。
+    /// </summary>
+    internal (int HealthAfter, int AppliedDamage) SettleAttackDamage(
+        int attacker, int defender, int currentHealth, int nativeDamage)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(currentHealth);
+        int applied = Math.Min(currentHealth, ScaleAttackDamage(attacker, defender, nativeDamage));
+        return (currentHealth - applied, applied);
     }
 
     /// <summary>空配置：双方都没有指令与招式（等价于阶段 01–03 的默认行为）。</summary>

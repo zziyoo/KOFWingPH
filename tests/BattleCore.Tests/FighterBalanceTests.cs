@@ -42,6 +42,13 @@ public sealed class FighterBalanceTests
     [InlineData(150, 0, 0)]
     public void FinalDamageUsesTheAttackingSeatOnEitherSide(int outgoing, int incoming, int expected)
     {
+        // Zero used to be a legal multiplier. Both original cases must now fail at construction.
+        if (outgoing == 0 || incoming == 0)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(outgoing == 0 ? "outgoingDamageMultiplier" : "incomingDamageMultiplier",
+                () => Striker(outgoing / 100m, incoming / 100m));
+            return;
+        }
         var source = Striker(outgoing / 100m, 3m);
         var target = Striker(4m, incoming / 100m);
         foreach (bool reverse in new[] { false, true })
@@ -120,9 +127,9 @@ public sealed class FighterBalanceTests
     {
         var fighter = new FighterDefinition("Flint",
             [new CommandDefinition("Tap", [], Punch), new CommandDefinition("End", [], InputBits.HeavyPunch)],
-            [new MoveDefinition("Tap", "Tap", 1, 3, 4, attacks: [new AttackDefinition(50, 40, 25, 25, damage: 30)],
+            [new MoveDefinition("Tap", "Tap", 1, 3, 4, attacks: [new AttackDefinition(50, 40, 25, 25, damage: 0)],
                 cancels: [new CancelDefinition("End", 1, 3, requiresHitConfirm: true)]),
-             new MoveDefinition("End", "End", 2, 1, 4)], outgoingDamageMultiplier: 0m);
+             new MoveDefinition("End", "End", 2, 1, 4)], outgoingDamageMultiplier: 10m);
         var sim = new BattleSimulation(new FightRoster(fighter, fighter));
         var hit = Strike(sim, Start());
         Assert.Equal(0, Assert.Single(hit.Events, e => e.Type == BattleEventType.Hit).Amount);
@@ -216,6 +223,14 @@ public sealed class FighterBalanceTests
         Assert.Equal(46, Assert.Single(first.Events, e => e.Type == BattleEventType.ThrowDamage).Amount);
         var live = first.State;
         Assert.Equal(1, live.ThrowLock!.DamageMask);
+        // Fault injection: revisit the same tick with its event already committed in the mask.
+        var duplicate = new BattleState(live.Frame, live.Fighters, live.StateVersion,
+            throwLock: live.ThrowLock with { Tick = 0 });
+        var skipped = sim.Step(duplicate, FrameInput.Empty(duplicate.Frame));
+        Assert.DoesNotContain(skipped.Events, e => e.Type == BattleEventType.ThrowDamage);
+        Assert.Equal(live.Fighter(1).Health, skipped.State.Fighter(1).Health);
+        Assert.Equal(1, skipped.State.ThrowLock!.DamageMask);
+
         var restored = new BattleState(live.Frame, live.Fighters, live.StateVersion, throwLock: live.ThrowLock);
         var replay = new BattleSimulation(sim.Roster);
         var remaining = new List<BattleEvent>();

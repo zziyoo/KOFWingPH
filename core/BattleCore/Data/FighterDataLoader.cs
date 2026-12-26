@@ -196,14 +196,13 @@ public static class FighterDataLoader
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetDecimal(out decimal value))
             throw Fail(source, path, "伤害倍率必须为有限的 JSON 数值。");
 
-        // TryGetDecimal 可能把极小值读成 0 或舍去超长尾数。合法的 Int32 定点值
-        // 最多有十位有效数字，先核对原始尾数（指数写法同样适用）。
+        // TryGetDecimal 可能舍去超长尾数。10.000000 最多占八位，另核对原始
+        // 有效数字，避免刚好超界或超精度的配置被舍入为合法值（含指数写法）。
         string raw = element.GetRawText();
         int exponent = raw.AsSpan().IndexOfAny('e', 'E');
         string digits = (exponent < 0 ? raw : raw[..exponent]).Replace(".", "").Trim('0');
-        if (raw[0] == '-' || digits.Length > 10 || (digits.Length != 0 && value == 0) ||
-            !FighterDefinition.IsValidDamageMultiplier(value))
-            throw Fail(source, path, "伤害倍率须在 0..2147.483647 内，最多六位小数。");
+        if (digits.Length > 8 || !FighterDefinition.IsValidDamageMultiplier(value))
+            throw Fail(source, path, FighterDefinition.MultiplierRangeError);
         return value;
     }
 
