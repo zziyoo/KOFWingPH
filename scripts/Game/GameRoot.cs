@@ -25,6 +25,7 @@ public sealed partial class GameRoot : Control
         KeyConfig,
         PadConfig,
         InputTest,
+        LocalAi,
     }
 
     private enum MatchMode { Duel, Cpu, Team, Training }
@@ -235,7 +236,8 @@ public sealed partial class GameRoot : Control
             Engine.MaxFps = maxFps;
 
         long perfTitle = PerfProbe.Begin();
-        ShowTitle();
+        if (!OpenLocalAi(args))
+            ShowTitle();
         PerfProbe.End("boot-title", perfTitle);
         ResourceWarmup.WarmCommon();
         ResourceWarmup.WarmFighter(P1Entry.VisualId);
@@ -245,6 +247,7 @@ public sealed partial class GameRoot : Control
 
     public override void _ExitTree()
     {
+        CloseRecording();
         _perfFrames?.Finish();
         _audio?.Shutdown();
         // Godot Mono headless 退出竞态：引擎先释放 native 对象、GC 再运行
@@ -358,6 +361,8 @@ public sealed partial class GameRoot : Control
 
         if (_screen == Screen.Battle)
         {
+            if (key is { Keycode: Key.F7, Pressed: true, Echo: false } && _recorder != null)
+                ToggleLocalRecording();
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
                 !_trainingMenu && !_trainingMoveList)
             {
@@ -715,6 +720,7 @@ public sealed partial class GameRoot : Control
     private void ShowMainMenu()
     {
         FreeBattle();
+        _localDuel = null;
         _p1Ready = _p2Ready = false;
         _mode = MatchMode.Duel;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
@@ -863,6 +869,11 @@ public sealed partial class GameRoot : Control
 
     private void BeginSelection(MatchMode mode)
     {
+        if (_localDuel != null)
+        {
+            ShowLocalAi();
+            return;
+        }
         if (mode == MatchMode.Team)
         {
             BeginTeamSelection();
@@ -1182,9 +1193,13 @@ public sealed partial class GameRoot : Control
         }
         else
         {
+            if (_localDuel != null)
+                BindLocalSeats(scene);
             scene.StartManagedDuel(P1Entry.FighterId, P2Entry.FighterId, Stage,
                 _mode == MatchMode.Cpu, rules);
             _hud.BindFighters(P1Entry, P2Entry);
+            if (_localDuel != null)
+                RefreshLocalHud();
         }
         PerfProbe.End("battle-managed-start-bind", perfStep);
         scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
@@ -1247,6 +1262,7 @@ public sealed partial class GameRoot : Control
 
     private void FreeBattle()
     {
+        CloseRecording();
         _perfFrames?.Finish();
         if (_battle is not null)
         {

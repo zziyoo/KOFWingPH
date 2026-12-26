@@ -8,13 +8,16 @@ namespace NewKOF.Game;
 /// </summary>
 public sealed partial class GameBoot : Node
 {
+    internal static bool IsLocalAi(string[] args) =>
+        args.Any(a => a == "--nkai" || a.StartsWith("--nkai-", StringComparison.Ordinal));
+
     public override void _Ready() => CallDeferred(nameof(Open));
 
     private void Open()
     {
         string[] args = OS.GetCmdlineUserArgs();
         bool ui = args.Any(arg => arg.StartsWith("--ui-", StringComparison.Ordinal));
-        string target = !ui && WantsLegacyBattle(args)
+        string target = !ui && !IsLocalAi(args) && WantsLegacyBattle(args)
             ? "res://scenes/Battle.tscn"
             : "res://scenes/Game.tscn";
         GetTree().ChangeSceneToFile(target);

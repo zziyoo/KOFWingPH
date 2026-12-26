@@ -52,3 +52,9 @@ docs/mvp-d0/screenshots/*.import
 docs/mvp-d/screenshots/**/*.import
 # 验收证据截图不是游戏资源：docs 下的 PNG 保留，Godot 导入元数据不入库
 docs/**/*.import
+
+# Offline adaptive AI exports and private captures
+*.nkai
+*.nklog
+*.nkreplay
+private-recordings*.zip

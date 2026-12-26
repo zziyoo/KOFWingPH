@@ -457,6 +457,9 @@ public sealed partial class GameRoot
             GameUi.Text, HorizontalAlignment.Center);
         AddLabel(panel, L10n.StageName(Stage.StageId, Stage.DisplayName), new Vector2(30, 148),
             new Vector2(680, 26), 15, _regular, GameUi.Muted, HorizontalAlignment.Center);
+        if (_localDuel != null)
+            AddLabel(panel, _localDuel.Score, new Vector2(30, 180), new Vector2(680, 28), 18,
+                _bold, GameUi.Cyan, HorizontalAlignment.Center);
         string[] items = { L10n.T("result.rematch"), L10n.T("result.charSelect"), L10n.T("result.mainMenu") };
         for (int i = 0; i < items.Length; i++)
         {
@@ -1256,6 +1259,12 @@ public sealed partial class GameRoot
             case 1:
                 _pauseOpen = false;
                 _hud.ShowPause(false);
+                if (_localDuel != null && _battle != null)
+                {
+                    CloseRecording();
+                    BindLocalSeats(_battle);
+                    RefreshLocalHud();
+                }
                 _battle?.RestartManagedMatch();
                 _battle?.SetManagedPaused(true);
                 _introActive = true;
@@ -1323,6 +1332,11 @@ public sealed partial class GameRoot
 
     private void TickDuel(BattleScene battle, double delta)
     {
+        if (_recorder?.Error != null && !_recordingFailed)
+        {
+            _recordingFailed = true;
+            RefreshLocalHud();
+        }
         MatchState state = battle.CurrentMatchState;
         BattleState? battleState = battle.CurrentBattleState;
         _hud.UpdateDuel(state, battleState);
@@ -1518,6 +1532,12 @@ public sealed partial class GameRoot
         if (_resultsShown)
             return;
         _resultsShown = true;
+        if (_localDuel != null && _battle != null)
+        {
+            CloseRecording();
+            _localDuel.Finish(_battle.CurrentMatchState.Outcome);
+            GD.Print($"[LocalAI] {_localDuel.Score}");
+        }
         _screen = Screen.Results;
         _screenEpoch++;
         GD.Print("[MvpScreen] Results");

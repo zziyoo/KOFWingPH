@@ -102,6 +102,7 @@ public sealed partial class GameHud : Control
     private Label _p2Name = null!;
     private Label _p1Mode = null!;
     private Label _p2Mode = null!;
+    private static readonly Color ModeColor = new(0.8f, 0.82f, 0.9f);
     private Label _p1Pips = null!;
     private Label _p2Pips = null!;
     private Label _timer = null!;
@@ -170,10 +171,8 @@ public sealed partial class GameHud : Control
         _p2Portrait = Portrait(new Rect2(1176, 16, 78, 94), rightAligned: true);
         _p1Name = Text(new Rect2(114, 14, 420, 38), 28, _extra, HorizontalAlignment.Left);
         _p2Name = Text(new Rect2(746, 14, 420, 38), 28, _extra, HorizontalAlignment.Right);
-        _p1Mode = Text(new Rect2(114, 46, 420, 24), 16, _regular, HorizontalAlignment.Left,
-            new Color(0.8f, 0.82f, 0.9f));
-        _p2Mode = Text(new Rect2(746, 46, 420, 24), 16, _regular, HorizontalAlignment.Right,
-            new Color(0.8f, 0.82f, 0.9f));
+        _p1Mode = Text(new Rect2(114, 46, 420, 24), 16, _regular, HorizontalAlignment.Left, ModeColor);
+        _p2Mode = Text(new Rect2(746, 46, 420, 24), 16, _regular, HorizontalAlignment.Right, ModeColor);
         _p1Bar = new LifeBar { Position = new Vector2(114, 72), Size = new Vector2(478, 26) };
         _p2Bar = new LifeBar { Position = new Vector2(688, 72), Size = new Vector2(478, 26), RightToLeft = true };
         AddChild(_p1Bar);
@@ -392,12 +391,21 @@ public sealed partial class GameHud : Control
         _p2EntryId = p2.FighterId;
         _p1Name.Text = p1.LocalName;
         _p2Name.Text = p2.LocalName;
-        _p1Mode.Text = p1.LocalSubtitle;
-        _p2Mode.Text = p2.LocalSubtitle;
+        SetSeatLabels(p1.LocalSubtitle, p2.LocalSubtitle, false);
         _p1Portrait.Texture = Load(p1.PortraitPath);
         _p2Portrait.Texture = Load(p2.PortraitPath);
         _p1Portrait.FlipH = false;
         _p2Portrait.FlipH = false;
+    }
+
+    internal void SetSeatLabels(string p1, string p2, bool challenge)
+    {
+        _p1Mode.AddThemeFontOverride("font", challenge ? _bold : _regular);
+        _p2Mode.AddThemeFontOverride("font", challenge ? _bold : _regular);
+        _p1Mode.AddThemeColorOverride("font_color", challenge ? GameUi.Gold : ModeColor);
+        _p2Mode.AddThemeColorOverride("font_color", challenge ? GameUi.Cyan : ModeColor);
+        _p1Mode.Text = p1;
+        _p2Mode.Text = p2;
     }
 
     private static Texture2D? Load(string path) =>

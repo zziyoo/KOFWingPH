@@ -546,13 +546,16 @@ public sealed class InputBindings
     public static InputBindings Load()
     {
         var result = new InputBindings();
+        // An offline challenge may fail validation. Even the normal automatic
+        // bindings migration must remain in memory when opening an external model.
+        bool localAi = GameBoot.IsLocalAi(OS.GetCmdlineUserArgs());
         // Frozen replays must not depend on the developer's mutable user:// bindings.
         if (OS.GetCmdlineUserArgs().Contains("--frozen-default-bindings", StringComparer.Ordinal))
         {
             result.RefreshDevices();
             return result;
         }
-        if (OS.GetCmdlineUserArgs().Contains("--reset-default-bindings", StringComparer.Ordinal))
+        if (!localAi && OS.GetCmdlineUserArgs().Contains("--reset-default-bindings", StringComparer.Ordinal))
         {
             result.RefreshDevices();
             result.Save();
@@ -627,7 +630,7 @@ public sealed class InputBindings
                 MigrateMaxActivatePad(result.P1Pad, result.P2Pad, 0);
                 MigrateMaxActivatePad(result.P2Pad, result.P1Pad, 1);
             }
-            if (schema < 6)
+            if (schema < 6 && !localAi)
                 result.Save();
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException)

@@ -35,6 +35,7 @@
       BattleCore 绝不引用 Godot。
     -->
     <ProjectReference Include="core\BattleCore\BattleCore.csproj" />
+    <ProjectReference Include="core\Adaptive\Adaptive.csproj" />
   </ItemGroup>
 
 </Project>

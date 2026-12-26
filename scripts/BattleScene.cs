@@ -3,6 +3,7 @@ using System.Text;
 using Godot;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.AI;
+using NewKOF.BattleCore.Adaptive;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
@@ -106,6 +107,10 @@ public partial class BattleScene : Node2D
     private double _openingInputTime;
     private int _openingInputTick;
     private bool _openingInputSuspended;
+    internal ModelPackage? LocalP1 { get; set; }
+    internal ModelPackage? LocalP2 { get; set; }
+    internal LocalRecorder? Recorder { get; set; }
+    internal int LocalMatchNumber { get; set; }
     public string? PresentedClip(int seat) => seat == 0 ? _visual1?.CurrentClip : _visual2?.CurrentClip;
 
     public void SuspendOpeningInput(bool suspended)
@@ -137,9 +142,10 @@ public partial class BattleScene : Node2D
         var buffer = TeamActive ? _team.BoutInputBuffer : _match.RoundInputBuffer;
         if (session is not null)
         {
-            bool automaticP2 = _managedP2Ai ||
+            bool automaticP2 = _managedP2Ai || LocalP2 is not null ||
                 _trainingMode && _trainingDirector?.Stance != DummyStance.Manual;
-            var samples = _openingInput.History.Select(s => new FrameInput(s.Frame, s.Player1,
+            var samples = _openingInput.History.Select(s => new FrameInput(s.Frame,
+                LocalP1 is null ? s.Player1 : InputBits.None,
                 automaticP2 ? InputBits.None : s.Player2)).ToArray();
             session.PrimeOpeningInputs(samples, buffer);
             // AI has not made any combat decision during the intro. Construct its initial
@@ -150,6 +156,12 @@ public partial class BattleScene : Node2D
                 int slot = TeamActive ? _team.State.P1!.ActiveSlot * 3 + _team.State.P2!.ActiveSlot : 0;
                 BindAiInput(buffer, () => CurrentBattleState!, roster, scope, slot, TeamActive ? "3v3" : "1v1");
             }
+            // Recreate the policy history only after the opening input ticks. Keyboard
+            // input for a model seat cannot prime its command recognizer during READY.
+            if (LocalP1 != null || LocalP2 != null || Recorder != null)
+                _tracedSource = new AdaptiveSource(() => CurrentBattleState!, _activeRoster!,
+                    _tracedSource, LocalP1, LocalP2, Recorder,
+                    AiRandom.DeriveSeed(_aiSeed, 0, _match.State.RoundNumber, LocalMatchNumber));
             GD.Print($"[OpeningInput] ticks={samples.Length} nextFrame={session.CurrentState.Frame} p1={_inputMap.HeldMask(0)} p2={_inputMap.HeldMask(1)} timer={session.CurrentState.RoundTimerRemainingFrames}");
         }
         _openingInput = null;
