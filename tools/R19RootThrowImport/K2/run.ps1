@@ -15,7 +15,8 @@ dotnet build "$PSScriptRoot/K2Probe.csproj" -c Release --artifacts-path $artifac
     -m:1 "-p:K2Source=$Checkout" -p:NuGetAudit=false -p:UseSharedCompilation=false
 if ($LASTEXITCODE -ne 0) { throw 'K2 probe build failed' }
 $result = Join-Path $Work 'k2.json'
-dotnet "$artifacts/bin/K2Probe/release/BattleCore.Tests.dll" $head $result
+$f5 = Join-Path $PSScriptRoot '../../../docs/r19-root-throw-import/sessions.json'
+dotnet "$artifacts/bin/K2Probe/release/BattleCore.Tests.dll" $head $result $f5
 if ($LASTEXITCODE -ne 0) { throw 'K2 probe failed' }
 $baseline = Join-Path $PSScriptRoot '../../../docs/r19-root-throw-import/k2.json'
 if (Test-Path -LiteralPath $baseline) {

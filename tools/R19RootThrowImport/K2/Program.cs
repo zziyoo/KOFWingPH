@@ -5,7 +5,7 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if (args.Length != 2) throw new ArgumentException("Expected a revision and an output path.");
+if (args.Length != 3) throw new ArgumentException("Expected a revision, output and F5 receipt path.");
 var rows = new List<object>();
 var throws = new List<object>();
 var rejected = new List<string>();
@@ -76,6 +76,7 @@ void Reject(string name, Action action)
 }
 
 var report = new { k2 = args[0], probeAdapted = rows, k2Simulation = throws,
+    f5Receipts = FromF5(args[2]),
     k2DirectRepeat = new[] { 200, first.HealthAfter, second.HealthAfter }, rejected };
 var json = JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true });
 File.WriteAllText(args[1], json.Replace("\r\n", "\n") + "\n");
@@ -84,6 +85,49 @@ Console.WriteLine($"PASS {rows.Count} settlements, {throws.Count} timelines, {re
 static void Check(bool ok, string name)
 {
     if (!ok) throw new InvalidOperationException(name);
+}
+
+// Consume only the exported numeric facts from F5. No source or assembly
+// from either simulator crosses the boundary. The ledger is probe-local.
+static List<object> FromF5(string path)
+{
+    var matches = JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(path)).GetProperty("matches");
+    var result = new List<object>();
+    foreach (var match in matches.EnumerateArray())
+    {
+        string name = match.GetProperty("name").GetString()!;
+        var debited = new HashSet<(int Round, int Acquisition, int Issuer, int Receiver, int HitId, int Op)>();
+        foreach (var edge in match.GetProperty("edges").EnumerateArray())
+        {
+            var row = edge.GetProperty("payment");
+            if (row.ValueKind == JsonValueKind.Null) continue;
+            var g = row.GetProperty("Contact");
+            int issuer = g.GetProperty("Issuer").GetInt32();
+            int receiver = g.GetProperty("Receiver").GetInt32();
+            int before = g.GetProperty("Before").GetInt32();
+            int frame = row.GetProperty("Frame").GetInt32();
+            int native = row.GetProperty("NativeDamage").GetInt32();
+            int reserve = row.GetProperty("Kill").GetBoolean() ? 0 : 1;
+            var key = (g.GetProperty("Round").GetInt32(), g.GetProperty("Frame").GetInt32(),
+                issuer, receiver, g.GetProperty("HitId").GetInt32(), row.GetProperty("Operation").GetInt32());
+            Check(frame == edge.GetProperty("frame").GetInt32() && issuer == 1-receiver &&
+                native == Native(row.GetProperty("Request").GetInt32(),
+                    row.GetProperty("Defense").GetInt32() / 100f, false), "F5 source amount");
+            Check(debited.Add(key), "duplicate F5 receipt in export");
+            var normal = Roster(issuer, 1, 1).SettleAttackDamage(issuer, receiver, before - reserve, native);
+            Check(normal.AppliedDamage == row.GetProperty("Applied").GetInt32() &&
+                normal.HealthAfter + reserve == row.GetProperty("After").GetInt32() &&
+                normal.HealthAfter + reserve == edge.GetProperty("life")[receiver].GetInt32(), "neutral F5/K2");
+            var half = Roster(issuer, .5m, 1).SettleAttackDamage(issuer, receiver, before - reserve, native);
+            Check(half.AppliedDamage == Math.Min(before - reserve, (native+1)/2) &&
+                !debited.Add(key), "one scale and one logical payment");
+            result.Add(new { name, frame, issuer, receiver, before, native, reserve,
+                normal = normal.AppliedDamage, half = half.AppliedDamage });
+        }
+        Check(debited.Count == match.GetProperty("payments").GetInt32(), "missing payment receipts");
+    }
+    Check(matches.GetArrayLength() == 10 && result.Count == 12, "incomplete F5 pair matrix");
+    return result;
 }
 
 // Test-only adapter for a negative, non-absolute request. No source evaluator is present in K2.

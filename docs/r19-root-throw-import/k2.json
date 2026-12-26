@@ -728,6 +728,140 @@
       }
     }
   ],
+  "f5Receipts": [
+    {
+      "name": "authored0",
+      "frame": 4,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 431,
+      "native": 50,
+      "reserve": 1,
+      "normal": 50,
+      "half": 25
+    },
+    {
+      "name": "authored0",
+      "frame": 38,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 736,
+      "native": 73,
+      "reserve": 0,
+      "normal": 73,
+      "half": 37
+    },
+    {
+      "name": "authored0",
+      "frame": 64,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 381,
+      "native": 50,
+      "reserve": 1,
+      "normal": 50,
+      "half": 25
+    },
+    {
+      "name": "protect0",
+      "frame": 4,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 2,
+      "native": 50,
+      "reserve": 1,
+      "normal": 1,
+      "half": 1
+    },
+    {
+      "name": "ko0",
+      "frame": 4,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 2,
+      "native": 50,
+      "reserve": 0,
+      "normal": 2,
+      "half": 2
+    },
+    {
+      "name": "linked0",
+      "frame": 4,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 431,
+      "native": 50,
+      "reserve": 1,
+      "normal": 50,
+      "half": 25
+    },
+    {
+      "name": "authored1",
+      "frame": 8,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 736,
+      "native": 73,
+      "reserve": 0,
+      "normal": 73,
+      "half": 37
+    },
+    {
+      "name": "authored1",
+      "frame": 34,
+      "issuer": 0,
+      "receiver": 1,
+      "before": 431,
+      "native": 50,
+      "reserve": 1,
+      "normal": 50,
+      "half": 25
+    },
+    {
+      "name": "authored1",
+      "frame": 68,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 663,
+      "native": 73,
+      "reserve": 0,
+      "normal": 73,
+      "half": 37
+    },
+    {
+      "name": "protect1",
+      "frame": 8,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 2,
+      "native": 73,
+      "reserve": 1,
+      "normal": 1,
+      "half": 1
+    },
+    {
+      "name": "ko1",
+      "frame": 8,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 2,
+      "native": 73,
+      "reserve": 0,
+      "normal": 2,
+      "half": 2
+    },
+    {
+      "name": "linked1",
+      "frame": 8,
+      "issuer": 1,
+      "receiver": 0,
+      "before": 736,
+      "native": 73,
+      "reserve": 0,
+      "normal": 73,
+      "half": 37
+    }
+  ],
   "k2DirectRepeat": [
     200,
     150,
