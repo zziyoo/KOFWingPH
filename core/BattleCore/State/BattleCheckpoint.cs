@@ -73,7 +73,9 @@ public static class BattleCheckpoint
     private const int SourceOpeningFormatOffset=2560000, GlobalBarsFormatOffset=5120000, HeldExplodFormatOffset=10240000, ScreenExplodFormatOffset=20480000;
     private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000, LocalPaletteFormatOffset=655360000;
     private const long SourceGameTimeFormatOffset=1310720000L, NativeOpeningHostFormatOffset=2621440000L, DistinctOpeningStateFormatOffset=5242880000L, AuthoredOpeningExitFormatOffset=10485760000L, AnimationEndExitFormatOffset=20971520000L, PositiveOpeningSuccessorFormatOffset=41943040000L, OpeningBranchFormatOffset=83886080000L, OpeningBranchReturnFormatOffset=167772160000L;
-    private static long FormatFor(BattleState state) => BaseFormat(state)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
+    private const long LiteralRootFormatOffset=335544320000L;
+    private static long FormatFor(BattleState state) => BaseFormat(state)+
+        (state.Fighters.Any(f=>f.SourceLiteral != null) ? LiteralRootFormatOffset : 0)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
         (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000)+
         (state.SourceObjects?.Instances.Any(i=>i.PendingTransfer is not null || i.Flow?.BorrowedCorpus is not null)==true?160000:0)+
         (state.SourceObjects?.Instances.Any(i=>i.Flow is not null && i.Combat is not null && i.Execution.MoveType=="A")==true?320000:0)+(state.SourceObjects?.Instances.Any(i=>i.TargetBinding is not null)==true?640000:0)+(state.Fighters.Any(f=>f.SourceNeutral is not null)?1280000:0)+
@@ -163,6 +165,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if(format is >=335544320001L and <=671088633313L)format-=LiteralRootFormatOffset;
         if(format is >=167772160001L and <=335544313313L)format-=OpeningBranchReturnFormatOffset;
         if(format is >=83886080001L and <=167772153313L)format-=OpeningBranchFormatOffset;
         if(format is >=41943040001L and <=83886073313L)format-=PositiveOpeningSuccessorFormatOffset;

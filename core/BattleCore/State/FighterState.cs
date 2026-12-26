@@ -99,6 +99,8 @@ public readonly record struct FighterState(
 {
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceLiteralState? SourceLiteral {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLocalPaletteFx? SourceLocalPaletteFx {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceEntryLifeState? SourceEntryLife {get;init;}

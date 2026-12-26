@@ -156,6 +156,7 @@ public sealed class FighterDefinition
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
     public SourceRootNeutralProgram? SourceNeutral {get;}
+    internal SourceLiteralProgram? LiteralRoot { get; init; }
     internal SourceWinnerClockCorpus? WinnerClockCorpus {get;}
     public FighterDefinition(
         string fighterId,

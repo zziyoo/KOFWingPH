@@ -1,9 +1,8 @@
 namespace NewKOF.BattleCore.Combat;
 
 /// <summary>
-/// Isolated single-root scheduling experiment. No roster loader, BattleSimulation
-/// hook or saved-state extension. Only the audit adapter supplies a proved
-/// post-launch slice. Its S/I/N bodies all start AIR 0 and write integers only.
+/// Shared post-launch kernel for the isolated probe and the opt-in no-contact
+/// loader. Its S/I/N bodies all start AIR 0 and write integers only.
 /// </summary>
 internal static class SourceRootLiteralDispatch
 {

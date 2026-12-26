@@ -86,7 +86,26 @@ public static class FighterDataLoader
     }
 
     /// <summary>加载单份文档，同时返回显示名（供角色目录使用）。</summary>
-    public static FighterDataResult LoadDocument(string json, string sourceName)
+    public static FighterDataResult LoadDocument(string json, string sourceName) =>
+        LoadDocumentCore(json, sourceName, null);
+
+    /// <summary>Experimental pinned single-root fixture only. No catalog registration.</summary>
+    public static FighterDataResult LoadExperimentalLiteralRoot(string json, string sourceName)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            var program = new SourceLiteralProgram(root);
+            return LoadDocumentCore(root.GetProperty("fighter").GetRawText(), sourceName, program);
+        }
+        catch (Exception e) when (e is ArgumentException or JsonException)
+        {
+            throw new FighterDataException(sourceName, "literalRoot", e.Message, e);
+        }
+    }
+
+    private static FighterDataResult LoadDocumentCore(string json, string sourceName, SourceLiteralProgram? program)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw Fail(sourceName, "<json>", "内容为空或 null。");
@@ -185,7 +204,7 @@ public static class FighterDataLoader
                     ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
                 winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
                 hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
-                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null),
+                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program },
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }

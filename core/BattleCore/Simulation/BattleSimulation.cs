@@ -192,6 +192,7 @@ public sealed partial class BattleSimulation
     private readonly int _winnerRoundNumber;
     private readonly SourceMatchContext _sourceMatch;
     private readonly int? _sourceRandomSeed;
+    private readonly int? _literalSeat;
 
     private BattleState InitializeSourceGameTime(BattleState state){
         if(_sourceObjects?.RequiresSourceGameTime!=true){
@@ -226,10 +227,24 @@ public sealed partial class BattleSimulation
     /// <param name="training">可选训练规则；null 保持所有历史战斗路径逐位不变。</param>
     public BattleSimulation(FightRoster? roster = null, StageDefinition? stage = null,
         TrainingRules? training = null, bool playRoundEndOutro = false, SourceObjectPlan? sourceObjects = null,
-        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false,int? sourceRandomSeed=null)
+        int winnerRoundNumber = 1,SourceMatchContext? sourceMatch=null, bool recordTargetAcquisitions=false,bool? manageSourceTargets=null,bool manageSourceTargetSelection=false,int? sourceRandomSeed=null,
+        bool experimentalLiteralRoot=false)
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
+        if (_roster.Player1.LiteralRoot != null || _roster.Player2.LiteralRoot != null)
+        {
+            int seat = _roster.Player1.LiteralRoot != null ? 0 : 1;
+            var peer = _roster.Fighter(1-seat);
+            if (!experimentalLiteralRoot || peer.LiteralRoot != null || peer.Moves.Count != 0 ||
+                peer.Commands.Count != 0 || peer.SourceNeutral != null || training != null ||
+                playRoundEndOutro || sourceObjects != null || sourceMatch != null || winnerRoundNumber != 1 ||
+                stage != null || sourceRandomSeed != null || recordTargetAcquisitions || manageSourceTargets != null ||
+                manageSourceTargetSelection || _roster.UsePlayerRecoveryRules || _roster.ActionBufferFramesOverride != null)
+                throw new ArgumentException("Literal dispatch requires an explicit standalone single duel with an idle peer.");
+            _literalSeat=seat;
+        }
+        else if (experimentalLiteralRoot) throw new ArgumentException("Missing literal root document.");
         bool needsRandom=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.UsesRandom==true)) || sourceObjects?.UsesRandom==true;
         _sourceRandomSeed=sourceRandomSeed??(needsRandom?System.Security.Cryptography.RandomNumberGenerator.GetInt32(1,int.MaxValue):null);
         bool needsTargetPair=new[]{_roster.Player1,_roster.Player2}.Any(f=>f.Moves.Any(m=>m.SourceProgram?.Controllers.Any(c=>c.Kind is "targetstate" or "targetbind")==true));
@@ -389,6 +404,10 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_literalSeat is int seat)
+            _roster.Fighter(seat).LiteralRoot!.RequireFrame(state,seat,input);
+        else if (state.Fighter(0).SourceLiteral != null || state.Fighter(1).SourceLiteral != null)
+            throw new ArgumentException("Literal root checkpoint requires its opted-in roster.");
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
@@ -614,6 +633,7 @@ public sealed partial class BattleSimulation
         var candidates = new FighterCandidate[state.Fighters.Count];
         var frozenThisFrame = new bool[candidates.Length];
         SuperPauseState? superPauseRequest = null;
+        SourceLiteralState? literalNext=null;
         // Authored ground-hitstun exits see an idle opponent's current tick of movement.
         bool secondActsFirst = UsesOrderedGroundHitstunExit(state.Fighters[0], 0) &&
             CanMoveBeforeGroundHitstunExit(state.Fighters[1]);
@@ -835,7 +855,12 @@ public sealed partial class BattleSimulation
             var sourceGate=!roundOutroPending?_sourceObjects?.CommandGate(state,i,globalFrame):null;
             if(sourceGate is not null)priorityRecognition=priorityRecognition.WithStepGate(sourceGate);
             bool nativeEntryTick=fighter.PendingNativeRoundAir.HasValue;
-            FighterActionTick tick = nativeEntryTick?new(FighterLogicState.Standing,null,0,recognition,null):FighterStateMachine.Tick(
+            var literal = definition.LiteralRoot;
+            if (literal != null) literalNext=literal.Advance(fighter,i);
+            bool literalStanding = literal != null && literalNext is { Ctrl:true };
+            FighterActionTick tick = literalStanding || nativeEntryTick
+                ? new(FighterLogicState.Standing,null,0,recognition,null)
+                : FighterStateMachine.Tick(
                 fighter.LogicState,
                 fighter.MoveId,
                 fighter.PhaseRemainingFrames,
@@ -868,6 +893,7 @@ public sealed partial class BattleSimulation
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames);
+            if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);
             if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
             if(objectChoices is not null)
                 tick=tick with {Recognition=tick.Recognition.WithoutStepObjectCandidates(objectChoices)};
@@ -1384,6 +1410,7 @@ public sealed partial class BattleSimulation
 
             nextFighters[i] = (sourceTicks?[i] ?? fighter) with
             {
+                SourceLiteral=i==_literalSeat ? literalNext : null,
                 PendingNativeRoundAir=null,PendingNativeRoundContext=null,
                 LogicState = candidates[i].LogicState,
                 MoveId = candidates[i].MoveId,
