@@ -1,0 +1,18 @@
+{
+  "candidate": "665bd673113e953050420e697e69fcaa63684366",
+  "core": {
+    "Passed": 6152,
+    "Failed": 100
+  },
+  "failureNamesSha256": "66d50920d40a341f2d62ba23b72e1437cc06dc90e2ff7222576d94deb8f0e23a",
+  "failureCategory": "missing generated local Terry data",
+  "focusedCore": 72,
+  "sourcePython": 3,
+  "normalBindingPositions": 70,
+  "fullF6ReplayMatches": 38,
+  "fullF6ReplayTicks": 24068,
+  "nativeRerun": false,
+  "wakeUpOverlapAdmitted": false,
+  "focusedPython": 20,
+  "fullPython": "interrupted before final summary"
+}

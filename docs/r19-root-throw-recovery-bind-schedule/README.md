@@ -65,7 +65,7 @@ PYTHONPATH=tools/MugenImporter R19_ROOT_THROW_ARCHIVE=PRIVATE_ZIP python -B -m u
 R19_NORMAL_BIND_IMAGE=PRIVATE_IMAGE R19_REAL_PROGRAM=F6_PRIVATE_IMAGE dotnet test tests/BattleCore.Tests -c Release --filter 'FullyQualifiedName~R19RootBindScheduleTests|FullyQualifiedName~R19RootThrowTests|FullyQualifiedName~R19RealThrowTests|FullyQualifiedName~R19ImportedThrowTests'
 ```
 
-72 focused Core tests, 3 source-specific Python tests, deterministic
+72 focused Core tests, 20 focused root-throw Python tests (including 3 new source-specific tests), deterministic
 image regeneration and 70 observed binding positions passed on Linux.
 The original 1500 full replay is separately verified against the
 retained private F6 inputs and checkpoints. See [source receipt](receipt.json).
@@ -88,3 +88,14 @@ fresh D-drive directory, copy the resulting executable and
 `wakeup-observer.json` into the isolated match workspace's
 `engine/`, and run `wakeup_probe.py D:/PRIVATE_F7 --slot-observer`.
 Keep each raw trial private, compare ordinary and restored streams.
+
+Full cloud Core: 6,152 passed, 100 failed due to missing generated local
+Terry profiles (same failure-name fingerprint as the D8/D9 same-host
+runs). 6,252 total; F6 published 6,249 with the private data supplied.
+This is not a clean full-suite pass or a separate same-host F6 baseline
+run. See [acceptance.json](acceptance.json). No native executable,
+source character package, or private replay was committed.
+
+The full Python sweep was interrupted on the cloud before its final
+summary; no full Python pass count is claimed. All 20 focused
+root-throw Python tests completed, including the three new cases.
