@@ -1,0 +1,296 @@
+{
+  "forward_plus": {
+    "motion": {
+      "stage": "stage3d-third-heights",
+      "referenceStage": "stage3d-alley",
+      "left": -235,
+      "right": 235,
+      "maxProjectionErrorPx": 6.1035156e-05,
+      "periodTicks": 249,
+      "periodSeconds": 4.15,
+      "pauseTicks": 30,
+      "sampleTick": 60,
+      "nodes": [
+        {
+          "name": "Gong",
+          "maxLocalTravel": 0.45302266,
+          "maxBasisDelta": 0.17034115,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Chain",
+          "maxLocalTravel": 1.2916906,
+          "maxBasisDelta": 0.1320627,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 8.4293696e-08,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 1",
+          "maxLocalTravel": 0.5247729,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 2",
+          "maxLocalTravel": 0.2720778,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 3",
+          "maxLocalTravel": 0.41653872,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 4",
+          "maxLocalTravel": 0.50509167,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        }
+      ]
+    },
+    "samples": 316,
+    "maxBlendChannelError": 1,
+    "blendFailures": 0,
+    "contracts": "pass",
+    "combat": "pass",
+    "reference": {
+      "reference": "wing-twin-dragon-tower",
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "comparisons": [
+        {
+          "stage": "stage3d-alley",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00012207031
+        },
+        {
+          "stage": "stage3d-forest",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00013647876
+        },
+        {
+          "stage": "stage3d-third-heights",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00012207031
+        }
+      ]
+    }
+  },
+  "gl_compatibility": {
+    "motion": {
+      "stage": "stage3d-third-heights",
+      "referenceStage": "stage3d-alley",
+      "left": -235,
+      "right": 235,
+      "maxProjectionErrorPx": 6.1035156e-05,
+      "periodTicks": 249,
+      "periodSeconds": 4.15,
+      "pauseTicks": 30,
+      "sampleTick": 60,
+      "nodes": [
+        {
+          "name": "Gong",
+          "maxLocalTravel": 0.45302266,
+          "maxBasisDelta": 0.17034115,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Chain",
+          "maxLocalTravel": 1.2916906,
+          "maxBasisDelta": 0.1320627,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 8.4293696e-08,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 1",
+          "maxLocalTravel": 0.5247729,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 2",
+          "maxLocalTravel": 0.2720778,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 3",
+          "maxLocalTravel": 0.41653872,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        },
+        {
+          "name": "Island 4",
+          "maxLocalTravel": 0.50509167,
+          "maxBasisDelta": 0,
+          "pauseError": 0,
+          "loopError": 0,
+          "repeatError": 0,
+          "rebuildError": 0
+        }
+      ]
+    },
+    "samples": 316,
+    "maxBlendChannelError": 1,
+    "blendFailures": 0,
+    "contracts": "pass",
+    "combat": "pass",
+    "reference": {
+      "reference": "wing-twin-dragon-tower",
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "comparisons": [
+        {
+          "stage": "stage3d-alley",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00012207031
+        },
+        {
+          "stage": "stage3d-forest",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00013647876
+        },
+        {
+          "stage": "stage3d-third-heights",
+          "centerRgb": {
+            "p1Colors": {
+              "pixels": 15044,
+              "different": 0
+            },
+            "p2Colors": {
+              "pixels": 14021,
+              "different": 0
+            },
+            "health": {
+              "pixels": 14400,
+              "different": 0
+            },
+            "power": {
+              "pixels": 2080,
+              "different": 0
+            }
+          },
+          "maxProjectionErrorLogicalPixels": 0.00012207031
+        }
+      ]
+    }
+  }
+}

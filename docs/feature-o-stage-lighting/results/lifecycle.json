@@ -1,0 +1,120 @@
+{
+  "vk-alley-realtime": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      0,
+      0
+    ],
+    "captures": 18
+  },
+  "vk-alley-slow": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      6,
+      6
+    ],
+    "captures": 18
+  },
+  "vk-forest-realtime": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      0,
+      0
+    ],
+    "captures": 18
+  },
+  "vk-forest-slow": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      6,
+      6
+    ],
+    "captures": 18
+  },
+  "vk-switch": {
+    "singleSteps": [
+      44,
+      45
+    ],
+    "visualAuditSha256": "04148dea19d4ea7f6d57be11860536437fd31090372ee82179b9ee05669daf42",
+    "captures": 28,
+    "identical": [
+      [
+        372,
+        381
+      ],
+      [
+        390,
+        391
+      ]
+    ],
+    "reselect": "stage3d-forest"
+  },
+  "gl-alley-realtime": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      0,
+      0
+    ],
+    "captures": 18
+  },
+  "gl-alley-slow": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      6,
+      6
+    ],
+    "captures": 18
+  },
+  "gl-forest-realtime": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      0,
+      0
+    ],
+    "captures": 18
+  },
+  "gl-forest-slow": {
+    "frames": 122,
+    "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+    "knockouts": 2,
+    "maxPoseLag": [
+      6,
+      6
+    ],
+    "captures": 18
+  },
+  "gl-switch": {
+    "singleSteps": [
+      44,
+      45
+    ],
+    "visualAuditSha256": "04148dea19d4ea7f6d57be11860536437fd31090372ee82179b9ee05669daf42",
+    "captures": 28,
+    "identical": [
+      [
+        372,
+        381
+      ],
+      [
+        390,
+        391
+      ]
+    ],
+    "reselect": "stage3d-forest"
+  }
+}
