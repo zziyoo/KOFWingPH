@@ -1,0 +1,112 @@
+{
+  "baseline": "e9a42a676b6d880361762d7815758580ab3eb172",
+  "counts": {
+    "baseline": {
+      "corePassed": 6025,
+      "coreTotal": 6125,
+      "coreFailed": 100,
+      "pythonPassed": 650,
+      "pythonTotal": 697,
+      "pythonSkipped": 47,
+      "pythonFailed": 0
+    },
+    "candidate": {
+      "corePassed": 6048,
+      "coreTotal": 6148,
+      "coreFailed": 100,
+      "pythonPassed": 650,
+      "pythonTotal": 697,
+      "pythonSkipped": 47,
+      "pythonFailed": 0
+    }
+  },
+  "additionalPassingTests": 23,
+  "equalExistingCoreOutcomesSha256": "d8cdc8eaca5ce3cf0a2637c74616059756808dd9b17860dec6edee899d3f53fd",
+  "equalPythonOutcomesSha256": "299ea1c256256ff4afcdde2e50994a08207b33030f611c03a9400c238ff899ef",
+  "sameHistoricalFailuresAndProjectStacks": 100,
+  "sameFullStackCount": 100,
+  "sameGodotBuild": {
+    "built": true,
+    "errors": 0,
+    "warnings": 1,
+    "warningCodes": [
+      "CS8602"
+    ]
+  },
+  "passingF2ProjectionTests": 24,
+  "passingR19FTests": 979,
+  "sameRuntimeReceipts": {
+    "f23": {
+      "cases": 4,
+      "restoredFrames": 356
+    },
+    "f25": {
+      "cases": 4,
+      "restoredFrames": 356
+    },
+    "f26": {
+      "cases": 2,
+      "restoredFrames": 80
+    },
+    "f29": {
+      "cases": 2,
+      "restoredFrames": 90
+    },
+    "f30": {
+      "cases": 12,
+      "restoredFrames": 522
+    },
+    "f31": {
+      "cases": 6,
+      "restoredFrames": 396
+    },
+    "f32": {
+      "cases": 6,
+      "restoredFrames": 404
+    },
+    "f33": {
+      "cases": 6,
+      "restoredFrames": 962
+    }
+  },
+  "sameF10Outcomes": true,
+  "sameF27Receipts": true,
+  "exactZipProductSets": 8,
+  "extendedReplayComparison": {
+    "f34": {
+      "runtimeProducts": 1,
+      "allRuntimeProductsEqual": true,
+      "digest": "64d7aa5f5d488cb0a0252ba0ae201987f93955f1f39e439cb0a673155f8e2112"
+    },
+    "f35": {
+      "runtimeProducts": 1,
+      "allRuntimeProductsEqual": true,
+      "digest": "0fca8861c0969eaeab54db69a8d4106a517265a48c743613b1aca716162b5344"
+    },
+    "f36": {
+      "runtimeProducts": 1,
+      "allRuntimeProductsEqual": true,
+      "digest": "04b35520b1d3b4c5f85e179d75bf6beeec6a38ef115be8ce220a8525b6bd6dd5"
+    },
+    "f38": {
+      "runtimeProducts": 2,
+      "allRuntimeProductsEqual": true,
+      "digest": "102f44d89516991ba7db0766bf3c746fd0268474f16cb054244f7b7c91c3a6c1"
+    },
+    "f39": {
+      "runtimeProducts": 2,
+      "allRuntimeProductsEqual": true,
+      "digest": "245082d80ee842b935819f0f56dd684edf0d0e015ff39d4563853bb12513610a"
+    },
+    "f40": {
+      "runtimeProducts": 2,
+      "allRuntimeProductsEqual": true,
+      "digest": "56a9bb8f201327d357d9fdc02d4e1699a52d28c58bc85523c43f8fce4eb97b59"
+    },
+    "f41": {
+      "runtimeProducts": 2,
+      "allRuntimeProductsEqual": true,
+      "digest": "d40c01f41848d2b5792b000c150b8127a898174ee7c0dca3c48be8afcd57e4ca"
+    }
+  }
+}
