@@ -1,0 +1,17 @@
+{
+  "baseline": "5d502a0f89764ec1386a726a113fbcb8151d9657",
+  "candidateCore": "7b0163ee3ecbc466edd1856289ea2461ac77804c",
+  "supplementalLocalFiles": 24,
+  "sameAssembliesAsCleanRun": true,
+  "profileSetSha256": "273aa6f181d93bdde019cd3f7335b47a0360bc56e8838dd5e845f2f0cfc0c249",
+  "baselineTests": {
+    "passed": 6148,
+    "failed": 0,
+    "previouslyMissingData": 100
+  },
+  "candidateTests": {
+    "passed": 6204,
+    "failed": 0,
+    "previouslyMissingData": 100
+  }
+}

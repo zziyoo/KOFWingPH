@@ -62,6 +62,14 @@ var resumed = SourceRootThrowPair.OpenContract(hidden:true, config, BattleCheckp
 |ff54dca|3369039|反席中点舍入第 698 拍误差 0.25|
 |6b34455|59c22b1|低血施方和宽镜头越界组合曾能提前取得|
 
+## 同机验收
+
+[干净检出对照](gates/README.md)有 100 项相同的 Core 失败，错误消息与归一化完整调用栈相同。两个独立检出仅补入同一组 24 个本地生成的 Terry 配置文件后，[基线 6,148 项、候选 6,204 项全部通过](local-profiles.md)。两组结果均保留，仓库未收录这些配置。
+
+- 两侧 Python 各 650 项通过、47 项跳过、0 项失败。Godot Release 非增量构建各 0 错误，保留同一个 CS8602 警告。
+- [旧回放](gates/summary.json)的 42 例、3,166 个恢复帧回执一致，扩展配置 11 份运行时文件和 8 组归档重导产物逐字节一致。
+- [五包矩阵](gates/matrix.json)的 14 行结果与 F3 及 E20 的对应观测一致。14 行均为 incomplete，整角链接和发布验收仍为 0。
+
 ## 复验
 
 先按[原生记录](native/README.md)重采或离线校验。新建空目录作为日志输出。完整快照与原包留在私有 D 盘。以下在检出根执行。
