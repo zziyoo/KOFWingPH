@@ -1,0 +1,105 @@
+{
+  "f23": {
+    "runtimeFiles": {
+      "core-execution.json": "c0c7005e8c8fa2aa9f6d81de16fc766aa274e9c25e5f30743fe11e67009b39ee"
+    },
+    "cases": 4,
+    "restored": 356
+  },
+  "f25": {
+    "runtimeFiles": {
+      "core-execution.json": "c0c7005e8c8fa2aa9f6d81de16fc766aa274e9c25e5f30743fe11e67009b39ee"
+    },
+    "cases": 4,
+    "restored": 356
+  },
+  "f26": {
+    "runtimeFiles": {
+      "winner-outro-core-receipt.json": "60578f3973f1a48287fc4eeac2eec8ff5b1971aa159cc69777e98247ff5d5d36"
+    },
+    "cases": 2,
+    "restored": 80
+  },
+  "f29": {
+    "runtimeFiles": {
+      "winner-outro-core-receipt.json": "3ae9aa8497c6d3ddab14798b8408d44a3b09066a61ab0273efa4d0c964a6ed2c"
+    },
+    "cases": 2,
+    "restored": 90
+  },
+  "f30": {
+    "runtimeFiles": {
+      "winner-selector-core-receipt.json": "80709ef2d49ab005fb471cf8e191bf9c2f916afb71ee302814e3a164d6aaa68d"
+    },
+    "cases": 12,
+    "restored": 522
+  },
+  "f31": {
+    "runtimeFiles": {
+      "winner-root-core-receipt.json": "3110abb4102c6aa195d8bdc62ef3bd7b21ad4d7d8f2ef7331e2846a22185e4e4"
+    },
+    "cases": 6,
+    "restored": 396
+  },
+  "f32": {
+    "runtimeFiles": {
+      "winner-root-core-receipt.json": "5ceba438b6f2a421e494acae67ceb77c655791e183f63f4c23a19fdec7e6e155"
+    },
+    "cases": 6,
+    "restored": 404
+  },
+  "f33": {
+    "runtimeFiles": {
+      "winner-root-core-receipt.json": "1b04ccd9d3eacfcacd05d6262719202c2b512b92c0699f7dcc600fedcf4b6876"
+    },
+    "cases": 6,
+    "restored": 962
+  },
+  "f27": {
+    "runtimeFiles": {
+      "p1/winner-outro-core-receipt.json": "60578f3973f1a48287fc4eeac2eec8ff5b1971aa159cc69777e98247ff5d5d36"
+    }
+  },
+  "f10": {
+    "matchedOutcomeLines": 23
+  },
+  "f34": {
+    "runtimeFiles": {
+      "core-execution.json": "525e1363acd029834c9dcdeeadcd30b54dd893847f0bdac94547054da7b49914"
+    }
+  },
+  "f35": {
+    "runtimeFiles": {
+      "runtime-execution.json": "8caaefb49240d6ae99b2efe7bb8cf2b000b2356c97fd256bf1196c5c3956e218"
+    }
+  },
+  "f36": {
+    "runtimeFiles": {
+      "runtime-execution.json": "edb2a9c08f7cbec3a93e8360b8488b710fd8909c32470eec632e52afefd24448"
+    }
+  },
+  "f38": {
+    "runtimeFiles": {
+      "full-combat-execution.json": "a7f0b58c68f22cf2e4323adb742cdcde54baa633aa04eee8c066cf1d1a6465f0",
+      "runtime-execution.json": "71f035aacc53c22c59de1c471f02e798621b4da6632d20ab1bf48ac9dbc97286"
+    }
+  },
+  "f39": {
+    "runtimeFiles": {
+      "full-combat-execution.json": "d8cd468745b1ca1f72fee564140f91a3242a7ee15766871c85d95ec5b7e9679b",
+      "runtime-execution.json": "71f035aacc53c22c59de1c471f02e798621b4da6632d20ab1bf48ac9dbc97286"
+    }
+  },
+  "f40": {
+    "runtimeFiles": {
+      "full-combat-execution.json": "d331b33fed01e6a235d513672dd9a7231c3c85c6279ba4b46c779016d786cd1b",
+      "runtime-execution.json": "71f035aacc53c22c59de1c471f02e798621b4da6632d20ab1bf48ac9dbc97286"
+    }
+  },
+  "f41": {
+    "runtimeFiles": {
+      "full-combat-execution.json": "7013ea7264a21362089d20dbca25310f2b9a836352041c821efc17bfb6f6d6a6",
+      "runtime-execution.json": "71f035aacc53c22c59de1c471f02e798621b4da6632d20ab1bf48ac9dbc97286"
+    }
+  }
+}
