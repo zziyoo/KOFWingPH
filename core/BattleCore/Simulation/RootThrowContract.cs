@@ -46,8 +46,19 @@ internal sealed record RootThrowRoute(int Hit, int Startup, int Range, int Actio
 }
 
 public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceived=0, int RightReceived=0,
-    int LastLeft=-1, int LastRight=-1)
+    int LastLeft=-1, int LastRight=-1, int CenterQuarters=0)
 {
+    // Effective camera after free movement. Once a throw settles, retain its
+    // contact viewport until the body ends so bank/width validation is local.
+    internal RootThrowLedger FrameCamera(BattleState state)
+    {
+        float left=(float)state.Fighter(0).PositionX.ToDouble();
+        float right=(float)state.Fighter(1).PositionX.ToDouble();
+        float center=right-left>=200 ? (left+right)*.5f :
+            Math.Clamp(CenterQuarters*.25f,right-100,left+100);
+        return this with { CenterQuarters=Math.Clamp((int)MathF.Round(4*center,MidpointRounding.AwayFromZero),-600,600) };
+    }
+
     internal RootThrowLedger Acquire(RootGrab g) => g.Issuer==0 ?
         this with { RightReceived=RightReceived+1, LastRight=g.Frame } :
         this with { LeftReceived=LeftReceived+1, LastLeft=g.Frame };
@@ -58,7 +69,8 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
     {
         if (Contract==null) throw new ArgumentException("Missing contract.");
         Contract.Validate();
-        if (Contract.LeftLife!=round.LeftLife || Contract.RightLife!=round.RightLife ||
+        if (CenterQuarters is < -600 or > 600 || s.Frame==0 && CenterQuarters!=0 ||
+            Contract.LeftLife!=round.LeftLife || Contract.RightLife!=round.RightLife ||
             Contract.FirstGameTime!=s.SourceGameTimeBase || LeftReceived<0 || RightReceived<0 ||
             (long)LeftReceived+RightReceived!=round.Captures || round.Captures>s.Frame ||
             LastLeft==LastRight && round.Captures>0 ||

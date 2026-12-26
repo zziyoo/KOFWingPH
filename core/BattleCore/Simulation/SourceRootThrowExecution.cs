@@ -48,8 +48,12 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
     internal int Receiver => 1 - Grab.Issuer;
 
-    private static FixedPoint Edge(FixedPoint x,int dir) =>
-        x*dir > Limit-Route.Width ? dir*(Limit-Route.Width) : x;
+    private static FixedPoint Edge(FixedPoint x,int dir,RootThrowLedger? ledger=null)
+    {
+        var front=ledger==null ? (FixedPoint)Limit :
+            FixedPoint.FromFraction(ledger.CenterQuarters*dir,4)+145;
+        return x*dir>front-Route.Width ? (front-Route.Width)*dir : x;
+    }
     private static float FlightX(float x,int dir) => Math.Clamp(x+dir*Route.FlightSpeed,-Limit,Limit);
 
     internal static SourceRootThrowExecution Start(RootGrab g,RootThrowContract? contract)
@@ -80,7 +84,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         int dir=Grab.Facing;
         float local=X*dir;
         float midpoint=((float)IssuerX.ToDouble()*dir+local)*.5f;
-        float limit=Math.Clamp(MathF.Round(midpoint*4)*.25f+145,-5,Limit);
+        float limit=Math.Clamp(MathF.Round(midpoint*4,MidpointRounding.AwayFromZero)*.25f+145,-5,Limit);
         return dir*Math.Min(local+speed,limit);
     }
 
@@ -100,8 +104,9 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         return this with {IssuerX=x*dir, Travel=Travel+(moved ? "1" : "0")};
     }
 
-    internal SourceRootThrowExecution Tick(int frame,RootThrowContract? contract)
+    internal SourceRootThrowExecution Tick(int frame,RootThrowLedger? ledger)
     {
+        var contract=ledger?.Contract;
         if (NextPause > 0)
             return this with { Pause = NextPause, NextPause = NextPause-1 };
 
@@ -113,7 +118,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             {
                 // Width constrains the issuer before the one-tick default bind.
                 int dir = Grab.Facing;
-                FixedPoint x = Edge(IssuerX,dir);
+                FixedPoint x = Edge(IssuerX,dir,ledger);
                 n = n with { IssuerX=x, X=(float)(x+dir*Route.Offset).ToDouble(), BoundTo=Grab.Issuer };
             }
             if (a == Route.PaymentTick)

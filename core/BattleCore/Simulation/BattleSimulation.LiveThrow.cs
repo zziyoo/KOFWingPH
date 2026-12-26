@@ -126,7 +126,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
         int travel=0;
         for (int frame=g.Frame+1; frame<s.Frame; frame++)
         {
-            expected=expected.Tick(frame,Ledger?.Contract);
+            expected=expected.Tick(frame,Ledger);
             if (Ledger!=null && expected.IssuerState==0 && !expected.Lethal)
             {
                 if (e.Travel==null || travel>=e.Travel.Length) throw new ArgumentException("Missing free actor motion.");
@@ -179,6 +179,7 @@ public sealed partial class BattleSimulation
             standing[i]=standing[i] with { PositionX=s.Fighter(i).PositionX };
             next=new BattleState(next.Frame,standing,next.StateVersion);
         }
+        if (round.Ledger!=null) round=round with { Ledger=round.Ledger.FrameCamera(next) };
         if (next.SourceTargets is { Count: 1 } targets)
         {
             int a=targets[0].AttackerSeat;
@@ -208,20 +209,23 @@ public sealed partial class BattleSimulation
         if (e.Travel==null) fighters[a]=e.ProjectIssuer(fighters[a]);
         fighters[1-a]=e.ProjectReceiver(fighters[1-a]);
         bool done=e.StateNumber==0;
-        return new BattleState(frame,fighters,incoming.StateVersion,outcome) {
+        var state=new BattleState(frame,fighters,incoming.StateVersion,outcome) {
             RootThrow=round with { Execution=done ? null : e },
             SourceGameTimeBase=round.Ledger?.Contract.FirstGameTime ?? SourceRootThrowExecution.ClockOrigin,
             SourceTargets=done ? null : e.Released ? Array.Empty<SourceTargetRelation>() : incoming.SourceTargets,
             SourceTargetedBy=done ? null : e.Released ? Array.Empty<SourceTargetRelation>() : incoming.SourceTargetedBy,
             SourceTargetRoundSerial=done ? null : 1, SourceTargetSelection=done ? null : true
         };
+        if (done && state.RootThrow.Ledger is {} ledger)
+            state=state with { RootThrow=state.RootThrow with { Ledger=ledger.FrameCamera(state) } };
+        return state;
     }
 
     private BattleStepResult StepCaptured(BattleState s,FrameInput input,RootThrowRound round,
         SourceRootThrowExecution old)
     {
         int a=old.Grab.Issuer, b=1-a;
-        var e=old.Tick(s.Frame,_contract);
+        var e=old.Tick(s.Frame,round.Ledger);
         if (_contract!=null && !e.Lethal && e.IssuerState==0)
             return StepDuringGetup(s,input,round,old,e);
         if (input.ForPlayer(a)!=0 || input.ForPlayer(b)!=0 &&
