@@ -1,0 +1,119 @@
+"""Compare local TRX and per-ID unittest results. Print counts and digests only."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/R19F"))
+from acceptance_suite import project_stack
+
+
+def digest(ids):
+    return hashlib.sha256("".join(k + "\n" for k in sorted(ids)).encode()).hexdigest()
+
+
+def suite():
+    tests = Path.cwd() / "tools/MugenImporter/tests"
+    sys.path[:0] = [str(tests), str(tests.parent)]
+
+    def flatten(items):
+        for test in items:
+            if isinstance(test, unittest.TestSuite):
+                yield from flatten(test)
+            else:
+                yield test
+
+    return list(flatten(unittest.defaultTestLoader.discover(str(tests))))
+
+
+def capture(out, tag, shard):
+    cases = suite()
+    names = sorted({t.id().split(".")[0] for t in cases})
+    if shard is not None:
+        modules = names[shard::8]
+        selected = [t for t in cases if t.id().split(".")[0] in modules]
+        result = unittest.TextTestRunner(verbosity=2).run(unittest.TestSuite(selected))
+        data = dict(ids=[t.id() for t in selected], total=result.testsRun,
+                    failed={t.id(): v for t, v in result.failures + result.errors},
+                    skipped={t.id(): v for t, v in result.skipped})
+        (out / f"{tag}{shard}.json").write_text(json.dumps(data), encoding="ascii")
+        return
+    env = dict(os.environ, PYTHONPATH=str(Path.cwd() / "tools/MugenImporter"),
+               PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
+    env.pop("NEWKOF_TERRY_AUDIT", None)
+
+    def run(i):
+        with (out / f"{tag}{i}.log").open("xb") as f:
+            subprocess.run([sys.executable, "-B", __file__, "--capture", tag, "--out", out,
+                            "--shard", str(i)], env=env, check=True, stdout=f, stderr=f)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(run, range(8)))
+    if sorted(t.id() for t in cases) != sorted(python_results(out, tag)):
+        raise ValueError("Incomplete Python discovery")
+
+
+def python_results(out, tag):
+    found = {}
+    for i in range(8):
+        data = json.loads((out / f"{tag}{i}.json").read_bytes())
+        if data["failed"] or data["total"] != len(data["ids"]):
+            raise ValueError(f"Review {tag}{i} locally")
+        for key in data["ids"]:
+            if key in found:
+                raise ValueError("Duplicate test ID")
+            found[key] = data["skipped"].get(key)
+    print(tag, "Python", len(found), "skipped", sum(v is not None for v in found.values()), digest(found))
+    return found
+
+
+def core(root):
+    def normalize(text):
+        text = text.replace(str(root), "WORKSPACE").replace(root.as_posix(), "WORKSPACE")
+        return re.sub(r":line \d+", ":line N", text)
+    rows = ET.parse(root / "build/reg/core.trx").findall(".//{*}UnitTestResult")
+    failed = {}
+    for r in rows:
+        if r.get("outcome") == "Failed":
+            failed[r.get("testName")] = (normalize(r.find(".//{*}Message").text),
+                                         project_stack(normalize(r.find(".//{*}StackTrace").text)))
+    ids = Counter((r.get("testName"), r.get("outcome")) for r in rows)
+    print("Core", Counter(r.get("outcome") for r in rows), digest(failed))
+    return ids, failed
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--capture", choices=("db", "dc"))
+    p.add_argument("--shard", type=int, choices=range(8), help=argparse.SUPPRESS)
+    p.add_argument("--baseline", type=Path)
+    args = p.parse_args()
+    out = args.out.resolve()
+    if (ROOT / "build").resolve() not in [out, *out.parents]:
+        p.error("Use candidate build/ for private logs")
+    if args.capture:
+        out.mkdir(parents=True, exist_ok=True)
+        capture(out, args.capture, args.shard)
+    else:
+        if not args.baseline:
+            p.error("Supply the D worktree")
+        base = args.baseline.resolve()
+        db, dc = [python_results(out, tag) for tag in ("db", "dc")]
+        if db != dc or len(db) != 697:
+            raise ValueError("Python test IDs or outcomes changed")
+        old, a = core(base)
+        new, b = core(ROOT)
+        extra = new - old
+        if old - new or a != b or old.total() != 6101 or extra.total() != 5 or any(
+                ".R19LiteralDispatchTests." not in name or status != "Passed" for name, status in extra):
+            raise ValueError("Review Core test IDs, outcomes or failure details")
+        print("D outcomes preserved, five additional dispatch tests passed")
