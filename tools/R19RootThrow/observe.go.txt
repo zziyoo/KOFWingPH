@@ -1,0 +1,71 @@
+package main
+
+import (
+ "encoding/json"
+ "os"
+)
+
+var audit struct {
+ Frames int
+ Inputs [][2]int
+ Restore bool
+}
+var epoch,step = -1,-1
+var logThrow *json.Encoder
+var stream *os.File
+func startThrow(){
+ if step<0 {
+  b,err:=os.ReadFile("input.json");if err!=nil{panic(err)}
+  if err=json.Unmarshal(b,&audit);err!=nil{panic(err)}
+  stream,err=os.Create("trace.jsonl");if err!=nil{panic(err)}
+  logThrow=json.NewEncoder(stream)
+  sys.randseed=1337
+ }
+ step++
+ if epoch<0 && sys.roundState()==2 {epoch=step}
+}
+func keyThrow(c *Char, keys [14]bool)[14]bool{
+ if c==nil || logThrow==nil || c.playerNo<0 || c.playerNo>1 {return keys}
+ keys=[14]bool{}
+ if epoch>=0 && step-epoch<len(audit.Inputs){
+  m:=audit.Inputs[step-epoch][c.playerNo]
+  for i:=range keys{keys[i]=m&(1<<i)!=0}
+ }
+ return keys
+}
+func traceThrow(tag string,c *Char,extra ...any){
+ if epoch<0 || c==nil || c.helperIndex!=0 || c.playerNo>1 {return}
+ owner,elem,et:=-1,int32(0),int32(0)
+ if c.ss.sb!=nil{owner=c.ss.sb.playerNo}
+ if c.anim!=nil{elem=c.anim.curelem+1;et=c.anim.curelemtime}
+ row:=[]any{step-epoch,tag,c.playerNo,c.id,c.ss.no,owner,c.ss.time,c.animNo,elem,et,c.life,c.pos[0],c.pos[1],c.facing,c.bindToId,c.bindTime,c.targets,c.ghv.hitid,c.stchtmp,c.ctrl(),c.pauseBool,c.hitPauseTime,sys.pausetime,sys.roundState(),c.alive(),c.ss.moveType,c.ghv.targetedBy,c.hitdef.attr,extra}
+ if err:=logThrow.Encode(row);err!=nil{panic(err)}
+}
+func recordThrow(c *Char,sc StateController){
+ switch sc.(type) {
+ case targetLifeAdd:traceThrow("life",c)
+ case targetState:traceThrow("send",c)
+ case targetBind:traceThrow("bind",c)
+ case pause:traceThrow("pause",c)
+ case selfState:traceThrow("self",c)
+ case changeState:if c.ss.no==1502 {traceThrow("active",c)}
+ }
+}
+func finishThrow(){
+ if step<0 || !sys.tickNextFrame(){return}
+ if step>1500 {panic("no live round")}
+ if epoch<0{return}
+ for i:=0;i<2;i++{traceThrow("end",sys.chars[i][0],epoch)}
+ if audit.Restore{
+  id:=step%2
+  sys.savePool.curStateID=id
+  sys.savePool.Free(id)
+  gs:=NewGameState()
+  gs.SaveState(id)
+  sys.loadPool.curStateID=id
+  sys.loadPool.Free(id)
+  gs.LoadState(id)
+  for i:=0;i<2;i++{traceThrow("loaded",sys.chars[i][0],epoch)}
+ }
+ if step-epoch>=audit.Frames-1{stream.Close();os.Exit(0)}
+}
