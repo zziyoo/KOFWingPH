@@ -1,0 +1,126 @@
+using System.Buffers;
+using System.Buffers.Binary;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Security.Cryptography;
+
+namespace NewKOF.BattleCore.State;
+
+/// <summary>
+/// A round-local restore point immediately before State.Frame. BattleState and
+/// its descendants are immutable. Restoring is a reference assignment, followed
+/// by Step with the original simulation configuration and the corrected inputs.
+/// Never deserialize a checkpoint from a peer.
+/// </summary>
+public readonly record struct BattleCheckpoint(BattleState State)
+{
+    // Bump for changes to the field layout or its canonical encoding.
+    public const int ProtocolVersion = 1;
+
+    public ulong ComputeHash() => ComputeHash(State);
+
+    /// <summary>Diagnostic checksum, not a message authenticator.</summary>
+    public static ulong ComputeHash(BattleState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        using var buffer = new HashBuffer();
+        buffer.Word(ProtocolVersion);
+        WriteState(buffer, state);
+        return buffer.Finish();
+    }
+
+    // Build a typed visitor once, exclusively from local Core types. Public
+    // properties alone omit the private recognition edges, reservation flags
+    // and BufferedResult clocks. Never hash object identity, CLR padding,
+    // GetHashCode(), the process culture or reflection enumeration order.
+    private static readonly Action<HashBuffer, BattleState> WriteState =
+        (Action<HashBuffer, BattleState>)CompileWriter(typeof(BattleState));
+
+    private static Delegate CompileWriter(Type type)
+    {
+        var buffer = Expression.Parameter(typeof(HashBuffer));
+        var value = Expression.Parameter(type);
+        return Expression.Lambda(Visit(buffer, value), buffer, value).Compile();
+    }
+
+    private static Expression Visit(ParameterExpression buffer, Expression value)
+    {
+        Type type = value.Type;
+        Expression Word(Expression number) =>
+            Expression.Call(buffer, nameof(HashBuffer.Word), null, number);
+        Expression Optional(Expression present, Expression body) =>
+            Expression.IfThenElse(present, Expression.Block(Word(Expression.Constant(1UL)), body),
+                Word(Expression.Constant(0UL)));
+
+        if (type == typeof(bool))
+            return Word(Expression.Condition(value, Expression.Constant(1UL), Expression.Constant(0UL)));
+        if (type.IsEnum || type == typeof(int) || type == typeof(long) || type == typeof(uint))
+            return Word(Expression.Convert(value, typeof(ulong)));
+        if (Nullable.GetUnderlyingType(type) is not null)
+            return Optional(Expression.Property(value, "HasValue"), Visit(buffer, Expression.Property(value, "Value")));
+
+        Expression contents;
+        if (type == typeof(string))
+            contents = Expression.Call(buffer, nameof(HashBuffer.Text), null, value);
+        else if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+        {
+            Type item = type.GetGenericArguments()[0];
+            contents = Expression.Call(buffer, nameof(HashBuffer.Items), [item], value,
+                Expression.Constant(CompileWriter(item)));
+        }
+        else
+        {
+            if (type.Assembly != typeof(BattleState).Assembly || !type.IsSealed ||
+                (!type.IsValueType && type.BaseType != typeof(object)))
+                throw new NotSupportedException($"Unsupported checkpoint type: {type}");
+
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            var fields = type.GetFields(flags).OrderBy(f => f.Name, StringComparer.Ordinal);
+            contents = Expression.Block(fields.Select(f => Visit(buffer, Expression.Field(value, f))));
+        }
+        return type.IsValueType ? contents :
+            Optional(Expression.ReferenceNotEqual(value, Expression.Constant(null, type)), contents);
+    }
+
+    private sealed class HashBuffer : IDisposable
+    {
+        private byte[] _bytes = ArrayPool<byte>.Shared.Rent(8192);
+        private int _length;
+
+        public void Word(ulong value)
+        {
+            if (_length > _bytes.Length - sizeof(ulong))
+            {
+                var larger = ArrayPool<byte>.Shared.Rent(checked(_length * 2));
+                _bytes.CopyTo(larger, 0);
+                ArrayPool<byte>.Shared.Return(_bytes);
+                _bytes = larger;
+            }
+            BinaryPrimitives.WriteUInt64LittleEndian(_bytes.AsSpan(_length), value);
+            _length += sizeof(ulong);
+        }
+
+        public void Text(string text)
+        {
+            Word((ulong)text.Length);
+            foreach (char unit in text)
+                Word(unit);
+        }
+
+        public void Items<T>(IReadOnlyList<T> items, Action<HashBuffer, T> write)
+        {
+            Word((ulong)items.Count);
+            for (int i = 0; i < items.Count; i++)
+                write(this, items[i]);
+        }
+
+        public ulong Finish()
+        {
+            Span<byte> digest = stackalloc byte[SHA256.HashSizeInBytes];
+            SHA256.HashData(_bytes.AsSpan(0, _length), digest);
+            return BinaryPrimitives.ReadUInt64LittleEndian(digest);
+        }
+
+        public void Dispose() => ArrayPool<byte>.Shared.Return(_bytes);
+    }
+}
