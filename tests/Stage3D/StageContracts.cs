@@ -50,6 +50,7 @@ public partial class StageContracts : Node2D
             Check(view.GetCamera3D() != null && map.Scene3D!.UnitsPerMeter == 50 &&
                 map.Scene3D.Distance == 10 && !map.Scene3D.Orthographic &&
                 map.Scene3D.PitchDegrees == (id == "stage3d-alley" ? 0 : 5), $"Presentation: {id}");
+            CheckBakedMaterials(view, layer, id);
             if (id == "stage3d-alley")
             {
                 var water = view.GetNode<MeshInstance3D>("AsphaltHighlights");
@@ -103,6 +104,45 @@ public partial class StageContracts : Node2D
             layer.Free();
         }
         CheckMixedLayers();
+    }
+
+    private static void CheckBakedMaterials(SubViewport view, StageVisualLayer layer, string id)
+    {
+        bool compatibility = RenderingServer.GetCurrentRenderingMethod() == "gl_compatibility";
+        Check(layer.GetNode<Sprite2D>("StageComposite").Material == null, "Unexpected viewport filter");
+        int count = 0, masks = 0, blends = 0;
+        foreach (var instance in view.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+        {
+            if (instance.Mesh is not ArrayMesh mesh) continue;
+            for (int i = 0; i < mesh.GetSurfaceCount(); i++)
+            {
+                count++;
+                var source = (BaseMaterial3D)mesh.SurfaceGetMaterial(i);
+                var active = instance.GetActiveMaterial(i);
+                Check(source.ShadingMode == BaseMaterial3D.ShadingModeEnum.Unshaded, "Expected a baked set");
+                if (!compatibility)
+                    Check(active is BaseMaterial3D { VertexColorUseAsAlbedo: true }, "Native linear material");
+                else
+                {
+                    Check(active is ShaderMaterial, $"Missing Compatibility bake on {source.ResourceName}");
+                    var shader = (ShaderMaterial)active;
+                    Check(shader.GetShaderParameter("albedo_map").AsGodotObject() == source.AlbedoTexture,
+                        "Albedo replaced");
+                    if (source.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor)
+                    {
+                        masks++;
+                        Check(Mathf.IsEqualApprox(shader.GetShaderParameter("cutoff").AsSingle(), .46f),
+                            "Changed leaf cutoff");
+                    }
+                    else if (source.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
+                        blends++;
+                }
+            }
+        }
+        Check(count == (id == "stage3d-alley" ? 30 : 10), "Unexpected surface count");
+        if (compatibility)
+            Check(id == "stage3d-alley" ? blends == 2 && masks == 0 : blends == 0 && masks == 3,
+                $"Unexpected alpha modes on {id}");
     }
 
     private static StageRuntime LoadContract(JsonNode doc)

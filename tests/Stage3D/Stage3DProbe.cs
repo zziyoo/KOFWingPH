@@ -18,6 +18,9 @@ public partial class Stage3DProbe : Node
 {
     private GameRoot _game = null!;
     private string _stage = "", _output = "";
+    private bool _lighting;
+    private ShaderMaterial? _road;
+    private readonly List<object> _views = [];
     private bool _expect3D, _training, _smoke, _buffered;
     private int _render, _round, _start, _finish, _exit, _replayed, _knockouts, _freeze;
     private float _maxProjectionError;
@@ -44,6 +47,7 @@ public partial class Stage3DProbe : Node
         _output = Arg("--ui-shot-dir");
         _training = Arg("--ui-auto-start") == "training";
         _expect3D = args.Contains("--expect-3d");
+        _lighting = args.Contains("--lighting-captures");
         _smoke = args.Contains("--stage3d-smoke");
         _buffered = args.Contains("--probe-buffer") && !_training;
         if (_stage.Length == 0 || _output.Length == 0 || Arg("--ui-auto-start") is not ("pvp" or "training"))
@@ -111,6 +115,11 @@ public partial class Stage3DProbe : Node
                 _background = scene.GetNodeOrNull<SubViewport>("StageVisual/StageViewport");
                 Require((_background?.GetCamera3D() != null) == _expect3D, "Unexpected 2D/3D route");
             }
+            if (_lighting && _stage == "stage3d-alley")
+            {
+                _road ??= SyncWater(_background!);
+                _road.SetShaderParameter("probe_seconds", state.Frame / 60f);
+            }
             if (_replay?.Frame == state.Frame)
             {
                 if (state.Round.Reason == RoundEndReason.Knockout)
@@ -130,9 +139,26 @@ public partial class Stage3DProbe : Node
             if (state.Round.IsFinished || state.RoundOutro.IsActive) next = (None, None);
             SetKeys(0, next.Item1);
             SetKeys(1, next.Item2);
-            if ((_smoke && tick == 48) || (_training && tick == 180)) Complete();
+            if ((_lighting && tick == 610) || (_smoke && tick == 48) || (_training && tick == 180)) Complete();
         }
         catch (Exception e) { Fail(e); }
+    }
+
+    // Menu loading takes a variable number of render frames. Drive only the test
+    // instance's ripple clock from the same battle frame for every paired PNG.
+    private static ShaderMaterial SyncWater(SubViewport view)
+    {
+        var road = view.GetNode<MeshInstance3D>("AsphaltHighlights");
+        var material = (ShaderMaterial)road.GetActiveMaterial(0).Duplicate();
+        string code = material.Shader.Code;
+        Require(code.Contains("TIME"), "Missing asphalt clock");
+        material.Shader = new Shader
+        {
+            Code = code.Replace("TIME", "probe_seconds").Replace("shader_type spatial;",
+                "shader_type spatial;\nuniform float probe_seconds;")
+        };
+        road.SetSurfaceOverrideMaterial(0, material);
+        return material;
     }
 
     // Start from each first live post-intro snapshot. From then on the replay can
@@ -305,6 +331,7 @@ public partial class Stage3DProbe : Node
 
     private void Shot(string name, BattleScene? scene = null)
     {
+        if (_lighting && name is not ("center" or "apex" or "left-wall" or "right-wall")) return;
         if (!_seen.Add(name)) return;
         var state = scene?.CurrentBattleState;
         var lens = scene?.GetNode<Camera2D>("ManagedCamera");
@@ -320,6 +347,21 @@ public partial class Stage3DProbe : Node
                 hp = f.Health, power = f.Power
             }).ToArray()
         };
+        if (_lighting)
+        {
+            var view = _background!;
+            var camera = view.GetCamera3D();
+            var env = camera.Environment;
+            _views.Add(new
+            {
+                name, lensY = lens!.Position.Y, camera = camera.Transform.ToString(), camera.Fov,
+                size = new[] { view.Size.X, view.Size.Y }, msaa = view.Msaa3D.ToString(),
+                tone = env.TonemapMode.ToString(), env.TonemapExposure, env.FogEnabled,
+                ambient = env.AmbientLightColor.ToString(), env.AmbientLightEnergy,
+                lights = view.FindChildren("*", "Light3D", true, false).Count,
+                waterSeconds = _road?.GetShaderParameter("probe_seconds").AsSingle()
+            });
+        }
         _shots.Add(item);
         _pending.Add(name);
         GD.Print("[Stage3D] " + JsonSerializer.Serialize(item));
@@ -338,7 +380,7 @@ public partial class Stage3DProbe : Node
             foreach (string name in _pending)
             {
                 Save(GetViewport(), name);
-                if (name == "center" && _background != null) Save(_background, "center-background");
+                if ((_lighting || name == "center") && _background != null) Save(_background, name + "-background");
             }
         }
         catch (Exception e) { Fail(e); }
@@ -348,7 +390,12 @@ public partial class Stage3DProbe : Node
     private void Complete()
     {
         var required = new List<string> { "selection", "center" };
-        if (!_smoke)
+        if (_lighting)
+        {
+            required = ["center", "apex", "left-wall", "right-wall"];
+            File.WriteAllText(Path.Combine(_output, "views.json"), JsonSerializer.Serialize(_views));
+        }
+        else if (!_smoke)
         {
             if (_training) required.AddRange(["training-boxes", "training-hit"]);
             else
@@ -358,7 +405,7 @@ public partial class Stage3DProbe : Node
                 if (_knockouts != 2) throw new InvalidOperationException($"Observed {_knockouts} knockouts");
             }
         }
-        if (_expect3D && !_training) required.AddRange(["zoom-out", "zoom-in"]);
+        if (!_lighting && _expect3D && !_training) required.AddRange(["zoom-out", "zoom-in"]);
         string[] missing = required.Except(_seen).ToArray();
         Require(missing.Length == 0, "Missing " + string.Join(", ", missing));
         Require(_inputDiffs.Count == 0, "Different effective input: " + string.Join(", ", _inputDiffs.Take(5)));

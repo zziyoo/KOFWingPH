@@ -166,7 +166,8 @@ internal sealed class Stage3DView
             if (root is not Node3D set)
                 throw new InvalidOperationException("expected a Node3D scene root");
             motion?.Bind(set, clips);
-            if (!ValidateSet(set, vertexColors, low))
+            var lighting = vertexColors ? StageBakedLighting.ForScene(path, low) : null;
+            if (!ValidateSet(set, vertexColors, low, lighting))
                 throw new InvalidOperationException("expected a Node3D with visible mesh geometry");
             return set;
         }
@@ -179,7 +180,7 @@ internal sealed class Stage3DView
 
     // Check the entire tree before entering it. In particular, never register imported
     // collision objects, physics bodies, scripted nodes, secondary cameras or UI.
-    private static bool ValidateSet(Node node, bool vertexColors, bool low)
+    private static bool ValidateSet(Node node, bool vertexColors, bool low, StageBakedLighting? lighting)
     {
         if (node.GetScript().VariantType != Variant.Type.Nil ||
             node.GetClass() is not ("Node3D" or "MeshInstance3D" or "MultiMeshInstance3D" or "Marker3D"))
@@ -198,8 +199,14 @@ internal sealed class Stage3DView
             for (int i = 0; i < mesh.GetSurfaceCount(); i++)
             {
                 if (instance.GetActiveMaterial(i) is not BaseMaterial3D source) continue;
-                bool bake = vertexColors && !source.VertexColorUseAsAlbedo &&
+                bool hasColor = vertexColors &&
                     (mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatColor) != 0;
+                if (hasColor && lighting?.CreateMaterial(source) is { } corrected)
+                {
+                    instance.SetSurfaceOverrideMaterial(i, corrected);
+                    continue;
+                }
+                bool bake = hasColor && !source.VertexColorUseAsAlbedo;
                 // Retain deliberately nearest-filtered materials. At grazing angles
                 // the floor otherwise collapses to a very small, blurred mip level.
                 bool filter = !low && source.AlbedoTexture != null &&
@@ -219,7 +226,7 @@ internal sealed class Stage3DView
             }
         }
         foreach (Node child in node.GetChildren())
-            geometry |= ValidateSet(child, vertexColors, low);
+            geometry |= ValidateSet(child, vertexColors, low, lighting);
         return geometry && node is Node3D { Visible: true };
     }
 
