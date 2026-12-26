@@ -1,0 +1,156 @@
+{
+  "baseline": "5d502a0f89764ec1386a726a113fbcb8151d9657",
+  "compileOnly": true,
+  "incomplete": 14,
+  "fullyLinked": 0,
+  "runtimeVerified": 0,
+  "releaseAccepted": 0,
+  "sameFullReceipts": true,
+  "sameE20FactsSha256": {
+    "standard": "1d5e3f334b8661e8aafdc34177b2f39e267bb9d3c9932f06020471d9caea6b8a",
+    "ordered": "b16f8f2b80e684a1a6a342162569dce2e2a808f220e71326756a55ca23bbb087",
+    "neutral": "794a8046d2ec898074a618149a82ab190b28e8d2f884e5cc7368881f3dce64b1"
+  },
+  "rows": [
+    {
+      "mode": "standard",
+      "caseId": "Terry98",
+      "unchangedGaps": 1084,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 612,
+        "globalControllers": 440,
+        "objectDependencies": 32
+      }
+    },
+    {
+      "mode": "standard",
+      "caseId": "CloneZero2000",
+      "unchangedGaps": 451,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 184,
+        "globalControllers": 248,
+        "objectDependencies": 19
+      }
+    },
+    {
+      "mode": "standard",
+      "caseId": "KyoOrochiType",
+      "unchangedGaps": 379,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 219,
+        "globalControllers": 157,
+        "objectDependencies": 3
+      }
+    },
+    {
+      "mode": "standard",
+      "caseId": "Rugal2002",
+      "unchangedGaps": 861,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 303,
+        "globalControllers": 502,
+        "objectDependencies": 56
+      }
+    },
+    {
+      "mode": "standard",
+      "caseId": "Krizalid",
+      "unchangedGaps": 334,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 248,
+        "globalControllers": 77,
+        "objectDependencies": 9
+      }
+    },
+    {
+      "mode": "ordered",
+      "caseId": "Terry98",
+      "unchangedGaps": 1455,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 941,
+        "globalControllers": 476,
+        "objectDependencies": 38
+      }
+    },
+    {
+      "mode": "ordered",
+      "caseId": "CloneZero2000",
+      "unchangedGaps": 671,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 295,
+        "globalControllers": 357,
+        "objectDependencies": 19
+      }
+    },
+    {
+      "mode": "ordered",
+      "caseId": "KyoOrochiType",
+      "unchangedGaps": 535,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 323,
+        "globalControllers": 209,
+        "objectDependencies": 3
+      }
+    },
+    {
+      "mode": "ordered",
+      "caseId": "Rugal2002",
+      "unchangedGaps": 1238,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 506,
+        "globalControllers": 676,
+        "objectDependencies": 56
+      }
+    },
+    {
+      "mode": "ordered",
+      "caseId": "Krizalid",
+      "unchangedGaps": 594,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 411,
+        "globalControllers": 174,
+        "objectDependencies": 9
+      }
+    },
+    {
+      "mode": "neutral",
+      "caseId": "Terry98",
+      "unchangedGaps": 1082,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 612,
+        "globalControllers": 438,
+        "objectDependencies": 32
+      }
+    },
+    {
+      "mode": "neutral",
+      "caseId": "CloneZero2000",
+      "unchangedGaps": 451,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 184,
+        "globalControllers": 248,
+        "objectDependencies": 19
+      }
+    },
+    {
+      "mode": "neutral",
+      "caseId": "Rugal2002",
+      "unchangedGaps": 861,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 303,
+        "globalControllers": 502,
+        "objectDependencies": 56
+      }
+    },
+    {
+      "mode": "neutral",
+      "caseId": "Krizalid",
+      "unchangedGaps": 334,
+      "gapsByLayer": {
+        "explicitlyUnsupported": 248,
+        "globalControllers": 77,
+        "objectDependencies": 9
+      }
+    }
+  ]
+}
