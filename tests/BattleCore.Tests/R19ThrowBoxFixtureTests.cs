@@ -70,4 +70,53 @@ public class R19ThrowBoxFixtureTests
         Assert.True(s.Fighter(1-seat).PositionY>0);
         Assert.Null(s.ThrowLock);
     }
+    private static void UntilFree(BattleSimulation sim, ref BattleState s, int seat)
+    {
+        for (int i=0; i<70; i++)
+        {
+            foreach (var f in s.Fighters)
+                Assert.False(f.PositionY > 0 && f.LogicState == FighterLogicState.Standing);
+            Step(sim, ref s, seat);
+        }
+        Assert.Null(s.PendingThrow);
+        Assert.Null(s.ThrowLock);
+        Assert.All(s.Fighters, f=>Assert.Equal(FighterLogicState.Standing, f.LogicState));
+        Assert.True(s.Fighter(1).PositionX - s.Fighter(0).PositionX >= 60);
+    }
+
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void MeleeBindStillRequiresStrikeContact(bool miss)
+    {
+        FighterDefinition Body(string id) => new(id,[new("dive", [], InputBits.LightPunch)],
+            [new("arc", "dive", 2, 1, 7,
+                attacks:[new(45,50,28,24,damage:1,hitstunFrames:10)],
+                airMotion:new(1,6,0,5,2,1),
+                contactResetTicks:[2],
+                contactTransition:new("end",6,6,requiresHit:true),
+                strikeCapture:new(2,18,12,60,3,"arc","held","down")),
+             new("end","dive",1,1,2,isFollowUp:true)]);
+        var sim = new BattleSimulation(new FightRoster(Body("Arc"), Body("Flux")));
+        var s = Start(miss ? 160 : 60);
+        var events = new List<BattleEvent>();
+        bool airborneBind = false, groundRelease = false;
+        for (int i=0;i<22;i++)
+        {
+            var outcome = Step(sim,ref s,0,i==0 ? InputBits.LightPunch : 0);
+            events.AddRange(outcome.Events);
+            Assert.Null(s.PendingThrow);
+            Assert.Null(s.ThrowLock);
+            var target = s.Fighter(1);
+            airborneBind |= target.LogicState == FighterLogicState.Thrown && target.PositionY > 0;
+            groundRelease |= airborneBind && target.LogicState == FighterLogicState.Knockdown && target.PositionY == 0;
+            Assert.False(target.PositionY > 0 && target.LogicState == FighterLogicState.Standing);
+        }
+        Assert.Equal(!miss,events.Any(e=>e.Type == BattleEventType.Hit));
+        Assert.DoesNotContain(events,e=>e.Type is BattleEventType.ThrowHit or BattleEventType.ThrowAttempt);
+        Assert.Equal(!miss,airborneBind);
+        Assert.Equal(!miss,groundRelease);
+        UntilFree(sim,ref s,0);
+    }
+
 }
