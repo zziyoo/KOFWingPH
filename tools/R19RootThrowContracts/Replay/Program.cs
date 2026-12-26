@@ -6,6 +6,11 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+if (args is ["legacy",var tree,var archive])
+{
+    LegacyProjection.Compare(tree,archive);
+    return;
+}
 if (args.Length<3 || args[0] is not ("record" or "verify"))
     throw new ArgumentException("record|verify <checkout> <private-output> [case names...]");
 bool record=args[0]=="record";
