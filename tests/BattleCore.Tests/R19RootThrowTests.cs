@@ -14,7 +14,8 @@ public class R19RootThrowTests
     public void ContactCheckpointCarriesPendingBorrowAcrossSeats(int seat)
     {
         var hit = Contact(seat);
-        var wire = BattleCheckpoint.Write(hit.State);
+        var program = Program(seat);
+        var wire = program.Write(program.Start(hit));
         using var doc = System.Text.Json.JsonDocument.Parse(wire);
         Assert.True(doc.RootElement.TryGetProperty("RootThrow", out var root),
             "The root relation alone has no pending library or receiver state.");
@@ -35,6 +36,49 @@ public class R19RootThrowTests
     }
 
     private static SourceRootThrowPair Pair() => new(Roster(), "capture", 1500, 7, hidden:true);
+
+    private static SourceRootThrowProgram Program(int seat, int self = 5100)
+    {
+        var donor = new Dictionary<int, RootThrowBody> {
+            [1502]=RootThrowBody.Hold, [1406]=RootThrowBody.Fall, [5100]=RootThrowBody.Hold };
+        var receiver = new Dictionary<int, RootThrowBody> {
+            [1502]=RootThrowBody.OwnHit, [1406]=RootThrowBody.OwnHit, [5100]=RootThrowBody.OwnHit };
+        return Pair().Link(new(1501,1502,151,1406,self),
+            seat == 0 ? donor : receiver, seat == 0 ? receiver : donor);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReturnUsesReceiverLibraryAndPreservesTheRelationship(int seat)
+    {
+        var program = Program(seat);
+        var state = program.Start(Contact(seat));
+        var link = state.Target;
+        Assert.Throws<NotSupportedException>(() => program.Advance(state, issuerInterrupted:true));
+        Assert.Throws<NotSupportedException>(() => program.Advance(state, landed:true));
+        Assert.Throws<NotSupportedException>(() => Program(seat, 5101).Start(Contact(seat)));
+        Assert.Throws<NotSupportedException>(() => Program(1-seat).Start(Contact(seat)));
+        for (int i = 1; i <= 151; i++) state = program.Advance(state);
+        Assert.Equal(RootThrowBody.Hold, state.Body);
+        state = program.Advance(state);
+        Assert.Equal(RootThrowBody.Fall, state.Body);
+        Assert.Equal(1, state.RootThrow.Time);
+        var frozen = program.Advance(state, paused:true);
+        Assert.Equal(1, frozen.RootThrow.Time);
+        var returned = program.Advance(frozen, landed:true);
+        Assert.Equal(RootThrowBody.OwnHit, returned.Body);
+        Assert.Equal(1-seat, returned.RootThrow.LibrarySeat);
+        Assert.Equal(link, returned.Target);
+        Assert.Null(program.ExitHit(returned).Target);
+        Assert.Throws<InvalidOperationException>(() => program.ExitHit(state));
+        var wire = program.Write(returned);
+        Assert.Throws<System.Text.Json.JsonException>(() => Program(1-seat).Read(wire));
+        var forged = System.Text.Json.Nodes.JsonNode.Parse(wire)!;
+        forged["RootThrow"]!["LibrarySeat"] = seat;
+        Assert.Throws<System.Text.Json.JsonException>(() =>
+            program.Read(System.Text.Encoding.UTF8.GetBytes(forged.ToJsonString())));
+    }
 
     private static BattleStepResult Contact(int seat, bool far = false, bool clash = false)
     {

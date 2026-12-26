@@ -6,8 +6,9 @@ namespace NewKOF.BattleCore.Simulation;
 
 /// <summary>Hidden one-on-one contact boundary. Never registers moves on a roster.
 /// Only the scoped caller may consume a capture. It is not an ordinary strike or Helper.</summary>
-public sealed class SourceRootThrowPair
+public sealed partial class SourceRootThrowPair
 {
+    private readonly FightRoster _roster;
     private readonly BattleSimulation _contact;
     private readonly string _move;
     private readonly int _hitId;
@@ -26,6 +27,7 @@ public sealed class SourceRootThrowPair
                 throw new NotSupportedException("Expected a single isolated zero-damage root grab.");
         }
         _move = move;
+        _roster = roster;
         _hitId = hitId;
         _round = round;
         _contact = new BattleSimulation(roster);
@@ -34,6 +36,9 @@ public sealed class SourceRootThrowPair
     public BattleStepResult StepToContact(BattleState state, FrameInput input)
     {
         if (state.SourceTargets is not null || state.SourceObjects is not null || state.Projectiles.Count != 0 ||
+            state.SourceOpening is not null || state.SourceRandom is not null || state.RoundTimerRemainingFrames != null ||
+            state.ScriptedPause.IsActive || state.SuperPause.IsActive || state.RoundOutro.IsActive ||
+            state.Fighter(0).Id != 0 || state.Fighter(1).Id != 1 ||
             state.PendingThrow is not null || state.ThrowLock is not null || state.Round.IsFinished ||
             state.SourceTargetRoundSerial is int serial && serial != _round)
             throw new NotSupportedException("Capture requires a fresh pair with no other live target domain.");
