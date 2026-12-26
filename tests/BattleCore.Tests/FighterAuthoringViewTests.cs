@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Authoring;
 using NewKOF.BattleCore.Data;
 using Xunit;
@@ -44,6 +45,34 @@ public sealed class FighterAuthoringViewTests
           }]
         }
         """;
+
+    [Fact]
+    public void ReadOnlyViewReportsWallPushControlTimingAndGuardCancelGate()
+    {
+        var input = JsonNode.Parse(MinimalJson)!;
+        input["allowWallPushOvershoot"] = true;
+        var move = input["moves"]![0]!;
+        move["controlReturnsAt"] = 26;
+        move["controlReturnsOnFinalFrame"] = true;
+        move["guardCancel"] = JsonNode.Parse("""
+            {"commandId":"KiteInput","powerCost":1000,"minimumBlockstunTicks":2,"forbidHeldDown":true}
+            """);
+
+        var loaded = FighterAuthoring.Load(input.ToJsonString(), "editor-fixture");
+        Assert.True(loaded.Ok, loaded.Diagnostic?.Reason);
+        var json = JsonNode.Parse(loaded.View!.ToJson())!;
+        Assert.True(json["allowWallPushOvershoot"]!.GetValue<bool>());
+        var projected = json["moves"]![0]!;
+        Assert.Equal(26, projected["controlReturnsAt"]!.GetValue<int>());
+        Assert.True(projected["controlReturnsOnFinalFrame"]!.GetValue<bool>());
+        Assert.True(projected["hasGuardCancel"]!.GetValue<bool>());
+        var guard = projected["guardCancel"]!;
+        Assert.Equal("KiteInput", guard["commandId"]!.GetValue<string>());
+        Assert.Equal(1000, guard["powerCost"]!.GetValue<int>());
+        Assert.Equal(2, guard["minimumBlockstunTicks"]!.GetValue<int>());
+        Assert.False(guard["allowDuringBlockShake"]!.GetValue<bool>());
+        Assert.True(guard["forbidHeldDown"]!.GetValue<bool>());
+    }
 
     [Fact]
     public void FormalProfiles_ExposeNormalizedViewAndAiMoves()

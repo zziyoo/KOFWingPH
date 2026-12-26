@@ -47,7 +47,7 @@ public static class MoveCancelSummary
                     rule.RequiresHitConfirm, rule.RequiresBlockConfirm, rule.RequiresReversalConfirm))
                 AddPhaseSpans(spans, rule.WindowFirstFrame, rule.WindowLastFrame, rule.Phases, move, total);
         // The source may return control before the nominal animation end.
-        int end = Math.Min(total, move.ControlReturnsAt ?? total);
+        int end = move.ControlReturnsOnFinalFrame ? total : Math.Min(total, move.ControlReturnsAt ?? total);
         return MoveFrameData.Merge(spans.Where(w => w.First <= end).Select(w => new MoveFrameWindow(w.First, Math.Min(w.Last,end))));
     }
 

@@ -69,7 +69,8 @@ public sealed record FighterAuthoringView(
     AuthoringAiMove[] AiMoves,
     FighterAiHints? AiHints = null,
     AuthoringDamageRules? DamageRules = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringVar9Rule? Var9Rule = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringVar9Rule? Var9Rule = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AllowWallPushOvershoot = false)
 {
     private static readonly JsonSerializerOptions CompactJson = new()
     {
@@ -114,7 +115,7 @@ public sealed record FighterAuthoringView(
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
             authoringCommands, moves, aiMoves, definition.AiHints, ToDamageRules(definition.DamageRules),
-            ToVar9Rule(definition.Var9Rule));
+            ToVar9Rule(definition.Var9Rule), definition.AllowWallPushOvershoot);
     }
 
     private static AuthoringVar9Rule? ToVar9Rule(SourceVar9Rule? rule) => rule is null ? null : new(
@@ -216,7 +217,10 @@ public sealed record FighterAuthoringView(
         move.ControlReturnsAt, move.StrikeCapture is { } capture ? new AuthoringStrikeCapture(
             capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
             capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
-            capture.TargetGroundClip) : null, move.CancelOnly);
+            capture.TargetGroundClip) : null, move.CancelOnly, move.ControlReturnsOnFinalFrame,
+        move.GuardCancel is { } guardCancel ? new AuthoringGuardCancel(guardCancel.CommandId,
+            guardCancel.PowerCost, guardCancel.MinimumBlockstunTicks, guardCancel.AllowDuringBlockShake,
+            guardCancel.ForbidHeldDown) : null);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -474,7 +478,12 @@ public sealed record AuthoringMove(
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
     int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
     int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CancelOnly = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool CancelOnly = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ControlReturnsOnFinalFrame = false,
+    AuthoringGuardCancel? GuardCancel = null);
+
+public sealed record AuthoringGuardCancel(string CommandId, int PowerCost, int MinimumBlockstunTicks,
+    bool AllowDuringBlockShake, bool ForbidHeldDown);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

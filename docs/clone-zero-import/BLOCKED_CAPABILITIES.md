@@ -147,8 +147,7 @@
 - 仍阻塞 / 已知差异（未伪造）：
   - 4 键引擎无法输入 6 键别名 `z`/`c`；CMD `var(2)=13/14/15` 原包无写入（静态不可达，不建模）；模式门控 `!var(12)&&!var(13)` 无模式系统；`AfterImage`/`EnvColor`/`Explod 8000` 表现控制器未渲染。
   - 既有奔跑相位：`dodge_from_run` 自 rel13 起本地比原生少一个 `1621/256` 步长（700 自身相对位移/时长精确，测试显式断言常量偏移，未改通用奔跑时钟）。
-  - 气量 3000 上限处防御奖励 +20 与取消 -1000 的同帧顺序原生得到 2020、本地受 `MaxPower=3000` 钳制为 2000；980/999/1000 边界已对齐，重复消费案例用 2600 隔离该上限。
-  - 原生探针只注入 `p1Power`，P2 防御取消无原生样本（P2 普通回避与真实投技已采）；本地防御取消路径按席位对称但未伪造 P2 取消证据。
+  - 双席满气首拍取消时，原生先扣 1000 再入账已挂起的奖励，得到 2020。本地在防御结算时已按 `MaxPower=3000` 钳制，取消后为 2000。双席末拍均为 2000。P2 的 980/999/1000 首末拍矩阵与本地一致。[脱敏补采记录](stage9-review/guard-cancel-meter-native.json)
   - 本地 `Throw800C/D` 为 1 拍 Startup 的既有近似：抓取状态行比原生即时 810/820 晚 1 行；测试在原生抓取行后转以 `ThrowHit/Thrown/ThrowDamage` 与免疫事件验收，不声称 810/820/822 逐帧等价。
   - Godot 真实动画只采普通 700；705/755 防御取消、152 蹲防取消、投技命中/免疫未做 Godot 壳逐帧采样。
 - 下一条必杀路由核查（均未具备运行时能力，未实现/未伪造）：900/950 需模式计时 `var(12)/var(13)`、模式倍率/护甲/NoFG/EnvColor/Explod；1000/2100 需 Helper 实体与状态机；1100/1200/1300/1500 需 7 段多 HitDef 的 `var(6)/fvar(2)` 动态缩放与 TargetState 1005/1006/1501/1502 自定义受击状态（及 Width/AttackDist/PosAdd/TargetBind/TargetLifeAdd 等）；1400 需 Projectile + TargetDrop/TargetState + 1406 Pause/GameTime；2000 需 30 个 HitDef、多段 TargetState/TargetDrop、SuperPause/PosSet/AssertSpecial/多状态脚本。对应源码见 `specials-audit.json` 与 `ACCEPTANCE.md` §15.4。

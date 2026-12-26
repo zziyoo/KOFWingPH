@@ -14,15 +14,22 @@ public class GuardCancelTests
         FighterDataLoader.Load(File.ReadAllText(path), path);
 
     private static FighterDefinition GuardCancelFighter(bool addGuardCancel = true, bool addNormal = true,
-        int minimumBlockstunTicks = 1)
+        int minimumBlockstunTicks = 1, bool? forbidHeldDown = null)
     {
         JsonNode json = JsonNode.Parse(File.ReadAllText(
             Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json")))!;
-        json["commands"]!.AsArray().Add(JsonNode.Parse("""
+        JsonNode command = JsonNode.Parse("""
             {"commandId":"GcCmd","directions":["Back"],"buttons":["LightPunch","LightKick"],
              "maxSequenceFrames":1,"buttonToleranceFrames":0,"priority":100,"bufferLifetimeFrames":2,
              "chargeHoldFrames":0,"chargeReleaseToleranceFrames":0}
-            """));
+            """)!;
+        if (forbidHeldDown.HasValue)
+        {
+            command["directions"] = new JsonArray();
+            // Place the fixture punch within reach of a crouching defender.
+            json["moves"]![0]!["attacks"]![0]!["offsetUp"]!["numerator"] = 35;
+        }
+        json["commands"]!.AsArray().Add(command);
         if (addNormal && !addGuardCancel)
             json["moves"]!.AsArray().Add(JsonNode.Parse("""
                 {"moveId":"NormalDodge","commandId":"GcCmd","startupFrames":1,"activeFrames":1,
@@ -38,6 +45,8 @@ public class GuardCancelTests
                 {"commandId":"GcCmd","powerCost":1000,"minimumBlockstunTicks":1}
                 """);
             move["guardCancel"]!["minimumBlockstunTicks"] = minimumBlockstunTicks;
+            if (forbidHeldDown is { } forbid)
+                move["guardCancel"]!["forbidHeldDown"] = forbid;
             json["moves"]!.AsArray().Add(move);
         }
         return FighterDataLoader.Load(json.ToJsonString());
@@ -99,6 +108,114 @@ public class GuardCancelTests
         Assert.Equal(19, result.State.Fighter(0).StunRemainingFrames);
         Assert.Equal(999, result.State.Fighter(0).Power);
         Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.MoveStarted);
+        Assert.Contains(result.State.Fighter(0).RecognitionState.Buffer,
+            entry => entry.Match.CommandId == "GcCmd" && !entry.Consumed);
+    }
+
+    private const InputBits Chord = InputBits.LightPunch | InputBits.LightKick;
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OrdinaryGuardCancel_HeldDownRejectsWithoutConsumingUntilReleased(int seat)
+    {
+        var (sim, state) = ReachOrdinaryBlockstun(seat, 1000, forbidHeldDown: true);
+        int chordFrame = state.Frame;
+        BattleStepResult denied = sim.Step(state, SeatInput(chordFrame, seat, InputBits.Down | Chord));
+        FighterState defender = denied.State.Fighter(seat);
+
+        Assert.Equal(1000, defender.Power);
+        Assert.Equal(FighterLogicState.Blockstun, defender.LogicState);
+        Assert.DoesNotContain(denied.Events, e => e.MoveId == "GuardDodge");
+        Assert.Contains(defender.RecognitionState.Buffer,
+            entry => entry.Match.CommandId == "GcCmd" && entry.Match.ButtonFrame == chordFrame && !entry.Consumed);
+
+        // Ordinary blockstun still permits a live buffered chord. The buttons stay held
+        // on release, so the prior recognition must be consumed and the cost paid once.
+        BattleStepResult accepted = sim.Step(denied.State, SeatInput(denied.State.Frame, seat, Chord));
+        AssertGuardDodgeStarted(accepted, seat, chordFrame);
+        for (int i = 0; i < 3; i++)
+        {
+            accepted = sim.Step(accepted.State, SeatInput(accepted.State.Frame, seat, Chord));
+            Assert.Equal(0, accepted.State.Fighter(seat).Power);
+            Assert.DoesNotContain(accepted.Events, e => e.Type == BattleEventType.MoveStarted && e.MoveId == "GuardDodge");
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 999)]
+    [InlineData(1, 999)]
+    [InlineData(0, 1000)]
+    [InlineData(1, 1000)]
+    public void OrdinaryGuardCancel_ReleaseDownWithFreshChord_StillRequiresMeter(int seat, int power)
+    {
+        var (sim, state) = ReachOrdinaryBlockstun(seat, power, forbidHeldDown: true);
+        BattleStepResult result = sim.Step(state, SeatInput(state.Frame, seat, Chord));
+        if (power >= 1000)
+        {
+            AssertGuardDodgeStarted(result, seat, state.Frame);
+            return;
+        }
+
+        FighterState defender = result.State.Fighter(seat);
+        Assert.Equal(power, defender.Power);
+        Assert.Equal(FighterLogicState.Blockstun, defender.LogicState);
+        Assert.DoesNotContain(result.Events, e => e.MoveId == "GuardDodge");
+        Assert.Contains(defender.RecognitionState.Buffer,
+            entry => entry.Match.CommandId == "GcCmd" && entry.Match.ButtonFrame == state.Frame && !entry.Consumed);
+    }
+
+    [Fact]
+    public void OrdinaryGuardCancel_WithoutDownRestrictionStillAcceptsHeldDown()
+    {
+        var (sim, state) = ReachOrdinaryBlockstun(0, 1000, forbidHeldDown: false);
+        AssertGuardDodgeStarted(sim.Step(state, SeatInput(state.Frame, 0, InputBits.Down | Chord)), 0, state.Frame);
+    }
+
+    private static (BattleSimulation Sim, BattleState State) ReachOrdinaryBlockstun(int seat, int power, bool forbidHeldDown)
+    {
+        FighterDefinition fighter = GuardCancelFighter(minimumBlockstunTicks: 0, forbidHeldDown: forbidHeldDown);
+        GuardCancelDefinition guardCancel = fighter.FindMoveById("GuardDodge")!.GuardCancel!;
+        Assert.False(guardCancel.AllowDuringBlockShake);
+        Assert.Equal(forbidHeldDown, guardCancel.ForbidHeldDown);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+        BattleState state = new(0,
+            [FighterState.Create(0, 1000, -30, Facing.Right) with { Power = seat == 0 ? power : 0 },
+             FighterState.Create(1, 1000, 30, Facing.Left) with { Power = seat == 1 ? power : 0 }],
+            BattleState.CurrentStateVersion);
+        InputBits guard = InputBits.Down | (seat == 0 ? InputBits.Left : InputBits.Right);
+        bool blocked = false;
+        for (int frame = 0; frame < 18; frame++)
+        {
+            BattleStepResult step = sim.Step(state, SeatInput(frame, seat, guard,
+                frame == 0 ? InputBits.LightPunch : InputBits.None));
+            blocked |= step.Events.Any(e => e.Type == BattleEventType.Blocked && e.TargetFighterId == seat);
+            state = step.State;
+            FighterState defender = state.Fighter(seat);
+            if (defender.LogicState == FighterLogicState.Blockstun && defender.HitstopRemainingFrames == 0)
+            {
+                Assert.True(blocked);
+                Assert.True(defender.Movement.DownHeld);
+                Assert.Equal(power, defender.Power);
+                return (sim, state);
+            }
+        }
+
+        throw new InvalidOperationException("The real attack did not reach ordinary blockstun.");
+    }
+
+    private static FrameInput SeatInput(int frame, int seat, InputBits input, InputBits opponent = InputBits.None) =>
+        seat == 0 ? new(frame, input, opponent) : new(frame, opponent, input);
+
+    private static void AssertGuardDodgeStarted(BattleStepResult result, int seat, int chordFrame)
+    {
+        FighterState defender = result.State.Fighter(seat);
+        Assert.Equal("GuardDodge", defender.MoveId);
+        Assert.Equal(0, defender.Power);
+        Assert.Contains(result.Events,
+            e => e.Type == BattleEventType.MoveStarted && e.MoveId == "GuardDodge" && e.SourceFighterId == seat);
+        Assert.Contains(defender.RecognitionState.Buffer,
+            entry => entry.Match.CommandId == "GcCmd" && entry.Match.ButtonFrame == chordFrame && entry.Consumed);
     }
 
     [Fact]

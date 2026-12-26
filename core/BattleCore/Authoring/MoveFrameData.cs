@@ -45,7 +45,7 @@ public sealed record MoveFrameData(int StartupFrames, int ActiveFrames, int Reco
         var grabs = Merge(move.Throws.Select(a => Window(a.FirstActiveFrame, a.LastActiveFrame)));
         var emissions = Merge(move.Projectiles.Select(p => Window(p.SpawnAtActiveFrame, p.SpawnAtActiveFrame)));
         var all = Merge(strikes.Concat(grabs).Concat(emissions));
-        int controlEnd = Math.Min(total, move.ControlReturnsAt ?? total);
+        int controlEnd = move.ControlReturnsOnFinalFrame ? total : Math.Min(total, move.ControlReturnsAt ?? total);
         // Non-attacking system actions and hidden animation previews retain their authored phases.
         MoveFrameData data = all.Count == 0
             ? new(move.StartupFrames, move.ActiveFrames,

@@ -863,6 +863,7 @@ def build():
         move = {
             'moveId': move_id, 'displayName': spec['display'], 'commandId': spec['command'],
             'controlReturnsAt': total - 1,
+            'controlReturnsOnFinalFrame': True,
             'actionBufferFrames': 11, 'allowedFrom': 'Standing',
             'startupFrames': startup, 'activeFrames': active, 'recoveryFrames': recovery,
             'hurtboxTimeline': hurtbox_timeline(action),
@@ -1036,6 +1037,7 @@ def build():
         'displayName': '克隆零',
         'useCommandPriority': True,
         'legacyAutoTurn': True,
+        'allowWallPushOvershoot': True,
         'continueGroundGuardWhileHeld': True,
         'forwardGuardDistance': frac(Fraction(150)),
         'movement': {

@@ -81,6 +81,7 @@ public sealed class BattleSimulation
     private readonly FightRoster _roster;
     private readonly StageDefinition _stage;
     private readonly bool _useFighterSeparation;
+    private readonly bool _allowWallPushOvershoot;
     private readonly bool _hasScriptedPause;
     private readonly bool[] _hasBlockShakeGuardCancel;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
@@ -105,6 +106,7 @@ public sealed class BattleSimulation
     {
         _roster = roster ?? FightRoster.CreateEmpty();
         _useFighterSeparation = stage is null && _roster.FacingGroundSeparation.HasValue;
+        _allowWallPushOvershoot = _roster.Player1.AllowWallPushOvershoot && _roster.Player2.AllowWallPushOvershoot;
         _useOriginalPush = _roster.Player1.OriginalPush is not null && _roster.Player2.OriginalPush is not null;
         _wallKnockbackTransfer = _useOriginalPush &&
             _roster.Player1.OriginalPush!.WallKnockbackTransfer &&
@@ -4694,7 +4696,8 @@ public sealed class BattleSimulation
     /// <item>若钳制后间距仍不足（一方触墙无法承担份额）：<b>剩余量由仍有墙余量的
     ///       一方承担</b>——二次对称分配、触墙方取其可用量、剩余全给未触墙方
     ///       （两侧同时触墙意味着间距已 = 场地宽度 ≥ 最小间距，由 StageDefinition
-    ///       构造期校验保证不会发生）。墙角不再残留重叠（旧算法会停在 582/640）。</item>
+    ///       构造期校验保证不会发生）。双方开启墙角过冲时，未触墙方补到原始缺口，
+    ///       触墙方已发生的部分位移计入最终间距。</item>
     /// </list>
     ///
     /// <para>全部运算为 <see cref="FixedPoint"/> 整数算术（deficit/2 对偶数原始值精确、
@@ -4796,24 +4799,41 @@ public sealed class BattleSimulation
         FixedPoint loFinal = _stage.ClampX(loCand - loShare);
         FixedPoint hiFinal = _stage.ClampX(hiCand + hiShare);
 
-        // 墙角（Ikemen pushDetection 同构，等权 pushfactor=1）：先各推一半并钳墙；
-        // 仅一侧被墙截断时，未触墙一侧（getter）的目标位移取原始 overlapX（= deficit），
-        // 补足 extra = deficit - 实际已移；若墙侧仍有余量地移动了一部分，该部分不回收。
-        FixedPoint actualLo = loCand - loFinal;
-        FixedPoint actualHi = hiFinal - hiCand;
-        bool loCornered = actualLo < loShare;
-        bool hiCornered = actualHi < hiShare;
-        if (loCornered && !hiCornered)
+        if (_allowWallPushOvershoot)
         {
-            FixedPoint extra = deficit - actualHi;
-            if (extra > FixedPoint.Zero)
-                hiFinal = _stage.ClampX(hiFinal + extra);
+            FixedPoint actualLo = loCand - loFinal;
+            FixedPoint actualHi = hiFinal - hiCand;
+            bool loCornered = actualLo < loShare;
+            bool hiCornered = actualHi < hiShare;
+            if (loCornered && !hiCornered)
+                hiFinal = _stage.ClampX(hiCand + deficit);
+            else if (hiCornered && !loCornered)
+                loFinal = _stage.ClampX(loCand - deficit);
         }
-        else if (hiCornered && !loCornered)
+        else if (hiFinal - loFinal < separation)
         {
-            FixedPoint extra = deficit - actualLo;
-            if (extra > FixedPoint.Zero)
-                loFinal = _stage.ClampX(loFinal - extra);
+            // D71 redistributes only the gap that remains after wall clamping.
+            FixedPoint residual = separation - (hiFinal - loFinal);
+            FixedPoint roomLo = loFinal - _stage.MinX;
+            FixedPoint roomHi = _stage.MaxX - hiFinal;
+            FixedPoint p2ResidualShare = residual / FixedPoint.FromInt(2);
+            FixedPoint p1ResidualShare = residual - p2ResidualShare;
+            FixedPoint loResidualShare = lo == 0 ? p1ResidualShare : p2ResidualShare;
+            FixedPoint hiResidualShare = hi == 0 ? p1ResidualShare : p2ResidualShare;
+
+            FixedPoint takeLo = loResidualShare < roomLo ? loResidualShare : roomLo;
+            FixedPoint takeHi = hiResidualShare < roomHi ? hiResidualShare : roomHi;
+            FixedPoint leftover = residual - takeLo - takeHi;
+            if (leftover > FixedPoint.Zero)
+            {
+                if (roomLo > takeLo)
+                    loFinal -= leftover;
+                else
+                    hiFinal += leftover;
+            }
+
+            loFinal = _stage.ClampX(loFinal - takeLo);
+            hiFinal = _stage.ClampX(hiFinal + takeHi);
         }
 
         candidates[lo].PositionX = loFinal;

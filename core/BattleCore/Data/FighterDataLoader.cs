@@ -184,7 +184,8 @@ public static class FighterDataLoader
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
                 aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes,
-                var9Rule: var9Rule, legacyAutoTurn: dto.LegacyAutoTurn),
+                var9Rule: var9Rule, legacyAutoTurn: dto.LegacyAutoTurn,
+                allowWallPushOvershoot: dto.AllowWallPushOvershoot),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -515,6 +516,7 @@ public static class FighterDataLoader
                 RequiredString(bind.TargetClip, source, path + ".strikeCapture.targetClip"),
                 RequiredString(bind.TargetGroundClip, source, path + ".strikeCapture.targetGroundClip")) : null,
             controlReturnsAt: dto.ControlReturnsAt,
+            controlReturnsOnFinalFrame: dto.ControlReturnsOnFinalFrame,
             isFollowUp: dto.IsFollowUp,
             cancelOnly: dto.CancelOnly,
             compressProjectileFormation: dto.CompressProjectileFormation,

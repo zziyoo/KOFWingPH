@@ -55,6 +55,9 @@ public sealed class FighterDocumentDto
     [JsonPropertyName("legacyAutoTurn")]
     public bool LegacyAutoTurn { get; set; }
 
+    [JsonPropertyName("allowWallPushOvershoot")]
+    public bool AllowWallPushOvershoot { get; set; }
+
     [JsonPropertyName("projectileGuardRecoveryFrames")]
     public int ProjectileGuardRecoveryFrames { get; set; }
 
@@ -746,6 +749,9 @@ public sealed class MoveDto
 
     [JsonPropertyName("controlReturnsAt")]
     public int? ControlReturnsAt { get; set; }
+
+    [JsonPropertyName("controlReturnsOnFinalFrame")]
+    public bool ControlReturnsOnFinalFrame { get; set; }
 
     /// <summary>仅作为接触分支目标，不参与普通选招。</summary>
     [JsonPropertyName("compressProjectileFormation")]
