@@ -12,6 +12,28 @@ public class R19LiveSettlementTests
 {
     private static BattleSession Match() => SourceRootThrowPair.OpenLive(hidden:true);
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OffWallOwnHitMomentumRemainsClosed(int seat)
+    {
+        // Walk both roots towards the issuer's back wall. The same valid
+        // command now sends the receiver short of the opposite wall.
+        var live=Match();
+        var walk=seat==0 ? InputBits.Left : InputBits.Right;
+        FrameInput Input(int frame)
+        {
+            if (frame<70) return new(frame,walk,walk);
+            if (frame<80) return FrameInput.Empty(frame);
+            return Pad(frame-80,seat) with { Frame=frame };
+        }
+        live.StepExact(174,Input);
+        Assert.True(live.CurrentState.Fighter(seat).PositionX*(seat==0 ? 1 : -1)<-158);
+        Assert.Throws<NotSupportedException>(()=>live.StepExact(1,Input));
+        Assert.Equal(174,live.CurrentState.Frame);
+        Assert.Null(live.CurrentState.SourceTargets);
+    }
+
     private static FrameInput Pad(int t, int seat)
     {
         var forward = seat == 0 ? InputBits.Right : InputBits.Left;
