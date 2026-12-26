@@ -140,6 +140,7 @@ class ObjectLink:
     own_minus_three: bool = False
     own_minus_three_with_root_creators: bool = False
     repeat_owned_root_creator: bool = False
+    repeat_owned_root_creator_clock: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -362,10 +363,12 @@ class ObjectLink:
                 if self.own_minus_three_with_root_creators:
                     expect(self.isolated_phase_body is not None and len(definitions)==len(self.rules)==1 and
                            self.rules[0]['phase']=='GlobalTick' and self.rules[0].get('order') is not None and
-                           self.rules[0].get('pauseClock')=={'pauseMoveTime':0,'superMoveTime':0} and
+                           (self.repeat_owned_root_creator_clock and self.rules[0].get('pauseClock') is not None or
+                            self.rules[0].get('pauseClock')=={'pauseMoveTime':0,'superMoveTime':0} and
+                            not self.rules[0].get('ignoreHitPause')) and
                            not any(k in definitions[0] for k in ('input','combat','states','stateCombat','runtimePhases')) and
                            self.parsed_bodies=={self.isolated_phase_body},root,"ownMinusThreeWithRootCreators",
-                           "own phase creator needs exactly one isolated neutral body and direct zero-budget -2 birth")
+                           "own phase creator needs exactly one isolated neutral body and direct admitted-clock -2 birth")
                     program=definitions[0]['program']
                     local_slots=set(program['initialVariables'])
                     def local(expr):
@@ -438,6 +441,7 @@ class ObjectLink:
             if self.root_only and self.own_minus_three:report["sourceObjectPlan"]["ownMinusThree"]=True
             if self.own_minus_three_with_root_creators:report["sourceObjectPlan"]["ownMinusThreeWithRootCreators"]=True
             if self.repeat_owned_root_creator:report["sourceObjectPlan"]["repeatOwnedRootCreator"]=True
+            if self.repeat_owned_root_creator_clock:report["sourceObjectPlan"]["repeatOwnedRootCreatorClock"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -537,6 +541,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.root_only=domain.get("rootOnly") is True
     link.own_minus_three_with_root_creators=domain.get("ownMinusThreeWithRootCreators") is True
     link.repeat_owned_root_creator=domain.get("repeatOwnedRootCreator") is True
+    link.repeat_owned_root_creator_clock=domain.get("repeatOwnedRootCreatorClock") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -546,10 +551,15 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             owner,site=sites[0]
             fields=dict(site['entries'])
             expect(owner['number']==-2 and fields.get('helpertype','normal').lower()=='normal' and
-                   fields.get('keyctrl','0')=='0' and fields.get('ignorehitpause','0')=='0' and fields.get('pausemovetime')==fields.get('supermovetime')=='0' and
+                   fields.get('keyctrl','0')=='0' and
+                   (link.repeat_owned_root_creator_clock and {'pausemovetime','supermovetime'}<=set(fields) and
+                    fields.get('ignorehitpause','0') in ('0','1') or
+                    fields.get('ignorehitpause','0')=='0' and fields.get('pausemovetime')==fields.get('supermovetime')=='0') and
                    set(fields)<={'type','id','stateno','keyctrl','helpertype','pausemovetime','supermovetime','persistent','ignorehitpause'}|
                         {k for k in fields if re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)},site,"helper",
-                   "only a direct inputless normal -2 Helper with explicit zero pause budgets is admitted")
+                   "only a direct inputless normal -2 Helper with explicitly admitted pause budgets is admitted")
+            if link.repeat_owned_root_creator_clock:
+                global_objects.creator_clock(site)  # signed int32 literals, both explicit
             if link.repeat_owned_root_creator:
                 sid=literal(fields.get('id'),site,'id')
                 expect(sid>0,site,'id','repeat birth requires a positive literal source identity')

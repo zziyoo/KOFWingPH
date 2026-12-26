@@ -288,10 +288,11 @@ public sealed partial class SourceObjectPlan
             foreach(var scope in scopes){
                 var sites=ordered.Where(r=>r.OwnerSeat==scope.Seat).ToArray();
                 if(sites.Length!=1 || sites[0] is not { Phase:SourceObjectSpawnRule.Timing.GlobalTick, Order:not null,
-                       PauseClock:{PauseMoveTime:0,SuperMoveTime:0}, IgnoreHitPause:false, Condition:{} guard,
+                       PauseClock:{}, Condition:{} guard,
                        Space:{X:0,Y:0,FacingFactor:1}, PaletteOwnership:null } ||
+                   (!scope.RepeatOwnedRootCreatorClock && sites[0] is not {PauseClock:{PauseMoveTime:0,SuperMoveTime:0},IgnoreHitPause:false}) ||
                    (!scope.RepeatOwnedRootCreator && !HasSingleGameTimeGate(guard)))
-                    throw new ArgumentException("Own -3 creator requires one ordinary, zero-budget direct birth with a mandatory single-tick gate.");
+                    throw new ArgumentException("Own -3 creator requires one direct birth with its admitted clock and mandatory gate.");
                 var candidates=list.Where(d=>d.Id==sites[0].TargetDefinitionId).ToArray();
                 if(candidates.Length!=1)throw new ArgumentException("Own -3 creator requires a unique local body.");
                 var def=candidates[0];
