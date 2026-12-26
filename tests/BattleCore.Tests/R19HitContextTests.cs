@@ -303,7 +303,7 @@ public sealed class R19HitContextTests : IAsyncLifetime
         Assert.Throws<ArgumentException>(()=>new BattleSimulation(Probe(0,11),true).Step(s,input));
         Assert.Throws<NotSupportedException>(()=>new BattleSimulation(Probe(1,12),true).Step(s,input));
         foreach (var (key,value) in new (string,object)[]{
-            ("Seat",1),("Contacts",0),("Time",1),("Number",5020),("Ctrl",true),("Pending",false),
+            ("Seat",1),("Contacts",0),("Contacts",s.Fighter(0).HitContext!.Contacts ^ 3UL),("Time",1),("Number",5020),("Ctrl",true),("Pending",false),
             ("V8",207),("Action",5050),("Clock",2),("Damage",0),("Shake",0),("Hits",20)})
         {
             var node=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
@@ -312,6 +312,15 @@ public sealed class R19HitContextTests : IAsyncLifetime
             section[key]=JsonSerializer.SerializeToNode(value);
             Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(node)));
         }
+        var moved=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
+        var far=System.Text.Json.Nodes.JsonNode.Parse(BattleCheckpoint.Write(Birth(220)))!;
+        for (int seat=0;seat<2;seat++)
+            moved["Fighters"]![seat]!["State"]!["PositionX"]=far["Fighters"]![seat]!["State"]!["PositionX"]!.DeepClone();
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(moved)));
+        var recovered=sim.Step(s,Keys(0,s.Frame,HitContextProbe.Recovery)).State;
+        var cleared=System.Text.Json.Nodes.JsonNode.Parse(BattleCheckpoint.Write(recovered))!;
+        cleared["Fighters"]![0]!["State"]!["Recognition"]!["Presses"]!.AsArray().Clear();
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(cleared)));
         var missing=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
         missing["Fighters"]![0]!["State"]!.AsObject().Remove("HitContext");
         Assert.Throws<JsonException>(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(missing)));

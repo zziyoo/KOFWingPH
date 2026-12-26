@@ -21,9 +21,26 @@ internal sealed record HitRoot(int Number, int Time, int Action, int Clock, int 
 
 // Bit i records a settled strike, never a predicted hit. Replay validation uses
 // the single measured, unguarded contact sequence with no counter bonus.
-internal sealed record SourceHitContext(int Seat, int Palette, ulong Contacts, int? RecoveryFrame, HitRoot Root)
+internal sealed record SourceHitContext(int Seat, int Palette, ulong Contacts, int? RecoveryFrame, bool SourceBoxes, HitRoot Root)
 {
     internal const int FirstActive = 32, LastActive = 92, LastObservation = LastActive + 1;
+    // Bound the restore domain to the independently verified AIR windows.
+    // These offsets only reject histories. A window never awards a hit.
+    internal static ReadOnlySpan<int> Windows => [
+        32,34,36,38,40,42,44,50,52,60,62,64,67,68,70,72,74,82,85,86,88,90,92
+    ];
+
+    internal static bool Near(BattleState state)
+    {
+        var a=state.Fighter(0);
+        var b=state.Fighter(1);
+        if ((a.PositionX!=-30 && a.PositionX!=-220) || b.PositionX != -a.PositionX ||
+            a.Facing!=Facing.Right || b.Facing!=Facing.Left ||
+            state.Fighters.Any(x=>x.PositionY!=0 || x.VelocityX!=0 || x.VelocityY!=0))
+            throw new ArgumentException("Outside the fixed near or whiff geometry.");
+        return a.PositionX==-30;
+    }
+
     internal static int ScaledDamage(int priorHits)
     {
         int scale = Math.Max(1, 22 >> priorHits);
@@ -37,7 +54,7 @@ internal sealed record SourceHitContext(int Seat, int Palette, ulong Contacts, i
         if (damage != 0)
         {
             if (frame is < FirstActive or > LastActive || next.Hits >= 23 ||
-                damage != ScaledDamage(next.Hits) || shake != 1)
+                frame != Windows[next.Hits] || damage != ScaledDamage(next.Hits) || shake != 1)
                 throw new ArgumentException("Unsupported hit or shake.");
             contacts |= 1UL << (frame - FirstActive);
             next = next with {
@@ -66,19 +83,26 @@ internal sealed record SourceHitContext(int Seat, int Palette, ulong Contacts, i
                     x.RecognitionState.LastObservedFrame!=frame-1))
                 throw new ArgumentException("Invalid receiver audit checkpoint.");
 
-            var expected=new SourceHitContext(seat,context.Palette,0,null,HitRoot.Standing);
+            bool near=Near(state);
+            var expected=new SourceHitContext(seat,context.Palette,0,null,context.SourceBoxes,HitRoot.Standing);
             int life=1000, last=-1;
             for (int i=0;i<frame;i++)
             {
                 var tick=HitDecision.Evaluate(expected.Root,context.Palette,life,context.RecoveryFrame==i);
                 life-=expected.Root.Damage;
                 bool hit=i>=FirstActive && (context.Contacts & (1UL << (i-FirstActive)))!=0;
+                if (hit!=(near && Windows.Contains(i)))
+                    throw new ArgumentException("Receiver history contradicts the strike windows.");
                 if (hit) last=i;
                 expected=expected.Commit(i,tick,hit ? ScaledDamage(expected.Root.Hits) : 0,hit ? 1 : 0);
             }
             int hits=expected.Root.Hits;
             var buttons=f.RecognitionState.HeldAttacks;
-            if ((context.RecoveryFrame==frame-1 ? Simulation.HitContextProbe.Recovery : 0)!=buttons ||
+            var presses=f.RecognitionState.Presses;
+            bool recovery=context.RecoveryFrame==frame-1;
+            if ((recovery ? Simulation.HitContextProbe.Recovery : 0)!=buttons ||
+                presses.Count!=(recovery ? 1 : 0) ||
+                recovery && (presses[0].Bits!=buttons || presses[0].Frame!=frame-1 || presses[0].UsedByMove) ||
                 expected!=context || f.Combo.Count!=hits || f.Health!=life || peer.Health!=1000 ||
                 f.LogicState!=(hits==0 ? FighterLogicState.Standing : FighterLogicState.Hitstun) ||
                 f.LastHitContactGroups!=(1u<<hits)-1 || f.LastHitAttackStartFrame!=(hits==0 ? -1 : 0) ||

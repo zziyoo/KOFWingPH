@@ -12,7 +12,6 @@ internal sealed class HitContextProbe
     internal readonly int Palette;
     internal readonly FightRoster Roster;
     private readonly Dictionary<(int Action,int Element),FighterDefinition> _poses;
-    private readonly ulong _strikes;
     internal const InputBits Recovery = InputBits.LightPunch | InputBits.LightKick;
 
     internal HitContextProbe(FightRoster roster, int seat, int palette,
@@ -26,15 +25,12 @@ internal sealed class HitContextProbe
             move.ActiveFrames!=61 || move.Projectiles.Count!=0 || move.Throws.Count!=0 ||
             move.SourceProgram!=null || move.Reversals.Count!=0)
             throw new ArgumentException("Only the isolated contact rig is supported.");
-        int last=-1;
         foreach (var (a,i) in move.Attacks.Select((a,i)=>(a,i)))
         {
-            if (a.ContactGroup!=i+1 || a.FirstActiveFrame<=last || a.FirstActiveFrame!=a.LastActiveFrame ||
+            if (a.ContactGroup!=i+1 || a.FirstActiveFrame+move.StartupFrames!=SourceHitContext.Windows[i] || a.FirstActiveFrame!=a.LastActiveFrame ||
                 a.HitstunFrames!=19 || a.Damage!=SourceHitContext.ScaledDamage(i) ||
                 a.ResolveMeleeHitstop(false)!=new HitstopPair(0,1))
                 throw new ArgumentException("Unexpected contact definition.");
-            last=a.FirstActiveFrame;
-            _strikes |= 1UL<<last;
         }
         Seat=seat;
         Palette=palette;
@@ -72,6 +68,7 @@ internal sealed class HitContextProbe
             throw new NotSupportedException("Unobserved contact host, freeze or input.");
         if (state.Frame==0)
         {
+            SourceHitContext.Near(state);
             if (state.Fighters.Any(x=>x.HitContext!=null || x.Health!=1000 || x.Combo.IsActive ||
                 x.LogicState!=FighterLogicState.Standing || x.MoveId!=null))
                 throw new ArgumentException("A fresh contact probe cannot import history.");
@@ -79,7 +76,7 @@ internal sealed class HitContextProbe
         }
         SourceHitContext.Validate(state);
         if (previous==null || previous.Palette!=Palette || previous.Seat!=Seat ||
-            (previous.Contacts & ~_strikes)!=0 || state.Fighter(1-Seat).MoveId!=Roster.Fighter(1-Seat).Moves[0].MoveId)
+            previous.SourceBoxes!=(_poses.Count!=0) || state.Fighter(1-Seat).MoveId!=Roster.Fighter(1-Seat).Moves[0].MoveId)
             throw new ArgumentException("Wrong contact host.");
     }
 
@@ -94,10 +91,12 @@ internal sealed class HitContextProbe
         int damage,int shake,int group)
     {
         var owner=fighters[Seat];
-        var prior=state.Fighter(Seat).HitContext ?? new SourceHitContext(Seat,Palette,0,null,HitRoot.Standing);
+        var prior=state.Fighter(Seat).HitContext ?? new SourceHitContext(Seat,Palette,0,null,_poses.Count!=0,HitRoot.Standing);
         if (damage!=0 && (group!=prior.Root.Hits+1 || owner.Combo.Count!=group ||
             owner.Combo.AttackerId!=1-Seat || owner.LastHitContactGroups!=(1u<<group)-1))
             throw new NotSupportedException("Cannot assume scaling after a missed or unrelated strike.");
+        if ((damage!=0)!=(SourceHitContext.Near(state) && SourceHitContext.Windows.Contains(state.Frame)))
+            throw new NotSupportedException("Observed collision differs from the supported source window.");
         var context=prior.Commit(state.Frame,tick,damage,shake);
         fighters[Seat]=owner with { HitContext=context };
     }
