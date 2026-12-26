@@ -753,7 +753,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                        bool(successor['controllers']) and all(c['type'] in ('varset','null') for c in successor['controllers']),
                        successor,'statedef','single successor needs selected explicit/inherited AIR and stationary own local rows')
                 link.isolated_phase_successor=dest
-                if inherit:link.isolated_phase_inherited_animation=literal(header['anim'],body,'anim')
+                if inherit:
+                    animation=literal(header['anim'],body,'anim')
+                    expect(animation>=0,body,'anim','inherited AIR requires a nonnegative source action')
+                    link.isolated_phase_inherited_animation=animation
                 allowed_body.add('changestate')
             terminal_seen=False
             for ctl in body['controllers']:

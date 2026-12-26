@@ -155,7 +155,7 @@ public sealed class R19E20InheritedAnimationTests
         Assert.Equal(15,s.Frame);Assert.All(s.SourceObjects!.Instances,h=>Assert.Equal(11,h.Flow!.Value.CompletedTicks));
     }
 
-    [Theory][InlineData("missing-marker")][InlineData("false")][InlineData("bad-edge")][InlineData("second-edge")][InlineData("destination-controller")][InlineData("always-edge")][InlineData("different-air")][InlineData("different-timeline")][InlineData("different-length")][InlineData("different-loop")][InlineData("missing-dependency")][InlineData("time-zero-edge")][InlineData("invalid-header")]
+    [Theory][InlineData("missing-marker")][InlineData("false")][InlineData("bad-edge")][InlineData("second-edge")][InlineData("destination-controller")][InlineData("always-edge")][InlineData("invalid-inherited-air")][InlineData("different-air")][InlineData("different-timeline")][InlineData("different-length")][InlineData("different-loop")][InlineData("missing-dependency")][InlineData("time-zero-edge")][InlineData("invalid-header")]
     public void RejectWireOutsideOneExactOwnedEdge(string fault){
         var r=JsonNode.Parse(New.Value.Json)!.AsObject();
         var body=r["definitions"]![0]!;var rows=body["program"]!["controllers"]!.AsArray();
@@ -167,6 +167,10 @@ public sealed class R19E20InheritedAnimationTests
             case "second-edge":dest.Add(rows[2]!.DeepClone());break;
             case "destination-controller":dest[0]!["kind"]="parentvarset";break;
             case "always-edge":rows[2]!["condition"]=new JsonObject{["kind"]="number",["value"]="1",["args"]=new JsonArray()};break;
+            case "invalid-inherited-air":
+                body["program"]!["animation"]=-1;
+                body["states"]![0]!["program"]!["animation"]=-1;
+                break;
             case "different-air":body["states"]![0]!["program"]!["animation"]=2202;break;
             case "different-timeline":body["states"]![0]!["program"]!["frameStarts"]=new JsonArray(0,2);break;
             case "different-length":body["states"]![0]!["totalFrames"]=4;break;
@@ -177,4 +181,34 @@ public sealed class R19E20InheritedAnimationTests
         }
         Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(new(New.Value.Fighter,r.ToJsonString(),fault),null));
     }
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void RestoredRetainedHelperCannotDisappearOrOverspendPauseTicks(int seat, bool remove)
+    {
+        var (r, p) = Roster();
+        var sim = new BattleSimulation(r, new StageDefinition(-640,640,0,1), playRoundEndOutro:true, sourceObjects:p);
+        var s = Initial(seat);
+        for (int i = 0; i < (remove ? 9 : 5); i++) s = Step(sim, s);
+        var domain = s.SourceObjects!;
+        var h = Assert.Single(domain.Instances, x => x.OwnerSeat == seat);
+        Assert.Equal(remove ? 782 : 781, h.StateNumber);
+        Assert.Equal(remove ? 5 : 1, h.Flow!.Value.CompletedTicks);
+        Assert.Equal(new SourceHelperClock(2, 1), h.PauseClock!.Value);
+
+        // One local tick can spend at most one allowance, even when pauses overlap.
+        // Dropping a live actor leaves an allocator gap before the next root scan.
+        var actors = domain.Instances.Where(x => !remove || x.OwnerSeat != seat)
+            .Select(x => x.OwnerSeat == seat ? x with { PauseClock = new(1, 0) } : x).ToArray();
+        var forged = new SourceObjectsState(domain.PlanFingerprint, domain.NextInstanceId, actors,
+            domain.InputModel, domain.CombatModel, domain.RootVariables, domain.PauseClockModel,
+            domain.SpaceModel, domain.MachineModel, domain.FloatMotionModel) { PhaseModel = true };
+        var altered = new BattleState(s.Frame, s.Fighters, s.StateVersion, s.Round, sourceObjects:forged);
+        var restored = BattleCheckpoint.Read(BattleCheckpoint.Write(altered));
+        Assert.Throws<ArgumentException>(() => sim.Step(restored, FrameInput.Empty(s.Frame)));
+        Assert.Throws<ArgumentException>(() => p.VisualPoses(restored));
+    }
+
 }
