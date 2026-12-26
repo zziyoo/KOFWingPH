@@ -308,11 +308,13 @@ public sealed partial class SourceObjectPlan
                    def.Program.UsesRandom || def.Program.UsesTargetConsumers || def.Program.HasTargetSelectionId ||
                    def.Program.ParentReads.Count!=0 || def.Program.OwnProjection is not null || def.Program.OwnHitFilter is not null ||
                    def.Program.BarController is not null || def.Program.InitialVariables.Any(kv=>!kv.Key.StartsWith("var(",StringComparison.Ordinal) || kv.Value!=0) ||
-                   def.Program.Controllers.Any(c=>c.Kind is not ("null" or "varset" or "varadd" or "terminal") || c.IgnoreHitPause ||
+                   def.Program.Controllers.Any(c=>(c.Kind is not ("null" or "varset" or "varadd" or "terminal") &&
+                            !(scope.RepeatOwnedRootParentWrite && c.Kind=="parentvarset")) || c.IgnoreHitPause ||
                        c.Values.Keys.Any(k=>!k.StartsWith("var(",StringComparison.Ordinal)) ||
                        !IsLocalPhaseHelperExpression(c.Condition,def.Program) ||
                        c.Values.Values.Any(v=>!IsLocalPhaseHelperExpression(v,def.Program))))
                     throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
+                if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard);
             }
         }
         if((list.Length==0 && !rootOnly) || list.Length>128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
@@ -749,6 +751,101 @@ public sealed partial class SourceObjectPlan
                 System.Globalization.CultureInfo.InvariantCulture,out int actual) && actual==value;
     }
 
+    // This scope never changes the pre-CMD interval proof: the direct late
+    // helper can publish only into an independently written integer cell.
+    private readonly Dictionary<(int Seat,string Slot),(int Min,int Max)> _repeatParentIntervals=new();
+    private static bool ExactParentLiteral(JsonElement node,out int value)
+    {
+        value=0;
+        if(node.ValueKind==JsonValueKind.Object && node.TryGetProperty("kind",out var kind) &&
+           kind.ValueKind==JsonValueKind.String && kind.GetString()=="number" &&
+           node.TryGetProperty("args",out var args) && args.ValueKind==JsonValueKind.Array && args.GetArrayLength()==0 &&
+           node.TryGetProperty("value",out var raw) && raw.ValueKind==JsonValueKind.String)
+            return int.TryParse(raw.GetString(),System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture,out value);
+        return false;
+    }
+    private static bool RootParentLiteral(JsonElement node,out int value)
+    {
+        if(ExactParentLiteral(node,out value))return true;
+        if(node.ValueKind!=JsonValueKind.Object || !node.TryGetProperty("kind",out var kind) ||
+            kind.ValueKind!=JsonValueKind.String || kind.GetString()!="unary" ||
+            !node.TryGetProperty("args",out var args) || args.ValueKind!=JsonValueKind.Array || args.GetArrayLength()!=1 ||
+            !node.TryGetProperty("value",out var op) || op.ValueKind!=JsonValueKind.String || op.GetString() is not ("+" or "-") ||
+            !ExactParentLiteral(args[0],out int magnitude) || magnitude<0)
+            return false;
+        value=op.GetString()=="-"?-magnitude:magnitude;
+        return true;
+    }
+    private static IEnumerable<JsonElement> ParentRootReads(JsonElement node)
+    {
+        if(node.ValueKind==JsonValueKind.Object){
+            if(node.TryGetProperty("kind",out var k) && k.ValueKind==JsonValueKind.String && k.GetString()=="rootvar")yield return node;
+            foreach(var p in node.EnumerateObject())foreach(var read in ParentRootReads(p.Value))yield return read;
+        }else if(node.ValueKind==JsonValueKind.Array)
+            foreach(var child in node.EnumerateArray())foreach(var read in ParentRootReads(child))yield return read;
+    }
+    private static string ParentRootReadSlot(JsonElement read)
+    {
+        if(!read.TryGetProperty("args",out var args) || args.ValueKind!=JsonValueKind.Array || args.GetArrayLength()!=3 ||
+           !ExactParentLiteral(args[0],out int index) || index is <0 or >=60 ||
+           !read.TryGetProperty("value",out var kind) || kind.ValueKind!=JsonValueKind.String || kind.GetString()!="var")
+            throw new ArgumentException("Repeat parent scope requires a canonical owned integer read.");
+        return SourceRootIntegerBank.Key(index);
+    }
+
+    private static bool ExactParentWriteClock(JsonElement node,int total)
+    {
+        if(ExactParentLiteral(node,out int constant))return constant==1;
+        var args=node.GetProperty("args");
+        return node.GetProperty("kind").GetString()=="binary" && node.GetProperty("value").GetString()=="=" &&
+            args.GetArrayLength()==2 && args[0].GetProperty("kind").GetString()=="symbol" &&
+            args[0].GetProperty("value").GetString()=="time" && args[0].GetProperty("args").GetArrayLength()==0 &&
+            ExactParentLiteral(args[1],out int tick) && tick>=0 && tick<total;
+    }
+    private void ValidateRepeatParentWrites(SourceRootScope scope,SourceControllerProgram program,JsonElement creatorGuard)
+    {
+        bool terminalSeen=false;
+        foreach(var controller in program.Controllers){
+            if(controller.Kind=="terminal")terminalSeen=true;
+            if(controller.Kind!="parentvarset")continue;
+            if(terminalSeen || controller.Persistent is not (0 or 1) || !ExactParentWriteClock(controller.Condition,program.TotalFrames))
+                throw new ArgumentException("Repeat ParentVarSet needs a proved clock before retirement.");
+            var (slot,expr)=controller.Values.Single();
+            var rootWriters=scope.Writes.Where(w=>w.Slot==slot).ToArray();
+            if(scope.NativeIntegers?.Keys.Contains(slot)!=true || rootWriters.Length==0 ||
+               rootWriters.Any(w=>w.Add || !RootParentLiteral(w.Value,out _)) ||
+               scope.Writes.SelectMany(w=>ParentRootReads(w.Value)).Any(r=>ParentRootReadSlot(r)==slot) ||
+               !ExactParentLiteral(expr,out int value))
+                throw new ArgumentException("Repeat ParentVarSet requires an independently written literal root integer interval.");
+            int min=0,max=0;
+            foreach(var writer in rootWriters){
+                RootParentLiteral(writer.Value,out int n);
+                min=Math.Min(min,n);max=Math.Max(max,n);
+            }
+            if(value<min || value>max)
+                throw new ArgumentException("Repeat ParentVarSet is outside its declared root integer interval.");
+            _repeatParentIntervals[(scope.Seat,slot)]=(min,max);
+        }
+        foreach(var write in scope.Writes){
+            ValidateRepeatParentReads(scope.Seat,write.Condition);
+            ValidateRepeatParentReads(scope.Seat,write.Value);
+        }
+        foreach(var row in scope.Guards)ValidateRepeatParentReads(scope.Seat,row.Condition);
+        ValidateRepeatParentReads(scope.Seat,creatorGuard);
+    }
+    private void ValidateRepeatParentReads(int seat,JsonElement document)
+    {
+        if(!_repeatParentIntervals.Keys.Any(k=>k.Seat==seat))return;
+        foreach(var node in ParentRootReads(document))
+            if(_repeatParentIntervals.TryGetValue((seat,ParentRootReadSlot(node)),out var bounds)){
+                var args=node.GetProperty("args");
+                if(args.GetArrayLength()!=3 || !ExactParentLiteral(args[1],out int lo) ||
+                   !ExactParentLiteral(args[2],out int hi) || lo>bounds.Min || hi<bounds.Max)
+                    throw new ArgumentException("Repeat parent reader does not cover its independently proved integer interval.");
+            }
+    }
+
     private static bool IsLocalPhaseHelperExpression(JsonElement n,SourceControllerProgram program){
         string? k=n.GetProperty("kind").GetString(),v=n.GetProperty("value").GetString();
         var args=n.GetProperty("args");
@@ -809,6 +906,9 @@ public sealed partial class SourceObjectPlan
         if(fighter.SourceNeutral is not {} neutral || !ReferenceEquals(neutral,_automaticPrograms[seat]) ||
            fighter.WinnerClockCorpus is not null || fighter.Moves.Count==0)
             throw new ArgumentException("Root-only source plan requires its authored root fighter.");
+        ValidateRepeatParentReads(seat,neutral.Program.Document);
+        foreach(var move in fighter.Moves)
+            if(move.SourceProgram is {} program)ValidateRepeatParentReads(seat,program.Document);
         static bool ForeignRead(JsonElement n)=>n.ValueKind switch {
             JsonValueKind.Array=>n.EnumerateArray().Any(ForeignRead),
             JsonValueKind.Object=>
@@ -941,6 +1041,9 @@ public sealed partial class SourceObjectPlan
             .Any(seat=>banks[seat].Keys.Any(key=>!(_scopes.GetValueOrDefault(seat)?.Slots.Contains(key)??false)) ||
                 _scopes.GetValueOrDefault(seat)?.NativeIntegers?.Keys.Any(key=>!banks[seat].ContainsKey(key))==true))
             throw new ArgumentException("Root checkpoint bank does not match seat declaration.");
+        foreach(var (key,bounds) in _repeatParentIntervals)
+            if(!state.RootVariables![key.Seat].TryGetValue(key.Slot,out int value) || value<bounds.Min || value>bounds.Max)
+                throw new ArgumentException("Repeat parent checkpoint is outside the authored root interval.");
         foreach(var effect in state.Explods?.Instances??[]) {
             SourceControllerProgram? source=null;
             SourceControllerProgram.Controller? c=null;

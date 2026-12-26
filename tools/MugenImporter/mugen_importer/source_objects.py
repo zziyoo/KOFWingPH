@@ -141,6 +141,7 @@ class ObjectLink:
     own_minus_three_with_root_creators: bool = False
     repeat_owned_root_creator: bool = False
     repeat_owned_root_creator_clock: bool = False
+    repeat_owned_root_parent_write: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -442,6 +443,7 @@ class ObjectLink:
             if self.own_minus_three_with_root_creators:report["sourceObjectPlan"]["ownMinusThreeWithRootCreators"]=True
             if self.repeat_owned_root_creator:report["sourceObjectPlan"]["repeatOwnedRootCreator"]=True
             if self.repeat_owned_root_creator_clock:report["sourceObjectPlan"]["repeatOwnedRootCreatorClock"]=True
+            if self.repeat_owned_root_parent_write:report["sourceObjectPlan"]["repeatOwnedRootParentWrite"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -542,6 +544,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.own_minus_three_with_root_creators=domain.get("ownMinusThreeWithRootCreators") is True
     link.repeat_owned_root_creator=domain.get("repeatOwnedRootCreator") is True
     link.repeat_owned_root_creator_clock=domain.get("repeatOwnedRootCreatorClock") is True
+    link.repeat_owned_root_parent_write=domain.get("repeatOwnedRootParentWrite") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -585,8 +588,13 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                    [header[k].upper() for k in ('type','movetype','physics')]==['S','I','N'] and
                    global_objects.executable_cns_member(link.original.get("sourceInfo",{}),body['file']),
                    body,"statedef","isolated Helper requires its own executable stationary S/I/N body")
+            allowed_body={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())
+            terminal_seen=False
             for ctl in body['controllers']:
-                expect(ctl['type'] in ('null','varset','varadd','destroyself') and dict(ctl['entries']).get('ignorehitpause','0')=='0' and
+                expect(not (terminal_seen and ctl['type']=='parentvarset'),ctl,'type',
+                       'repeat parent write after a retirement controller needs its own native order proof')
+                terminal_seen|=ctl['type']=='destroyself'
+                expect(ctl['type'] in allowed_body and dict(ctl['entries']).get('ignorehitpause','0')=='0' and
                        not any(re.search(r'[:,]|\b(?:parent|root|enemy|helper|command)\b',v,re.I) for k,v in ctl['entries'] if k!='type'),
                        ctl,"type","isolated Helper body requires only local integer/retirement controllers")
             link.isolated_phase_body=target
@@ -600,7 +608,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                          {"null","varset","varadd","hitdef","posadd","posset","velset","veladd","velmul","changeanim","changestate"} if number>=0 else set())
                 if link.own_minus_three_with_root_creators:
                     if number==-2:allowed=allowed|{'helper'}
-                    if number==link.isolated_phase_body:allowed={'null','varset','varadd','destroyself'}
+                    if number==link.isolated_phase_body:allowed={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())
                 for ctl in state["controllers"]:
                     expect(ctl["type"] in allowed and not any(":=" in v for _,v in ctl["entries"]),ctl,"rootOnly",
                            "root-only source needs its bounded root-local controller set without implicit writes")
@@ -1008,6 +1016,22 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     expect(link.schema_version==2 and slot in link.root_ranges,row,"parent",
                            "ParentVar requires an authored exact root bank slot, not an invented default")
                     val=int(instr["values"][slot]["value"])
+                    if link.repeat_owned_root_parent_write:
+                        # Do not expand an authored global range on the strength of
+                        # a deferred store. A root-copy participant or arithmetic
+                        # destination requires a separate cross-phase proof.
+                        from .source_global_bank import slot_ref
+                        writers=[(ctl,value) for ctl,_,dst,value in link.global_pending if dst==slot]
+                        def literal_store(value):
+                            return (value.kind=="number" and not value.args or
+                                    value.kind=="unary" and value.value in ("+","-") and
+                                    len(value.args)==1 and value.args[0].kind=="number")
+                        expect(instr["kind"]=="parentvarset" and slot in
+                               {f"var({n})" for n in (link.native_integers or {}).get("slots",())} and
+                               bool(writers) and all(ctl["type"]=="varset" and literal_store(value)
+                                                     for ctl,value in writers) and
+                               not any(slot_ref(value)==slot for _,_,_,value in link.global_pending),
+                               row,"parent","repeat ParentVarSet needs an independently written literal root integer interval")
                     if instr["kind"]=="parentvaradd":
                         # Immediate mandatory pair in the same program invocation. A possible
                         # skipped setter (including persistence) cannot prove a root accumulation.

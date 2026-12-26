@@ -8,9 +8,10 @@ def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if 'ownMinusThreeWithRootCreators' in cfg:
         return (cfg['schemaVersion']==2 and cfg['ownMinusThreeWithRootCreators'] is True and
-                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock'} and
+                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock','repeatOwnedRootParentWrite'} and
                 ('repeatOwnedRootCreator' not in cfg or cfg['repeatOwnedRootCreator'] is True) and
-                ('repeatOwnedRootCreatorClock' not in cfg or cfg['repeatOwnedRootCreatorClock'] is True and cfg.get('repeatOwnedRootCreator') is True))
+                ('repeatOwnedRootCreatorClock' not in cfg or cfg['repeatOwnedRootCreatorClock'] is True and cfg.get('repeatOwnedRootCreator') is True) and
+                ('repeatOwnedRootParentWrite' not in cfg or cfg['repeatOwnedRootParentWrite'] is True and cfg.get('repeatOwnedRootCreatorClock') is True))
     if 'rootOnly' in cfg:
         return (cfg['schemaVersion']==2 and cfg['rootOnly'] is True and
                 set(cfg)<={'schemaVersion','rootOnly','ownMinusThree'} and
