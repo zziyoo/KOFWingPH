@@ -31,6 +31,7 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatOwnedLocalNonretiringNeutral {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatOwnedLocalSingleTransition {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatOwnedLocalInheritedAnimation {get;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatOwnedLocalExplicitAnimationRestart {get;}
     internal bool IsIsolatedOwnBank=>RootOnly || OwnMinusThreeWithRootCreators;
     public IReadOnlyList<string> Slots {get;}
     public IReadOnlyList<SourceRootWrite> Writes {get;}
@@ -41,10 +42,12 @@ public sealed class SourceRootScope
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceRootIdentity? Identity {get;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SourceRootPaletteWrite>? PaletteWrites {get;}
     public SourceRootScope(int seat,IEnumerable<string> slots,IEnumerable<SourceRootWrite> writes,IEnumerable<SourceCommandGuard> guards,
-        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false,bool ownMinusThreeWithRootCreators=false,bool repeatOwnedRootCreator=false,bool repeatOwnedRootCreatorClock=false,bool repeatOwnedRootParentWrite=false,bool repeatOwnedRootParentPredicate=false,bool repeatOwnedLocalPredicateStore=false,bool repeatOwnedLocalHeaderDefaults=false,bool repeatOwnedLocalIndependentAir=false,bool repeatOwnedLocalParentSelect=false,bool repeatOwnedLocalRetainedOutro=false,bool repeatOwnedLocalNonretiringNeutral=false,bool repeatOwnedLocalSingleTransition=false,bool repeatOwnedLocalInheritedAnimation=false)
+        SourceRootIntegerBank? nativeIntegers=null,SourcePaletteBootstrap? openingPalette=null,SourceNativeRoundEntry? roundEntry=null,SourceRootIdentity? identity=null,IEnumerable<SourceRootPaletteWrite>? paletteWrites=null,bool rootOnly=false,bool ownMinusThree=false,bool ownMinusThreeWithRootCreators=false,bool repeatOwnedRootCreator=false,bool repeatOwnedRootCreatorClock=false,bool repeatOwnedRootParentWrite=false,bool repeatOwnedRootParentPredicate=false,bool repeatOwnedLocalPredicateStore=false,bool repeatOwnedLocalHeaderDefaults=false,bool repeatOwnedLocalIndependentAir=false,bool repeatOwnedLocalParentSelect=false,bool repeatOwnedLocalRetainedOutro=false,bool repeatOwnedLocalNonretiringNeutral=false,bool repeatOwnedLocalSingleTransition=false,bool repeatOwnedLocalInheritedAnimation=false,
+        bool repeatOwnedLocalExplicitAnimationRestart=false)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid root scope seat.");
-        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;OwnMinusThreeWithRootCreators=ownMinusThreeWithRootCreators;RepeatOwnedRootCreator=repeatOwnedRootCreator;RepeatOwnedRootCreatorClock=repeatOwnedRootCreatorClock;RepeatOwnedRootParentWrite=repeatOwnedRootParentWrite;RepeatOwnedRootParentPredicate=repeatOwnedRootParentPredicate;RepeatOwnedLocalPredicateStore=repeatOwnedLocalPredicateStore;RepeatOwnedLocalHeaderDefaults=repeatOwnedLocalHeaderDefaults;RepeatOwnedLocalIndependentAir=repeatOwnedLocalIndependentAir;RepeatOwnedLocalParentSelect=repeatOwnedLocalParentSelect;RepeatOwnedLocalRetainedOutro=repeatOwnedLocalRetainedOutro;RepeatOwnedLocalNonretiringNeutral=repeatOwnedLocalNonretiringNeutral;RepeatOwnedLocalSingleTransition=repeatOwnedLocalSingleTransition;RepeatOwnedLocalInheritedAnimation=repeatOwnedLocalInheritedAnimation;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
+        Seat=seat;RootOnly=rootOnly;OwnMinusThree=ownMinusThree;OwnMinusThreeWithRootCreators=ownMinusThreeWithRootCreators;RepeatOwnedRootCreator=repeatOwnedRootCreator;RepeatOwnedRootCreatorClock=repeatOwnedRootCreatorClock;RepeatOwnedRootParentWrite=repeatOwnedRootParentWrite;RepeatOwnedRootParentPredicate=repeatOwnedRootParentPredicate;RepeatOwnedLocalPredicateStore=repeatOwnedLocalPredicateStore;RepeatOwnedLocalHeaderDefaults=repeatOwnedLocalHeaderDefaults;RepeatOwnedLocalIndependentAir=repeatOwnedLocalIndependentAir;RepeatOwnedLocalParentSelect=repeatOwnedLocalParentSelect;RepeatOwnedLocalRetainedOutro=repeatOwnedLocalRetainedOutro;RepeatOwnedLocalNonretiringNeutral=repeatOwnedLocalNonretiringNeutral;RepeatOwnedLocalSingleTransition=repeatOwnedLocalSingleTransition;RepeatOwnedLocalInheritedAnimation=repeatOwnedLocalInheritedAnimation;
+        RepeatOwnedLocalExplicitAnimationRestart=repeatOwnedLocalExplicitAnimationRestart;Slots=Array.AsReadOnly(slots.Take(121).Order(StringComparer.Ordinal).ToArray());
         Writes=Array.AsReadOnly(writes.Take(129).Select(w=>w with{Condition=w.Condition.Clone(),Value=w.Value.Clone(),OwnedEffectSources=w.OwnedEffectSources is {} sites?Array.AsReadOnly(sites.Take(129).ToArray()):null}).OrderBy(w=>w.Phase).ThenBy(w=>w.Order).ToArray());
         Guards=Array.AsReadOnly(guards.Take(129).Select(g=>g with{Condition=g.Condition.Clone()}).ToArray());
         RoundEntry=roundEntry;NativeIntegers=nativeIntegers;OpeningPalette=openingPalette;Identity=identity;
@@ -77,6 +80,7 @@ public sealed class SourceRootScope
             RepeatOwnedLocalNonretiringNeutral && !RepeatOwnedLocalRetainedOutro ||
             RepeatOwnedLocalSingleTransition && !RepeatOwnedLocalNonretiringNeutral ||
             RepeatOwnedLocalInheritedAnimation && !RepeatOwnedLocalSingleTransition ||
+            RepeatOwnedLocalExplicitAnimationRestart && (!RepeatOwnedLocalSingleTransition || RepeatOwnedLocalInheritedAnimation) ||
             OwnMinusThree && !RootOnly ||
             phased && (!Writes.Any(w=>w.Phase==-3) || !Writes.Any(w=>w.Phase==0)) ||
             !phased && Writes.Any(w=>w.Phase!=0))

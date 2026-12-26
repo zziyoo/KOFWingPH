@@ -80,7 +80,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","repeatOwnedLocalRetainedOutro","repeatOwnedLocalNonretiringNeutral","repeatOwnedLocalSingleTransition","repeatOwnedLocalInheritedAnimation","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","repeatOwnedLocalRetainedOutro","repeatOwnedLocalNonretiringNeutral","repeatOwnedLocalSingleTransition","repeatOwnedLocalInheritedAnimation","repeatOwnedLocalExplicitAnimationRestart","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
                 bool ownMinusThree=root.TryGetProperty("ownMinusThree",out var phaseMarker);
                 bool ownCreatorPhase=root.TryGetProperty("ownMinusThreeWithRootCreators",out var creatorMarker);
@@ -96,6 +96,9 @@ public static class SourceObjectPlanLoader
                 bool nonretiringNeutral=root.TryGetProperty("repeatOwnedLocalNonretiringNeutral",out var nonretiringMarker);
                 bool singleTransition=root.TryGetProperty("repeatOwnedLocalSingleTransition",out var transitionMarker);
                 bool inheritedAnimation=root.TryGetProperty("repeatOwnedLocalInheritedAnimation",out var inheritedMarker);
+                bool explicitRestart=root.TryGetProperty("repeatOwnedLocalExplicitAnimationRestart",out var restartMarker);
+                if(explicitRestart && (!singleTransition || inheritedAnimation || restartMarker.ValueKind!=JsonValueKind.True))
+                    throw new ArgumentException("Explicit AIR restart requires one single transition without inheritance.");
                 if(inheritedAnimation && (!singleTransition || inheritedMarker.ValueKind!=JsonValueKind.True))
                     throw new ArgumentException("Inherited animation requires its explicit single neutral transition scope.");
                 if(singleTransition && (!nonretiringNeutral || transitionMarker.ValueKind!=JsonValueKind.True))
@@ -123,7 +126,7 @@ public static class SourceObjectPlanLoader
                 if(ownCreatorPhase){
                     if(rootOnly || ownMinusThree || version!=2 || creatorMarker.ValueKind!=JsonValueKind.True)
                         throw new ArgumentException("Own -3 creator marker requires a distinct explicitly true v2 scope.");
-                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","repeatOwnedLocalRetainedOutro","repeatOwnedLocalNonretiringNeutral","repeatOwnedLocalSingleTransition","repeatOwnedLocalInheritedAnimation","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","repeatOwnedLocalRetainedOutro","repeatOwnedLocalNonretiringNeutral","repeatOwnedLocalSingleTransition","repeatOwnedLocalInheritedAnimation","repeatOwnedLocalExplicitAnimationRestart","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
                     if(Items(root,"definitions").Count()!=1 || Items(root,"spawnRules").Count()!=1 || Items(root,"commandRoutes").Any() ||
                         !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
                         !root.TryGetProperty("globalControllers",out _))
@@ -246,7 +249,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate,repeatLocal,repeatHeader,repeatAir,repeatSelect,retainedOutro,nonretiringNeutral,singleTransition,inheritedAnimation));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate,repeatLocal,repeatHeader,repeatAir,repeatSelect,retainedOutro,nonretiringNeutral,singleTransition,inheritedAnimation,explicitRestart));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {
@@ -424,7 +427,11 @@ public static class SourceObjectPlanLoader
                     var combat=row.TryGetProperty("combat",out var body) ? ParseCombat(body,doc.SourceName) : null;
                     SourceObjectStateEntry? entry=row.TryGetProperty("headerAxes",out var axes)?new(program,Header(axes)):null;
                     var extra=row.TryGetProperty("states",out _) ? Items(row,"states").Select(x=>{
-                        Fields(x,"totalFrames","program","headerAxes");
+                        if(explicitRestart){
+                            Fields(x,"totalFrames","program","headerAxes","explicitAnimation");
+                            if(Int(x,"explicitAnimation")!=program.Animation)
+                                throw new ArgumentException("Destination StateDef must explicitly repeat the entry AIR.");
+                        } else Fields(x,"totalFrames","program","headerAxes");
                         return new SourceObjectStateEntry(SourceControllerProgram.ParseLinkedObjectMember(x.GetProperty("program"),Int(x,"totalFrames")),Header(x.GetProperty("headerAxes")));
                     }).ToArray() : null;
                     var stateCombat=row.TryGetProperty("stateCombat",out _)?Items(row,"stateCombat").Select(track=>{
