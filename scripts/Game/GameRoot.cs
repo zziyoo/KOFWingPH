@@ -354,12 +354,22 @@ public sealed partial class GameRoot : Control
             return;
         }
 
+        if (_screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_trainingMoveList && HandleMoveShortcut(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         _menu.ObserveKey(key);
 
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList)
+                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -508,9 +518,9 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                var before = (_pauseOpen, _trainingMenu, _trainingMoveList);
+                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools);
                 DispatchBattleMenu(input);
-                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList))
+                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools))
                     break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
@@ -611,6 +621,11 @@ public sealed partial class GameRoot : Control
 
     private void DispatchBattleMenu(MenuInput input)
     {
+        if (LessonsOpen)
+        {
+            HandleLessonInput(input);
+            return;
+        }
         bool menuOpen = _pauseOpen || _trainingMenu || _trainingMoveList;
         if (!menuOpen)
         {
@@ -633,7 +648,8 @@ public sealed partial class GameRoot : Control
         }
         if (_trainingMenu)
         {
-            HandleTrainingMenuInput(input);
+            if (_trainingTools) HandleTrainingToolInput(input);
+            else HandleTrainingMenuInput(input);
             return;
         }
         if (_pauseOpen)
@@ -1166,6 +1182,8 @@ public sealed partial class GameRoot : Control
             GD.Print($"[MvpTraining] dummy stance={stance} guard={guard}");
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
+            _trainingHitboxes = false;
+            AttachTrainingTools(scene);
             _trainingPowerRegen = 0;
             _trainingRowScroll = 0;
             _moveListSeat = 0;
@@ -1248,6 +1266,7 @@ public sealed partial class GameRoot : Control
     private void FreeBattle()
     {
         _perfFrames?.Finish();
+        DetachTrainingTools();
         if (_battle is not null)
         {
             _battle.EffectSound = null;

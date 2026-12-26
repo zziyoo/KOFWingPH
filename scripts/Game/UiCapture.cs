@@ -14,6 +14,7 @@ public sealed partial class UiCapture : Node
     private readonly record struct AxisStep(int Frame, JoyAxis Axis, float Value, int Device);
     private readonly record struct LogicStep(int LogicFrame, bool Down, Key Key);
     private readonly record struct LogicPadStep(int LogicFrame, bool Down, JoyButton Button, int Device);
+    private readonly List<(int Frame, MouseButton Button, Vector2 Point)> _mouse = new();
     private readonly List<KeyStep> _keys = new();
     private readonly List<PadStep> _pads = new();
     private readonly List<AxisStep> _axes = new();
@@ -64,7 +65,7 @@ public sealed partial class UiCapture : Node
     private readonly List<(int Device, JoyButton Button)> _autoPadUps = new();
     private int _frame;
     private int _quitFrame = -1;
-    private bool _shutdownStarted;
+    private ulong? _shutdownAt;
 
     public override void _Ready()
     {
@@ -159,6 +160,14 @@ public sealed partial class UiCapture : Node
                         _logicShots.Add(logic);
                 _logicShots.Sort();
             }
+            else if (arg.StartsWith("--ui-mouse="))
+            {
+                var parts = arg["--ui-mouse=".Length..].Split(':');
+                if (parts.Length == 4 && int.TryParse(parts[0], out int frame) &&
+                    Enum.TryParse(parts[1], true, out MouseButton button) &&
+                    int.TryParse(parts[2], out int x) && int.TryParse(parts[3], out int y))
+                    _mouse.Add((frame, button, new Vector2(x, y)));
+            }
             else if (arg.StartsWith("--ui-key="))
             {
                 string[] parts = arg["--ui-key=".Length..].Split(':');
@@ -212,6 +221,14 @@ public sealed partial class UiCapture : Node
     public override void _Process(double delta)
     {
         _frame++;
+        if (_shutdownAt is { } started)
+        {
+            // --fixed-fps can finish 30 renders before the real-time audio mixer
+            // releases the stopped MP3 playback. Drain both clocks on test exit.
+            if (_frame >= _quitFrame && Time.GetTicksMsec() - started >= 300)
+                GetTree().Quit();
+            return;
+        }
         foreach (var size in _windowSizes)
         {
             if (size.Frame != _frame || DisplayServer.GetName() == "headless") continue;
@@ -356,6 +373,19 @@ public sealed partial class UiCapture : Node
                     $"{(step.Down ? "down" : "up")}");
             }
         }
+        foreach (var click in _mouse)
+        {
+            if (click.Frame != _frame) continue;
+            // Feed logical canvas coordinates through the viewport and normal GUI hit testing.
+            using var motion = new InputEventMouseMotion { Position = click.Point, GlobalPosition = click.Point };
+            GetViewport().PushInput(motion, true);
+            foreach (bool pressed in new[] { true, false })
+            {
+                using var button = new InputEventMouseButton { ButtonIndex = click.Button, Pressed = pressed,
+                    Position = click.Point, GlobalPosition = click.Point, Factor = 1 };
+                GetViewport().PushInput(button, true);
+            }
+        }
         foreach (KeyStep step in _keys)
         {
             if (step.Frame != _frame)
@@ -416,14 +446,9 @@ public sealed partial class UiCapture : Node
             DriveTrainingCycle(game);
         if (_quitFrame > 0 && _frame >= _quitFrame)
         {
-            if (!_shutdownStarted)
-            {
-                _shutdownStarted = true;
-                (GetParent() as GameRoot)?.PrepareQuit();
-                _quitFrame = _frame + 30;
-                return;
-            }
-            GetTree().Quit();
+            game?.PrepareQuit();
+            _shutdownAt = Time.GetTicksMsec();
+            _quitFrame = _frame + 30;
         }
     }
 

@@ -62,7 +62,7 @@ def check_labels(groups, profile):
                        key=lambda l: l["x"])
         recovery = "至落地" if move["allowedFrom"] == "Airborne" else move["recoveryFrames"]
         facts = [move["startupFrames"], move["activeFrames"], recovery,
-                 move.get("actionBufferFrames", 0), "—", "—"]
+                 move.get("actionBufferFrames", 0), "—", "—", "—"]
         require([l["text"] for l in cells] == list(map(str, facts)) and all(l["size"] >= 25 for l in cells),
                 f"wrong frame labels for {move['moveId']}: {cells}")
         expected.append(facts)

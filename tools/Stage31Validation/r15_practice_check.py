@@ -108,21 +108,24 @@ def main():
                             '--ui-shot-frames=450'], check_basic)
 
     # 2. Training menu rows: AI level/tactic, meter regen, recording direction.
-    keys = open_training_menu(520) + taps([600 + i * 10 for i in range(12)], 'Down')
-    keys += taps([770], 'Right')                       # index 14: AI difficulty -> Hard
-    keys += taps([790, 800], 'Down') + taps([820], 'Right')  # index 16: meter regen -> 1
-    keys += taps([840, 850, 860, 870], 'Down') + taps([890], 'Right')  # index 20: record direction -> World
+    keys = open_training_menu(520) + taps([600, 610], 'Down')
+    keys += taps([620], 'Right')  # AI difficulty -> Hard
+    keys += taps([630], 'Down') + taps([640], 'Right')  # AI tactic
+    keys += taps([650, 660], 'Down') + taps([670], 'Right')  # meter regen -> 1
+    keys += taps([690 + i * 10 for i in range(13)], 'Down') + taps([830], 'Right')  # World
+
     def check_menu(text, result):
         require('[MvpTraining] menu open' in text, 'menu did not open')
-        require('menu index=12' in text and 'ai=Hard/Balanced' in text, 'AI difficulty row did not apply')
-        require('menu index=14' in text and 'powerRegen=1' in text, 'meter regen row did not apply')
-        require('menu index=18' in text and 'recordDir=World' in text, 'record direction row did not apply')
+        require(re.search(r'ai=Hard/Balanced .*setting=AiDifficulty', text), 'AI difficulty row did not apply')
+        require(re.search(r'ai=Hard/(?!Balanced)\w+ .*setting=AiTactic', text), 'AI tactic row did not apply')
+        require(re.search(r'powerRegen=1 .*setting=PowerRegen', text), 'meter regen row did not apply')
+        require('recordDir=World setting=RecordDirection' in text, 'record direction row did not apply')
         require(result['shots'], 'missing menu screenshot')
     case('training-menu', ['--ui-auto-start=training', '--ui-quit-frame=960', '--ui-shot-frames=590,920'] + keys,
          check_menu)
 
     # 3. Reset position / state from the training menu resumes directly.
-    for name, row_index, marker in (('reset-position', 9, 'reset-position='),):
+    for name, row_index, marker in (('reset-position', 12, 'reset-position='),):
         keys = open_training_menu(520) + taps([600 + i * 10 for i in range(row_index)], 'Down')
         keys += taps([600 + row_index * 10 + 20], 'Enter')
         def check_reset(text, result, marker=marker):
@@ -189,14 +192,15 @@ def main():
 
     # 9. Dynamic move list: categories, scroll clamp, seat switch, screenshots.
     keys = taps([520], 'Escape') + taps([540, 560], 'Up')
-    keys += taps([750], 'Enter')                     # open move list (Normal)
-    keys += taps([780], 'Right')                     # Special
-    keys += taps([800 + i * 10 for i in range(14)], 'Down')  # scroll past the end
-    keys += taps([960], 'Right')                     # Super
-    keys += taps([990], 'Enter')                     # switch to dummy seat
-    keys += taps([1020], 'Right')                    # dummy Special
+    keys += taps([750], 'Enter')  # Normal
+    keys += taps([780, 800, 820], 'Right')  # CommandNormal, Special, Super
+    keys += taps([840 + i * 6 for i in range(40)], 'Down')  # clamp after final Super
+    keys += taps([1100], 'Enter')  # switch to dummy seat
+    keys += taps([1120, 1140], 'Right')  # CommandNormal, Special
+
     def check_movelist(text, result):
         require('[MvpPause] move-list' in text, 'move list did not open')
+        require('move-list seat=0 category=CommandNormal' in text, 'P1 command normal switch failed')
         require('move-list seat=0 category=Special' in text, 'P1 category switch failed')
         require('move-list seat=0 category=Super' in text, 'P1 super category switch failed')
         require('move-list seat=1' in text, 'seat switch failed')
@@ -207,8 +211,8 @@ def main():
         require(int(scrolls[-1][0]) == int(scrolls[-1][1]) and len(scrolls) == int(scrolls[-1][1]),
                 f'scroll did not clamp at end: {scrolls}')
         require(result['shots'], 'missing move list screenshot')
-    case('move-list', ['--ui-auto-start=training', '--ui-quit-frame=1080',
-                       '--ui-shot-frames=770,930,1040'] + keys, check_movelist)
+    case('move-list', ['--ui-auto-start=training', '--ui-quit-frame=1200',
+                       '--ui-shot-frames=770,1080,1160'] + keys, check_movelist)
 
     # 10. Input test ignores battle keys and exits only via menu back/Escape.
     keys = taps([20], 'Enter')

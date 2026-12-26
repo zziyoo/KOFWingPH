@@ -20,6 +20,8 @@
     <ProjectReference Include="..\..\core\BattleCore\BattleCore.csproj" />
     <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />
     <Compile Include="..\..\scripts\PlayerCameraMotion.cs" Link="Presentation\PlayerCameraMotion.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingRecordings.cs" Link="Presentation\TrainingRecordings.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingMeterHistory.cs" Link="Presentation\TrainingMeterHistory.cs" />
   </ItemGroup>
 
   <ItemGroup>
