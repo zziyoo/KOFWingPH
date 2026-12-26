@@ -40,6 +40,8 @@ internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, in
     float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength)
 {
     internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
+    // Ties on the 1/4 grid go toward negative world X, even for seat 1.
+    internal static int CameraGrid(float world) => (int)MathF.Ceiling(world*4-.5f);
     // Largest observed stationary mirror gap. No change to D97 or to the legacy F3 move.
     internal static readonly RootThrowRoute Mirror = new(1500,40,140-Walk*12,1501,1502,37,1406,5100,
         90,85,101,151,185,10.8f,-8.4f,.66f,12,2);
@@ -67,7 +69,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         if (Contract.View==RootThrowView.Wide) return 0;
         float center=right-left>=200 ? (left+right)*.5f :
             Math.Clamp(CenterQuarters*.25f,right-100,left+100);
-        return Math.Clamp((int)MathF.Round(4*center,MidpointRounding.AwayFromZero),-600,600);
+        return Math.Clamp(RootThrowRoute.CameraGrid(center),-600,600);
     }
 
     private bool CameraMatches(BattleState state,RootGrab? grab)

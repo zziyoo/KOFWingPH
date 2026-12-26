@@ -96,7 +96,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         }
         if (FloorEdge.HasValue) return dir*Math.Min(local+speed,FloorEdge.Value);
         float midpoint=((float)IssuerX.ToDouble()*dir+local)*.5f;
-        float limit=Math.Clamp(MathF.Round(midpoint*4,MidpointRounding.AwayFromZero)*.25f+145,-5,Limit);
+        float limit=Math.Clamp(RootThrowRoute.CameraGrid(midpoint*dir)*dir*.25f+145,-5,Limit);
         return dir*Math.Min(local+speed,limit);
     }
 
@@ -121,7 +121,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             float target=Math.Min(Limit,145+((float)x.ToDouble()+X*dir)*.5f);
             for (int i=0;i<3;i++)
                 prior=Math.Min(target,prior+(target-prior)*.05f+.1f);
-            screen=MathF.Round(prior*4,MidpointRounding.AwayFromZero)*.25f;
+            screen=RootThrowRoute.CameraGrid(prior*dir)*dir*.25f;
         }
         return this with {IssuerX=x*dir, FloorEdge=screen, Travel=Travel+(moved ? "1" : "0")};
     }
