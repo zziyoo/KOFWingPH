@@ -11,6 +11,12 @@ if (args is ["legacy",var tree,var archive])
     LegacyProjection.Compare(tree,archive);
     return;
 }
+RealThrowProgram? program=null;
+if (args is ["--image",var image,.. var rest])
+{
+    program=RealThrowProgram.Link(File.ReadAllBytes(image));
+    args=rest;
+}
 if (args.Length<3 || args[0] is not ("record" or "verify"))
     throw new ArgumentException("record|verify <checkout> <private-output> [case names...]");
 bool record=args[0]=="record";
@@ -43,7 +49,9 @@ foreach(var item in cases.EnumerateObject())
         .Select(line=>JsonSerializer.Deserialize<JsonElement[]>(line)!).ToArray();
     var rows=native.Where(r=>r[1].GetString()=="end").ToArray();
     if (rows.Length!=2*length) throw new InvalidDataException(name);
-    BattleSession Open(BattleState? state=null) => SourceRootThrowPair.OpenContract(true,profile,state);
+    BattleSession Open(BattleState? state=null) => program==null ?
+        SourceRootThrowPair.OpenContract(true,profile,state) : program.Open(true,profile,state);
+    var checks=program==null ? null : new LinkedComparison(program,native);
     var continuous=Open();
     var replay=Open();
     var file=Path.Combine(output,name+".jsonl");
@@ -74,13 +82,15 @@ foreach(var item in cases.EnumerateObject())
             var saved=JsonSerializer.Deserialize<Sample>(reader!.ReadLine() ?? throw new EndOfStreamException(name))!;
             Check(saved.Pad==pad,"input");
             replay.StepExact(1,_=>saved.Pad);
-            var restored=BattleCheckpoint.Read(Encoding.UTF8.GetBytes(saved.State.GetRawText()));
+            var wire=Encoding.UTF8.GetBytes(saved.State.GetRawText());
+            var restored=program==null ? BattleCheckpoint.Read(wire) : program.Restore(wire);
             Check(bytes.AsSpan().SequenceEqual(BattleCheckpoint.Write(restored)) &&
                 bytes.AsSpan().SequenceEqual(BattleCheckpoint.Write(replay.CurrentState)),"checkpoint");
             Check(saved.Events.SequenceEqual(step.Events) && saved.Events.SequenceEqual(replay.LastCommittedStep!.Events),"events");
             replay=Open(restored);
         }
         digest.AppendData(JsonSerializer.SerializeToUtf8Bytes(sample));
+        checks?.Compare(step,rows,record ? null : replay.CurrentState,digest);
         ticks++;
         foreach(var ev in step.Events)
         {
@@ -141,7 +151,8 @@ foreach(var item in cases.EnumerateObject())
         ticks<length && continuous.CurrentState.RootThrow?.Execution?.StateNumber!=5150)
         throw new InvalidDataException($"{name} event coverage");
     string hash=Convert.ToHexString(digest.GetHashAndReset());
-    summaries.Add(new {name,ticks,body,nativeAfterKo=length-ticks,hits,damage,releases,hash});
+    if (checks==null) summaries.Add(new {name,ticks,body,nativeAfterKo=length-ticks,hits,damage,releases,hash});
+    else summaries.Add(new {name,ticks,body,nativeAfterKo=length-ticks,hits,damage,releases,hash,source=checks.Finish(hits.Count)});
     Console.WriteLine($"{name} {ticks} ticks, {body} in execution, {hash}");
     count+=ticks;
     compared+=body;
