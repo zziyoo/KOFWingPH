@@ -22,6 +22,7 @@ internal sealed class SourceLiteralProgram
     private readonly string _fingerprint;
     private readonly Slice _slice;
     private readonly Host _host;
+    private readonly Result _decisionProof;
 
     internal SourceLiteralProgram(JsonElement doc)
     {
@@ -30,6 +31,23 @@ internal sealed class SourceLiteralProgram
         _slice=doc.GetProperty("program").Deserialize<Slice>()!;
         _host=new(doc.GetProperty("engine").GetString()!,doc.GetProperty("version").GetString()!,
             doc.GetProperty("team").GetString()!,true,true,1000,0,0,0,false);
+
+        // Validate the slice at load time on a detached value. In the five
+        // locked programs the decision is independent of -3 clocks and seat.
+        // Only use this result to reject impossible restores, never to advance.
+        _decisionProof=Step(true,_host,_slice,new(0,_slice.Origin,1,false,new Dictionary<string,int>()));
+    }
+
+    private void RequireReachable(SourceLiteralState root)
+    {
+        if (root.State == 0 || root.State == _slice.Origin && root.Time == 1) return;
+        var proof=_decisionProof;
+        // The non-clock cells never change after the sole decision tick.
+        if (root.State != proof.Next.State || root.Ctrl != proof.Next.Ctrl ||
+            root.Time == 1 && (root.MinusTwo != proof.MinusTwo || root.MinusOne != proof.MinusOne) ||
+            root.Bank.Count != proof.Next.Bank.Count + 2 ||
+            proof.Next.Bank.Any(p=>!root.Bank.TryGetValue(p.Key,out int value) || p.Value != value))
+            throw new ArgumentException("Literal checkpoint is unreachable in the loaded program.");
     }
 
     internal void RequireFrame(BattleState state, int seat, FrameInput input)
@@ -48,7 +66,8 @@ internal sealed class SourceLiteralProgram
         for (int i=0;i<2;i++)
         {
             var f=state.Fighter(i);
-            if (f.Id != i || f.Health <= 0 || f.HitstopRemainingFrames != 0 || f.MaxModeActive ||
+            if (f.Id != i || f.RecognitionState.LastObservedFrame != state.Frame-1 ||
+                f.Health <= 0 || f.HitstopRemainingFrames != 0 || f.MaxModeActive ||
                 f.StunRemainingFrames != 0 || f.LaunchReaction != null || f.SourceAction != null ||
                 f.SourceNeutral != null || f.PendingNativeRoundAir != null || f.SourceEntryLife != null ||
                 f.PositionX != (i==0 ? -55 : 55) || f.PositionY != 0 || f.VelocityX != 0 || f.VelocityY != 0 ||
@@ -56,6 +75,7 @@ internal sealed class SourceLiteralProgram
                 f.SourceLiteral == null && (f.LogicState != FighterLogicState.Standing || f.MoveId != null))
                 throw new ArgumentException("Requires two live, stationary, unfrozen, separated own roots.");
         }
+        if (owner.SourceLiteral is {} root) RequireReachable(root);
     }
 
     // Before ordinary command consumption. A selected target owns the action tick
