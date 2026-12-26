@@ -756,7 +756,11 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     valid_anim=(target>0 and dest>0 and src_anim==dst_anim>0 and
                                 'sprpriority' not in header and 'sprpriority' not in h)
                 else:
-                    valid_anim='anim' in h and literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim')
+                    # A negative sentinel cannot prove an explicit AIR restart,
+                    # even if the archive contains a matching negative action.
+                    src_anim=literal(header['anim'],body,'anim')
+                    dst_anim=literal(h.get('anim'),successor,'anim')
+                    valid_anim=src_anim>=0 and dst_anim>=0 and src_anim!=dst_anim
                 expect(len(h)==len(successor['entries']) and valid_anim and
                        set(h)<= {'type','movetype','physics','anim','sprpriority'} and
                        all(h.get(k,v).upper()==v for k,v in (('type','S'),('movetype','I'),('physics','N'))) and

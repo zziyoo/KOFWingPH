@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 
+import test_r19e5_root_only as e5
 import test_r19e19_single_transition as e19
 import test_r19e20_inherited_animation as e20
 
@@ -42,6 +43,40 @@ class ExplicitRestartTests(unittest.TestCase):
             self.assertEqual((state, 2201, [0, 1], 0, 3),
                              (p['state'], p['animation'], p['frameStarts'], p['objectLoopTick'], row['totalFrames']))
         self.assertEqual(['sourceObject_2201'], [k for k in binding['clips'] if k.startswith('sourceObject_')])
+
+    def test_matching_air_does_not_turn_a_sentinel_into_an_action(self):
+        key = 'Neutral/lantern.air'
+        original = e5.RootOnlyTests.members[key]
+        try:
+            # Supply the actions so a missing AIR cannot mask a bad header.
+            e5.RootOnlyTests.members[key] = original + b'\n[Begin Action -1]\n1800,3,0,0,1\n1800,2,0,0,2\n[Begin Action 0]\n1800,3,0,0,1\n1800,2,0,0,2\n'
+            for case, compiler, old, number in (
+                ('distinct-source', e19.SingleTransitionTests(), 2201, -1),
+                ('distinct-destination', e19.SingleTransitionTests(), 2202, -1),
+                ('restart-negative', self, 2201, -1),
+                ('restart-zero', self, 2201, 0),
+            ):
+                with self.subTest(case=case):
+                    _, _, r = compiler.compile(case, lambda s: s.replace(f'anim={old}', f'anim={number}'))
+                    self.assertTrue(r['gaps'])
+                    self.assertNotIn('sourceObjectPlan', r)
+            _, _, r = e20.InheritedAnimationTests().compile(
+                'inherited-zero', lambda s: s.replace('anim=2201', 'anim=0'))
+            self.assertEqual([], r['gaps'])
+            d, = r['sourceObjectPlan']['definitions']
+            self.assertEqual([0, 0], [row['program']['animation'] for row in (d, d['states'][0])])
+        finally:
+            e5.RootOnlyTests.members[key] = original
+
+    def test_restart_states_must_be_positive_and_exclusive_to_the_helper(self):
+        for old, new in (('781', '0'), ('782', '0'), ('value=410', 'value=781'), ('value=410', 'value=782')):
+            with self.subTest(old=old, new=new):
+                def mutate(s):
+                    self.assertIn(old, s)
+                    return s.replace(old, new)
+                _, _, r = self.compile(f'isolated-{old}-{new}', mutate)
+                self.assertTrue(r['gaps'])
+                self.assertNotIn('sourceObjectPlan', r)
 
     def test_marker_is_exact_and_exclusive(self):
         for marker in (e19.MARKER, e20.MARKER):

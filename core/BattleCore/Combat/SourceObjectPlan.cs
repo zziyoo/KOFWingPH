@@ -243,6 +243,7 @@ public sealed partial class SourceObjectPlan
     internal bool HasHitStateBodies=>_defs.Values.Any(d=>d.HasHitStates);
     private readonly bool _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
+    private readonly (int Seat,int Lifetime)? _retiringPeer;
     private readonly Dictionary<string,(SourceControllerProgram Source,SourceControllerProgram Destination,int Edge,int Tick)> _singleTransitions=new(StringComparer.Ordinal);
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
@@ -323,6 +324,8 @@ public sealed partial class SourceObjectPlan
                         throw new ArgumentException("Independent AIR needs a persistent default-loop body.");
                     predicateLimit=scope.RepeatOwnedLocalSingleTransition?3601:scope.RepeatOwnedLocalNonretiringNeutral?ValidateNonretiringNeutral(def.Program):IndependentAirRetirement(def.Program)+1;
                     if(scope.RepeatOwnedLocalSingleTransition)_singleTransitions.Add(def.Id,ValidateSingleTransition(def,scope));
+                    if(!scope.RepeatOwnedLocalNonretiringNeutral && scopes.Any(s=>s.RepeatOwnedLocalSingleTransition))
+                        _retiringPeer=(scope.Seat,predicateLimit); // terminal Time + 1
                     if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
                         throw new ArgumentException("Independent AIR null needs a proved local predicate.");
                 }
@@ -878,9 +881,9 @@ public sealed partial class SourceObjectPlan
         bool sameAir=scope.RepeatOwnedLocalInheritedAnimation || scope.RepeatOwnedLocalExplicitAnimationRestart;
         if(scope.RepeatOwnedLocalExplicitAnimationRestart && (source.Animation<=0 || source.State<=0 || dest.State<=0))
             throw new ArgumentException("Explicit AIR restart requires positive authored states and action.");
-        if(edges.Length!=1 || dest.Controllers.Count==0 ||
+        if(edges.Length!=1 || dest.Controllers.Count==0 || source.Animation<0 || dest.Animation<0 ||
            (sameAir
-                ? source.Animation<0 || dest.Animation!=source.Animation || dest.TotalFrames!=source.TotalFrames ||
+                ? dest.Animation!=source.Animation || dest.TotalFrames!=source.TotalFrames ||
                   !dest.FrameStarts.SequenceEqual(source.FrameStarts) || dest.ObjectLoopTick!=source.ObjectLoopTick
                 : dest.Animation==source.Animation))
             throw new ArgumentException("Single neutral transition needs exactly one edge and a proved explicit or inherited AIR timeline.");
@@ -920,10 +923,13 @@ public sealed partial class SourceObjectPlan
     {
         var (source,dest,edge,tick)=_singleTransitions[def.Id];
         bool entered=item.StateNumber==dest.State;
+        if(item.Space is not {} pose || pose.VelocityX!=FixedPoint.Zero || pose.VelocityY!=FixedPoint.Zero)
+            throw new ArgumentException("Stationary single-transition Helper cannot restore motion.");
         if(item.Flow is not {} flow || flow.BorrowedCorpus is not null ||
            item.PendingTransfer is not null || item.Execution.StateType!="S" ||
            item.Execution.RepeatCounters is not null || item.Execution.RangeTeamAge is not null ||
-           (entered && item.StateTicks<1) || (!entered && (item.StateTicks>tick || item.Execution.StartedFrame!=item.CreatedFrame)) ||
+           // Both the global birth and the edge execute Time=0 on the same tick.
+           item.StateTicks<1 || (!entered && (item.StateTicks>tick || item.Execution.StartedFrame!=item.CreatedFrame)) ||
            (entered && (long)item.Execution.StartedFrame-item.CreatedFrame<tick) ||
            (worldFrame is int frame && item.StateTicks>(long)frame-item.Execution.StartedFrame) ||
            flow.CompletedTicks!=(long)item.StateTicks+(entered?tick:0))
@@ -1255,15 +1261,26 @@ public sealed partial class SourceObjectPlan
         }
     }
 
+    private void ValidateRetirements(SourceObjectsState state,int? worldFrame)
+    {
+        // A single edge requires retained scopes on both seats. Only the other
+        // seat can have a terminal, and its NumHelper gate prevents overlap.
+        if(_retiringPeer is not {} peer)
+            throw new ArgumentException("Retained checkpoint lost an allocated Helper.");
+        var live=state.Instances.FirstOrDefault(h=>h.OwnerSeat==peer.Seat);
+        // Time starts at zero. Every gap needs a whole lifetime before the
+        // current peer was born, or before this frame if it has retired.
+        int missing=state.NextInstanceId-1-state.Instances.Count;
+        if((live?.CreatedFrame??worldFrame) is int end && (long)missing*peer.Lifetime>end)
+            throw new ArgumentException("Checkpoint lost more Helpers than could have retired.");
+    }
+
     internal void ValidateStart(SourceObjectsState? state,int? worldFrame=null)
     {
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
-        // In a plan made entirely of retained single-edge actors, every allocated
-        // ID stays live until round reset restarts the allocator at one.
-        if(_singleTransitions.Count!=0 && _singleTransitions.Count==_defs.Count &&
-           state.NextInstanceId!=state.Instances.Count+1)
-            throw new ArgumentException("Retained single-transition checkpoint lost an allocated Helper.");
+        if(_singleTransitions.Count!=0 && state.NextInstanceId!=state.Instances.Count+1)
+            ValidateRetirements(state,worldFrame);
         if(_repeatOwnedIds.Any(kv=>state.Instances.Count(i=>i.OwnerSeat==kv.Key)>1))
             throw new ArgumentException("Repeat creator checkpoint exceeds its single owned Helper population.");
         if(state.BarAssertion is {} bar) {
