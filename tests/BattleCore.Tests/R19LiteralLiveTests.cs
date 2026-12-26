@@ -193,7 +193,7 @@ public sealed class R19LiteralLiveTests : IAsyncLifetime
         BattleState Replace(FighterState owner, ScriptedPauseState pause=default, SuperPauseState super=default) =>
             new(s.Frame,[owner,s.Fighter(1)],s.StateVersion,scriptedPause:pause,superPause:super);
         foreach(var invalid in new[]{Replace(f with {Health=0}),Replace(f with {HitstopRemainingFrames=1}),
-            Replace(f with {PositionX=20}),Replace(f,new(1,0,true)),Replace(f,super:new(0,4,1)),
+            Replace(f with {Recognition=null}),Replace(f with {PositionX=20}),Replace(f,new(1,0,true)),Replace(f,super:new(0,4,1)),
             Replace(f,super:new(1,4,0)),Replace(f with {SourceLiteral=null})})
             Assert.Throws<ArgumentException>(()=>sim.Step(invalid,input));
         foreach(var wrong in new[]{new BattleSimulation(),Live("reverse",0),Live("first",1)})
@@ -205,6 +205,17 @@ public sealed class R19LiteralLiveTests : IAsyncLifetime
         Assert.Equal(17,next.Fighter(0).SourceLiteral!.Initialized);
         var node=System.Text.Json.Nodes.JsonNode.Parse(BattleCheckpoint.Write(next))!;
         var root=node["Fighters"]![0]!["State"]!["SourceLiteral"]!;
+        BattleState Restore() => BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(node));
+        var resumed=FrameInput.Empty(next.Frame);
+        root["Bank"]!["v22"]=999;
+        Assert.Throws<ArgumentException>(()=>sim.Step(Restore(),resumed));
+        root["Bank"]!["v22"]=1;
+        string fingerprint=root["Fingerprint"]!.GetValue<string>();
+        var miss=Live("miss",0);
+        root["Fingerprint"]=miss.Step(Birth(),FrameInput.Empty(0)).State.Fighter(0).SourceLiteral!.Fingerprint;
+        Assert.Throws<ArgumentException>(()=>miss.Step(Restore(),resumed));
+        root["Fingerprint"]=fingerprint;
+        Assert.Equal(BattleCheckpoint.Write(next),BattleCheckpoint.Write(Restore()));
         root["Time"]=2;
         Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(node)));
         root["Time"]=1;
