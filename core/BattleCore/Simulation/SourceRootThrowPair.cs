@@ -4,6 +4,15 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Simulation;
 
+public sealed class RootThrowStep
+{
+    internal RootThrowStep(SourceRootThrowPair owner, BattleState state, IReadOnlyList<BattleEvent> events)
+        => (Owner, State, Events) = (owner, state, events);
+    internal SourceRootThrowPair Owner { get; }
+    public BattleState State { get; }
+    public IReadOnlyList<BattleEvent> Events { get; }
+}
+
 /// <summary>Hidden one-on-one contact boundary. Never registers moves on a roster.
 /// Only the scoped caller may consume a capture. It is not an ordinary strike or Helper.</summary>
 public sealed partial class SourceRootThrowPair
@@ -22,6 +31,7 @@ public sealed partial class SourceRootThrowPair
         {
             if (fighter.Moves.Count != 1 || fighter.Moves[0] is not { } m || m.MoveId != move ||
                 m.Throws.Count != 1 || m.Throws[0] is not { Techable: false, Damage: 0, Timeline: null, HitstopFrames: 0 } ||
+                m.Throws[0].TargetStates != ThrowTargetStates.Standing || m.Throws[0].PushDistance != default ||
                 m.Projectiles.Count != 0 || m.Reversals.Count != 0 || m.Attacks.Count != 0 ||
                 m.StrikeCapture is not null || m.SourceProgram is not null)
                 throw new NotSupportedException("Expected a single isolated zero-damage root grab.");
@@ -33,9 +43,10 @@ public sealed partial class SourceRootThrowPair
         _contact = new BattleSimulation(roster);
     }
 
-    public BattleStepResult StepToContact(BattleState state, FrameInput input)
+    public RootThrowStep StepToContact(BattleState state, FrameInput input)
     {
-        if (state.SourceTargets is not null || state.SourceObjects is not null || state.Projectiles.Count != 0 ||
+        if (state.SourceTargets is not null || state.SourceTargetedBy is not null || state.SourceTargetSelection != null ||
+            state.SourceObjects is not null || state.Projectiles.Count != 0 ||
             state.SourceOpening is not null || state.SourceRandom is not null || state.RoundTimerRemainingFrames != null ||
             state.ScriptedPause.IsActive || state.SuperPause.IsActive || state.RoundOutro.IsActive ||
             state.Fighter(0).Id != 0 || state.Fighter(1).Id != 1 ||
@@ -44,7 +55,7 @@ public sealed partial class SourceRootThrowPair
             throw new NotSupportedException("Capture requires a fresh pair with no other live target domain.");
         var result = _contact.Step(state, input);
         var hits = result.Events.Where(e => e.Type == BattleEventType.ThrowHit).ToArray();
-        if (hits.Length == 0) return result;
+        if (hits.Length == 0) return new(this, result.State, result.Events);
         var hit = hits.Single();
         int seat = hit.SourceFighterId;
         if (hit.MoveId != _move || hit.SourceObjectId != null || hit.ProjectileId != null || hit.Amount != 0 ||
@@ -56,7 +67,6 @@ public sealed partial class SourceRootThrowPair
         next = next with { SourceTargets = SourceTargetRelations.Forward([link]),
             SourceTargetedBy = SourceTargetRelations.Reverse([link]) };
         SourceTargetRelations.Validate(next);
-        return new(result.FrameBefore, result.FrameAfter, result.Input, next, result.Contacts,
-            result.Events, result.EventAnchors, result.ContactBoxes, result.ObjectContacts, result.TargetAcquisitions);
+        return new(this, next, result.Events);
     }
 }

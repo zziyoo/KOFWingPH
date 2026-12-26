@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Simulation;
@@ -30,7 +31,7 @@ public sealed partial class SourceRootThrowPair
 {
     public SourceRootThrowProgram Link(RootThrowRoute route,
         IReadOnlyDictionary<int, RootThrowBody> left, IReadOnlyDictionary<int, RootThrowBody> right)
-        => new(_roster.Player1.FighterId, _roster.Player2.FighterId, _move, _hitId, _round, route, left, right);
+        => new(this, _roster.Player1.FighterId, _roster.Player2.FighterId, _move, _hitId, _round, route, left, right);
 }
 
 public sealed class SourceRootThrowProgram
@@ -41,7 +42,9 @@ public sealed class SourceRootThrowProgram
     private readonly string _pair;
     private readonly string _move;
 
-    internal SourceRootThrowProgram(string leftId, string rightId, string move, int hitId, int round,
+    public SourceRootThrowPair Pair { get; }
+
+    internal SourceRootThrowProgram(SourceRootThrowPair pair, string leftId, string rightId, string move, int hitId, int round,
         RootThrowRoute route, IReadOnlyDictionary<int, RootThrowBody> left, IReadOnlyDictionary<int, RootThrowBody> right)
     {
         if (route.LifeTime < 1 || route.TransferTime <= route.LifeTime + 1L ||
@@ -50,6 +53,7 @@ public sealed class SourceRootThrowProgram
             route.Fall <= 0 || route.Self < 0 ||
             new[] { route.IssuerState, route.Hold, route.Fall, route.Self }.Distinct().Count() != 4)
             throw new ArgumentException("Expected a finite hold, transfer and own-state exit.");
+        Pair = pair;
         _libraries = [new(left), new(right)];
         _move = move;
         _hitId = hitId;
@@ -63,8 +67,9 @@ public sealed class SourceRootThrowProgram
         _libraries[seat].TryGetValue(number, out var body) ? body :
         throw new NotSupportedException("Missing state in the selected root library.");
 
-    public SourceRootThrowExecution Start(BattleStepResult settlement, int contactGameTime)
+    public SourceRootThrowExecution Start(RootThrowStep settlement, int contactGameTime)
     {
+        if (settlement.Owner != Pair) throw new ArgumentException("Settlement belongs to another root pair.");
         var hit = settlement.Events.Single(e => e.Type == BattleEventType.ThrowHit);
         var link = Relation(settlement.State);
         if (hit.MoveId != _move || hit.Frame != link.AcquiredFrame || hit.SourceFighterId != link.AttackerSeat ||
@@ -83,6 +88,9 @@ public sealed class SourceRootThrowProgram
             rows[0].AttackerInstanceId != 0 || rows[0].TargetInstanceId != 0)
             throw new ArgumentException("Expected a fresh root acquisition in this round.");
         var link = rows[0];
+        if (contact.Fighter(link.AttackerSeat).MoveId != _move ||
+            contact.Fighter(link.TargetSeat).LogicState != FighterLogicState.Knockdown)
+            throw new ArgumentException("Settlement no longer identifies this grab.");
         if (SourceTargetRelations.SelectForController(contact, link.Attacker, _hitId).Single() != link.Target ||
             Resolve(link.AttackerSeat, _route.Hold) != RootThrowBody.Hold ||
             Resolve(link.AttackerSeat, _route.Fall) != RootThrowBody.Fall ||

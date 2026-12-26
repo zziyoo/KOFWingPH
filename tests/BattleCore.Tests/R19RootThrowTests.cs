@@ -8,32 +8,53 @@ namespace NewKOF.BattleCore.Tests;
 
 public class R19RootThrowTests
 {
+    private static readonly string Evidence =
+        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../docs/r19-root-throw-1500"));
+    private static readonly RootThrowRoute Route = System.Text.Json.JsonSerializer.Deserialize<RootThrowRoute>(
+        File.ReadAllBytes(Path.Combine(Evidence, "route.json")))!;
+
     [Theory]
     [InlineData(0, "hit")] [InlineData(1, "hit")]
     [InlineData(0, "poison")] [InlineData(1, "poison")]
     [InlineData(0, "repeat")] [InlineData(1, "repeat")]
+    [InlineData(0, "lethal")] [InlineData(1, "lethal")]
+    [InlineData(0, "ko")] [InlineData(1, "ko")]
+    [InlineData(0, "cross")] [InlineData(1, "cross")]
+    [InlineData(0, "guard")] [InlineData(1, "guard")]
     public void ReceiverMatchesNativeAcrossPauseAndRestores(int seat, string sample)
     {
-        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-        string path = Path.Combine(root, "docs/r19-root-throw-1500", $"{sample}{seat}.jsonl");
-        var rows = File.ReadLines(path).Select(line => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement[]>(line)!)
-            .Where(r => r[1].GetString() == "end" && r[2].GetInt32() == 1-seat).ToArray();
+        string path = Path.Combine(Evidence, $"{sample}{seat}.jsonl");
+        var ends = File.ReadLines(path).Select(line => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement[]>(line)!)
+            .Where(r => r[1].GetString() == "end").ToArray();
+        var rows = ends.Where(r => r[2].GetInt32() == 1-seat).ToArray();
+        var issuer = ends.Where(r => r[2].GetInt32() == seat).ToArray();
         var program = Program(seat);
         var clone = Program(seat);
         int start = sample == "repeat" ? 516 : 94;
-        var state = program.Start(Contact(seat), 217);
-        for (int t = start; t <= start+198; t++)
+        var state = program.Start(Contact(seat, pair:program.Pair), rows[start][28][0].GetInt32()+start);
+        var replay = clone.Read(program.Write(state));
+        int last = start + (sample == "lethal" ? 186 : 198);
+        for (int t = start; t <= last; t++)
         {
-            // Only the host's descending floor crossing is supplied. Never input
+            // Only the host's descending floor crossing and round exit are supplied. Never input
             // an expected library, state number, pending flag, Time or Pause.
             if (t != start)
             {
                 bool floor = rows[t-1][12].GetDouble() >= 0 && rows[t-2][12].GetDouble() < 0;
-                var restored = clone.Read(program.Write(state));
-                state = program.Advance(state, landed:floor);
-                Assert.Equal(program.Write(state), clone.Write(clone.Advance(restored, landed:floor)));
+                bool ko = rows[t-1][23].GetInt32() == 2 && rows[t][23].GetInt32() == 3;
+                state = program.Advance(state, landed:floor, roundEnded:ko);
+                replay = clone.Advance(replay, landed:floor, roundEnded:ko);
             }
+            var bytes = clone.Write(replay);
+            Assert.Equal(program.Write(state), bytes);
+            replay = clone.Read(bytes);
             var c = state.RootThrow;
+            Assert.Equal(issuer[t][4].GetInt32(), c.IssuerState);
+            Assert.Equal(issuer[t][6].GetInt32(), c.IssuerTime);
+            Assert.Equal(issuer[t][18].GetBoolean(), c.Pending);
+            Assert.Equal(rows[t][20].GetBoolean(), c.Pause > 0);
+            Assert.Equal(rows[t][22].GetInt32(), c.Pause);
+            Assert.Equal(rows[t][23].GetInt32() != 2, c.RoundOver);
             Assert.Equal(rows[t][4].GetInt32(), c.StateNumber);
             Assert.Equal(rows[t][5].GetInt32(), c.LibrarySeat);
             Assert.Equal(rows[t][6].GetInt32(), c.Time);
@@ -48,8 +69,8 @@ public class R19RootThrowTests
     [InlineData(1)]
     public void ContactCheckpointCarriesPendingBorrowAcrossSeats(int seat)
     {
-        var hit = Contact(seat);
         var program = Program(seat);
+        var hit = Contact(seat, pair:program.Pair);
         var wire = program.Write(program.Start(hit, 217));
         using var doc = System.Text.Json.JsonDocument.Parse(wire);
         Assert.True(doc.RootElement.TryGetProperty("RootThrow", out var root),
@@ -66,19 +87,19 @@ public class R19RootThrowTests
     {
         FighterDefinition Fighter(string name) => new(name,
             [new("grab", [], InputBits.HeavyKick)],
-            [new("capture", "grab", 2, 2, 5, throws: [new("touch", 70, techable: false)])]);
+            [new("capture", "grab", 2, 2, 5, throws: [new("touch", 70, techable: false, targetStates: ThrowTargetStates.Standing)])]);
         return new FightRoster(Fighter("left"), Fighter("right"));
     }
 
     private static SourceRootThrowPair Pair() => new(Roster(), "capture", 1500, 7, hidden:true);
 
-    private static SourceRootThrowProgram Program(int seat, int self = 5100)
+    private static SourceRootThrowProgram Program(int seat, int? self = null)
     {
         var donor = new Dictionary<int, RootThrowBody> {
             [1502]=RootThrowBody.Hold, [1406]=RootThrowBody.Fall, [5100]=RootThrowBody.Hold };
         var receiver = new Dictionary<int, RootThrowBody> {
             [1502]=RootThrowBody.OwnHit, [1406]=RootThrowBody.OwnHit, [5100]=RootThrowBody.OwnHit };
-        return Pair().Link(new(1501,1502,101,151,185,1406,self),
+        return Pair().Link(self.HasValue ? Route with { Self = self.Value } : Route,
             seat == 0 ? donor : receiver, seat == 0 ? receiver : donor);
     }
 
@@ -88,12 +109,12 @@ public class R19RootThrowTests
     public void ReturnUsesReceiverLibraryAndPreservesTheRelationship(int seat)
     {
         var program = Program(seat);
-        var state = program.Start(Contact(seat), 217);
+        var state = program.Start(Contact(seat, pair:program.Pair), 217);
         var link = state.Target;
         Assert.Throws<NotSupportedException>(() => program.Advance(state, issuerInterrupted:true));
         Assert.Throws<NotSupportedException>(() => program.Advance(state, landed:true));
-        Assert.Throws<NotSupportedException>(() => Program(seat, 5101).Start(Contact(seat), 217));
-        Assert.Throws<NotSupportedException>(() => Program(1-seat).Start(Contact(seat), 217));
+        foreach (var wrong in new[] { Program(seat, 5101), Program(1-seat) })
+            Assert.Throws<NotSupportedException>(() => wrong.Start(Contact(seat, pair:wrong.Pair), 217));
         for (int i = 1; i <= 151; i++) state = program.Advance(state);
         Assert.Equal(RootThrowBody.Hold, state.Body);
         state = program.Advance(state);
@@ -101,15 +122,21 @@ public class R19RootThrowTests
         Assert.Equal(1, state.RootThrow.Time);
         var issued = program.Advance(state);
         Assert.Equal(2, issued.RootThrow.NextPause);
+        var tampered = System.Text.Json.Nodes.JsonNode.Parse(program.Write(issued))!;
+        tampered["RootThrow"]!["NextPause"] = 0;
+        Assert.Throws<System.Text.Json.JsonException>(() =>
+            program.Read(System.Text.Encoding.UTF8.GetBytes(tampered.ToJsonString())));
         var frozen = program.Advance(issued);
         Assert.Equal(2, frozen.RootThrow.Time);
         Assert.Throws<NotSupportedException>(() => program.Advance(frozen, landed:true));
         while (frozen.RootThrow.IssuerTime < 185) frozen = program.Advance(frozen);
+        Assert.Throws<NotSupportedException>(() => program.Advance(frozen));
         var returned = program.Advance(frozen, landed:true);
         Assert.Equal(RootThrowBody.OwnHit, returned.Body);
         Assert.Equal(1-seat, returned.RootThrow.LibrarySeat);
         Assert.Equal(link, returned.Target);
         Assert.Null(program.ExitHit(returned).Target);
+        Assert.Null(program.Read(program.Write(program.ExitHit(returned))).Target);
         Assert.Throws<InvalidOperationException>(() => program.ExitHit(state));
         var wire = program.Write(returned);
         Assert.Throws<System.Text.Json.JsonException>(() => Program(1-seat).Read(wire));
@@ -129,11 +156,16 @@ public class R19RootThrowTests
         Assert.DoesNotContain(counter.Events, e => e.Type == BattleEventType.ThrowHit);
         var unrelated = Contact(seat);
         Assert.Throws<ArgumentException>(() => Program(seat).Start(unrelated, 217));
+        var program = Program(seat);
+        var hit = Contact(seat, pair:program.Pair);
+        Assert.Throws<ArgumentException>(() => program.Start(hit, 218));
+        Assert.Throws<NotSupportedException>(() => program.Advance(program.Start(hit, 217), roundEnded:true));
     }
 
-    private static BattleStepResult Contact(int seat, bool far = false, bool clash = false, bool late = false)
+    private static RootThrowStep Contact(int seat, bool far = false, bool clash = false, bool late = false,
+        SourceRootThrowPair? pair = null)
     {
-        var sim = Pair();
+        var sim = pair ?? Pair();
         var s = new BattleState(0, [FighterState.Create(0, 1000, 0, Facing.Right),
             FighterState.Create(1, 1000, far ? 110 : 38, Facing.Left)], BattleState.CurrentStateVersion);
         var first = new FrameInput(0, seat == 0 || clash ? InputBits.HeavyKick : 0,
