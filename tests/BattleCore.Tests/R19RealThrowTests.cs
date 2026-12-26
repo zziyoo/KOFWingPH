@@ -141,6 +141,25 @@ public sealed class R19RealThrowTests
     }
 
     [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DoNotAssumeTheWakeupThrowImmunityHasExpired(int a)
+    {
+        // Chase the first return and start a second cast before the receiver
+        // rises. Its first active frame would be only 11 ticks after standing.
+        var match=RealThrowProgram.Link(Image()).Open(true,Profile);
+        match.StepExact(292,t=>Pad(t,a,40));
+        var forward=a==0 ? InputBits.Right : InputBits.Left;
+        FrameInput Chase(int t)
+        {
+            if (t<340) return a==0 ? new(t,forward,0) : new(t,0,forward);
+            return Pad(t-289,a,0) with {Frame=t};
+        }
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(92,Chase));
+        Assert.Equal(1,match.CurrentState.RootThrow!.Captures);
+    }
+
+    [ImageTheory]
     [InlineData("Entry","Attr",257)]
     [InlineData("Route","Borrowed",1501)]
     [InlineData("Route","Offset",86)]
