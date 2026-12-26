@@ -7,7 +7,7 @@ import sys
 from native import replay
 
 FRAMES = dict(hit=385, immune=163, guard=315, whiff=145, nt=155, ko=320, repeat=770, cross=385,
-              block=103, poison=385, lethal=315)
+              block=103, poison=385, lethal=315, shift=315)
 
 
 def scenario(name, a):
@@ -23,7 +23,7 @@ def scenario(name, a):
     elif name == "nt":
         pads.append([a, 51, 51, f | 256])
     else:
-        cast(a, 51, b)
+        cast(a, 52 if name == "shift" else 51, b)
     if name == "guard":
         pads.append([1-a, 91, 102, f])
     if name == "immune":

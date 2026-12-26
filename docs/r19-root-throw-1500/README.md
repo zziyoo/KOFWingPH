@@ -1,6 +1,6 @@
 # 1500 根投技 · 原包实机对照
 
-起点 `ecf3c6893063761512178699d518a9c1244adb7e`。固定 Ikemen-GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`，E20 同一 CloneZero2000 ZIP、DEF 指纹。22 个 1v1 场景各运行两次，6,882 个实战帧，14,777 行观测。原包只在私有临时目录展开，没有改动原包的代码或数据。无角色发布。
+起点 `ecf3c6893063761512178699d518a9c1244adb7e`。固定 Ikemen-GO `5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`，E20 同一 CloneZero2000 ZIP、DEF 指纹。24 个 1v1 场景各运行两次，7,512 个实战帧，16,113 行观测。原包只在私有临时目录展开，没有改动原包的代码或数据。无角色发布。
 
 ## 实测顺序
 
@@ -17,8 +17,9 @@
 
 ## 控制组
 
-每组后缀 0/1 为施方席位。精确输入区间、原始两次日志摘要、引擎和档案摘要及 JSONL 列名见 [receipt.json](receipt.json)。每行 detail 按标签解释，end 为首个实战帧的绝对编号，request 为旧状态号，p2 为施方 ID、属性、借库位和裁定值，acquire 为受方 ID、属性、裁定值和 HitID，bound 为施方 ID 与偏移，paid 为施方 ID、请求值、实际扣血和 kill。按文件内行序观察帧内先后。
+每组后缀 0/1 为施方席位。精确输入区间、原始两次日志摘要、引擎和档案摘要及 JSONL 列名见 [receipt.json](receipt.json)。每行 detail 按标签解释，end 依次为实战起始逻辑序号、当帧角色调度前和帧末 GameTime，request 为旧状态号，p2 为施方 ID、属性、借库位和裁定值，acquire 为受方 ID、属性、裁定值和 HitID，bound 为施方 ID 与偏移，paid 为施方 ID、请求值、实际扣血和 kill。按文件内行序观察帧内先后。
 
+- shift 把指令延后一帧。接触改为 95，调度前 GameTime 从 219 变成 220。转移改为 247，受方在 Time 0、2、4、6、8、10 发出暂停，首拍与 TargetState 同帧。原输入是 Time 1、3、5、7、9、11。两者均冻结 12 拍，shift 在 293 归还。
 - nt 用前+y 触发 **800 的 S,NT**，51 帧 attr 129 → 810/820。与 1500 分开计数。whiff 原地输入相同投技，不取得目标。
 - immune 让受方晚 20 帧也输入 1500，94 帧出现属性槽排除，114 帧反向取得。immune 记录是属性检查的拒绝，不逐条当作接触。guard 受方后拉仍于 94 被投，前一帧为 20。block 以 x 普通拳校验后拉，54 帧裁定 2，进入 150，无 p2 借库。未证明已处 130–155 时 1500 的所有组合。
 - repeat 同场再次接近，516 再取得，618 第二笔伤害，668 转移，714 归还。cross 对本机 KFM。poison 只在一次性 KFM 对照副本加入 1502、1406 同号立即归零体，仍走施方库至 292 归还。
@@ -36,6 +37,7 @@ python "$t/build.py" $engineGit "$work/engine" $bash
 python "$t/native.py" $work $resources $zip
 python "$t/cases.py" $work
 python "$t/verify.py" $work
+python "$t/route.py" $zip
 ```
 
 第二次独立启动在每个实战逻辑帧结束后立即 GameState.SaveState/LoadState，随后继续同一输入。对全部 loaded 双方字段与当帧 end、两次全部 end 和帧内事件精确比较。只统一两种空目标切片 null/[]。无浮点容差。保存的是可审阅投影，不是所有内部字段或完整画面的一致性保证，也未测试跨进程载入原生快照。原始日志留在工作目录。重编的二进制含构建日期，独立构建不要求同一二进制哈希。

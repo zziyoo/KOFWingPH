@@ -21,6 +21,7 @@ public class R19RootThrowTests
     [InlineData(0, "ko")] [InlineData(1, "ko")]
     [InlineData(0, "cross")] [InlineData(1, "cross")]
     [InlineData(0, "guard")] [InlineData(1, "guard")]
+    [InlineData(0, "shift")] [InlineData(1, "shift")]
     public void ReceiverMatchesNativeAcrossPauseAndRestores(int seat, string sample)
     {
         string path = Path.Combine(Evidence, $"{sample}{seat}.jsonl");
@@ -30,38 +31,53 @@ public class R19RootThrowTests
         var issuer = ends.Where(r => r[2].GetInt32() == seat).ToArray();
         var program = Program(seat);
         var clone = Program(seat);
-        int start = sample == "repeat" ? 516 : 94;
-        var state = program.Start(Contact(seat, pair:program.Pair), rows[start][28][0].GetInt32()+start);
-        var replay = clone.Read(program.Write(state));
-        int last = start + (sample == "lethal" ? 186 : 198);
-        for (int t = start; t <= last; t++)
+        CheckCapture(sample == "shift" ? 95 : 94);
+        if (sample == "repeat") CheckCapture(516);
+
+        void CheckCapture(int start)
         {
-            // Only the host's descending floor crossing and round exit are supplied. Never input
-            // an expected library, state number, pending flag, Time or Pause.
-            if (t != start)
+            var contact = Contact(seat, pair:program.Pair, firstFrame:start-2);
+            var state = program.Start(contact, rows[start][28][1].GetInt32());
+            var replay = clone.Read(program.Write(state));
+            int last = start + (sample == "lethal" ? 186 : 198);
+            for (int t = start; t <= last; t++)
             {
-                bool floor = rows[t-1][12].GetDouble() >= 0 && rows[t-2][12].GetDouble() < 0;
-                bool ko = rows[t-1][23].GetInt32() == 2 && rows[t][23].GetInt32() == 3;
-                state = program.Advance(state, landed:floor, roundEnded:ko);
-                replay = clone.Advance(replay, landed:floor, roundEnded:ko);
+                // Only the host's descending floor crossing and round exit are supplied. Never input
+                // an expected library, state number, pending flag, Time or Pause.
+                if (t != start)
+                {
+                    bool floor = rows[t-1][12].GetDouble() >= 0 && rows[t-2][12].GetDouble() < 0;
+                    bool ko = rows[t-1][23].GetInt32() == 2 && rows[t][23].GetInt32() == 3;
+                    state = program.Advance(state, landed:floor, roundEnded:ko);
+                    replay = clone.Advance(replay, landed:floor, roundEnded:ko);
+                }
+                var bytes = clone.Write(replay);
+                Assert.Equal(program.Write(state), bytes);
+                replay = clone.Read(bytes);
+                var c = state.RootThrow;
+                Assert.Equal(t+1, state.Frame);
+                Assert.Equal(start, state.Target!.AcquiredFrame);
+                Assert.Equal(rows[t][28][1].GetInt32(), c.ContactGameTime+c.Ticks);
+                Assert.Equal(issuer[t][4].GetInt32(), c.IssuerState);
+                Assert.Equal(issuer[t][6].GetInt32(), c.IssuerTime);
+                Assert.Equal(issuer[t][18].GetBoolean(), c.Pending);
+                Assert.Equal(rows[t][20].GetBoolean(), c.Pause > 0);
+                Assert.Equal(rows[t][22].GetInt32(), c.Pause);
+                Assert.Equal(rows[t][23].GetInt32() != 2, c.RoundOver);
+                Assert.Equal(rows[t][4].GetInt32(), c.StateNumber);
+                Assert.Equal(rows[t][5].GetInt32(), c.LibrarySeat);
+                Assert.Equal(rows[t][6].GetInt32(), c.Time);
+                Assert.Equal(rows[t][18].GetBoolean(), c.Pending);
+                Assert.NotNull(state.Target);
             }
-            var bytes = clone.Write(replay);
-            Assert.Equal(program.Write(state), bytes);
-            replay = clone.Read(bytes);
-            var c = state.RootThrow;
-            Assert.Equal(issuer[t][4].GetInt32(), c.IssuerState);
-            Assert.Equal(issuer[t][6].GetInt32(), c.IssuerTime);
-            Assert.Equal(issuer[t][18].GetBoolean(), c.Pending);
-            Assert.Equal(rows[t][20].GetBoolean(), c.Pause > 0);
-            Assert.Equal(rows[t][22].GetInt32(), c.Pause);
-            Assert.Equal(rows[t][23].GetInt32() != 2, c.RoundOver);
-            Assert.Equal(rows[t][4].GetInt32(), c.StateNumber);
-            Assert.Equal(rows[t][5].GetInt32(), c.LibrarySeat);
-            Assert.Equal(rows[t][6].GetInt32(), c.Time);
-            Assert.Equal(rows[t][18].GetBoolean(), c.Pending);
-            Assert.NotNull(state.Target);
+            Assert.True(state.RootThrow.Returned);
+            if (sample == "repeat" && start == 94)
+            {
+                Assert.Single(issuer[344][16].EnumerateArray());
+                Assert.Empty(issuer[345][16].EnumerateArray());
+                Assert.Null(program.ExitHit(state).Target);
+            }
         }
-        Assert.True(state.RootThrow.Returned);
     }
 
     [Theory]
@@ -71,7 +87,7 @@ public class R19RootThrowTests
     {
         var program = Program(seat);
         var hit = Contact(seat, pair:program.Pair);
-        var wire = program.Write(program.Start(hit, 217));
+        var wire = program.Write(program.Start(hit, 219));
         using var doc = System.Text.Json.JsonDocument.Parse(wire);
         Assert.True(doc.RootElement.TryGetProperty("RootThrow", out var root),
             "The root relation alone has no pending library or receiver state.");
@@ -109,12 +125,12 @@ public class R19RootThrowTests
     public void ReturnUsesReceiverLibraryAndPreservesTheRelationship(int seat)
     {
         var program = Program(seat);
-        var state = program.Start(Contact(seat, pair:program.Pair), 217);
+        var state = program.Start(Contact(seat, pair:program.Pair), 219);
         var link = state.Target;
         Assert.Throws<NotSupportedException>(() => program.Advance(state, issuerInterrupted:true));
         Assert.Throws<NotSupportedException>(() => program.Advance(state, landed:true));
         foreach (var wrong in new[] { Program(seat, 5101), Program(1-seat) })
-            Assert.Throws<NotSupportedException>(() => wrong.Start(Contact(seat, pair:wrong.Pair), 217));
+            Assert.Throws<NotSupportedException>(() => wrong.Start(Contact(seat, pair:wrong.Pair), 219));
         for (int i = 1; i <= 151; i++) state = program.Advance(state);
         Assert.Equal(RootThrowBody.Hold, state.Body);
         state = program.Advance(state);
@@ -155,25 +171,25 @@ public class R19RootThrowTests
         Assert.Null(counter.State.SourceTargets);
         Assert.DoesNotContain(counter.Events, e => e.Type == BattleEventType.ThrowHit);
         var unrelated = Contact(seat);
-        Assert.Throws<ArgumentException>(() => Program(seat).Start(unrelated, 217));
+        Assert.Throws<ArgumentException>(() => Program(seat).Start(unrelated, 219));
         var program = Program(seat);
         var hit = Contact(seat, pair:program.Pair);
-        Assert.Throws<ArgumentException>(() => program.Start(hit, 218));
-        Assert.Throws<NotSupportedException>(() => program.Advance(program.Start(hit, 217), roundEnded:true));
+        Assert.Throws<ArgumentException>(() => program.Start(hit, -1));
+        Assert.Throws<NotSupportedException>(() => program.Advance(program.Start(hit, 219), roundEnded:true));
     }
 
     private static RootThrowStep Contact(int seat, bool far = false, bool clash = false, bool late = false,
-        SourceRootThrowPair? pair = null)
+        SourceRootThrowPair? pair = null, int firstFrame = 0)
     {
         var sim = pair ?? Pair();
-        var s = new BattleState(0, [FighterState.Create(0, 1000, 0, Facing.Right),
+        var s = new BattleState(firstFrame, [FighterState.Create(0, 1000, 0, Facing.Right),
             FighterState.Create(1, 1000, far ? 110 : 38, Facing.Left)], BattleState.CurrentStateVersion);
-        var first = new FrameInput(0, seat == 0 || clash ? InputBits.HeavyKick : 0,
+        var first = new FrameInput(firstFrame, seat == 0 || clash ? InputBits.HeavyKick : 0,
             seat == 1 || clash ? InputBits.HeavyKick : 0);
         s = sim.StepToContact(s, first).State;
-        s = sim.StepToContact(s, late ? new FrameInput(1, seat == 1 ? InputBits.HeavyKick : 0,
-            seat == 0 ? InputBits.HeavyKick : 0) : FrameInput.Empty(1)).State;
-        return sim.StepToContact(s, FrameInput.Empty(2));
+        s = sim.StepToContact(s, late ? new FrameInput(firstFrame+1, seat == 1 ? InputBits.HeavyKick : 0,
+            seat == 0 ? InputBits.HeavyKick : 0) : FrameInput.Empty(firstFrame+1)).State;
+        return sim.StepToContact(s, FrameInput.Empty(firstFrame+2));
     }
 
     [Theory]

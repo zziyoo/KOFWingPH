@@ -44,7 +44,38 @@ def check(work, name, a):
     issuer, receiver = at(0, a)[3], at(0, b)[3]
     assert issuer != receiver
     assert not events("active"), "receiver fallback observed: re-audit"
-    if name in ("hit", "guard", "ko"):
+    for row in ends:
+        epoch, before, after = row[-1]
+        assert epoch == ends[0][-1][0] and before == ends[0][-1][1]+row[0] and after == before+1
+    if name in ("hit", "guard", "ko", "lethal", "cross", "poison", "repeat", "shift"):
+        starts = [94, 516] if name == "repeat" else [95 if name == "shift" else 94]
+        assert times("acquire") == times("p2") == starts
+        assert times("bind") == times("bound") == [s+1 for s in starts]
+        assert times("life") == times("paid") == [s+102 for s in starts]
+        assert times("send") == [s+152 for s in starts]
+        for i, s in enumerate(starts):
+            assert events("acquire")[i][-1] == [receiver, 1025, 1, 1500]
+            assert events("p2")[i][-1] == [issuer, 1025, True, 1]
+            assert [r[1:3] for r in rows if r[0] == s and r[1] != "end"] == [
+                ["request", b], ["p2", b], ["acquire", a], ["request", a]]
+            assert events("bound")[i][-1] == [issuer, 85, 0]
+            assert at(s+1, b)[14:16] == [issuer, 0] and at(s+2, b)[14] == -1
+            assert events("life")[i][6:9] == [101, 1501, 17]
+            assert events("send")[i][6:9] == [151, 1501, 29]
+            paid = events("paid")[i][-1]
+            assert paid[:2] == [issuer, -221] and paid[2] == at(s+101,b)[10]-at(s+102,b)[10]
+            assert at(s+152, b)[4:7] == [1406, a, 1]
+            end = s+(186 if name == "lethal" else 198)
+            assert all(at(t, b)[5] == a and at(t, a)[16] == [receiver] and [x[0] for x in at(t,b)[26]] == [issuer]
+                       for t in range(s,end))
+            assert at(end, b)[4:7] == [5100, b, 1] and at(end, a)[16] == [receiver]
+            for p in (r for r in events("pause") if s <= r[0] <= end):
+                assert p[2] == b and p[4] == 1406 and p[6] < 12 and at(p[0], b)[28][1] % 2 == 0
+                assert [at(p[0]+j, b)[22] for j in range(4)] == [0, 2, 1, 0]
+    if name == "shift":
+        assert times("self") == [293] and times("pause") == list(range(247, 268, 4))
+        assert [r[6] for r in events("pause")] == list(range(0, 12, 2))
+    elif name in ("hit", "guard", "ko"):
         assert times("acquire") == times("p2") == [94]
         assert events("acquire")[0][-1] == [receiver, 1025, 1, 1500]
         assert events("p2")[0][-1] == [issuer, 1025, True, 1]

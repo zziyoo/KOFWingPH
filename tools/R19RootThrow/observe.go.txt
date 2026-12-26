@@ -11,6 +11,7 @@ var audit struct {
  Restore bool
 }
 var epoch,step = -1,-1
+var gameClock int32
 var logThrow *json.Encoder
 var stream *os.File
 func startThrow(){
@@ -22,6 +23,7 @@ func startThrow(){
   sys.randseed=1337
  }
  step++
+ gameClock=sys.gameTime()
  if epoch<0 && sys.roundState()==2 {epoch=step}
 }
 func keyThrow(c *Char, keys [14]bool)[14]bool{
@@ -55,7 +57,7 @@ func finishThrow(){
  if step<0 || !sys.tickNextFrame(){return}
  if step>1500 {panic("no live round")}
  if epoch<0{return}
- for i:=0;i<2;i++{traceThrow("end",sys.chars[i][0],epoch)}
+ for i:=0;i<2;i++{traceThrow("end",sys.chars[i][0],epoch,gameClock,sys.gameTime())}
  if audit.Restore{
   id:=step%2
   sys.savePool.curStateID=id
@@ -65,7 +67,7 @@ func finishThrow(){
   sys.loadPool.curStateID=id
   sys.loadPool.Free(id)
   gs.LoadState(id)
-  for i:=0;i<2;i++{traceThrow("loaded",sys.chars[i][0],epoch)}
+  for i:=0;i<2;i++{traceThrow("loaded",sys.chars[i][0],epoch,gameClock,sys.gameTime())}
  }
  if step-epoch>=audit.Frames-1{stream.Close();os.Exit(0)}
 }
