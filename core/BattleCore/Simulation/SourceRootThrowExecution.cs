@@ -103,9 +103,11 @@ public sealed class SourceRootThrowProgram
     // library transition. It does not drop the target until the receiver exits H.
     private RootThrowCursor Cursor(SourceTargetRelation link, int gameTime, int ticks, bool roundOver, bool released)
     {
-        if (gameTime < 0 || gameTime > int.MaxValue - 1024 || (gameTime & 1) == 0 ||
+        if (gameTime < 0 || gameTime > int.MaxValue - 1024 ||
             ticks < 0 || ticks > _route.IssuerDuration + 13 || roundOver && ticks < _route.LifeTime + 2)
-            throw new ArgumentException("Unobserved entry parity, transfer clock or round boundary.");
+            throw new ArgumentException("Invalid transfer clock or round boundary.");
+        if (roundOver && (gameTime & 1) == 0)
+            throw new NotSupportedException("No evidence for shifted lethal contact.");
 
         // Recompute just the short Pause window, including any queued freeze.
         // A Pause issued by the falling receiver takes effect NEXT frame.

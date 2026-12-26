@@ -176,6 +176,9 @@ public class R19RootThrowTests
         var hit = Contact(seat, pair:program.Pair);
         Assert.Throws<ArgumentException>(() => program.Start(hit, -1));
         Assert.Throws<NotSupportedException>(() => program.Advance(program.Start(hit, 219), roundEnded:true));
+        var shifted = program.Start(hit, 220);
+        for (int i = 0; i <= Route.LifeTime; i++) shifted = program.Advance(shifted);
+        Assert.Throws<NotSupportedException>(() => program.Advance(shifted, roundEnded:true));
     }
 
     private static RootThrowStep Contact(int seat, bool far = false, bool clash = false, bool late = false,
