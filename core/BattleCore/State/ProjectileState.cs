@@ -36,11 +36,18 @@ public readonly record struct ProjectileState(
     int? RemainingClashHits = null,
     int ReflectionCount = 0)
 {
+    public bool IsHelperReturn { get; init; }
+
     /// <summary>Resource and combat definition origin stays fixed when hit ownership changes.</summary>
     public int DefinitionOwner => DefinitionOwnerFighterId ?? OwnerFighterId;
     /// <summary>校验基本不变式（非法实体不允许进入快照）。</summary>
     public void Validate()
     {
+        if (IsHelperReturn && (DefinitionOwnerFighterId != OwnerFighterId || ReflectionCount != 1 ||
+            SpawnFacing is null || Reversed || HasContact || EntityHitstopRemainingFrames != 0 ||
+            RemainingClashHits is not null || VelocityY != FixedPoint.Zero ||
+            (SpawnFacing == Facing.Right ? VelocityX <= FixedPoint.Zero : VelocityX >= FixedPoint.Zero)))
+            throw new InvalidOperationException("Invalid helper return identity or flight.");
         if (ProjectileId < 1)
             throw new InvalidOperationException($"投掷物 ID 必须 ≥ 1，收到 {ProjectileId}。");
         if (OwnerFighterId is < 0 or > 1)

@@ -55,7 +55,7 @@ namespace NewKOF.BattleCore.Simulation;
 ///
 /// <para>不读取 Godot，不使用浮点，不采样设备输入；表现层只读。</para>
 /// </summary>
-public sealed class BattleSimulation
+public sealed partial class BattleSimulation
 {
     /// <summary>One pre-fight input tick: sample recognition only. No movement, attacks, damage,
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
@@ -231,6 +231,12 @@ public sealed class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            if (fighter.ReflectionHelper is { } sensor)
+            {
+                var profile = ReturnDefinition(seat, sensor.SourceMoveId).ReflectionHelper!;
+                if (sensor.Time > (sensor.Returning ? profile.ReturnFrames : profile.ListeningFrames))
+                    throw new InvalidOperationException("Reflection clock exceeds the configured duration.");
+            }
             if (fighter.HitDefPayloads is not { } retained)
                 continue;
             MoveDefinition? move = _roster.Fighter(seat).FindMoveById(fighter.MoveId!);
@@ -1317,6 +1323,9 @@ public sealed class BattleSimulation
         //    投掷物作为独立实体仍然可以结算（不同来源互不取消），但每名目标每帧至多被
         //    一枚投掷物命中（按 ID 升序取第一枚）。
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
+        if (!state.SuperPause.IsActive && !roundOutroPending &&
+            (nextFighters[0].PendingReturn is not null || nextFighters[1].PendingReturn is not null))
+            SettleReturnHits(nextFighters);
         ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates,
             new[] { throwImmune, throwImmune }, resolveFighterContacts: !roundOutroPending);
 
@@ -1436,6 +1445,8 @@ public sealed class BattleSimulation
                 nextFighters[0].Health, nextFighters[1].Health);
             nextOutro = RoundOutroState.Start(state.Frame, decided.Outcome, MaxRoundOutroFrames);
         }
+        if (koDetected && projectileStep.Projectiles.Any(p => p.IsHelperReturn))
+            projectileStep = projectileStep with { Projectiles = projectileStep.Projectiles.Where(p => !p.IsHelperReturn).ToArray() };
         bool outroActionsStopped = RoundOutroActionsStopped(nextFighters, projectileStep.Projectiles);
         RoundState nextRound;
         if (nextOutro.IsActive)
@@ -1608,7 +1619,7 @@ public sealed class BattleSimulation
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
                 f.LaunchReaction is { AirElapsedTicks: > 0 } || f.RecoveryProtectionRemainingFrames > 0 ||
                 f.RecoveryAfterHit != default || f.Var9Latch || f.LastReceivedHitDefId != 0 ||
-                f.BlockShakeEntryPower is not null) ||
+                f.BlockShakeEntryPower is not null || f.ReflectionHelper is not null || f.PendingReturn is not null) ||
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);
@@ -1617,8 +1628,10 @@ public sealed class BattleSimulation
         // whereas the local engine clears Var9Latch when KO/round finish is established.
         if (nextRound.IsFinished || koDetected)
             for (int i = 0; i < nextFighters.Length; i++)
-                if (nextFighters[i].Var9Latch)
-                    nextFighters[i] = nextFighters[i] with { Var9Latch = false };
+                nextFighters[i] = nextFighters[i] with
+                {
+                    Var9Latch = false, ReflectionHelper = null, PendingReturn = null,
+                };
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => ResolveProjectile(p).Timeline is null).ToArray()
                 : projectileStep.Projectiles,
@@ -2896,6 +2909,11 @@ public sealed class BattleSimulation
         {
             ProjectileState projectile = incoming[i];
             ProjectileDefinition incomingDefinition = ResolveProjectile(projectile);
+            if (projectile.IsHelperReturn != (incomingDefinition.ReflectionHelper is not null) ||
+                projectile.IsHelperReturn && (projectile.VelocityX != (projectile.SpawnFacing == Facing.Right
+                    ? incomingDefinition.SpeedX : -incomingDefinition.SpeedX) ||
+                    projectile.DynamicDamagePayload.HasValue != (incomingDefinition.Timeline!.HitSpans[0].DynamicDamage is not null)))
+                throw new InvalidOperationException("Invalid reflection projectile snapshot.");
             if (incomingDefinition.Timeline is null &&
                 (projectile.Reversed || projectile.HasContact || projectile.DynamicDamagePayload is not null ||
                  projectile.DynamicCounterHit))
@@ -2973,6 +2991,10 @@ public sealed class BattleSimulation
         var redirected = new HashSet<int>();
         bool InteractionLive(int index) => !frozenInteractionEntities.Contains(alive[index].ProjectileId) &&
             HasInteractionHitbox(alive[index], definitions[index]);
+        bool canReflect = resolveFighterContacts && fighters[0].Health > 0 && fighters[1].Health > 0;
+        if (canReflect && (fighters[0].ReflectionHelper is not null || fighters[1].ReflectionHelper is not null))
+            StepReflectionHelpers(before, fighters, alive, definitions, destroyed, frozenInteractionEntities, events);
+
         // Explicit response windows operate on live projectiles before fighter contact.
         if (resolveFighterContacts && definitions.Any(d => d.Interaction is not null))
         {
@@ -3106,7 +3128,7 @@ public sealed class BattleSimulation
 
                 ProjectileDefinition definition = definitions[i];
                 // This controller targets Helper HitDefs (timeline entities). Ordinary engine projectiles have no Helper state.
-                if (entity.SpawnFacing is null || entity.HasContact || definition.Timeline is null ||
+                if (entity.IsHelperReturn || entity.SpawnFacing is null || entity.HasContact || definition.Timeline is null ||
                     definition.Timeline.HitAt(definition.LifetimeFrames - entity.RemainingLifetime) is not { } span)
                     continue;
                 candidatesForReversal.Add(new ProjectileReversalCandidate(entity.ProjectileId, EntityHitbox(entity, span)));
@@ -3200,11 +3222,16 @@ public sealed class BattleSimulation
             ApplyProjectileHit(
                 fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
                 events, span, waveInputs);
-            if (span is not null)
+            if (span is not null && !projectile.IsHelperReturn)
                 survivors.Add(projectile with { HasContact = true });
         }
 
         // ④ 本帧新生成的实体：时间线可在出生帧推进位置，碰撞从下一帧开始。
+        if (canReflect && !before.SuperPause.IsActive && fighters[0].Health > 0 && fighters[1].Health > 0)
+            for (int seat = 0; seat < fighters.Length; seat++)
+                if (before.Fighter(seat).ReflectionHelper is { Returning: true, Time: 0 } helper)
+                    SpawnReturn(fighters[seat], helper, survivors, ref nextProjectileId);
+
         int spawnedStart = survivors.Count;
         for (int i = 0; i < fighters.Length; i++)
         {
@@ -3243,6 +3270,16 @@ public sealed class BattleSimulation
 
                 // 无论是否因数量上限被拒绝，都要标记「本次发动已经处理过这一条」——
                 // 命中停顿会冻结动作时间，否则同一帧会反复尝试生成。
+                if (definition.ReflectionHelper is not null)
+                {
+                    if (!canReflect || before.SuperPause.IsActive)
+                        continue;
+                    mask |= 1 << k;
+                    if (fighter.ReflectionHelper is null)
+                        fighter = fighter with { ReflectionHelper = new ReflectionHelperState(i, fighter.MoveId,
+                            fighter.MoveStartedFrame, fighter.PositionX, fighter.PositionY, fighter.Facing, Time: 1) };
+                    continue;
+                }
                 mask |= 1 << k;
 
                 if (CountAlive(survivors, i, definition.ProjectileTypeId) >= definition.MaxAlive)
@@ -3564,8 +3601,11 @@ public sealed class BattleSimulation
             if (projectile.DynamicDamagePayload is { } latched)
             {
                 counterHit = projectile.DynamicCounterHit;
-                damage = rules.ApplyPayload(latched, _roster.Fighter(target).DamageRules,
-                    HasHitMoveType(waveInputs![target].LogicState));
+                var defense = _roster.Fighter(target).DamageRules;
+                bool inReaction = HasHitMoveType(waveInputs![target].LogicState);
+                damage = projectile.IsHelperReturn
+                    ? rules.ApplyMeleePayload(latched, defense, inReaction)
+                    : rules.ApplyPayload(latched, defense, inReaction);
             }
             else
             {
@@ -3579,6 +3619,12 @@ public sealed class BattleSimulation
         if (healthAfter < 0)
             healthAfter = 0;
         int appliedDamage = defender.Health - healthAfter;
+        if (projectile.IsHelperReturn)
+        {
+            defender = defender with { PendingReturn = new PendingReturnDamage(projectile.OwnerFighterId,
+                projectile.ProjectileId, projectile.SourceMoveId, appliedDamage) };
+            healthAfter = defender.Health;
+        }
 
         ComboState comboAfter = ComboState.AfterHit(
             defender.Combo, projectile.OwnerFighterId, defender.LogicState.IsHitReaction());
@@ -3688,16 +3734,20 @@ public sealed class BattleSimulation
             };
         }
 
-        fighters[projectile.OwnerFighterId] = GrantPower(
-            fighters[projectile.OwnerFighterId], hit.GetPowerHit);
-        fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
+        if (!projectile.IsHelperReturn)
+        {
+            fighters[projectile.OwnerFighterId] = GrantPower(
+                fighters[projectile.OwnerFighterId], hit.GetPowerHit);
+            fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
+        }
 
         // 远程停顿只作用于被击者（D96 同一套字段；不冻结发射者）。
         ApplyRemoteHitstop(fighters, target, stop?.Hit.DefenderFrames ?? hit.HitstopFrames);
 
         events.Add(new ProjectileEvent(BattleEventType.ProjectileHit,
             projectile.OwnerFighterId, target, projectile.TypeId, appliedDamage,
-            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true, ContactBox: contactBox));
+            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true,
+            ProjectileId: projectile.IsHelperReturn ? projectile.ProjectileId : null, ContactBox: contactBox));
     }
 
     /// <summary>

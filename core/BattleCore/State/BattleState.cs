@@ -12,7 +12,8 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 31;
+    public const int CurrentStateVersion = 32;
+    private const int ReflectionStateVersion = 32;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
@@ -128,6 +129,8 @@ public sealed record BattleState
         foreach (ProjectileState projectile in projectileCopy)
         {
             projectile.Validate();
+            if (projectile.IsHelperReturn && (stateVersion < ReflectionStateVersion || Round.IsFinished || RoundOutro.IsActive))
+                throw new ArgumentException("A live helper return requires an active version 32 snapshot.", nameof(projectiles));
             if (stateVersion < 28 && (projectile.DefinitionOwnerFighterId is not null ||
                 projectile.RemainingClashHits is not null || projectile.ReflectionCount != 0))
                 throw new ArgumentException("Projectile interaction state requires snapshot version 28.", nameof(stateVersion));
@@ -155,9 +158,20 @@ public sealed record BattleState
         }
         RoundTimerRemainingFrames = roundTimerRemainingFrames;
 
-        foreach (FighterState fighter in Fighters)
+        for (int seat = 0; seat < Fighters.Count; seat++)
         {
+            FighterState fighter = Fighters[seat];
             fighter.Validate();
+            if (fighter.ReflectionHelper is not null || fighter.PendingReturn is not null)
+            {
+                if (stateVersion < ReflectionStateVersion || Round.IsFinished || RoundOutro.IsActive)
+                    throw new ArgumentException("Reflection state requires an active version 32 snapshot.", nameof(fighters));
+                if (fighter.Id != seat ||
+                    fighter.PendingReturn is { } pending && (pending.Damage > fighter.Health || !fighter.LogicState.IsHitReaction()))
+                    throw new ArgumentException("Invalid reflection participant or pending hit.", nameof(fighters));
+                fighter.ReflectionHelper?.Validate(fighter.Id, frame, nextProjectileId, seenIds);
+                fighter.PendingReturn?.Validate(fighter.Id, nextProjectileId, seenIds);
+            }
             if (stateVersion < 29 && fighter.RecoveryAfterHit != default)
                 throw new ArgumentException("Player hit recovery requires snapshot version 29.", nameof(stateVersion));
             if (fighter.HitDefPayloads is not null && stateVersion < 18)
@@ -201,7 +215,8 @@ public sealed record BattleState
 
     /// <summary>
     /// 创建默认对局状态：两名满血角色面对面站立（动作待机，无识别历史）。
-    /// 状态格式版本 31 加入防御震动首拍气量（BlockShakeEntryPower）与每席 AirCombo 暂停可动帧。
+    /// 状态格式版本 32 加入弹反 Helper、回弹身份及待结算伤害。
+    /// 31 加入防御震动首拍气量（BlockShakeEntryPower）与每席 AirCombo 暂停可动帧。
     /// 30 = var(9) 锁存；23 = SuperPause（E2）；22 = MAX 计时；16 = 招式实例反制确认；15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。

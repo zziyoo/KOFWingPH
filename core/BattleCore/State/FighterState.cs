@@ -132,6 +132,9 @@ public readonly record struct FighterState(
     /// <summary>Meter sampled by a shake cancel before the first block reward becomes eligible.</summary>
     public int? BlockShakeEntryPower { get; init; }
 
+    public ReflectionHelperState? ReflectionHelper { get; init; }
+    public PendingReturnDamage? PendingReturn { get; init; }
+
     internal bool InputFollowUpLatched { get; init; }
     internal FixedPoint FollowUpCarryX { get; init; }
     internal int FollowUpCarryTicks { get; init; }

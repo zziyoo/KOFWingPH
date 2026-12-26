@@ -822,7 +822,12 @@ public static class FighterDataLoader
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
-                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null);
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null,
+            reflectionHelper: dto.ReflectionHelper is { } helper ? new ReflectionHelperProfile(
+                BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
+                    source, path + ".reflectionHelper.sensor"),
+                RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
+                RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames")) : null);
         },
         source, path);
 

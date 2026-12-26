@@ -387,6 +387,9 @@ public MoveDefinition(
                     $"招式 {moveId} 内投掷物类型 ID 重复：{definition.ProjectileTypeId}。", nameof(projectiles));
         }
 
+        if (projectileCopy.Any(p => p.ReflectionHelper is not null) &&
+            (projectileCopy.Length != 1 || Reversals.Count != 0 || compressProjectileFormation))
+            throw new ArgumentException("Reflection helpers require a dedicated spawn slot and no reversal controllers.", nameof(projectiles));
         Projectiles = Array.AsReadOnly(projectileCopy);
     }
 
