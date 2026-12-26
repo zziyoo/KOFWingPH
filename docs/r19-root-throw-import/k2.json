@@ -1,0 +1,748 @@
+{
+  "k2": "583d2b248b7567d7041994c2c8dd3dab5cbcf887",
+  "probeAdapted": [
+    {
+      "id": "full",
+      "attacker": 0,
+      "defender": 1,
+      "before": 1500,
+      "request": -221,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 221,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 221,
+      "budget": 1500,
+      "applied": 221,
+      "after": 1279,
+      "lethal": false
+    },
+    {
+      "id": "low",
+      "attacker": 0,
+      "defender": 1,
+      "before": 200,
+      "request": -221,
+      "defense": 1.923077,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 115,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 115,
+      "budget": 200,
+      "applied": 115,
+      "after": 85,
+      "lethal": false
+    },
+    {
+      "id": "exactKo",
+      "attacker": 0,
+      "defender": 1,
+      "before": 115,
+      "request": -221,
+      "defense": 1.923077,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 115,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 115,
+      "budget": 115,
+      "applied": 115,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "overkill",
+      "attacker": 0,
+      "defender": 1,
+      "before": 1,
+      "request": -221,
+      "defense": 4.166667,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 53,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 53,
+      "budget": 1,
+      "applied": 1,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "half",
+      "attacker": 0,
+      "defender": 1,
+      "before": 150,
+      "request": -100,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 0.5,
+      "incoming": 1,
+      "scaled": 50,
+      "budget": 150,
+      "applied": 50,
+      "after": 100,
+      "lethal": false
+    },
+    {
+      "id": "minimum",
+      "attacker": 0,
+      "defender": 1,
+      "before": 2,
+      "request": -1,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 1,
+      "outgoing": 0.1,
+      "incoming": 0.1,
+      "scaled": 1,
+      "budget": 2,
+      "applied": 1,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "tie",
+      "attacker": 0,
+      "defender": 1,
+      "before": 200,
+      "request": -100,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1.25,
+      "incoming": 0.5,
+      "scaled": 63,
+      "budget": 200,
+      "applied": 63,
+      "after": 137,
+      "lethal": false
+    },
+    {
+      "id": "jointRound",
+      "attacker": 0,
+      "defender": 1,
+      "before": 500,
+      "request": -101,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 101,
+      "outgoing": 1.5,
+      "incoming": 1.5,
+      "scaled": 227,
+      "budget": 500,
+      "applied": 227,
+      "after": 273,
+      "lethal": false
+    },
+    {
+      "id": "nativeFirst",
+      "attacker": 0,
+      "defender": 1,
+      "before": 150,
+      "request": -105,
+      "defense": 2,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 53,
+      "outgoing": 2,
+      "incoming": 1,
+      "scaled": 106,
+      "budget": 150,
+      "applied": 106,
+      "after": 44,
+      "lethal": false
+    },
+    {
+      "id": "saturate",
+      "attacker": 0,
+      "defender": 1,
+      "before": 30,
+      "request": -2147483647,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 2147483647,
+      "outgoing": 10,
+      "incoming": 10,
+      "scaled": 2147483647,
+      "budget": 30,
+      "applied": 30,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "reserveLast",
+      "attacker": 0,
+      "defender": 1,
+      "before": 1,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 0,
+      "applied": 0,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "reserveOne",
+      "attacker": 0,
+      "defender": 1,
+      "before": 2,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 1,
+      "applied": 1,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "reserveNeutral",
+      "attacker": 0,
+      "defender": 1,
+      "before": 60,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 59,
+      "applied": 59,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "scaleBeforeCap",
+      "attacker": 0,
+      "defender": 1,
+      "before": 60,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 0.5,
+      "incoming": 1,
+      "scaled": 50,
+      "budget": 59,
+      "applied": 50,
+      "after": 10,
+      "lethal": false
+    },
+    {
+      "id": "full",
+      "attacker": 1,
+      "defender": 0,
+      "before": 1500,
+      "request": -221,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 221,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 221,
+      "budget": 1500,
+      "applied": 221,
+      "after": 1279,
+      "lethal": false
+    },
+    {
+      "id": "low",
+      "attacker": 1,
+      "defender": 0,
+      "before": 200,
+      "request": -221,
+      "defense": 1.923077,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 115,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 115,
+      "budget": 200,
+      "applied": 115,
+      "after": 85,
+      "lethal": false
+    },
+    {
+      "id": "exactKo",
+      "attacker": 1,
+      "defender": 0,
+      "before": 115,
+      "request": -221,
+      "defense": 1.923077,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 115,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 115,
+      "budget": 115,
+      "applied": 115,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "overkill",
+      "attacker": 1,
+      "defender": 0,
+      "before": 1,
+      "request": -221,
+      "defense": 4.166667,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 53,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 53,
+      "budget": 1,
+      "applied": 1,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "half",
+      "attacker": 1,
+      "defender": 0,
+      "before": 150,
+      "request": -100,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 0.5,
+      "incoming": 1,
+      "scaled": 50,
+      "budget": 150,
+      "applied": 50,
+      "after": 100,
+      "lethal": false
+    },
+    {
+      "id": "minimum",
+      "attacker": 1,
+      "defender": 0,
+      "before": 2,
+      "request": -1,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 1,
+      "outgoing": 0.1,
+      "incoming": 0.1,
+      "scaled": 1,
+      "budget": 2,
+      "applied": 1,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "tie",
+      "attacker": 1,
+      "defender": 0,
+      "before": 200,
+      "request": -100,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1.25,
+      "incoming": 0.5,
+      "scaled": 63,
+      "budget": 200,
+      "applied": 63,
+      "after": 137,
+      "lethal": false
+    },
+    {
+      "id": "jointRound",
+      "attacker": 1,
+      "defender": 0,
+      "before": 500,
+      "request": -101,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 101,
+      "outgoing": 1.5,
+      "incoming": 1.5,
+      "scaled": 227,
+      "budget": 500,
+      "applied": 227,
+      "after": 273,
+      "lethal": false
+    },
+    {
+      "id": "nativeFirst",
+      "attacker": 1,
+      "defender": 0,
+      "before": 150,
+      "request": -105,
+      "defense": 2,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 53,
+      "outgoing": 2,
+      "incoming": 1,
+      "scaled": 106,
+      "budget": 150,
+      "applied": 106,
+      "after": 44,
+      "lethal": false
+    },
+    {
+      "id": "saturate",
+      "attacker": 1,
+      "defender": 0,
+      "before": 30,
+      "request": -2147483647,
+      "defense": 1,
+      "kill": true,
+      "absolute": false,
+      "nativeDamage": 2147483647,
+      "outgoing": 10,
+      "incoming": 10,
+      "scaled": 2147483647,
+      "budget": 30,
+      "applied": 30,
+      "after": 0,
+      "lethal": true
+    },
+    {
+      "id": "reserveLast",
+      "attacker": 1,
+      "defender": 0,
+      "before": 1,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 0,
+      "applied": 0,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "reserveOne",
+      "attacker": 1,
+      "defender": 0,
+      "before": 2,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 1,
+      "applied": 1,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "reserveNeutral",
+      "attacker": 1,
+      "defender": 0,
+      "before": 60,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 1,
+      "incoming": 1,
+      "scaled": 100,
+      "budget": 59,
+      "applied": 59,
+      "after": 1,
+      "lethal": false
+    },
+    {
+      "id": "scaleBeforeCap",
+      "attacker": 1,
+      "defender": 0,
+      "before": 60,
+      "request": -100,
+      "defense": 1,
+      "kill": false,
+      "absolute": false,
+      "nativeDamage": 100,
+      "outgoing": 0.5,
+      "incoming": 1,
+      "scaled": 50,
+      "budget": 59,
+      "applied": 50,
+      "after": 10,
+      "lethal": false
+    }
+  ],
+  "k2Simulation": [
+    {
+      "attacker": 0,
+      "defender": 1,
+      "outgoing": 1.25,
+      "incoming": 0.5,
+      "defenseRatio": "13/25",
+      "frames": [
+        {
+          "frame": 0,
+          "tick": null,
+          "mask": null,
+          "life": 200,
+          "events": []
+        },
+        {
+          "frame": 1,
+          "tick": 0,
+          "mask": 0,
+          "life": 200,
+          "events": [
+            {
+              "type": "ThrowHit",
+              "amount": 0
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "tick": 1,
+          "mask": 0,
+          "life": 200,
+          "events": []
+        },
+        {
+          "frame": 3,
+          "tick": 2,
+          "mask": 1,
+          "life": 128,
+          "events": [
+            {
+              "type": "ThrowDamage",
+              "amount": 72
+            }
+          ]
+        },
+        {
+          "frame": 4,
+          "tick": 3,
+          "mask": 1,
+          "life": 128,
+          "events": []
+        },
+        {
+          "frame": 5,
+          "tick": 4,
+          "mask": 3,
+          "life": 95,
+          "events": [
+            {
+              "type": "ThrowDamage",
+              "amount": 33
+            }
+          ]
+        },
+        {
+          "frame": 6,
+          "tick": 5,
+          "mask": 3,
+          "life": 95,
+          "events": []
+        },
+        {
+          "frame": 7,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": [
+            {
+              "type": "ThrowRelease",
+              "amount": 0
+            }
+          ]
+        },
+        {
+          "frame": 8,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": []
+        },
+        {
+          "frame": 9,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": []
+        }
+      ],
+      "restoredCuts": 9,
+      "comparisons": 45,
+      "revisit": {
+        "retainedMask": 0,
+        "clearedMask": 72
+      },
+      "lifeTwo": {
+        "after": 0,
+        "trainingEvent": 2,
+        "trainingAfter": 1
+      }
+    },
+    {
+      "attacker": 1,
+      "defender": 0,
+      "outgoing": 1.25,
+      "incoming": 0.5,
+      "defenseRatio": "13/25",
+      "frames": [
+        {
+          "frame": 0,
+          "tick": null,
+          "mask": null,
+          "life": 200,
+          "events": []
+        },
+        {
+          "frame": 1,
+          "tick": 0,
+          "mask": 0,
+          "life": 200,
+          "events": [
+            {
+              "type": "ThrowHit",
+              "amount": 0
+            }
+          ]
+        },
+        {
+          "frame": 2,
+          "tick": 1,
+          "mask": 0,
+          "life": 200,
+          "events": []
+        },
+        {
+          "frame": 3,
+          "tick": 2,
+          "mask": 1,
+          "life": 128,
+          "events": [
+            {
+              "type": "ThrowDamage",
+              "amount": 72
+            }
+          ]
+        },
+        {
+          "frame": 4,
+          "tick": 3,
+          "mask": 1,
+          "life": 128,
+          "events": []
+        },
+        {
+          "frame": 5,
+          "tick": 4,
+          "mask": 3,
+          "life": 95,
+          "events": [
+            {
+              "type": "ThrowDamage",
+              "amount": 33
+            }
+          ]
+        },
+        {
+          "frame": 6,
+          "tick": 5,
+          "mask": 3,
+          "life": 95,
+          "events": []
+        },
+        {
+          "frame": 7,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": [
+            {
+              "type": "ThrowRelease",
+              "amount": 0
+            }
+          ]
+        },
+        {
+          "frame": 8,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": []
+        },
+        {
+          "frame": 9,
+          "tick": null,
+          "mask": null,
+          "life": 95,
+          "events": []
+        }
+      ],
+      "restoredCuts": 9,
+      "comparisons": 45,
+      "revisit": {
+        "retainedMask": 0,
+        "clearedMask": 72
+      },
+      "lifeTwo": {
+        "after": 0,
+        "trainingEvent": 2,
+        "trainingAfter": 1
+      }
+    }
+  ],
+  "k2DirectRepeat": [
+    200,
+    150,
+    100
+  ],
+  "rejected": [
+    "k2.signed",
+    "k2.invalidLife",
+    "k2.wrongSeat",
+    "k2.lowMultiplier",
+    "k2.highMultiplier",
+    "k2.precision",
+    "probe.absolute",
+    "probe.healing",
+    "probe.zeroRequest",
+    "probe.invalidDefense"
+  ]
+}
