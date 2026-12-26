@@ -484,7 +484,7 @@ public sealed partial class GameRoot
             L10n.T("settings.sfx"), L10n.T("settings.rounds"), L10n.T("settings.roundTime"),
             L10n.T("settings.ai"), L10n.T("settings.p1device"), L10n.T("settings.p2device"),
             L10n.T("settings.deadzone"), L10n.T("settings.window"), L10n.T("settings.keybind"),
-            L10n.T("settings.padbind"), L10n.T("settings.inputTest"), L10n.T("settings.reset"),
+            L10n.T("settings.padbind"), L10n.T("settings.inputTest"), L10n.T("settings.quality3d"), L10n.T("settings.reset"),
             L10n.T("settings.back"),
         };
         string[] values =
@@ -494,12 +494,13 @@ public sealed partial class GameRoot
             _settings.RoundsToWin.ToString(), $"{_settings.RoundTimeSeconds}s",
             AiName(_settings.AiDifficulty), _bindings.PadLabel(0), _bindings.PadLabel(1),
             $"{_bindings.PadDeadzonePercent}%", $"{_settings.WindowWidth}x{_settings.WindowHeight}",
-            L10n.T("settings.edit"), L10n.T("settings.edit"), L10n.T("settings.open"), "", "",
+            L10n.T("settings.edit"), L10n.T("settings.edit"), L10n.T("settings.open"),
+            L10n.T(_settings.LowStageQuality ? "settings.qualityLow" : "settings.qualityFull"), "", "",
         };
         for (int i = 0; i < labels.Length; i++)
         {
             bool selected = i == _settingsIndex;
-            float y = 12 + i * 33;
+            float y = 12 + i * 31;
             AddLabel(panel, (selected ? "▶  " : "    ") + labels[i],
                 new Vector2(28, y), new Vector2(470, 30), selected ? 22 : 19,
                 selected ? _extra : _bold, selected ? GameUi.Gold : GameUi.Text);
@@ -942,7 +943,7 @@ public sealed partial class GameRoot
 
     private void MoveSettings(int delta)
     {
-        const int count = 16;
+        const int count = 17;
         _settingsIndex = (_settingsIndex + delta + count) % count;
         _audio.Move();
         Rebuild();
@@ -982,6 +983,7 @@ public sealed partial class GameRoot
             case 8: CycleDevice(1, delta); break;
             case 9: _bindings.PadDeadzonePercent = Math.Clamp(_bindings.PadDeadzonePercent + delta * 5, 5, 95); _bindings.Save(); break;
             case 10: CycleWindow(delta); break;
+            case 14: _settings.LowStageQuality = !_settings.LowStageQuality; break;
             default: return;
         }
         _settings.Save();
@@ -1041,6 +1043,9 @@ public sealed partial class GameRoot
                 Go(Screen.InputTest);
                 break;
             case 14:
+                AdjustSetting(1);
+                break;
+            case 15:
                 _settings.ResetDefaults();
                 _settings.Save();
                 _audio.ApplyVolumes();
@@ -1049,7 +1054,7 @@ public sealed partial class GameRoot
                 _audio.Confirm();
                 Rebuild();
                 break;
-            case 15:
+            case 16:
                 _audio.Back();
                 _settings.Save();
                 ShowMainMenu();

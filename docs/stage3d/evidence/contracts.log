@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+[Stage3D] id=stage3d-forest scene=res://tests/Stage3D/plane.gltf low=False
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+WARNING: [Stage3D] stage3d-forest using 2D fallback: missing or unimported scene res://tests/Stage3D/absent.glb
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+WARNING: [Stage3D] stage3d-forest using 2D fallback: res://tests/Stage3D/body.tscn: unexpected StaticBody3D or script at Forbidden
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+WARNING: [Stage3D] stage3d-forest using 2D fallback: res://tests/Stage3D/empty.tscn: expected a Node3D with visible mesh geometry
+WARNING: [Stage3D] user://stage3d-contract.json using 2D fallback: invalid local scene scene=https://example.invalid/map.glb
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+WARNING: [Stage3D] user://stage3d-contract.json using 2D fallback: unitsPerMeter must be in [1, 1000]
+WARNING: [Stage3D] user://stage3d-contract.json missing thumbnail ''
+[StageContracts] PASS

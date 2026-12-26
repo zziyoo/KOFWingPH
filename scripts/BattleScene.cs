@@ -1152,7 +1152,12 @@ public partial class BattleScene : Node2D
         // stretching keeps the logical canvas the same size while the window changes.
         double outputScale = GetViewport().GetFinalTransform().X.Length();
         // Parallax follows the unshaken stage camera; impacts are presentation-only.
-        _stageVisual?.SetCamera(next, zoom * outputScale);
+        _stageVisual?.SetCamera(next, zoom * outputScale, zoom);
+        if (stage.Scene3D is not null)
+        {
+            _stageVisual?.SetContact(0, travel?.P1 ?? p1X, p1.PositionY.ToDouble());
+            _stageVisual?.SetContact(1, travel?.P2 ?? p2X, p2.PositionY.ToDouble());
+        }
         _camera.Position = next;
         float halfView = viewport.X / zoom * .5f;
         float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1X, p2X) - 16;

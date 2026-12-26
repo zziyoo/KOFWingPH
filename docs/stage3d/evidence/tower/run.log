@@ -1,0 +1,18 @@
+--- verified-tower.txt ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[MvpScreen] Battle
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[MvpScreen] Results
+[Stage3D] PASS replay=2455 sha256=7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A
+WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 2 resources still in use at exit.
+Resource still in use: res://data/audio/bgm/menu.mp3 (AudioStreamMP3)
+Resource still in use: res://data/audio/battle/ko.wav (AudioStreamWAV)

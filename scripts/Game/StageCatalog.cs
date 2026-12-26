@@ -71,6 +71,10 @@ public sealed class StageRuntime
     public required string BgmPath { get; init; }
     public required IReadOnlyList<string> Unsupported { get; init; }
 
+    public Stage3DSettings? Scene3D { get; init; }
+    public bool Has3DDeclaration { get; init; }
+    public bool AvailableInTraining { get; init; }
+
     public float GroundShift => WorldGroundY - ZOffset * WorldScale;
     public float CameraMinX => WorldCenterX + Camera.BoundLeft * WorldScale;
     public float CameraMaxX => WorldCenterX + Camera.BoundRight * WorldScale;
@@ -164,6 +168,22 @@ public sealed class StageRuntime
         string guessed = $"res://data/audio/bgm/{stageId}.wav";
         if (string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))
             bgm = guessed;
+        bool declared = root.TryGetProperty("stage3d", out var visual);
+        Stage3DSettings? settings = null;
+        string thumbnail = root.TryGetProperty("thumbnail", out var thumb) ? thumb.GetString() ?? "" : "";
+        if (declared)
+        {
+            try { settings = Stage3DSettings.Parse(visual); }
+            catch (Exception ex) when (ex is InvalidOperationException or FormatException)
+            {
+                GD.PushWarning($"[Stage3D] {path} using 2D fallback: {ex.Message}");
+            }
+            if (string.IsNullOrEmpty(thumbnail) || !ResourceLoader.Exists(thumbnail, "Texture2D"))
+            {
+                GD.PushWarning($"[Stage3D] {path} missing thumbnail '{thumbnail}'");
+                thumbnail = "res://icon.svg";
+            }
+        }
         return new StageRuntime
         {
             StageId = stageId,
@@ -189,7 +209,10 @@ public sealed class StageRuntime
             Layers = layers,
             Definition = definition,
             StartHalfDistance = half,
-            ThumbnailPath = root.TryGetProperty("thumbnail", out var thumb) ? thumb.GetString() ?? string.Empty : string.Empty,
+            ThumbnailPath = thumbnail,
+            Has3DDeclaration = declared,
+            Scene3D = settings,
+            AvailableInTraining = root.TryGetProperty("training", out var training) && training.ValueKind == JsonValueKind.True,
             BgmPath = bgm,
             Unsupported = unsupported,
         };

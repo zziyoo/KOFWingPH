@@ -156,7 +156,7 @@ public sealed partial class GameRoot : Control
         // Explicit boundary fixture only: exercise training maps with two keyboard-controlled seats.
         if (HasArg("--ui-all-stage-fixtures") && HasArg("--ui-e5=walls"))
             _versusStages = _stages;
-        _trainingStages = _stages.Where(stage => stage.Category == "training").ToArray();
+        _trainingStages = _stages.Where(stage => stage.Category == "training" || stage.AvailableInTraining).ToArray();
         if (_versusStages.Count == 0)
             _versusStages = _stages;
         if (_trainingStages.Count == 0)
@@ -1120,6 +1120,9 @@ public sealed partial class GameRoot : Control
     private void StartVersus()
     {
         WarmBattleResources();
+        // Do not retain optional decor when the primary set fails validation.
+        if (Stage.Scene3D is { } set)
+            ResourceWarmup.Request(set.Scene, "PackedScene");
         _screen = Screen.Versus;
         _screenEpoch++;
         GD.Print("[MvpScreen] Versus");

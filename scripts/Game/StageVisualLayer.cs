@@ -23,7 +23,7 @@ public sealed partial class StageVisualLayer : Node2D
     private Vector2 _camera;
     private double _animationSeconds;
     private int _animationTick;
-    private bool _advance;
+    private Stage3DView? _view3D;
 
     public bool HasMissingTexture { get; private set; }
 
@@ -32,8 +32,18 @@ public sealed partial class StageVisualLayer : Node2D
         long perfInit = PerfProbe.Begin();
         _stage = stage;
         _camera = new Vector2(StageRuntime.WorldCenterX, StageRuntime.WorldCenterY);
-        foreach (StageLayer layer in stage.Layers)
-            CreateLayer(layer);
+        _view3D = Stage3DView.TryCreate(this, stage);
+        if (_view3D is null)
+        {
+            foreach (StageLayer layer in stage.Layers)
+                CreateLayer(layer);
+            if (stage.Has3DDeclaration && !_layers.Any(layer => layer.Sprite.Texture is not null))
+            {
+                HasMissingTexture = true;
+                // Always available, including an offline build with all map assets missing.
+                AddChild(new StageFallback { Name = "StageFallback", ZIndex = -100 });
+            }
+        }
         SetCamera(_camera);
         Advance(0, paused: true);
         PerfProbe.End("stage-visual-build", perfInit, $"stage={stage.StageId} nodes={_layers.Count}");
@@ -171,9 +181,18 @@ public sealed partial class StageVisualLayer : Node2D
         return ticks.Length - 1;
     }
 
-    public void SetCamera(Vector2 camera, double outputPixelsPerWorld = 0)
+    public void SetContact(int seat, double x, double height) =>
+        _view3D?.SetContact(seat, (float)x, (float)height);
+
+    public void SetCamera(Vector2 camera, double outputPixelsPerWorld = 0, float zoom = 4f)
     {
         _camera = camera;
+        if (_view3D is not null)
+        {
+            _view3D.Sync(camera, GetViewportRect().Size / zoom,
+                outputPixelsPerWorld > 0 ? (float)outputPixelsPerWorld / zoom : 1f);
+            return;
+        }
         foreach (LayerNode node in _layers)
         {
             StageLayer layer = node.Layer;

@@ -1,0 +1,32 @@
+--- verified-forest.txt ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=False
+[MvpScreen] Battle
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[MvpScreen] Results
+[Stage3D] PASS replay=2455 sha256=7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A
+--- boot-forest.txt ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=False
+[PerfProbe] t=2748.6 phase=stage-visual-build ms=40.666 gc=(5,4,3) heap=51101816 stage=stage3d-forest nodes=0
+[MvpScreen] Battle
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[PerfProbe] t=2819.4 phase=battle-entry-total ms=281.666 gc=(5,4,3) heap=51216440
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[UiCapture] frame=612 logic=32 path=D:/KOF3D/checks/boot-forest\ui-00612-state-00032.png result=Ok
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 1 resources still in use at exit (run with --verbose for details).

@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=True
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=True
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=True
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=True
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=True
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=True
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=True
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=True
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[StageCycler] PASS visits=12 retiredNodes=20 low=True

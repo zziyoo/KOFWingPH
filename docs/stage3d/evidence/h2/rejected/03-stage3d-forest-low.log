@@ -1,0 +1,29 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=True
+[PerfProbe] t=6647.6 phase=stage-visual-build ms=770.541 gc=(5,4,3) heap=43724464 stage=stage3d-forest nodes=0
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[PerfProbe] t=7459.5 phase=battle-entry-total ms=1951.161 gc=(5,4,3) heap=43871984
+[PerfProbe] hitch ms=66.414 logic=11 gc=(5,4,3) heap=46796304 threshold=30.0
+[PerfProbe] hitch ms=176.313 logic=15 gc=(5,4,3) heap=47025552 threshold=30.0
+[PerfProbe] hitch ms=56.759 logic=46 gc=(6,5,3) heap=40235856 threshold=30.0
+[PerfProbe] hitch ms=118.036 logic=149 gc=(6,5,3) heap=51116072 threshold=30.0
+[PerfProbe] hitch ms=60.321 logic=391 gc=(9,6,4) heap=34290440 threshold=30.0
+[PerfProbe] hitch ms=123.624 logic=978 gc=(15,7,4) heap=24720496 threshold=30.0
+[PerfProbe] hitch ms=69.679 logic=994 gc=(15,7,4) heap=25970544 threshold=30.0
+[PerfProbe] hitch ms=39.933 logic=1115 gc=(16,7,4) heap=26271864 threshold=30.0
+[PerfProbe] hitch ms=53.065 logic=1221 gc=(17,7,4) heap=24920736 threshold=30.0
+[PerfProbe] hitch ms=128.756 logic=1728 gc=(21,7,4) heap=28190784 threshold=30.0
+[PerfProbe] hitch ms=87.300 logic=1783 gc=(21,7,4) heap=33676144 threshold=30.0
+[PerfProbe] hitch ms=99.379 logic=1840 gc=(22,8,4) heap=26259376 threshold=30.0
+[PerfProbe] hitch ms=38.483 logic=2261 gc=(25,8,4) heap=32195728 threshold=30.0
+[PerfProbe] hitch ms=260.523 logic=2669 gc=(29,8,4) heap=27447248 threshold=30.0
+[PerfProbe] hitch ms=54.882 logic=2909 gc=(31,8,4) heap=29638984 threshold=30.0
+[PerfProbe] hitch ms=73.482 logic=2958 gc=(31,8,4) heap=35116104 threshold=30.0
+[PerfProbe] hitch ms=126.768 logic=3238 gc=(35,9,5) heap=21772656 threshold=30.0
+[PerfProbe] hitch ms=127.250 logic=3650 gc=(39,10,5) heap=17282256 threshold=30.0
+[PerfProbe] hitch ms=68.078 logic=3720 gc=(39,10,5) heap=24774232 threshold=30.0
+[StageBenchmark] stage3d-forest 120..3720 n=24647 dropped=0
+[PerfProbe] hitch ms=92.132 logic=-1 gc=(41,10,5) heap=26124264 threshold=30.0
+[PerfProbe] hitch ms=31.671 logic=-1 gc=(41,10,5) heap=26124264 threshold=30.0
+[PerfProbe] hitch ms=44.419 logic=-1 gc=(42,11,6) heap=14278464 threshold=30.0
