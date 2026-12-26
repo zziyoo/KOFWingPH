@@ -1,0 +1,77 @@
+--- a/src/r19t_probe.go
++++ b/src/r19t_probe.go
+@@ -40,0 +41 @@
++	P1Power      *int32            `json:"p1Power,omitempty"`
+@@ -127 +128 @@
+-	if !r19tActive || r19tEncoder == nil {
++	if czTrial != nil || !r19tActive || r19tEncoder == nil {
+@@ -312 +313,5 @@
+-		"d":     c.csf(CSF_destroy),
++		"v12":   c.varGet(12).ToI(),
++		"v13":   c.varGet(13).ToI(),
++		"pw":    c.getPower(),
++		"pt":    c.pauseTimeTrigger(),
++		"spt":   sys.pausetime,		"d":     c.csf(CSF_destroy),
+@@ -353,0 +359,26 @@
++	if c.ss.sb != nil {
++		m["owner"] = c.ss.sb.playerNo + 1
++	}
++	m["targets"] = c.targets
++	m["received"] = c.ghv.hitid
++	m["contact"] = []int32{c.moveContact(), c.moveHit(), c.moveGuarded()}
++	m["v6"] = c.varGet(6).ToI()
++	m["fv2"] = c.fvarGet(2).ToF()
++	m["edge"] = c.widthEdge
++	m["vel"] = []float64{r19tRound3(c.vel[0]), r19tRound3(c.vel[1])}
++	hd := &c.hitdef
++	m["hid"] = hd.id
++	if hd.id >= 1000 && hd.id <= 1005 {
++		m["def"] = map[string]any{
++			"attr": hd.attr, "priority": hd.priority, "trade": hd.prioritytype,
++			"hitflag": hd.hitflag, "guardflag": hd.guardflag,
++			"hitPause": hd.pausetime, "guardPause": hd.guard_pausetime,
++			"get": [2]int32{hd.hitgetpower, hd.guardgetpower},
++			"give": [2]int32{hd.hitgivepower, hd.guardgivepower},
++			"ground": hd.ground_velocity, "air": hd.air_velocity, "guard": hd.guard_velocity,
++			"yaccel": hd.yaccel, "fall": hd.ground_fall, "airFall": hd.air_fall,
++			"noChain": hd.nochainid[0], "p2Facing": hd.p2facing,
++			"groundHit": hd.ground_hittime, "airHit": hd.air_hittime,
++			"guardSlide": hd.guard_slidetime, "guardCtrl": hd.guard_ctrltime,
++		}
++	}
+@@ -475,0 +507,3 @@
++		if r19tScen.P1Power != nil && len(sys.chars) > 0 && len(sys.chars[0]) > 0 {
++			sys.chars[0][0].power = *r19tScen.P1Power
++		}
+@@ -477,0 +512 @@
++	czBeforeCommand()
+@@ -610,0 +646,29 @@
++
++// Optional native rollback trial. Suppress abandoned ticks in the output,
++// rewind only the probe cursor, and let GameState restore the simulation.
++var czTrial *GameState
++var czSavedFrame int32
++var czSavedSeq int64
++var czNext int
++var czCuts = []int32{25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 48, 49, 55, 56, 57, 88, 89, 102, 103, 106, 107, 125, 126, 155, 156}
++
++func czBeforeCommand() {
++	if os.Getenv("CZ_RESTORE") != "1" || r19tRS2First < 0 {
++		return
++	}
++	if czTrial != nil {
++		sys.loadPool.curStateID = 0
++		sys.loadPool.Free(0)
++		czTrial.LoadState(0)
++		czTrial = nil
++		r19tFrame, r19tSeq = czSavedFrame, czSavedSeq
++		fmt.Fprintln(os.Stderr, "CZ_RESTORED", r19tFrame-r19tRS2First)
++		czNext++
++	} else if czNext < len(czCuts) && r19tFrame-r19tRS2First == czCuts[czNext] {
++		sys.savePool.curStateID = 0
++		sys.savePool.Free(0)
++		czTrial = NewGameState()
++		czTrial.SaveState(0)
++		czSavedFrame, czSavedSeq = r19tFrame, r19tSeq
++	}
++}
