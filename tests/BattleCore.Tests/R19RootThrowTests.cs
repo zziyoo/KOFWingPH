@@ -21,7 +21,7 @@ public class R19RootThrowTests
         var program = Program(seat);
         var clone = Program(seat);
         int start = sample == "repeat" ? 516 : 94;
-        var state = program.Start(Contact(seat));
+        var state = program.Start(Contact(seat), 217);
         for (int t = start; t <= start+198; t++)
         {
             // Only the host's descending floor crossing is supplied. Never input
@@ -50,7 +50,7 @@ public class R19RootThrowTests
     {
         var hit = Contact(seat);
         var program = Program(seat);
-        var wire = program.Write(program.Start(hit));
+        var wire = program.Write(program.Start(hit, 217));
         using var doc = System.Text.Json.JsonDocument.Parse(wire);
         Assert.True(doc.RootElement.TryGetProperty("RootThrow", out var root),
             "The root relation alone has no pending library or receiver state.");
@@ -78,7 +78,7 @@ public class R19RootThrowTests
             [1502]=RootThrowBody.Hold, [1406]=RootThrowBody.Fall, [5100]=RootThrowBody.Hold };
         var receiver = new Dictionary<int, RootThrowBody> {
             [1502]=RootThrowBody.OwnHit, [1406]=RootThrowBody.OwnHit, [5100]=RootThrowBody.OwnHit };
-        return Pair().Link(new(1501,1502,151,1406,self),
+        return Pair().Link(new(1501,1502,101,151,185,1406,self),
             seat == 0 ? donor : receiver, seat == 0 ? receiver : donor);
     }
 
@@ -88,19 +88,23 @@ public class R19RootThrowTests
     public void ReturnUsesReceiverLibraryAndPreservesTheRelationship(int seat)
     {
         var program = Program(seat);
-        var state = program.Start(Contact(seat));
+        var state = program.Start(Contact(seat), 217);
         var link = state.Target;
         Assert.Throws<NotSupportedException>(() => program.Advance(state, issuerInterrupted:true));
         Assert.Throws<NotSupportedException>(() => program.Advance(state, landed:true));
-        Assert.Throws<NotSupportedException>(() => Program(seat, 5101).Start(Contact(seat)));
-        Assert.Throws<NotSupportedException>(() => Program(1-seat).Start(Contact(seat)));
+        Assert.Throws<NotSupportedException>(() => Program(seat, 5101).Start(Contact(seat), 217));
+        Assert.Throws<NotSupportedException>(() => Program(1-seat).Start(Contact(seat), 217));
         for (int i = 1; i <= 151; i++) state = program.Advance(state);
         Assert.Equal(RootThrowBody.Hold, state.Body);
         state = program.Advance(state);
         Assert.Equal(RootThrowBody.Fall, state.Body);
         Assert.Equal(1, state.RootThrow.Time);
-        var frozen = program.Advance(state, paused:true);
-        Assert.Equal(1, frozen.RootThrow.Time);
+        var issued = program.Advance(state);
+        Assert.Equal(2, issued.RootThrow.NextPause);
+        var frozen = program.Advance(issued);
+        Assert.Equal(2, frozen.RootThrow.Time);
+        Assert.Throws<NotSupportedException>(() => program.Advance(frozen, landed:true));
+        while (frozen.RootThrow.IssuerTime < 185) frozen = program.Advance(frozen);
         var returned = program.Advance(frozen, landed:true);
         Assert.Equal(RootThrowBody.OwnHit, returned.Body);
         Assert.Equal(1-seat, returned.RootThrow.LibrarySeat);

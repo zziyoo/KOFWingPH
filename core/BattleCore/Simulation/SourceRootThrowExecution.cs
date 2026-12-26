@@ -4,12 +4,14 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Simulation;
 
 public enum RootThrowBody { Hold, Fall, OwnHit }
-public sealed record RootThrowRoute(int IssuerState, int Hold, int TransferTime, int Fall, int Self);
+public sealed record RootThrowRoute(int IssuerState, int Hold, int LifeTime, int TransferTime,
+    int IssuerDuration, int Fall, int Self);
 public sealed record RootThrowCursor(int ReceiverSeat, int LibrarySeat, int StateNumber,
-    int Time, bool Pending, int Ticks, int Frozen, bool Returned, bool Released);
+    int Time, bool Pending, int Ticks, int Frozen, bool Returned, bool Released,
+    int ContactGameTime, int IssuerState, int IssuerTime, int Pause, int NextPause, bool RoundOver);
 
 /// <summary>Immutable settlement plus the separately clocked root-state program.
-/// The host supplies freeze, downward ground contact and eventual hit exit.
+/// The host supplies the round boundary, downward ground contact and eventual hit exit.
 /// Ordinary BattleSimulation must not advance this isolated program's settlement.</summary>
 public sealed class SourceRootThrowExecution
 {
@@ -42,7 +44,9 @@ public sealed class SourceRootThrowProgram
     internal SourceRootThrowProgram(string leftId, string rightId, string move, int hitId, int round,
         RootThrowRoute route, IReadOnlyDictionary<int, RootThrowBody> left, IReadOnlyDictionary<int, RootThrowBody> right)
     {
-        if (route.TransferTime is <= 0 or > 600 || route.IssuerState <= 0 || route.Hold <= 0 ||
+        if (route.LifeTime < 1 || route.TransferTime <= route.LifeTime + 1L ||
+            route.IssuerDuration > 600 || route.IssuerDuration <= route.TransferTime + 24L ||
+            route.IssuerState <= 0 || route.Hold <= 0 ||
             route.Fall <= 0 || route.Self < 0 ||
             new[] { route.IssuerState, route.Hold, route.Fall, route.Self }.Distinct().Count() != 4)
             throw new ArgumentException("Expected a finite hold, transfer and own-state exit.");
@@ -59,14 +63,14 @@ public sealed class SourceRootThrowProgram
         _libraries[seat].TryGetValue(number, out var body) ? body :
         throw new NotSupportedException("Missing state in the selected root library.");
 
-    public SourceRootThrowExecution Start(BattleStepResult settlement)
+    public SourceRootThrowExecution Start(BattleStepResult settlement, int contactGameTime)
     {
         var hit = settlement.Events.Single(e => e.Type == BattleEventType.ThrowHit);
         var link = Relation(settlement.State);
         if (hit.MoveId != _move || hit.Frame != link.AcquiredFrame || hit.SourceFighterId != link.AttackerSeat ||
             hit.TargetFighterId != link.TargetSeat || hit.Amount != 0 || hit.ProjectileId != null || hit.SourceObjectId != null)
             throw new ArgumentException("Grab does not match the live root pair.");
-        return new(settlement.State, Cursor(link, 0, 0, false, false), this);
+        return new(settlement.State, Cursor(link, contactGameTime, 0, false, false), this);
     }
 
     private SourceTargetRelation Relation(BattleState contact)
@@ -89,29 +93,54 @@ public sealed class SourceRootThrowProgram
 
     // Time zero of the fall executes on the TargetState tick. Return is a separate
     // library transition. It does not drop the target until the receiver exits H.
-    private RootThrowCursor Cursor(SourceTargetRelation link, int ticks, int frozen, bool returned, bool released)
+    private RootThrowCursor Cursor(SourceTargetRelation link, int gameTime, int ticks, bool roundOver, bool released)
     {
-        if (ticks < 0 || ticks > 4096 || frozen < 0 || frozen > ticks || released && !returned)
-            throw new ArgumentException("Invalid transfer clock or release.");
+        if (gameTime < 0 || gameTime > int.MaxValue - 1024 || (gameTime & 1) == 0 ||
+            ticks < 0 || ticks > _route.IssuerDuration + 13 || roundOver && ticks < _route.LifeTime + 2)
+            throw new ArgumentException("Unobserved entry parity, transfer clock or round boundary.");
+
+        // Recompute just the short Pause window, including any queued freeze.
+        // A Pause issued by the falling receiver takes effect NEXT frame.
+        int frozen = 0, pause = 0, next = 0;
+        if (!roundOver)
+        {
+            for (int i = _route.TransferTime + 1; i <= ticks; i++)
+            {
+                pause = next;
+                if (pause > 0)
+                {
+                    frozen++;
+                    next--;
+                    continue;
+                }
+                int fallTime = i - 1 - frozen - _route.TransferTime;
+                if (fallTime >= 12) break;
+                if ((gameTime + i) % 2 == 0) next = 2;
+            }
+        }
         int age = ticks - frozen;
-        if (age <= _route.TransferTime && (frozen != 0 || returned) || returned && age <= _route.TransferTime + 1)
-            throw new ArgumentException("Unreachable root phase.");
+        bool returned = age == _route.IssuerDuration + 1;
+        if (age > _route.IssuerDuration + 1 || released && !returned)
+            throw new ArgumentException("Invalid transfer clock or release.");
         bool falling = age > _route.TransferTime;
         return new(link.TargetSeat, returned ? link.TargetSeat : link.AttackerSeat,
             returned ? _route.Self : falling ? _route.Fall : _route.Hold,
             returned ? 1 : falling ? age - _route.TransferTime : age,
-            ticks == 0, ticks, frozen, returned, released);
+            ticks == 0, ticks, frozen, returned, released, gameTime,
+            returned ? 0 : _route.IssuerState, returned ? 1 : age, pause, next, roundOver);
     }
 
-    public SourceRootThrowExecution Advance(SourceRootThrowExecution state, bool paused = false,
-        bool landed = false, bool issuerInterrupted = false)
+    public SourceRootThrowExecution Advance(SourceRootThrowExecution state, bool landed = false,
+        bool issuerInterrupted = false, bool roundEnded = false)
     {
         Check(state);
         var c = state.RootThrow;
-        if (c.Returned || issuerInterrupted || paused && landed ||
-            (paused || landed) && state.Body != RootThrowBody.Fall)
-            throw new NotSupportedException("Unproved interruption, phase or simultaneous host edges.");
-        return new(state.Contact, Cursor(state.Target!, c.Ticks + 1, c.Frozen + (paused ? 1 : 0), landed, false), this);
+        if (c.Returned || issuerInterrupted || roundEnded && c.Ticks != _route.LifeTime + 1)
+            throw new NotSupportedException("Unproved interruption, phase or round exit.");
+        var next = Cursor(state.Target!, c.ContactGameTime, c.Ticks + 1, c.RoundOver || roundEnded, false);
+        if (landed != next.Returned)
+            throw new NotSupportedException("Only a descending landing coincident with issuer exit was observed.");
+        return new(state.Contact, next, this);
     }
 
     public SourceRootThrowExecution ExitHit(SourceRootThrowExecution state)
@@ -141,7 +170,7 @@ public sealed class SourceRootThrowProgram
         if (wire.Version != 1 || wire.Pair != _pair || wire.RootThrow is not {} c || wire.Contact is null)
             throw new JsonException("Different or incomplete root pair.");
         var anchor = BattleCheckpoint.Read(wire.Contact);
-        var expected = Cursor(Relation(anchor), c.Ticks, c.Frozen, c.Returned, c.Released);
+        var expected = Cursor(Relation(anchor), c.ContactGameTime, c.Ticks, c.RoundOver, c.Released);
         var restored = new SourceRootThrowExecution(anchor, expected, this);
         if (expected != c || !bytes.SequenceEqual(Write(restored)))
             throw new JsonException("Inconsistent root contact or borrowed state.");
