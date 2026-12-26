@@ -9,6 +9,41 @@ namespace NewKOF.BattleCore.Tests;
 public class R19RootThrowTests
 {
     [Theory]
+    [InlineData(0, "hit")] [InlineData(1, "hit")]
+    [InlineData(0, "poison")] [InlineData(1, "poison")]
+    [InlineData(0, "repeat")] [InlineData(1, "repeat")]
+    public void ReceiverMatchesNativeAcrossPauseAndRestores(int seat, string sample)
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+        string path = Path.Combine(root, "docs/r19-root-throw-1500", $"{sample}{seat}.jsonl");
+        var rows = File.ReadLines(path).Select(line => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement[]>(line)!)
+            .Where(r => r[1].GetString() == "end" && r[2].GetInt32() == 1-seat).ToArray();
+        var program = Program(seat);
+        var clone = Program(seat);
+        int start = sample == "repeat" ? 516 : 94;
+        var state = program.Start(Contact(seat));
+        for (int t = start; t <= start+198; t++)
+        {
+            // Only the host's descending floor crossing is supplied. Never input
+            // an expected library, state number, pending flag, Time or Pause.
+            if (t != start)
+            {
+                bool floor = rows[t-1][12].GetDouble() >= 0 && rows[t-2][12].GetDouble() < 0;
+                var restored = clone.Read(program.Write(state));
+                state = program.Advance(state, landed:floor);
+                Assert.Equal(program.Write(state), clone.Write(clone.Advance(restored, landed:floor)));
+            }
+            var c = state.RootThrow;
+            Assert.Equal(rows[t][4].GetInt32(), c.StateNumber);
+            Assert.Equal(rows[t][5].GetInt32(), c.LibrarySeat);
+            Assert.Equal(rows[t][6].GetInt32(), c.Time);
+            Assert.Equal(rows[t][18].GetBoolean(), c.Pending);
+            Assert.NotNull(state.Target);
+        }
+        Assert.True(state.RootThrow.Returned);
+    }
+
+    [Theory]
     [InlineData(0)]
     [InlineData(1)]
     public void ContactCheckpointCarriesPendingBorrowAcrossSeats(int seat)
