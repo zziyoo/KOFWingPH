@@ -87,7 +87,10 @@ def assemble(sid,entry,creator,inputs,actions,commands,policy,link,rows,lower):
         for n,(d,_,_) in sorted(definitions.items()):
             expect(set(base['program']['initialVariables'])==set(d['program']['initialVariables']),
                    rows[n][0],'variable','cross-state object bank declaration needs exact shared slots')
-            if n!=entry:variants.append({k:d[k] for k in ('program','totalFrames','headerAxes')})
+            if n!=entry:
+                variant={k:d[k] for k in ('program','totalFrames','headerAxes')}
+                if 'explicitAnimation' in d:variant['explicitAnimation']=d['explicitAnimation']
+                variants.append(variant)
         base['states']=variants
         if any(d.get('presentation') for d,_,_ in definitions.values()):base['presentation']=True
         # No projection of an entry-only bound over arbitrary subsequent writes.

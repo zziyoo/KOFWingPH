@@ -226,6 +226,7 @@ class ObjectLink:
     repeat_owned_local_nonretiring_neutral: bool = False
     repeat_owned_local_single_transition: bool = False
     repeat_owned_local_inherited_animation: bool = False
+    repeat_owned_local_explicit_animation_restart: bool = False
     isolated_phase_inherited_animation: int | None = None
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
@@ -560,6 +561,8 @@ class ObjectLink:
             if self.repeat_owned_local_nonretiring_neutral:report["sourceObjectPlan"]["repeatOwnedLocalNonretiringNeutral"]=True
             if self.repeat_owned_local_single_transition:report["sourceObjectPlan"]["repeatOwnedLocalSingleTransition"]=True
             if self.repeat_owned_local_inherited_animation:report["sourceObjectPlan"]["repeatOwnedLocalInheritedAnimation"]=True
+            if self.repeat_owned_local_explicit_animation_restart:
+                report["sourceObjectPlan"]["repeatOwnedLocalExplicitAnimationRestart"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -670,6 +673,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_local_nonretiring_neutral=domain.get("repeatOwnedLocalNonretiringNeutral") is True
     link.repeat_owned_local_single_transition=domain.get("repeatOwnedLocalSingleTransition") is True
     link.repeat_owned_local_inherited_animation=domain.get("repeatOwnedLocalInheritedAnimation") is True
+    link.repeat_owned_local_explicit_animation_restart=domain.get("repeatOwnedLocalExplicitAnimationRestart") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -744,8 +748,15 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 successor=candidates[0]
                 h=dict(successor['entries'])
                 inherit=link.repeat_owned_local_inherited_animation
-                valid_anim=('anim' not in h and 'sprpriority' not in h and 'sprpriority' not in header if inherit else
-                            'anim' in h and literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim'))
+                if inherit:
+                    valid_anim='anim' not in h and 'sprpriority' not in h and 'sprpriority' not in header
+                elif link.repeat_owned_local_explicit_animation_restart:
+                    src_anim=literal(header['anim'],body,'anim')
+                    dst_anim=literal(h.get('anim'),successor,'anim')
+                    valid_anim=(target>0 and dest>0 and src_anim==dst_anim>0 and
+                                'sprpriority' not in header and 'sprpriority' not in h)
+                else:
+                    valid_anim='anim' in h and literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim')
                 expect(len(h)==len(successor['entries']) and valid_anim and
                        set(h)<= {'type','movetype','physics','anim','sprpriority'} and
                        all(h.get(k,v).upper()==v for k,v in (('type','S'),('movetype','I'),('physics','N'))) and
@@ -1673,6 +1684,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if sid is not None:definition.update(id=f"object-{sid}-{target}",sourceId=sid)
     if link.schema_version==2 and (sid in link.attack_state_objects or not any(c["type"]=="hitdef" for c in obj["controllers"])):
         definition["headerAxes"]=axes
+    if link.repeat_owned_local_explicit_animation_restart and target==link.isolated_phase_successor:
+        # Keep the authored value separate from the normalized program (also present for omitted anim).
+        definition["explicitAnimation"]=anim
     if held or authored_timeline:definition["lifetime"]="Persistent"
     if link.opening_config and target==link.opening_config.target:
         expect(definition.get("lifetime")=="Persistent",obj,"anim","opening configuration requires genuine persistent AIR")

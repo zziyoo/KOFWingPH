@@ -8,7 +8,7 @@ def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if 'ownMinusThreeWithRootCreators' in cfg:
         return (cfg['schemaVersion']==2 and cfg['ownMinusThreeWithRootCreators'] is True and
-                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock','repeatOwnedRootParentWrite','repeatOwnedRootParentPredicate','repeatOwnedLocalPredicateStore','repeatOwnedLocalHeaderDefaults','repeatOwnedLocalIndependentAir','repeatOwnedLocalParentSelect','repeatOwnedLocalRetainedOutro','repeatOwnedLocalNonretiringNeutral','repeatOwnedLocalSingleTransition','repeatOwnedLocalInheritedAnimation'} and
+                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock','repeatOwnedRootParentWrite','repeatOwnedRootParentPredicate','repeatOwnedLocalPredicateStore','repeatOwnedLocalHeaderDefaults','repeatOwnedLocalIndependentAir','repeatOwnedLocalParentSelect','repeatOwnedLocalRetainedOutro','repeatOwnedLocalNonretiringNeutral','repeatOwnedLocalSingleTransition','repeatOwnedLocalInheritedAnimation','repeatOwnedLocalExplicitAnimationRestart'} and
                 ('repeatOwnedRootCreator' not in cfg or cfg['repeatOwnedRootCreator'] is True) and
                 ('repeatOwnedRootCreatorClock' not in cfg or cfg['repeatOwnedRootCreatorClock'] is True and cfg.get('repeatOwnedRootCreator') is True) and
                 ('repeatOwnedRootParentWrite' not in cfg or cfg['repeatOwnedRootParentWrite'] is True and cfg.get('repeatOwnedRootCreatorClock') is True) and
@@ -20,7 +20,10 @@ def valid_domain(cfg):
                 ('repeatOwnedLocalRetainedOutro' not in cfg or cfg['repeatOwnedLocalRetainedOutro'] is True and cfg.get('repeatOwnedLocalParentSelect') is True) and
                 ('repeatOwnedLocalNonretiringNeutral' not in cfg or cfg['repeatOwnedLocalNonretiringNeutral'] is True and cfg.get('repeatOwnedLocalRetainedOutro') is True) and
                 ('repeatOwnedLocalSingleTransition' not in cfg or cfg['repeatOwnedLocalSingleTransition'] is True and cfg.get('repeatOwnedLocalNonretiringNeutral') is True) and
-                ('repeatOwnedLocalInheritedAnimation' not in cfg or cfg['repeatOwnedLocalInheritedAnimation'] is True and cfg.get('repeatOwnedLocalSingleTransition') is True))
+                ('repeatOwnedLocalInheritedAnimation' not in cfg or cfg['repeatOwnedLocalInheritedAnimation'] is True and cfg.get('repeatOwnedLocalSingleTransition') is True) and
+                ('repeatOwnedLocalExplicitAnimationRestart' not in cfg or
+                 cfg['repeatOwnedLocalExplicitAnimationRestart'] is True and cfg.get('repeatOwnedLocalSingleTransition') is True and
+                 'repeatOwnedLocalInheritedAnimation' not in cfg))
     if 'rootOnly' in cfg:
         return (cfg['schemaVersion']==2 and cfg['rootOnly'] is True and
                 set(cfg)<={'schemaVersion','rootOnly','ownMinusThree'} and
