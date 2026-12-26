@@ -681,16 +681,16 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
   - 气量边界（初始值，块拍后 +20 再扣 1000）：980 在 k13 拒绝（首拍快照 `BlockShakeEntryPower=980`），k14/k22 接受（余 0）；999 在 k13 拒绝，k22 接受（余 19）；1000 在 k13/k22 接受（余 20）。`BlockShakeEntryPower` 仅首拍快照非空并按未获防御奖励前原气量门禁，后续 shake 拍按当前气量判定。
   - 预按/重复消费：第 10 拍（首次按 Back 且仍中立可动）Back+和弦触发普通 750（免费）；第 11 拍进入防御起始后按下并持续按住通过 block 不触发取消；启动 755 后重复按和弦不二次扣气（2600→1620），退出后新按下 Back+和弦触发普通 750（仍免费），持续按住跨退出不重复触发。
   - 真实投技：普通 700 可被真实命令投技抓取（P2 抓 P1 活跃段/收招段、P1 抓正在 700 的 P2；`ThrowHit` 命中时目标仍在 dodge，目标进入 Thrown；中段案例 `ThrowDamage=187`）。防御取消 705（5A 防御后取消）与 755（左墙角钉住）面对真实 Throw800 尝试均不被抓：P2 确实进入 Throw800 招式，无 `ThrowHit/ThrowDamage`，P1 保持 dodge 与 1500 生命。注：本地 `Throw800C/D` 采用 1 拍 Startup 的既有近似，抓取状态行比原生 trace 的即时 810/820 晚 1 行；测试在原生抓取行之后改以真实 `ThrowHit/Thrown/ThrowDamage` 事件与免疫断言验收，不声称 810/820/822 逐帧等价。
-  - `CtrlSet`：原生末拍行 `ctrl=true`（700 rel38、755 rel47、705 rel48）；末拍按下攻击在退出同拍执行（700→Normal205，755→Normal200），提前 1 拍（rel37）按下不触发。本地在带 `controlReturnsAt` 的退出拍丢弃动作锁定期缓冲输入与捕获的恢复输入，仅保留当拍新输入。
+  - `CtrlSet`：原生末拍行 `ctrl=true`（700 rel38、755 rel47、705 rel48）；末拍按下攻击在退出同拍执行（700→Normal205，755→Normal200），提前 1 拍（rel37）按下不触发。四个回避通过 `controlReturnsOnFinalFrame=true` 启用末拍语义，自然退出拍丢弃动作锁定期缓冲输入与捕获的恢复输入，保留当拍新输入。
   - Godot 真实壳：`tools/CloneZero/godot_launch_audit.py --mode dodge` 用真实 `J+U` 键入触发 Special700；真实日志 `idle→move_700(Startup)→idle`，action 700 tick 0..32 共 33 拍、`frame` 序列与 `binding.json` `move_700.frameSchedule` 逐项相等、`MoveAudit` 记录 `CloneZero2000Special700`；结果 `godot-dodge-audit.json`。原 `air-combo` 与 `ground-slam` Godot 审计同步复跑通过且 JSON 未变。
 
 ### 15.3 本轮补证驱动的修复（均以原生证据转回归）
 
-- `GuardCancelDefinition.forbidHeldDown`（`GuardCancelDto`/loader/generator）：705/755 取消在 Down 按住时拒绝；152 松开 Down 的同拍可取消。
+- `GuardCancelDefinition.forbidHeldDown`（`GuardCancelDto`/loader/generator）：普通防御硬直与震停共用该门控。Down 按住时拒绝且保留未消费的匹配；震停仍要求当拍按钮，152 松开 Down 的同拍可取消。
 - `ConsumePreGuardChord` 仅在上一帧已按住 Back（`fighter.Movement.BackHeld`）时生效：修复“首次按 Back+和弦”被误吞掉普通 750 的问题，同时保留“防御起始/硬直期间按住旧和弦不触发取消”。
 - `legacyAutoTurn`（CloneZero opt-in，源 def `MugenVersion` 为空/MUGEN<1.0）：待机自动转身用帧起始位置 + 整数截断（|间距|<1 不转身）并在下一拍体现；动作/防御退出到待机的同拍按新位置转身（对应 `changeStateEx ctrl=1`）。修复穿越/退出朝向差 1–2 拍；其它角色保持既有 D72 行为。
-- 墙角分离：按 Ikemen `pushDetection` 等权公式（先各半推并钳墙；仅一侧被墙截断时，未触墙侧补到目标 `overlapX`，不回收墙侧已发生的部分位移），对齐原生部分触墙过冲 31.825 与钉墙 30；保留既有 D71 全部测试通过。
-- `ControlReturnsAt` 末拍语义：`controlReturnsAt = total-1` 作为末拍控制归还标记，`earlyControl` 对末拍解锁采用 `> unlock` 判定避免提前一拍退出；退出拍丢弃延迟缓冲与恢复捕获输入（`DiscardActionAlternatives` + 清空 `pendingRecoveryInput`），修复“提前 1 拍攻击被缓冲到退出拍执行”。
+- 墙角分离：双方显式开启 `allowWallPushOvershoot` 时，按 Ikemen `pushDetection` 等权公式对齐部分触墙间距 31.825 与钉墙间距 30。混用及缺省恢复 D71 的实际剩余距离补偿，冻结锚点优先。
+- `controlReturnsOnFinalFrame` 须与 `controlReturnsAt=total-1` 同用，动作运行到自然退出，清除锁定期替代指令与恢复捕获输入。`ControlReturnsAt` 的通用阈值和缓冲沿用原契约。
 - 640/610 共用 `FixedPoint`/`AirborneMovement` 积分残值（`396` raw）与统一积分规则未改；普通模式气量上限/积分规则未改。
 
 ### 15.4 仍阻塞 / 已知差异（未伪造）
@@ -709,4 +709,6 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 - `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release`：**4805 通过 / 0 失败 / 0 跳过**（含 `CloneZeroDodgeTests` 45 项、原全部套件）。
 - `dotnet build NewKOF.csproj`：0 警告 0 错误；Godot 4.7.2 Mono 真实壳 `--mode dodge` 通过（33/33 tick、帧表逐项一致），`--mode air-combo` 与 `--mode ground-slam` 复跑通过，原 JSON 未变。
 - `python -m unittest discover -s tools/CloneZero -p 'test_*.py'`：25/25；`audit_hitdefs.py --check` 与 `audit_specials.py` 通过；`native_compare.py` 116 例缓存命中 0 次引擎重跑通过。
+- [择取后的独立复验、同素材 R19Q 基线及满气快照需求](stage9-review/INTEGRATION.md)。
+- [下一条攻击型必杀 State 1000 的证据与接入门槛](STATE_1000.md)。
 - 分支与边界：`CloneZero2000.hidden=true`；未合 main、未改正式包/通用实验分支、未上传私有素材。

@@ -408,9 +408,10 @@ def check_case(spec, frames):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=OUT)
-    parser.add_argument('--repack', action='store_true', help='Reuse captured raw traces and validate hashes')
+    cache_mode = parser.add_mutually_exclusive_group()
+    cache_mode.add_argument('--repack', action='store_true', help='Reuse captured raw traces and validate hashes')
     parser.add_argument('--only', default=None, help='Capture/print only one case (no bundle write)')
-    parser.add_argument('--resume', action='store_true', help='Reuse matching raw scenario/trace without rerunning')
+    cache_mode.add_argument('--resume', action='store_true', help='Reuse matching raw scenario/trace without rerunning')
     args = parser.parse_args()
     compare.verify_runtime_source()
     raw = next(compare.RAW.iterdir())
@@ -433,7 +434,13 @@ def main():
             raise SystemExit(f'{key}: {gate[key]} != {expected[key]}')
     args.output.mkdir(parents=True, exist_ok=True)
     manifest_path = args.output / 'manifest.json'
-    previous = json.loads(manifest_path.read_text(encoding='utf-8')) if args.repack and manifest_path.exists() else None
+    previous = None
+    if args.repack:
+        if not manifest_path.is_file():
+            raise SystemExit(f'capture manifest missing: {manifest_path}')
+        previous = json.loads(manifest_path.read_text(encoding='utf-8'))
+        if previous.get('gate') != gate:
+            raise SystemExit('previous capture runtime fingerprints differ')
     results = []
     for spec in CASES:
         if args.only and spec['name'] != args.only:
@@ -451,7 +458,7 @@ def main():
             pass
         elif previous is not None:
             meta = previous.get('cases', {}).get(name)
-            if meta is None or meta['gate'] != gate or meta['stageHash'] != stage_hash:
+            if meta is None or meta['stageHash'] != stage_hash or meta['scenario'] != payload:
                 raise SystemExit(f'{name}: previous capture fingerprints differ')
             digest = meta['traceSha256']
         else:

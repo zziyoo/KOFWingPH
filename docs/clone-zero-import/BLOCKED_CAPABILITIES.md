@@ -140,6 +140,8 @@
 
 ## 17. 紧急回避 State 700/705/750/755（第九阶段已实装并经双席/边界/投技/墙角/Godot 补证；剩余阻塞保留）
 
+[择取后复验](stage9-review/INTEGRATION.md)记录了双方显式启用的墙角规则、按招式启用的末拍控权、普通硬直与震停的共用 Down 门控，以及满气待入账奖励的版本化快照要求。
+
 - 源码：`Zero2k0.cmd` L742–765（`a+b` = `x+a` 或 `z`；`700=!holdback`、`750=holdback`；`!(a+b+c||holddown)`；`Ctrl||StateNo=[100,101]`；`150/152 && Power>=1000 && !var(12)&&!var(13)`）；`Zero2k0.cns` L2409–2686（`anim=700/750+(PrevStateNo=150||152)*5`、`PlayerPush=0`、`HitBy SCA,AT @AnimElem<9`、`NotHitBy SCA` 取消版全程、`Pause(10,10)`/`PowerAdd=-1000`、VelSet 5.5/-7.5 与 6/-9、`CtrlSet AnimTime=-1`、End `AnimTime=0 ctrl=1`）；AIR 700/750 33 tick、705 35 tick、755 34 tick。
 - 已实装：命令 `DodgeForward/DodgeBack` 与防御取消 `DodgeGuardForward/DodgeGuardBack`；`Special700/750`（8/17/8）与 `Special705/755`（5/24/6、5/23/6）；精确 `positionSteps`（含原生 0.85 摩擦尾步）、`playerPushOffFromFrame=0` 默认分离跳过推挤、普通版 `Strike|Projectile` 免疫 0..23、取消版 `All` 全程免疫、`SuperPause(10,10)`、一次 `powerCost=1000`、音效/绑定/出招表、`controlReturnsAt=总拍数-1`。
 - 复审补证（`dodge-native.json` 44 例，`CloneZeroDodgeTests` 45 项）：P1/P2 双席普通回避（前/后/镜像/奔跑入/蹲姿拒绝）、双方位置/朝向/推挤逐帧；对手移动穿身；右墙角部分触墙（1000/968.175）、右墙角钉墙（970/1000）、左墙镜像（-1000/-968.175）；150 k13..k22 首末窗口与 k12/k23 拒绝；152 松开 Down 首末窗口接受、持续按住 Down 拒绝、k12/k23 拒绝；气量 980/999/1000 首末窗口边界（k13 按奖励前原气量、k14+ 按当前气量）；首次按 Back 预按触发普通 750、防御起始后按住不取消、重复按不二次扣气、退出后新按普通 750、按住跨退出不重触发；真实命令投技抓普通 700（活跃/收招段、双席）、真实 Throw800 对 705/755 免疫（P2 实际入 Throw800 尝试，不产生 ThrowHit/ThrowDamage）；`CtrlSet` 末拍返还控制（末拍输入有效、提前一拍输入被丢弃）；Godot 真实壳 `J+U` 触发 700，`move_700` action 700 tick0..32 与帧表逐拍一致（`godot-dodge-audit.json`）。
@@ -151,4 +153,6 @@
   - 本地 `Throw800C/D` 为 1 拍 Startup 的既有近似：抓取状态行比原生即时 810/820 晚 1 行；测试在原生抓取行后转以 `ThrowHit/Thrown/ThrowDamage` 与免疫事件验收，不声称 810/820/822 逐帧等价。
   - Godot 真实动画只采普通 700；705/755 防御取消、152 蹲防取消、投技命中/免疫未做 Godot 壳逐帧采样。
 - 下一条必杀路由核查（均未具备运行时能力，未实现/未伪造）：900/950 需模式计时 `var(12)/var(13)`、模式倍率/护甲/NoFG/EnvColor/Explod；1000/2100 需 Helper 实体与状态机；1100/1200/1300/1500 需 7 段多 HitDef 的 `var(6)/fvar(2)` 动态缩放与 TargetState 1005/1006/1501/1502 自定义受击状态（及 Width/AttackDist/PosAdd/TargetBind/TargetLifeAdd 等）；1400 需 Projectile + TargetDrop/TargetState + 1406 Pause/GameTime；2000 需 30 个 HitDef、多段 TargetState/TargetDrop、SuperPause/PosSet/AssertSpecial/多状态脚本。对应源码见 `specials-audit.json` 与 `ACCEPTANCE.md` §15.4。
+
+[State 1000 专项](STATE_1000.md)列出了六段 HitDef、目标状态重定向，以及 9000 经 HitOverride 到 9001 的依赖和对应验收。
 
