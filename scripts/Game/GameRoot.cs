@@ -566,6 +566,8 @@ public sealed partial class GameRoot : Control
                         ? 1 : input.Seat;
                     if (input.Command is MenuCommand.Left or MenuCommand.Right)
                         MoveCharacter(seat, input.Command == MenuCommand.Left ? -1 : 1);
+                    else if (input.Command is MenuCommand.PreviousPalette or MenuCommand.NextPalette)
+                        CyclePalette(seat, input.Command == MenuCommand.PreviousPalette ? -1 : 1);
                     else if (confirm) ConfirmCharacterInput(seat);
                     else if (back) Back();
                     break;
@@ -575,6 +577,8 @@ public sealed partial class GameRoot : Control
                     MoveTeamCursor(input.Seat, input.Command == MenuCommand.Up ? -1 : 1);
                 else if (input.Command is MenuCommand.Left or MenuCommand.Right)
                     CycleTeamMember(input.Seat, input.Command == MenuCommand.Left ? -1 : 1);
+                else if (input.Command is MenuCommand.PreviousPalette or MenuCommand.NextPalette)
+                    CyclePalette(input.Seat, input.Command == MenuCommand.PreviousPalette ? -1 : 1);
                 else if (confirm) ConfirmTeamInput(input.Seat);
                 else if (back) Back();
                 break;
@@ -731,6 +735,7 @@ public sealed partial class GameRoot : Control
     private void ShowMainMenu()
     {
         FreeBattle();
+        _palettePicks.Clear();
         _p1Ready = _p2Ready = false;
         _mode = MatchMode.Duel;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
@@ -1141,6 +1146,7 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-scene-add-child-ready", perfStep);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
+        scene.SetManagedPalettes(PaletteLineup(0), PaletteLineup(1));
         perfStep = PerfProbe.Begin();
         _hud.TrainingMode = _mode == MatchMode.Training;
         _hud.SetTrainingVisible(_mode == MatchMode.Training && _trainingInfoVisible);
@@ -1205,7 +1211,6 @@ public sealed partial class GameRoot : Control
             _hud.BindFighters(P1Entry, P2Entry);
         }
         PerfProbe.End("battle-managed-start-bind", perfStep);
-        scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
         scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
         scene.SetManagedPaused(true);
         _battle = scene;

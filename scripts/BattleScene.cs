@@ -712,6 +712,27 @@ public partial class BattleScene : Node2D
             SetInputLocked(false);
     }
 
+    private PaletteChoice?[][]? _lineups;
+
+    internal void SetManagedPalettes(IReadOnlyList<PaletteChoice?> p1, IReadOnlyList<PaletteChoice?> p2)
+    {
+        _lineups = new[] { p1.ToArray(), p2.ToArray() };
+    }
+
+    private void BindPalette(int seat, int member, string fighter, FighterVisual? visual)
+    {
+        if (_lineups is null || visual is null) return;
+        var choice = _lineups[seat].ElementAtOrDefault(member);
+        if (choice?.FighterId != fighter || choice.Asset.VisualId != SetFor(fighter).VisualId)
+            choice = null;
+        visual.SetPalette(choice?.CreatePalette());
+        // Keep the original mirror tint for untouched bodies, including FX-only slots.
+        SetSeatTint(seat, seat == 1 && choice?.HasBodyChanges != true
+            ? new Color(0.74f, 0.84f, 1f) : Colors.White);
+        if (choice is not null || OS.GetCmdlineUserArgs().Contains("--ui-palette-audit"))
+            GD.Print($"[Palette] P{seat+1} member={member} fighter={fighter} slot={choice?.Slot ?? 0}");
+    }
+
     public void SetSeatTint(int seat, Color color)
     {
         Node2D? node = seat == 0 ? _fighter1Node : _fighter2Node;
@@ -1562,6 +1583,8 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
+            BindPalette(0, 0, p1, _visual1);
+            BindPalette(1, 0, p2, _visual2);
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("duel-bind-visual-preload", perfVisuals, $"p1={p1} p2={p2}");
             _visual1?.Reset();
@@ -1587,6 +1610,8 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1.ActiveFighterId));
             _visual2?.SetAnimationSet(SetFor(p2.ActiveFighterId));
+            BindPalette(0, p1.ActiveSlot, p1.ActiveFighterId, _visual1);
+            BindPalette(1, p2.ActiveSlot, p2.ActiveFighterId, _visual2);
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("team-bind-visual-preload", perfVisuals,
                 $"p1={p1.ActiveFighterId} p2={p2.ActiveFighterId}");

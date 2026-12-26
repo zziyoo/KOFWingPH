@@ -12,6 +12,8 @@ public enum MenuCommand
     Confirm,
     Back,
     Pause,
+    PreviousPalette,
+    NextPalette,
 }
 
 /// <summary>一条菜单输入：命令 + 发起席位（-1 = 菜单通用键或双方合并后的公共输入）。</summary>
@@ -64,6 +66,7 @@ public sealed class MenuInputRouter
     private readonly Dictionary<int, (float X, float Y)> _axes = new();
 
     private readonly int[] _pendingDirection = new int[2];
+    private readonly int[] _pendingPalette = new int[2];
     private readonly bool[] _pendingConfirm = new bool[2];
     private bool _pendingMenuConfirm;
     private bool _pendingBack;
@@ -117,6 +120,7 @@ public sealed class MenuInputRouter
     public void ResetLatches()
     {
         Array.Clear(_pendingDirection);
+        Array.Clear(_pendingPalette);
         Array.Clear(_pendingConfirm);
         _pendingMenuConfirm = false;
         _pendingBack = false;
@@ -145,7 +149,7 @@ public sealed class MenuInputRouter
     }
 
     /// <summary>
-    /// 推进一次输入解析并输出本帧的菜单输入（最多两条：双席各自一条）。
+    /// 推进一次输入解析。双席各自的方向、换色和确认按顺序处理。
     /// </summary>
     public IReadOnlyList<MenuInput> Poll(float delta, MenuInputScope scope)
     {
@@ -168,6 +172,16 @@ public sealed class MenuInputRouter
                 _buffer.Add(new MenuInput(ToCommand(pressed), -1));
         }
         Array.Clear(_pendingDirection);
+
+        // AB/CD 专用键仅在选人时换色。双键同时按下抵消，不触发连发或跨界面输入。
+        if (perSeat)
+        {
+            for (int seat = 0; seat < 2; seat++)
+                if (_pendingPalette[seat] is 1 or 2)
+                    _buffer.Add(new MenuInput(_pendingPalette[seat] == 1
+                        ? MenuCommand.PreviousPalette : MenuCommand.NextPalette, seat));
+        }
+        Array.Clear(_pendingPalette);
 
         // 同一帧的多个确认键只算一次；公共界面跨席位也合并为一次。
         if (perSeat)
@@ -256,6 +270,8 @@ public sealed class MenuInputRouter
             for (int i = 0; i < ConfirmActions.Length; i++)
                 if (bindings.Keys(seat, ConfirmActions[i]).Contains(key))
                     _pendingConfirm[seat] = true;
+            if (bindings.Keys(seat, FightAction.Avoid).Contains(key)) _pendingPalette[seat] |= 1;
+            if (bindings.Keys(seat, FightAction.Blowback).Contains(key)) _pendingPalette[seat] |= 2;
         }
         if (bindings.Matches(MenuAction.Confirm, key) || key is Key.Space or Key.KpEnter)
             _pendingMenuConfirm = true;
@@ -282,6 +298,8 @@ public sealed class MenuInputRouter
             for (int i = 0; i < ConfirmActions.Length; i++)
                 if (bindings.PadButtons(seat, ConfirmActions[i]).Contains(button))
                     _pendingConfirm[seat] = true;
+            if (bindings.PadButtons(seat, FightAction.Avoid).Contains(button)) _pendingPalette[seat] |= 1;
+            if (bindings.PadButtons(seat, FightAction.Blowback).Contains(button)) _pendingPalette[seat] |= 2;
         }
         if (bindings.MatchesPad(MenuAction.Confirm, button))
             _pendingMenuConfirm = true;
