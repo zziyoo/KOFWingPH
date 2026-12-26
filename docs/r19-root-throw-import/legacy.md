@@ -15,7 +15,7 @@
 分别从基线和候选检出根目录，在相同的 .NET Release 和 Python 环境中运行。两个检出目录名分别为 `base` 与 `live`。`$old` 为独立临时目录，包含本机保存的 `final38` 与 `final-checkpoints`。复用阶段的输入只读，输出分开写到各自的日志目录。先确认两侧 `data` 下的忽略项与 [F4 本机配置摘要](../r19-root-throw-contracts/local-profiles.json)一致。
 
 ```powershell
-. D:/KOF-F5/env.ps1
+. D:/KOF-F5/live/tools/R19RootThrowImport/environment.ps1
 $old = "$w/old"
 $env:PYTHONPATH = "$pwd/tools/MugenImporter"
 $gate = "$w/live/tools/R19RootThrowImport/Gates/legacy.py"
@@ -25,6 +25,6 @@ python $gate replay $old
 两侧均成功后，在候选根目录汇总。若复用原有控制台输出，须保留每场的逐局摘要行和总结束行，并保证文件分别来自各自的检出。
 
 ```powershell
-. D:/KOF-F5/env.ps1
+. D:/KOF-F5/live/tools/R19RootThrowImport/environment.ps1
 python tools/R19RootThrowImport/Gates/legacy.py compare "$w/old" --base "$w/base"
 ```
