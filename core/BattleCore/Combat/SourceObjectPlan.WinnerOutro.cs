@@ -149,7 +149,7 @@ public sealed partial class SourceObjectPlan
         if(_winnerDurations[0]==0 && _winnerDurations[1]==0)return;
         foreach(var item in s.SourceObjects?.Instances??[]) {
             if(item.Continuation is {} allowed){
-                if(outro.IsActive && (!allowed.HasFlag(outro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro) || item.CreatedFrame>=outro.StartFrame))
+                if(outro.IsActive && (!allowed.HasFlag(outro.WinnerTick.HasValue?SourceObjectPhases.WinnerOutro:SourceObjectPhases.RoundOutro) || (item.CreatedFrame>outro.StartFrame || item.CreatedFrame==outro.StartFrame && !SourceObjectPhaseDomain.Retained(item.Continuation))))
                     throw new ArgumentException("Source object continuation belongs to a different match phase.");
                 continue;
             }

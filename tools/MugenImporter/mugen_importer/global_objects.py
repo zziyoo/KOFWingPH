@@ -8,7 +8,7 @@ def valid_domain(cfg):
     if not isinstance(cfg,dict) or type(cfg.get('schemaVersion')) is not int:return False
     if 'ownMinusThreeWithRootCreators' in cfg:
         return (cfg['schemaVersion']==2 and cfg['ownMinusThreeWithRootCreators'] is True and
-                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock','repeatOwnedRootParentWrite','repeatOwnedRootParentPredicate','repeatOwnedLocalPredicateStore','repeatOwnedLocalHeaderDefaults','repeatOwnedLocalIndependentAir','repeatOwnedLocalParentSelect'} and
+                set(cfg)<={'schemaVersion','ownMinusThreeWithRootCreators','repeatOwnedRootCreator','repeatOwnedRootCreatorClock','repeatOwnedRootParentWrite','repeatOwnedRootParentPredicate','repeatOwnedLocalPredicateStore','repeatOwnedLocalHeaderDefaults','repeatOwnedLocalIndependentAir','repeatOwnedLocalParentSelect','repeatOwnedLocalRetainedOutro'} and
                 ('repeatOwnedRootCreator' not in cfg or cfg['repeatOwnedRootCreator'] is True) and
                 ('repeatOwnedRootCreatorClock' not in cfg or cfg['repeatOwnedRootCreatorClock'] is True and cfg.get('repeatOwnedRootCreator') is True) and
                 ('repeatOwnedRootParentWrite' not in cfg or cfg['repeatOwnedRootParentWrite'] is True and cfg.get('repeatOwnedRootCreatorClock') is True) and
@@ -16,7 +16,8 @@ def valid_domain(cfg):
                 ('repeatOwnedLocalPredicateStore' not in cfg or cfg['repeatOwnedLocalPredicateStore'] is True and cfg.get('repeatOwnedRootParentPredicate') is True) and
                 ('repeatOwnedLocalHeaderDefaults' not in cfg or cfg['repeatOwnedLocalHeaderDefaults'] is True and cfg.get('repeatOwnedLocalPredicateStore') is True) and
                 ('repeatOwnedLocalIndependentAir' not in cfg or cfg['repeatOwnedLocalIndependentAir'] is True and cfg.get('repeatOwnedLocalHeaderDefaults') is True) and
-                ('repeatOwnedLocalParentSelect' not in cfg or cfg['repeatOwnedLocalParentSelect'] is True and cfg.get('repeatOwnedLocalIndependentAir') is True))
+                ('repeatOwnedLocalParentSelect' not in cfg or cfg['repeatOwnedLocalParentSelect'] is True and cfg.get('repeatOwnedLocalIndependentAir') is True) and
+                ('repeatOwnedLocalRetainedOutro' not in cfg or cfg['repeatOwnedLocalRetainedOutro'] is True and cfg.get('repeatOwnedLocalParentSelect') is True))
     if 'rootOnly' in cfg:
         return (cfg['schemaVersion']==2 and cfg['rootOnly'] is True and
                 set(cfg)<={'schemaVersion','rootOnly','ownMinusThree'} and
@@ -135,7 +136,7 @@ def guard_ast(e,link,row,node,*,live_policy=None,identity_writer=False,native_pa
     if e.kind=='symbol' and e.value=='gametime' and link.palette_pending:
         return Expr('symbol','sourcegametime')
     if e.kind=='symbol' and (e.value in ('alive','ishelper','gametime') or
-       e.value=='roundstate' and link.palette_bootstrap is not None):return e
+       e.value=='roundstate' and (link.palette_bootstrap is not None or link.repeat_owned_local_retained_outro)):return e
     if e==Expr('symbol','roundsexisted') and (link.palette_bootstrap or {}).get('firstTeamSidePreIntro'):
         source=link.creations[link.palette_bootstrap['sourceId']][2]
         if (row['file'],row['line'])==(source['file'],source['line']):return e

@@ -222,6 +222,7 @@ class ObjectLink:
     repeat_owned_local_header_defaults: bool = False
     repeat_owned_local_independent_air: bool = False
     repeat_owned_local_parent_select: bool = False
+    repeat_owned_local_retained_outro: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -473,12 +474,31 @@ class ObjectLink:
                 if self.own_minus_three:
                     expect({w.get("phase",0) for w in self.global_controllers}=={-3,0},root,"ownMinusThree",
                            "own-minus-three needs actual writers in both distinct source phases")
+                if self.repeat_owned_local_retained_outro:
+                    roundstate=Expr('symbol','roundstate').document()
+                    gate=Expr('binary','=',(Expr('symbol','roundstate'),constant(2))).document()
+                    def terms(node):
+                        if node['kind'] in ('binary','group') and node['value']=='&&':
+                            return [t for a in node['args'] for t in terms(a)]
+                        return [node]
+                    def reads(node):
+                        return node==roundstate or any(reads(a) for a in node['args'])
+                    def battle_only(node):
+                        ts=terms(node)
+                        return ts.count(gate)==1 and not any(reads(t) for t in ts if t!=gate)
+                    expect(all(battle_only(w['condition']) and not reads(w['value']) for w in self.global_controllers) and
+                           all(v is None or not reads(v) for v in guards.values()) and
+                           all(battle_only(r['condition']) for r in self.rules) and
+                           all(c['kind']!='parentvarset' for c in definitions[0]['program']['controllers']),
+                           root,"repeatOwnedLocalRetainedOutro",
+                           "retained neutral requires exact active-fight gates and only local writes")
+                    definitions[0]['runtimePhases']=['Battle','RoundOutro','RetainUntilReset']
                 def pure(expr, allow_count=False):
                     kind=expr['kind'];op=expr['value'];args=expr['args']
                     if kind=='number':return True
                     if kind=='rootvar':
                         return op=='var' and len(args)==3 and f"var({args[0]['value']})" in slots and all(a['kind']=='number' for a in args)
-                    if kind=='symbol':return op in ('alive','ishelper','gametime') and not args
+                    if kind=='symbol':return (op in ('alive','ishelper','gametime') or self.repeat_owned_local_retained_outro and op=='roundstate') and not args
                     if kind=='numhelper':
                         return (allow_count and self.repeat_owned_root_creator and op=='' and
                                 len(args)==1 and args[0]==constant(self.isolated_phase_source_id).document())
@@ -530,6 +550,7 @@ class ObjectLink:
             if self.repeat_owned_local_header_defaults:report["sourceObjectPlan"]["repeatOwnedLocalHeaderDefaults"]=True
             if self.repeat_owned_local_independent_air:report["sourceObjectPlan"]["repeatOwnedLocalIndependentAir"]=True
             if self.repeat_owned_local_parent_select:report["sourceObjectPlan"]["repeatOwnedLocalParentSelect"]=True
+            if self.repeat_owned_local_retained_outro:report["sourceObjectPlan"]["repeatOwnedLocalRetainedOutro"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -636,6 +657,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_local_header_defaults=domain.get("repeatOwnedLocalHeaderDefaults") is True
     link.repeat_owned_local_independent_air=domain.get("repeatOwnedLocalIndependentAir") is True
     link.repeat_owned_local_parent_select=domain.get("repeatOwnedLocalParentSelect") is True
+    link.repeat_owned_local_retained_outro=domain.get("repeatOwnedLocalRetainedOutro") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):

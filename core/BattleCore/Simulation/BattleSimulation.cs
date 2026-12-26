@@ -260,6 +260,8 @@ public sealed partial class BattleSimulation
         _training = training;
         _playRoundEndOutro = playRoundEndOutro;
         _sourceObjects = sourceObjects;
+        if(_sourceObjects?.HasRetainedNeutralOutro==true && (!_playRoundEndOutro || _training is not null))
+            throw new ArgumentException("Retained neutral phase requires the ordinary round outro host.");
         if(winnerRoundNumber is <1 or >Match.MatchRules.MaxRoundsAllowed)
             throw new ArgumentOutOfRangeException(nameof(winnerRoundNumber));
         _winnerRoundNumber=winnerRoundNumber;
@@ -1910,7 +1912,11 @@ public sealed partial class BattleSimulation
 
         // SuperPause（E2）：已有停顿按帧推进；本帧新发动的招式在无停顿或停顿刚结束时接管。
         SuperPauseState advancedPause = AdvanceSuperPause(state.SuperPause);
-        SuperPauseState nextSuperPause = nextRound.IsFinished || koDetected || openedTimeoutOutro ? default
+        // E16 retains the ordinary host's verdict-entry cancellation. A later
+        // valid SuperPause in the ongoing outro must not be canceled just
+        // because the losing root remains at zero health on every tick.
+        bool clearKoPause=koDetected && !(_sourceObjects?.HasRetainedNeutralOutro==true && state.RoundOutro.IsActive);
+        SuperPauseState nextSuperPause = nextRound.IsFinished || clearKoPause || openedTimeoutOutro ? default
             : advancedPause.IsActive ? advancedPause
             : superPauseRequest ?? default;
 
@@ -1928,7 +1934,15 @@ public sealed partial class BattleSimulation
         var nextObjects = retainVerdictGlobals?_sourceObjects?.RetainNativeVerdictGlobals(state.SourceObjects,globalFrame):state.SourceObjects;
         var verdictSourceState=nextObjects is not null && !ReferenceEquals(nextObjects,state.SourceObjects)?
             WithSourceObjectDomain(state,nextObjects,state.StateVersion):state;
-        if(phaseObjects is not null) {
+        if(_sourceObjects?.HasRetainedNeutralOutro==true && (nextRound.IsFinished || nextOutro.IsActive || roundOutroPending)){
+            var phasePause=(state.SuperPause.IsActive?SourceObjectPause.Super:SourceObjectPause.None) |
+                (state.ScriptedPause.IsActive?SourceObjectPause.Scripted:SourceObjectPause.None);
+            nextObjects=!state.RoundOutro.IsActive ?
+                _sourceObjects.AdvanceRetainedVerdict(state,nextFighters,_stage,phasePause,globalFrame,random) :
+                _sourceObjects.AdvancePhase(state,nextFighters,SourceObjectPhases.RoundOutro,_stage,phasePause,random);
+            if(nextRound.IsFinished)nextObjects=_sourceObjects.Finish(nextObjects);
+        }
+        else if(phaseObjects is not null) {
             nextObjects=nextRound.IsFinished?_sourceObjects!.Finish(phaseObjects):state.RoundOutro.WinnerTick is null && nextOutro.WinnerTick.HasValue?
                 _sourceObjects!.BeginWinnerDomain(phaseObjects):phaseObjects;
         }

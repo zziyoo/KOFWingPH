@@ -108,7 +108,7 @@ public sealed class SourceObjectDefinition
         PersistentLifetime=persistentLifetime; WinnerUntilRoundEnd=winnerUntilRoundEnd;
         if(combat is not null && combat.Phases[^1].FirstTick>=program.TotalFrames)
             throw new ArgumentException("Source object combat phase begins beyond its authored lifetime.");
-        if(phases is {} f && (!f.HasFlag(SourceObjectPhases.Battle) || ((int)f&~7)!=0 || f==SourceObjectPhases.Battle))throw new ArgumentException("Invalid explicit object execution phases.");
+        if(phases is {} f && !SourceObjectPhaseDomain.Valid(f))throw new ArgumentException("Invalid explicit object execution phases.");
         if(hitOverride is {} ov && (combat is null || Machine is null || ov.Slot!=0 || ov.Time!=-1 || ov.Postures!="SCA" ||
             ov.Classes!="NA,SA,HA" || ov.ForceAir || ov.ForceGuard || ov.KeepState))
             throw new ArgumentException("Unproved HitOverride option: only an explicit permanent all-melee local slot is supported.");
@@ -280,7 +280,8 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Root-only source domains cannot contain or mix object/lifecycle plans.");
         bool ownCreatorPhase=scopes.Any(s=>s.OwnMinusThreeWithRootCreators);
         if(ownCreatorPhase){
-            if(scopes.Any(s=>!s.OwnMinusThreeWithRootCreators) || list.Length!=scopes.Length || ordered.Length!=scopes.Length ||
+            if(scopes.Any(s=>!s.OwnMinusThreeWithRootCreators) ||
+               scopes.Any(s=>s.RepeatOwnedLocalRetainedOutro) && scopes.Any(s=>!s.RepeatOwnedLocalRetainedOutro) || list.Length!=scopes.Length || ordered.Length!=scopes.Length ||
                list.Any(d=>d is null) || ordered.Any(r=>r is null) ||
                commandRoutes?.Any()==true || winnerSelectors?.Any()==true || winnerRootBranches?.Any()==true ||
                winnerWaits?.Any()==true || roundExit is not null || targetStateDomains?.Any()==true || resultBankSeats?.Any()==true)
@@ -302,7 +303,8 @@ public sealed partial class SourceObjectPlan
                     _repeatOwnedIds.Add(scope.Seat,def.SourceId);
                 }
                 if( ordered.Count(r=>r.TargetDefinitionId==def.Id)!=1 ||
-                   def.Input is not null || def.Combat is not null || def.Phases is not null || def.WinnerUntilRoundEnd ||
+                   def.Input is not null || def.Combat is not null ||
+                   def.Phases!=(scope.RepeatOwnedLocalRetainedOutro?SourceObjectPhaseDomain.RetainedNeutral:(SourceObjectPhases?)null) || def.WinnerUntilRoundEnd ||
                    def.Programs.Count()!=1 || def.Program.InitialStateType!="S" || def.Program.InitialMoveType!="I" ||
                    def.Program.InitialPhysics!="N" || def.Program.HasMotion || def.Program.SourceFloatMotion ||
                    def.Program.UsesRandom || def.Program.UsesTargetConsumers || def.Program.HasTargetSelectionId ||
@@ -321,6 +323,13 @@ public sealed partial class SourceObjectPlan
                     predicateLimit=IndependentAirRetirement(def.Program)+1;
                     if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
                         throw new ArgumentException("Independent AIR null needs a proved local predicate.");
+                }
+                if(scope.RepeatOwnedLocalRetainedOutro){
+                    if(def.Program.Controllers.Any(c=>c.Kind=="parentvarset") ||
+                       !ExactBattleOnlyGuard(guard) ||
+                       scope.Writes.Any(w=>!ExactBattleOnlyGuard(w.Condition)||SourcePaletteBootstrap.ReadsRoundState(w.Value)) ||
+                       scope.Guards.Any(g=>SourcePaletteBootstrap.ReadsRoundState(g.Condition)))
+                        throw new ArgumentException("Retained neutral requires every root site guarded by exact RoundState=2 and no local parent write.");
                 }
                 if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard,predicateLimit);
                 if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program,predicateLimit);
@@ -959,6 +968,15 @@ public sealed partial class SourceObjectPlan
                 node.GetProperty("args").GetArrayLength()==1 && ExactRepeatLiteral(node.GetProperty("args")[0],id);
         } catch(Exception e) when(e is KeyNotFoundException or InvalidOperationException){return false;}
     }
+    private static bool ExactBattleOnlyGuard(JsonElement expression)
+    {
+        bool Gate(JsonElement n)=>SourcePaletteBootstrap.Kind(n)=="binary" &&
+            SourcePaletteBootstrap.Op(n)=="=" && SourcePaletteBootstrap.Args(n) is [var a,var b] &&
+            SourcePaletteBootstrap.Scalar(a,"roundstate") && SourcePaletteBootstrap.Args(a).Length==0 &&
+            ExactRepeatLiteral(b,2);
+        var terms=SourcePaletteBootstrap.Terms(expression).ToArray();
+        return terms.Count(Gate)==1 && terms.Where(t=>!Gate(t)).All(t=>!SourcePaletteBootstrap.ReadsRoundState(t));
+    }
     private static bool HasSingleOwnedRepeatGate(JsonElement expr,int id){
         static IEnumerable<JsonElement> Terms(JsonElement n){
             if(n.GetProperty("kind").GetString() is "group" or "binary" && n.GetProperty("value").GetString()=="&&")
@@ -1472,7 +1490,8 @@ public sealed partial class SourceObjectPlan
         Dictionary<(int Seat,int Id),int>? reserved=null;
         Queue<SourceObjectInstance>? newborns=_pauseClockModel?new():null;
         if(global is not null)foreach(var seat in _sites.Keys.Order())foreach(var site in _sites[seat])
-            if(site.Spawn is {} r && global.Accepted.Contains(r) && next[seat].Health>0)
+            if(site.Spawn is {} r && global.Accepted.Contains(r) && (next[seat].Health>0 ||
+                executionPhase==SourceObjectPhases.RoundOutro && SourceObjectPhaseDomain.Retained(_defs[r.TargetDefinitionId].Phases) && state.Fighter(seat).Health>0))
                 Create(r,seat,_orderedRootBirths?state.Fighter(seat):next[seat],null);
         // The tail is reserved only after the actual root command choice. It has
         // no late GlobalTick fallback; birth inherits the pre-body root identity/facing.
@@ -1790,5 +1809,5 @@ public sealed partial class SourceObjectPlan
     }
 
     internal SourceObjectsState? Finish(SourceObjectsState? state) => state is null || state.Instances.Count==0 && state.Signals is null && state.Assertions is null && state.BarAssertion is null && (state.Explods is null || state.Explods.Instances.Count==0) && (state.RootVariables is null || state.RootVariables.All(b=>b.Count==0))
-        ? state : new(state.PlanFingerprint,state.NextInstanceId,Array.Empty<SourceObjectInstance>(),state.InputModel,state.CombatModel,state.RootVariables is null?null:OwnedRootBanks(state),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
+        ? state : new(state.PlanFingerprint,state.NextInstanceId,state.Instances.Where(i=>SourceObjectPhaseDomain.Retained(i.Continuation)).ToArray(),state.InputModel,state.CombatModel,state.RootVariables is null?null:OwnedRootBanks(state),state.PauseClockModel,state.SpaceModel,state.MachineModel,state.FloatMotionModel) {Explods=state.Explods?.Finish(),PhaseModel=state.PhaseModel};
 }

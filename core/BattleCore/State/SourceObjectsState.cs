@@ -175,7 +175,8 @@ public sealed class SourceObjectsState
                 if(stamp<i.CreatedFrame || stamp>=frame)throw new ArgumentException("Invalid HUD emitter world tick.");
                 if(stamp==frame-1)expectedBarEmitter??=i.InstanceId;
             }
-            if(i.Continuation is {} phases && (!PhaseModel || !phases.HasFlag(SourceObjectPhases.Battle) || ((int)phases&~7)!=0 ||
+            if(i.Continuation is {} phases && (!PhaseModel || !SourceObjectPhaseDomain.Retained(phases) &&
+                (!phases.HasFlag(SourceObjectPhases.Battle) || ((int)phases&~7)!=0) ||
                 i.Combat is not null || i.Input is not null || i.ParentInstanceId.HasValue) ||
                 i.RootBinding is {} b && (!PhaseModel || b.Remaining < -1 || b.Facing is < -1 or > 1 || Math.Abs((long)b.X)>1000000 || Math.Abs((long)b.Y)>1000000))
                 throw new ArgumentException("Invalid source object phase or binding checkpoint.");

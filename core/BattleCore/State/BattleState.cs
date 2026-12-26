@@ -152,10 +152,11 @@ public sealed record BattleState
             stateVersion != sourceObjects.SnapshotVersion))
             throw new ArgumentException("Source object domain requires its own snapshot version.");
         if(sourceObjects?.Instances.Count>0) {
-            if(round?.IsFinished==true)throw new ArgumentException("Finished rounds cannot retain source objects.");
+            if(round?.IsFinished==true && sourceObjects.Instances.Any(i=>!Combat.SourceObjectPhaseDomain.Retained(i.Continuation)))
+                throw new ArgumentException("Finished rounds cannot retain ordinary source objects.");
             if(roundOutro?.IsActive==true)foreach(var item in sourceObjects.Instances) {
                 bool phase=item.Continuation?.HasFlag(roundOutro.WinnerTick.HasValue?Combat.SourceObjectPhases.WinnerOutro:Combat.SourceObjectPhases.RoundOutro)==true;
-                bool eligible=phase ? item.CreatedFrame<roundOutro.StartFrame : roundOutro.WinnerTick.HasValue ? item.OwnerSeat==roundOutro.WinnerSeat :
+                bool eligible=phase ? item.CreatedFrame<roundOutro.StartFrame || Combat.SourceObjectPhaseDomain.Retained(item.Continuation) && item.CreatedFrame==roundOutro.StartFrame : roundOutro.WinnerTick.HasValue ? item.OwnerSeat==roundOutro.WinnerSeat :
                     roundOutro.KnockoutWaitSourceId==item.SourceId && item.OwnerSeat==roundOutro.WinnerSeat && item.CreatedFrame<roundOutro.StartFrame &&
                     sourceObjects.Instances.Count(i=>i.Continuation is null)==1;
                 if(!eligible || item.Input is not null || item.Combat is not null || item.ParentInstanceId is not null)

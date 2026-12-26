@@ -211,7 +211,7 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("PalNo is only admitted on the exact selected-ACT opening provider.");
         }
         foreach(var (seat,sites) in _sites)
-            if(!_openingProviders.ContainsKey(seat) && (sites.Any(s=>s.Write is {} w?
+            if(!_openingProviders.ContainsKey(seat) && _scopes[seat].RepeatOwnedLocalRetainedOutro!=true && (sites.Any(s=>s.Write is {} w?
                 SourcePaletteBootstrap.ReadsRoundState(w.Condition) || SourcePaletteBootstrap.ReadsRoundState(w.Value):
                 SourcePaletteBootstrap.ReadsRoundState(s.Palette?.Condition??s.Spawn!.Condition!.Value)) ||
                 _scopes[seat].Guards.Any(g=>SourcePaletteBootstrap.ReadsRoundState(g.Condition))))

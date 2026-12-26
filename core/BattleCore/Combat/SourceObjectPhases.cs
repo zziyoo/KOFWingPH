@@ -6,7 +6,14 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Combat;
 
 [Flags]
-public enum SourceObjectPhases { Battle=1, RoundOutro=2, WinnerOutro=4 }
+public enum SourceObjectPhases { Battle=1, RoundOutro=2, WinnerOutro=4, RetainUntilReset=8 }
+internal static class SourceObjectPhaseDomain
+{
+    internal const SourceObjectPhases RetainedNeutral=SourceObjectPhases.Battle|SourceObjectPhases.RoundOutro|SourceObjectPhases.RetainUntilReset;
+    internal static bool Valid(SourceObjectPhases phases)=>phases==RetainedNeutral ||
+        (phases.HasFlag(SourceObjectPhases.Battle) && ((int)phases&~7)==0 && phases!=SourceObjectPhases.Battle);
+    internal static bool Retained(SourceObjectPhases? phases)=>phases==RetainedNeutral;
+}
 public readonly record struct SourceRootBinding(int Remaining,int X,int Y,int Facing);
 public sealed record SourceObjectSignal(int Frame,int InstanceId,int Seat,int State,int Controller,string Definition,int Group,int Number,int Channel);
 
@@ -22,6 +29,10 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Round assertions and MatchOver need an explicit finite phase policy.");
         }
         foreach(var d in _defs.Values.Where(d=>d.Phases.HasValue)) {
+            if(SourceObjectPhaseDomain.Retained(d.Phases) &&
+               !_rules.Any(r=>r.TargetDefinitionId==d.Id && r.OwnerSeat is int seat &&
+                    _scopes.GetValueOrDefault(seat)?.RepeatOwnedLocalRetainedOutro==true))
+                throw new ArgumentException("Retained phase mask requires its exact isolated neutral scope.");
             if(!d.PersistentLifetime || d.Combat is not null || d.Input is not null || d.WinnerUntilRoundEnd ||
                 _rules.Any(r=>r.TargetDefinitionId==d.Id && (r.OwnerSeat is null || r.Phase!=SourceObjectSpawnRule.Timing.GlobalTick || r.PauseClock is null)) ||
                 _rules.Any(r=>r.ParentDefinitionId==d.Id))
@@ -29,8 +40,17 @@ public sealed partial class SourceObjectPlan
         }
     }
     internal bool HasPhaseContinuations=>_defs.Values.Any(d=>d.Phases.HasValue);
+    internal bool HasRetainedNeutralOutro=>_scopes.Values.Any(s=>s.RepeatOwnedLocalRetainedOutro);
+    // Root writes and accepted creations already executed during the real live
+    // fight pass. Do not discard them or eliminate a dying owner's neutral
+    // helper when KO is adjudicated later on the same committed tick.
+    internal SourceObjectsState AdvanceRetainedVerdict(BattleState state,IReadOnlyList<FighterState> next,
+        StageDefinition stage,SourceObjectPause pause,GlobalFrame? globals,SourceRandomFrame? random)=>
+        Advance(state,next,FrameInput.Empty(state.Frame),pause,allowSpawns:false,stage:stage,global:globals,
+            executionPhase:SourceObjectPhases.RoundOutro,random:random);
     internal bool WaitingForPhaseObjects(BattleState s)=>s.SourceObjects?.Instances.Any(i=>
-        i.Continuation.HasValue && i.Continuation.Value.HasFlag(SourceObjectPhases.RoundOutro))==true;
+        i.Continuation.HasValue && i.Continuation.Value.HasFlag(SourceObjectPhases.RoundOutro) &&
+        !SourceObjectPhaseDomain.Retained(i.Continuation))==true;
 
     private SourceObjectsState PhasePopulation(SourceObjectsState before,SourceObjectPhases phase)
     {
