@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 import test_r19e19_single_transition as e19
+import test_r19e5_root_only as e5
 KEY='repeatOwnedLocalInheritedAnimation'
 MARKER={**e19.MARKER,KEY:True}
 
@@ -39,6 +40,19 @@ class InheritedAnimationTests(unittest.TestCase):
                 self.assertTrue(r['gaps']);self.assertNotIn('sourceObjectPlan',r)
         _,_,r=self.compile('old-marker',marker=e19.MARKER)
         self.assertTrue(r['gaps']);self.assertNotIn('sourceObjectPlan',r)
+    def test_negative_source_anim_cannot_supply_inherited_air_even_with_matching_action(self):
+        key='Neutral/lantern.air'
+        original=e5.RootOnlyTests.members[key]
+        try:
+            for number in (-1,-2):
+                with self.subTest(number=number):
+                    e5.RootOnlyTests.members[key]=original+f'\n[Begin Action {number}]\n1800,3,0,0,1\n1800,2,0,0,2\n'.encode()
+                    _,_,r=self.compile(f'negative{number}',lambda s:s.replace('anim=2201',f'anim={number}',1))
+                    self.assertTrue(r['gaps'])
+                    self.assertNotIn('sourceObjectPlan',r)
+        finally:
+            e5.RootOnlyTests.members[key]=original
+
     def test_marker_dependency(self):
         for i,marker in enumerate(({**MARKER,KEY:False},{**MARKER,KEY:1},{k:v for k,v in MARKER.items() if k!=e19.KEY})):
             with self.assertRaises(ValueError):self.compile('bad-marker-'+str(i),marker=marker)

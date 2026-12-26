@@ -877,7 +877,7 @@ public sealed partial class SourceObjectPlan
         var edges=source.Controllers.Select((c,i)=>(c,i)).Where(x=>x.c.Kind=="changestate").ToArray();
         if(edges.Length!=1 || dest.Controllers.Count==0 ||
            (inheritedAnimation
-                ? dest.Animation!=source.Animation || dest.TotalFrames!=source.TotalFrames ||
+                ? source.Animation<0 || dest.Animation!=source.Animation || dest.TotalFrames!=source.TotalFrames ||
                   !dest.FrameStarts.SequenceEqual(source.FrameStarts) || dest.ObjectLoopTick!=source.ObjectLoopTick
                 : dest.Animation==source.Animation))
             throw new ArgumentException("Single neutral transition needs exactly one edge and a proved explicit or inherited AIR timeline.");
@@ -925,6 +925,13 @@ public sealed partial class SourceObjectPlan
            (worldFrame is int frame && item.StateTicks>(long)frame-item.Execution.StartedFrame) ||
            flow.CompletedTicks!=(long)item.StateTicks+(entered?tick:0))
             throw new ArgumentException("Single neutral transition checkpoint has an unreachable state clock.");
+        // HelperGrant spends at most one positive balance per admitted tick.
+        // The edge resets StateTicks, but neither the balances nor the lifetime.
+        if(item.PauseClock is not {} clock || item.SpawnSite is not int site ||
+           _rules[site].PauseClock is not {} allowance ||
+           (long)allowance.PauseMoveTime-clock.PauseRemaining +
+               ((long)allowance.SuperMoveTime-clock.SuperRemaining)>flow.CompletedTicks)
+            throw new ArgumentException("Single neutral transition spent more pause grants than completed ticks.");
         var values=source.InitialVariables.ToDictionary(kv=>kv.Key,_=>0,StringComparer.Ordinal);
         void Apply(SourceControllerProgram p,int age,bool beforeEdge,bool checkFired){
             var due=new List<(int Tick,int Index,string Slot,int Value)>();
@@ -1243,6 +1250,11 @@ public sealed partial class SourceObjectPlan
     {
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
+        // In a plan made entirely of retained single-edge actors, every allocated
+        // ID stays live until round reset restarts the allocator at one.
+        if(_singleTransitions.Count!=0 && _singleTransitions.Count==_defs.Count &&
+           state.NextInstanceId!=state.Instances.Count+1)
+            throw new ArgumentException("Retained single-transition checkpoint lost an allocated Helper.");
         if(_repeatOwnedIds.Any(kv=>state.Instances.Count(i=>i.OwnerSeat==kv.Key)>1))
             throw new ArgumentException("Repeat creator checkpoint exceeds its single owned Helper population.");
         if(state.BarAssertion is {} bar) {
