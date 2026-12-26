@@ -48,6 +48,8 @@ public sealed class ProjectileDefinition
         if (string.IsNullOrWhiteSpace(projectileTypeId))
             throw new ArgumentException("投掷物类型 ID 不能为空。", nameof(projectileTypeId));
         ValidateVar9Payload(hit, nameof(hit));
+        if (hit.LaunchReaction?.AirCombo == true)
+            throw new ArgumentException("AirCombo is supported only by melee settlement.", nameof(hit));
         if (timeline is not null)
             foreach (ProjectileHitSpan span in timeline.HitSpans)
                 ValidateVar9Payload(span.Hit, nameof(timeline));

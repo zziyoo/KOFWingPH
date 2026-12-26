@@ -1638,6 +1638,21 @@ def _validate_guard_cancel_255(c: dict, s: dict) -> list[str]:
     spec = GC_255_SPECS[c['name']]
     contract = GC_255_CONTRACT[c['name']]
     p1_states = set(s.get('p1StateSet') or [])
+    frames = {row['f']: row for row in s.get('perFrame') or []}
+    guard = 152 if spec['crouch'] else 150
+    power = spec['power']
+    # At rel 13 the guard reaction is visible, but the block reward is still pending.
+    pre_guard = 131 if spec['crouch'] else 120
+    expected = {12: (pre_guard, power), 13: (guard, power)}
+    expected.update({f: (guard, power + 20) for f in range(14, min(spec['entry'] or 23, 23))})
+    if not spec['trigger']:
+        expected[23] = (guard + 1, power + 20)
+    for f, (state, meter) in expected.items():
+        row = frames.get(f, {})
+        if (row.get('p1st'), row.get('p1pw')) != (state, meter):
+            errors.append(f'guard state/power at {f}: expected {state}/{meter}')
+    if 250 in p1_states or any(row.get('p1st') == 250 for row in frames.values()):
+        errors.append('ground CD 250 entered on the guard-cancel input')
     if spec['trigger']:
         r = _find_run(s.get('p1Runs') or [], 255, spec['entry'])
         want = contract['p1Run']
@@ -1649,7 +1664,6 @@ def _validate_guard_cancel_255(c: dict, s: dict) -> list[str]:
             errors.append(f"255 hit P2 starts {actual_p2} != {contract['p2Starts']}")
         if s.get('damage') != 0 or s.get('lifeChanges'):
             errors.append(f"255 damage {s.get('damage')} lifeChanges {s.get('lifeChanges')} != 0")
-        frames = {row['f']: row for row in s.get('perFrame') or []}
         e = spec['entry']
         for off in range(0, 11):
             row = frames.get(e + off)

@@ -203,6 +203,20 @@ class AllReportedVar9EvidenceTests(unittest.TestCase):
 
 
 class NativeGateNegativeTests(unittest.TestCase):
+    def test_gc_rejection_requires_pre_guard_shake_and_power_frames(self):
+        name = 'gc255_150_k12_reject'
+        root = Path(__file__).resolve().parents[2]
+        report = json.loads((root / 'docs/clone-zero-import/native-probe.json').read_text(encoding='utf-8'))
+        summary = next(case for case in report['cases'] if case['case'] == name)
+        c = case_by_name(name)
+        self.assertEqual([], nc.validate(c, summary))
+        frames = summary['perFrame']
+        for frame, change in ((12, {'p1st': 250}), (13, {'p1pw': 2020}), (22, {'p1st': 151})):
+            with self.subTest(frame=frame, change=change):
+                forged = {**summary, 'perFrame': [({**row, **change} if row['f'] == frame else row) for row in frames]}
+                self.assertTrue(nc.validate(c, forged))
+        self.assertTrue(nc.validate(c, {**summary, 'perFrame': []}))
+
     def test_empty_movement_trace_rejected(self):
         c = case_by_name('walk_forward')
         empty = {'p1StateSet': [], 'p2StateSet': [], 'p1Runs': [], 'p2Runs': [],

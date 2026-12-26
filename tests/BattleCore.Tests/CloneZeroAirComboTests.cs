@@ -1,16 +1,18 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class CloneZeroAirComboTests
+public sealed class CloneZeroAirComboTests(ITestOutputHelper output)
 {
     private const string N250 = "CloneZero2000Normal250";
     private const string N255 = "CloneZero2000Normal255";
@@ -219,6 +221,251 @@ public sealed class CloneZeroAirComboTests
 
     private static MoveDefinition? EligibleOrdinary255(FighterDefinition def) =>
         def.FindMoves("gcCD").FirstOrDefault(m => m.GuardCancel is null);
+
+    [Theory]
+    [InlineData(28, 14, FighterLogicState.Running)]
+    [InlineData(13, 22, FighterLogicState.Running)]
+    [InlineData(13, 23, FighterLogicState.RunStop)]
+    public void GroundCdUsesExistingRunCancelRoute(int forwardHold, int chordFrame, FighterLogicState preChord)
+    {
+        FighterDefinition zero = Zero();
+        var sim = new BattleSimulation(new FightRoster(zero, zero));
+        var state = new BattleState(0, [FighterState.Create(0, 1500, -70, Facing.Right),
+            FighterState.Create(1, 1500, 275, Facing.Left)], BattleState.CurrentStateVersion);
+        for (int frame = 0; frame < chordFrame; frame++)
+        {
+            InputBits input = frame == 5 || frame >= 8 && frame < 8 + forwardHold
+                ? InputBits.Right : InputBits.None;
+            state = sim.Step(state, new FrameInput(frame, input, InputBits.None)).State;
+        }
+        Assert.Equal(preChord, state.Fighter(0).LogicState);
+        InputBits cd = InputBits.HeavyPunch | InputBits.HeavyKick;
+        if (chordFrame < 8 + forwardHold)
+            cd |= InputBits.Right;
+        var started = sim.Step(state, new FrameInput(state.Frame, cd, InputBits.None));
+        Assert.Equal(N250, started.State.Fighter(0).MoveId);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    public void GuardCancelReadsPowerBeforeBlockRewardOnFirstShakeTick(bool crouching, int defender)
+    {
+        for (int power = 979; power <= 1000; power++)
+        {
+            foreach (int edge in new[] { 13, 14, 22, 23 })
+            {
+                var (state, started) = PlayGuardCancel(power, edge, crouching, defender);
+                bool expected = edge == 13 ? power >= 1000 : edge <= 22 && power >= 980;
+                Assert.True(started == expected,
+                    $"seat={defender}, crouching={crouching}, power={power}, chord={edge}: 255={started}, frame={state.Frame}");
+                Assert.Equal(power + 20 - (expected ? 1000 : 0), state.Fighter(defender).Power);
+                Assert.Equal(1500, state.Fighter(defender).Health);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PrecontactGuardChordDoesNotStartGroundCd(bool crouching)
+    {
+        var (state, started) = PlayGuardCancel(1000, 12, crouching, defender: 0);
+        Assert.False(started);
+        Assert.Equal(1500, state.Fighter(0).Health);
+        Assert.Equal(1020, state.Fighter(0).Power);
+    }
+
+    [Theory]
+    [InlineData(true, 54, N640)]
+    [InlineData(false, 44, N640)]
+    [InlineData(false, 44, "CloneZero2000Normal610")]
+    public void AirAttacksLandWhenSharedFixedPointIntegrationCrossesGround(bool hit, int landingFrame,
+        string moveId)
+    {
+        ReplayCase replay = LoadReplayCases().Single(c => c.Name == "hit_640");
+        var (windows, sim, state) = SetupReplay(replay);
+        if (!hit)
+            state = new BattleState(0, [state.Fighter(0), state.Fighter(1) with { PositionX = 140 }], state.StateVersion);
+        output.WriteLine("rs2,state,hitstop,yRaw,vyRaw");
+        for (int rel = 0; rel <= landingFrame + 5; rel++)
+        {
+            FighterState actor = state.Fighter(0);
+            output.WriteLine($"{rel},{actor.LogicState},{actor.HitstopRemainingFrames},{actor.PositionY.RawValue},{actor.VelocityY.RawValue}");
+            if (rel == landingFrame - 1)
+            {
+                Assert.Equal(moveId, actor.MoveId);
+                Assert.Equal(396, actor.PositionY.RawValue);
+                Assert.True(AirborneMovement.Integrate(actor.PositionX, actor.PositionY, actor.VelocityX,
+                    actor.VelocityY, Zero().Movement.JumpGravity, velocityBeforeGravity: true).Landed);
+            }
+            if (rel == landingFrame)
+            {
+                Assert.Equal(FighterLogicState.Landing, actor.LogicState);
+                Assert.Equal(FixedPoint.Zero, actor.PositionY);
+                Assert.Equal(5, actor.StunRemainingFrames);
+            }
+            var (p1, p2) = BitsAt(windows, rel);
+            if (moveId != N640)
+                p1 &= ~InputBits.HeavyKick;
+            state = sim.Step(state, new FrameInput(rel, p1, p2)).State;
+        }
+    }
+
+    [Fact]
+    public void GuardCancelCannotUseProjectileBlockRewardBeforeFirstShakeAction()
+    {
+        FighterDefinition zero = Zero();
+        var hit = new AttackDefinition(FixedPoint.Zero, FixedPoint.Zero, 14, 14, blockstunFrames: 22,
+            hitstopFrames: 9, givePowerGuard: 20);
+        var sim = new BattleSimulation(new FightRoster(zero, ProjectileShooter(hit)));
+        var state = new BattleState(0,
+            [FighterState.Create(0, 1500, -70, Facing.Right) with { Power = 980 },
+             FighterState.Create(1, 1500, -10, Facing.Left)], BattleState.CurrentStateVersion,
+            projectiles: [new ProjectileState(1, 1, "TestShot", "Shoot", -70, 35, FixedPoint.Zero,
+                FixedPoint.Zero, 30, Facing.Left)], nextProjectileId: 2);
+        var guard = sim.Step(state, new FrameInput(0, InputBits.Left, InputBits.None));
+        Assert.Contains(guard.Events, e => e.Type == BattleEventType.ProjectileBlocked);
+
+        var chord = InputBits.Left | InputBits.HeavyPunch | InputBits.HeavyKick;
+        var rejected = sim.Step(guard.State, new FrameInput(1, chord, InputBits.None));
+        Assert.Equal(FighterLogicState.Blockstun, rejected.State.Fighter(0).LogicState);
+        Assert.Equal(1000, rejected.State.Fighter(0).Power);
+    }
+
+    [Fact]
+    public void AirComboWakeupProtectsExitAndNextTwoCollisionSteps()
+    {
+        ReplayCase replay = LoadReplayCases().Single(c => c.Name == "ac_250_far_hit");
+        var (windows, original, state) = SetupReplay(replay);
+        while (state.Frame < 105)
+        {
+            var (p1, p2) = BitsAt(windows, state.Frame);
+            state = original.Step(state, new FrameInput(state.Frame, p1, p2)).State;
+        }
+        FighterState victim = state.Fighter(1);
+        Assert.Equal(LaunchReactionPhase.AirCombo5120, victim.LaunchReaction?.Phase);
+        Assert.Equal(27, victim.LaunchReaction?.Ticks);
+        var hit = new AttackDefinition(FixedPoint.Zero, FixedPoint.Zero, 24, 24, damage: 10);
+        var roster = new FightRoster(ProjectileShooter(hit), Zero());
+        var sim = new BattleSimulation(roster, original.Stage);
+        var restored = new BattleSimulation(roster, original.Stage);
+        state = new BattleState(state.Frame, [state.Fighter(0), victim], state.StateVersion, state.Round,
+            [new ProjectileState(1, 0, "TestShot", "Shoot", victim.PositionX, 35, FixedPoint.Zero,
+                FixedPoint.Zero, 30, Facing.Right)], nextProjectileId: 2);
+
+        for (int offset = 0; offset < 3; offset++)
+        {
+            FrameInput input = FrameInput.Empty(state.Frame);
+            var next = sim.Step(state, input);
+            Assert.Equal(victim.Health, next.State.Fighter(1).Health);
+            Assert.Equal(2 - offset, next.State.Fighter(1).RecoveryProtectionRemainingFrames);
+            Assert.Equal(next.State.Fighter(1), restored.Step(state, input).State.Fighter(1));
+            state = next.State;
+        }
+        var vulnerable = sim.Step(state, FrameInput.Empty(state.Frame));
+        Assert.Contains(vulnerable.Events, e => e.Type == BattleEventType.ProjectileHit);
+        Assert.Equal(victim.Health - 10, vulnerable.State.Fighter(1).Health);
+    }
+
+    private static FighterDefinition ProjectileShooter(AttackDefinition hit) => new("Shooter",
+        [new CommandDefinition("ShotCommand", [], InputBits.LightPunch)],
+        [new MoveDefinition("Shoot", "ShotCommand", 1, 1, 1,
+            projectiles: [new ProjectileDefinition("TestShot", hit, FixedPoint.Zero)])]);
+
+    [Fact]
+    public void AirComboProfilesCannotEnterProjectileRoutes()
+    {
+        var profile = Zero().FindMoveById(N250)!.Attacks[0].LaunchReaction!;
+        var gravity = FixedPoint.FromFraction(2, 5);
+        var hit = new AttackDefinition(FixedPoint.Zero, FixedPoint.Zero, 10, 10,
+            launchVelocityX: 4, launchVelocityY: 5, knockdownFrames: 29, wakeupFrames: 27,
+            launchGravity: gravity, forceKnockdown: true);
+        var direct = new AttackDefinition(FixedPoint.Zero, FixedPoint.Zero, 10, 10,
+            launchVelocityX: 4, launchVelocityY: 5, knockdownFrames: 29, wakeupFrames: 27, launchGravity: gravity,
+            launchReaction: profile, forceKnockdown: true);
+        var box = new FixedRect(0, 20, 0, 20);
+
+        Assert.Throws<ArgumentException>(() => new ProjectileDefinition("TestShot", direct, FixedPoint.Zero));
+        Assert.Throws<ArgumentException>(() => new ProjectileHitSpan(1, 2, box, direct));
+        Assert.Throws<ArgumentException>(() => new ProjectileHitSpan(1, 2, box, hit,
+            launchGravity: gravity, launchReaction: profile));
+        Assert.Throws<ArgumentException>(() => new ProjectileHitSpan(1, 2, box, hit,
+            launchGravity: gravity, airLaunchReaction: profile));
+    }
+
+    [Theory]
+    [InlineData(LaunchReactionPhase.AirCombo231)]
+    [InlineData(LaunchReactionPhase.AirCombo232)]
+    [InlineData(LaunchReactionPhase.AirCombo5120)]
+    public void LaterSuperPauseFreezesAirComboAndRestoresWithSameClock(LaunchReactionPhase phase)
+    {
+        ReplayCase replay = LoadReplayCases().Single(c => c.Name == "ac_250_far_hit");
+        var (windows, sim, state) = SetupReplay(replay);
+        while (state.Fighter(1).LaunchReaction?.Phase != phase && state.Frame < 110)
+        {
+            var (p1, p2) = BitsAt(windows, state.Frame);
+            state = sim.Step(state, new FrameInput(state.Frame, p1, p2)).State;
+        }
+        FighterState victim = state.Fighter(1);
+        Assert.Equal(phase, victim.LaunchReaction?.Phase);
+        var paused = new BattleState(state.Frame, [state.Fighter(0), victim], state.StateVersion,
+            state.Round, state.Projectiles, state.NextProjectileId, state.RoundTimerRemainingFrames,
+            superPause: new SuperPauseState(0, 3, 3));
+        var (_, restored, _) = SetupReplay(replay);
+        BattleState resumed = paused;
+        for (int i = 0; i < 3; i++)
+        {
+            FrameInput input = FrameInput.Empty(paused.Frame);
+            paused = sim.Step(paused, input).State;
+            resumed = restored.Step(resumed, input).State;
+            Assert.Equal(victim.LaunchReaction, paused.Fighter(1).LaunchReaction);
+            Assert.Equal(victim.PositionX, paused.Fighter(1).PositionX);
+            Assert.Equal(victim.PositionY, paused.Fighter(1).PositionY);
+            Assert.Equal(paused.Fighter(1), resumed.Fighter(1));
+        }
+        var next = sim.Step(paused, FrameInput.Empty(paused.Frame)).State.Fighter(1);
+        Assert.NotEqual(victim.LaunchReaction, next.LaunchReaction);
+    }
+
+    private static (BattleState State, bool Started) PlayGuardCancel(int power, int edge, bool crouching, int defender)
+    {
+        FighterDefinition zero = Zero();
+        var sim = new BattleSimulation(new FightRoster(zero, zero),
+            new StageDefinition(FixedPoint.FromInt(-1000), FixedPoint.FromInt(1000), FixedPoint.Zero, FixedPoint.Zero));
+        var state = new BattleState(0,
+            [FighterState.Create(0, 1500, -70, Facing.Right) with { Power = defender == 0 ? power : 0 },
+             FighterState.Create(1, 1500, -10, Facing.Left) with { Power = defender == 1 ? power : 0 }],
+            BattleState.CurrentStateVersion);
+        bool started = false;
+        for (int frame = 0; frame <= 23; frame++)
+        {
+            InputBits guard = frame >= (crouching ? 0 : 10)
+                ? defender == 0 ? InputBits.Left : InputBits.Right : InputBits.None;
+            if (crouching)
+                guard |= InputBits.Down;
+            if (frame == edge)
+                guard |= InputBits.HeavyPunch | InputBits.HeavyKick;
+            InputBits attack = frame is 5 or 6 ? InputBits.HeavyKick : InputBits.None;
+            if (frame == 13)
+                Assert.Equal(power, state.Fighter(defender).BlockShakeEntryPower);
+            var input = defender == 0 ? new FrameInput(frame, guard, attack) : new FrameInput(frame, attack, guard);
+            var result = sim.Step(state, input);
+            if (frame == 13 && edge == 13)
+            {
+                var restored = new BattleSimulation(sim.Roster, sim.Stage);
+                Assert.Equal(result.State.Fighter(defender), restored.Step(state, input).State.Fighter(defender));
+            }
+            Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.MoveStarted && e.MoveId == N250);
+            state = result.State;
+            started |= state.Fighter(defender).MoveId == N255;
+            if (started)
+                break;
+        }
+        return (state, started);
+    }
 
     [Theory]
     [MemberData(nameof(BundleNames))]

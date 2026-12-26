@@ -563,6 +563,8 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 
 ## 14. 第八阶段：250 地面 CD、255 防御取消 CD 与共用 `p2stateno 231→232→5120`（230/250/255/640）
 
+[独立复审记录](stage8-review/REVIEW.md)覆盖气量和输入边界、预防御、起身免疫、暂停交叠、移动入口及 640 落地原因。以下为原始第八阶段验收记录。
+
 ### 14.1 快速修复项与源码边界（同轮完成）
 
 - 导入器边界（`tools/CloneZero/test_importer_boundaries.py` 12 项全过）：

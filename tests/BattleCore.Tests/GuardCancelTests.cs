@@ -13,7 +13,8 @@ public class GuardCancelTests
     private static FighterDefinition Load(string path) =>
         FighterDataLoader.Load(File.ReadAllText(path), path);
 
-    private static FighterDefinition GuardCancelFighter(bool addGuardCancel = true, bool addNormal = true)
+    private static FighterDefinition GuardCancelFighter(bool addGuardCancel = true, bool addNormal = true,
+        int minimumBlockstunTicks = 1)
     {
         JsonNode json = JsonNode.Parse(File.ReadAllText(
             Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json")))!;
@@ -36,6 +37,7 @@ public class GuardCancelTests
             move["guardCancel"] = JsonNode.Parse("""
                 {"commandId":"GcCmd","powerCost":1000,"minimumBlockstunTicks":1}
                 """);
+            move["guardCancel"]!["minimumBlockstunTicks"] = minimumBlockstunTicks;
             json["moves"]!.AsArray().Add(move);
         }
         return FighterDataLoader.Load(json.ToJsonString());
@@ -111,6 +113,23 @@ public class GuardCancelTests
 
         Assert.Equal(FighterLogicState.Blockstun, result.State.Fighter(0).LogicState);
         Assert.Equal(1000, result.State.Fighter(0).Power);
+    }
+
+    [Fact]
+    public void LegacyGuardCancelWithZeroMinimumStillWaitsOutBlockHitstop()
+    {
+        FighterDefinition fighter = GuardCancelFighter(minimumBlockstunTicks: 0);
+        BattleState initial = BlockstunState(fighter, 1000, ticks: 0);
+        var state = new BattleState(0, [initial.Fighter(0) with { HitstopRemainingFrames = 2 },
+            initial.Fighter(1)], BattleState.CurrentStateVersion);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter));
+
+        BattleStepResult result = sim.Step(state, GcInput());
+
+        Assert.Equal(FighterLogicState.Blockstun, result.State.Fighter(0).LogicState);
+        Assert.Equal(1, result.State.Fighter(0).HitstopRemainingFrames);
+        Assert.Equal(1000, result.State.Fighter(0).Power);
+        Assert.DoesNotContain(result.Events, e => e.Type == BattleEventType.MoveStarted);
     }
 
     [Fact]

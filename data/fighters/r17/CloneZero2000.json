@@ -462,7 +462,7 @@
       "maxSequenceFrames": 1,
       "buttonToleranceFrames": 0,
       "priority": 10,
-      "bufferLifetimeFrames": 2,
+      "bufferLifetimeFrames": 0,
       "chargeHoldFrames": 0,
       "chargeReleaseToleranceFrames": 3,
       "exactButtons": true,

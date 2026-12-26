@@ -1,0 +1,91 @@
+{
+  "gate": {
+    "engineHash": "35fc84a080331fe7201591071f8aed94f1328ad40f2c073454100a5c39beab59",
+    "probeSourceHash": "2b669bc4ae5bbea995088323da6ab3c60640927bffa8666ae3b069e455897206",
+    "rawSourceHash": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc"
+  },
+  "cases": {
+    "audit_run_cd250": {
+      "scenario": {
+        "name": "audit_run_cd250",
+        "maxFrames": 300,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 5,
+            "lenRS2": 1,
+            "buttons": [
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 28,
+            "buttons": [
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true
+      },
+      "stage": "stages/cz_s_p1_m70_p2_275_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "ba238d41868190cb6175c41e5e9ae26b18b7cc1d521c6620c525f5ec2ffe19a2",
+      "traceSha256": "ce04df974b445ec085f223c7c173d445090d2621365ffbbaf4a0b72709bb4452",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 140
+    },
+    "audit_runstop_cd250": {
+      "scenario": {
+        "name": "audit_runstop_cd250",
+        "maxFrames": 300,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 5,
+            "lenRS2": 1,
+            "buttons": [
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 13,
+            "buttons": [
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 22,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true
+      },
+      "stage": "stages/cz_s_p1_m70_p2_275_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "ba238d41868190cb6175c41e5e9ae26b18b7cc1d521c6620c525f5ec2ffe19a2",
+      "traceSha256": "87de8edd300e9f2836904d8eb22419987421bff4c72df693d8ce30854e58761b",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 140
+    }
+  }
+}
