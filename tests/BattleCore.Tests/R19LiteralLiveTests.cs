@@ -9,10 +9,15 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class R19LiteralLiveTests
+public sealed class R19LiteralLiveTests : IAsyncLifetime
 {
     private static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
-    private static readonly Lazy<JsonElement> Documents = new(() =>
+    private JsonElement _documents;
+    public async Task InitializeAsync() => _documents = await Documents.Value;
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    // Drain the pipes while the generator runs, even when xUnit's worker slots are full.
+    private static readonly Lazy<Task<JsonElement>> Documents = new(async () =>
     {
         var start = new ProcessStartInfo("python", "-B tools/R19E/literal_dispatch/live.py") {
             WorkingDirectory=Repo, RedirectStandardOutput=true, RedirectStandardError=true
@@ -20,15 +25,24 @@ public sealed class R19LiteralLiveTests
         using var process = Process.Start(start)!;
         var stdout = process.StandardOutput.ReadToEndAsync();
         var stderr = process.StandardError.ReadToEndAsync();
-        Assert.True(process.WaitForExit(120000));
-        Assert.True(process.ExitCode == 0, stderr.GetAwaiter().GetResult());
-        using var json = JsonDocument.Parse(stdout.GetAwaiter().GetResult());
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree:true);
+            throw new TimeoutException("Literal fixture generation exceeded 120 seconds.");
+        }
+        Assert.True(process.ExitCode == 0, await stderr);
+        using var json = JsonDocument.Parse(await stdout);
         return json.RootElement.Clone();
     });
 
-    private static FightRoster Roster(string name, int seat)
+    private FightRoster Roster(string name, int seat)
     {
-        var doc = Documents.Value.GetProperty(name);
+        var doc = _documents.GetProperty(name);
         var actor = FighterDataLoader.LoadExperimentalLiteralRoot(doc.GetRawText(),name).Definition;
         var peer = FightRoster.CreateEmpty().Fighter(1-seat);
         return seat == 0 ? new(actor, peer) : new(peer, actor);
@@ -54,7 +68,7 @@ public sealed class R19LiteralLiveTests
         Assert.Equal(19,next.Fighter(0).SourceLiteral!.State);
     }
 
-    private static BattleSimulation Live(string name, int seat) =>
+    private BattleSimulation Live(string name, int seat) =>
         new(Roster(name,seat),experimentalLiteralRoot:true);
 
     [Theory]
@@ -150,7 +164,7 @@ public sealed class R19LiteralLiveTests
     [Fact]
     public void RejectUnprovedDocumentsAndHostBeforeSimulation()
     {
-        var json=Documents.Value.GetProperty("first").GetRawText();
+        var json=_documents.GetProperty("first").GetRawText();
         Assert.Throws<FighterDataException>(()=>FighterDataLoader.Load(json));
         foreach(var (key,value) in new[]{
             ("\"single\"","\"turns\""),("\"1.0\"","\"1.1\""),("\"Target\":17","\"Target\":\"var(0)\""),
