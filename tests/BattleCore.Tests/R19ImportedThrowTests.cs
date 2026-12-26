@@ -291,4 +291,83 @@ public class R19ImportedThrowTests
             Assert.Equal(hit.Frame, session.CurrentState.Frame);
         }
     }
+
+    [Fact]
+    public void InitialRestoreCannotBorrowTheCloserSpawnOfAnotherPackage()
+    {
+        var pair = Load();
+        var state = pair.Open(true).CurrentState;
+        _ = pair.Open(true, BattleCheckpoint.Read(BattleCheckpoint.Write(state)));
+        var far = pair with { Spawn = 105 };
+        var forged = state with { ImportedThrow = new(far) };
+        Assert.Throws<ArgumentException>(() => far.Open(true, forged));
+    }
+
+    [Fact]
+    public void CannotDeleteOwnRiseToBecomeActionableOnRelease()
+    {
+        var pair = Load();
+        var state = Play(pair, 0)[16].State;
+        Assert.Equal(BorrowPhase.Rising, state.ImportedThrow!.Body!.Phase);
+        var b = state.Fighter(1) with { LogicState = FighterLogicState.Standing, StunRemainingFrames = 0 };
+        var forged = new BattleState(state.Frame, [state.Fighter(0), b], state.StateVersion) {
+            ImportedThrow = state.ImportedThrow with { Body = null }
+        };
+        Assert.Throws<ArgumentException>(() => pair.Open(true, forged));
+    }
+
+    [Fact]
+    public void PendingReceiptCannotScheduleAnObstructedBind()
+    {
+        var pair = Load();
+        var state = Play(pair, 0)[2].State;
+        var body = state.ImportedThrow!.Body!;
+        Assert.Equal(BorrowPhase.Pending, body.Phase);
+        var forged = new BattleState(state.Frame, [
+            state.Fighter(0) with { PositionX = 236 }, state.Fighter(1) with { PositionX = 259 }
+        ], state.StateVersion) {
+            ImportedThrow = state.ImportedThrow with { Body = body with {
+                Contact = body.Contact with { From = 236, To = 259 }, X = 259 } },
+            SourceTargets = state.SourceTargets, SourceTargetedBy = state.SourceTargetedBy,
+            SourceTargetRoundSerial = pair.Round, SourceTargetSelection = true
+        };
+        Assert.Throws<ArgumentException>(() => pair.Open(true, forged));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RealObstructedBindFailsOnContactBeforePublishingOwnership(int seat)
+    {
+        var p = Load() with { Edge = 64, Spawn = 18 };
+        var bank = p.Bank(seat);
+        var wide = bank with { Sequence = bank.Sequence with { Bind = new(0, 1, 100, 0) } };
+        var pair = seat == 0 ? p with { Left = wide } : p with { Right = wide };
+        var session = pair.Open(true);
+        Step(session, seat);
+        for (int i = 1; i < bank.Entry.Startup; i++) Step(session);
+        Assert.Throws<NotSupportedException>(() => Step(session));
+        Assert.Null(session.CurrentState.SourceTargets);
+        Assert.Null(session.CurrentState.ImportedThrow!.Body);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WalkBackIntoRangeAfterWhiff(int seat)
+    {
+        var pair = Load() with { Spawn = 62 };
+        var battle = pair.Open(true);
+        Step(battle, seat);
+        for (int t = 1; t < 16; t++) Assert.Null(Step(battle).State.SourceTargets);
+        int walked = 0;
+        while (battle.CurrentState.Fighter(1).PositionX - battle.CurrentState.Fighter(0).PositionX >
+               pair.Bank(seat).Entry.Range && walked++ < 64)
+            Step(battle, seat, seat == 0 ? InputBits.Right : InputBits.Left);
+        Assert.InRange(walked, 1, 64);
+        Step(battle);
+        Step(battle, seat);
+        for (int i = 0; i < pair.Bank(seat).Entry.Startup; i++) Step(battle);
+        Assert.Equal(seat, Assert.Single(battle.CurrentState.SourceTargets!).AttackerSeat);
+    }
 }
