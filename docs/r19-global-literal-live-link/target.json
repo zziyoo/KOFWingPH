@@ -1,0 +1,85 @@
+{
+  "caseId": "Terry98",
+  "controllers": [
+    "playsnd",
+    "playsnd",
+    "afterimage",
+    "varset",
+    "changeanim",
+    "changeanim"
+  ],
+  "coverage": {
+    "neutral": {
+      "dependencyClosed": 0,
+      "finalLinked": 0,
+      "locallyGenerated": 0,
+      "parsed": 1
+    },
+    "ordered": {
+      "dependencyClosed": 0,
+      "finalLinked": 0,
+      "locallyGenerated": 0,
+      "parsed": 1
+    },
+    "standard": {
+      "dependencyClosed": 0,
+      "finalLinked": 0,
+      "locallyGenerated": 0,
+      "parsed": 1
+    }
+  },
+  "dispatch": "blocked",
+  "effectiveDefinitions": 1,
+  "explicitCtrl": false,
+  "firstTargetGap": "inherited-clock",
+  "header": [
+    "A",
+    "I",
+    "A"
+  ],
+  "minusOneRows": 236,
+  "native": {
+    "audit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+    "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "includingIntros": {
+      "blocked": 348,
+      "failed": 15524,
+      "passed": 0,
+      "selected": 0,
+      "skipped": 0
+    },
+    "peerNameMatches": false,
+    "recordedPeerEnd820or821": 0,
+    "recordedRows": 3725,
+    "sampledRejected": 3075,
+    "sampledRuns": 36
+  },
+  "nonliteralMinusOneChanges": 11,
+  "order": 180,
+  "ownAirCounts": {
+    "41": 1,
+    "42": 1,
+    "43": 1,
+    "44": 0,
+    "45": 0,
+    "46": 0
+  },
+  "prefixStops": [
+    [
+      13,
+      "changestate"
+    ],
+    [
+      14,
+      "changestate"
+    ],
+    [
+      60,
+      "pause"
+    ]
+  ],
+  "rawDefinitions": 1,
+  "tailRows": 13,
+  "target": 50,
+  "version": "1.0"
+}
