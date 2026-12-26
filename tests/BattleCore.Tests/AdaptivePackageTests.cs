@@ -51,6 +51,7 @@ public sealed class AdaptivePackageTests : IDisposable
 
         var loaded = Load();
         Assert.Equal(1, loaded.Version);
+        Assert.False(loaded.IsSpacing);
         Assert.False(loaded.IsSequence);
         Assert.True(loaded.IsLegacy);
         Assert.False(loaded.IsTemporal);
@@ -131,6 +132,15 @@ public sealed class AdaptivePackageTests : IDisposable
             Assert.Throws<InvalidDataException>(() => new ModelPackage(Fighter, label, 0, TrainingKind.Initial, weights));
     }
 
+    private static ModelPackage Timed(int version, int cadence, int reaction) => version switch
+    {
+        2 => Temporal(cadence, reaction),
+        3 => Sequence(cadence, reaction),
+        4 => ModelPackage.CreateSpacing(Fighter, Mode, 7, TrainingKind.Clone,
+            new float[SpacingPolicy.WeightCount], cadence, reaction, Rules),
+        _ => throw new ArgumentOutOfRangeException(nameof(version))
+    };
+
     private static ModelPackage Sequence(int cadence, int reaction) =>
         ModelPackage.CreateSequence(Fighter, Mode, 7, TrainingKind.Clone, new float[SequencePolicy.WeightCount],
             cadence, reaction, Rules);
@@ -156,6 +166,7 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(Rules.FighterHash, Convert.ToHexString(bytes[256..288]));
         var imported = Load();
         Assert.Equal(2, imported.Version);
+        Assert.False(imported.IsSpacing);
         Assert.False(imported.IsSequence);
         Assert.True(imported.IsTemporal);
         Assert.False(imported.IsLegacy);
@@ -169,10 +180,10 @@ public sealed class AdaptivePackageTests : IDisposable
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     public void RejectsChangedSchemasTimingsAndWeightsEvenWithRecomputedChecksum(int version)
     {
-        var policy = version == 2 ? Temporal(1, 4) : Sequence(1, 4);
-        policy.Save(_path);
+        Timed(version, 1, 4).Save(_path);
         byte[] bytes = File.ReadAllBytes(_path);
         foreach (int offset in new[] { 4, 12, 16, 20, 24, 28, 32, 64, 96, 160, 224, 256, 288, 292, Header2, bytes.Length - 36 })
         {
@@ -181,19 +192,18 @@ public sealed class AdaptivePackageTests : IDisposable
             RejectEvenWithValidChecksum(copy);
         }
         foreach (var (cadence, reaction) in new[] { (0, 4), (1, 0), (25, 4), (1, 3), (24, 31), (-1, 4) })
-            Assert.Throws<InvalidDataException>(() =>
-                version == 2 ? Temporal(cadence, reaction) : Sequence(cadence, reaction));
+            Assert.Throws<InvalidDataException>(() => Timed(version, cadence, reaction));
     }
 
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     public void NoVersionCanSilentlyCrossRulesOrConfigurationChanges(int version)
     {
         if (version == 1) Export();
-        else if (version == 3) Sequence(0, 0).Save(_path);
-        else Temporal(0, 0).Save(_path);
+        else Timed(version, 0, 0).Save(_path);
         byte[] bytes = File.ReadAllBytes(_path);
         // A future balance field must be covered even if this branch has no dedicated multiplier property.
         string adjusted = FighterJson.Insert(FighterJson.IndexOf('{') + 1, "\"outgoingDamageMultiplier\":1.25,");
@@ -241,6 +251,7 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(32f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(bytes.Length - 36)));
         var imported = Load();
         Assert.Equal(3, imported.Version);
+        Assert.False(imported.IsSpacing);
         Assert.True(imported.IsSequence);
         Assert.False(imported.IsLegacy);
         Assert.False(imported.IsTemporal);
@@ -273,5 +284,65 @@ public sealed class AdaptivePackageTests : IDisposable
             ModelPackage.CreateSequence(Fighter, Mode, 1, TrainingKind.Clone, [], 0, 0, Rules));
         Assert.Throws<InvalidDataException>(() => ModelPackage.CreateSequence(
             Fighter, Mode, 1, TrainingKind.Clone, new float[SequencePolicy.WeightCount], 0, 0, null!));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 4)]
+    [InlineData(24, 30)]
+    public void V4PinsSpacingDimensionsAndBothLocalFingerprints(int cadence, int reaction)
+    {
+        float[] weights = new float[SpacingPolicy.WeightCount];
+        weights[119] = 0.25f;
+        weights[^1] = -0.5f;
+        var model = ModelPackage.CreateSpacing(Fighter, Mode, 10, TrainingKind.Reinforce,
+            weights, cadence, reaction, Rules);
+        Array.Clear(weights);
+        model.Save(_path);
+        byte[] bytes = File.ReadAllBytes(_path);
+        Assert.Equal(54_920, bytes.Length);
+        Assert.Equal(4, BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4)));
+        Assert.Equal("SPC4", Encoding.ASCII.GetString(bytes, 12, 4));
+        Assert.Equal(120, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16)));
+        Assert.Equal(48, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(20)));
+        Assert.Equal(160, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(24)));
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(SpacingPolicy.ObservationSchema)), bytes[32..64]);
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(SpacingPolicy.ActionSchema)), bytes[64..96]);
+        Assert.Equal(Rules.BattleHash, Convert.ToHexString(bytes[224..256]));
+        Assert.Equal(Rules.FighterHash, Convert.ToHexString(bytes[256..288]));
+        var loaded = Load();
+        Assert.Equal(4, loaded.Version);
+        Assert.True(loaded.IsSpacing);
+        Assert.False(loaded.IsLegacy || loaded.IsTemporal || loaded.IsSequence);
+        Assert.Equal(10, loaded.Generation);
+        Assert.Equal(TrainingKind.Reinforce, loaded.Kind);
+        Assert.Equal(cadence, loaded.Cadence);
+        Assert.Equal(reaction, loaded.Reaction);
+        Assert.Equal(0.25f, loaded.Weights[119]);
+        Assert.Equal(-0.5f, loaded.Weights[^1]);
+        Assert.Equal(model.Checksum, loaded.Checksum);
+        loaded.Save(_path);
+        Assert.Equal(bytes, File.ReadAllBytes(_path));
+    }
+
+    [Fact]
+    public void V4CannotUseV3HeadersOrShorterWeightArrays()
+    {
+        Sequence(0, 0).Save(_path);
+        byte[] v3 = File.ReadAllBytes(_path);
+        Timed(4, 0, 0).Save(_path);
+        byte[] v4 = File.ReadAllBytes(_path);
+        foreach (var (offset, count) in new[] { (4, 2), (12, 4), (16, 4), (32, 32) })
+        {
+            byte[] mixed = (byte[])v4.Clone();
+            Array.Copy(v3, offset, mixed, offset, count);
+            RejectEvenWithValidChecksum(mixed);
+        }
+        RejectEvenWithValidChecksum([.. v4, 0]);
+        RejectEvenWithValidChecksum(v4[..^1]);
+        Assert.Throws<InvalidDataException>(() => ModelPackage.CreateSpacing(
+            Fighter, Mode, 0, TrainingKind.Initial, new float[SequencePolicy.WeightCount], 0, 0, Rules));
+        Assert.Throws<InvalidDataException>(() => ModelPackage.CreateSpacing(
+            Fighter, Mode, 0, TrainingKind.Initial, new float[SpacingPolicy.WeightCount], 0, 0, null!));
     }
 }

@@ -9,6 +9,68 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class AdaptiveSequenceTests
 {
     [Fact]
+    public void SpacingCuesCountCommittedTicksAndOnlyDelayedOpponentPoses()
+    {
+        var delay = new TemporalMemory(AiDifficultyProfile.For(AiDifficulty.Normal));
+        var memory = new SpacingMemory();
+        var history = new SequenceMemory();
+        for (int t = 0; t <= 240; t++)
+        {
+            var raw = new float[Vision.Size];
+            raw[6] = -1;
+            raw[60] = t is >= 20 and < 40 ? 1 : 0;
+            raw[12] = t is >= 20 and < 40 ? 1 : 0;
+            raw[13] = t is >= 22 and < 38 ? 1 : 0;
+            raw[27] = t is >= 20 and < 40 ? 1 : 0;
+            raw[32] = t == 40 ? 1 : 0;
+            raw[30] = t == 41 ? 1 : 0;
+            history.Advance(raw);
+            if (delay.Observe(raw) is not { } delayed) continue;
+            memory.Advance(delayed);
+            var x = memory.Extend(history.Extend(delayed));
+            Assert.Equal(120, x.Length);
+            Assert.All(x, v => Assert.InRange(v, -1, 1));
+            Assert.Equal(t is >= 35 and < 55 ? (t - 34) / 60f : 0, x[112]);
+            Assert.Equal(t is >= 20 and < 200 ? (200 - t) / 180f : 0, x[113]);
+            Assert.Equal(t is >= 40 and < 70 ? (70 - t) / 30f : 0, x[114]);
+            Assert.Equal(t is >= 20 and < 40 ? Math.Min(12, t - 19) / 12f : 0, x[115]);
+            Assert.Equal(t is >= 38 and < 62 ? (62 - t) / 24f : 0, x[116]);
+            Assert.Equal(t is >= 55 and < 115 ? (115 - t) / 60f : 0, x[117]);
+            Assert.Equal(t == 56 ? 1 : 0, x[119]);
+        }
+    }
+
+    [Fact]
+    public void SpacingControllerConsumesOnlyTheCommittedPlanAcrossALongLink()
+    {
+        const string id = "TerryStrongRisingTackle";
+        var weights = new float[SpacingPolicy.WeightCount];
+        weights[SpacingPolicy.OutputBias + SequencePolicy.Edge + 1] = 32;
+        weights[SpacingPolicy.OutputBias + 152] = 32;
+        var rules = RulesFingerprint.FromJson("{\"fighterId\":\"TerryStrongRisingTackle\"}", 22);
+        var model = ModelPackage.CreateSpacing(id, "Default", 1, TrainingKind.Clone, weights, 0, 0, rules);
+        var policy = new TemporalController(model, AiDifficulty.Normal, 99);
+        var plan = DrillTeacher.Sequence(152, true);
+        int committed = 0, starts = 0;
+        for (int t = 0; t < 240; t++)
+        {
+            var raw = new float[Vision.Size];
+            raw[6] = raw[27] = 1;
+            var keys = policy.Tick(raw);
+            if (t < 15) Assert.Equal(None, keys);
+            if (policy.Decision is { } d)
+            {
+                Assert.Equal(0, committed);
+                Assert.Equal(Math.Min(60, t - 14) / 60f, d.View[112]);
+                starts++;
+                committed = plan.Length;
+            }
+            if (committed > 0) Assert.Equal(plan[plan.Length - committed--], keys);
+        }
+        Assert.True(starts >= 5);
+    }
+
+    [Fact]
     public void OwnRisingEdgesRememberElapsedHoldAndExpireOnEveryTick()
     {
         var memory = new SequenceMemory();

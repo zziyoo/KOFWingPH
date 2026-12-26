@@ -39,11 +39,18 @@ public static class SequencePolicy
     {
         if (weights.Length != WeightCount || input.Length != Inputs || hidden.Length != Hidden || p.Length != Outputs)
             throw new ArgumentException("Sequence network shape mismatch.");
+        ForwardHeads(weights, input, hidden, p, sample ? 1.4f : 1);
+    }
+
+    internal static void ForwardHeads(ReadOnlySpan<float> weights, ReadOnlySpan<float> input,
+        Span<float> hidden, Span<float> p, float scale)
+    {
+        int bias = input.Length * Hidden, output = bias + Hidden;
         for (int i = 0; i < Hidden; i++)
-            hidden[i] = MathF.Tanh(weights[HiddenBias + i] + TemporalPolicy.Dot(input, weights[(i * Inputs)..]));
+            hidden[i] = MathF.Tanh(weights[bias + i] + TemporalPolicy.Dot(input, weights[(i * input.Length)..]));
         for (int i = 0; i < Outputs; i++)
-            p[i] = (weights[OutputBias + i] + TemporalPolicy.Dot(hidden, weights[(OutputWeights + i * Hidden)..]))
-                * (sample ? 1.4f : 1);
+            p[i] = (weights[output + Hidden * Outputs + i] + TemporalPolicy.Dot(hidden, weights[(output + i * Hidden)..]))
+                * scale;
         TemporalPolicy.Normalize(p[Edge..Duration]);
         TemporalPolicy.Normalize(p[Duration..]);
         Span<float> peaks = stackalloc float[2] { float.NegativeInfinity, float.NegativeInfinity };

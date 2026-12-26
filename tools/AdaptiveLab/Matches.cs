@@ -67,6 +67,7 @@ internal readonly record struct Sample(float[] View, InputBits Keys, float Rewar
 internal sealed class Round
 {
     public required CombatMetrics Metrics;
+    public CombatMetrics? OpponentMetrics;
     public int CloseFrames;
     public readonly List<PolicyDecision> Decisions = new();
     public readonly List<float> Returns = new();
@@ -79,7 +80,8 @@ internal sealed class Round
 }
 
 internal sealed record Trial(Bot Subject, Bot Opponent, int Seat, uint Seed,
-    ArenaStage Stage, bool Learn = false, LocalRecorder? Capture = null, bool RecordReplay = false);
+    ArenaStage Stage, bool Learn = false, LocalRecorder? Capture = null, bool RecordReplay = false,
+    bool Diagnose = false);
 
 internal sealed class Matches(FightRoster roster, int workers, int seconds)
 {
@@ -105,6 +107,7 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         var subject = new Pilot(trial.Subject, seat, trial.Seed ^ 0xBAC5397Du, roster);
         var rival = new Pilot(trial.Opponent, 1 - seat, trial.Seed ^ 0xA511E9B3u, roster);
         var round = new Round { Metrics = new CombatMetrics(roster, seat) };
+        if (trial.Diagnose) round.OpponentMetrics = new CombatMetrics(roster, 1 - seat);
         InputBits previous = InputBits.None;
         while (!arena.Done)
         {
@@ -115,6 +118,7 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             var b = rival.Act(arena, arena.Observe(1 - seat));
             float reward = seat == 0 ? arena.Step(a, b) : -arena.Step(b, a);
             round.Metrics.Add(before, a, arena.State, arena.Events);
+            round.OpponentMetrics?.Add(before, b, arena.State, arena.Events);
             if (view[1] * 320 < 75) round.CloseFrames++;
             if (trial.Learn && subject.Decision is { } decision)
             {
@@ -155,9 +159,42 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             .Select(g => (Id: g.Key, Count: g.Sum(m => m.Value)))
             .OrderByDescending(m => m.Count).ThenBy(m => m.Id, StringComparer.Ordinal).ToArray();
         var diversity = CombatMetrics.MoveDiversity(moves.Select(m => m.Count).ToArray());
+        object Takeoffs(string distance)
+        {
+            var buckets = rounds.Select(r => r.Metrics.Takeoffs[distance]).ToArray();
+            return new
+            {
+                jumps = buckets.Sum(b => b.Jumps), jumpIns = buckets.Sum(b => b.JumpIns),
+                repeatJumpIns = buckets.Sum(b => b.RepeatJumpIns), attacks = buckets.Sum(b => b.Attacks),
+                whiffs = buckets.Sum(b => b.Whiffs)
+            };
+        }
+        Dictionary<string, int> Breakdown(Func<CombatMetrics, IReadOnlyDictionary<string, int>> read) =>
+            rounds.SelectMany(r => read(r.Metrics)).GroupBy(p => p.Key)
+                .OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
         return new
         {
             ownJumps = rounds.Sum(r => r.Metrics.OwnJumps), shortHops = rounds.Sum(r => r.Metrics.ShortHops),
+            takeoffs = new { near = Takeoffs("near"), mid = Takeoffs("mid"), far = Takeoffs("far") },
+            jumpIns = rounds.Sum(r => r.Metrics.JumpIns), repeatJumpIns = rounds.Sum(r => r.Metrics.RepeatJumpIns),
+            quickRepeatJumpIns = rounds.Sum(r => r.Metrics.QuickRepeatJumpIns),
+            airWhiffs = rounds.Sum(r => r.Metrics.AirWhiffs), landings = rounds.Sum(r => r.Metrics.Landings),
+            landingRecoveries = rounds.Sum(r => r.Metrics.LandingRecoveries),
+            landingRecoveryFrames = rounds.Sum(r => r.Metrics.LandingRecoveryFrames),
+            landingPunishes = rounds.Sum(r => r.Metrics.LandingPunishes),
+            shortWalks = rounds.Sum(r => r.Metrics.ShortWalks), walkFrames = rounds.Sum(r => r.Metrics.WalkFrames),
+            lowGuardFrames = rounds.Sum(r => r.Metrics.LowGuardFrames), lowGuardRuns = rounds.Sum(r => r.Metrics.LowGuardRuns),
+            longLowGuards = rounds.Sum(r => r.Metrics.LongLowGuards),
+            maxLowGuardFrames = rounds.Max(r => r.Metrics.MaxLowGuardFrames), lowBlocks = rounds.Sum(r => r.Metrics.LowBlocks),
+            throwAttempts = rounds.Sum(r => r.Metrics.ThrowAttempts), throwHits = rounds.Sum(r => r.Metrics.ThrowHits),
+            throwDamage = rounds.Sum(r => r.Metrics.ThrowDamage), connected = rounds.Sum(r => r.Metrics.Connected),
+            blockedAttacks = rounds.Sum(r => r.Metrics.BlockedAttacks),
+            damagingAttacks = rounds.Sum(r => r.Metrics.DamagingAttacks),
+            hitDamage = rounds.Sum(r => r.Metrics.HitDamage), chipDamage = rounds.Sum(r => r.Metrics.ChipDamage),
+            commandFailures = commands - starts, failureContexts = Breakdown(m => m.FailureContexts),
+            failedCommands = Breakdown(m => m.FailedCommands),
+            pressEdges = rounds.Sum(r => r.Metrics.PressEdges), unusedPressEdges = rounds.Sum(r => r.Metrics.UnusedPressEdges),
+            pendingPressEdges = rounds.Sum(r => r.Metrics.PendingPressEdges),
             cancels = rounds.Sum(r => r.Metrics.Cancels), guardCancels = rounds.Sum(r => r.Metrics.GuardCancels),
             stops = rounds.Sum(r => r.Metrics.Stops), pokes = rounds.Sum(r => r.Metrics.Pokes),
             presses = rounds.Sum(r => r.Metrics.Presses), releases,

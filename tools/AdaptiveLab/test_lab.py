@@ -120,6 +120,53 @@ class LabTests(unittest.TestCase):
         self.assertTrue(self.run_lab("replay")["verified"])
         self.assertEqual(saved, active.read_bytes())
 
+    def test_spacing_audit_uses_shared_samples_and_read_only_gate(self):
+        def fit(workers):
+            return self.run_lab("spacing", "--workers", str(workers), "--games", "12", "--epochs", "3")
+
+        run = fit(1)
+        self.assertEqual(run, fit(3))
+        self.assertEqual([8, 2, 2], run["games"])
+        self.assertEqual(run["train"] * 3, run["visits"])
+        results = run["results"]
+        self.assertEqual([2, 3, 3, 4, 3], [r["Version"] for r in results])
+        self.assertEqual(1, len({r["Updates"] for r in results}))
+        self.assertEqual(1, len({r["test"]["RisingEdges"] for r in results}))
+        self.assertEqual(1, len({r["test"]["Decisions"] for r in results}))
+        self.assertEqual(run["test"], results[3]["test"]["Decisions"])
+        self.run_lab("spacing", "--records", "synthetic", fail=True)
+        self.run_lab("gate", "--candidate", "spacing.nkai", fail=True)
+        active = self.home / "active.nkai"
+        self.assertFalse(active.exists())
+        source = (self.home / "clone.nkai").read_bytes()
+        active.write_bytes(source)
+        self.run_lab("gate", "--candidate", "spacing.nkai", "--check-only", "0", fail=True)
+        previous = self.home / "previous.nkai"
+        previous.write_bytes((self.home / "spacing.nkai").read_bytes())
+        self.run_lab("rollback", fail=True)
+        self.assertEqual(previous.read_bytes(), (self.home / "spacing.nkai").read_bytes())
+        self.assertEqual(source, active.read_bytes())
+        suite = self.run_lab("audit", "--series", "21", "--pairs", "1")
+        self.assertEqual(32, len(suite))
+        for result in suite:
+            a, b = result["outcomes"]
+            s = result["stats"]
+            self.assertEqual(s["timeouts"], a[2] + b[2])
+            self.assertEqual(s["net"] * 2, a[1] + b[1])
+            self.assertEqual(s["commands"] - s["starts"], sum(s["failureContexts"].values()))
+            self.assertEqual(s["commandFailures"], sum(s["failedCommands"].values()))
+            self.assertEqual(s["ownJumps"], sum(t["jumps"] for t in s["takeoffs"].values()))
+        self.assertEqual(5, sum(r["opponent"] == "low-counter" for r in suite))
+        self.assertEqual(5, sum(r["opponent"] == "bait-rush" for r in suite))
+        diagnosis = self.run_lab("diagnose", "--series", "21", "--pairs", "1")
+        self.assertEqual(16, sum(row["games"] for row in diagnosis))
+        for row in diagnosis:
+            self.assertEqual(row["whiffs"], sum(row["missed"].values()))
+            self.assertLessEqual(row["rivalLong"] * 12, row["rivalLow"])
+        self.run_lab("league", "--a", "spacing.nkai", "--replay", "league.nkreplay")
+        self.assertTrue(self.run_lab("replay")["verified"])
+        self.assertEqual(source, active.read_bytes())
+
     def test_sequence_capture_uses_whole_segments_and_learns_hold_labels(self):
         self.run_lab("generate", "--games", "5")
         records = self.home / "synthetic"

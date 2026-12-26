@@ -21,7 +21,7 @@ internal sealed partial class Program
         try
         {
             if (args.Length == 0) throw new ArgumentException(
-                "Use sequence, challenge, imitate, curriculum, benchmark, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
+                "Use spacing, audit, diagnose, sequence, challenge, imitate, curriculum, benchmark, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
             new Program(args).Run(args[0]);
             return 0;
         }
@@ -43,6 +43,8 @@ internal sealed partial class Program
         {
             "imitate" => "games records epochs compare",
             "sequence" => "games records epochs",
+            "spacing" => "games epochs",
+            "audit" or "diagnose" => "pairs",
             "challenge" => "pairs previous suite",
             "curriculum" => "from history batches batch-size algorithm",
             "benchmark" => "pairs previous historical candidate",
@@ -54,7 +56,7 @@ internal sealed partial class Program
         var allowed = ("lab fighter series seconds workers " + perCommand).Split(' ');
         foreach (string name in _options.Keys)
             if (name.Length == 0 || !allowed.Contains(name)) throw new ArgumentException($"Unknown option --{name}.");
-        _home = Local(Option("lab", @"D:\KOF-M\lab"));
+        _home = Local(Option("lab", args[0] is "spacing" or "audit" or "diagnose" ? @"D:\KOF-M4\lab" : @"D:\KOF-M\lab"));
         _offset = (uint)Number("series", 0, 0, 9999) * 200000;
         _workers = Number("workers", 4, 1, 16);
         _seconds = Number("seconds", 15, 1, 99);
@@ -103,6 +105,9 @@ internal sealed partial class Program
         {
             "imitate" => Imitate(),
             "sequence" => Sequence(),
+            "spacing" => Sequence(spacing: true),
+            "audit" => Audit(),
+            "diagnose" => Audit(diagnose: true),
             "challenge" => Challenge(),
             "curriculum" => Curriculum(),
             "benchmark" => Benchmark(),

@@ -45,7 +45,7 @@ internal sealed partial class Program
         return weights;
     }
 
-    private object Sequence()
+    private object Sequence(bool spacing = false)
     {
         int epochs = Number("epochs", 18, 2, 100);
         int cadence = 0, reaction = 0;
@@ -60,7 +60,7 @@ internal sealed partial class Program
         else
         {
             int count = Number("games", 240, 10, 500);
-            var teacherBot = Bot.Exercise(6);
+            var teacherBot = Bot.Exercise(spacing ? SpacingTeacher.Teacher : 6);
             Bot[] partners = [Bot.Exercise(1), Bot.Exercise(2), Bot.Exercise(3), Bot.Exercise(4),
                 Bot.Exercise(5), Bot.Rule, Bot.Guard, Bot.Teacher, Bot.Exercise(7), teacherBot];
             var trials = Enumerable.Range(0, count).Select(i => new Trial(teacherBot, partners[i % partners.Length],
@@ -84,13 +84,25 @@ internal sealed partial class Program
         // minibatches to learn the edge head. All synthetic arms keep the original batch size.
         int batchSize = rounds == null ? Math.Clamp(train.Length / 16, 8, 128) : 128;
         string[] outputs = weights == null ? ["clone.nkai"] : ["control.nkai", "clone.nkai", "candidate.nkai"];
+        if (spacing) outputs = [.. outputs, "spacing.nkai"];
         var results = new object[outputs.Length + (rounds == null ? 0 : 1)];
         Parallel.For(0, outputs.Length, new ParallelOptions { MaxDegreeOfParallelism = _workers }, i =>
         {
             string output = outputs[i];
             bool control = output == "control.nkai", rl = output == "candidate.nkai";
-            var trainer = new TemporalTrainer(TemporalTrainer.Initial(_fighter, _mode, _rules, cadence, reaction, !control));
+            bool enhanced = output == "spacing.nkai";
+            var trainer = new TemporalTrainer(enhanced ? TemporalTrainer.SpacingInitial(_fighter, _mode, _rules)
+                : TemporalTrainer.Initial(_fighter, _mode, _rules, cadence, reaction, !control));
             trainer.Fit(train, valid, epochs, control ? 3 : 1, rl ? weights : null, batchSize);
+            if (enhanced)
+            {
+                var spacingClone = trainer.AverageClone();
+                Save(spacingClone, output);
+                var evaluator = new TemporalTrainer(spacingClone);
+                results[i] = new { output, spacingClone.Checksum, spacingClone.Version,
+                    trainer.Updates, trainer.AveragedEpochs, validation = evaluator.Score(valid), test = evaluator.Score(test) };
+                return;
+            }
             var model = trainer.Snapshot(rl ? TrainingKind.Reinforce : TrainingKind.Clone);
             Save(model, output);
             results[i] = new { output, model.Checksum, model.Version, trainer.Updates, trainer.SelectedEpoch,
@@ -105,6 +117,7 @@ internal sealed partial class Program
             }
         });
         return new { teacher, trainStats = rounds == null ? null : Matches.Summary(rounds[..n]),
+            contexts = spacing ? SpacingContexts(train) : null,
             games = new[] { n, hold, hold }, cadence, reaction, batchSize,
             train = train.Length, valid = valid.Length, test = test.Length, epochs,
             visits = (long)epochs * train.Length, results };

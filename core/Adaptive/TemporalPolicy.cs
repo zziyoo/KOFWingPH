@@ -137,6 +137,7 @@ public sealed class TemporalController
     private readonly AiDifficultyProfile _profile;
     private readonly TemporalMemory _memory;
     private readonly SequenceMemory? _sequence;
+    private readonly SpacingMemory? _spacing;
     private uint _random;
     private InputBits[] _plan = [];
     private int _next;
@@ -148,7 +149,8 @@ public sealed class TemporalController
         _drill = drill;
         _profile = AiDifficultyProfile.For(difficulty);
         _memory = new TemporalMemory(_profile, model?.Reaction ?? 0);
-        if (model?.IsSequence == true || model == null && drill >= 6) _sequence = new();
+        if (model?.IsSpacing == true || model == null && drill >= SpacingTeacher.Teacher) _spacing = new();
+        if (_spacing != null || model?.IsSequence == true || model == null && drill >= 6) _sequence = new();
         _random = seed;
     }
 
@@ -160,6 +162,7 @@ public sealed class TemporalController
         var seen = _memory.Observe(view);
         _sequence?.Advance(view);
         if (seen == null) return InputBits.None;
+        _spacing?.Advance(seen);
         if (_next < _plan.Length) return _plan[_next++];
 
         int cadence = _model is { Cadence: > 0 } ? _model.Cadence : _profile.DecisionIntervalFrames;
@@ -181,13 +184,17 @@ public sealed class TemporalController
             float probability = 1;
             if (_sequence != null)
             {
-                if (_model == null) action = PracticeTeacher.Decide(seen, _drill, ref _random, out hold);
-                else action = 0;
                 seen = _sequence.Extend(seen);
-                if (_model != null)
+                if (_spacing != null) seen = _spacing.Extend(seen);
+                if (_model == null)
+                    action = _spacing != null ? SpacingTeacher.Decide(seen, _drill, ref _random, out hold)
+                        : PracticeTeacher.Decide(seen, _drill, ref _random, out hold);
+                else
                 {
                     Span<float> p = stackalloc float[SequencePolicy.Outputs];
-                    SequencePolicy.Forward(_model.Weights, seen, stackalloc float[SequencePolicy.Hidden], p, true);
+                    Span<float> hidden = stackalloc float[SequencePolicy.Hidden];
+                    if (_model.IsSpacing) SpacingPolicy.Forward(_model.Weights, seen, hidden, p, true);
+                    else SequencePolicy.Forward(_model.Weights, seen, hidden, p, true);
                     SequencePolicy.Joint(p);
                     action = SequencePolicy.Sample(p[..SequencePolicy.Edge], ref _random);
                     probability = p[action];

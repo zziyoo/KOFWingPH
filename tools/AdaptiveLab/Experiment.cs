@@ -109,9 +109,12 @@ internal sealed partial class Program
     private object Gate()
     {
         var candidate = Load(Option("candidate", "candidate.nkai"));
-        bool checkOnly = Number("check-only", candidate.IsSequence ? 1 : 0, 0, 1) == 1;
-        if (candidate.IsSequence && (_offset != 200000 || _seconds != 30 || !File.Exists(PathOf("active.nkai"))))
-            throw new ArgumentException("SEQ3 gate requires --series 1 --seconds 30 and an existing active.nkai.");
+        bool fixedGate = candidate.IsSequence || candidate.IsSpacing;
+        bool checkOnly = Number("check-only", fixedGate ? 1 : 0, 0, 1) == 1;
+        if (candidate.IsSpacing && !checkOnly)
+            throw new ArgumentException("SPC4 is an evaluation-only candidate. Activation is disabled.");
+        if (fixedGate && (_offset != 200000 || _seconds != 30 || !File.Exists(PathOf("active.nkai"))))
+            throw new ArgumentException("SEQ3/SPC4 gate requires --series 1 --seconds 30 and an existing active.nkai.");
         var current = Load(File.Exists(PathOf("active.nkai")) ? "active.nkai" :
             File.Exists(PathOf("previous.nkai")) ? "previous.nkai" : "initial.nkai");
         var stage = Stage("wing-twin-dragon-tower");
@@ -138,6 +141,7 @@ internal sealed partial class Program
 
     private void Activate(ModelPackage model, ModelPackage previous)
     {
+        if (model.IsSpacing) throw new ArgumentException("SPC4 cannot become active, including through rollback.");
         previous.Save(PathOf("previous.nkai"));
         model.Save(PathOf("active.nkai"));
     }

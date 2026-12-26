@@ -14,6 +14,42 @@ public sealed class CombatMetrics
 {
     public int OwnJumps { get; private set; }
     public int ShortHops { get; private set; }
+    public sealed class TakeoffCounts
+    {
+        public int Jumps { get; internal set; }
+        public int JumpIns { get; internal set; }
+        public int RepeatJumpIns { get; internal set; }
+        public int Attacks { get; internal set; }
+        public int Whiffs { get; internal set; }
+    }
+
+    public IReadOnlyDictionary<string, TakeoffCounts> Takeoffs { get; } = new Dictionary<string, TakeoffCounts>
+    {
+        ["near"] = new(), ["mid"] = new(), ["far"] = new()
+    };
+    public int JumpIns { get; private set; }
+    public int RepeatJumpIns { get; private set; }
+    public int QuickRepeatJumpIns { get; private set; }
+    public int AirWhiffs { get; private set; }
+    public int Landings { get; private set; }
+    public int LandingRecoveries { get; private set; }
+    public int LandingRecoveryFrames { get; private set; }
+    public int LandingPunishes { get; private set; }
+    public int WalkFrames { get; private set; }
+    public int ShortWalks { get; private set; }
+    public int LowGuardFrames { get; private set; }
+    public int LowGuardRuns { get; private set; }
+    public int LongLowGuards { get; private set; }
+    public int MaxLowGuardFrames { get; private set; }
+    public int LowBlocks { get; private set; }
+    public int ThrowAttempts { get; private set; }
+    public int ThrowHits { get; private set; }
+    public int ThrowDamage { get; private set; }
+    public int Connected { get; private set; }
+    public int BlockedAttacks { get; private set; }
+    public int DamagingAttacks { get; private set; }
+    public int HitDamage { get; private set; }
+    public int ChipDamage { get; private set; }
     public int Cancels { get; private set; }
     public int GuardCancels { get; private set; }
     public int Pokes { get; private set; }
@@ -28,6 +64,8 @@ public sealed class CombatMetrics
     public int Attacks { get; private set; }
     public int EffectiveAttacks { get; private set; }
     public int Whiffs { get; private set; }
+    private readonly Dictionary<string, int> _whiffsByCommand = new();
+    public IReadOnlyDictionary<string, int> WhiffsByCommand => _whiffsByCommand;
     public int AntiAirOpportunities { get; private set; }
     public int AntiAirs { get; private set; }
     public int Combos { get; private set; }
@@ -38,6 +76,21 @@ public sealed class CombatMetrics
     public IReadOnlyDictionary<string, int> AttemptsByCommand => _attempts;
     public IReadOnlyDictionary<string, int> StartsByCommand => _starts;
 
+    public int CommandFailures => CommandAttempts - CommandStarts;
+    public IReadOnlyDictionary<string, int> FailureContexts => _failureContexts;
+    public IReadOnlyDictionary<string, int> FailedCommands => _attempts
+        .Where(p => p.Value > _starts.GetValueOrDefault(p.Key))
+        .ToDictionary(p => p.Key, p => p.Value - _starts.GetValueOrDefault(p.Key));
+    public int PressEdges { get; private set; }
+    public int UnusedPressEdges { get; private set; }
+    public int PendingPressEdges => _pendingPressEdges.Count;
+
+    private readonly Dictionary<string, int> _failureContexts = new();
+    private readonly Queue<int> _pendingPressEdges = new(8);
+    private TakeoffCounts? _jump;
+    private bool _jumpIn, _landingRecovery;
+    private int? _lastJumpInLanding;
+    private int _lowGuardTicks, _walkTicks, _walkDirection;
     private readonly int[] _heldTicks = new int[4];
     private int _quietTicks = -1;
     private readonly int _seat;
@@ -49,23 +102,25 @@ public sealed class CombatMetrics
     private readonly Dictionary<string, Gesture> _latest = new();
     private RecognitionState _raw = RecognitionState.Empty;
 
-    private sealed class Gesture(string name, int edge)
+    private sealed class Gesture(string name, int edge, string context)
     {
         public readonly string Name = name;
         public readonly int Edge = edge;
+        public readonly string Context = context;
         public bool Started;
     }
 
-    private sealed class Attack(MoveDefinition move, bool ground, bool normal)
+    private sealed class Attack(MoveDefinition move, bool ground, bool normal, TakeoffCounts? takeoff)
     {
         public readonly MoveDefinition Move = move;
         public readonly bool Ground = ground, Normal = normal;
-        public bool Active, Contact, Hit;
+        public readonly TakeoffCounts? Takeoff = takeoff;
+        public bool Active, Contact, Hit, Blocked, Damaged;
         public int Shots;
     }
 
     private Gesture? _lastGesture;
-    private Attack? _current, _previousNormal;
+    private Attack? _current, _previousNormal, _grab;
     private readonly Dictionary<int, Attack> _shots = new();
     private bool _airOpportunity, _countedChain;
 
@@ -90,8 +145,14 @@ public sealed class CombatMetrics
         var next = after.Fighter(_seat);
         var rival = before.Fighter(1 - _seat);
         var target = after.Fighter(1 - _seat);
-        TrackInput(absolute, self.Facing, before.Frame);
+        TrackInput(absolute, self, before.Frame);
+        int priorPresses = Presses;
         TrackButtons(absolute);
+        if (Presses != priorPresses)
+        {
+            PressEdges++;
+            _pendingPressEdges.Enqueue(before.Frame);
+        }
         TrackMovement(before, self, next, absolute);
         if (rival.Combo.Count == 0 || target.Combo.Count < rival.Combo.Count)
         {
@@ -104,6 +165,8 @@ public sealed class CombatMetrics
             AntiAirOpportunities++;
         }
 
+        int loss = Math.Max(0, rival.Health - target.Health);
+        int hitDamage = 0, meleeChip = 0;
         if (events == null)
         {
             if (next.MoveId != null && next.MoveStartedFrame != self.MoveStartedFrame)
@@ -112,8 +175,23 @@ public sealed class CombatMetrics
         else
         {
             foreach (var e in events)
-                if (e.SourceFighterId == _seat && e.Type == BattleEventType.MoveStarted && e.MoveId is { } move)
+            {
+                if (e.SourceFighterId != _seat) continue;
+                if (e.Type == BattleEventType.MoveStarted && e.MoveId is { } move)
                     Start(move, self, rival);
+                // ProjectileBlocked.Amount is blockstun, not chip. Non-guard hit amounts
+                // are applied damage. Reconcile all contacts to the health delta once.
+                if (e.Type is BattleEventType.Hit or BattleEventType.ProjectileHit
+                    or BattleEventType.ThrowHit or BattleEventType.ThrowDamage) hitDamage += e.Amount;
+                if (e.Type == BattleEventType.Blocked) meleeChip += e.Amount;
+            }
+        }
+        // Proxy only: any non-follow-up launch on [press, press + 7] covers the press frame.
+        // A chord is one edge frame. Never fail an unfinished window at time-over.
+        if (_pendingPressEdges.TryPeek(out int edge) && before.Frame - edge >= 7)
+        {
+            _pendingPressEdges.Dequeue();
+            UnusedPressEdges++;
         }
 
         foreach (var shot in after.Projectiles)
@@ -129,35 +207,54 @@ public sealed class CombatMetrics
         {
             // A state-only caller can observe a new guard pose and health/combo transitions, but
             // cannot disambiguate every simultaneous projectile or refreshed guard. Count conservatively.
-            if (Guarded(self, next)) Blocks++;
+            if (Guarded(self, next)) CountBlock(next);
             if (_current != null && (next.LogicState == FighterLogicState.Active ||
                 next.LogicState == FighterLogicState.AirAttack && next.MoveElapsedFrames >= _current.Move.StartupFrames))
                 _current.Active = true;
             bool blocked = Guarded(rival, target);
+            if (Guard(target)) ChipDamage += loss;
+            else HitDamage += loss;
             if (blocked || (!Guard(target) && (target.Health < rival.Health || target.Combo.Count > rival.Combo.Count)))
-                Contact(Projectile(before, after, null) ?? _current, blocked, rival, target);
+                Contact(Projectile(before, after, null) ?? _current, blocked, rival, target, loss);
         }
         else
         {
+            hitDamage = Math.Min(loss, hitDamage);
+            HitDamage += hitDamage;
+            ChipDamage += loss - hitDamage;
+            int projectileChip = Math.Max(0, loss - hitDamage - meleeChip);
             foreach (var e in events)
             {
                 bool guard = e.Type is BattleEventType.Blocked or BattleEventType.ProjectileBlocked;
-                if (guard && e.TargetFighterId == _seat) Blocks++;
+                if (guard && e.TargetFighterId == _seat) CountBlock(next);
                 if (e.SourceFighterId != _seat) continue;
                 switch (e.Type)
                 {
                     case BattleEventType.AttackActive:
                     case BattleEventType.ThrowAttempt:
+                        if (e.Type == BattleEventType.ThrowAttempt) ThrowAttempts++;
                         if (_current != null) _current.Active = true;
                         break;
+                    case BattleEventType.ThrowHit:
+                        ThrowHits++;
+                        ThrowDamage += e.Amount;
+                        _grab = _current;
+                        Contact(_grab, false, rival, target, e.Amount);
+                        break;
+                    case BattleEventType.ThrowDamage:
+                        // A scheduled tick may occur much later. It never starts a second hit.
+                        ThrowDamage += e.Amount;
+                        CountDamage(_grab, e.Amount);
+                        break;
                     case BattleEventType.Hit:
-                    case BattleEventType.ThrowHit: // ThrowDamage is the same grab's later damage tick.
                     case BattleEventType.Blocked:
-                        Contact(_current, guard, rival, target);
+                        Contact(_current, guard, rival, target, e.Amount);
                         break;
                     case BattleEventType.ProjectileHit:
                     case BattleEventType.ProjectileBlocked:
-                        Contact(Projectile(before, after, e.MoveId), guard, rival, target);
+                        Contact(Projectile(before, after, e.MoveId), guard, rival, target,
+                            guard ? projectileChip : e.Amount);
+                        if (guard) projectileChip = 0;
                         break;
                 }
             }
@@ -182,6 +279,12 @@ public sealed class CombatMetrics
             Retire(_current);
             _current = null;
         }
+    }
+
+    private void CountBlock(FighterState next)
+    {
+        Blocks++;
+        if (next.LogicState == FighterLogicState.Blockstun && next.GroundGuardCrouching == true) LowBlocks++;
     }
 
     private static bool Guard(FighterState f) =>
@@ -217,11 +320,35 @@ public sealed class CombatMetrics
 
     private void TrackMovement(BattleState before, FighterState self, FighterState next, InputBits keys)
     {
-        if (self.LogicState == FighterLogicState.PreJump && next.JumpKind != JumpKind.None && FreeAir(next))
+        var direction = DirectionResolver.Resolve(keys, self.Facing);
+        // Input duration includes attempts during lockout. Count actual crouch blocks separately.
+        if (direction.Back && direction.Down)
         {
-            OwnJumps++;
-            if (next.JumpKind is JumpKind.ShortHop or JumpKind.HyperHop) ShortHops++;
+            LowGuardFrames++;
+            if (++_lowGuardTicks == 1) LowGuardRuns++;
+            if (_lowGuardTicks == 12) LongLowGuards++;
+            MaxLowGuardFrames = Math.Max(MaxLowGuardFrames, _lowGuardTicks);
         }
+        else _lowGuardTicks = 0;
+
+        // Require both the key and matching standing displacement. A dash, wall hold, push
+        // without input, jump or guard recoil cannot manufacture a walking segment.
+        int sign = direction.Forward ? (int)self.Facing : direction.Back ? -(int)self.Facing : 0;
+        if (!GroundNeutral(self) || next.LogicState != FighterLogicState.Standing ||
+            sign != next.PositionX.CompareTo(self.PositionX)) sign = 0;
+        if (_walkDirection != sign)
+        {
+            if (_walkTicks is >= 1 and <= 8) ShortWalks++;
+            _walkTicks = 0;
+            _walkDirection = sign;
+        }
+        if (sign != 0)
+        {
+            _walkTicks++;
+            WalkFrames++;
+        }
+
+        TrackJump(before, self, next);
 
         // One pause per grounded return to control after an attack. Walking and ducking are allowed;
         // stun, forced downtime and waiting at the start of the round never earn a pause.
@@ -235,6 +362,54 @@ public sealed class CombatMetrics
             Stops++;
             _quietTicks = -1;
         }
+    }
+
+    private void TrackJump(BattleState before, FighterState self, FighterState next)
+    {
+        // Only a committed voluntary takeoff opens a flight. A scripted rising special,
+        // airborne hit reaction, backdash or throw-tech Landing state has no such owner.
+        if (self.LogicState == FighterLogicState.PreJump && next.JumpKind != JumpKind.None && FreeAir(next))
+        {
+            OwnJumps++;
+            if (next.JumpKind is JumpKind.ShortHop or JumpKind.HyperHop) ShortHops++;
+            var dx = before.Fighter(1 - _seat).PositionX - self.PositionX;
+            var distance = dx < 0 ? -dx : dx;
+            _jump = Takeoffs[distance < 75 ? "near" : distance < 150 ? "mid" : "far"];
+            _jump.Jumps++;
+            _jumpIn = dx > 0 ? next.VelocityX > 0 : dx < 0 && next.VelocityX < 0;
+            if (_jumpIn)
+            {
+                JumpIns++;
+                _jump.JumpIns++;
+                if (_lastJumpInLanding is int landing && before.Frame - landing <= 90)
+                {
+                    RepeatJumpIns++;
+                    _jump.RepeatJumpIns++;
+                    if (before.Frame - landing <= 12) QuickRepeatJumpIns++;
+                }
+            }
+            // Any intervening jump or midair interruption breaks the pair.
+            _lastJumpInLanding = null;
+        }
+        if (_jump != null && (next.LogicState.IsHitReaction() || !next.IsAirborne))
+        {
+            if (GroundNeutral(next) || next.LogicState is FighterLogicState.Landing or FighterLogicState.Blockstun)
+            {
+                Landings++;
+                if (_jumpIn) _lastJumpInLanding = before.Frame;
+                _landingRecovery = next.LogicState == FighterLogicState.Landing;
+                if (_landingRecovery) LandingRecoveries++;
+            }
+            _jump = null;
+        }
+        if (!_landingRecovery) return;
+        // The last recovery tick returns control before hit resolution. Exclude such
+        // links and punishments of a subsequent decision, as well as midair hits.
+        if (self.LogicState == FighterLogicState.Landing && self.StunRemainingFrames > 1 &&
+            next.LogicState.IsHitReaction()) LandingPunishes++;
+        _landingRecovery = next.LogicState == FighterLogicState.Landing;
+        if (_landingRecovery && self.HitstopRemainingFrames == 0 && !before.ScriptedPause.IsActive &&
+            !before.SuperPause.Frozen(_seat) && !before.RoundOutro.IsActive) LandingRecoveryFrames++;
     }
 
     private bool IsAttackCancel(FighterState old, MoveDefinition target)
@@ -258,7 +433,11 @@ public sealed class CombatMetrics
         Retire(_current);
         _current = null;
         if (_fighter.FindMoveById(id) is not { } move) return;
-        if (!move.IsFollowUp) MatchMotion(move);
+        if (!move.IsFollowUp)
+        {
+            _pendingPressEdges.Clear();
+            MatchMotion(move);
+        }
         if (move.GuardCancel != null && self.LogicState == FighterLogicState.Blockstun) GuardCancels++;
         else if (IsAttackCancel(self, move)) Cancels++;
         if (move.Attacks.Count == 0 && move.Projectiles.Count == 0 && move.Throws.Count == 0) return;
@@ -266,13 +445,23 @@ public sealed class CombatMetrics
         var tier = MoveCancelTiers.Classify(move, _commands[move.CommandId]);
         // A measurable proxy for a neutral poke. Do not infer intent from a button press.
         if (tier == MoveCancelTier.LightAttack && GroundNeutral(self) && GroundNeutral(rival)) Pokes++;
-        _current = new Attack(move, !self.IsAirborne, tier is MoveCancelTier.LightAttack or MoveCancelTier.HeavyAttack);
+        var takeoff = self.IsAirborne ? _jump : null;
+        if (takeoff != null) takeoff.Attacks++;
+        _current = new Attack(move, !self.IsAirborne, tier is MoveCancelTier.LightAttack or MoveCancelTier.HeavyAttack, takeoff);
     }
 
     private void Retire(Attack? attack)
     {
         // Interrupted startup and unresolved shots at time-over are not measured as misses.
-        if (attack is { Active: true, Contact: false, Shots: 0 }) Whiffs++;
+        if (attack is not { Active: true, Contact: false, Shots: 0 }) return;
+        Whiffs++;
+        string command = attack.Move.CommandId;
+        _whiffsByCommand[command] = _whiffsByCommand.GetValueOrDefault(command) + 1;
+        if (attack.Takeoff != null)
+        {
+            AirWhiffs++;
+            attack.Takeoff.Whiffs++;
+        }
     }
 
     private Attack? Projectile(BattleState before, BattleState after, string? type)
@@ -292,9 +481,26 @@ public sealed class CombatMetrics
         return null;
     }
 
-    private void Contact(Attack? attack, bool guard, FighterState before, FighterState after)
+    private void CountDamage(Attack? attack, int amount)
     {
-        if (attack != null) attack.Contact = true;
+        if (amount <= 0 || attack is not { Damaged: false }) return;
+        attack.Damaged = true;
+        DamagingAttacks++;
+    }
+
+    private void Contact(Attack? attack, bool guard, FighterState before, FighterState after, int damage)
+    {
+        if (attack is { Contact: false })
+        {
+            attack.Contact = true;
+            Connected++;
+        }
+        if (guard && attack is { Blocked: false })
+        {
+            attack.Blocked = true;
+            BlockedAttacks++;
+        }
+        CountDamage(attack, damage);
         if (guard) return;
         Hits++;
         if (attack is { Hit: false })
@@ -333,17 +539,21 @@ public sealed class CombatMetrics
         return (entropy, Math.Pow(2, entropy));
     }
 
-    private void TrackInput(InputBits absolute, Facing facing, int frame)
+    private void TrackInput(InputBits absolute, FighterState self, int frame)
     {
         // Independent copy of the same parser, without action eligibility, cost or CPU plans.
         // Use facing at frame start, not initial seat: a crossover reverses the valid motion.
-        _raw = _raw.Advance(absolute, facing, frame, _seat, _motions, useCommandPriority: true,
+        _raw = _raw.Advance(absolute, self.Facing, frame, _seat, _motions, useCommandPriority: true,
             actionBufferFrames: _buffer);
         if (_raw.Last is not { } match || match.RecognizedFrame != frame || match.ButtonFrame < 0) return;
         if (_lastGesture == null || _lastGesture.Edge != match.ButtonFrame)
         {
             string id = Canonical(match.CommandId);
-            _lastGesture = new Gesture(id, match.ButtonFrame);
+            // Classification is the observed state at recognition, not an inferred reason
+            // for rejection. Remove the bucket entry on any subsequent matching launch.
+            string context = self.LogicState.ToString();
+            _lastGesture = new Gesture(id, match.ButtonFrame, context);
+            _failureContexts[context] = _failureContexts.GetValueOrDefault(context) + 1;
             _attempts[id] = _attempts.GetValueOrDefault(id) + 1;
             CommandAttempts++;
         }
@@ -373,6 +583,7 @@ public sealed class CombatMetrics
             if (--_attempts[gesture.Name] == 0) _attempts.Remove(gesture.Name);
             _attempts[id] = _attempts.GetValueOrDefault(id) + 1;
         }
+        if (--_failureContexts[gesture.Context] == 0) _failureContexts.Remove(gesture.Context);
         gesture.Started = true;
         CommandStarts++;
         _starts[id] = _starts.GetValueOrDefault(id) + 1;
