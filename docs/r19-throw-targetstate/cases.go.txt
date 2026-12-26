@@ -1,0 +1,142 @@
+
+// Host primitives for small, finite operands. No round, red life or stun model.
+const (
+	ST_MASK                 = 15
+	AT_AH                   = 128
+	SCF_dizzy               = 2
+	ASF_nodizzypointsdamage = 3
+)
+
+func Abs[T ~int32 | ~float32](v T) T {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+func Min(a, b int32) int32                   { return min(a, b) }
+func F64toI32(v float64) int32               { return int32(v) }
+func (v BytecodeValue) ToF() float32         { return float32(v.v) }
+func (v BytecodeExp) evalF(c *Char) float32  { return float32(v.evalI(c)) }
+func (c *Char) lifeSet(v int32)              { c.life = max(0, min(100, v)) }
+func (c *Char) redLifeAdd(float64, bool)     {}
+func (c *Char) dizzyPointsAdd(float64, bool) {}
+func (c *Char) setPosX(v float32, _ bool)    { c.pos[0] = v }
+func (c *Char) setPosY(v float32, _ bool)    { c.pos[1] = v }
+func (c *Char) setPosZ(v float32, _ bool)    { c.pos[2] = v }
+func (c *Char) setFacing(v float32)          { c.facing = v }
+
+func arg(tag byte, values ...int32) scParam {
+	p := scParam{id: tag}
+	for _, v := range values {
+		p.exp = append(p.exp, literal(v))
+	}
+	return p
+}
+func check(ok bool, label string) {
+	if !ok {
+		panic(label)
+	}
+}
+
+func run(seat int, face float32) {
+	a := &Char{id: 61, playerNo: seat, facing: face, localscl: 1, bindToId: -1}
+	b := &Char{id: 62, playerNo: 1 - seat, facing: -face, localscl: 1, bindToId: -1, life: 12, finalDefense: 2, controllerFlag: true}
+	sys.players = map[int32]*Char{61: a, 62: b}
+	for _, c := range []*Char{a, b} {
+		states := map[int32]*StateBytecode{}
+		for _, n := range []int32{0, 646, 647, 5050} {
+			sb := newStateBytecode(c.playerNo)
+			sb.moveType = MT_H
+			sb.stateType = ST_S
+			states[n] = sb
+		}
+		sys.cgi[c.playerNo].states = states
+		c.ss.sb = states[0]
+	}
+
+	// Authored disjoint masks, exercising slot logic only.
+	b.hitby = []HitBy{{time: 1, not: true, flag: 32, playerno: -1, playerid: -1, clsn_group: -1, clsn_index: -1}}
+	check(!b.checkHitByAllSlots(seat, a.id, 33, 1, -1, -1), "immune")
+	check(b.checkHitByAllSlots(seat, a.id, 65, 1, -1, -1), "unrelated attribute")
+	loss := targetLifeAdd{arg(targetLifeAdd_value, -13), arg(targetLifeAdd_kill, 0)}
+	loss.Run(a, nil)
+	check(b.life == 12, "empty selection")
+	b.hitby[0].time = 0
+	check(b.checkHitByAllSlots(seat, a.id, 33, 1, -1, -1), "expiry")
+
+	h := HitDef{statePN: seat, p2stateno: 646, p2getp1state: true}
+	check(!p2(a, b, h, 2), "guard")
+	a.mhv.overridden = true
+	check(!p2(a, b, h, 1), "override")
+	a.mhv.overridden = false
+	h.KeepState = true
+	check(!p2(a, b, h, 1) && b.controllerFlag && b.ss.no == 0, "keep")
+	h.KeepState = false
+	h.p2getp1state = false
+	check(p2(a, b, h, 1) && b.ss.sb.playerNo == b.playerNo, "own P2")
+	b.stateChange2()
+	h.p2getp1state = true
+	check(p2(a, b, h, 1) && b.ss.sb.playerNo == seat && !b.controllerFlag && b.ss.moveType == MT_H, "borrow P2")
+	b.stateChange2()
+
+	// Supply a post-contact relation, without simulating collision.
+	a.targets = []int32{b.id}
+	b.ghv.targetedBy = [][2]int32{{a.id, 1}}
+	b.ghv.hitid = 7
+	a.pos[0] = 40 * face
+	targetBind{arg(targetBind_pos, 14, -6)}.Run(a, nil)
+	b.updateBinding()
+	check(b.bindTime == 1 && b.pos[0] == 54*face && b.pos[1] == -6, "default bind")
+	b.hitPauseTime = 2
+	targetState{arg(targetState_value, 647)}.Run(a, nil)
+	b.stateChange2()
+	check(b.stchtmp && b.ss.no == 647 && b.ss.sb.playerNo == seat && b.isTargetBound(), "pending while bound")
+	b.hitPauseTime = 0
+	b.stateChange2()
+	check(!b.stchtmp && b.ss.no == 647 && b.bindTime == 1, "initialize after hitpause")
+	a.acttmp = -2
+	tick(b)
+	check(b.bindTime == 1, "binder paused")
+	a.acttmp = 0
+	a.facing = -face
+	b.updateBinding()
+	check(b.pos[0] == 26*face && b.facing == -face, "turn")
+	a.hitPauseTime = 2
+	tick(b)
+	check(b.bindTime == 0 && b.isTargetBound(), "last tick")
+	a.hitPauseTime = 0
+	b.updateBinding()
+	check(!b.isTargetBound(), "next update")
+	targetBind{arg(targetBind_time, -1)}.Run(a, nil)
+	a.gethit = true
+	tick(b)
+	check(b.bindTime == -1 && b.isTargetBound() && b.ss.no == 647, "negative duration")
+	targetBind{arg(targetBind_time, 2)}.Run(a, nil)
+	tick(b)
+	check(b.ss.no == 5050 && b.ss.sb.playerNo == b.playerNo && !b.isTargetBound(), "interruption")
+
+	// Independent retained-selection arithmetic, no end-of-round processing.
+	targetLifeAdd{arg(targetLifeAdd_id, 8), arg(targetLifeAdd_value, -40)}.Run(a, nil)
+	check(b.life == 12, "wrong ID")
+	loss.Run(a, nil)
+	check(b.life == 5 && b.receivedDmg == 7, "defense and rounding")
+	loss.Run(a, nil)
+	check(b.life == 1 && !b.ghv.kill, "floor")
+	targetLifeAdd{arg(targetLifeAdd_value, -1)}.Run(a, nil)
+	check(b.life == 0 && b.ghv.kill && b.receivedDmg == 12, "lethal")
+	b.life = 20
+	targetLifeAdd{arg(targetLifeAdd_value, -13), arg(targetLifeAdd_absolute, 1)}.Run(a, nil)
+	check(b.life == 7, "absolute")
+	targetBind{arg(targetBind_time, -1)}.Run(a, nil)
+	b.exitTarget()
+	loss.Run(a, nil)
+	check(b.life == 7 && len(a.targets) == 0 && len(b.ghv.targetedBy) == 0 && b.bindToId == -1, "release")
+}
+func main() {
+	for seat := 0; seat < 2; seat++ {
+		for _, face := range []float32{1, -1} {
+			run(seat, face)
+		}
+	}
+	json.NewEncoder(os.Stdout).Encode("PASS: 2 seats x 2 facings, methods only")
+}
