@@ -100,7 +100,7 @@ public sealed class R19RealThrowTests
         var round=paid.RootThrow!;
         var e=round.Execution!;
         Assert.Equal((-221,221,196),(e.Payment!.Request,e.Payment.Damage,e.Payment.Frame));
-        Assert.Single(match.LastCommittedStep!.Events.Where(x=>x.Type==BattleEventType.ThrowDamage));
+        Assert.Single(match.LastCommittedStep!.Events,x=>x.Type==BattleEventType.ThrowDamage);
         void Reject(SourceRootThrowExecution forged) => Assert.Throws<ArgumentException>(()=>
             BattleCheckpoint.Write(paid with { RootThrow=round with { Execution=forged } }));
         Reject(e with { Payment=null });

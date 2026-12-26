@@ -1,0 +1,3895 @@
+{
+  "hidden": true,
+  "imageSha256": "71f42b8f73b2fb64f542b816ae0b2f75dae926597bdc69bfc8794b65106f605e",
+  "runtimeComplete": false,
+  "wholeCharactersLinked": 0,
+  "closedDuelRoutes": 1,
+  "rosterEntries": 0,
+  "generatedOperandSites": 48,
+  "linkedOperandSites": 43,
+  "linkedOrigins": [
+    [
+      -1,
+      2
+    ],
+    [
+      -2,
+      7
+    ],
+    [
+      -2,
+      8
+    ],
+    [
+      -2,
+      9
+    ],
+    [
+      -2,
+      10
+    ],
+    [
+      -2,
+      11
+    ],
+    [
+      -2,
+      12
+    ],
+    [
+      -2,
+      13
+    ],
+    [
+      -2,
+      14
+    ],
+    [
+      -2,
+      15
+    ],
+    [
+      -2,
+      16
+    ],
+    [
+      -2,
+      17
+    ],
+    [
+      -2,
+      18
+    ],
+    [
+      -2,
+      25
+    ],
+    [
+      1500,
+      4
+    ],
+    [
+      1500,
+      6
+    ],
+    [
+      1501,
+      2
+    ],
+    [
+      1501,
+      3
+    ],
+    [
+      1501,
+      8
+    ],
+    [
+      1501,
+      12
+    ],
+    [
+      1501,
+      14
+    ],
+    [
+      1502,
+      2
+    ],
+    [
+      1502,
+      3
+    ],
+    [
+      1406,
+      0
+    ],
+    [
+      1406,
+      2
+    ],
+    [
+      1406,
+      6
+    ],
+    [
+      1406,
+      7
+    ],
+    [
+      1406,
+      9
+    ],
+    [
+      5100,
+      4
+    ],
+    [
+      5100,
+      8
+    ],
+    [
+      5100,
+      14
+    ],
+    [
+      5101,
+      1
+    ],
+    [
+      5101,
+      3
+    ],
+    [
+      5101,
+      4
+    ],
+    [
+      5101,
+      5
+    ],
+    [
+      5101,
+      6
+    ],
+    [
+      5110,
+      3
+    ],
+    [
+      5110,
+      12
+    ],
+    [
+      5110,
+      13
+    ],
+    [
+      5110,
+      15
+    ],
+    [
+      5120,
+      1
+    ],
+    [
+      5120,
+      8
+    ],
+    [
+      5150,
+      4
+    ]
+  ],
+  "neutralReferencesOnly": [
+    [
+      0,
+      1
+    ],
+    [
+      10,
+      3
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      20,
+      3
+    ],
+    [
+      20,
+      4
+    ]
+  ],
+  "numericSignalsOnly": [
+    [
+      1501,
+      4
+    ],
+    [
+      1501,
+      5
+    ],
+    [
+      1501,
+      6
+    ],
+    [
+      1501,
+      7
+    ],
+    [
+      1501,
+      9
+    ],
+    [
+      1501,
+      10
+    ],
+    [
+      1501,
+      11
+    ],
+    [
+      1406,
+      8
+    ]
+  ],
+  "observedPaymentsByMinimumLife": {
+    "1000": 40,
+    "888": 0,
+    "777": 2,
+    "666": 0,
+    "555": 2,
+    "444": 2,
+    "333": 0,
+    "222": 2,
+    "111": 6,
+    "10": 2,
+    "1": 2
+  },
+  "totals": {
+    "animations": 29876,
+    "binds": 58,
+    "payments": 58,
+    "transfers": 58,
+    "returns": 58,
+    "pauseRequests": 312,
+    "numericCues": 464,
+    "ticks": 24068,
+    "body": 15734,
+    "nativeAfterKo": 46
+  },
+  "sessions": [
+    {
+      "name": "swap0",
+      "ticks": 810,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516
+      ],
+      "damage": [
+        196,
+        618
+      ],
+      "releases": [
+        345,
+        767
+      ],
+      "hash": "70C82DF5B48A1ABF4FD8ECE3CF388A593A024488C8854DE3A110D24FE14F119B",
+      "source": {
+        "animations": 1030,
+        "binds": 2,
+        "payments": 2,
+        "transfers": 2,
+        "returns": 2,
+        "pauseRequests": 12,
+        "numericCues": 16
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ],
+        [
+          516,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            62.25,
+            -22.75
+          ],
+          "payment": [
+            618,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            1
+          ],
+          "self": [
+            714,
+            0,
+            -227.75
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swap1",
+      "ticks": 810,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516
+      ],
+      "damage": [
+        196,
+        618
+      ],
+      "releases": [
+        345,
+        767
+      ],
+      "hash": "C60AA7666D93872EFA2BA4EEF407B211EF2E54BCD8CC71A36AD40E91391ABE53",
+      "source": {
+        "animations": 1030,
+        "binds": 2,
+        "payments": 2,
+        "transfers": 2,
+        "returns": 2,
+        "pauseRequests": 12,
+        "numericCues": 16
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ],
+        [
+          516,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            -62.25,
+            22.75
+          ],
+          "payment": [
+            618,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            0
+          ],
+          "self": [
+            714,
+            1,
+            227.5
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "triple0",
+      "ticks": 1230,
+      "body": 834,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516,
+        938
+      ],
+      "damage": [
+        196,
+        618,
+        1040
+      ],
+      "releases": [
+        345,
+        767,
+        1189
+      ],
+      "hash": "B6B388F3C496C20828A2F352EA37C8814295E07C1607FE83E46BCFD7CCEACC55",
+      "source": {
+        "animations": 1545,
+        "binds": 3,
+        "payments": 3,
+        "transfers": 3,
+        "returns": 3,
+        "pauseRequests": 18,
+        "numericCues": 24
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ],
+        [
+          516,
+          0,
+          30.0
+        ],
+        [
+          938,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            205.0,
+            290
+          ],
+          "payment": [
+            618,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            0
+          ],
+          "self": [
+            714,
+            1,
+            295
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 938,
+          "pause": [
+            1091,
+            1095,
+            1099,
+            1103,
+            1107,
+            1111
+          ],
+          "standing": 1216,
+          "bind": [
+            939,
+            205.0,
+            290
+          ],
+          "payment": [
+            1040,
+            1058,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            1090,
+            0
+          ],
+          "self": [
+            1136,
+            1,
+            295
+          ],
+          "release": [
+            1189,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "triple1",
+      "ticks": 1230,
+      "body": 834,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516,
+        938
+      ],
+      "damage": [
+        196,
+        618,
+        1040
+      ],
+      "releases": [
+        345,
+        767,
+        1189
+      ],
+      "hash": "A84047EE055DE2AB0509C48A6121C5B6C35E45801D05006B811C18A1BE1A85E1",
+      "source": {
+        "animations": 1545,
+        "binds": 3,
+        "payments": 3,
+        "transfers": 3,
+        "returns": 3,
+        "pauseRequests": 18,
+        "numericCues": 24
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ],
+        [
+          516,
+          1,
+          30.0
+        ],
+        [
+          938,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            618,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            1
+          ],
+          "self": [
+            714,
+            0,
+            -295
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 938,
+          "pause": [
+            1091,
+            1095,
+            1099,
+            1103,
+            1107,
+            1111
+          ],
+          "standing": 1216,
+          "bind": [
+            939,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            1040,
+            1058,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            1090,
+            1
+          ],
+          "self": [
+            1136,
+            0,
+            -295
+          ],
+          "release": [
+            1189,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wide0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "8F23D927E3C16762E82A181E4E84162C3AD40419554CFEB597A12DE0AC989B14",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            -267.7265625,
+            -182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            0
+          ],
+          "self": [
+            352,
+            1,
+            184.4735
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wide1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "EBAABB3FE221337CFC18B7D7CBD3161A84EF17290780FD74A35B7AC9A29AF11A",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            267.7265625,
+            182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            1
+          ],
+          "self": [
+            352,
+            0,
+            -184.4735
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "follow0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "C9FF269A4C5B57C834AA02F6B9C556E7CF524DD2336F05B3BDB6B04E52BDE85C",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            -267.7265625,
+            -182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            0
+          ],
+          "self": [
+            352,
+            1,
+            22.25
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "follow1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "A73C519D4D89FD6A157E7B048F3EBEA9337D3E52779F7DBCA7AA3C82570219F9",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            267.7265625,
+            182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            1
+          ],
+          "self": [
+            352,
+            0,
+            -22.25
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "away0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "7CBD91975B60BEB47F2D0268AA0801C08A42603B404E63E65A7DC3AFE74D2CD0",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            -267.7265625,
+            -182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            0
+          ],
+          "self": [
+            352,
+            1,
+            22.25
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "away1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "5808B5B6C9BF970D8461B1D647E7ADE67E55565174C5FF7E08E985C4F36D553F",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          154,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 154,
+          "pause": [
+            307,
+            311,
+            315,
+            319,
+            323,
+            327
+          ],
+          "standing": 432,
+          "bind": [
+            155,
+            267.7265625,
+            182.72656
+          ],
+          "payment": [
+            256,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            306,
+            1
+          ],
+          "self": [
+            352,
+            0,
+            -22.25
+          ],
+          "release": [
+            405,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shiftko0",
+      "ticks": 308,
+      "body": 213,
+      "nativeAfterKo": 7,
+      "hits": [
+        95
+      ],
+      "damage": [
+        197
+      ],
+      "releases": [
+        307
+      ],
+      "hash": "8E8860CEFB9595FAB9EEC741C1C8767553CCBB608EF66C5F8670B8BB7A3BC6FB",
+      "source": {
+        "animations": 438,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 0,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          95,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 95,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            96,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            197,
+            1,
+            -221,
+            4.166667,
+            1
+          ],
+          "transfer": [
+            247,
+            0
+          ],
+          "self": [
+            281,
+            1,
+            295
+          ],
+          "release": [
+            307,
+            5150
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shiftko1",
+      "ticks": 308,
+      "body": 213,
+      "nativeAfterKo": 7,
+      "hits": [
+        95
+      ],
+      "damage": [
+        197
+      ],
+      "releases": [
+        307
+      ],
+      "hash": "07E2B2615BFD9464AC6EA7B97AC70868CAF4EE6E551EF70062036AB12C3FEC71",
+      "source": {
+        "animations": 438,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 0,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          95,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 95,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            96,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            197,
+            1,
+            -221,
+            4.166667,
+            1
+          ],
+          "transfer": [
+            247,
+            1
+          ],
+          "self": [
+            281,
+            0,
+            -295
+          ],
+          "release": [
+            307,
+            5150
+          ]
+        }
+      ]
+    },
+    {
+      "name": "near0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "3EB48C80F3BDA753A5F25BDE7243E4C3A2C5E465D3CEE4658F245880F357780A",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          93.76953125
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -23.76953125,
+            61.23047
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            266
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "near1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "246DF05E6CE4D74A3FCE35296A6C3C5F56E73245B4E6D4BC1BA90E7DD8AE2796",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          93.76953125
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            23.76953125,
+            -61.23047
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -266
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "far0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "99EDFCA198AE1F060A937DC6A4A8C795C64F1EC7D5A7FD6A6510A993E70CD699",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          96.8515625
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -26.8515625,
+            58.148438
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            263
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "far1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "FA51248FF78E74EB508DB4D05E84090EE6D64A8640574C576A695EA642461482",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          96.8515625
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            26.8515625,
+            -58.148438
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -263
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "edge0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "7EC99ED434F4F9AB9EBED0084DF8C8EEC259DAA56709365328E0A21459EE4481",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          103.015625
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -33.015625,
+            51.984375
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            256.75
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "edge1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "9E6831416ECE6082FC1DDC1840D595F1FAF0A47B0C66C5A833E2F55AC3EDC7C5",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          103.015625
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            33.015625,
+            -51.984375
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -256.75
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "walk0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "905990FA1023C570BE85F1BE62808B04562294F22639A266DB4FC311DE444705",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "walk1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "A43DE14193EE9CF76F21A432E2D2CF5D89E8FCC9049B49C8A3A742463B53B67F",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "recast0",
+      "ticks": 395,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "1767C0DF40A0795F695D6693FEB6659136E83C86D5B31063767FFBA84C39BA7A",
+      "source": {
+        "animations": 593,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ],
+        [
+          336,
+          0,
+          248.359375
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "recast1",
+      "ticks": 395,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "1CCB7FE487D3CBC4E0672C7653CB737977B66A0A5356382353927838F22A3DEB",
+      "source": {
+        "animations": 593,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ],
+        [
+          336,
+          1,
+          248.359375
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clock0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "04DE39AC47C7D2080096808283DA93191CF13A1F55B1BE9E6D11449AC99BBD1B",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            246,
+            250,
+            254,
+            258,
+            262,
+            266
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "clock1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "299D7684D867B1C1ADFDECD0B04717FFF89DF7679B745EFF09C99DE4CCA449DB",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            246,
+            250,
+            254,
+            258,
+            262,
+            266
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "close0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "4D39173DE244195EBD627D3A47B5016774114632C0052A4C27EA188C179744D8",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          66.03125
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            3.96875,
+            88.96875
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            293.75
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "close1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "171579B24E2C7E32CFFD2E2F716801E9A8E749F380AC3731D4242B966E55574F",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          66.03125
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -3.96875,
+            -88.96875
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -293.75
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "outer0",
+      "ticks": 385,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "9C33345EA7BE02EC541D8E428BB4275A7D2DA73ED1661F7613AA108262C46ED8",
+      "source": {
+        "animations": 78,
+        "binds": 0,
+        "payments": 0,
+        "transfers": 0,
+        "returns": 0,
+        "pauseRequests": 0,
+        "numericCues": 0
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          106.09765625
+        ]
+      ],
+      "cycles": []
+    },
+    {
+      "name": "outer1",
+      "ticks": 385,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "3FB86847BC3E377DF527FA191C34FE60C630A2E165343678891B5053520EFD71",
+      "source": {
+        "animations": 78,
+        "binds": 0,
+        "payments": 0,
+        "transfers": 0,
+        "returns": 0,
+        "pauseRequests": 0,
+        "numericCues": 0
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          106.09765625
+        ]
+      ],
+      "cycles": []
+    },
+    {
+      "name": "beyond0",
+      "ticks": 161,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "8626C9275B134B03D1A01B37BEC6ECAB3DEC13BD5A577F4A44BE4CE53F8227DC",
+      "source": {
+        "animations": 78,
+        "binds": 0,
+        "payments": 0,
+        "transfers": 0,
+        "returns": 0,
+        "pauseRequests": 0,
+        "numericCues": 0
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          109.1796875
+        ]
+      ],
+      "cycles": []
+    },
+    {
+      "name": "beyond1",
+      "ticks": 161,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "D22715C7117AC8E00381407BB20658CE94E5AC5D2F7D9ACC078030B52CE29D91",
+      "source": {
+        "animations": 78,
+        "binds": 0,
+        "payments": 0,
+        "transfers": 0,
+        "returns": 0,
+        "pauseRequests": 0,
+        "numericCues": 0
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          109.1796875
+        ]
+      ],
+      "cycles": []
+    },
+    {
+      "name": "spare0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "1D5EE2BC461981EC68BF71FD93FF558B71AC5423062DCF0D0CF9DEFA801C9562",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            116,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spare1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "B233EB730886CECD87DD9F75704449B265C22FDF801704D2305F52FEE8DD1273",
+      "source": {
+        "animations": 515,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 6,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            116,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lethal0",
+      "ticks": 307,
+      "body": 213,
+      "nativeAfterKo": 8,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        306
+      ],
+      "hash": "27EF7CB4F3D17017247752875D281C68A5ADD0793F34A55BFCBB2EC7C34E5215",
+      "source": {
+        "animations": 438,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 0,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            115,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            280,
+            1,
+            295
+          ],
+          "release": [
+            306,
+            5150
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lethal1",
+      "ticks": 307,
+      "body": 213,
+      "nativeAfterKo": 8,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        306
+      ],
+      "hash": "E3BFD35354D1D7B105050E1D5301DF02B58D35F6F3B77BDA773E94D8C5E0CBBC",
+      "source": {
+        "animations": 438,
+        "binds": 1,
+        "payments": 1,
+        "transfers": 1,
+        "returns": 1,
+        "pauseRequests": 0,
+        "numericCues": 8
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            115,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            280,
+            0,
+            -295
+          ],
+          "release": [
+            306,
+            5150
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chase0",
+      "ticks": 725,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        432
+      ],
+      "damage": [
+        196,
+        534
+      ],
+      "releases": [
+        345,
+        683
+      ],
+      "hash": "5E9F99409F50F7A00270FB3F85E2289EED195A008C96EE0CA6FF0B2A2D70A400",
+      "source": {
+        "animations": 1030,
+        "binds": 2,
+        "payments": 2,
+        "transfers": 2,
+        "returns": 2,
+        "pauseRequests": 12,
+        "numericCues": 16
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ],
+        [
+          432,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 432,
+          "pause": [
+            585,
+            589,
+            593,
+            597,
+            601,
+            605
+          ],
+          "standing": 710,
+          "bind": [
+            433,
+            205.0,
+            290
+          ],
+          "payment": [
+            534,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            584,
+            0
+          ],
+          "self": [
+            630,
+            1,
+            295
+          ],
+          "release": [
+            683,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chase1",
+      "ticks": 725,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        432
+      ],
+      "damage": [
+        196,
+        534
+      ],
+      "releases": [
+        345,
+        683
+      ],
+      "hash": "8D81BD3F4C3BC02E253CCA42276803A359D2CA6ABB69D4DFDAF12F117F5FEE0D",
+      "source": {
+        "animations": 1030,
+        "binds": 2,
+        "payments": 2,
+        "transfers": 2,
+        "returns": 2,
+        "pauseRequests": 12,
+        "numericCues": 16
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ],
+        [
+          432,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 432,
+          "pause": [
+            585,
+            589,
+            593,
+            597,
+            601,
+            605
+          ],
+          "standing": 710,
+          "bind": [
+            433,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            534,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            584,
+            1
+          ],
+          "self": [
+            630,
+            0,
+            -295
+          ],
+          "release": [
+            683,
+            5120
+          ]
+        }
+      ]
+    },
+    {
+      "name": "long0",
+      "ticks": 3683,
+      "body": 2437,
+      "nativeAfterKo": 8,
+      "hits": [
+        94,
+        516,
+        938,
+        1360,
+        1782,
+        2204,
+        2626,
+        3048,
+        3470
+      ],
+      "damage": [
+        196,
+        618,
+        1040,
+        1462,
+        1884,
+        2306,
+        2728,
+        3150,
+        3572
+      ],
+      "releases": [
+        345,
+        767,
+        1189,
+        1611,
+        2033,
+        2455,
+        2877,
+        3299,
+        3682
+      ],
+      "hash": "3B57158AB70F65C1553AE24A39FAE73806D5265D513049B8FEC75ACA10F5A04B",
+      "source": {
+        "animations": 4558,
+        "binds": 9,
+        "payments": 9,
+        "transfers": 9,
+        "returns": 9,
+        "pauseRequests": 48,
+        "numericCues": 72
+      },
+      "attempts": [
+        [
+          94,
+          0,
+          30.0
+        ],
+        [
+          516,
+          0,
+          30.0
+        ],
+        [
+          938,
+          0,
+          30.0
+        ],
+        [
+          1360,
+          0,
+          30.0
+        ],
+        [
+          1782,
+          0,
+          30.0
+        ],
+        [
+          2204,
+          0,
+          30.0
+        ],
+        [
+          2626,
+          0,
+          30.0
+        ],
+        [
+          3048,
+          0,
+          30.0
+        ],
+        [
+          3470,
+          0,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 0,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            46.640625,
+            131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            0
+          ],
+          "self": [
+            292,
+            1,
+            295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            205.0,
+            290
+          ],
+          "payment": [
+            618,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            0
+          ],
+          "self": [
+            714,
+            1,
+            295
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 938,
+          "pause": [
+            1091,
+            1095,
+            1099,
+            1103,
+            1107,
+            1111
+          ],
+          "standing": 1216,
+          "bind": [
+            939,
+            205.0,
+            290
+          ],
+          "payment": [
+            1040,
+            1058,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            1090,
+            0
+          ],
+          "self": [
+            1136,
+            1,
+            295
+          ],
+          "release": [
+            1189,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 1360,
+          "pause": [
+            1513,
+            1517,
+            1521,
+            1525,
+            1529,
+            1533
+          ],
+          "standing": 1638,
+          "bind": [
+            1361,
+            205.0,
+            290
+          ],
+          "payment": [
+            1462,
+            837,
+            -221,
+            1.0869565,
+            203
+          ],
+          "transfer": [
+            1512,
+            0
+          ],
+          "self": [
+            1558,
+            1,
+            295
+          ],
+          "release": [
+            1611,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 1782,
+          "pause": [
+            1935,
+            1939,
+            1943,
+            1947,
+            1951,
+            1955
+          ],
+          "standing": 2060,
+          "bind": [
+            1783,
+            205.0,
+            290
+          ],
+          "payment": [
+            1884,
+            634,
+            -221,
+            1.1904762,
+            186
+          ],
+          "transfer": [
+            1934,
+            0
+          ],
+          "self": [
+            1980,
+            1,
+            295
+          ],
+          "release": [
+            2033,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 2204,
+          "pause": [
+            2357,
+            2361,
+            2365,
+            2369,
+            2373,
+            2377
+          ],
+          "standing": 2482,
+          "bind": [
+            2205,
+            205.0,
+            290
+          ],
+          "payment": [
+            2306,
+            448,
+            -221,
+            1.25,
+            177
+          ],
+          "transfer": [
+            2356,
+            0
+          ],
+          "self": [
+            2402,
+            1,
+            295
+          ],
+          "release": [
+            2455,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 2626,
+          "pause": [
+            2779,
+            2783,
+            2787,
+            2791,
+            2795,
+            2799
+          ],
+          "standing": 2904,
+          "bind": [
+            2627,
+            205.0,
+            290
+          ],
+          "payment": [
+            2728,
+            271,
+            -221,
+            1.5625,
+            141
+          ],
+          "transfer": [
+            2778,
+            0
+          ],
+          "self": [
+            2824,
+            1,
+            295
+          ],
+          "release": [
+            2877,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 3048,
+          "pause": [
+            3201,
+            3205,
+            3209,
+            3213,
+            3217,
+            3221
+          ],
+          "standing": 3326,
+          "bind": [
+            3049,
+            205.0,
+            290
+          ],
+          "payment": [
+            3150,
+            130,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            3200,
+            0
+          ],
+          "self": [
+            3246,
+            1,
+            295
+          ],
+          "release": [
+            3299,
+            5120
+          ]
+        },
+        {
+          "issuer": 0,
+          "frame": 3470,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            3471,
+            205.0,
+            290
+          ],
+          "payment": [
+            3572,
+            15,
+            -221,
+            2.0833335,
+            15
+          ],
+          "transfer": [
+            3622,
+            0
+          ],
+          "self": [
+            3656,
+            1,
+            295
+          ],
+          "release": [
+            3682,
+            5150
+          ]
+        }
+      ]
+    },
+    {
+      "name": "long1",
+      "ticks": 3683,
+      "body": 2437,
+      "nativeAfterKo": 8,
+      "hits": [
+        94,
+        516,
+        938,
+        1360,
+        1782,
+        2204,
+        2626,
+        3048,
+        3470
+      ],
+      "damage": [
+        196,
+        618,
+        1040,
+        1462,
+        1884,
+        2306,
+        2728,
+        3150,
+        3572
+      ],
+      "releases": [
+        345,
+        767,
+        1189,
+        1611,
+        2033,
+        2455,
+        2877,
+        3299,
+        3682
+      ],
+      "hash": "CBBE47507BDCFBE1D0A982793DA89266C0CEA4099B2E31F179BF0BF7341A50C7",
+      "source": {
+        "animations": 4558,
+        "binds": 9,
+        "payments": 9,
+        "transfers": 9,
+        "returns": 9,
+        "pauseRequests": 48,
+        "numericCues": 72
+      },
+      "attempts": [
+        [
+          94,
+          1,
+          30.0
+        ],
+        [
+          516,
+          1,
+          30.0
+        ],
+        [
+          938,
+          1,
+          30.0
+        ],
+        [
+          1360,
+          1,
+          30.0
+        ],
+        [
+          1782,
+          1,
+          30.0
+        ],
+        [
+          2204,
+          1,
+          30.0
+        ],
+        [
+          2626,
+          1,
+          30.0
+        ],
+        [
+          3048,
+          1,
+          30.0
+        ],
+        [
+          3470,
+          1,
+          30.0
+        ]
+      ],
+      "cycles": [
+        {
+          "issuer": 1,
+          "frame": 94,
+          "pause": [
+            247,
+            251,
+            255,
+            259,
+            263,
+            267
+          ],
+          "standing": 372,
+          "bind": [
+            95,
+            -46.640625,
+            -131.64062
+          ],
+          "payment": [
+            196,
+            1500,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            246,
+            1
+          ],
+          "self": [
+            292,
+            0,
+            -295
+          ],
+          "release": [
+            345,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 516,
+          "pause": [
+            669,
+            673,
+            677,
+            681,
+            685,
+            689
+          ],
+          "standing": 794,
+          "bind": [
+            517,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            618,
+            1279,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            668,
+            1
+          ],
+          "self": [
+            714,
+            0,
+            -295
+          ],
+          "release": [
+            767,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 938,
+          "pause": [
+            1091,
+            1095,
+            1099,
+            1103,
+            1107,
+            1111
+          ],
+          "standing": 1216,
+          "bind": [
+            939,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            1040,
+            1058,
+            -221,
+            1,
+            221
+          ],
+          "transfer": [
+            1090,
+            1
+          ],
+          "self": [
+            1136,
+            0,
+            -295
+          ],
+          "release": [
+            1189,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 1360,
+          "pause": [
+            1513,
+            1517,
+            1521,
+            1525,
+            1529,
+            1533
+          ],
+          "standing": 1638,
+          "bind": [
+            1361,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            1462,
+            837,
+            -221,
+            1.0869565,
+            203
+          ],
+          "transfer": [
+            1512,
+            1
+          ],
+          "self": [
+            1558,
+            0,
+            -295
+          ],
+          "release": [
+            1611,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 1782,
+          "pause": [
+            1935,
+            1939,
+            1943,
+            1947,
+            1951,
+            1955
+          ],
+          "standing": 2060,
+          "bind": [
+            1783,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            1884,
+            634,
+            -221,
+            1.1904762,
+            186
+          ],
+          "transfer": [
+            1934,
+            1
+          ],
+          "self": [
+            1980,
+            0,
+            -295
+          ],
+          "release": [
+            2033,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 2204,
+          "pause": [
+            2357,
+            2361,
+            2365,
+            2369,
+            2373,
+            2377
+          ],
+          "standing": 2482,
+          "bind": [
+            2205,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            2306,
+            448,
+            -221,
+            1.25,
+            177
+          ],
+          "transfer": [
+            2356,
+            1
+          ],
+          "self": [
+            2402,
+            0,
+            -295
+          ],
+          "release": [
+            2455,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 2626,
+          "pause": [
+            2779,
+            2783,
+            2787,
+            2791,
+            2795,
+            2799
+          ],
+          "standing": 2904,
+          "bind": [
+            2627,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            2728,
+            271,
+            -221,
+            1.5625,
+            141
+          ],
+          "transfer": [
+            2778,
+            1
+          ],
+          "self": [
+            2824,
+            0,
+            -295
+          ],
+          "release": [
+            2877,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 3048,
+          "pause": [
+            3201,
+            3205,
+            3209,
+            3213,
+            3217,
+            3221
+          ],
+          "standing": 3326,
+          "bind": [
+            3049,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            3150,
+            130,
+            -221,
+            1.923077,
+            115
+          ],
+          "transfer": [
+            3200,
+            1
+          ],
+          "self": [
+            3246,
+            0,
+            -295
+          ],
+          "release": [
+            3299,
+            5120
+          ]
+        },
+        {
+          "issuer": 1,
+          "frame": 3470,
+          "pause": [],
+          "standing": null,
+          "bind": [
+            3471,
+            -205.0,
+            -290
+          ],
+          "payment": [
+            3572,
+            15,
+            -221,
+            2.0833335,
+            15
+          ],
+          "transfer": [
+            3622,
+            1
+          ],
+          "self": [
+            3656,
+            0,
+            -295
+          ],
+          "release": [
+            3682,
+            5150
+          ]
+        }
+      ]
+    }
+  ]
+}
