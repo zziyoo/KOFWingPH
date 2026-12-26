@@ -1,0 +1,42 @@
+[
+  {
+    "name": "archive_p1_win",
+    "fighters": [
+      "terry",
+      "terry"
+    ],
+    "winner": 1,
+    "attackAt": 30,
+    "limit": 1550
+  },
+  {
+    "name": "archive_p2_win",
+    "fighters": [
+      "terry",
+      "terry"
+    ],
+    "winner": 2,
+    "attackAt": 30,
+    "limit": 1550
+  },
+  {
+    "name": "fixture_p1_win",
+    "fighters": [
+      "fixture",
+      "fixture"
+    ],
+    "winner": 1,
+    "attackAt": 75,
+    "limit": 750
+  },
+  {
+    "name": "fixture_p2_win",
+    "fighters": [
+      "fixture",
+      "fixture"
+    ],
+    "winner": 2,
+    "attackAt": 75,
+    "limit": 750
+  }
+]

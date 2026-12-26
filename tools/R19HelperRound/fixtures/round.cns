@@ -1,0 +1,252 @@
+[Statedef -2]
+
+[State -2, Default]
+type = Helper
+trigger1 = !IsHelper && Alive && NumHelper(21900) = 0
+id = 21900
+stateno = 21900
+pos = 0,-100
+pausemovetime = 2
+supermovetime = 3
+
+[State -2, Explicit off]
+type = Helper
+trigger1 = !IsHelper && Alive && NumHelper(21901) = 0
+id = 21901
+stateno = 21900
+pos = 0,-110
+pausemovetime = 2
+supermovetime = 3
+preserve = 0
+
+[State -2, Explicit on]
+type = Helper
+trigger1 = !IsHelper && Alive && NumHelper(21902) = 0
+id = 21902
+stateno = 21900
+pos = 0,-120
+pausemovetime = 2
+supermovetime = 3
+preserve = 1
+
+[State -2, Zero budget and collision control]
+type = Helper
+trigger1 = !IsHelper && Alive && NumHelper(21903) = 0
+id = 21903
+stateno = 21910
+pos = 0,-130
+
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5900, To intro]
+type = ChangeState
+trigger1 = Time = 0
+value = 190
+
+[Statedef 190]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 190, Fight starts]
+type = ChangeState
+trigger1 = RoundState = 2
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 0, Post-KO readiness]
+type = CtrlSet
+trigger1 = RoundState = 3
+value = 1
+
+[State 0, Ordinary pause]
+type = Pause
+triggerall = TeamSide = @LEADER@
+trigger1 = RoundState = 2 && Time = 5
+time = 6
+movetime = 0
+
+[State 0, Super pause]
+type = SuperPause
+triggerall = RoundNo = 1 && TeamSide = @LEADER@
+trigger1 = RoundState = 2 && Time = 15
+time = 7
+movetime = 0
+anim = -1
+darken = 0
+unhittable = 0
+
+[State 0, Command helper to strike]
+type = VarSet
+triggerall = RoundNo = 1 && TeamSide = @LEADER@
+trigger1 = RoundState = 2 && Time = 25
+v = 55
+value = 1
+
+[State 0, Root strike]
+type = ChangeState
+trigger1 = RoundNo = 1 && RoundState = 2 && Command = "audit-strike"
+value = 21005
+
+[Statedef 21005]
+type = S
+movetype = A
+physics = N
+anim = 1000
+ctrl = 0
+
+[State 21005, Actual root attack]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+damage = 11
+pausetime = 8,7
+sparkno = -1
+hitsound = -1
+ground.type = High
+ground.hittime = 15
+ground.slidetime = 5
+ground.velocity = -2
+air.velocity = -2,-2
+
+[State 21005, Done]
+type = ChangeState
+trigger1 = Time >= 12
+value = 0
+
+[Statedef 21900]
+type = S
+physics = N
+anim = 1001
+
+[State 21900, Integer sentinel]
+type = VarSet
+trigger1 = Time = 0
+v = 0
+value = 123
+
+[State 21900, Float sentinel]
+type = VarSet
+trigger1 = Time = 0
+fv = 0
+value = 2.5
+
+[State 21900, Entry body]
+type = VarAdd
+trigger1 = 1
+v = 1
+value = 1
+
+[State 21900, Leave spawn state]
+type = ChangeState
+trigger1 = Time = 2
+value = 21901
+
+[Statedef 21901]
+type = S
+physics = N
+
+[State 21901, Active ticks]
+type = VarAdd
+trigger1 = 1
+v = 1
+value = 1
+
+[Statedef 21910]
+type = S
+physics = N
+anim = 1001
+
+[State 21910, Active ticks]
+type = VarAdd
+trigger1 = 1
+v = 1
+value = 1
+
+[State 21910, Called once]
+type = ChangeState
+trigger1 = Var(3) = 0 && Root,Var(55) = 1
+value = 21911
+
+[Statedef 21911]
+type = S
+movetype = A
+physics = N
+anim = 1000
+
+[State 21911, Mark attempted]
+type = VarSet
+trigger1 = Time = 0
+v = 3
+value = 1
+
+[State 21911, Actual overlap]
+type = PosSet
+trigger1 = Time = 0
+x = enemy,pos x
+y = 0
+
+[State 21911, Actual helper attack]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+damage = 3
+pausetime = 6,4
+kill = 0
+sparkno = -1
+hitsound = -1
+ground.type = High
+ground.hittime = 15
+ground.slidetime = 5
+ground.velocity = -2
+
+[State 21911, Default controller]
+type = VarAdd
+trigger1 = 1
+v = 1
+value = 1
+
+[State 21911, Hitpause opt-in]
+type = VarAdd
+trigger1 = HitPauseTime > 0
+ignorehitpause = 1
+v = 2
+value = 1
+
+[State 21911, Retreat]
+type = PosSet
+trigger1 = Time = 2
+y = -130
+
+[State 21911, Done]
+type = ChangeState
+trigger1 = Time = 8
+value = 21910
+
+[Statedef 180]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 180, Win marker]
+type = VarSet
+trigger1 = Time = 0
+v = 56
+value = 1

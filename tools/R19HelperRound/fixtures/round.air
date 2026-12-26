@@ -1,0 +1,17 @@
+[Begin Action 0]
+Clsn2Default: 1
+Clsn2[0] = -12,-55,12,0
+0,0,0,0,5
+0,0,0,-1,7
+
+[Begin Action 1000]
+Clsn2Default: 1
+Clsn2[0] = -12,-55,12,0
+Clsn1Default: 1
+Clsn1[0] = -26,-58,65,0
+0,0,0,0,5
+0,0,0,-1,7
+
+[Begin Action 1001]
+0,0,0,0,12
+0,0,0,-2,13

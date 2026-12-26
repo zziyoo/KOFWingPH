@@ -1,0 +1,171 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+type helperRoundScenario struct {
+	Seed     int32
+	Limit    int
+	AttackAt int
+	Winner   int
+}
+
+var helperRoundConfig helperRoundScenario
+var helperRoundFile *os.File
+var helperRoundLog *json.Encoder
+var helperRoundFrame = -1
+var helperRoundSeq int
+var helperRoundFight = [2]int{-1, -1}
+var helperRoundResetting bool
+
+func helperRoundBegin() {
+	if helperRoundFrame == -1 {
+		path := os.Getenv("R19_ROUND_TRACE")
+		if path == "" {
+			return
+		}
+		data, err := os.ReadFile(os.Getenv("R19_ROUND_SCENARIO"))
+		if err != nil {
+			panic(err)
+		}
+		if err = json.Unmarshal(data, &helperRoundConfig); err != nil {
+			panic(err)
+		}
+		helperRoundFile, err = os.Create(path)
+		if err != nil {
+			panic(err)
+		}
+		helperRoundLog = json.NewEncoder(helperRoundFile)
+		sys.randseed = helperRoundConfig.Seed
+	}
+	helperRoundFrame++
+	round := int(sys.roundNo)
+	if round <= 0 || round > len(helperRoundFight) {
+		return
+	}
+	if helperRoundFight[round-1] < 0 && sys.roundState() == 2 {
+		helperRoundFight[round-1] = helperRoundFrame
+		helperRoundEmit("fight", nil)
+	}
+	if round != 1 || helperRoundFight[0] < 0 ||
+		helperRoundFrame-helperRoundFight[0] != helperRoundConfig.AttackAt {
+		return
+	}
+
+	// Set up contact and one remaining HP. The attack, damage, hitpause,
+	// KO, win states, and round advance all go through the ordinary engine.
+	for seat := 0; seat < 2; seat++ {
+		root := sys.chars[seat][0]
+		root.setPosX(float32(2*seat-1)*15, true)
+		if seat+1 != helperRoundConfig.Winner {
+			root.lifeAdd(float64(1-root.life), false, true)
+		}
+		helperRoundEmit("contact_setup", root)
+	}
+}
+
+func helperRoundInput(c *Char, buttons [14]bool) [14]bool {
+	if helperRoundLog != nil && sys.roundNo == 1 && helperRoundFight[0] >= 0 &&
+		helperRoundFrame-helperRoundFight[0] == helperRoundConfig.AttackAt && c.playerNo+1 == helperRoundConfig.Winner {
+		buttons[4] = true
+	}
+	return buttons
+}
+
+func helperRoundWatch(c *Char) bool {
+	if helperRoundLog == nil || c.helperIndex < 0 {
+		return false
+	}
+	if c.helperIndex == 0 {
+		return c.playerNo < 2
+	}
+	switch c.helperId {
+	case 9900, 99999, 40000, 7600, 30000, 21900, 21901, 21902, 21903:
+		return true
+	}
+	return false
+}
+
+func helperRoundEmit(event string, c *Char) {
+	if helperRoundLog == nil {
+		return
+	}
+	helperRoundSeq++
+	row := map[string]any{
+		"seq": helperRoundSeq, "frame": helperRoundFrame, "event": event,
+		"round": sys.roundNo, "roundState": sys.roundState(), "intro": sys.intro,
+		"finish": sys.finishType, "score": sys.wins, "pause": sys.pausetime, "super": sys.supertime,
+	}
+	if c != nil {
+		row["seat"], row["id"], row["slot"] = c.playerNo+1, c.id, c.helperIndex
+		row["parent"], row["helper"], row["preserve"] = c.parentId, c.helperId, c.preserve
+		row["state"], row["prev"], row["time"] = c.ss.no, c.ss.prevno, c.ss.time
+		row["anim"], row["facing"] = c.animNo, c.facing
+		if c.anim != nil {
+			row["clock"] = [3]int32{c.anim.curtime, c.anim.curelem, c.anim.curelemtime}
+		}
+		row["paused"], row["hitpause"], row["pending"] = c.pauseBool, c.hitPauseTime, c.stchtmp
+		row["budget"] = [2]int32{c.pauseMovetime, c.superMovetime}
+		row["beforeBudget"] = [2]int32{c.prevPauseMovetime, c.prevSuperMovetime}
+		row["life"], row["win"], row["lose"] = c.life, c.win(), c.lose()
+		row["vars"], row["fvars"] = c.cnsvar, c.cnsfvar
+		row["resetting"] = helperRoundResetting
+	}
+	if err := helperRoundLog.Encode(row); err != nil {
+		panic(err)
+	}
+}
+
+func helperRoundSnapshot(event string) {
+	for _, side := range sys.chars {
+		for _, c := range side {
+			if helperRoundWatch(c) {
+				helperRoundEmit(event, c)
+			}
+		}
+	}
+}
+
+func helperRoundReset(begin bool) {
+	if helperRoundLog == nil {
+		return
+	}
+	if begin {
+		helperRoundResetting = true
+		helperRoundSnapshot("reset_before")
+	} else {
+		helperRoundSnapshot("reset_after")
+		helperRoundResetting = false
+	}
+}
+
+func helperRoundActor(event string, c *Char) {
+	if helperRoundWatch(c) {
+		helperRoundEmit(event, c)
+	}
+}
+
+func helperRoundEnd() {
+	if helperRoundLog == nil || !sys.tickNextFrame() {
+		return
+	}
+	helperRoundSnapshot("end")
+	if helperRoundFight[1] >= 0 && helperRoundFrame-helperRoundFight[1] >= 12 {
+		helperRoundStop("done", 0)
+	}
+	if helperRoundFrame+1 >= helperRoundConfig.Limit {
+		helperRoundStop("incomplete", 2)
+	}
+}
+
+func helperRoundStop(event string, status int) {
+	helperRoundEmit(event, nil)
+	if err := helperRoundFile.Close(); err != nil {
+		panic(err)
+	}
+	fmt.Fprintln(os.Stderr, "R19_HELPER_ROUND", event)
+	os.Exit(status)
+}

@@ -1,0 +1,83 @@
+--- a/src/char.go
++++ b/src/char.go
+@@ -6923,6 +6923,7 @@
+ 	}
+ 
+ 	c.stchtmp = true
++	helperRoundActor("state", c)
+ 	return true
+ }
+ 
+@@ -7130,6 +7131,7 @@
+ 		sys.charList.enemyNearChanged = true
+ 	}
+ 
++	helperRoundActor("remove", c)
+ 	sys.charList.delete(c)
+ 	c.helperIndex = -1
+ 	c.setCSF(CSF_destroy)
+@@ -14001,6 +14003,7 @@
+ }
+ 
+ func (cl *CharList) action() {
++	helperRoundBegin()
+ 	// Reorder the slice so the following loop hits characters in priority order
+ 	// Sorting the characters first makes new helpers wait for their turn and allows RunOrder trigger accuracy
+ 	cl.updateRunOrder()
+@@ -14011,6 +14014,9 @@
+ 	// Prepare characters before performing their actions
+ 	for _, c := range cl.runOrder {
+ 		c.actionPrepare()
++		if sys.pausetime > 0 || sys.supertime > 0 {
++			helperRoundActor("prepare", c)
++		}
+ 	}
+ 
+ 	// Run actions for each character in the sorted list
+--- a/src/bytecode.go
++++ b/src/bytecode.go
+@@ -6268,6 +6268,7 @@
+ 		h.localcoord = crun.localcoord
+ 	}
+ 	crun.helperInit(h, st, pt, pos, f, rp)
++	helperRoundActor("spawn", h)
+ 	return false
+ }
+ 
+--- a/src/input.go
++++ b/src/input.go
+@@ -2822,6 +2822,7 @@
+ 		}
+ 	}
+ 
++	buttons = helperRoundInput(char, buttons)
+ 	// Convert bool slice back to named inputs
+ 	U, D, L, R := buttons[0], buttons[1], buttons[2], buttons[3]
+ 	a, b, c := buttons[4], buttons[5], buttons[6]
+--- a/src/system.go
++++ b/src/system.go
+@@ -2471,6 +2471,8 @@
+ 
+ // TODO: This function is still a bit overloaded because it's handling some selections instead of doing a pure reset
+ func (s *System) resetRound() {
++	helperRoundReset(true)
++	defer helperRoundReset(false)
+ 	if s.sel.gameParams.PersistRounds && !s.roundResetFlg && !s.reloadFlg {
+ 		s.persistRoundCount++
+ 	}
+@@ -2830,6 +2832,7 @@
+ 	if s.matchPaused() {
+ 		return
+ 	}
++	defer helperRoundEnd()
+ 
+ 	var x, y, scl float32 = s.cam.Pos[0], s.cam.Pos[1], s.cam.Scale / s.cam.BaseScale()
+ 	s.cam.ResetTracking()
+@@ -4402,6 +4405,7 @@
+ 			!(s.tmode[0] == TM_Turns && s.effectiveLoss[0]) &&
+ 			!(s.tmode[1] == TM_Turns && s.effectiveLoss[1]) {
+ 			// Prepare for the next round
++			helperRoundSnapshot("advance")
+ 			s.roundNo++
+ 			for i := range s.roundsExisted {
+ 				s.roundsExisted[i]++

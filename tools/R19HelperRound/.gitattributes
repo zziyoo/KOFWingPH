@@ -1,0 +1,2 @@
+* text eol=lf
+instrumentation.patch whitespace=-blank-at-eol,-space-before-tab

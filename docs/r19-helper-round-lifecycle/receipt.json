@@ -1,0 +1,379 @@
+{
+  "base": "1a6b201cb08028941e5ca3c0d4b04a31b3d26187",
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "archiveFiles": 41,
+  "archiveMembers": {
+    "Terry-KOF98.def": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+    "Terry-2-3.cns": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4",
+    "Config.cns": "331cfd1ee377f4649dc49b94d0fc0759f448206086ffc7bfe12e2c3073c5645c",
+    "Helper.cns": "b2d683f70a3c6dd76587edee1a54f0638f9c6e006d5c70af598ff9b0163dd62a",
+    "Member.cns": "ede81972bdebd227faf4ca2d78e0bd15980f1b250f949a4d00d5dd4844e717b3",
+    "Terry.cns": "d1c25e17949ce0322742dd41cc4aa5a5490bf123a85803dfb5c2576460eb7fc1",
+    "Terry.cmd": "ee57ffe1d6d4a2770b47590ab69177de79b24ccfc0153702dd3602f633507b59",
+    "Terry.air": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851"
+  },
+  "defaultPreserveSites": {
+    "40000": [
+      150,
+      163
+    ],
+    "7600": [
+      165,
+      180
+    ],
+    "99999": [
+      185,
+      198
+    ],
+    "9900": [
+      213,
+      221
+    ]
+  },
+  "ikemenCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "engineGitBlobs": {
+    "anim.go": "5c9d9c061f2e47d33d06b25bb32fb76bbf4543f6",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "fightscreen.go": "5e14907eecd104d2f4985967758b59977151647f",
+    "input.go": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "engineBinarySha256": "8e35c0c8c9622f49c219fdfa1b60bd2b3e510c6e348df8167c5eed741d0dfe59",
+  "inheritedRunnerSha256": "44a6d373763e783457fcb53947ac19c1fed837c13dc4a673ba89061def12c782",
+  "auditToolSha256": {
+    ".gitattributes": "4fb431420ab1a792a0ac12feb2978fab9ad344415db9300b96f737064bc76682",
+    "audit.py": "3d9eddf81187884d677bcf292923bf496e379ce51bd8f69129939a708fa76f19",
+    "fixtures/round.air": "d0d3cc08fd387dc669d7920d8cffef5343a47339545d7a1a8e049fe6eb6e4838",
+    "fixtures/round.cmd": "4a8bf27f26412afbff9dab5a783b2dcc76a2589648f5e5dac9ce1338865ae337",
+    "fixtures/round.cns": "75999d928ffe15bf3e01f11459fef70d5139d870cb87c440121db83e47587bd3",
+    "instrumentation.patch": "c222e594e6d2938b46ed4e5ec575bc906e174b2b635ff84f38170faeb549667f",
+    "probe.go.txt": "ee9a1eabf55cba79c5e72eee6f974b82a87691178864e6fef10194bccff5c3e4",
+    "scenarios.json": "4c84da706902f834789ed86cdd93b2766a489b5fd204e8da44be256be2cbea1c",
+    "verify.py": "4fd1161ebd1bf51f89ca679edfef0771e6625a4a93107a6c6c6fe539cf1b1647"
+  },
+  "runs": {
+    "archive_p1_win": {
+      "frames": 866,
+      "records": 10400,
+      "winner": 1,
+      "rawSha256": "bfb30672fe9f8ad50610752958f5626a2e5f2cb19ddc50ca348b35949bc4154a",
+      "firstFight": 311,
+      "contactSetup": 341,
+      "lifeZero": 346,
+      "koDecision": 347,
+      "winnerPhase": 437,
+      "state180": 481,
+      "roundReset": 844,
+      "secondFight": 853,
+      "rootHitPauseFrames": [
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354,
+        355
+      ],
+      "lifecycle": [
+        {
+          "seat": 1,
+          "helper": 40000,
+          "oldId": 58,
+          "oldSlot": 1,
+          "oldEndTime": 845,
+          "newId": 575,
+          "newSlot": 1,
+          "bornRound2": 845
+        },
+        {
+          "seat": 1,
+          "helper": 99999,
+          "oldId": 60,
+          "oldSlot": 3,
+          "oldEndTime": 845,
+          "newId": 576,
+          "newSlot": 2,
+          "bornRound2": 845
+        },
+        {
+          "seat": 1,
+          "helper": 9900,
+          "oldId": 66,
+          "oldSlot": 5,
+          "oldEndTime": 453,
+          "newId": 581,
+          "newSlot": 3,
+          "bornRound2": 846
+        },
+        {
+          "seat": 2,
+          "helper": 40000,
+          "oldId": 62,
+          "oldSlot": 1,
+          "oldEndTime": 845,
+          "newId": 577,
+          "newSlot": 1,
+          "bornRound2": 845
+        },
+        {
+          "seat": 2,
+          "helper": 99999,
+          "oldId": 64,
+          "oldSlot": 3,
+          "oldEndTime": 845,
+          "newId": 578,
+          "newSlot": 2,
+          "bornRound2": 845
+        },
+        {
+          "seat": 2,
+          "helper": 9900,
+          "oldId": 67,
+          "oldSlot": 5,
+          "oldEndTime": 453,
+          "newId": 582,
+          "newSlot": 4,
+          "bornRound2": 846
+        }
+      ],
+      "transient30000": 524,
+      "reserveResultFlags": {
+        "winner": 593,
+        "loser": 437
+      }
+    },
+    "archive_p2_win": {
+      "frames": 866,
+      "records": 10400,
+      "winner": 2,
+      "rawSha256": "c837d7d099419d1a937f49425e0e700740431786f7bf787aae6bc98f0d156c1a",
+      "firstFight": 311,
+      "contactSetup": 341,
+      "lifeZero": 346,
+      "koDecision": 347,
+      "winnerPhase": 437,
+      "state180": 481,
+      "roundReset": 844,
+      "secondFight": 853,
+      "rootHitPauseFrames": [
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354,
+        355
+      ],
+      "lifecycle": [
+        {
+          "seat": 1,
+          "helper": 40000,
+          "oldId": 58,
+          "oldSlot": 1,
+          "oldEndTime": 845,
+          "newId": 575,
+          "newSlot": 1,
+          "bornRound2": 845
+        },
+        {
+          "seat": 1,
+          "helper": 99999,
+          "oldId": 60,
+          "oldSlot": 3,
+          "oldEndTime": 845,
+          "newId": 576,
+          "newSlot": 2,
+          "bornRound2": 845
+        },
+        {
+          "seat": 1,
+          "helper": 9900,
+          "oldId": 66,
+          "oldSlot": 5,
+          "oldEndTime": 453,
+          "newId": 581,
+          "newSlot": 4,
+          "bornRound2": 846
+        },
+        {
+          "seat": 2,
+          "helper": 40000,
+          "oldId": 62,
+          "oldSlot": 1,
+          "oldEndTime": 845,
+          "newId": 578,
+          "newSlot": 1,
+          "bornRound2": 845
+        },
+        {
+          "seat": 2,
+          "helper": 99999,
+          "oldId": 64,
+          "oldSlot": 3,
+          "oldEndTime": 845,
+          "newId": 579,
+          "newSlot": 2,
+          "bornRound2": 845
+        },
+        {
+          "seat": 2,
+          "helper": 9900,
+          "oldId": 67,
+          "oldSlot": 5,
+          "oldEndTime": 453,
+          "newId": 582,
+          "newSlot": 3,
+          "bornRound2": 846
+        }
+      ],
+      "transient30000": 524,
+      "reserveResultFlags": {
+        "winner": 593,
+        "loser": 437
+      }
+    },
+    "fixture_p1_win": {
+      "frames": 486,
+      "records": 5149,
+      "winner": 1,
+      "rawSha256": "79d0f36034e644ac8c40363102e18b861363f64ab905743721bbb27f6b88d04b",
+      "firstFight": 8,
+      "contactSetup": 83,
+      "lifeZero": 84,
+      "koDecision": 85,
+      "winnerPhase": 164,
+      "state180": 208,
+      "roundReset": 464,
+      "secondFight": 473,
+      "rootHitPauseFrames": [
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ],
+      "ownHitPause": [
+        46,
+        51
+      ],
+      "retained": [
+        {
+          "seat": 1,
+          "id": 60,
+          "slot": 3,
+          "timeAtReset": 455,
+          "clockAtReset": [
+            7,
+            0,
+            7
+          ]
+        },
+        {
+          "seat": 2,
+          "id": 64,
+          "slot": 3,
+          "timeAtReset": 455,
+          "clockAtReset": [
+            7,
+            0,
+            7
+          ]
+        }
+      ],
+      "pauseR1": [
+        14,
+        19
+      ],
+      "superPauseR1": [
+        30,
+        36
+      ],
+      "pauseR2": [
+        479,
+        484
+      ]
+    },
+    "fixture_p2_win": {
+      "frames": 486,
+      "records": 5149,
+      "winner": 2,
+      "rawSha256": "242637fcc0703380cb795da7a7a2424ebd1946d46bc46ae3424c78e18758fe2a",
+      "firstFight": 8,
+      "contactSetup": 83,
+      "lifeZero": 84,
+      "koDecision": 85,
+      "winnerPhase": 164,
+      "state180": 208,
+      "roundReset": 464,
+      "secondFight": 473,
+      "rootHitPauseFrames": [
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ],
+      "ownHitPause": [
+        46,
+        51
+      ],
+      "retained": [
+        {
+          "seat": 1,
+          "id": 60,
+          "slot": 3,
+          "timeAtReset": 455,
+          "clockAtReset": [
+            7,
+            0,
+            7
+          ]
+        },
+        {
+          "seat": 2,
+          "id": 64,
+          "slot": 3,
+          "timeAtReset": 455,
+          "clockAtReset": [
+            7,
+            0,
+            7
+          ]
+        }
+      ],
+      "pauseR1": [
+        14,
+        19
+      ],
+      "superPauseR1": [
+        30,
+        36
+      ],
+      "pauseR2": [
+        479,
+        484
+      ]
+    }
+  },
+  "fixtureMirroredHelperEnds": 3888,
+  "evidenceSha256": {
+    "actors.csv": "9ead15ae5093e021bbfaff83ff6b45803311c92155719339998105037b11016b",
+    "events.ndjson": "27011653a707a28ef8368311e2acac542c2329d113e05ab4a31cb221f8602981"
+  }
+}
