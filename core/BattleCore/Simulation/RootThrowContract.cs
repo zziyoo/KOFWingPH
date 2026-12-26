@@ -14,6 +14,8 @@ public enum RootThrowView { Standard, Wide }
 public sealed record RootThrowContract(string Left, string Right, int LeftLife=1500, int RightLife=1500,
     RootThrowOpening Opening=RootThrowOpening.Short,RootThrowView View=RootThrowView.Standard)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ProgramId { get; init; }
     internal RootThrowRoute Route { get; init; } = RootThrowRoute.Mirror;
     internal int Envelope => View==RootThrowView.Wide ? 385 : 295;
     internal int FirstGameTime => Opening switch {
@@ -26,6 +28,8 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
     {
         static bool Alias(string name) => name is {Length:>=1 and <=32} && name.All(char.IsAsciiLetterOrDigit);
         static bool Measured(int life) => life is 1 or 115 or 116 or 200 or 1500;
+        if (ProgramId!=(Route.Source==null ? null : RealThrowProgram.ImageSha256))
+            throw new ArgumentException("Supply the exact source program to read a linked session.");
         if (!Alias(Left) || !Alias(Right) || !Measured(LeftLife) || !Measured(RightLife) ||
             LeftLife!=1500 && RightLife!=1500 || !Enum.IsDefined(Opening) || !Enum.IsDefined(View) ||
             View==RootThrowView.Wide && (LeftLife!=1500 || RightLife!=1500 || Opening!=RootThrowOpening.Short))
@@ -41,12 +45,13 @@ internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, in
     float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength, RootRecovery RecoveryBody)
 {
     internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
+    internal RealThrowProgram? Source { get; init; }
     internal int Active { get; init; } = 1;
     internal FixedPoint WalkStep { get; init; } = Walk;
     internal int GravityAfter { get; init; } = 4;
     internal int PausePeriod { get; init; } = 2;
     internal int Idle { get; init; }
-    internal RootLifePayment Pay(int frame,int life) => RootLifePayment.Resolve(frame,life);
+    internal RootLifePayment Pay(int frame,int life) => Source?.Pay(frame,life) ?? RootLifePayment.Resolve(frame,life);
 
     // Ties on the 1/4 grid go toward negative world X, even for seat 1.
     internal static int CameraGrid(float world) => (int)MathF.Ceiling(world*4-.5f);

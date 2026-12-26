@@ -30,18 +30,20 @@ public sealed partial class SourceRootThrowPair
     private static BattleSession OpenPair(int leftLife,int rightLife,RootThrowContract? contract,BattleState? restore)
     {
         var route=contract?.Route ?? RootThrowRoute.Mirror;
+        var program=route.Source;
+        int health=program?.Health ?? 1500;
         FighterDefinition Fighter(string id) => new(id,
-            [new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
+            [program?.Command() ?? new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
             [new("capture", "orbit", route.Startup, route.Active, contract==null ? 5 : route.Recovery, throws: [
                 new("touch", contract==null ? 48 : route.Range, techable:false, targetStates:ThrowTargetStates.Standing)])],
-            movement:new MovementDefinition(route.WalkStep, route.WalkStep,
+            movement:new MovementDefinition(route.WalkStep, program?.WalkBack ?? route.WalkStep,
                 3, 6, 9, 1, 2));
         var roster = contract==null ? new FightRoster(Fighter("Cobalt"),Fighter("Ember")) :
             new FightRoster(Fighter("audit-"+contract.Left),Fighter("audit-"+contract.Right));
         var pair = new SourceRootThrowPair(roster,"capture",route.Hit,1,hidden:true);
         var state = restore ?? new BattleState(0, [
-            FighterState.Create(0,1500,-70,Facing.Right) with { Health=leftLife },
-            FighterState.Create(1,1500,70,Facing.Left) with { Health=rightLife }
+            FighterState.Create(0,health,-70,Facing.Right) with { Health=leftLife },
+            FighterState.Create(1,health,70,Facing.Left) with { Health=rightLife }
         ], BattleState.CurrentStateVersion) {
             RootThrow=new(leftLife,rightLife,0,null,null) {
                 Ledger=contract==null ? null : new(contract)
@@ -66,15 +68,16 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
 
     internal void Validate(BattleState s)
     {
+        var route=Ledger?.Contract.Route ?? RootThrowRoute.Mirror;
         int envelope=Ledger?.Contract?.Envelope ?? 295;
         if (Ledger==null && (!Allowed(LeftLife,RightLife) || s.SourceGameTimeBase!=SourceRootThrowExecution.ClockOrigin) ||
-            s.StateVersion!=BattleState.CurrentStateVersion || s.Frame>BattleEvent.MaxFrameForEventIds ||
+            s.ImportedThrow!=null || s.StateVersion!=BattleState.CurrentStateVersion || s.Frame>BattleEvent.MaxFrameForEventIds ||
             s.SourceOpening!=null || s.SourceRandom!=null || s.TargetAcquisitions!=null ||
             s.SourceObjects!=null || s.Projectiles.Count!=0 || s.NextProjectileId!=1 ||
             s.PendingThrow!=null || s.ThrowLock!=null || s.RoundTimerRemainingFrames!=null ||
             s.SuperPause.IsActive || s.ScriptedPause.IsActive || s.RoundOutro.IsActive ||
             s.Fighter(0).Id!=0 || s.Fighter(1).Id!=1 || s.Fighter(0).Facing!=Facing.Right ||
-            s.Fighter(1).Facing!=Facing.Left || s.Fighters.Any(f=>f.MaxHealth!=1500) ||
+            s.Fighter(1).Facing!=Facing.Left || s.Fighters.Any(f=>f.MaxHealth!=(route.Source?.Health ?? 1500)) ||
             s.Fighters.Any(f=>f.RecognitionState.LastObservedFrame!=s.Frame-1) ||
             s.Fighter(0).PositionX < -envelope || s.Fighter(1).PositionX > envelope ||
             s.Fighter(0).PositionX >= s.Fighter(1).PositionX ||
@@ -113,14 +116,13 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             return;
         }
 
-        var route=Ledger?.Contract.Route ?? RootThrowRoute.Mirror;
         if (e.Grab is not {} g || Issuer!=g.Issuer || g.Life!=prior || s.SourceTargetRoundSerial!=1 ||
             s.SourceTargetSelection!=true || s.SourceTargets is not {} links || links.Count!=(e.Released ? 0 : 1) ||
             !e.Released && (links[0].HitId!=g.HitId || links[0].AcquiredFrame!=g.Frame ||
                 links[0].AttackerSeat!=a || links[0].TargetSeat!=b) ||
             s.Fighter(b).LastThrowStartFrame!=g.Frame-route.Startup || g.Frame>=s.Frame ||
             s.Frame-g.Frame>route.MaxFrames ||
-            s.Round!=(e.StateNumber==e.Route.RecoveryBody.Knockout ?
+            s.Round!=(e.StateNumber==route.RecoveryBody.Knockout ?
                 RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress))
             throw new ArgumentException("Invalid acquisition, release or terminal round.");
 
@@ -156,7 +158,7 @@ public sealed partial class BattleSimulation
     private readonly RootThrowContract? _contract;
 
     internal BattleSimulation(FightRoster roster, SourceRootThrowPair pair, int leftLife,int rightLife,RootThrowContract? contract)
-        : this(roster,new StageDefinition(-(contract?.Envelope ?? 295),contract?.Envelope ?? 295,0,30))
+        : this(roster,new StageDefinition(-(contract?.Envelope ?? 295),contract?.Envelope ?? 295,0,contract?.Route.Source?.Separation ?? 30))
         => (_livePair,_leftLife,_rightLife,_contract)=(pair,leftLife,rightLife,contract);
 
     private BattleStepResult StepLive(BattleState s, FrameInput input)
@@ -165,6 +167,13 @@ public sealed partial class BattleSimulation
             round.Ledger?.Contract!=_contract || round.LeftLife!=_leftLife || round.RightLife!=_rightLife)
             throw new ArgumentException("Wrong session, frame or finished round.");
         round.Validate(s);
+        if (_contract?.Route.Source!=null)
+        {
+            const InputBits supported=InputBits.Down|InputBits.Left|InputBits.Right|InputBits.LightPunch;
+            foreach (var keys in new[]{input.Player1,input.Player2})
+                if ((keys & ~supported)!=0 || keys.HasFlag(InputBits.Left|InputBits.Right))
+                    throw new NotSupportedException("Input outside the observed ground command domain.");
+        }
         if (round.Execution is {} current)
             return StepCaptured(s,input,round,current);
 

@@ -2923,6 +2923,8 @@ public sealed partial class BattleSimulation
                 && !IsMoveInvulnerable(roster.Fighter(target), defender, HitImmunity.Throw)
                 && (_boxFixture is {} fixture
                     ? fixture.Touches(attacker, defender, definition)
+                    : _contract?.Route.Source is {} program
+                    ? program.Touches(attacker,defender)
                     : definition.AllowsTarget(defender.LogicState)
                        && IsWithinThrowReach(attacker, defender, definition.Range));
 

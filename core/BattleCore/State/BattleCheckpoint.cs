@@ -93,7 +93,9 @@ public static class BattleCheckpoint
         (state.SourceOpening?.HasNativeBranches==true?OpeningBranchFormatOffset:0)+
         (state.SourceOpening?.HasNativeBranchReturns==true?OpeningBranchReturnFormatOffset:0)+
         (state.RootThrow is null ? 0 : LiveThrowOffset)+(state.RootThrow?.Ledger==null ? 0 : RootContractOffset)+
-        (state.ImportedThrow is null ? 0 : ImportedThrowOffset);
+        (state.ImportedThrow is null ? 0 : ImportedThrowOffset)+
+        (state.RootThrow?.Ledger?.Contract?.ProgramId is null ? 0 : LinkedThrowOffset);
+    private const long LinkedThrowOffset = 2684354560000L;
     private const long ImportedThrowOffset = 1342177280000L;
     private const long LiveThrowOffset = 335544320000L;
     private const long RootContractOffset = 671088640000L;
@@ -120,11 +122,14 @@ public static class BattleCheckpoint
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
 
-    public static BattleState Read(ReadOnlySpan<byte> bytes)
+    public static BattleState Read(ReadOnlySpan<byte> bytes) => ReadLinked(bytes,null);
+
+    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program)
     {
         var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
         CheckVersion((long?)tree["Format"], (int?)tree["StateVersion"]);
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
+        if (program!=null) c=c with { RootThrow=program.Attach(c.RootThrow) };
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
@@ -174,6 +179,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format >= LinkedThrowOffset) format -= LinkedThrowOffset;
         if (format >= ImportedThrowOffset) format -= ImportedThrowOffset;
         if (format >= RootContractOffset) format -= RootContractOffset;
         if (format >= LiveThrowOffset) format -= LiveThrowOffset;

@@ -23,6 +23,12 @@ public sealed record RootLifePayment(int Frame, int Before, int Request, float D
             _ => throw new ArgumentOutOfRangeException(nameof(life))
         };
         float defense = 100f * (1f / multiplier) / 100f;
+        return Settle(frame,life,request,defense);
+    }
+
+    // Native defense is applied here once. No K2 policy is enabled on this branch.
+    internal static RootLifePayment Settle(int frame,int life,int request,float defense)
+    {
         double amount = Math.Clamp(-(double)request / defense, 1d, life);
         return new(frame, life, request, defense, (int)Math.Round(amount, MidpointRounding.AwayFromZero));
     }
@@ -65,8 +71,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         var route=contract?.Route ?? RootThrowRoute.Mirror;
         int envelope=contract?.Envelope ?? Limit;
         if (g.Issuer is not (0 or 1) || g.HitId != route.Hit || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
-            g.Frame < route.Startup || g.Life is < 1 or > 1500 || g.FromX < -envelope || g.FromX > envelope ||
-            g.ToX < -envelope || g.ToX > envelope || (g.ToX-g.FromX)*g.Facing < 30 ||
+            g.Frame < route.Startup || g.Life<1 || g.Life>(route.Source?.Health ?? 1500) || g.FromX < -envelope || g.FromX > envelope ||
+            g.ToX < -envelope || g.ToX > envelope || (g.ToX-g.FromX)*g.Facing < (route.Source?.Separation ?? 30) ||
             (g.ToX-g.FromX)*g.Facing > (contract==null ? 48 : route.Range))
             throw new ArgumentException("Invalid standing root contact.");
         if (contract!=null) route.CheckContact(g,contract);
@@ -108,7 +114,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     {
         int dir=Grab.Facing;
         var x=IssuerX*dir;
-        var edge=Project(X)*dir-30;
+        var edge=Project(X)*dir-(Route.Source?.Separation ?? 30);
         if (moved)
         {
             x+=Route.WalkStep;
@@ -138,7 +144,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         var n = this with { Pending=false, BoundTo=null, Pause=0, IssuerTime=a+1, Time=Time+1 };
         if (IssuerState == Route.Action)
         {
-            if (a == 0)
+            if (a == (Route.Source?.BindAt ?? 0))
             {
                 // Width constrains the issuer before the one-tick default bind.
                 int dir = Grab.Facing;
