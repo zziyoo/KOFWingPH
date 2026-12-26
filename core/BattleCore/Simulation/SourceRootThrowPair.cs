@@ -59,18 +59,24 @@ public sealed partial class SourceRootThrowPair
         return new(this, result.State, result.Events);
     }
 
-    internal BattleStepResult Settle(BattleStepResult result)
+    internal BattleStepResult Settle(BattleStepResult result) =>
+        SettleRoots(result, _round, _ => (_move, _hitId));
+
+    internal static BattleStepResult SettleRoots(BattleStepResult result, int round,
+        Func<int, (string Move, int Hit)> resolve)
     {
         var hits = result.Events.Where(e => e.Type == BattleEventType.ThrowHit).ToArray();
         if (hits.Length == 0) return result;
         var hit = hits.Single();
         int seat = hit.SourceFighterId;
-        if (hit.MoveId != _move || hit.SourceObjectId != null || hit.ProjectileId != null || hit.Amount != 0 ||
-            seat is not (0 or 1) || hit.TargetFighterId != 1-seat || result.State.Round.IsFinished)
+        if (seat is not (0 or 1) || hit.SourceObjectId != null || hit.ProjectileId != null || hit.Amount != 0 ||
+            hit.TargetFighterId != 1-seat || result.State.Round.IsFinished || hit.Frame != result.FrameBefore)
             throw new NotSupportedException("Unexpected settlement in the isolated root pair.");
-        var next = result.State with { SourceTargetRoundSerial = _round, SourceTargetSelection = true };
+        var route = resolve(seat);
+        if (hit.MoveId != route.Move) throw new NotSupportedException("Unlinked throw contact.");
+        var next = result.State with { SourceTargetRoundSerial = round, SourceTargetSelection = true };
         var link = new SourceTargetRelation(SourceTargetIdentity.Root(next, seat),
-            SourceTargetIdentity.Root(next, 1-seat), hit.Frame) { HitId = _hitId, SelectionOrder = 0 };
+            SourceTargetIdentity.Root(next, 1-seat), hit.Frame) { HitId = route.Hit, SelectionOrder = 0 };
         next = next with { SourceTargets = SourceTargetRelations.Forward([link]),
             SourceTargetedBy = SourceTargetRelations.Reverse([link]) };
         SourceTargetRelations.Validate(next);

@@ -389,6 +389,9 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_import != null) return StepImported(state, input);
+        if (state.ImportedThrow != null)
+            throw new NotSupportedException("Imported root states require their linked simulator.");
         if (_livePair != null) return StepLive(state, input);
         if (state.RootThrow != null)
             throw new NotSupportedException("The hidden root match requires its own simulator.");

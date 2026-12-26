@@ -77,7 +77,7 @@ def _bank(root, edge, gap):
         Defense=integer(root["defense"], 1, 10000),
         Entry=dict(Number=g["number"], HitId=integer(g["hitId"], 0, 2_147_483_647),
                    Startup=integer(g["startup"], 1, 120), Recovery=integer(g["recovery"], 1, 120),
-                   Range=integer(g["range"], gap, edge * 2), P1=a["number"], P2=b["number"]),
+                   Range=integer(g["range"], gap, min(edge * 2, 200)), P1=a["number"], P2=b["number"]),
         Sequence=dict(Action=a["number"], Hold=b["number"],
                       Bind=dict(At=begin, Duration=duration, X=integer(bind["x"], gap, edge * 2),
                                 Y=integer(bind["y"], 0, 300)),
