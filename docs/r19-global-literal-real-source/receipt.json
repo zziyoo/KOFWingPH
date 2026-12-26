@@ -1,0 +1,349 @@
+{
+  "audit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "binary": "7541ba0ff6cc34a63494e02b0a48a53026b5351c28b0c3beeb06b1e98cfcb95f",
+  "common": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+  "dllSha256": [
+    "21f96bb6f21367790ea702f7666da8f9b30e0d1442dab75ac0ae13e6592c9c8f",
+    "2d3c6adf1e9b7ec7a753b0a2f8990a65129d5f4b75068974721f0c2de9c4113e",
+    "47a3b27654832d9f7e5719c88078210a3dbfd6407b559c5a3c4eb8ab7d0ebdb6",
+    "679c54430a5c26b0e3b64d013dc9a4e949fa30266957f1659e401f432d56b51d",
+    "885f0d54133ad10bc5a06d3a21753c17aaad70fa39c670afdfa0c766e5741859",
+    "d1184f8e399dc52bd60735d2af20c37d58555512f4152f8d10789d8e325024df",
+    "db2c62bfc7c7eabe40f992c50fc28480172abc814c48ce9ab1bd6aad4171acbd",
+    "e699e88cdaff46bff3c47fd6619242c5715f4d94de70413b7a60fce825bc814b"
+  ],
+  "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "go": "go version go1.27.4 windows/amd64",
+  "inputFramesPerRun": 574,
+  "observer": {
+    "bytecode.go": "12f27a6e2fc0e2c8ef69a58fcd4706718f96c30731c3d46577c4e93ec1c32972",
+    "char.go": "834cb0bb4d1b68370000c86f335ec7afee6e6d7ebe3c9cd8a42de49dfb5511c5",
+    "compiler.go": "94ad9282092d9bcc6e4bb592a435eaf3fbb5fc29d8eea9b9f2fef94a084913d1",
+    "input.go": "8c553ac1c31fccc5a6a7a417ff28a646c1a7f6f1b29271e87f45a92d6b52b153",
+    "root_probe.go": "49f70d0a7b885182dd1d38f20ada60ef9418af5864c8b4d7f1381213e18338ab",
+    "system.go": "eec28daf3bc111e024004e42406741615ec8e99232fafd1be6d5782ab4f48df4",
+    "system_sdl.go": "892f376c96693149ae33de4cc67108bfed37f37e7d5727851f7d3138492d2e43",
+    "util_desktop.go": "538a54e001ae303ffeff8d1092ca1f96e5ecc688e21ac68fa003ad44c02be102"
+  },
+  "projectionFramesPerRun": 81,
+  "projectionSha256": "b82d0655c21699d90e1e8965358c2c3cd0c8b702c500fc4728c6a2f18ee40177",
+  "seats": [
+    1,
+    2
+  ],
+  "selectionTicksPerSeat": {
+    "chain": [
+      551,
+      553,
+      555
+    ],
+    "palette11": [],
+    "recover": [
+      551,
+      552,
+      553,
+      555
+    ]
+  },
+  "source": {
+    "actor": {
+      "air": {
+        "5002": {
+          "definitions": 1,
+          "durations": [
+            1,
+            4
+          ],
+          "framesWithUniqueSpriteKey": 2
+        },
+        "5050": {
+          "definitions": 1,
+          "durations": [
+            -1
+          ],
+          "framesWithUniqueSpriteKey": 1
+        },
+        "5060": {
+          "definitions": 0,
+          "durations": [],
+          "framesWithUniqueSpriteKey": 0
+        },
+        "5100": {
+          "definitions": 1,
+          "durations": [
+            4
+          ],
+          "framesWithUniqueSpriteKey": 1
+        },
+        "5200": {
+          "definitions": 1,
+          "durations": [
+            3,
+            4,
+            9,
+            4,
+            5
+          ],
+          "framesWithUniqueSpriteKey": 5
+        },
+        "5210": {
+          "definitions": 1,
+          "durations": [],
+          "framesWithUniqueSpriteKey": 0
+        }
+      },
+      "caseId": "Rugal2002",
+      "minusOne": 57,
+      "modes": {
+        "neutral": {
+          "5000": {
+            "first": "inherited-clock",
+            "line": 1413,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5020": {
+            "first": "inherited-clock",
+            "line": 1638,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5050": {
+            "first": "inherited-clock",
+            "line": 1825,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5100": {
+            "first": "inherited-clock",
+            "line": 2012,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5200": {
+            "first": "inherited-clock",
+            "line": 2376,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5210": {
+            "first": "no-literal-CMD",
+            "line": 2443,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "ordered": {
+          "5000": {
+            "first": "ordered-hitshakeover",
+            "line": 1449,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5020": {
+            "first": "ordered-hitshakeover",
+            "line": 1667,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5050": {
+            "first": "inherited-clock",
+            "line": 1825,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5100": {
+            "first": "ordered-gethitvar",
+            "line": 2062,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5200": {
+            "first": "inherited-clock",
+            "line": 2376,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5210": {
+            "first": "ordered-change-attributes",
+            "line": 2461,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "standard": {
+          "5000": {
+            "first": "inherited-clock",
+            "line": 1413,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5020": {
+            "first": "inherited-clock",
+            "line": 1638,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5050": {
+            "first": "inherited-clock",
+            "line": 1825,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5100": {
+            "first": "inherited-clock",
+            "line": 2012,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5200": {
+            "first": "inherited-clock",
+            "line": 2376,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "5210": {
+            "first": "no-literal-CMD",
+            "line": 2443,
+            "phases": [
+              1,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "parseIssues": [
+        [
+          2850,
+          11823
+        ],
+        [
+          2850,
+          11828
+        ],
+        [
+          2851,
+          11986
+        ],
+        [
+          2851,
+          11991
+        ]
+      ],
+      "phaseOrder": [
+        "parsed",
+        "locallyGenerated",
+        "dependencyClosed",
+        "finalLinked"
+      ],
+      "prefix": {
+        "controllers": 191,
+        "dynamicSelfState": [
+          8
+        ],
+        "helpers": 3,
+        "random": 1
+      },
+      "sourceVersion": null,
+      "tail": 57,
+      "targetBody": [
+        "nothitby",
+        "changeanim",
+        "changeanim",
+        "veladd",
+        "selfstate",
+        "selfstate",
+        "selfstate"
+      ]
+    },
+    "air823": 0,
+    "inputs": {
+      "CloneZero2000": {
+        "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+        "definitionSha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490"
+      },
+      "Rugal2002": {
+        "archiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+        "definitionSha256": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb"
+      }
+    },
+    "terryPeerMatches": [
+      0,
+      0
+    ]
+  },
+  "version": [
+    0,
+    5
+  ]
+}
