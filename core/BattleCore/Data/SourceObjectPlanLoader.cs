@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Globalization;
 using System.Security.Cryptography;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
@@ -78,7 +80,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
                 bool ownMinusThree=root.TryGetProperty("ownMinusThree",out var phaseMarker);
                 bool ownCreatorPhase=root.TryGetProperty("ownMinusThreeWithRootCreators",out var creatorMarker);
@@ -89,6 +91,9 @@ public static class SourceObjectPlanLoader
                 bool repeatLocal=root.TryGetProperty("repeatOwnedLocalPredicateStore",out var localMarker);
                 bool repeatHeader=root.TryGetProperty("repeatOwnedLocalHeaderDefaults",out var headerMarker);
                 bool repeatAir=root.TryGetProperty("repeatOwnedLocalIndependentAir",out var airMarker);
+                bool repeatSelect=root.TryGetProperty("repeatOwnedLocalParentSelect",out var selectMarker);
+                if(repeatSelect && (!repeatAir || selectMarker.ValueKind!=JsonValueKind.True))
+                    throw new ArgumentException("Parent selection requires explicit true independent AIR scope.");
                 if(repeatAir && (!repeatHeader || airMarker.ValueKind!=JsonValueKind.True))
                     throw new ArgumentException("Independent AIR requires an explicit true header-default scope.");
                 if(repeatHeader && (!repeatLocal || headerMarker.ValueKind!=JsonValueKind.True))
@@ -106,7 +111,7 @@ public static class SourceObjectPlanLoader
                 if(ownCreatorPhase){
                     if(rootOnly || ownMinusThree || version!=2 || creatorMarker.ValueKind!=JsonValueKind.True)
                         throw new ArgumentException("Own -3 creator marker requires a distinct explicitly true v2 scope.");
-                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","repeatOwnedLocalHeaderDefaults","repeatOwnedLocalIndependentAir","repeatOwnedLocalParentSelect","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
                     if(Items(root,"definitions").Count()!=1 || Items(root,"spawnRules").Count()!=1 || Items(root,"commandRoutes").Any() ||
                         !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
                         !root.TryGetProperty("globalControllers",out _))
@@ -229,7 +234,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate,repeatLocal,repeatHeader,repeatAir));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate,repeatLocal,repeatHeader,repeatAir,repeatSelect));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {
@@ -332,8 +337,15 @@ public static class SourceObjectPlanLoader
                     }
                     bool linkedMember=row.TryGetProperty("states",out var moreStates) && moreStates.GetArrayLength()>0;
                     if(linkedMember && !row.TryGetProperty("headerAxes",out _))throw new ArgumentException("Linked source object ranges require a whole object state machine.");
-                    var program=linkedMember ? SourceControllerProgram.ParseLinkedObjectMember(row.GetProperty("program"),Int(row,"totalFrames")) :
-                        SourceControllerProgram.ParseObject(row.GetProperty("program"),Int(row,"totalFrames"));
+                    if(repeatSelect && row.TryGetProperty("states",out _))
+                        throw new ArgumentException("Parent selection cannot be specialized across state transfers.");
+                    var rawProgram=row.GetProperty("program");
+                    // The parent is the immutable direct 1v1 root. Both local operands
+                    // are proven preceding Time=0 stores, so specialize the exact value
+                    // at seat binding, without introducing a general redirect evaluator.
+                    if(repeatSelect)rawProgram=SpecializeOwnedParentSelect(rawProgram,seat);
+                    var program=linkedMember ? SourceControllerProgram.ParseLinkedObjectMember(rawProgram,Int(row,"totalFrames")) :
+                        SourceControllerProgram.ParseObject(rawProgram,Int(row,"totalFrames"));
                     SourceObjectInputProfile? input=null;
                     if(row.TryGetProperty("input",out var binding)) {
                         if(binding.TryGetProperty("nativeCommands",out _)){
@@ -527,6 +539,75 @@ public static class SourceObjectPlanLoader
         NewKOF.BattleCore.Numerics.FixedPoint Rate(string key) =>
             FighterDataLoader.SourceFraction(body.GetProperty(key),source,"combat."+key);
         return new(Int(body,"maxHealth"),phases,Rate("spawnX"),Rate("spawnY"),Rate("velocityX"),Rate("velocityY"),Rate("gravity"));
+    }
+
+
+    private static JsonElement SpecializeOwnedParentSelect(JsonElement program,int seat)
+    {
+        var rows=Items(program,"controllers").ToArray();
+        var slots=program.GetProperty("initialVariables");
+        var bySlot=new Dictionary<string,List<(int Index,JsonElement Row,JsonElement Value)>>(StringComparer.Ordinal);
+        bool CanonicalSlot(string? slot)=>slot is not null &&
+            Enumerable.Range(0,60).Any(i=>slot==SourceRootIntegerBank.Key(i)) &&
+            slots.TryGetProperty(slot,out var zero) && zero.ValueKind==JsonValueKind.Number && zero.TryGetInt32(out int n) && n==0;
+        string Kind(JsonElement n)=>n.GetProperty("kind").GetString()!;
+        string Value(JsonElement n)=>n.GetProperty("value").GetString()!;
+        bool Leaf(JsonElement n,string kind){
+            Fields(n,"kind","value","args");
+            return Kind(n)==kind && n.GetProperty("args").GetArrayLength()==0;
+        }
+        bool Literal(JsonElement n,out int value){
+            value=0;
+            return Leaf(n,"number") && int.TryParse(Value(n),NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out value) &&
+                Value(n)==value.ToString(CultureInfo.InvariantCulture);
+        }
+        bool Clock(JsonElement n,out int tick){
+            tick=-1;
+            Fields(n,"kind","value","args");
+            var args=n.GetProperty("args");
+            return Kind(n)=="binary" && Value(n)=="=" && args.GetArrayLength()==2 &&
+                Leaf(args[0],"symbol") && Value(args[0])=="time" && Literal(args[1],out tick) && tick is >=0 and <=3600;
+        }
+        bool Policy(JsonElement r)=>Int(r,"persistent") is 0 or 1 && !r.GetProperty("ignoreHitPause").GetBoolean();
+        for(int i=0;i<rows.Length;i++){
+            var row=rows[i];
+            if(Text(row,"kind")!="varset")continue;
+            var value=row.GetProperty("values").EnumerateObject().ToArray();
+            if(value.Length!=1 || !CanonicalSlot(value[0].Name))
+                throw new ArgumentException("Parent selection needs canonical own integer stores.");
+            if(!bySlot.TryGetValue(value[0].Name,out var writers))bySlot.Add(value[0].Name,writers=new());
+            writers.Add((i,row,value[0].Value));
+        }
+        var rewritten=JsonNode.Parse(program.GetRawText())!.AsObject();
+        bool selected=false;
+        foreach(var (slot,rowsForSlot) in bySlot){
+            foreach(var (index,row,value) in rowsForSlot){
+                if(Kind(value)!="ownedparentselect")continue;
+                selected=true;Fields(value,"kind","value","args");
+                var args=value.GetProperty("args");
+                if(Value(value)!="" || args.GetArrayLength()!=3 || !Literal(args[0],out int side) || side is not (1 or 2) ||
+                   rowsForSlot.Count!=1 || !Policy(row) || !Clock(row.GetProperty("condition"),out _))
+                    throw new ArgumentException("Parent selection requires one exact clocked store and a valid team side.");
+                int Operand(JsonElement branch){
+                    if(!Leaf(branch,"symbol") || !CanonicalSlot(Value(branch)) || Value(branch)==slot ||
+                       !bySlot.TryGetValue(Value(branch),out var writers) || writers.Count!=1)
+                        throw new ArgumentException("Parent selection operand requires one distinct local writer.");
+                    var (prior,writer,operand)=writers[0];
+                    if(prior>=index || !Policy(writer) || !Clock(writer.GetProperty("condition"),out int at) || at!=0 ||
+                       !Literal(operand,out int result))
+                        throw new ArgumentException("Parent selection operand must be a prior exact Time=0 literal writer.");
+                    return result;
+                }
+                int yes=Operand(args[1]),no=Operand(args[2]);
+                if(Value(args[1])==Value(args[2]))
+                    throw new ArgumentException("Parent selection operands must be distinct.");
+                rewritten["controllers"]![index]!["values"]![slot]=new JsonObject{
+                    ["kind"]="number",["value"]=(seat+1==side?yes:no).ToString(CultureInfo.InvariantCulture),
+                    ["args"]=new JsonArray()};
+            }
+        }
+        if(!selected)throw new ArgumentException("Parent selection scope needs an actual selector.");
+        return JsonSerializer.SerializeToElement(rewritten);
     }
 
     private static string Text(JsonElement row,string key) =>

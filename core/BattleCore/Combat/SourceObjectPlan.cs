@@ -869,7 +869,7 @@ public sealed partial class SourceObjectPlan
         if(!writers.SetEquals(program.InitialVariables.Keys))
             throw new ArgumentException("Repeat local store bank requires an actual authored literal writer for each cell.");
     }
-    private static void ValidateRepeatLocalCheckpoint(SourceControllerProgram program,SourceActionState execution)
+    private static void ValidateRepeatLocalCheckpoint(SourceControllerProgram program,SourceActionState execution,int age,bool exactClockedStores)
     {
         // No transition, arithmetic or competing writers is admitted in this scope.
         // Within a tick, later source order wins; across ticks, latest firing wins.
@@ -877,7 +877,15 @@ public sealed partial class SourceObjectPlan
         for(int i=0;i<program.Controllers.Count;i++){
             var c=program.Controllers[i];
             int tick=execution.FiredTicks[i];
-            if(c.Kind!="varset" || tick<0)continue;
+            if(c.Kind!="varset")continue;
+            // The specialized parent selector is valid only with its real preceding
+            // literal writers, not with forged snapshots which omit those firings.
+            if(exactClockedStores && c.Condition.GetProperty("kind").GetString()=="binary" &&
+               ExactParentWriteClock(c.Condition,3601) &&
+               ExactParentLiteral(c.Condition.GetProperty("args")[1],out int authoredTick) &&
+               tick!=(age>authoredTick?authoredTick:-1))
+                throw new ArgumentException("Parent selection checkpoint lacks an exact clocked store firing.");
+            if(tick<0)continue;
             var (slot,value)=c.Values.Single();
             ExactParentLiteral(value,out int n);
             if(tick>=latest[slot].Tick)latest[slot]=(tick,n);
@@ -1220,7 +1228,7 @@ public sealed partial class SourceObjectPlan
                  item.Execution.FiredTicks[^1]!=-1))
                 throw new ArgumentException("Independent AIR snapshot exceeds its single authored state lifetime.");
             if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalPredicateStore==true)
-                ValidateRepeatLocalCheckpoint(current,item.Execution);
+                ValidateRepeatLocalCheckpoint(current,item.Execution,item.StateTicks,_scopes[item.OwnerSeat].RepeatOwnedLocalParentSelect);
             if(def.Input?.NativeCommands is {} commands) {
                 var nativeClock=item.Input?.NativeClock??throw new ArgumentException("Native helper command clock missing from checkpoint.");
                 commands.Validate(nativeClock);

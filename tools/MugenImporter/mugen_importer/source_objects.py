@@ -85,6 +85,49 @@ def owned_parent_predicate(expr,total,initial):
     return allowed(expr)
 
 
+def owned_parent_select(raw):
+    """Exact two-seat parent TeamSide selection of canonical own integer slots."""
+    try:expr=parse_expression(raw)
+    except ValueError:return None
+    if expr.kind!='call' or expr.value!='ifelse' or len(expr.args)!=3:return None
+    cmp,yes,no=expr.args
+    if (cmp.kind!='binary' or cmp.value!='=' or len(cmp.args)!=2 or
+        cmp.args[0]!=Expr('redirect','',(Expr('symbol','parent'),Expr('symbol','teamside'))) or
+        cmp.args[1] not in (Expr('number','1'),Expr('number','2'))):return None
+    def slot(x):
+        if (x.kind=='call' and x.value=='var' and len(x.args)==1 and x.args[0].kind=='number' and
+            not x.args[0].args and re.fullmatch(r'(?:0|[1-9][0-9]?)',x.args[0].value) and int(x.args[0].value)<60):
+            return Expr('symbol','var('+x.args[0].value+')')
+        return None
+    a,b=slot(yes),slot(no)
+    if a is None or b is None or a==b:return None
+    return Expr('ownedparentselect','',(cmp.args[1],a,b))
+
+
+def validate_owned_parent_selects(parsed,predicate_limit,bounds):
+    # Both IFELSE operands are evaluated by the native engine. Require one
+    # earlier exact Time=0 literal writer per operand and no competing writer.
+    writers=defaultdict(list)
+    selected=[]
+    for i,(c,kind,expr,slot,value) in enumerate(parsed):
+        if kind=='varset':
+            writers[slot].append((i,c,expr,value))
+            if isinstance(value,Expr) and value.kind=='ownedparentselect':selected.append((i,c,expr,slot,value))
+    expect(bool(selected),parsed[0][0],'value','parent-select scope needs an exact source selection')
+    for index,c,expr,slot,value in selected:
+        expect(len(writers[slot])==1 and dict(c['entries']).get('persistent','1') in ('0','1') and
+               0<=clock(c,'time')<predicate_limit,c,'value','parent selection needs a unique exact clocked writer')
+        for branch in value.args[1:]:
+            src=branch.value
+            rows=writers[src]
+            expect(src!=slot and len(rows)==1,c,'value','parent selection operand requires one distinct literal writer')
+            order,row,guard,lit=rows[0]
+            expect(order<index and guard==parse_expression('Time=0') and type(lit) is int and
+                   dict(row['entries']).get('persistent','1') in ('0','1'),c,'value',
+                   'parent selection operand must be established by an earlier exact Time=0 literal store')
+            bounds[slot].append(lit)
+
+
 def variable(row, values):
     expect(("v" in values) != ("fv" in values) or len(
         [k for k in values if re.fullmatch(r"var\([0-9]+\)",k)]) == 1,
@@ -178,6 +221,7 @@ class ObjectLink:
     repeat_owned_local_predicate_store: bool = False
     repeat_owned_local_header_defaults: bool = False
     repeat_owned_local_independent_air: bool = False
+    repeat_owned_local_parent_select: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -416,8 +460,9 @@ class ObjectLink:
                                 v in ('&&','||','=','!=','>','>=','<','<=','+','-','*','!') and
                                 all(local(child) for child in a))
                     expect(all(re.fullmatch(r'var\(\d+\)',slot) and program['initialVariables'][slot]==0 for slot in local_slots) and
-                           all(local(ctl['condition']) and all(local(v) for v in ctl['values'].values())
-                               for ctl in program['controllers']),root,"ownMinusThreeWithRootCreators",
+                           all(local(ctl['condition']) and all(local(v) or (self.repeat_owned_local_parent_select and
+                               ctl['kind']=='varset' and v['kind']=='ownedparentselect' and all(local(a) for a in v['args']))
+                               for v in ctl['values'].values()) for ctl in program['controllers']),root,"ownMinusThreeWithRootCreators",
                            "isolated Helper expressions must read only its local time and integer cells")
                 else:
                     expect(not definitions and not self.rules and not self.parsed_bodies,root,"rootOnly",
@@ -484,6 +529,7 @@ class ObjectLink:
             if self.repeat_owned_local_predicate_store:report["sourceObjectPlan"]["repeatOwnedLocalPredicateStore"]=True
             if self.repeat_owned_local_header_defaults:report["sourceObjectPlan"]["repeatOwnedLocalHeaderDefaults"]=True
             if self.repeat_owned_local_independent_air:report["sourceObjectPlan"]["repeatOwnedLocalIndependentAir"]=True
+            if self.repeat_owned_local_parent_select:report["sourceObjectPlan"]["repeatOwnedLocalParentSelect"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -589,6 +635,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_local_predicate_store=domain.get("repeatOwnedLocalPredicateStore") is True
     link.repeat_owned_local_header_defaults=domain.get("repeatOwnedLocalHeaderDefaults") is True
     link.repeat_owned_local_independent_air=domain.get("repeatOwnedLocalIndependentAir") is True
+    link.repeat_owned_local_parent_select=domain.get("repeatOwnedLocalParentSelect") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -649,7 +696,10 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                        'repeat variable write after a retirement controller needs its own native order proof')
                 terminal_seen|=ctl['type']=='destroyself'
                 expect(ctl['type'] in allowed_body and dict(ctl['entries']).get('ignorehitpause','0')=='0' and
-                       not any(re.search(r'[:,]|\b(?:parent|root|enemy|helper|command)\b',v,re.I) for k,v in ctl['entries'] if k!='type'),
+                       not any(re.search(r'[:,]|\b(?:parent|root|enemy|helper|command)\b',v,re.I) and
+                           not (link.repeat_owned_local_parent_select and ctl['type']=='varset' and
+                                (k=='value' or re.fullmatch(r'var\([0-9]+\)',k)) and owned_parent_select(v) is not None)
+                           for k,v in ctl['entries'] if k!='type'),
                        ctl,"type","isolated Helper body requires only local integer/retirement controllers")
             link.isolated_phase_body=target
     if link.root_only or link.own_minus_three_with_root_creators:
@@ -1415,8 +1465,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
                 if local_store:
                     expect(allowed=={slot} or allowed=={"v","value"} and values["v"]==slot[4:-1],
                            c,"variable","repeat local store needs a canonical literal integer cell")
-                    value=literal(raw,c,"value","repeat local store requires a signed integer literal")
-                    value_bounds=(value,value)
+                    select=owned_parent_select(raw) if link.repeat_owned_local_parent_select else None
+                    value=select if select is not None else literal(raw,c,"value","repeat local store requires a signed integer literal")
+                    value_bounds=(0,) if select is not None else (value,value)
                     initial[slot]=0
                 elif link.schema_version==2:
                     value,value_bounds=object_value(raw,sid,c,link,initial,invariants,source_version)
@@ -1489,6 +1540,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(bool(bindings)==input_enabled,creator,"keyctrl","keyctrl requires proven independent source input latch")
     explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)
     expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
+    if link.repeat_owned_local_parent_select and target==link.isolated_phase_body:
+        validate_owned_parent_selects(parsed,predicate_limit,bounds)
     for c,kind,expr,slot,value in parsed:
         if target==link.isolated_phase_body and (link.repeat_owned_root_parent_predicate and kind=="parentvarset" or
                 link.repeat_owned_local_predicate_store and kind=="varset" or independent_air and kind=="null"):
