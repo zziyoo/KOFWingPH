@@ -1,0 +1,33 @@
+{
+  "action": {
+    "durations": [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3],
+    "edgeBefore": 4, "protectedBefore": 12, "zeroDistanceFrom": 19
+  },
+  "observed": {
+    "clashCounterTickBySeat": [3, 2],
+    "clashReaction": [[0, 5000], [2, 5001], [22, 0]],
+    "landingReaction": [[0, 5100], [4, 5101], [23, 5110], [53, 5120], [80, 0]]
+  },
+  "damage": {"base": 12, "minimum": 1, "numerators": [1000, 333], "denominator": 145},
+  "common": {
+    "attr": 513, "hitflag": 23, "guardflag": 3, "priority": 7, "trade": 0,
+    "hitPause": [0, 1], "guardPause": [0, 1], "get": [232, 232], "give": [20, 20],
+    "ground": [0, 0, 0], "guard": [-12, 0, 0], "air": [-1, -4, 0],
+    "groundHit": 19, "airHit": 60, "airFall": 1, "guardCtrl": 19, "guardSlide": 19,
+    "yaccel": 0.55, "fall": false, "noChain": -1, "p2Facing": 0
+  },
+  "segments": [
+    {"id": 1000, "element": 8,  "offset": 0, "increment": true},
+    {"id": 1001, "element": 9,  "offset": 0, "increment": true},
+    {"id": 1002, "element": 10, "offset": 0, "increment": true, "override": {"yaccel": 0.48}},
+    {"id": 1003, "element": 11, "offset": 0, "increment": true},
+    {"id": 1004, "element": 12, "offset": 0, "increment": true},
+    {"id": 1005, "element": 13, "offset": 1, "increment": false,
+     "override": {"fall": true, "noChain": 1005, "p2Facing": 1}}
+  ],
+  "redirect": {
+    "targetId": 1005, "hit": 1005, "guard": {"S": 1006, "C": 1007},
+    "hitLaunchTime": 2, "hitVelocity": [-1.8, -16], "gravity": 0.5,
+    "guardDurations": [3, 5, 5, 4, 1], "guardVelocity": -5.8
+  }
+}
