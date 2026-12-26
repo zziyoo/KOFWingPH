@@ -152,5 +152,13 @@ public class R19RootContractTests
         Assert.Equal(hits.Length,steps.SelectMany(s=>s.Events).Count(e=>e.Type==BattleEventType.ThrowDamage));
         Assert.Equal(swap ? 1279 : 837,steps[^1].State.Fighter(1-a).Health);
         Assert.Equal(swap ? 1279 : 1500,steps[^1].State.Fighter(a).Health);
+        if (swap)
+        {
+            int dir=a==0 ? 1 : -1;
+            Assert.Equal(47.12890625,dir*steps[516].State.Fighter(second).PositionX.ToDouble());
+            Assert.Equal(62.25,dir*steps[517].State.Fighter(second).PositionX.ToDouble());
+            Assert.Equal(-22.75,dir*steps[517].State.Fighter(a).PositionX.ToDouble());
+            Assert.Equal(-227.75,dir*steps[714].State.Fighter(a).PositionX.ToDouble());
+        }
     }
 }
