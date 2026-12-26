@@ -10,20 +10,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public class R19LiveSettlementTests
 {
-    private static FightRoster Roster()
-    {
-        FighterDefinition Fighter(string id) => new(id,
-            [new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
-            [new("capture", "orbit", 40, 1, 5, throws: [
-                new("touch", 48, techable:false, targetStates:ThrowTargetStates.Standing)])],
-            movement:new MovementDefinition(FixedPoint.FromFraction(789,256), 1, 3, 6, 9, 1, 2));
-        return new FightRoster(Fighter("Cobalt"), Fighter("Ember"));
-    }
-
-    private static BattleSession Match() => new(
-        new BattleState(0, [FighterState.Create(0,1500,-70,Facing.Right),
-            FighterState.Create(1,1500,70,Facing.Left)], BattleState.CurrentStateVersion),
-        simulation:new BattleSimulation(Roster(),new StageDefinition(-295,295,0,30)));
+    private static BattleSession Match() => SourceRootThrowPair.OpenLive(hidden:true);
 
     private static FrameInput Pad(int t, int seat)
     {

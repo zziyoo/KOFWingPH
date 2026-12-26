@@ -12,6 +12,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
+    public Simulation.RootThrowRound? RootThrow { get; init; }
     public SourceRandomState? SourceRandom {get;init;}
     /// <summary>Explicit source match/screenpack clock origin plus committed
     /// previous round ticks. Null retains historical round-local source semantics.</summary>

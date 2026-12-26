@@ -1,189 +1,146 @@
-using System.Text.Json;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Simulation;
 
-public enum RootThrowBody { Hold, Fall, OwnHit }
-public sealed record RootThrowRoute(int IssuerState, int Hold, int LifeTime, int TransferTime,
-    int IssuerDuration, int Fall, int Self);
-public sealed record RootThrowCursor(int ReceiverSeat, int LibrarySeat, int StateNumber,
-    int Time, bool Pending, int Ticks, int Frozen, bool Returned, bool Released,
-    int ContactGameTime, int IssuerState, int IssuerTime, int Pause, int NextPause, bool RoundOver);
-
-/// <summary>Immutable settlement plus the separately clocked root-state program.
-/// The host supplies the round boundary, downward ground contact and eventual hit exit.
-/// Ordinary BattleSimulation must not advance this isolated program's settlement.</summary>
-public sealed class SourceRootThrowExecution
+// The only enabled source shape is the observed mirror. No roster or source
+// compiler uses these bodies. State numbers are scoped to their owning seat.
+public sealed record RootLifePayment(int Frame, int Before, int Request, float Defense, int Damage)
 {
-    internal SourceRootThrowExecution(BattleState contact, RootThrowCursor cursor, SourceRootThrowProgram owner)
-        => (Contact, RootThrow, Owner) = (contact, cursor, owner);
-
-    internal SourceRootThrowProgram Owner { get; }
-    internal BattleState Contact { get; }
-    public RootThrowCursor RootThrow { get; }
-    public SourceTargetRelation? Target => RootThrow.Released ? null : Contact.SourceTargets!.Single();
-    public int Frame => checked(Contact.Frame + RootThrow.Ticks);
-    public RootThrowBody Body => Owner.Resolve(RootThrow.LibrarySeat, RootThrow.StateNumber);
-}
-
-public sealed partial class SourceRootThrowPair
-{
-    public SourceRootThrowProgram Link(RootThrowRoute route,
-        IReadOnlyDictionary<int, RootThrowBody> left, IReadOnlyDictionary<int, RootThrowBody> right)
-        => new(this, _roster.Player1.FighterId, _roster.Player2.FighterId, _move, _hitId, _round, route, left, right);
-}
-
-public sealed class SourceRootThrowProgram
-{
-    private readonly Dictionary<int, RootThrowBody>[] _libraries;
-    private readonly RootThrowRoute _route;
-    private readonly int _hitId, _round;
-    private readonly string _pair;
-    private readonly string _move;
-
-    public SourceRootThrowPair Pair { get; }
-
-    internal SourceRootThrowProgram(SourceRootThrowPair pair, string leftId, string rightId, string move, int hitId, int round,
-        RootThrowRoute route, IReadOnlyDictionary<int, RootThrowBody> left, IReadOnlyDictionary<int, RootThrowBody> right)
+    internal static RootLifePayment Resolve(int frame, int life)
     {
-        if (route.LifeTime < 1 || route.TransferTime <= route.LifeTime + 1L ||
-            route.IssuerDuration > 600 || route.IssuerDuration <= route.TransferTime + 24L ||
-            route.IssuerState <= 0 || route.Hold <= 0 ||
-            route.Fall <= 0 || route.Self < 0 ||
-            new[] { route.IssuerState, route.Hold, route.Fall, route.Self }.Distinct().Count() != 4)
-            throw new ArgumentException("Expected a finite hold, transfer and own-state exit.");
-        Pair = pair;
-        _libraries = [new(left), new(right)];
-        _move = move;
-        _hitId = hitId;
-        _round = round;
-        _route = route;
-        _pair = JsonSerializer.Serialize(new { leftId, rightId, move, hitId, round, route,
-            libraries = _libraries.Select(lib => lib.OrderBy(x => x.Key).ToArray()) });
-    }
-
-    internal RootThrowBody Resolve(int seat, int number) =>
-        _libraries[seat].TryGetValue(number, out var body) ? body :
-        throw new NotSupportedException("Missing state in the selected root library.");
-
-    public SourceRootThrowExecution Start(RootThrowStep settlement, int contactGameTime)
-    {
-        if (settlement.Owner != Pair) throw new ArgumentException("Settlement belongs to another root pair.");
-        var hit = settlement.Events.Single(e => e.Type == BattleEventType.ThrowHit);
-        var link = Relation(settlement.State);
-        if (hit.MoveId != _move || hit.Frame != link.AcquiredFrame || hit.SourceFighterId != link.AttackerSeat ||
-            hit.TargetFighterId != link.TargetSeat || hit.Amount != 0 || hit.ProjectileId != null || hit.SourceObjectId != null)
-            throw new ArgumentException("Grab does not match the live root pair.");
-        return new(settlement.State, Cursor(link, contactGameTime, 0, false, false), this);
-    }
-
-    private SourceTargetRelation Relation(BattleState contact)
-    {
-        SourceTargetRelations.Validate(contact);
-        if (contact.SourceTargets is not { Count: 1 } rows || contact.SourceTargetSelection != true ||
-            contact.SourceTargetRoundSerial != _round || contact.SourceObjects != null || contact.Projectiles.Count != 0 ||
-            contact.PendingThrow != null || contact.ThrowLock != null || contact.Round.IsFinished ||
-            rows[0].HitId != _hitId || rows[0].AcquiredFrame != contact.Frame - 1 ||
-            rows[0].AttackerInstanceId != 0 || rows[0].TargetInstanceId != 0)
-            throw new ArgumentException("Expected a fresh root acquisition in this round.");
-        var link = rows[0];
-        if (contact.Fighter(link.AttackerSeat).MoveId != _move ||
-            contact.Fighter(link.TargetSeat).LogicState != FighterLogicState.Knockdown)
-            throw new ArgumentException("Settlement no longer identifies this grab.");
-        if (SourceTargetRelations.SelectForController(contact, link.Attacker, _hitId).Single() != link.Target ||
-            Resolve(link.AttackerSeat, _route.Hold) != RootThrowBody.Hold ||
-            Resolve(link.AttackerSeat, _route.Fall) != RootThrowBody.Fall ||
-            Resolve(link.TargetSeat, _route.Self) != RootThrowBody.OwnHit)
-            throw new NotSupportedException("Wrong donor program or missing receiver SelfState.");
-        return link;
-    }
-
-    // Time zero of the fall executes on the TargetState tick. Return is a separate
-    // library transition. It does not drop the target until the receiver exits H.
-    private RootThrowCursor Cursor(SourceTargetRelation link, int gameTime, int ticks, bool roundOver, bool released)
-    {
-        if (gameTime < 0 || gameTime > int.MaxValue - 1024 ||
-            ticks < 0 || ticks > _route.IssuerDuration + 13 || roundOver && ticks < _route.LifeTime + 2)
-            throw new ArgumentException("Invalid transfer clock or round boundary.");
-        if (roundOver && (gameTime & 1) == 0)
-            throw new NotSupportedException("No evidence for shifted lethal contact.");
-
-        // Recompute just the short Pause window, including any queued freeze.
-        // A Pause issued by the falling receiver takes effect NEXT frame.
-        int frozen = 0, pause = 0, next = 0;
-        if (!roundOver)
+        // The fixed mirror has var(5)=0 and fvar(1)=1 at the element-17 edge.
+        const int bonus = 0;
+        const float scale = 1;
+        int request = -(int)MathF.Ceiling((32 + bonus) * scale * 1000 / 145);
+        float multiplier = life switch
         {
-            for (int i = _route.TransferTime + 1; i <= ticks; i++)
+            >= 1000 => 1f, >= 888 => .96f, >= 777 => .92f, >= 666 => .88f,
+            >= 555 => .84f, >= 444 => .80f, >= 333 => .68f, >= 222 => .64f,
+            >= 111 => .52f, >= 10 => .48f, > 0 => .24f,
+            _ => throw new ArgumentOutOfRangeException(nameof(life))
+        };
+        float defense = 100f * (1f / multiplier) / 100f;
+        float amount = Math.Clamp(-request / defense, 1f, life);
+        return new(frame, life, request, defense, (int)MathF.Round(amount, MidpointRounding.AwayFromZero));
+    }
+}
+
+// Contact facts, never a frozen BattleState. The ground convention for this
+// source body is Y positive down. The public fighter projection is Y up.
+public sealed record RootGrab(int Frame, int Issuer, int HitId, int Facing,
+    FixedPoint FromX, FixedPoint ToX, int Life);
+
+public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, int IssuerTime,
+    int LibrarySeat, int StateNumber, int Time, bool Pending, int? BoundTo, int Pause, int NextPause,
+    FixedPoint IssuerX, float X, float Y, float VelocityY, RootLifePayment? Payment)
+{
+    internal const int HitId = 1500;
+    internal const int ClockOrigin = 125; // first round tick in the fixed pre-match schedule
+    internal const int Width = 90, Bind = 85, Limit = 295;
+    internal const int LifeEdge = 101, TransferEdge = 151, AnimationEnd = 185;
+    internal bool Released => StateNumber is 5120 or 5150 or 0;
+    internal bool Lethal => Payment is {} p && p.Before == p.Damage;
+    internal int Receiver => 1 - Grab.Issuer;
+
+    internal static SourceRootThrowExecution Start(RootGrab g)
+    {
+        if (g.Issuer is not (0 or 1) || g.HitId != HitId || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
+            g.Frame < 40 || g.Life is < 1 or > 1500 || g.FromX < -Limit || g.FromX > Limit ||
+            g.ToX < -Limit || g.ToX > Limit || (g.ToX-g.FromX)*g.Facing < 30 || (g.ToX-g.FromX)*g.Facing > 48)
+            throw new ArgumentException("Invalid standing root contact.");
+        if (RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
+            throw new NotSupportedException("Shifted lethal capture is unproved.");
+        return new(g,1501,0,g.Issuer,1502,0,true,null,0,0,g.FromX,(float)g.ToX.ToDouble(),0,0,null);
+    }
+
+    internal SourceRootThrowExecution Tick(int frame)
+    {
+        if (NextPause > 0)
+            return this with { Pause = NextPause, NextPause = NextPause-1 };
+
+        int a = IssuerTime;
+        var n = this with { Pending=false, BoundTo=null, Pause=0, IssuerTime=a+1, Time=Time+1 };
+        if (IssuerState == 1501)
+        {
+            if (a == 0)
             {
-                pause = next;
-                if (pause > 0)
-                {
-                    frozen++;
-                    next--;
-                    continue;
-                }
-                int fallTime = i - 1 - frozen - _route.TransferTime;
-                if (fallTime >= 12) break;
-                if ((gameTime + i) % 2 == 0) next = 2;
+                // Width constrains the issuer before the one-tick default bind.
+                int dir = Grab.Facing;
+                FixedPoint x = IssuerX * dir > Limit-Width ? dir*(Limit-Width) : IssuerX;
+                n = n with { IssuerX=x, X=(float)(x+dir*Bind).ToDouble(), BoundTo=Grab.Issuer };
             }
+            if (a == LifeEdge)
+            {
+                if (Payment != null) throw new InvalidOperationException("Repeated life payment.");
+                n = n with { Payment=RootLifePayment.Resolve(frame,Grab.Life) };
+            }
+            if (a == TransferEdge)
+                n = n with { StateNumber=1406, Time=1, VelocityY=-8.4f };
+            if (a == AnimationEnd)
+                n = n with { IssuerState=0, IssuerTime=1 };
         }
-        int age = ticks - frozen;
-        bool returned = age == _route.IssuerDuration + 1;
-        if (age > _route.IssuerDuration + 1 || released && !returned)
-            throw new ArgumentException("Invalid transfer clock or release.");
-        bool falling = age > _route.TransferTime;
-        return new(link.TargetSeat, returned ? link.TargetSeat : link.AttackerSeat,
-            returned ? _route.Self : falling ? _route.Fall : _route.Hold,
-            returned ? 1 : falling ? age - _route.TransferTime : age,
-            ticks == 0, ticks, frozen, returned, released, gameTime,
-            returned ? 0 : _route.IssuerState, returned ? 1 : age, pause, next, roundOver);
+
+        switch (n.StateNumber)
+        {
+            case 1502 when n.LibrarySeat == Grab.Issuer && n.IssuerState == 1501:
+                return n;
+            case 1406 when n.LibrarySeat == Grab.Issuer:
+                // TargetState initializes the new body in this same tick.
+                int t = n.Time-1;
+                if (VelocityY > 0 && Y >= 0)
+                {
+                    if (n.IssuerState != 0) throw new NotSupportedException("Early landing.");
+                    return n with { LibrarySeat=Receiver, StateNumber=5100, Time=1, Y=0, VelocityY=0 };
+                }
+                if (n.IssuerState != 1501) throw new NotSupportedException("Interrupted fall.");
+                float vy = n.VelocityY + (t > 4 ? .66f : 0);
+                return n with {
+                    X=Math.Clamp(X + Grab.Facing*10.8f, -Limit, Limit), Y=Y+vy, VelocityY=vy,
+                    NextPause = !Lethal && t < 12 && (ClockOrigin+frame)%2==0 ? 2 : 0
+                };
+            case 5100 when n.LibrarySeat == Receiver:
+                return Time < 4 ? n : n with { StateNumber=5101, Time=1, Y=20, VelocityY=-4.1f };
+            case 5101 when n.LibrarySeat == Receiver:
+                if (VelocityY > 0 && Y >= 12)
+                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0 };
+                float bounce = VelocityY + .4f;
+                return n with { Y=Y+bounce, VelocityY=bounce };
+            case 5110 when n.LibrarySeat == Receiver:
+                return Time < (Lethal ? 3 : 30) ? n : n with { StateNumber=Lethal ? 5150 : 5120, Time=1 };
+            case 5120 when n.LibrarySeat == Receiver && !Lethal:
+                return Time < 27 ? n : n with { StateNumber=0, Time=1 };
+            default:
+                throw new NotSupportedException("Unproved interruption, state body or library.");
+        }
     }
 
-    public SourceRootThrowExecution Advance(SourceRootThrowExecution state, bool landed = false,
-        bool issuerInterrupted = false, bool roundEnded = false)
+    private static FixedPoint Project(float value) =>
+        FixedPoint.FromRaw((long)Math.Round((double)value*FixedPoint.Scale));
+
+    internal FighterState ProjectReceiver(FighterState f)
     {
-        Check(state);
-        var c = state.RootThrow;
-        if (c.Returned || issuerInterrupted || roundEnded && c.Ticks != _route.LifeTime + 1)
-            throw new NotSupportedException("Unproved interruption, phase or round exit.");
-        var next = Cursor(state.Target!, c.ContactGameTime, c.Ticks + 1, c.RoundOver || roundEnded, false);
-        if (landed != next.Returned)
-            throw new NotSupportedException("Only a descending landing coincident with issuer exit was observed.");
-        return new(state.Contact, next, this);
+        var logic = StateNumber switch {
+            1502 => FighterLogicState.Thrown, 1406 => FighterLogicState.AirHitstun,
+            5120 => FighterLogicState.Wakeup, 0 => FighterLogicState.Standing,
+            _ => FighterLogicState.Knockdown };
+        return f with {
+            PositionX=Project(X), PositionY=Project(Math.Max(0,-Y)),
+            VelocityX=StateNumber==1406 ? Project(10.8f*Grab.Facing) : 0,
+            VelocityY=StateNumber==1406 ? Project(-VelocityY) : 0,
+            Health=Grab.Life-(Payment?.Damage ?? 0), LogicState=logic, LogicStateTicks=Time,
+            StunRemainingFrames=logic switch {
+                FighterLogicState.Knockdown => 1, FighterLogicState.Wakeup => 28-Time, _ => 0 },
+            LandingWakeupFrames=0
+        };
     }
 
-    public SourceRootThrowExecution ExitHit(SourceRootThrowExecution state)
-    {
-        Check(state);
-        if (!state.RootThrow.Returned || state.RootThrow.Released)
-            throw new InvalidOperationException("Exit requires the returned live hit relation.");
-        return new(state.Contact, state.RootThrow with { Released = true }, this);
-    }
-
-    private void Check(SourceRootThrowExecution state)
-    {
-        if (state.Owner != this) throw new ArgumentException("Use the matching pair or restore its checkpoint.");
-    }
-
-    private sealed record Wire(int Version, string Pair, byte[] Contact, RootThrowCursor RootThrow);
-
-    public byte[] Write(SourceRootThrowExecution state)
-    {
-        Check(state);
-        return JsonSerializer.SerializeToUtf8Bytes(new Wire(1, _pair, BattleCheckpoint.Write(state.Contact), state.RootThrow));
-    }
-
-    public SourceRootThrowExecution Read(ReadOnlySpan<byte> bytes)
-    {
-        var wire = JsonSerializer.Deserialize<Wire>(bytes) ?? throw new JsonException();
-        if (wire.Version != 1 || wire.Pair != _pair || wire.RootThrow is not {} c || wire.Contact is null)
-            throw new JsonException("Different or incomplete root pair.");
-        var anchor = BattleCheckpoint.Read(wire.Contact);
-        var expected = Cursor(Relation(anchor), c.ContactGameTime, c.Ticks, c.RoundOver, c.Released);
-        var restored = new SourceRootThrowExecution(anchor, expected, this);
-        if (expected != c || !bytes.SequenceEqual(Write(restored)))
-            throw new JsonException("Inconsistent root contact or borrowed state.");
-        return restored;
-    }
+    internal FighterState ProjectIssuer(FighterState f) => f with {
+        PositionX=IssuerX, LogicState=IssuerState==0 ? FighterLogicState.Standing : FighterLogicState.Recovery,
+        HitConfirmFrame=IssuerState==0 ? -1 : Grab.Frame, LastContactMoveTick=null,
+        MoveId=IssuerState==0 ? null : "capture", MoveStartedFrame=IssuerState==0 ? -1 : Grab.Frame-40,
+        PhaseRemainingFrames=IssuerState==0 ? 0 : AnimationEnd+1-IssuerTime,
+        MoveElapsedFrames=IssuerState==0 ? 0 : 41+IssuerTime, LogicStateTicks=IssuerTime
+    };
 }

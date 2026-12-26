@@ -389,6 +389,14 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_livePair != null) return StepLive(state, input);
+        if (state.RootThrow != null)
+            throw new NotSupportedException("The hidden root match requires its own simulator.");
+        return StepOrdinary(state, input);
+    }
+
+    private BattleStepResult StepOrdinary(BattleState state, FrameInput input)
+    {
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);

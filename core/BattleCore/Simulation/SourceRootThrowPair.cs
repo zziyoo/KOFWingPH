@@ -22,6 +22,8 @@ public sealed partial class SourceRootThrowPair
     private readonly string _move;
     private readonly int _hitId;
     private readonly int _round;
+    internal (string Left, string Right, string Move, int Hit, int Round) Definition =>
+        (_roster.Player1.FighterId, _roster.Player2.FighterId, _move, _hitId, _round);
 
     public SourceRootThrowPair(FightRoster roster, string move, int hitId, int round, bool hidden)
     {
@@ -53,9 +55,14 @@ public sealed partial class SourceRootThrowPair
             state.PendingThrow is not null || state.ThrowLock is not null || state.Round.IsFinished ||
             state.SourceTargetRoundSerial is int serial && serial != _round)
             throw new NotSupportedException("Capture requires a fresh pair with no other live target domain.");
-        var result = _contact.Step(state, input);
+        var result = Settle(_contact.Step(state, input));
+        return new(this, result.State, result.Events);
+    }
+
+    internal BattleStepResult Settle(BattleStepResult result)
+    {
         var hits = result.Events.Where(e => e.Type == BattleEventType.ThrowHit).ToArray();
-        if (hits.Length == 0) return new(this, result.State, result.Events);
+        if (hits.Length == 0) return result;
         var hit = hits.Single();
         int seat = hit.SourceFighterId;
         if (hit.MoveId != _move || hit.SourceObjectId != null || hit.ProjectileId != null || hit.Amount != 0 ||
@@ -67,6 +74,7 @@ public sealed partial class SourceRootThrowPair
         next = next with { SourceTargets = SourceTargetRelations.Forward([link]),
             SourceTargetedBy = SourceTargetRelations.Reverse([link]) };
         SourceTargetRelations.Validate(next);
-        return new(this, next, result.Events);
+        return new(result.FrameBefore,result.FrameAfter,result.Input,next,result.Contacts,result.Events,
+            result.EventAnchors,result.ContactBoxes,result.ObjectContacts,result.TargetAcquisitions);
     }
 }
