@@ -40,6 +40,12 @@ public partial class BattleScene
         return witnessMs;
     }
 
+    internal void PrepareNetworkPresentation()
+    {
+        Action drain = DrainPresentationFrames;
+        System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(drain.Method.MethodHandle);
+    }
+
     internal void CenterNetworkCamera() => UpdateManagedCamera();
 
     private PredictedPoseTimeline? _poseTimeline;
@@ -47,6 +53,8 @@ public partial class BattleScene
     private FighterVisual _predictedP1 = null!, _predictedP2 = null!;
     private int _drawnLogicFrame = -1, _drawnVisualFrame = -1;
     private string? _drawnP1, _drawnP2;
+
+    internal string? NetworkClip(int seat) => seat == 0 ? _drawnP1 : _drawnP2;
 
     internal object NetworkPoseStats => new
     {

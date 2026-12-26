@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Godot,
-    [string]$Evidence = "D:\KOF-L\proof\$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
+    [string]$Evidence = "D:\KOF-L3\proof\$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
     [ValidateRange(1024,65535)][int]$Port = 27863,
     [ValidateRange(0,8)][int]$Delay = 2,
     [ValidateRange(1,24)][int]$Window = 8,
@@ -14,6 +14,11 @@ param(
     [ValidateRange(1,50)][int]$Matches = 1,
     [switch]$Witness,
     [switch]$Cold,
+    [switch]$Exported,
+    [switch]$Trace,
+    [switch]$NoShots,
+    [switch]$MeasureLoad,
+    [switch]$RequireIdle,
     [string]$Ffmpeg,
     [switch]$Headless,
     [switch]$Build,
@@ -21,6 +26,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Exported -and ($Build -or $Import)) { throw 'Build and import require the editor.' }
+if ($RequireIdle) { $MeasureLoad = $true }
+if ($MeasureLoad) { . "$PSScriptRoot\rollback_l3_load.ps1" }
 if ($Ffmpeg) {
     if ($Headless) { throw 'Video capture needs a graphical Godot instance.' }
     $Ffmpeg = (Resolve-Path -LiteralPath $Ffmpeg).Path
@@ -55,6 +63,7 @@ if ($Import) {
 function Start-FriendPeer([string]$Role, [int]$Form) {
     $engine = @('--path', ('"' + $project + '"'), '--log-file', ('"' + $Evidence + '\' + $Role + '.log"'),
         '--audio-driver', 'Dummy', '--max-fps', '60')
+    if ($Exported) { $engine = $engine[2..($engine.Length - 1)] }
     if ($Headless) { $engine += '--headless' }
     else { $engine += @('--resolution','1280x720','--rendering-method','gl_compatibility','--disable-vsync') }
     if ($VerbosePreference -eq 'Continue') { $engine += '--verbose' }
@@ -65,6 +74,8 @@ function Start-FriendPeer([string]$Role, [int]$Form) {
         ('"--net-proof=' + $Evidence + '"'))
     if ($Witness) { $game += '--net-witness' }
     if ($Cold) { $game += '--net-cold' }
+    if ($Trace) { $game += '--net-trace' }
+    if ($NoShots) { $game += '--net-no-shots' }
     if ($Ffmpeg) { $game += '--net-video' }
     Start-Process -FilePath $Godot -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList ($engine + $game) -RedirectStandardOutput "$Evidence\$Role.out" -RedirectStandardError "$Evidence\$Role.err"
 }
@@ -91,12 +102,17 @@ $peers = @()
 $shaper = $null
 Write-Host "Evidence $Evidence"
 try {
+    if ($MeasureLoad) { Start-RollbackSampling $Evidence }
+    if ($RequireIdle -and !(Test-RollbackIdle $Evidence 'pre')) {
+        throw 'Busy host before launch. Keep load.csv and retry with a new directory.'
+    }
     $peers += Start-FriendPeer 'host' $P1
     $deadline = (Get-Date).AddSeconds(60 + 140 * $Matches)
     do {
         Start-Sleep -Milliseconds 150
         if ($peers[0].HasExited -or (Get-Date) -gt $deadline) { throw 'Host startup failed' }
-    } until ((Test-Path "$Evidence\host.log") -and (Select-String -Quiet -SimpleMatch '[LAN] bound' "$Evidence\host.log"))
+    } until ((Test-Path "$Evidence\p1\frames.csv") -or
+        ((Test-Path "$Evidence\host.log") -and (Select-String -Quiet -SimpleMatch '[LAN] bound' "$Evidence\host.log")))
     if ($Network -ne 'clean') {
         if ($Port -eq 65535) { throw 'Choose a port with a free adjacent loopback port.' }
         $env:PYTHONDONTWRITEBYTECODE = '1'
@@ -112,17 +128,22 @@ try {
         do {
             Start-Sleep -Milliseconds 200
             if ($peers[1].HasExited -or (Get-Date) -gt $deadline) { throw 'No game to disconnect.' }
-        } until ((Test-Path "$Evidence\join.log") -and (Select-String -Quiet -SimpleMatch '[LAN] ready for process termination' "$Evidence\join.log"))
+        } until ((Test-Path "$Evidence\p2\kill-ready") -or
+            ((Test-Path "$Evidence\join.log") -and (Select-String -Quiet -SimpleMatch '[LAN] ready for process termination' "$Evidence\join.log")))
         $peers[1].Kill($true)
     }
     while (!$peers[0].HasExited -or !$peers[1].HasExited) {
         if ($shaper -and $shaper.HasExited) { throw 'Loopback shaper stopped' }
         if ((Get-Date) -gt $deadline) { throw 'Timeout. See host.log and join.log.' }
         Start-Sleep -Milliseconds 250
+        if ($MeasureLoad) { Write-RollbackSample $Evidence $peers }
     }
     if ($shaper) {
         New-Item -Type File -Path "$Evidence\finish" | Out-Null
         if (!$shaper.WaitForExit(5000) -or $shaper.ExitCode -ne 0) { throw 'Loopback shaper did not finish' }
+    }
+    if ($RequireIdle -and !(Test-RollbackIdle $Evidence 'pair')) {
+        throw 'Background load during run. Preserve the run separately from idle trials.'
     }
     Get-Content "$Evidence\host.log","$Evidence\join.log" | Select-String -SimpleMatch '[LAN]'
     if ($Fault -in 'none','duplicate') {
@@ -135,7 +156,7 @@ try {
             $checked = ($r.rounds | Measure-Object -Property verified -Sum).Sum
             if ($r.confirmed -ne $checked -or $r.rounds.Count -lt (2 * $Matches) -or $r.matches -ne $Matches -or $r.profile.hashMs.count -ne $checked -or
                 $r.profile.witnessMs.count -ne ([int]$Witness.IsPresent * $checked) -or $r.profile.batchMs.count -ne ($r.rounds | Measure-Object -Property RollbackCount -Sum).Sum -or $r.samples -lt 1) { throw 'Incomplete report' }
-            if (!$Headless -and !(Test-Path "$Evidence\p$seat\final.png")) { throw 'No Godot screenshot' }
+            if (!$Headless -and !$NoShots -and !(Test-Path "$Evidence\p$seat\final.png")) { throw 'No Godot screenshot' }
         }
         if ($Ffmpeg) { Write-FriendMovie }
         Write-Host "PASS $checked verified frames per seat, identical CSV $($a.Hash)"

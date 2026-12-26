@@ -88,6 +88,101 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void DeliverySeparatesFirstCopyRepairAndStaleOverlapWithoutFiltering()
+    {
+        var link = new Endpoint(delay: 2);
+        for (int f = 2; f <= 5; f++) link.Sample(f, 0);
+        var last = link.Sent[^1].Packet;
+        link.Receive(Inputs, last); // first inputs 2..5, including three older slots
+        link.Receive(Inputs, link.Sent[0].Packet);
+        link.Receive(Inputs, last);
+        link.Receive(Control, new(DuelOp.Input, 1, 6));
+        link.Receive(Control, new(DuelOp.Input, 1, 5));
+        link.Receive(Inputs, new(DuelOp.InputBundle, 1, 6));
+        link.Receive(Control, new(DuelOp.Hash, 1, 1));
+        var d = link.Link.Delivery;
+        Assert.Equal(5, d.FreshInputs);
+        Assert.Equal(3, d.CopyFirst);
+        Assert.Equal(1, d.RepairFirst);
+        Assert.Equal(1, d.DuplicateRepairs);
+        Assert.Equal(10, d.DuplicateInputs);
+        Assert.Equal(2, d.LateInputs); // four samples, frames 2 and 3 already simulated
+        Assert.Equal(2, d.MaxLateFrames);
+        Assert.Equal(2, d.MaxHashLagFrames);
+        Assert.Equal(1, d.OutOfOrderBundles);
+        Assert.Equal(3, d.MaxReorderFrames);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(15, link.Delivered.Count(p => p.Op == DuelOp.Input));
+        // Observing a repeated frame must not hide a conflict from RollbackSession.
+        link.Receive(Control, new(DuelOp.Input, 1, 6, 1));
+        Assert.Equal(1UL, link.Delivered[^1].Value);
+        Assert.Equal(5, d.FreshInputs);
+    }
+
+    [Fact]
+    public void RepairAgeMeasuresTimeUntilSubmissionToReliableChannel()
+    {
+        var endpoint = new Endpoint();
+        endpoint.Sample(0, 1, 100);
+        endpoint.Sample(1, 2, 120);
+        endpoint.Sample(2, 3, 150);
+        endpoint.Link.Repair(230, 0); // ages 130, 110, 80
+        endpoint.Link.Repair(260, 0); // last is now 110
+        endpoint.Link.Repair(970, 0);
+        Assert.Equal(3, endpoint.Link.RepairsSent);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(3, d.MaxPendingRepairs);
+        Assert.Equal(2, d.MaxRepairBurst);
+        Assert.Equal(130L, d.RepairAgeMaxMs);
+        Assert.Equal(350d / 3, d.RepairAgeMeanMs);
+    }
+
+    [Fact]
+    public void OldCopiesCannotEvictCurrentStampsAndNewRoundsReuseFrameZero()
+    {
+        var endpoint = new Endpoint();
+        int ring = RollbackSession.History + RollbackSession.MaxLead + 1;
+        for (int frame = 0; frame <= ring; frame++)
+        {
+            endpoint.Sample(frame, 0);
+            endpoint.Receive(Inputs, endpoint.Sent[^1].Packet);
+            endpoint.Receive(Control, new(DuelOp.Hash, 1, frame));
+        }
+        endpoint.Receive(Inputs, endpoint.Sent[0].Packet);
+        endpoint.Receive(Inputs, endpoint.Sent[^1].Packet);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(ring + 1, d.FreshInputs);
+        Assert.Equal(1, d.ExpiredInputs);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(0, d.OutOfOrderBundles);
+
+        endpoint.Link.Send(new(DuelOp.Seal, 1, Digest: Digest), 50);
+        endpoint.Link.Send(Open(2), 100);
+        endpoint.Receive(Inputs, endpoint.Sent[0].Packet); // old round
+        endpoint.Receive(Inputs, new(DuelOp.InputBundle, 2, 0));
+        Assert.Equal(ring + 1, d.FreshInputs); // not published until the agreed Open
+        endpoint.Receive(Control, Open(2));
+        Assert.Equal(ring + 2, d.FreshInputs);
+        Assert.Equal(1, endpoint.Link.StaleBundles);
+        Assert.Equal(1, d.DuplicateBundles);
+        Assert.Equal(0, d.OutOfOrderBundles);
+    }
+
+    [Fact]
+    public void OrderedModeDoesNotCountOrdinaryInputAsAnApplicationRepair()
+    {
+        var endpoint = new Endpoint(DuelTransport.Reliable, delay: 4);
+        for (int frame = 4; frame <= 8; frame++) endpoint.Sample(frame, 0);
+        endpoint.Receive(Control, endpoint.Sent[0].Packet);
+        var d = endpoint.Link.Delivery;
+        Assert.Equal(1, d.FreshInputs);
+        Assert.Equal(1, d.MaxLateFrames);
+        Assert.Equal(0, d.RepairFirst);
+        Assert.Equal(0, d.MaxPendingRepairs);
+        Assert.Equal(0d, d.RepairAgeMeanMs);
+    }
+
+    [Fact]
     public void BundleChecksEveryMaskAndNeutralPaddingBeforeDelivery()
     {
         var endpoint = new Endpoint(delay: 2);

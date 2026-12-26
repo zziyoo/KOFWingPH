@@ -11,6 +11,7 @@ internal sealed class FriendLink : IDisposable
 {
     private readonly DuelChannels _channels;
     public DuelTransport Transport => _channels.Transport;
+    public DuelDelivery Delivery => _channels.Delivery;
     public int UnreliableSent => _channels.UnreliableSent;
     public int RepairsSent => _channels.RepairsSent;
     public int RepairsReceived => _channels.RepairsReceived;

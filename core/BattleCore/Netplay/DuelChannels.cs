@@ -1,6 +1,104 @@
 namespace NewKOF.BattleCore.Netplay;
 
 /// <summary>
+/// Connection totals at the application boundary. No packet is dropped, ordered or
+/// acknowledged here. ENet retries and UDP datagram losses are not observable at this layer.
+/// </summary>
+public sealed class DuelDelivery
+{
+    // Remain within the same live interval as RollbackSession. A very old copy must not
+    // evict a newer stamp. Frame + 1 reserves zero for "not seen in this round".
+    private const int Capacity = RollbackSession.History + RollbackSession.MaxLead + 1;
+    private readonly int[] _inputs = new int[Capacity], _bundles = new int[Capacity];
+    private int _sampleCount, _highestBundle = -1, _repairs;
+    private long _repairAgeMs;
+
+    public int FreshInputs { get; private set; }
+    public int CopyFirst { get; private set; }
+    public int RepairFirst { get; private set; }
+    public int DuplicateInputs { get; private set; }
+    public int DuplicateRepairs { get; private set; }
+    public int ExpiredInputs { get; private set; }
+    public int LateInputs { get; private set; }
+    public int MaxLateFrames { get; private set; }
+    public int MaxHashLagFrames { get; private set; }
+    public int OutOfOrderBundles { get; private set; }
+    public int DuplicateBundles { get; private set; }
+    public int MaxReorderFrames { get; private set; }
+    public int MaxPendingRepairs { get; private set; }
+    public int MaxRepairBurst { get; private set; }
+    public long RepairAgeMaxMs { get; private set; }
+    public double RepairAgeMeanMs => _repairs == 0 ? 0 : (double)_repairAgeMs / _repairs;
+
+    internal void Open()
+    {
+        Array.Clear(_inputs);
+        Array.Clear(_bundles);
+        _sampleCount = 0;
+        _highestBundle = -1;
+    }
+
+    internal void Sent(int sampled, int pending)
+    {
+        _sampleCount = Math.Max(_sampleCount, sampled);
+        MaxPendingRepairs = Math.Max(MaxPendingRepairs, pending);
+    }
+
+    internal void Repaired(long ageMs, int burst)
+    {
+        _repairs++;
+        _repairAgeMs += ageMs;
+        RepairAgeMaxMs = Math.Max(RepairAgeMaxMs, ageMs);
+        MaxRepairBurst = Math.Max(MaxRepairBurst, burst);
+    }
+
+    internal void Hash(int frame) =>
+        MaxHashLagFrames = Math.Max(MaxHashLagFrames, _sampleCount - 1 - frame);
+
+    private bool Live(int frame) => frame >= 0 && frame >= _sampleCount - RollbackSession.History &&
+        frame <= _sampleCount + RollbackSession.MaxLead;
+
+    private static bool Repeated(int[] stamps, int frame)
+    {
+        ref int stamp = ref stamps[frame % Capacity];
+        if (stamp == frame + 1) return true;
+        stamp = frame + 1;
+        return false;
+    }
+
+    internal void Bundle(int frame)
+    {
+        if (!Live(frame)) return;
+        if (Repeated(_bundles, frame)) { DuplicateBundles++; return; }
+        if (frame < _highestBundle)
+        {
+            OutOfOrderBundles++;
+            MaxReorderFrames = Math.Max(MaxReorderFrames, _highestBundle - frame);
+        }
+        else _highestBundle = frame;
+    }
+
+    internal void Input(int frame, bool copy, bool repair)
+    {
+        if (!Live(frame)) { ExpiredInputs++; return; }
+        if (Repeated(_inputs, frame))
+        {
+            DuplicateInputs++;
+            if (repair) DuplicateRepairs++;
+            return;
+        }
+        FreshInputs++;
+        if (copy) CopyFirst++;
+        if (repair) RepairFirst++;
+        if (frame < _sampleCount)
+        {
+            LateInputs++;
+            MaxLateFrames = Math.Max(MaxLateFrames, _sampleCount - frame);
+        }
+    }
+}
+
+/// <summary>
 /// Application messages enter as single-frame inputs in either mode. The ENet adapter sends
 /// channel 0 reliably and channel 1 unsequenced. No clocks or packet ordering enter Core state.
 /// </summary>
@@ -18,6 +116,7 @@ public sealed class DuelChannels
     private bool _opened, _sealed;
 
     public DuelTransport Transport { get; }
+    public DuelDelivery Delivery { get; } = new();
     public int UnreliableSent { get; private set; }
     public int RepairsSent { get; private set; }
     public int RepairsReceived { get; private set; }
@@ -48,6 +147,7 @@ public sealed class DuelChannels
                 _nextInput = _nextRepair = _delay;
                 _opened = _sealed = false;
                 _early.Clear();
+                Delivery.Open();
                 break;
             case DuelOp.Seal:
                 _sealed = true;
@@ -59,6 +159,7 @@ public sealed class DuelChannels
                 throw new InvalidOperationException("Only the transport constructs bundles.");
         }
         _send(Control, message);
+        if (message.Op == DuelOp.Input) Delivery.Sent(message.Frame - _delay + 1, 0);
     }
 
     private void SendBundle(DuelPacket message, long nowMs)
@@ -83,6 +184,7 @@ public sealed class DuelChannels
             bits |= (ulong)_samples[(frame - age) % _samples.Length].Bits << (age * 16);
         _send(Inputs, new(DuelOp.InputBundle, _round, frame, bits));
         UnreliableSent++;
+        Delivery.Sent(_nextInput - _delay, _nextInput - _nextRepair);
     }
 
     /// <summary>Run even if the prediction window is exhausted or a speculative KO stops sampling.
@@ -100,6 +202,7 @@ public sealed class DuelChannels
             if (nowMs - sample.SentAt < timeout) break;
             _send(Control, new(DuelOp.Input, _round, _nextRepair++, sample.Bits));
             RepairsSent++;
+            Delivery.Repaired(nowMs - sample.SentAt, n + 1);
         }
     }
 
@@ -121,6 +224,7 @@ public sealed class DuelChannels
             if (available < DuelPacket.BundleSize && message.Value >> (16 * available) != 0)
                 throw new InvalidDataException("Non-neutral input before the delay prefix.");
             RedundantReceived++;
+            Delivery.Bundle(message.Frame);
             if (_opened) return DeliverBundle(message, deliver);
 
             // A channel-1 datagram may overtake this round's reliable Open. The frame bound
@@ -152,6 +256,12 @@ public sealed class DuelChannels
             if (message.Op == DuelOp.Hash && message.Round == _round && message.Frame < _nextInput)
                 _nextRepair = Math.Max(_nextRepair, message.Frame + 1);
         }
+        if (message.Round == _round)
+        {
+            if (message.Op == DuelOp.Input)
+                Delivery.Input(message.Frame, copy: false, repair: Transport == DuelTransport.Redundant);
+            if (message.Op == DuelOp.Hash) Delivery.Hash(message.Frame);
+        }
         return deliver(message);
     }
 
@@ -161,6 +271,7 @@ public sealed class DuelChannels
         for (int age = Math.Min(DuelPacket.BundleSize - 1, bundle.Frame - _delay); age >= 0; age--)
         {
             ushort bits = (ushort)(bundle.Value >> (age * 16));
+            Delivery.Input(bundle.Frame - age, copy: age > 0, repair: false);
             if (!deliver(new(DuelOp.Input, bundle.Round, bundle.Frame - age, bits))) return false;
         }
         return true;

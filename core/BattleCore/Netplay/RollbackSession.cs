@@ -116,6 +116,8 @@ public sealed class RollbackSession
     public event Action<RollbackTiming>? Replayed;
     public event Action<RollbackBatch>? ReplayedBatch;
     public event Action<double>? HashMeasured;
+    /// <summary>Wall time per committed step, including hashing, verification and observers.</summary>
+    public event Action<double>? ConfirmationMeasured;
 
     /// <summary>
     /// Call once per budgeted tick. On success send the sample with the PRE-call NextFrame + InputDelay.
@@ -248,6 +250,8 @@ public sealed class RollbackSession
             int frame = ConfirmedState.Frame;
             ref Receipt receipt = ref At(frame);
             if (receipt.Remote is null) break;
+            var measureCommit = ConfirmationMeasured;
+            long begin = measureCommit != null ? Stopwatch.GetTimestamp() : 0;
             Snapshot snapshot = _snapshots[frame % MaxRollback];
             ConfirmedState = snapshot.Step.State;
             var measure = HashMeasured;
@@ -258,6 +262,8 @@ public sealed class RollbackSession
             if (!Verify(frame)) return false;
             if (Confirmed is { } observer)
                 Publish(observer, new RollbackConfirmation(frame, hash, snapshot.Input, snapshot.Before.State, snapshot.Step));
+            if (measureCommit != null)
+                Publish(measureCommit, Stopwatch.GetElapsedTime(begin).TotalMilliseconds);
         }
         return true;
     }

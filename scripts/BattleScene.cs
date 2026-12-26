@@ -522,8 +522,11 @@ public partial class BattleScene : Node2D
         return Math.Min(health, cap);
     }
 
+    // Godot's process arguments are immutable. Reading them through the native bridge
+    // for each audit flag used to allocate the full argument array many times per step.
+    private static string[]? _launchArgs;
     private static bool HasArg(string name) =>
-        OS.GetCmdlineUserArgs().Any(a => a.Equals(name, StringComparison.Ordinal));
+        Array.IndexOf(_launchArgs ??= OS.GetCmdlineUserArgs(), name) >= 0;
 
     private static string? ArgValue(string name) => OS.GetCmdlineUserArgs()
         .FirstOrDefault(arg => arg.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];

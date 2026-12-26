@@ -33,10 +33,12 @@ public sealed partial class FriendRoom
 
     // Exercise first-use combat paths before Ready, using an immutable starting point and
     // a throwaway simulation. No match, session, input buffer or effect sink is advanced.
+    private double _pipelineMs;
     private void WarmUp()
     {
         if (Demo && _args.Contains("--net-cold")) return;
         long start = Stopwatch.GetTimestamp();
+        var compiled = System.Runtime.JitInfo.GetCompilationTime(true);
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         double gc = GC.GetTotalPauseDuration().TotalMilliseconds;
         var simulation = new BattleSimulation(_scene.CurrentDuelRoster!, _scene.StageRuntime!.Definition,
@@ -51,8 +53,40 @@ public sealed partial class FriendRoom
         start = Stopwatch.GetTimestamp();
         BattleCheckpoint.ComputeHash(state);
         _warmHashMs = Elapsed(start);
+        start = Stopwatch.GetTimestamp();
+        WarmPipeline(simulation, _scene.CurrentBattleState!);
+        _pipelineMs = Elapsed(start);
+        _warmJitMs = (System.Runtime.JitInfo.GetCompilationTime(true) - compiled).TotalMilliseconds;
         _warmBytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
         _warmGcMs = GC.GetTotalPauseDuration().TotalMilliseconds - gc;
+    }
+
+    // Prime the real confirmation and mismatch paths on disposable objects. Compile
+    // presentation entry points without calling them or installing audio/effect sinks.
+    private void WarmPipeline(BattleSimulation simulation, BattleState initial)
+    {
+        var scratch = new BattleSession(initial, simulation: simulation).StartRollback(0, 0, 8);
+        scratch.ReplayedBatch += static _ => { };
+        scratch.Confirmed += static _ => { };
+        scratch.HashMeasured += static _ => { };
+        if (!scratch.TryAdvance(InputBits.None) || !scratch.ReceiveInput(0, InputBits.Right) ||
+            scratch.RollbackCount != 1 || scratch.ConfirmedFrame != 0)
+            throw new InvalidOperationException("Rollback preparation failed.");
+
+        if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeCompiled) return;
+        static void Prepare(Delegate method) =>
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.Method.MethodHandle);
+        Prepare((Action<RollbackConfirmation>)Commit);
+        Prepare((Action<double>)UpdateFight);
+        Prepare((Func<RollbackConfirmation, bool, double>)_scene.CommitNetworkFrame);
+        Prepare((Action<RollbackSession, double>)_scene.DrawNetworkMovement);
+        _scene.PrepareNetworkPresentation();
+        if (_out != null)
+        {
+            Prepare((Action<RollbackConfirmation>)RecordFrame);
+            Prepare((Action<RollbackBatch>)RecordBatch);
+            Prepare((Action<BattleState, BattleState, double>)RecordCorrection);
+        }
     }
 
     private void PreDraw()
@@ -62,7 +96,13 @@ public sealed partial class FriendRoom
 
     private void PostDraw()
     {
-        if (_renderStart != 0) _renderMs.Add(Elapsed(_renderStart));
+        if (_renderStart != 0)
+        {
+            double render = Elapsed(_renderStart);
+            _renderMs.Add(render);
+            _tick?.PostDraw(render);
+        }
+        PostDrawFeedback();
     }
 
     private void TrackWait(bool waiting)
@@ -86,6 +126,7 @@ public sealed partial class FriendRoom
         _batchGc += b.PauseMilliseconds;
         _batchJit += b.JitMilliseconds;
         _batchMs.Add(b.Milliseconds);
+        _tick?.Replay(b.Milliseconds);
         _batches!.Write(FormattableString.Invariant($"{_round},{b.StartFrame},{b.Length},{b.Milliseconds:F6},{b.AllocatedBytes},{b.Gen0},{b.Gen1},{b.Gen2},{b.PauseMilliseconds:F6},{b.JitMilliseconds:F6},"));
     }
 
@@ -131,6 +172,10 @@ public sealed partial class FriendRoom
             throw new ArgumentException("Use an absolute D drive evidence path.");
         _out = Path.Combine(path, "p" + (Seat + 1));
         Directory.CreateDirectory(_out);
+        if (File.Exists(Path.Combine(_out, "frames.csv")))
+            throw new IOException("Evidence already exists. Use a fresh directory.");
+        _noShots = _args.Contains("--net-no-shots");
+        if (_args.Contains("--net-trace")) _trace = new TickTrace(_out);
         _record = Demo && _args.Contains("--net-video") && DisplayServer.GetName() != "headless";
         if (_record) Directory.CreateDirectory(Path.Combine(_out, "movie"));
         _frames = new StreamWriter(Path.Combine(_out, "frames.csv"));
@@ -206,8 +251,10 @@ public sealed partial class FriendRoom
         string report = JsonSerializer.Serialize(new
         {
             Seat, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
+            debugBuild = OS.IsDebugBuild(), screenshots = !_noShots, trace = _trace != null,
+            feedback = FeedbackStats(),
             transport = _transport.ToString(), witness = _witness, matches = _matches,
-            warmup = new { simulationMs = _warmMs, hashMs = _warmHashMs, bytes = _warmBytes, gcMs = _warmGcMs },
+            warmup = new { simulationMs = _warmMs, hashMs = _warmHashMs, bytes = _warmBytes, gcMs = _warmGcMs, jitMs = _warmJitMs, pipelineMs = _pipelineMs },
             profile = new { replayMs = Stats(_replayMs), batchMs = Stats(_batchMs), repairMs = Stats(_repairMs),
                 hashMs = Stats(_hashMs), witnessMs = Stats(_witnessMs), confirmedViewMs = Stats(_publishMs),
                 predictedViewMs = Stats(_drawMs), updateMs = Stats(_updates), renderMs = Stats(_renderMs),
@@ -217,7 +264,7 @@ public sealed partial class FriendRoom
             poses = _scene.NetworkPoseStats, corrections = new { position = _positionCorrections,
                 action = _actionCorrections, differentFrames = _truncations, worldUnits = Stats(_distance, false) },
             channels = new { _link!.UnreliableSent, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
-                _link.StaleBundles, _link.BufferedBundles },
+                _link.StaleBundles, _link.BufferedBundles, _link.Delivery },
             stalls = _stalls, rounds = _results, samples = _rtt.Count, rttMeanMs = _rtt.DefaultIfEmpty().Average(),
             rttP95Ms = Percentile(_rtt, 0.95), rttMaxMs = Percentile(_rtt, 1),
             replayMeanMs = _replayMs.DefaultIfEmpty().Average(), replayP95Ms = Percentile(_replayMs, 0.95),
@@ -229,19 +276,19 @@ public sealed partial class FriendRoom
         CloseReport();
         if (_out != null) File.WriteAllText(Path.Combine(_out, "report.json"), report);
         GD.Print("[LAN] complete " + report);
-        if (_out != null && DisplayServer.GetName() != "headless") SaveView("final");
+        if (!_noShots && _out != null && DisplayServer.GetName() != "headless") SaveView("final");
     }
 
     private void CaptureFight()
     {
-        if (_out == null || DisplayServer.GetName() == "headless") return;
+        if (_noShots || _out == null || DisplayServer.GetName() == "headless") return;
         if (_round == 1 && _shots.TryPeek(out int frame) && _session.ConfirmedFrame >= frame)
             SaveView($"r1-f{_shots.Dequeue():D4}");
     }
 
     private void CaptureRoom(string name)
     {
-        if (_out != null && DisplayServer.GetName() != "headless") SaveView(name);
+        if (!_noShots && _out != null && DisplayServer.GetName() != "headless") SaveView(name);
     }
 
     private void CaptureMovie()
@@ -264,6 +311,9 @@ public sealed partial class FriendRoom
 
     private void CloseReport()
     {
+        EndFeedback();
+        _trace?.Dispose();
+        _trace = _tick = null;
         if (_batches != null && DisplayServer.GetName() != "headless")
         {
             RenderingServer.FramePreDraw -= PreDraw;

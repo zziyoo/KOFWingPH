@@ -6,6 +6,7 @@ using NewKOF.BattleCore.Netplay;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.Netplay;
 using Xunit;
 using static NewKOF.BattleCore.Input.InputBits;
 
@@ -175,6 +176,8 @@ public sealed class RollbackPresentationTests
     public void SameFrameCorrectionReplacesLethalHitAndOutroWithGuardBeforeConfirmation()
     {
         var session = Terry(targetHealth: 1);
+        var trace = new InputFeedbackTrace(1, 0, session.CurrentState);
+        session.Confirmed += c => trace.Confirm(c.Step.State, 30 + c.Frame);
         var screen = new Screen(session, 1);
         for (int i = 0; i < 10; i++) Assert.True(session.TryAdvance(i == 0 ? LightPunch : None));
         screen.Draw();
@@ -183,12 +186,17 @@ public sealed class RollbackPresentationTests
         Assert.Equal("hurt", screen.Clip);
         Assert.Empty(screen.Feedback);
         var first = screen.Drawn;
+        trace.Draw(first, session.ConfirmedFrame, "attack#1", 10);
+        trace.Draw(first, session.ConfirmedFrame, "attack#1", 11);
+        Assert.Equal(1, trace.PredictedKo);
 
         // The guard arrives before the missing prefix, so the corrected pose is still speculative.
         Assert.True(session.ReceiveInput(5, Right));
         screen.Draw();
         Assert.Equal(first.Frame, screen.Drawn.Frame);
         Assert.NotSame(first, screen.Drawn);
+        trace.Draw(screen.Drawn, session.ConfirmedFrame, "attack#1", 20);
+        Assert.Equal(1, trace.RevokedKo);
         Assert.Equal(1, screen.Timeline.Rebuilds);
         Assert.False(screen.Drawn.RoundOutro.IsActive);
         Assert.Equal(1, screen.Drawn.Fighter(1).Health);
@@ -202,9 +210,95 @@ public sealed class RollbackPresentationTests
             screen.Draw();
         }
         Assert.Equal("guard", screen.Clip);
+        Assert.Equal(1, trace.RevokedKo);
         Assert.Equal(FeedbackKind.Blocked, Assert.Single(screen.Feedback));
         Assert.Equal(0, screen.Director.SuppressedCount);
         Assert.False(session.ConfirmedState.Round.IsFinished);
         Assert.Throws<ArgumentOutOfRangeException>(() => session.SpeculativeStep(session.ConfirmedFrame));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void FeedbackStartsAtSampleAndWaitsForJabStartupAndItsOwnPostDraw(int delay)
+    {
+        var session = Terry(delay);
+        var screen = new Screen(session, 0);
+        var trace = new InputFeedbackTrace(1, 0, session.CurrentState);
+        session.Confirmed += c => trace.Confirm(c.Step.State, 300 + c.Frame);
+        trace.Input(LightPunch, 40); // includes time spent waiting to sample
+        for (int frame = 0; frame < delay + 5; frame++)
+        {
+            int now = 100 + 16 * frame;
+            var bits = frame == 0 ? LightPunch : None;
+            trace.Sample(frame, frame + delay, bits, now);
+            Assert.True(session.TryAdvance(bits));
+            screen.Draw();
+            trace.Draw(screen.Drawn, session.ConfirmedFrame, screen.Clip, now + 2);
+            if (frame <= delay + 2) Assert.Null(Assert.Single(trace.Edges).Post);
+            trace.PostDraw(now + 6);
+            trace.PostDraw(now + 9);
+        }
+        var jab = Assert.Single(trace.Edges);
+        Assert.Equal(delay + 2, jab.DrawFrame);
+        Assert.Equal(16d * (delay + 2) + 6, jab.Post);
+        Assert.Equal(60d, jab.EventToSample);
+        Assert.Equal(jab.Post + 60, jab.EventToPost);
+        Assert.True(jab.Speculative);
+        Assert.Null(jab.Confirm);
+        for (int frame = delay; frame < session.NextFrame; frame++)
+            Assert.True(session.ReceiveInput(frame, None));
+        Assert.Equal(200d + delay, jab.Confirm);
+        Assert.False(jab.Corrected);
+    }
+
+    [Fact]
+    public void FeedbackDistinguishesNewMoveInstanceFromOngoingAttackAndBufferedDirection()
+    {
+        var session = Terry(spacing: 70);
+        var screen = new Screen(session, 0);
+        var trace = new InputFeedbackTrace(1, 0, session.CurrentState);
+        for (int frame = 0; frame <= 18; frame++)
+        {
+            var bits = TerryDemo.Input(frame, 0);
+            trace.Sample(frame, frame, bits, 20 * frame);
+            Assert.True(session.TryAdvance(bits));
+            screen.Draw();
+            trace.Draw(screen.Drawn, session.ConfirmedFrame, screen.Clip, 20 * frame + 1);
+            trace.PostDraw(20 * frame + 3);
+        }
+        var attacks = trace.Edges.Where(e => e.Kind == "attack").ToArray();
+        Assert.Equal(2, attacks.Length);
+        Assert.Equal("TerryBackKnuckle300", attacks[0].Shown.Move);
+        Assert.Equal("TerryPowerWave1000", attacks[1].Shown.Move);
+        Assert.Equal(15, attacks[1].DrawFrame);
+        Assert.Equal(3d, attacks[1].Post);
+        Assert.Null(attacks[1].EventToPost); // scripted samples are not hardware events
+        Assert.Null(trace.Edges.Single(e => e.Target == 13).Post);
+    }
+
+    [Fact]
+    public void FeedbackRequiresIntentForWalkAndChecksTheDrawnPoseAtConfirmation()
+    {
+        var session = Terry(spacing: 70);
+        var initial = session.CurrentState;
+        var trace = new InputFeedbackTrace(1, 0, initial);
+        var neutral = new BattleState(1, initial.Fighters, BattleState.CurrentStateVersion);
+        var pushed = new BattleState(1, [
+            initial.Fighter(0) with { PositionX = -69 }, initial.Fighter(1)
+        ], BattleState.CurrentStateVersion);
+        trace.Sample(0, 0, Right, 0);
+        trace.Draw(pushed, -1, "idle#1", 2);
+        trace.PostDraw(3);
+        var walk = Assert.Single(trace.Edges);
+        Assert.Null(walk.Post);
+        trace.Draw(neutral, -1, "idle#1", 4);
+        Assert.True(session.TryAdvance(Right));
+        trace.Draw(session.CurrentState, -1, "walk#0", 6);
+        trace.PostDraw(8);
+        trace.Confirm(neutral, 9);
+        Assert.Equal(8d, walk.Post);
+        Assert.True(walk.Corrected);
     }
 }

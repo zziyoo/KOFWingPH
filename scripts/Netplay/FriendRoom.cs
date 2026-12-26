@@ -36,11 +36,12 @@ public sealed partial class FriendRoom : Node
     private MatchState Match => _scene.CurrentMatchState;
     private readonly string[] _args = OS.GetCmdlineUserArgs();
     private string? Arg(string name) => _args.FirstOrDefault(a => a.StartsWith(name + "=", StringComparison.Ordinal))?[(name.Length + 1)..];
-    private bool Demo => _args.Contains("--net-auto");
-    private string? Fault => Demo && Seat == 1 ? Arg("--net-fault") : null;
+    private bool Demo { get; set; }
+    private string? Fault { get; set; }
 
     public override void _Ready()
     {
+        Demo = _args.Contains("--net-auto");
         BuildRoom();
         try
         {
@@ -59,6 +60,7 @@ public sealed partial class FriendRoom : Node
         try
         {
             _local = DuelPacket.Hello(seat, _form.Selected, _arena.Selected, (int)_delay.Value, (int)_window.Value, _transport);
+            Fault = Demo && seat == 1 ? Arg("--net-fault") : null;
             _link = new FriendLink(seat == 0, _ip.Text.Trim(), (int)_port.Value, _transport);
             _phase = Phase.Connecting;
             _deadline = Seat == 0 && !Demo ? double.PositiveInfinity : Now + 60;
@@ -87,7 +89,7 @@ public sealed partial class FriendRoom : Node
                 return;
             }
         }
-        if (_phase == Phase.Playing && Now >= _startAt) _keys?.Handle(input);
+        if (_phase == Phase.Playing && Now >= _startAt) HandleRoomInput(input);
     }
 
     public override void _Notification(int what)
@@ -114,6 +116,7 @@ public sealed partial class FriendRoom : Node
         try
         {
             long updateStart = Stopwatch.GetTimestamp();
+            BeginTick(updateStart);
             _link.Poll(() =>
             {
                 if (_phase != Phase.Connecting) throw new InvalidDataException("Room is already occupied.");
@@ -130,9 +133,16 @@ public sealed partial class FriendRoom : Node
             FlushInputs();
             if (_phase == Phase.Lobby && Demo && Now >= _readyAt) ReadyUp();
             if (_phase == Phase.Failed) return;
+            // The scheduled start can fall inside Poll. Include the first advance
+            // even in that case, without tracing the entire ready countdown.
+            if (_trace != null && _tick == null && _phase == Phase.Playing && Now >= _startAt)
+                BeginTick(updateStart, crossingStart: true);
+            _tick?.Polled();
             if (_phase == Phase.Playing) UpdateFight(delta);
             if (_link == null) return;
+            _tick?.BeforeFlush();
             _link.Flush();
+            EndTick();
             if (_phase == Phase.Complete)
             {
                 if (_out != null) FinishReport();
@@ -281,12 +291,15 @@ public sealed partial class FriendRoom : Node
         _input = new InputBuffer();
         _keys = new KeyboardInputMap(_input);
         _session = _scene.StartNetworkRound(Seat, _local.Delay, _local.Window, _witness);
+        BeginFeedback();
         _session.Confirmed += Commit;
+        if (_trace != null) _session.ConfirmationMeasured += _trace.Commit;
         if (_out != null)
         {
             _session.Replayed += RecordReplay;
             _session.ReplayedBatch += RecordBatch;
             _session.HashMeasured += _hashMs.Add;
+            if (_trace != null) _session.HashMeasured += _trace.Hash;
         }
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);
         _scene.CenterNetworkCamera();
@@ -328,6 +341,7 @@ public sealed partial class FriendRoom : Node
             int target = frame + _local.Delay;
             FrameInput captured = _input.Prepare(frame);
             InputBits bits = Demo ? TerryDemo.Input(target, Seat) : captured.Player1;
+            SampleFeedback(frame, target, bits);
             if (!_session.TryAdvance(bits)) throw SyncError();
             _input.Commit(captured);
             _ticks--;
@@ -335,7 +349,11 @@ public sealed partial class FriendRoom : Node
             if (Fault == "bounds" && frame == 35) _link!.SendProbe(outgoing with { Frame = 999999 });
             _link!.Send(outgoing);
             if (Fault == "duplicate") _link.Send(outgoing);
-            if (Fault == "kill" && frame == 65) GD.Print("[LAN] ready for process termination");
+            if (Fault == "kill" && frame == 65)
+            {
+                GD.Print("[LAN] ready for process termination");
+                if (_out != null) File.WriteAllText(Path.Combine(_out, "kill-ready"), "65");
+            }
             if (Fault == "leave" && frame == 65) { Leave(); return; }
         }
         if (_session.VerifiedFrame > _lastVerified)
@@ -345,9 +363,15 @@ public sealed partial class FriendRoom : Node
         }
         long start = Stopwatch.GetTimestamp();
         _scene.DrawNetworkMovement(_session, delta);
+        DrawFeedback();
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);
         ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
-        if (_out != null) _drawMs.Add(Elapsed(start));
+        if (_out != null)
+        {
+            double ms = Elapsed(start);
+            _drawMs.Add(ms);
+            _tick?.Scene(ms);
+        }
         CaptureFight();
         TrySeal();
     }
@@ -358,7 +382,9 @@ public sealed partial class FriendRoom : Node
         double witnessMs = _scene.CommitNetworkFrame(confirmation, _witness);
         if (_out != null)
         {
-            _publishMs.Add(Elapsed(start) - witnessMs);
+            double ms = Elapsed(start) - witnessMs;
+            _publishMs.Add(ms);
+            _tick?.Published(ms, witnessMs);
             if (_witness) _witnessMs.Add(witnessMs);
             RecordFrame(confirmation);
         }
@@ -396,6 +422,7 @@ public sealed partial class FriendRoom : Node
     private void Fail(Exception error)
     {
         _phase = Phase.Failed;
+        GD.PrintErr("[LAN] stopped " + error.Message);
         _quitAt = Now + 1;
         _lobby.Visible = true;
         _panel.Visible = _options.Visible = _ready.Visible = false;
