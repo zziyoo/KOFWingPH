@@ -10,7 +10,7 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class R19HitContextTests
+public sealed class R19HitContextTests : IAsyncLifetime
 {
     private static readonly string Repo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
     private const int Start = 462;
@@ -21,13 +21,46 @@ public sealed class R19HitContextTests
         32,34,36,38,40,42,44,50,52,60,62,64,67,68,70,72,74,82,85,86,88,90,92
     ];
 
-    private static FightRoster Roster(int seat)
+    private sealed record Strike(int tick, int[] box);
+    private sealed record Geometry(Strike[] strikes, Dictionary<int,int[][][]> hurt);
+    private static readonly Lazy<Task<Geometry?>> Private = new(async () =>
     {
-        var hits = Windows.Select((tick, i) =>
+        if (Environment.GetEnvironmentVariable("R19_D6_ARCHIVES") is not { Length: >0 } directory) return null;
+        var start = new ProcessStartInfo("python") {
+            WorkingDirectory=Repo, RedirectStandardOutput=true, RedirectStandardError=true,
+            ArgumentList = { "-B","tools/R19E/literal_dispatch/hit_source.py","--archives",directory }
+        };
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        try { await process.WaitForExitAsync(timeout.Token); }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree:true);
+            throw new TimeoutException("Private extraction timed out.");
+        }
+        Assert.True(process.ExitCode==0,await error);
+        var geometry = JsonSerializer.Deserialize<Geometry>(await output)!;
+        Assert.Equal(Windows,geometry.strikes.Select(s=>s.tick));
+        return geometry;
+    });
+    private Geometry? _source;
+    public async Task InitializeAsync() => _source=await Private.Value;
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    private FightRoster Roster(int seat)
+    {
+        var strikes = _source?.strikes ?? Windows.Select(t=>new Strike(t,[50,-55,70,-35])).ToArray();
+        var hits = strikes.Select((strike, i) =>
         {
             int scale = Math.Max(1,22 >> i);
             int raw = (scale * 1000 + 144) / 145;
-            return new AttackDefinition(60,45,10,10,tick-32,tick-32,damage:(raw+1)/2,
+            int tick=strike.tick;
+            int[] b=strike.box;
+            FixedPoint Half(int value) => FixedPoint.FromFraction(value,2);
+            return new AttackDefinition(Half(b[0]+b[2]),-Half(b[1]+b[3]),Half(b[2]-b[0]),Half(b[3]-b[1]),
+                tick-32,tick-32,damage:(raw+1)/2,
                 hitstunFrames:19,hitstopByOutcome:new(new(0,1),default),contactGroup:i+1,contactOnEdge:true);
         }).ToArray();
         var attacker = new FighterDefinition("contact-probe",
