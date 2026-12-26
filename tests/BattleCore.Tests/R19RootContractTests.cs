@@ -108,6 +108,53 @@ public class R19RootContractTests
         Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(tree.ToJsonString())));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WideViewSeparatesFloorHitFromBounceAndFriction(int a)
+    {
+        int dir=a==0 ? 1 : -1;
+        var tape=new Tape().Walk(a,4,64,false).Walk(1-a,4,100).Cast(a,111);
+        var steps=Run(Open(a),tape,445);
+        double X(int t) => dir*steps[t].State.Fighter(1-a).PositionX.ToDouble();
+        void Close(int t,double want) => Assert.InRange(Math.Abs(X(t)-want),0,.0001);
+        Close(351,184.4735);
+        for (int t=352;t<=356;t++) Assert.Equal(X(351),X(t));
+        Close(357,192.5735);
+        Close(374,330.2736);
+        Close(375,337.1586);
+        Close(404,375.82343);
+        Assert.Equal(X(404),X(432));
+        Assert.Equal(5101,steps[356].State.RootThrow!.Execution!.StateNumber);
+        Assert.Equal(5110,steps[375].State.RootThrow!.Execution!.StateNumber);
+        Assert.Empty(steps[405].State.SourceTargets!);
+        Assert.Equal(FighterLogicState.Standing,steps[432].State.Fighter(1-a).LogicState);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void InputDistanceChangesContactAndScreenEdge(int a)
+    {
+        var close=Run(Open(a),new Tape().Walk(a,4,15).Cast(a,51),385);
+        var far=Run(Open(a),new Tape().Walk(a,4,10).Cast(a,51),161);
+        Assert.Single(close[94].Events.Where(e=>e.Type==BattleEventType.ThrowHit));
+        Assert.Equal(93.76953125,(close[94].State.Fighter(1).PositionX-close[94].State.Fighter(0).PositionX).ToDouble());
+        Assert.Equal(266,Math.Abs(close[292].State.Fighter(1-a).PositionX.ToDouble()));
+        Assert.Single(far[94].Events.Where(e=>e.Type==BattleEventType.ThrowAttempt));
+        Assert.DoesNotContain(far.SelectMany(s=>s.Events),e=>e.Type==BattleEventType.ThrowHit);
+        Assert.Null(far[94].State.SourceTargets);
+    }
+
+    [Fact]
+    public void OppositeWalksCannotExceedTheMeasuredViewport()
+    {
+        var match=Open(0);
+        var tape=new Tape().Walk(0,4,26,false).Walk(1,4,26,false);
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(30,tape.At));
+        Assert.True(match.CurrentState.Fighter(1).PositionX-match.CurrentState.Fighter(0).PositionX<=290);
+    }
+
     private sealed class Tape
     {
         private readonly InputBits[,] _pads=new InputBits[1500,2];
