@@ -12,6 +12,7 @@ public sealed record BattleStepResult
 {
     /// <summary>推进前的逻辑帧号。</summary>
     public int FrameBefore { get; }
+    internal Combat.HitDecision? ReceiverObservation { get; init; }
 
     /// <summary>推进后的逻辑帧号。</summary>
     public int FrameAfter { get; }

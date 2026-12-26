@@ -57,6 +57,14 @@ namespace NewKOF.BattleCore.Simulation;
 /// </summary>
 public sealed partial class BattleSimulation
 {
+    private readonly HitContextProbe? _hitProbe;
+    internal BattleSimulation(HitContextProbe hitProbe, bool observeReceiver)
+        : this(hitProbe.Roster,manageSourceTargets:false)
+    {
+        if (!observeReceiver) throw new ArgumentException("Explicit receiver observation required.");
+        _hitProbe=hitProbe;
+    }
+
     internal BattleState InitializeNativeRootRound(BattleState state,BattleState? previous=null,SourceObjectPlan? previousPlan=null,int carryMask=0)
     {
         state=InitializeSourceRandom(state,previous);
@@ -404,6 +412,9 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_hitProbe!=null) _hitProbe.RequireFrame(state,input);
+        else if (state.Fighter(0).HitContext!=null || state.Fighter(1).HitContext!=null)
+            throw new ArgumentException("Receiver audit checkpoint requires its isolated host.");
         if (_literalSeat is int seat)
             _roster.Fighter(seat).LiteralRoot!.RequireFrame(state,seat,input);
         else if (state.Fighter(0).SourceLiteral != null || state.Fighter(1).SourceLiteral != null)
@@ -627,6 +638,7 @@ public sealed partial class BattleSimulation
            !state.SuperPause.IsActive && !state.ScriptedPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state))
             state=WithSourceObjectDomain(state,_sourceObjects.PrepareWinnerIntegerGlobals(state),state.StateVersion);
         var effectFrame=_sourceObjects is null?null:new SourceExplodFrame(state.SourceObjects?.Explods,state);
+        var receiver=_hitProbe?.Begin(state,input);
         var globalFrame=!roundOutroPending && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state) ?
             _sourceObjects?.BeginGlobals(state,input,_sourceMatch.TeamRoundAges,effectFrame,_sourceMatch.RoundNumber):null;
         if(globalFrame?.EntryRoots is {} entryRoots)state=WithSourceObjectDomain(state,state.SourceObjects!,state.StateVersion,entryRoots);
@@ -1276,7 +1288,8 @@ public sealed partial class BattleSimulation
                 UpHeld = landedThisFrame ? false : resolved.Up,
                 BackHeld = resolved.Back,
                 DownHeld = resolved.Down,
-                Health = fighter.Health,
+                // The audit recipient still had the old life at the global decision.
+                Health = fighter.Health - (i==_hitProbe?.Seat ? receiver!.Before.Damage : 0),
                 Power = powerAfterCost,
                 MaxModeRemainingFrames = maxModeRemaining,
                 MaxModeActivatedThisFrame = maxModeActivated,
@@ -1505,7 +1518,9 @@ public sealed partial class BattleSimulation
             ? Array.Empty<AttackContact>()
             : state.PendingThrow is not null || lockActiveThisFrame
                 ? Array.Empty<AttackContact>() : HitDetection.Detect(
-            nextFighters[0], nextFighters[1], _roster.Fighter(0), _roster.Fighter(1),
+            nextFighters[0], nextFighters[1],
+            _hitProbe?.CollisionPose(0,receiver!.Collision) ?? _roster.Fighter(0),
+            _hitProbe?.CollisionPose(1,receiver!.Collision) ?? _roster.Fighter(1),
             state.Fighters[0].LogicState, state.Fighters[1].LogicState,
             candidates[0].ProtectsAgainstStrike(nextFighters[0], _roster.UsePlayerRecoveryRules) ||
                 IsMoveInvulnerable(_roster.Fighter(0), nextFighters[0], HitImmunity.Strike),
@@ -1544,6 +1559,14 @@ public sealed partial class BattleSimulation
             SampleHitDefDefense(nextFighters[1],_roster.Fighter(1)));
         ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
             state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame,hitDefense);
+        if (_hitProbe is {} probe)
+        {
+            var hit=outcomes[probe.Seat];
+            if (outcomes[1-probe.Seat]!=null || hit is { Blocked:true } or { Launch:true } or { Damage:<=0 })
+                throw new NotSupportedException("Unproved receiver settlement.");
+            probe.Commit(state,nextFighters,receiver!,hit?.Damage ?? 0,
+                hit?.Hitstop.DefenderFrames ?? 0,hit?.AcquisitionContactGroup ?? 0);
+        }
         if(objectCombat is not null)CommitObjectReceipts(objectCombat,outcomes,nextFighters);
 
         // ── 第 6b 阶段：投技仲裁与结算（D97）——必须晚于打击结算：有效打击会中断投技。
@@ -2053,7 +2076,8 @@ public sealed partial class BattleSimulation
             if (stepEvent.ContactBox is { } hit)
                 (contactBoxes ??= new()).Add(hit);
         return new BattleStepResult(state.Frame, frameAfter, input, nextState, contacts, events, anchors, contactBoxes,
-            objectCombat?.Receipts, _recordTargetAcquisitions ? CaptureRootAcquisitions(state,outcomes,objectCombat) : null);
+            objectCombat?.Receipts, _recordTargetAcquisitions ? CaptureRootAcquisitions(state,outcomes,objectCombat) : null)
+            { ReceiverObservation=receiver };
     }
 
     private const int AirAttackLandingFrames = 5;
@@ -2723,6 +2747,9 @@ public sealed partial class BattleSimulation
             // （攻击配置伤害可能被 max(0, …) 截断——Target 只剩 10 时 30 伤害只扣 10）。
             int appliedDamage = defenderState.Health - healthAfter;
             outcomes[defender] = settled with { Damage = appliedDamage };
+            // Preserve the actual settlement receipt. The isolated probe commits
+            // its life cost after the next globals, before any new collision.
+            if (defender==_hitProbe?.Seat) healthAfter=defenderState.Health;
 
             if (settled.Launch)
             {
@@ -2847,6 +2874,8 @@ public sealed partial class BattleSimulation
                 HitstopRemainingFrames = Math.Max(
                     fighters[attacker].HitstopRemainingFrames, settled.Hitstop.AttackerFrames),
             };
+            // In this HitDef the receiver's 1 is get-hit shake, not HitPause.
+            if (defender==_hitProbe?.Seat) continue;
             fighters[defender] = fighters[defender] with
             {
                 HitstopRemainingFrames = Math.Max(
