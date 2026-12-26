@@ -119,7 +119,19 @@ public class R19RootThrowTests
             program.Read(System.Text.Encoding.UTF8.GetBytes(forged.ToJsonString())));
     }
 
-    private static BattleStepResult Contact(int seat, bool far = false, bool clash = false)
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RejectUnprovedAttackingReceiverAndUnrelatedSettlement(int seat)
+    {
+        var counter = Contact(seat, late:true);
+        Assert.Null(counter.State.SourceTargets);
+        Assert.DoesNotContain(counter.Events, e => e.Type == BattleEventType.ThrowHit);
+        var unrelated = Contact(seat);
+        Assert.Throws<ArgumentException>(() => Program(seat).Start(unrelated, 217));
+    }
+
+    private static BattleStepResult Contact(int seat, bool far = false, bool clash = false, bool late = false)
     {
         var sim = Pair();
         var s = new BattleState(0, [FighterState.Create(0, 1000, 0, Facing.Right),
@@ -127,7 +139,8 @@ public class R19RootThrowTests
         var first = new FrameInput(0, seat == 0 || clash ? InputBits.HeavyKick : 0,
             seat == 1 || clash ? InputBits.HeavyKick : 0);
         s = sim.StepToContact(s, first).State;
-        s = sim.StepToContact(s, FrameInput.Empty(1)).State;
+        s = sim.StepToContact(s, late ? new FrameInput(1, seat == 1 ? InputBits.HeavyKick : 0,
+            seat == 0 ? InputBits.HeavyKick : 0) : FrameInput.Empty(1)).State;
         return sim.StepToContact(s, FrameInput.Empty(2));
     }
 
