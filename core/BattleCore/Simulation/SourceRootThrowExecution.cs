@@ -46,7 +46,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     public float? FloorEdge {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? Travel {get;init;}
-    internal bool Released => StateNumber is 5120 or 5150 or 0;
+    internal bool Released => Route.IsReleased(StateNumber);
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
     internal int Receiver => 1 - Grab.Issuer;
 
@@ -68,6 +68,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             g.ToX < -envelope || g.ToX > envelope || (g.ToX-g.FromX)*g.Facing < 30 ||
             (g.ToX-g.FromX)*g.Facing > (contract==null ? 48 : Route.Range))
             throw new ArgumentException("Invalid standing root contact.");
+        if (contract!=null) Route.CheckContact(g,contract);
         if (contract==null && RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
             throw new NotSupportedException("Shifted lethal capture is unproved.");
         if (contract==null)
@@ -156,6 +157,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
 
         if (n.LibrarySeat!=Route.Library(n.StateNumber,Grab.Issuer))
             throw new ArgumentException("Invalid state owner.");
+        var body=Route.RecoveryBody;
         switch (n.StateNumber)
         {
             case var hold when hold==Route.Borrowed && n.IssuerState==Route.Action:
@@ -167,7 +169,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
                 {
                     if (n.IssuerState != 0 || contract==null && X!=Grab.Facing*Limit)
                         throw new NotSupportedException("Early or unobserved free-space landing.");
-                    float slide=contract==null ? 0 : Route.FlightSpeed*.75f;
+                    float slide=contract==null ? 0 : Route.FlightSpeed*body.SlideScale;
                     return n with { LibrarySeat=Route.Library(Route.Own,Grab.Issuer),
                         FloorEdge=contract?.View==RootThrowView.Standard ? X*Grab.Facing : null,
                         Slide=slide,
@@ -182,20 +184,25 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
                     NextPause = !Lethal && t<Route.PauseWindow && gameTime%2==0 ? Route.PauseLength : 0
                 };
             case var own when own==Route.Own:
-                return Time < 4 ? n : n with { StateNumber=5101, Time=1, Y=20, VelocityY=-4.1f };
-            case 5101 when n.LibrarySeat == Receiver:
-                if (VelocityY > 0 && Y >= 12)
-                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0, Slide=Slide*.85f,
-                        X=contract==null ? X : AdvanceX(Slide*.85f,contract) };
-                float bounce = VelocityY + .4f;
+                return Time<body.FloorTicks ? n : n with {
+                    StateNumber=body.Bounce, Time=1, Y=body.BounceY, VelocityY=body.BounceSpeed };
+            case var rebound when rebound==body.Bounce:
+                if (VelocityY>0 && Y>=body.BounceEnd)
+                {
+                    if (Time!=body.BounceTicks) throw new NotSupportedException("Unverified bounce duration.");
+                    return n with { StateNumber=body.Knockdown, Time=1, Y=0, VelocityY=0, Slide=Slide*body.Friction,
+                        X=contract==null ? X : AdvanceX(Slide*body.Friction,contract) };
+                }
+                float bounce = VelocityY + body.BounceGravity;
                 return n with { Y=Y+bounce, VelocityY=bounce, FloorEdge=null,
                     X=contract==null ? X : AdvanceX(Slide,contract) };
-            case 5110 when n.LibrarySeat == Receiver:
-                if (Time >= (Lethal ? 3 : 30))
-                    return n with { StateNumber=Lethal ? 5150 : 5120, Time=1, Slide=0 };
-                return contract==null ? n : n with { X=AdvanceX(Slide*.85f,contract), Slide=Slide*.85f };
-            case 5120 when n.LibrarySeat == Receiver && !Lethal:
-                return Time < 27 ? n : n with { StateNumber=0, Time=1 };
+            case var down when down==body.Knockdown:
+                if (Time >= (Lethal ? body.DeadTicks : body.DownTicks))
+                    return n with { StateNumber=Lethal ? body.Knockout : body.Rise, Time=1, Slide=0 };
+                return contract==null ? n : n with {
+                    X=AdvanceX(Slide*body.Friction,contract), Slide=Slide*body.Friction };
+            case var rise when rise==body.Rise && !Lethal:
+                return Time<body.RiseTicks ? n : n with { StateNumber=0, Time=1 };
             default:
                 throw new NotSupportedException("Unproved interruption, state body or library.");
         }
@@ -207,8 +214,10 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal FighterState ProjectReceiver(FighterState f)
     {
         var logic = StateNumber switch {
-            1502 => FighterLogicState.Thrown, 1406 => FighterLogicState.AirHitstun,
-            5120 => FighterLogicState.Wakeup, 0 => FighterLogicState.Standing,
+            var hold when hold==Route.Borrowed => FighterLogicState.Thrown,
+            var fall when fall==Route.Transfer => FighterLogicState.AirHitstun,
+            var rise when rise==Route.RecoveryBody.Rise => FighterLogicState.Wakeup,
+            0 => FighterLogicState.Standing,
             _ => FighterLogicState.Knockdown };
         return f with {
             PositionX=Project(X), PositionY=Project(Math.Max(0,-Y)),
@@ -218,7 +227,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             VelocityY=StateNumber==Route.Transfer ? Project(-VelocityY) : 0,
             Health=Grab.Life-(Payment?.Damage ?? 0), LogicState=logic, LogicStateTicks=Time,
             StunRemainingFrames=logic switch {
-                FighterLogicState.Knockdown => 1, FighterLogicState.Wakeup => 28-Time, _ => 0 },
+                FighterLogicState.Knockdown => 1, FighterLogicState.Wakeup => Route.RecoveryBody.RiseTicks+1-Time, _ => 0 },
             LandingWakeupFrames=0
         };
     }

@@ -37,20 +37,56 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
 // the receiver's clock or the number of real frames since contact.
 internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, int Action, int Borrowed,
     int Recovery, int Transfer, int Own, int Width, int Offset, int PaymentTick, int TransferTick, int EndTick,
-    float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength)
+    float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength, RootRecovery RecoveryBody)
 {
     internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
     // Ties on the 1/4 grid go toward negative world X, even for seat 1.
     internal static int CameraGrid(float world) => (int)MathF.Ceiling(world*4-.5f);
     // Largest observed stationary mirror gap. No change to D97 or to the legacy F3 move.
-    internal static readonly RootThrowRoute Mirror = new(1500,40,140-Walk*12,1501,1502,37,1406,5100,
-        90,85,101,151,185,10.8f,-8.4f,.66f,12,2);
+    internal static readonly RootThrowRoute Mirror = new(
+        Hit:1500, Startup:40, Range:140-Walk*12, Action:1501, Borrowed:1502, Recovery:37,
+        Transfer:1406, Own:5100, Width:90, Offset:85, PaymentTick:101, TransferTick:151,
+        EndTick:185, FlightSpeed:10.8f, Launch:-8.4f, Gravity:.66f, PauseWindow:12, PauseLength:2,
+        RecoveryBody:new(FloorTicks:4, Bounce:5101, BounceTicks:19, BounceY:20, BounceSpeed:-4.1f,
+            BounceGravity:.4f, BounceEnd:12, Knockdown:5110, SlideScale:.75f, Friction:.85f,
+            DownTicks:30, DeadTicks:3, Rise:5120, RiseTicks:27, Knockout:5150));
+
+    internal int MaxFrames => 2+EndTick+PauseWindow/2*PauseLength+RecoveryBody.FloorTicks+
+        RecoveryBody.BounceTicks+RecoveryBody.DownTicks+RecoveryBody.RiseTicks;
+
+    internal bool IsReleased(int state) => state==0 || state==RecoveryBody.Rise || state==RecoveryBody.Knockout;
 
     internal int Library(int state, int issuer) =>
         state==Borrowed || state==Transfer ? issuer :
-        state==Own || state is 5101 or 5110 or 5120 or 5150 or 0 ? 1-issuer :
+        state==Own || state==RecoveryBody.Bounce || state==RecoveryBody.Knockdown || IsReleased(state) ? 1-issuer :
         throw new ArgumentException("Unknown throw state library.");
+
+    internal void CheckContact(RootGrab grab,RootThrowContract contract)
+    {
+        if ((grab.Issuer==0 ? contract.LeftLife : contract.RightLife)!=1500)
+            throw new NotSupportedException("The reduced-life probes only established a receiver.");
+        if (contract.View!=RootThrowView.Wide) return;
+
+        // The wide probe never constrained the receiver. Reject an unsupported
+        // boundary before publishing the first contact, including later drift.
+        var body=RecoveryBody;
+        float x=(float)grab.FromX.ToDouble()*grab.Facing+Offset;
+        for (int i=TransferTick;i<EndTick;i++) x+=FlightSpeed;
+        float slide=FlightSpeed*body.SlideScale;
+        for (int i=1;i<body.BounceTicks;i++) x+=slide;
+        for (int i=0;i<body.DownTicks;i++)
+        {
+            slide*=body.Friction;
+            x+=slide;
+        }
+        if (x>contract.Envelope)
+            throw new NotSupportedException("The wide view proves free motion only.");
+    }
 }
+
+internal sealed record RootRecovery(int FloorTicks,int Bounce,int BounceTicks,float BounceY,
+    float BounceSpeed,float BounceGravity,float BounceEnd,int Knockdown,float SlideScale,float Friction,
+    int DownTicks,int DeadTicks,int Rise,int RiseTicks,int Knockout);
 
 public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceived=0, int RightReceived=0,
     int LastLeft=-1, int LastRight=-1, int CenterQuarters=0)
@@ -124,7 +160,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
             int startup=RootThrowRoute.Mirror.Startup;
             if (received==0 ? last!=-1 || f.LastThrowStartFrame!=-1 :
                 last<startup || last>=s.Frame || f.LastThrowStartFrame!=last-startup ||
-                !current && s.Frame-last<279)
+                !current && s.Frame-last<RootThrowRoute.Mirror.MaxFrames)
                 throw new ArgumentException("Invalid contact history.");
             for (int i=0;i<received-(current ? 1 : 0);i++)
             {

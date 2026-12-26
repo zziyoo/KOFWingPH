@@ -117,8 +117,10 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             s.SourceTargetSelection!=true || s.SourceTargets is not {} links || links.Count!=(e.Released ? 0 : 1) ||
             !e.Released && (links[0].HitId!=g.HitId || links[0].AcquiredFrame!=g.Frame ||
                 links[0].AttackerSeat!=a || links[0].TargetSeat!=b) ||
-            s.Fighter(b).LastThrowStartFrame!=g.Frame-RootThrowRoute.Mirror.Startup || g.Frame>=s.Frame || s.Frame-g.Frame>279 ||
-            s.Round!=(e.StateNumber==5150 ? RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress))
+            s.Fighter(b).LastThrowStartFrame!=g.Frame-RootThrowRoute.Mirror.Startup || g.Frame>=s.Frame ||
+            s.Frame-g.Frame>RootThrowRoute.Mirror.MaxFrames ||
+            s.Round!=(e.StateNumber==RootThrowRoute.Mirror.RecoveryBody.Knockout ?
+                RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress))
             throw new ArgumentException("Invalid acquisition, release or terminal round.");
 
         // Re-derive the bounded controller state for validation only. Restores
@@ -242,7 +244,7 @@ public sealed partial class BattleSimulation
         if (e.Released && !old.Released) Emit(BattleEventType.ThrowRelease);
 
         var outcome=s.Round;
-        if (e.StateNumber==5150)
+        if (e.StateNumber==RootThrowRoute.Mirror.RecoveryBody.Knockout)
         {
             outcome=RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win);
             Emit(BattleEventType.Knockout);
