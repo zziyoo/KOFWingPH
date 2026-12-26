@@ -1,0 +1,15 @@
+mode,caseId,parsedRoot,parsedObject,locallyGeneratedRoot,locallyGeneratedObject,dependencyClosedRoot,dependencyClosedObject,finalLinkedRoot,finalLinkedObject,registered,gaps,vsD,runtime
+standard,Terry98,228,30,0,1,0,0,0,0,4,1084,unchanged,unverified
+standard,CloneZero2000,121,7,0,0,0,0,0,0,2,451,unchanged,unverified
+standard,KyoOrochiType,107,9,0,0,0,0,0,0,2,379,unchanged,unverified
+standard,Rugal2002,196,16,0,0,0,0,0,0,1,861,unchanged,unverified
+standard,Krizalid,142,8,0,0,0,0,0,0,4,334,unchanged,unverified
+ordered,Terry98,228,30,0,1,0,0,0,0,4,1455,unchanged,unverified
+ordered,CloneZero2000,121,7,0,0,0,0,0,0,2,671,unchanged,unverified
+ordered,KyoOrochiType,107,9,0,0,0,0,0,0,2,535,unchanged,unverified
+ordered,Rugal2002,196,16,0,0,0,0,0,0,1,1238,unchanged,unverified
+ordered,Krizalid,142,8,0,0,0,0,0,0,4,594,unchanged,unverified
+neutral,Terry98,228,30,0,1,0,0,0,0,4,1082,unchanged,unverified
+neutral,CloneZero2000,121,7,0,0,0,0,0,0,2,451,unchanged,unverified
+neutral,Rugal2002,196,16,0,0,0,0,0,0,1,861,unchanged,unverified
+neutral,Krizalid,142,8,0,0,0,0,0,0,4,334,unchanged,unverified
