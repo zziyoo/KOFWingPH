@@ -10,7 +10,7 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class FighterBalanceEntityTests
 {
     private static (BattleSimulation Sim, BattleStepResult Spawn) Cast(
-        bool timeline, bool onSpawn = false, bool reflect = false, bool guard = false)
+        bool timeline, bool onSpawn = false, bool reflect = false, bool guard = false, int casterHealth = 1000)
     {
         var hit = new AttackDefinition(108, 40, 14, 16, damage: timeline ? 0 : 40,
             hitstunFrames: 9, blockstunFrames: 5, getPowerHit: 13, givePowerHit: 7,
@@ -32,7 +32,7 @@ public sealed class FighterBalanceEntityTests
             outgoingDamageMultiplier: 2.5m, incomingDamageMultiplier: 0.8m);
         var sim = new BattleSimulation(new FightRoster(caster, reflector));
         var start = new BattleState(0, [
-            FighterState.Create(0, 1000, -60, Facing.Right),
+            FighterState.Create(0, 1000, -60, Facing.Right) with { Health = casterHealth },
             FighterState.Create(1, 1000, 60, Facing.Left)
         ], BattleState.CurrentStateVersion);
         var active = sim.Step(start, new FrameInput(0, InputBits.LightPunch,
@@ -96,6 +96,30 @@ public sealed class FighterBalanceEntityTests
             restored = copy.State;
         }
         Assert.Fail("Reflected entity did not reach its original caster.");
+    }
+
+    [Theory]
+    [InlineData(false, 60)]
+    [InlineData(true, 15)]
+    public void ReflectedDamageAtKoThresholdCreditsOnlyTheNewOwner(bool guard, int health)
+    {
+        var (sim, spawn) = Cast(timeline: true, reflect: true, casterHealth: health);
+        var turn = sim.Step(spawn.State, FrameInput.Empty(spawn.State.Frame));
+        Assert.Single(turn.Events, e => e.Type == BattleEventType.ProjectileReflected);
+        var state = turn.State;
+        var events = new List<BattleEvent>();
+        while (state.Frame < 40)
+        {
+            var step = sim.Step(state, new FrameInput(state.Frame, guard ? InputBits.Left : InputBits.None, InputBits.None));
+            events.AddRange(step.Events);
+            state = step.State;
+        }
+        var contact = Assert.Single(events, e => e.Type is BattleEventType.ProjectileHit or BattleEventType.ProjectileBlocked);
+        Assert.Equal(guard ? BattleEventType.ProjectileBlocked : BattleEventType.ProjectileHit, contact.Type);
+        Assert.Equal((1, 0, guard ? 5 : health), (contact.SourceFighterId, contact.TargetFighterId, contact.Amount));
+        Assert.Equal(RoundOutcome.P2Win, state.Round.Outcome);
+        Assert.Equal(1, Assert.Single(events, e => e.Type == BattleEventType.Knockout).SourceFighterId);
+        Assert.Single(events, e => e.Type == BattleEventType.RoundEnded);
     }
 
     private static void AssertContact(BattleStepResult step, int owner, bool guard, int damage)

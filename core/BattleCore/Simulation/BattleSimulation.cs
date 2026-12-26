@@ -1998,11 +1998,11 @@ public sealed class BattleSimulation
                 ? ComboState.None
                 : ComboState.AfterHit(defenderState.Combo, attacker, defenderState.LogicState.IsHitReaction());
 
-            int damage = _roster.ScaleAttackDamage(attacker, defender, settled.Damage);
+            var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
+                attacker, defender, defenderState.Health, settled.Damage);
+            outcomes[defender] = settled with { Damage = appliedDamage };
             if (settled.Blocked)
             {
-                int blockHealth = Math.Max(0, defenderState.Health - damage);
-                int chipDamage = defenderState.Health - blockHealth;
                 fighters[defender] = defenderState with
                 {
                     LogicState = defenderState.IsAirborne ? FighterLogicState.AirBlockstun : FighterLogicState.Blockstun,
@@ -2011,7 +2011,7 @@ public sealed class BattleSimulation
                     MoveId = null,
                     PhaseRemainingFrames = 0,
                     StunRemainingFrames = settled.StunFrames,
-                    Health = blockHealth,
+                    Health = healthAfter,
                     // 防御击退（D92）：独立配置，默认 0；仍然遵守「速度与摩擦同时存在」不变式。
                     VelocityX = defenderState.IsAirborne ? defenderState.VelocityX : settled.KnockbackX,
                     VelocityY = defenderState.IsAirborne ? defenderState.VelocityY : FixedPoint.Zero,
@@ -2028,20 +2028,10 @@ public sealed class BattleSimulation
                     BlockConfirmFrame = -1,
                     ComboRecord = comboAfter,
                 };
-                outcomes[defender] = settled with { Damage = chipDamage };
                 fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
                 fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
                 continue; // 防御不会击飞：到此为止。
             }
-
-            int healthAfter = defenderState.Health - damage;
-            if (healthAfter < 0)
-                healthAfter = 0; // 体力下限：不允许负数（结算显式钳制，不依赖下游校验）。
-
-            // 事件/结算的唯一事实来源：本次<b>实际</b>扣除的体力
-            // （攻击配置伤害可能被 max(0, …) 截断——Target 只剩 10 时 30 伤害只扣 10）。
-            int appliedDamage = defenderState.Health - healthAfter;
-            outcomes[defender] = settled with { Damage = appliedDamage };
 
             if (settled.Launch)
             {
@@ -2452,10 +2442,8 @@ public sealed class BattleSimulation
             return default;
         }
 
-        int healthAfter = defender.Health - _roster.ScaleAttackDamage(thrower, target, definition.Damage);
-        if (healthAfter < 0)
-            healthAfter = 0;
-        int appliedDamage = defender.Health - healthAfter;
+        var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
+            thrower, target, defender.Health, definition.Damage);
 
         // 方向 = 远离投技者（与 D92 同一规则：权威相对位置，重合时退化为朝向）。
         int direction = defender.PositionX > attacker.PositionX ? 1
@@ -2604,15 +2592,13 @@ public sealed class BattleSimulation
             if (!current.HasAppliedDamage(index))
             {
                 DynamicDamageRules? rules = _roster.Fighter(thrower).DamageRules;
-                int applied = 0;
+                int nativeDamage = 0;
                 if (rules is not null)
                 {
                     long payload = rules.EvaluateThrowPayload(damageEvent.Damage, fighters[thrower].DamageScript);
-                    applied = rules.ApplyThrowPayload(payload, _roster.Fighter(target).DamageRules);
+                    nativeDamage = rules.ApplyThrowPayload(payload, _roster.Fighter(target).DamageRules);
                 }
-                applied = _roster.ScaleAttackDamage(thrower, target, applied);
-                int health = Math.Max(0, fighters[target].Health - applied);
-                applied = fighters[target].Health - health;
+                var (health, applied) = _roster.SettleAttackDamage(thrower, target, fighters[target].Health, nativeDamage);
                 fighters[target] = fighters[target] with { Health = health };
                 next = next.WithAppliedDamage(index);
                 events.Add(new ThrowTimelineEvent(BattleEventType.ThrowDamage, thrower, target, current.MoveId, applied));
@@ -3302,7 +3288,7 @@ public sealed class BattleSimulation
         {
             int chip = DynamicDamageRules.ApplyEntityChip(span?.GuardDamage ?? 0, _roster.Fighter(target).DamageRules,
                 HasHitMoveType(defender.LogicState));
-            chip = _roster.ScaleAttackDamage(projectile.OwnerFighterId, target, chip);
+            var (blockHealth, _) = _roster.SettleAttackDamage(projectile.OwnerFighterId, target, defender.Health, chip);
             FixedPoint knockback = hit.BlockKnockback;
             FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
             FixedPoint friction = knockback == FixedPoint.Zero
@@ -3316,7 +3302,7 @@ public sealed class BattleSimulation
                 MoveId = null,
                 PhaseRemainingFrames = 0,
                 StunRemainingFrames = hit.BlockstunFrames,
-                Health = Math.Max(0, defender.Health - chip),
+                Health = blockHealth,
                 VelocityX = defenderAirborne ? defender.VelocityX : knockbackX,
                 VelocityY = defenderAirborne ? defender.VelocityY : FixedPoint.Zero,
                 KnockbackFriction = defenderAirborne ? FixedPoint.Zero : friction,
@@ -3358,11 +3344,8 @@ public sealed class BattleSimulation
             }
         }
         // 反射保留原始脚本定义，最终输出倍率取命中时的实际归属。
-        damage = _roster.ScaleAttackDamage(projectile.OwnerFighterId, target, damage);
-        int healthAfter = defender.Health - damage;
-        if (healthAfter < 0)
-            healthAfter = 0;
-        int appliedDamage = defender.Health - healthAfter;
+        var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
+            projectile.OwnerFighterId, target, defender.Health, damage);
 
         ComboState comboAfter = ComboState.AfterHit(
             defender.Combo, projectile.OwnerFighterId, defender.LogicState.IsHitReaction());
@@ -4013,8 +3996,7 @@ public sealed class BattleSimulation
 
     /// <summary>单次命中的结算结果（不可变）。</summary>
     /// <param name="Blocked">是否被防御。防御使用削血和 Blockstun，命中使用命中伤害和 Hitstun。</param>
-    /// <param name="Damage">本次<b>实扣</b>伤害（已应用 max(0, …) 钳制；被防御时为 0）。
-    /// 事件流直接使用该值，绝不再用配置伤害重新计算。</param>
+    /// <param name="Damage">解析时为原生命中伤害或削血，扣血后更新为实扣值，事件直接读取。</param>
     /// <param name="StunFrames">硬直帧数（命中硬直或防御硬直）。</param>
     /// <param name="MoveId">攻击招式 ID。</param>
     /// <param name="AttackStartFrame">攻击实例的发动帧（D81；写入被击者的已结算记录）。</param>

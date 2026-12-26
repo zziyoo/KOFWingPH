@@ -31,7 +31,7 @@ R17 导入器增加可选 `--palette-policy=character`，按角色 0,0 调色板
 
 | 系统 | 编辑器可写的现有入口 |
 | --- | --- |
-| 角色与形态的攻防平衡 | 角色 JSON 根字段 `outgoingDamageMultiplier` 与 `incomingDamageMultiplier` 使用十进制数，各自默认 `1.0`。只读视图给出两者的有效值。原生伤害结算后按实际归属应用一次，详见[配置示例、舍入与接入范围](FIGHTER_BALANCE_MULTIPLIERS.md)。 |
+| 角色与形态的攻防平衡 | 角色 JSON 根字段 `outgoingDamageMultiplier` 与 `incomingDamageMultiplier` 各自默认 `1.0`。允许 `0.10～10.0`（含端点），最多六位小数。零伤害写在招式上。只读视图给出两者的有效值。原生伤害结算后按实际归属应用一次，详见[配置示例、舍入与接入范围](FIGHTER_BALANCE_MULTIPLIERS.md)。 |
 | 指令识别 | `commands[]`：`directions[]`、`buttons[]`、`maxSequenceFrames`、`buttonToleranceFrames`、`priority`、`bufferLifetimeFrames`。方向相对每帧朝向，例如 `Down → DownForward → Forward`，无方向普招用 `[]`；按钮用 `LightPunch` 等逻辑名。蓄力用 `chargeHoldFrames`／`chargeReleaseToleranceFrames`，保持或放开匹配看 `matchHeldMotion`、`matchHeldDirection`、`matchInitialCardinalRelease` 等已有规则；同时／交错按键、空档和 246 重叠分别用已提供的 `matchHeldChord`、`chordWindowFrames`、`rollingChordFrames`、`neutralGap…`、`transitionGap…`、`keyboardOverlapDirections`／`keyboardWing246`。仅精确的单 B/D `Back → Down → Forward` 别名可选择 `keyboardWing426: true`，允许独立方向键重叠及最多提前 2 帧的踢键；未完成手势退回普通技，原始指令与其他别名不受影响。`aliasOf` 照原规则指向同角色命令。 |
 | 行走、跑动、跳跃及招式位移 | `movement`（步速、起跳、重力）和 `movement.advancedMovement`（跑动、后撤、双击窗、小跳／影跳相关输入）；招内 `positionSteps`、`airMotion`（起跳、落地、初速、重力、水平保留），以及 `faceOpponentOnStart`、`returnsToCrouch` 等落地条件。`groundBodyWidths`／`airBodyWidths`、`originalPush` 和受击位移属于物理数据，不由图像缩放。 |
 | 发招、取消与派生 | 招式用 `commandId` 引用已定义指令，`allowedFrom` 指定 `Standing`／`Crouching`／`Airborne`。`cancels` 写在来源招式，指向 `targetMoveId`；可设 `Startup`／`Active`／`Recovery`、命中／格挡／反制确认、空挥、输入／接触时限。需要确认的取消使用已经结算的上一帧或更早的有效确认。`reservedCancels` 是指令保留用途；`contactTransition`（含 `whiffTick`）是自动进后续段，目标可用 `isFollowUp` 隔离于直接指令。需要另配气量、距离和 MAX 条件时一起声明。 |

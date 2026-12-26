@@ -501,17 +501,18 @@ public sealed class FighterDefinition
 
     // 仅配置边界读写十进制数。模拟只读取精确的百万分之一整数单位。
     internal const int MultiplierScale = 1_000_000;
+    internal const string MultiplierRangeError = "伤害倍率须在 0.10..10.0 内，最多六位小数。";
     internal int OutgoingDamageUnits { get; }
     internal int IncomingDamageUnits { get; }
 
     internal static bool IsValidDamageMultiplier(decimal value) =>
-        value >= 0 && value <= int.MaxValue / (decimal)MultiplierScale &&
+        value is >= 0.10m and <= 10m &&
         value * MultiplierScale == decimal.Truncate(value * MultiplierScale);
 
     private static int MultiplierUnits(decimal value, string name)
     {
         if (!IsValidDamageMultiplier(value))
-            throw new ArgumentOutOfRangeException(name, value, "伤害倍率须在 0..2147.483647 内，最多六位小数。");
+            throw new ArgumentOutOfRangeException(name, value, MultiplierRangeError);
         return checked((int)(value * MultiplierScale));
     }
 
