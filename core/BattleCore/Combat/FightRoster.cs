@@ -71,6 +71,27 @@ public sealed class FightRoster
         _ => throw new ArgumentOutOfRangeException(nameof(index), index, "仅支持 1v1（索引 0/1）。"),
     };
 
+    /// <summary>
+    /// 每次攻击实际扣血前调用一次。传入原生结算后的整数伤害和当前归属席位。
+    /// 双方倍率合乘后一次四舍五入，正伤害至少为 1。零倍率可归零，自损不参与。
+    /// </summary>
+    public int ScaleAttackDamage(int attacker, int defender, int damage)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        int outgoing = Fighter(attacker).OutgoingDamageUnits;
+        int incoming = Fighter(defender).IncomingDamageUnits;
+        const long divisor = (long)FighterDefinition.MultiplierScale * FighterDefinition.MultiplierScale;
+        long product = (long)outgoing * incoming;
+        if (attacker == defender || product == divisor || damage == 0)
+            return damage;
+        if (product == 0)
+            return 0;
+
+        // 三个非负 Int32 的乘积小于 2^93。只在返回整数伤害时检查溢出。
+        Int128 scaled = ((Int128)damage * product + divisor / 2) / divisor;
+        return Math.Max(1, checked((int)scaled));
+    }
+
     /// <summary>空配置：双方都没有指令与招式（等价于阶段 01–03 的默认行为）。</summary>
     public static FightRoster CreateEmpty() => new(
         new FighterDefinition("EmptyP1", Array.Empty<Commands.CommandDefinition>(),

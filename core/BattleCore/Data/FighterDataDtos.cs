@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace NewKOF.BattleCore.Data;
@@ -89,6 +90,32 @@ public sealed class FighterDocumentDto
 
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
+
+    // Undefined 表示省略。显式 null 和重复指定均须报错。
+    private JsonElement _outgoing, _incoming;
+
+    [JsonPropertyName("outgoingDamageMultiplier")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement OutgoingDamageMultiplier
+    {
+        get => _outgoing;
+        set => SetOnce(ref _outgoing, value);
+    }
+
+    [JsonPropertyName("incomingDamageMultiplier")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement IncomingDamageMultiplier
+    {
+        get => _incoming;
+        set => SetOnce(ref _incoming, value);
+    }
+
+    private static void SetOnce(ref JsonElement field, JsonElement value)
+    {
+        if (field.ValueKind != JsonValueKind.Undefined)
+            throw new JsonException("伤害倍率不能重复指定。");
+        field = value;
+    }
 
     [JsonPropertyName("ai")]
     public FighterAiDto? Ai { get; set; }

@@ -69,6 +69,9 @@ public sealed record FighterAuthoringView(
     AuthoringAiMove[] AiMoves,
     FighterAiHints? AiHints = null)
 {
+    public decimal OutgoingDamageMultiplier { get; init; } = 1m;
+    public decimal IncomingDamageMultiplier { get; init; } = 1m;
+
     private static readonly JsonSerializerOptions CompactJson = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -111,7 +114,11 @@ public sealed record FighterAuthoringView(
             definition.ProtectGroundBlockstunExit, definition.HoldGroundBlockstunExitPosition,
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
-            authoringCommands, moves, aiMoves, definition.AiHints);
+            authoringCommands, moves, aiMoves, definition.AiHints)
+        {
+            OutgoingDamageMultiplier = definition.OutgoingDamageMultiplier,
+            IncomingDamageMultiplier = definition.IncomingDamageMultiplier,
+        };
     }
 
     private static AuthoringMovement ToMovement(MovementDefinition movement) => new(

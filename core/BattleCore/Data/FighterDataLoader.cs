@@ -182,9 +182,29 @@ public static class FighterDataLoader
                 dto.HoldGroundBlockstunExitPosition, dto.ResetPauseClockOnCrouchEntry,
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
-                aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes),
+                aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes,
+                outgoingDamageMultiplier: ReadMultiplier(dto.OutgoingDamageMultiplier, sourceName, "outgoingDamageMultiplier"),
+                incomingDamageMultiplier: ReadMultiplier(dto.IncomingDamageMultiplier, sourceName, "incomingDamageMultiplier")),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
+    }
+
+    private static decimal ReadMultiplier(JsonElement element, string source, string path)
+    {
+        if (element.ValueKind == JsonValueKind.Undefined)
+            return 1m;
+        if (element.ValueKind != JsonValueKind.Number || !element.TryGetDecimal(out decimal value))
+            throw Fail(source, path, "伤害倍率必须为有限的 JSON 数值。");
+
+        // TryGetDecimal 可能把极小值读成 0 或舍去超长尾数。合法的 Int32 定点值
+        // 最多有十位有效数字，先核对原始尾数（指数写法同样适用）。
+        string raw = element.GetRawText();
+        int exponent = raw.AsSpan().IndexOfAny('e', 'E');
+        string digits = (exponent < 0 ? raw : raw[..exponent]).Replace(".", "").Trim('0');
+        if (raw[0] == '-' || digits.Length > 10 || (digits.Length != 0 && value == 0) ||
+            !FighterDefinition.IsValidDamageMultiplier(value))
+            throw Fail(source, path, "伤害倍率须在 0..2147.483647 内，最多六位小数。");
+        return value;
     }
 
     private static FighterAiHints? BuildAiHints(FighterAiDto? dto, MoveDefinition[] moves, string source)

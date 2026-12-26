@@ -1998,9 +1998,10 @@ public sealed class BattleSimulation
                 ? ComboState.None
                 : ComboState.AfterHit(defenderState.Combo, attacker, defenderState.LogicState.IsHitReaction());
 
+            int damage = _roster.ScaleAttackDamage(attacker, defender, settled.Damage);
             if (settled.Blocked)
             {
-                int blockHealth = Math.Max(0, defenderState.Health - settled.Damage);
+                int blockHealth = Math.Max(0, defenderState.Health - damage);
                 int chipDamage = defenderState.Health - blockHealth;
                 fighters[defender] = defenderState with
                 {
@@ -2033,7 +2034,7 @@ public sealed class BattleSimulation
                 continue; // 防御不会击飞：到此为止。
             }
 
-            int healthAfter = defenderState.Health - settled.Damage;
+            int healthAfter = defenderState.Health - damage;
             if (healthAfter < 0)
                 healthAfter = 0; // 体力下限：不允许负数（结算显式钳制，不依赖下游校验）。
 
@@ -2451,7 +2452,7 @@ public sealed class BattleSimulation
             return default;
         }
 
-        int healthAfter = defender.Health - definition.Damage;
+        int healthAfter = defender.Health - _roster.ScaleAttackDamage(thrower, target, definition.Damage);
         if (healthAfter < 0)
             healthAfter = 0;
         int appliedDamage = defender.Health - healthAfter;
@@ -2609,6 +2610,7 @@ public sealed class BattleSimulation
                     long payload = rules.EvaluateThrowPayload(damageEvent.Damage, fighters[thrower].DamageScript);
                     applied = rules.ApplyThrowPayload(payload, _roster.Fighter(target).DamageRules);
                 }
+                applied = _roster.ScaleAttackDamage(thrower, target, applied);
                 int health = Math.Max(0, fighters[target].Health - applied);
                 applied = fighters[target].Health - health;
                 fighters[target] = fighters[target] with { Health = health };
@@ -3300,6 +3302,7 @@ public sealed class BattleSimulation
         {
             int chip = DynamicDamageRules.ApplyEntityChip(span?.GuardDamage ?? 0, _roster.Fighter(target).DamageRules,
                 HasHitMoveType(defender.LogicState));
+            chip = _roster.ScaleAttackDamage(projectile.OwnerFighterId, target, chip);
             FixedPoint knockback = hit.BlockKnockback;
             FixedPoint knockbackX = direction > 0 ? knockback : -knockback;
             FixedPoint friction = knockback == FixedPoint.Zero
@@ -3354,6 +3357,8 @@ public sealed class BattleSimulation
                     _roster.Fighter(target).DamageRules, HasHitMoveType(waveInputs[target].LogicState));
             }
         }
+        // 反射保留原始脚本定义，最终输出倍率取命中时的实际归属。
+        damage = _roster.ScaleAttackDamage(projectile.OwnerFighterId, target, damage);
         int healthAfter = defender.Health - damage;
         if (healthAfter < 0)
             healthAfter = 0;

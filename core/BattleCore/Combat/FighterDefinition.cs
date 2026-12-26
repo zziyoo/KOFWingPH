@@ -153,6 +153,8 @@ public sealed class FighterDefinition
     /// <param name="movement">该角色的运动配置（阶段 05A，D64）；null 使用
     /// <see cref="MovementDefinition.CreateDefault"/>，保证 P1/P2 可携带不同运动数据。</param>
     /// <param name="groundHurtboxes">可选地面待机受击框；其他状态沿用通用受击框。</param>
+    /// <param name="outgoingDamageMultiplier">本形态最终造成的攻击伤害倍率，默认 1。</param>
+    /// <param name="incomingDamageMultiplier">本形态最终承受的攻击伤害倍率，默认 1。</param>
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
     public FighterDefinition(
@@ -180,7 +182,9 @@ public sealed class FighterDefinition
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
         FighterAiHints? aiHints = null,
-        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null)
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null,
+        decimal outgoingDamageMultiplier = 1m,
+        decimal incomingDamageMultiplier = 1m)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -188,6 +192,8 @@ public sealed class FighterDefinition
         ArgumentNullException.ThrowIfNull(moves);
 
         FighterId = fighterId;
+        OutgoingDamageUnits = MultiplierUnits(outgoingDamageMultiplier, nameof(outgoingDamageMultiplier));
+        IncomingDamageUnits = MultiplierUnits(incomingDamageMultiplier, nameof(incomingDamageMultiplier));
         AiHints = aiHints;
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
@@ -486,6 +492,28 @@ public sealed class FighterDefinition
     /// <summary>Optional authored hurtboxes for ordinary moving airborne locomotion.</summary>
     public IReadOnlyList<FixedRect>? DirectionalAirHurtboxes { get; }
     public DynamicDamageRules? DamageRules { get; }
+
+    /// <summary>原生伤害结算后，本形态造成的攻击伤害倍率。</summary>
+    public decimal OutgoingDamageMultiplier => OutgoingDamageUnits / (decimal)MultiplierScale;
+
+    /// <summary>原生防御结算后，本形态承受的攻击伤害倍率。</summary>
+    public decimal IncomingDamageMultiplier => IncomingDamageUnits / (decimal)MultiplierScale;
+
+    // 仅配置边界读写十进制数。模拟只读取精确的百万分之一整数单位。
+    internal const int MultiplierScale = 1_000_000;
+    internal int OutgoingDamageUnits { get; }
+    internal int IncomingDamageUnits { get; }
+
+    internal static bool IsValidDamageMultiplier(decimal value) =>
+        value >= 0 && value <= int.MaxValue / (decimal)MultiplierScale &&
+        value * MultiplierScale == decimal.Truncate(value * MultiplierScale);
+
+    private static int MultiplierUnits(decimal value, string name)
+    {
+        if (!IsValidDamageMultiplier(value))
+            throw new ArgumentOutOfRangeException(name, value, "伤害倍率须在 0..2147.483647 内，最多六位小数。");
+        return checked((int)(value * MultiplierScale));
+    }
 
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _movesByCommandId;
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _maxModeMovesByCommandId;
