@@ -2,6 +2,9 @@ using System.Diagnostics;
 using System.Text.Json;
 using Godot;
 using NewKOF.BattleCore.Netplay;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.Netplay;
 
@@ -19,6 +22,105 @@ public sealed partial class FriendRoom
     private int _stalls, _confirmed, _roundEvents;
     private long _peakBytes;
     private ulong _lastHash;
+    private readonly List<double> _batchMs = [], _hashMs = [], _drawMs = [], _publishMs = [],
+        _updates = [], _witnessMs = [], _repairMs = [], _waitMs = [], _distance = [], _renderMs = [];
+    private long _renderStart, _allocStart, _warmBytes, _batchBytes;
+    private double _warmMs, _warmHashMs, _warmGcMs, _waitStart, _gcStart, _batchGc;
+    private double _batchJit;
+    private int _actionCorrections, _positionCorrections, _truncations, _gc0, _gc1, _gc2;
+    private StreamWriter? _batches;
+    private static double Elapsed(long start) => Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+
+    // Exercise first-use combat paths before Ready, using an immutable starting point and
+    // a throwaway simulation. No match, session, input buffer or effect sink is advanced.
+    private void WarmUp()
+    {
+        if (Demo && _args.Contains("--net-cold")) return;
+        long start = Stopwatch.GetTimestamp();
+        long allocated = GC.GetAllocatedBytesForCurrentThread();
+        double gc = GC.GetTotalPauseDuration().TotalMilliseconds;
+        var simulation = new BattleSimulation(_scene.CurrentDuelRoster!, _scene.StageRuntime!.Definition,
+            playRoundEndOutro: true);
+        var state = _scene.CurrentBattleState!;
+        for (int frame = 0; frame < 1301 && !state.Round.IsFinished; frame++)
+        {
+            var input = new FrameInput(frame, TerryDemo.Input(frame, 0), TerryDemo.Input(frame, 1));
+            state = simulation.Step(state, input).State;
+        }
+        _warmMs = Elapsed(start);
+        start = Stopwatch.GetTimestamp();
+        BattleCheckpoint.ComputeHash(state);
+        _warmHashMs = Elapsed(start);
+        _warmBytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
+        _warmGcMs = GC.GetTotalPauseDuration().TotalMilliseconds - gc;
+    }
+
+    private void PreDraw()
+    {
+        _renderStart = _phase == Phase.Playing && Now >= _startAt ? Stopwatch.GetTimestamp() : 0;
+    }
+
+    private void PostDraw()
+    {
+        if (_renderStart != 0) _renderMs.Add(Elapsed(_renderStart));
+    }
+
+    private void TrackWait(bool waiting)
+    {
+        if (_out == null) return;
+        if (waiting)
+        {
+            _stalls++;
+            if (_waitStart == 0) _waitStart = Now;
+        }
+        else if (_waitStart != 0)
+        {
+            _waitMs.Add((Now - _waitStart) * 1000);
+            _waitStart = 0;
+        }
+    }
+
+    private void RecordBatch(RollbackBatch b)
+    {
+        _batchBytes += b.AllocatedBytes;
+        _batchGc += b.PauseMilliseconds;
+        _batchJit += b.JitMilliseconds;
+        _batchMs.Add(b.Milliseconds);
+        _batches!.Write(FormattableString.Invariant($"{_round},{b.StartFrame},{b.Length},{b.Milliseconds:F6},{b.AllocatedBytes},{b.Gen0},{b.Gen1},{b.Gen2},{b.PauseMilliseconds:F6},{b.JitMilliseconds:F6},"));
+    }
+
+    private void RecordCorrection(BattleState before, BattleState after, double ms)
+    {
+        _repairMs.Add(ms);
+        double distance = 0;
+        bool action = false;
+        if (before.Frame != after.Frame) _truncations++;
+        else
+        {
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var a = before.Fighter(seat);
+                var b = after.Fighter(seat);
+                double x = a.PositionX.ToDouble() - b.PositionX.ToDouble();
+                double y = a.PositionY.ToDouble() - b.PositionY.ToDouble();
+                distance = Math.Max(distance, Math.Sqrt(x*x + y*y));
+                action |= a.LogicState != b.LogicState || a.Facing != b.Facing ||
+                    a.MoveId != b.MoveId || a.MoveElapsedFrames != b.MoveElapsedFrames;
+            }
+            _distance.Add(distance);
+            if (distance > 0) _positionCorrections++;
+            if (action) _actionCorrections++;
+        }
+        _batches!.WriteLine(FormattableString.Invariant($"{ms:F6},{before.Frame},{after.Frame},{distance:F6},{action}"));
+    }
+
+    private static object Stats(List<double> values, bool time = true)
+    {
+        values.Sort();
+        double At(double q) => values.Count == 0 ? 0 : values[(int)Math.Ceiling(values.Count * q) - 1];
+        return new { count = values.Count, mean = values.DefaultIfEmpty().Average(), p95 = At(0.95),
+            p99 = At(0.99), max = At(1), overBudget = time ? values.Count(v => v > 1000d / 60) : (int?)null };
+    }
 
     private void BeginReport()
     {
@@ -35,11 +137,23 @@ public sealed partial class FriendRoom
         _frames.WriteLine("round,frame,p1,p2,hash,events");
         _timings = new StreamWriter(Path.Combine(_out, "replay.csv"));
         _timings.WriteLine("round,frame,milliseconds");
+        _batches = new StreamWriter(Path.Combine(_out, "batches.csv"));
+        _batches.WriteLine("round,start,length,ms,allocatedBytes,gen0,gen1,gen2,pauseMs,jitMs,repairMs,oldFrame,newFrame,maxUnits,actionChanged");
+        _allocStart = GC.GetTotalAllocatedBytes();
+        _gcStart = GC.GetTotalPauseDuration().TotalMilliseconds;
+        _gc0 = GC.CollectionCount(0);
+        _gc1 = GC.CollectionCount(1);
+        _gc2 = GC.CollectionCount(2);
+        if (DisplayServer.GetName() != "headless")
+        {
+            RenderingServer.FramePreDraw += PreDraw;
+            RenderingServer.FramePostDraw += PostDraw;
+        }
     }
 
     private void UpdateReport()
     {
-        if (Now < _nextSample || _phase != Phase.Playing || _session.NextFrame < 30) return;
+        if (_out == null || Now < _nextSample || _phase != Phase.Playing || _session.NextFrame < 30) return;
         _nextSample = Now + 0.25;
         _process.Refresh();
         _peakBytes = Math.Max(_peakBytes, _process.WorkingSet64);
@@ -69,7 +183,7 @@ public sealed partial class FriendRoom
     {
         var result = new
         {
-            round = _round, verified = _session.VerifiedFrame + 1, hash = _lastHash.ToString("X16"),
+            match = _matchNumber, round = _round, verified = _session.VerifiedFrame + 1, hash = _lastHash.ToString("X16"),
             Match.P1Wins, Match.P2Wins, reason = Match.CurrentRoundReason.ToString(), events = _roundEvents,
             _session.RollbackCount, _session.ReplayedFrames, _session.MaxRollbackLength,
             _session.ReplayMilliseconds, _session.MaxReplayFrameMilliseconds
@@ -84,13 +198,26 @@ public sealed partial class FriendRoom
     {
         double elapsed = Now - _begin;
         _process.Refresh();
+        double allocatedMiB = (GC.GetTotalAllocatedBytes() - _allocStart) / 1048576d;
         _replayMs.Sort();
         _rtt.Sort();
         static double Percentile(List<double> items, double q) =>
-            items.Count == 0 ? 0 : items[(int)((items.Count - 1) * q)];
+            items.Count == 0 ? 0 : items[(int)Math.Ceiling(items.Count * q) - 1];
         string report = JsonSerializer.Serialize(new
         {
             Seat, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
+            transport = _transport.ToString(), witness = _witness, matches = _matches,
+            warmup = new { simulationMs = _warmMs, hashMs = _warmHashMs, bytes = _warmBytes, gcMs = _warmGcMs },
+            profile = new { replayMs = Stats(_replayMs), batchMs = Stats(_batchMs), repairMs = Stats(_repairMs),
+                hashMs = Stats(_hashMs), witnessMs = Stats(_witnessMs), confirmedViewMs = Stats(_publishMs),
+                predictedViewMs = Stats(_drawMs), updateMs = Stats(_updates), renderMs = Stats(_renderMs),
+                waitMs = Stats(_waitMs), totalWaitMs = _waitMs.Sum(), batchBytes = _batchBytes, batchPauseMs = _batchGc, batchJitMs = _batchJit,
+                allocatedMiB, gcPauseMs = GC.GetTotalPauseDuration().TotalMilliseconds - _gcStart,
+                gen0 = GC.CollectionCount(0) - _gc0, gen1 = GC.CollectionCount(1) - _gc1, gen2 = GC.CollectionCount(2) - _gc2 },
+            poses = _scene.NetworkPoseStats, corrections = new { position = _positionCorrections,
+                action = _actionCorrections, differentFrames = _truncations, worldUnits = Stats(_distance, false) },
+            channels = new { _link!.UnreliableSent, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
+                _link.StaleBundles, _link.BufferedBundles },
             stalls = _stalls, rounds = _results, samples = _rtt.Count, rttMeanMs = _rtt.DefaultIfEmpty().Average(),
             rttP95Ms = Percentile(_rtt, 0.95), rttMaxMs = Percentile(_rtt, 1),
             replayMeanMs = _replayMs.DefaultIfEmpty().Average(), replayP95Ms = Percentile(_replayMs, 0.95),
@@ -137,6 +264,13 @@ public sealed partial class FriendRoom
 
     private void CloseReport()
     {
+        if (_batches != null && DisplayServer.GetName() != "headless")
+        {
+            RenderingServer.FramePreDraw -= PreDraw;
+            RenderingServer.FramePostDraw -= PostDraw;
+        }
+        _batches?.Dispose();
+        _batches = null;
         _frames?.Dispose();
         _timings?.Dispose();
     }

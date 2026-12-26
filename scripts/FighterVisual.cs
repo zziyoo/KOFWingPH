@@ -22,13 +22,13 @@ public sealed class FighterVisual
 {
     private readonly Node2D _root;
     private readonly ColorRect _body;
-    private readonly FighterVisualClock _clock = new();
+    private readonly FighterVisualClock _clock;
 
     private AnimationSet _set;
     private MugenSpriteVisual? _sprite;
     private readonly VisualFlash _flash = new();
-    private readonly GuardVisualPose _guardPose = new();
-    private readonly HitReactionVisualPose _hitReaction = new();
+    private readonly GuardVisualPose _guardPose;
+    private readonly HitReactionVisualPose _hitReaction;
     private CommandDirection? _walkDirection;
     private bool _guardStance;
     private bool _heldMaxBlink;
@@ -47,12 +47,37 @@ public sealed class FighterVisual
         _root = root ?? throw new System.ArgumentNullException(nameof(root));
         _body = body ?? throw new System.ArgumentNullException(nameof(body));
         _set = set ?? throw new System.ArgumentNullException(nameof(set));
+        _clock = new();
+        _guardPose = new();
+        _hitReaction = new();
         _visualOverride = visualOverride;
         _overrideFighter = overrideFighter;
         _throwVisual = throwVisual;
         _afterimages = afterimages;
         _seat = seat;
         _sprite = MugenSpriteVisual.TryLoad(_root, VisualId(set), OverrideApplies(set));
+    }
+
+    // A speculative track shares only the drawing target and immutable sprite bindings.
+    // All pose clocks are independent. In particular no afterimage sampler or feedback
+    // sink is installed, and any visible hit flash is owned by the confirmed track.
+    private readonly FighterVisual? _confirmed;
+    internal int PoseLogicFrame => _clock.LastLogicFrame;
+    internal FighterVisual(FighterVisual confirmed, ThrowVisual throwVisual)
+    {
+        _confirmed = confirmed;
+        _root = confirmed._root;
+        _body = confirmed._body;
+        _sprite = confirmed._sprite;
+        _set = confirmed._set;
+        _seat = confirmed._seat;
+        _throwVisual = throwVisual;
+        _clock = confirmed._clock.Fork();
+        _guardPose = confirmed._guardPose.Fork();
+        _hitReaction = confirmed._hitReaction.Fork();
+        _walkDirection = confirmed._walkDirection;
+        _guardStance = confirmed._guardStance;
+        _heldMaxBlink = confirmed._heldMaxBlink;
     }
 
     /// <summary>当前使用的表现配置。</summary>
@@ -257,8 +282,7 @@ public sealed class FighterVisual
         FighterState before = frame.StateBefore.Fighter(fighterIndex);
         FighterState after = frame.StateAfter.Fighter(fighterIndex);
         if (holdBurstPose) after = BurstPose(after);
-        bool frozen = maxPaused || before.HitstopRemainingFrames > 0 || frame.StateBefore.PendingThrow is not null
-            || frame.StateBefore.ScriptedPause.IsActive || frame.StateBefore.SuperPause.Frozen(fighterIndex);
+        bool frozen = FighterVisualClock.IsFrozen(frame, fighterIndex, maxPaused);
         if (!frozen || after.LogicState != before.LogicState)
             _walkDirection = AnimationResolver.ResolveWalkDirection(before, after);
         if (!maxPaused)
@@ -315,6 +339,8 @@ public sealed class FighterVisual
             _heldHitFlash = _flash.ActiveAt(logicFrame);
             _heldMaxBlink = fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0;
         }
+        if (_confirmed is not null)
+            _heldHitFlash = _confirmed._heldHitFlash;
         _sprite?.SetFlash(_heldHitFlash);
         // The normal MAX blink must not change the held pose during the cut-in.
         _sprite?.SetMaxBlink(usedSprite && _heldMaxBlink);

@@ -6,10 +6,17 @@ using NewKOF.BattleCore.Netplay;
 
 namespace NewKOF.Netplay;
 
-/// <summary>Godot low-level ENet only. A single ordered channel makes round barriers cover
-/// all earlier input and hash messages, including retransmissions. No scene RPCs or Variant decoding.</summary>
+/// <summary>Low-level Godot ENet, one peer. DuelChannels owns input redundancy and repairs.</summary>
 internal sealed class FriendLink : IDisposable
 {
+    private readonly DuelChannels _channels;
+    public DuelTransport Transport => _channels.Transport;
+    public int UnreliableSent => _channels.UnreliableSent;
+    public int RepairsSent => _channels.RepairsSent;
+    public int RepairsReceived => _channels.RepairsReceived;
+    public int RedundantReceived => _channels.RedundantReceived;
+    public int StaleBundles => _channels.StaleBundles;
+    public int BufferedBundles => _channels.BufferedBundles;
     private readonly ENetConnection _host = new();
     private readonly string _local;
     private readonly string? _target;
@@ -20,14 +27,16 @@ internal sealed class FriendLink : IDisposable
     public long Sent { get; private set; }
     public long Received { get; private set; }
 
-    public FriendLink(bool host, string address, int port)
+    public FriendLink(bool host, string address, int port, DuelTransport transport = DuelTransport.Reliable)
     {
         if (port is < 1024 or > 65535) throw new ArgumentException("Port must be 1024–65535.");
+        _channels = new DuelChannels(transport, SendWire);
+        int channelCount = transport == DuelTransport.Redundant ? 2 : 1;
         _local = LocalAddress(address, host);
         _target = host ? null : address;
-        Error status = _host.CreateHostBound(_local, host ? port : 0, 1, 1);
+        Error status = _host.CreateHostBound(_local, host ? port : 0, 1, channelCount);
         if (status != Error.Ok) throw new IOException($"ENet bind failed ({status}).");
-        if (!host && _host.ConnectToHost(address, port, 1) is null)
+        if (!host && _host.ConnectToHost(address, port, channelCount) is null)
         {
             Dispose();
             throw new IOException("ENet connection failed.");
@@ -81,23 +90,32 @@ internal sealed class FriendLink : IDisposable
                 _host.RefuseNewConnections(true);
                 connected();
             }
-            else if (kind == ENetConnection.EventType.Receive && peer == _peer && ev[3].AsInt32() == 0)
+            else if (kind == ENetConnection.EventType.Receive && peer == _peer)
             {
-                if (!received(DuelPacket.Decode(peer.GetPacket()))) return;
+                if (!_channels.Receive(ev[3].AsInt32(), DuelPacket.Decode(peer.GetPacket()), received)) return;
             }
             else throw new InvalidDataException("Unexpected ENet event.");
         }
         throw new InvalidDataException("Packet budget exceeded.");
     }
 
-    public void Send(DuelPacket message)
+    public void Send(DuelPacket message) => _channels.Send(message, (long)Time.GetTicksMsec());
+
+    // Local diagnostic injection for the out-of-range frame check.
+    public void SendProbe(DuelPacket message) => SendWire(DuelChannels.Control, message);
+
+    private void SendWire(int channel, DuelPacket message)
     {
-        if (_peer?.Send(0, message.Encode(), (int)ENetPacketPeer.FlagReliable) != Error.Ok)
+        int flags = channel == DuelChannels.Control
+            ? (int)ENetPacketPeer.FlagReliable : (int)ENetPacketPeer.FlagUnsequenced;
+        if (_peer?.Send(channel, message.Encode(), flags) != Error.Ok)
             throw new IOException("ENet send failed.");
     }
 
     public void Flush()
     {
+        if (Transport == DuelTransport.Redundant && Connected)
+            _channels.Repair((long)Time.GetTicksMsec(), Rtt);
         _host.Flush();
         Sent += (long)_host.PopStatistic(ENetConnection.HostStatistic.SentData);
         Received += (long)_host.PopStatistic(ENetConnection.HostStatistic.ReceivedData);

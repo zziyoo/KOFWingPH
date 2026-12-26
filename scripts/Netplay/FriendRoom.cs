@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Godot;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.Input;
@@ -16,7 +18,10 @@ public sealed partial class FriendRoom : Node
     private DuelPacket _local;
     private byte[] _manifest = [];
     private bool _localReady, _peerReady;
-    private int _round;
+    private int _round, _matchNumber = 1, _matches = 1;
+    private DuelTransport _transport;
+    private bool _witness;
+    private readonly List<RemoteSample> _pending = new(32);
     private BattleScene _scene = null!;
     private GameHud _hud = null!;
     private GameAudio _audio = null!;
@@ -53,10 +58,10 @@ public sealed partial class FriendRoom : Node
         if (_phase != Phase.Setup) return;
         try
         {
-            _local = DuelPacket.Hello(seat, _form.Selected, _arena.Selected, (int)_delay.Value, (int)_window.Value);
-            _link = new FriendLink(seat == 0, _ip.Text.Trim(), (int)_port.Value);
+            _local = DuelPacket.Hello(seat, _form.Selected, _arena.Selected, (int)_delay.Value, (int)_window.Value, _transport);
+            _link = new FriendLink(seat == 0, _ip.Text.Trim(), (int)_port.Value, _transport);
             _phase = Phase.Connecting;
-            _deadline = Seat == 0 && !Demo ? double.PositiveInfinity : Now + 20;
+            _deadline = Seat == 0 && !Demo ? double.PositiveInfinity : Now + 60;
             GetWindow().Title = $"NewKOF   /   LAN   /   P{seat + 1}";
             _options.Visible = false;
             _status.Text = seat == 0 ? $"房间已创建    {_ip.Text}   ·   {_port.Value}    等待好友加入" : "正在连接房主…";
@@ -108,18 +113,21 @@ public sealed partial class FriendRoom : Node
         if (_link == null) return;
         try
         {
+            long updateStart = Stopwatch.GetTimestamp();
             _link.Poll(() =>
             {
                 if (_phase != Phase.Connecting) throw new InvalidDataException("Room is already occupied.");
                 _phase = Phase.Hello;
                 _deadline = Now + 15;
                 _link.Send(Fault == "version" ? _local with { Frame = 0 } : _local);
+                _link.Flush(); // put Hello on the wire before either side starts loading and warming up
             }, packet =>
             {
                 Receive(packet);
                 // Finish the result before processing a possible same-poll disconnect.
                 return _phase != Phase.Complete;
             });
+            FlushInputs();
             if (_phase == Phase.Lobby && Demo && Now >= _readyAt) ReadyUp();
             if (_phase == Phase.Failed) return;
             if (_phase == Phase.Playing) UpdateFight(delta);
@@ -127,10 +135,12 @@ public sealed partial class FriendRoom : Node
             _link.Flush();
             if (_phase == Phase.Complete)
             {
-                FinishReport();
+                if (_out != null) FinishReport();
                 return;
             }
             if (Now > _deadline) throw new TimeoutException("Peer timeout. Ended without resuming stale input.");
+            if (_out != null && _phase == Phase.Playing && Now >= _startAt)
+                _updates.Add(Elapsed(updateStart));
             UpdateReport();
             CaptureMovie();
         }
@@ -139,15 +149,19 @@ public sealed partial class FriendRoom : Node
 
     private void Receive(DuelPacket packet)
     {
+        if (packet.Op is not (DuelOp.Input or DuelOp.Hash)) FlushInputs();
         if (packet.Op == DuelOp.Leave) throw new IOException("Peer left the room.");
         if (packet.Round != 0 && packet.Round != _round) throw new InvalidDataException("Wrong round.");
         switch (packet.Op)
         {
             case DuelOp.Hello when _phase == Phase.Hello:
-                if (packet.Seat == Seat || packet.Delay != _local.Delay || packet.Window != _local.Window)
-                    throw new InvalidDataException("Incompatible seat, delay or rollback window.");
+                if (packet.Seat == Seat || packet.Delay != _local.Delay || packet.Window != _local.Window ||
+                    packet.Transport != _transport)
+                    throw new InvalidDataException("Incompatible seat, delay, window or transport.");
                 PrepareMatch(Seat == 0 ? _local : packet, Seat == 0 ? packet : _local);
                 _phase = Phase.Checking;
+                // Local loading and JIT warm-up are outside the peer's response budget.
+                _deadline = Now + 30;
                 _link!.Send(new(DuelOp.Manifest, Digest: Fault == "manifest" ? new byte[32] : _manifest));
                 break;
             case DuelOp.Manifest when _phase == Phase.Checking:
@@ -169,12 +183,11 @@ public sealed partial class FriendRoom : Node
                 _phase = Phase.Playing;
                 _startAt = Now + 0.85;
                 _deadline = Now + 10;
-                _hud.ShowBanner($"ROUND  {_round}");
+                _hud.ShowBanner($"ROUND  {Match.RoundNumber}");
                 _audio.Round();
                 break;
             case DuelOp.Input when _phase is Phase.Playing or Phase.Sealing:
-                if (!_session.ReceiveInput(packet.Frame, (InputBits)packet.Value)) throw SyncError();
-                TrySeal();
+                _pending.Add(new RemoteSample(packet.Frame, (InputBits)packet.Value));
                 break;
             case DuelOp.Hash when _phase == Phase.Playing:
                 if (!_session.ReceiveHash(packet.Frame, packet.Value)) throw SyncError();
@@ -182,8 +195,14 @@ public sealed partial class FriendRoom : Node
                 break;
             case DuelOp.Seal when _phase == Phase.Sealing:
                 CheckDigest(packet, Barrier());
-                RecordRound();
-                if (Match.Phase == MatchPhase.MatchFinished)
+                if (_out != null) RecordRound();
+                if (Match.Phase == MatchPhase.MatchFinished && _matchNumber < _matches)
+                {
+                    _matchNumber++;
+                    _scene.RestartManagedMatch();
+                    OpenRound();
+                }
+                else if (Match.Phase == MatchPhase.MatchFinished)
                 {
                     _phase = Phase.Complete;
                     _quitAt = Now + 2;
@@ -214,7 +233,8 @@ public sealed partial class FriendRoom : Node
         _scene.SetProcessInput(false);
         _scene.StartManagedDuel(p1.FighterId, p2.FighterId, stage, false, MatchRules.CreateDefault());
         _scene.SetSeatTint(1, new Color(0.74f, 0.92f, 1));
-        _manifest = RoomManifest.Create(_scene, p1, p2, host.Arena, host.Delay, host.Window);
+        _manifest = RoomManifest.Create(_scene, p1, p2, host.Arena, host.Delay, host.Window, _transport, _matches);
+        WarmUp();
         _audio = new GameAudio();
         AddChild(_audio);
         _audio.Initialize();
@@ -250,7 +270,7 @@ public sealed partial class FriendRoom : Node
 
     private void OpenRound()
     {
-        _round = Match.RoundNumber;
+        _round++; // monotonic across automated rematches, never reuse the previous match's input
         _phase = Phase.Opening;
         _deadline = Now + 12;
         _lobby.Visible = false;
@@ -260,16 +280,31 @@ public sealed partial class FriendRoom : Node
         _lastVerified = -1;
         _input = new InputBuffer();
         _keys = new KeyboardInputMap(_input);
-        var simulation = new BattleSimulation(_scene.CurrentDuelRoster!, _scene.StageRuntime!.Definition,
-            playRoundEndOutro: true);
-        _session = new RollbackSession(simulation, _scene.CurrentBattleState!, Seat, _local.Delay, _local.Window,
-            requirePeerHashes: true);
+        _session = _scene.StartNetworkRound(Seat, _local.Delay, _local.Window, _witness);
         _session.Confirmed += Commit;
-        _session.Replayed += RecordReplay;
+        if (_out != null)
+        {
+            _session.Replayed += RecordReplay;
+            _session.ReplayedBatch += RecordBatch;
+            _session.HashMeasured += _hashMs.Add;
+        }
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);
         _scene.CenterNetworkCamera();
         _link!.Send(new(DuelOp.Open, _round, Digest: Barrier()));
         ShowNetwork("等待对方");
+    }
+
+    private void FlushInputs()
+    {
+        if (_pending.Count == 0) return;
+        var before = _session.CurrentState;
+        int count = _session.RollbackCount;
+        long start = Stopwatch.GetTimestamp();
+        if (!_session.ReceiveInputs(CollectionsMarshal.AsSpan(_pending))) throw SyncError();
+        _pending.Clear();
+        if (_out != null && count != _session.RollbackCount)
+            RecordCorrection(before, _session.CurrentState, Elapsed(start));
+        TrySeal();
     }
 
     private void UpdateFight(double delta)
@@ -281,6 +316,7 @@ public sealed partial class FriendRoom : Node
             if (!Demo) _keys!.CaptureHeldDevices();
             _hud.HideBanner();
         }
+        TrackWait(_session.IsWaiting);
         if (!_session.CanAdvance)
             _ticks = 0; // paused wall clock. Never skip a simulation frame or consume a pending edge.
         else
@@ -296,9 +332,10 @@ public sealed partial class FriendRoom : Node
             _input.Commit(captured);
             _ticks--;
             var outgoing = new DuelPacket(DuelOp.Input, _round, target, (ushort)bits);
-            if (Fault == "bounds" && frame == 35) outgoing = outgoing with { Frame = 999999 };
+            if (Fault == "bounds" && frame == 35) _link!.SendProbe(outgoing with { Frame = 999999 });
             _link!.Send(outgoing);
             if (Fault == "duplicate") _link.Send(outgoing);
+            if (Fault == "kill" && frame == 65) GD.Print("[LAN] ready for process termination");
             if (Fault == "leave" && frame == 65) { Leave(); return; }
         }
         if (_session.VerifiedFrame > _lastVerified)
@@ -306,18 +343,25 @@ public sealed partial class FriendRoom : Node
             _deadline = Now + 8;
             _lastVerified = _session.VerifiedFrame;
         }
-        if (_session.IsWaiting) _stalls++;
-        _scene.DrawNetworkMovement(_session.CurrentState, delta);
+        long start = Stopwatch.GetTimestamp();
+        _scene.DrawNetworkMovement(_session, delta);
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);
         ShowNetwork(_session.IsWaiting ? "等待输入" : "已连接");
+        if (_out != null) _drawMs.Add(Elapsed(start));
         CaptureFight();
         TrySeal();
     }
 
     private void Commit(RollbackConfirmation confirmation)
     {
-        _scene.CommitNetworkFrame(confirmation);
-        RecordFrame(confirmation);
+        long start = Stopwatch.GetTimestamp();
+        double witnessMs = _scene.CommitNetworkFrame(confirmation, _witness);
+        if (_out != null)
+        {
+            _publishMs.Add(Elapsed(start) - witnessMs);
+            if (_witness) _witnessMs.Add(witnessMs);
+            RecordFrame(confirmation);
+        }
         foreach (var e in confirmation.Step.Events)
         {
             switch (e.Type)
@@ -339,6 +383,7 @@ public sealed partial class FriendRoom : Node
     {
         if (_phase != Phase.Playing || !_session.ConfirmedState.Round.IsFinished ||
             _session.ConfirmedFrame != _session.VerifiedFrame) return;
+        TrackWait(false);
         _phase = Phase.Sealing;
         _deadline = Now + 8;
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);

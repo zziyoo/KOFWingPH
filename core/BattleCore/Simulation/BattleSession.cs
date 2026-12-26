@@ -1,5 +1,6 @@
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Netplay;
 
 namespace NewKOF.BattleCore.Simulation;
 
@@ -55,7 +56,7 @@ public sealed class BattleSession
     /// <summary>逻辑帧调度器。</summary>
     public FixedStepScheduler Scheduler { get; }
 
-    /// <summary>当前权威状态。外部只读；更新只能经由 <see cref="Advance"/> 或 <see cref="StepExact"/>。</summary>
+    /// <summary>当前权威状态。外部只读；由离线步进或本地回滚会话确认后提交。</summary>
     public BattleState CurrentState { get; private set; }
 
     public BattleStepResult? LastCommittedStep { get; private set; }
@@ -316,23 +317,44 @@ public sealed class BattleSession
             // 与 Advance 共用同一提交顺序：候选状态 → 提交输入 → 落状态 → 记账。
             BattleStepResult stepResult = _simulation.Step(CurrentState, input);
             inputSource?.Commit(input);
-            CurrentState = stepResult.State;
-            LastCommittedStep = stepResult;
-            Scheduler.CommitStep();
+            CommitExact(input, stateBefore, stepResult);
+        }
+    }
 
-            // 与 Advance 相同：完整提交后才通知观察者，传帧开始状态。
-            // 观察者异常置故障封闭后照常向上抛。
-            try
-            {
-                _frameCommitted?.Invoke(input, stateBefore);
-                if (_eventsCommitted is not null)
-                    _eventsCommitted.Invoke(input, stateBefore, stepResult.Events);
-            }
-            catch
-            {
-                MarkFaulted(input.Frame);
-                throw;
-            }
+    /// <summary>Only the locally owned simulation can produce the steps accepted here.
+    /// Peers supply input and hashes, never a replacement state or event stream.</summary>
+    public RollbackSession StartRollback(int localSeat, int inputDelay, int maxRollback)
+    {
+        ThrowIfFaulted();
+        if (Scheduler.TotalSteps != 0 || CurrentState.Frame != 0)
+            throw new InvalidOperationException("Rollback requires a fresh round.");
+        var session = new RollbackSession(_simulation, CurrentState, localSeat, inputDelay,
+            maxRollback, requirePeerHashes: true);
+        session.Confirmed += confirmed =>
+        {
+            ThrowIfFaulted();
+            if (!ReferenceEquals(CurrentState, confirmed.Before) || confirmed.Frame != CurrentState.Frame ||
+                confirmed.Step.State.Frame != confirmed.Frame + 1 || !IsFrameSyncIntact)
+                throw new InvalidOperationException("Discontinuous rollback confirmation.");
+            CommitExact(confirmed.Input, confirmed.Before, confirmed.Step);
+        };
+        return session;
+    }
+
+    private void CommitExact(FrameInput input, BattleState stateBefore, BattleStepResult stepResult)
+    {
+        CurrentState = stepResult.State;
+        LastCommittedStep = stepResult;
+        Scheduler.CommitStep();
+        try
+        {
+            _frameCommitted?.Invoke(input, stateBefore);
+            _eventsCommitted?.Invoke(input, stateBefore, stepResult.Events);
+        }
+        catch
+        {
+            MarkFaulted(input.Frame);
+            throw;
         }
     }
 

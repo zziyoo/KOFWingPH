@@ -25,7 +25,8 @@ internal static class RoomManifest
 
     public static string StagePath(int arena) => $"res://data/stages/{Maps[arena]}.json";
 
-    public static byte[] Create(BattleScene scene, RosterEntry p1, RosterEntry p2, int arena, int delay, int window)
+    public static byte[] Create(BattleScene scene, RosterEntry p1, RosterEntry p2, int arena, int delay, int window,
+        DuelTransport transport, int matches)
     {
         using var bytes = new MemoryStream();
         using var writer = new BinaryWriter(bytes, Encoding.UTF8, true);
@@ -37,6 +38,8 @@ internal static class RoomManifest
         writer.Write(BattleCoreInfo.LogicFrameRate);
         writer.Write(delay);
         writer.Write(window);
+        writer.Write((byte)transport);
+        writer.Write(matches);
         var rules = scene.CurrentMatchState.Rules;
         writer.Write(rules.RoundsToWin);
         writer.Write(rules.MaxRounds);

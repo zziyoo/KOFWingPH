@@ -18,17 +18,19 @@ public sealed class DuelPacketTests
         yield return new(DuelOp.Hash, 5, 1_000_000, 0xFEDCBA9876543210);
         yield return new(DuelOp.Seal, 5, Digest: Digest);
         yield return new(DuelOp.Leave);
+        yield return new(DuelOp.InputBundle, 250, 0x030201, 0x0100_0080_0040_0008);
     }
 
     [Fact]
-    public void WireOneUsesExactLittleEndianVectorsAndCopiesDigests()
+    public void WireTwoUsesExactLittleEndianVectorsAndCopiesDigests()
     {
         string hex = Convert.ToHexString(Digest);
         string[] expected =
         [
-            "4E4B010100103A36280002010818171D01", "4E4B010200" + hex,
-            "4E4B010300", "4E4B010401" + hex, "4E4B01050501020300FF01",
-            "4E4B01060540420F001032547698BADCFE", "4E4B010705" + hex, "4E4B010800"
+            "4E4B0201002210D2BE0002010818171D0100", "4E4B020200" + hex,
+            "4E4B020300", "4E4B020401" + hex, "4E4B02050501020300FF01",
+            "4E4B02060540420F001032547698BADCFE", "4E4B020705" + hex, "4E4B020800",
+            "4E4B0209FA010203000800400080000001"
         ];
         Assert.Equal(Enum.GetValues<DuelOp>(), Examples().Select(p => p.Op));
         foreach (var packet in Examples())
@@ -53,10 +55,10 @@ public sealed class DuelPacketTests
             Reject([.. encoded, 0]);
             Reject([.. encoded, .. new byte[1024]]);
 
-            foreach (byte round in new byte[] { 0, 1, 2, 3, 4, 5, 6, 255 })
+            foreach (byte round in new byte[] { 0, 1, 2, 3, 4, 5, 6, 249, 250, 251, 255 })
             {
                 encoded[4] = round;
-                bool valid = packet.Round == 0 ? round == 0 : round is >= 1 and <= 5;
+                bool valid = packet.Round == 0 ? round == 0 : round is >= 1 and <= DuelPacket.MaxRound;
                 if (valid) Assert.Equal(round, DuelPacket.Decode(encoded).Round);
                 else Reject(encoded);
             }
@@ -112,6 +114,7 @@ public sealed class DuelPacketTests
     [Theory]
     [InlineData(DuelOp.Input)]
     [InlineData(DuelOp.Hash)]
+    [InlineData(DuelOp.InputBundle)]
     public void FrameBoundsDoNotWrap(DuelOp op)
     {
         byte[] packet = new DuelPacket(op, 1).Encode();

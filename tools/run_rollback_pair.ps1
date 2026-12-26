@@ -9,6 +9,11 @@ param(
     [ValidateRange(0,2)][int]$P2 = 0,
     [ValidateRange(0,1)][int]$Arena = 0,
     [ValidateSet('none','version','manifest','hash','bounds','leave','duplicate','kill')][string]$Fault = 'none',
+    [ValidateSet('reliable','redundant')][string]$Transport = 'redundant',
+    [ValidateSet('clean','loss','jitter')][string]$Network = 'clean',
+    [ValidateRange(1,50)][int]$Matches = 1,
+    [switch]$Witness,
+    [switch]$Cold,
     [string]$Ffmpeg,
     [switch]$Headless,
     [switch]$Build,
@@ -53,9 +58,13 @@ function Start-FriendPeer([string]$Role, [int]$Form) {
     if ($Headless) { $engine += '--headless' }
     else { $engine += @('--resolution','1280x720','--rendering-method','gl_compatibility','--disable-vsync') }
     if ($VerbosePreference -eq 'Continue') { $engine += '--verbose' }
-    $game = @('--','--netplay','--net-auto',"--net-role=$Role","--net-port=$Port","--net-delay=$Delay",
+    $endpoint = if ($Role -eq 'join' -and $Network -ne 'clean') { $Port + 1 } else { $Port }
+    $game = @('--','--netplay','--net-auto',"--net-role=$Role","--net-port=$endpoint","--net-delay=$Delay",
+        "--net-transport=$Transport","--net-matches=$Matches",
         "--net-window=$Window","--net-form=$Form","--net-arena=$Arena","--net-fault=$Fault",
         ('"--net-proof=' + $Evidence + '"'))
+    if ($Witness) { $game += '--net-witness' }
+    if ($Cold) { $game += '--net-cold' }
     if ($Ffmpeg) { $game += '--net-video' }
     Start-Process -FilePath $Godot -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList ($engine + $game) -RedirectStandardOutput "$Evidence\$Role.out" -RedirectStandardError "$Evidence\$Role.err"
 }
@@ -79,25 +88,41 @@ function Write-FriendMovie {
 }
 
 $peers = @()
+$shaper = $null
 Write-Host "Evidence $Evidence"
 try {
     $peers += Start-FriendPeer 'host' $P1
-    $deadline = (Get-Date).AddSeconds(170)
+    $deadline = (Get-Date).AddSeconds(60 + 140 * $Matches)
     do {
         Start-Sleep -Milliseconds 150
         if ($peers[0].HasExited -or (Get-Date) -gt $deadline) { throw 'Host startup failed' }
     } until ((Test-Path "$Evidence\host.log") -and (Select-String -Quiet -SimpleMatch '[LAN] bound' "$Evidence\host.log"))
+    if ($Network -ne 'clean') {
+        if ($Port -eq 65535) { throw 'Choose a port with a free adjacent loopback port.' }
+        $env:PYTHONDONTWRITEBYTECODE = '1'
+        $arguments = @('-B', ('"' + $PSScriptRoot + '\rollback_loopback.py"'), $Port, $Network, ('"' + $Evidence + '"'))
+        $shaper = Start-Process -FilePath (Get-Command python.exe).Source -WindowStyle Hidden -PassThru -ArgumentList $arguments -RedirectStandardError "$Evidence\shaper.err" -RedirectStandardOutput "$Evidence\shaper.log"
+        while (!(Test-Path "$Evidence\shaper.json")) {
+            if ($shaper.HasExited -or (Get-Date) -gt $deadline) { throw 'Loopback shaper failed' }
+            Start-Sleep -Milliseconds 100
+        }
+    }
     $peers += Start-FriendPeer 'join' $P2
     if ($Fault -eq 'kill') {
         do {
             Start-Sleep -Milliseconds 200
             if ($peers[1].HasExited -or (Get-Date) -gt $deadline) { throw 'No game to disconnect.' }
-        } until ((Test-Path "$Evidence\p2\frames.csv") -and (Get-Item "$Evidence\p2\frames.csv").Length -gt 0)
-        $peers[1].Kill()
+        } until ((Test-Path "$Evidence\join.log") -and (Select-String -Quiet -SimpleMatch '[LAN] ready for process termination' "$Evidence\join.log"))
+        $peers[1].Kill($true)
     }
     while (!$peers[0].HasExited -or !$peers[1].HasExited) {
+        if ($shaper -and $shaper.HasExited) { throw 'Loopback shaper stopped' }
         if ((Get-Date) -gt $deadline) { throw 'Timeout. See host.log and join.log.' }
         Start-Sleep -Milliseconds 250
+    }
+    if ($shaper) {
+        New-Item -Type File -Path "$Evidence\finish" | Out-Null
+        if (!$shaper.WaitForExit(5000) -or $shaper.ExitCode -ne 0) { throw 'Loopback shaper did not finish' }
     }
     Get-Content "$Evidence\host.log","$Evidence\join.log" | Select-String -SimpleMatch '[LAN]'
     if ($Fault -in 'none','duplicate') {
@@ -108,7 +133,8 @@ try {
         foreach ($seat in 1,2) {
             $r = Get-Content -Raw "$Evidence\p$seat\report.json" | ConvertFrom-Json
             $checked = ($r.rounds | Measure-Object -Property verified -Sum).Sum
-            if ($r.confirmed -ne $checked -or $r.rounds.Count -lt 2 -or $r.samples -lt 1) { throw 'Incomplete report' }
+            if ($r.confirmed -ne $checked -or $r.rounds.Count -lt (2 * $Matches) -or $r.matches -ne $Matches -or $r.profile.hashMs.count -ne $checked -or
+                $r.profile.witnessMs.count -ne ([int]$Witness.IsPresent * $checked) -or $r.profile.batchMs.count -ne ($r.rounds | Measure-Object -Property RollbackCount -Sum).Sum -or $r.samples -lt 1) { throw 'Incomplete report' }
             if (!$Headless -and !(Test-Path "$Evidence\p$seat\final.png")) { throw 'No Godot screenshot' }
         }
         if ($Ffmpeg) { Write-FriendMovie }
@@ -121,11 +147,15 @@ try {
             'bounds' { 'Out-of-range frame' }
             default { 'Peer (timeout|disconnected|left)' }
         }
+        if ($Fault -eq 'leave' -and !(Select-String -Quiet -SimpleMatch '[LAN] local leave' "$Evidence\join.log")) {
+            throw 'Joiner did not reach the scripted exit'
+        }
         if (!(Select-String -Quiet -Pattern $pattern "$Evidence\host.log") -or
             (Test-Path "$Evidence\p1\report.json")) { throw 'Unexpected fault behavior' }
         Write-Host "PASS rejected $Fault"
     }
 }
 finally {
-    foreach ($peer in $peers) { if (!$peer.HasExited) { $peer.Kill() }; $peer.Dispose() }
+    if ($shaper) { if (!$shaper.HasExited) { $shaper.Kill() }; $shaper.Dispose() }
+    foreach ($peer in $peers) { if (!$peer.HasExited) { $peer.Kill($true) }; $peer.Dispose() }
 }

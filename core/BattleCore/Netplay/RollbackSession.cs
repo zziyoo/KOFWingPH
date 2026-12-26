@@ -11,6 +11,9 @@ public readonly record struct RollbackConfirmation(
     int Frame, ulong Hash, FrameInput Input, BattleState Before, BattleStepResult Step);
 
 public readonly record struct RollbackTiming(int Frame, double Milliseconds);
+public readonly record struct RemoteSample(int Frame, InputBits Bits);
+public readonly record struct RollbackBatch(int StartFrame, int Length, double Milliseconds,
+    long AllocatedBytes, int Gen0, int Gen1, int Gen2, double PauseMilliseconds, double JitMilliseconds);
 
 /// <summary>
 /// Single-threaded, one round per instance. The caller owns the fixed 60 Hz clock and transport.
@@ -77,6 +80,14 @@ public sealed class RollbackSession
             At(frame).Remote = InputBits.None; // both peers agree on the neutral prefix
     }
 
+    /// <summary>Read the corrected speculative suffix for reversible graphics only.</summary>
+    public BattleStepResult SpeculativeStep(int frame)
+    {
+        if (frame <= ConfirmedFrame || frame >= NextFrame)
+            throw new ArgumentOutOfRangeException(nameof(frame));
+        return _snapshots[frame % MaxRollback].Step;
+    }
+
     public int LocalSeat { get; }
     public int InputDelay { get; }
     public int MaxRollback { get; }
@@ -103,6 +114,8 @@ public sealed class RollbackSession
 
     /// <summary>Optional diagnostics only. Timings are delivered after the entire replay.</summary>
     public event Action<RollbackTiming>? Replayed;
+    public event Action<RollbackBatch>? ReplayedBatch;
+    public event Action<double>? HashMeasured;
 
     /// <summary>
     /// Call once per budgeted tick. On success send the sample with the PRE-call NextFrame + InputDelay.
@@ -123,18 +136,30 @@ public sealed class RollbackSession
 
     /// <summary>Accept immutable remote input, including reordered and repeated packets.
     /// Only the missing prefix prevents confirmation. A changed prediction repairs the whole suffix.</summary>
-    public bool ReceiveInput(int frame, InputBits bits)
+    public bool ReceiveInput(int frame, InputBits bits) => ReceiveInputs([new RemoteSample(frame, bits)]);
+
+    /// <summary>Install a whole poll's receipts before replaying. A burst spanning the window
+    /// must only pay for the suffix once, even for overlapping, out-of-order bundles.</summary>
+    public bool ReceiveInputs(ReadOnlySpan<RemoteSample> samples)
     {
         EnsureNotPublishing();
-        if (!ValidFrame(frame)) return false;
-        if ((bits & ~AllowedInputs) != 0) return Fail($"Invalid remote input at frame {frame}.");
-        if (frame < _sampleCount - History) return true; // obsolete retransmission
-        ref Receipt receipt = ref At(frame);
-        if (receipt.Remote is { } known)
-            return known == bits || Fail($"Conflicting input at frame {frame}.");
-        receipt.Remote = bits;
-        if (frame < NextFrame && receipt.UsedRemote != bits)
-            ReplayFrom(frame);
+        if (Error != null) return false;
+        int earliest = NextFrame;
+        foreach (var (frame, bits) in samples)
+        {
+            if (!ValidFrame(frame)) return false;
+            if ((bits & ~AllowedInputs) != 0) return Fail($"Invalid remote input at frame {frame}.");
+            if (frame < _sampleCount - History) continue;
+            ref Receipt receipt = ref At(frame);
+            if (receipt.Remote is { } known)
+            {
+                if (known != bits) return Fail($"Conflicting input at frame {frame}.");
+                continue;
+            }
+            receipt.Remote = bits;
+            if (frame < earliest && receipt.UsedRemote != bits) earliest = frame;
+        }
+        if (earliest < NextFrame) ReplayFrom(earliest);
         return ConfirmReady();
     }
 
@@ -176,6 +201,20 @@ public sealed class RollbackSession
 
     private void ReplayFrom(int frame)
     {
+        var batch = ReplayedBatch;
+        long allocated = 0;
+        int gen0 = 0, gen1 = 0, gen2 = 0;
+        TimeSpan paused = default, compiled = default;
+        if (batch != null)
+        {
+            allocated = GC.GetAllocatedBytesForCurrentThread();
+            gen0 = GC.CollectionCount(0);
+            gen1 = GC.CollectionCount(1);
+            gen2 = GC.CollectionCount(2);
+            paused = GC.GetTotalPauseDuration();
+            compiled = System.Runtime.JitInfo.GetCompilationTime(true);
+        }
+        long batchStart = Stopwatch.GetTimestamp();
         CurrentState = _snapshots[frame % MaxRollback].Before.State;
         int count = 0;
         while (NextFrame < _sampleCount && !CurrentState.Round.IsFinished)
@@ -192,6 +231,12 @@ public sealed class RollbackSession
         ReplayedFrames += count;
         LastRollbackLength = count;
         MaxRollbackLength = Math.Max(MaxRollbackLength, count);
+        if (batch != null)
+            Publish(batch, new RollbackBatch(frame, count, Stopwatch.GetElapsedTime(batchStart).TotalMilliseconds,
+                GC.GetAllocatedBytesForCurrentThread() - allocated, GC.CollectionCount(0) - gen0,
+                GC.CollectionCount(1) - gen1, GC.CollectionCount(2) - gen2,
+                (GC.GetTotalPauseDuration() - paused).TotalMilliseconds,
+                (System.Runtime.JitInfo.GetCompilationTime(true) - compiled).TotalMilliseconds));
         if (Replayed is { } observer)
             for (int i = 0; i < count; i++) Publish(observer, _timings[i]);
     }
@@ -205,7 +250,10 @@ public sealed class RollbackSession
             if (receipt.Remote is null) break;
             Snapshot snapshot = _snapshots[frame % MaxRollback];
             ConfirmedState = snapshot.Step.State;
+            var measure = HashMeasured;
+            long start = measure != null ? Stopwatch.GetTimestamp() : 0;
             ulong hash = BattleCheckpoint.ComputeHash(ConfirmedState);
+            if (measure != null) Publish(measure, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             receipt.LocalHash = hash;
             if (!Verify(frame)) return false;
             if (Confirmed is { } observer)

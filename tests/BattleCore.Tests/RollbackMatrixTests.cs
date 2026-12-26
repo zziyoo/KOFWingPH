@@ -229,6 +229,7 @@ public sealed class RollbackMatrixTests(ITestOutputHelper output)
             var link = new Link(round, delay, jitter, duplicateEvery, lossEvery, outage);
             var peers = new RollbackSession[2];
             List<RollbackTiming>[] samples = [new(), new()];
+            List<RollbackBatch>[] batches = [new(), new()];
             int[] confirmed = [0, 0];
             int[] waits = [0, 0];
             for (int i = 0; i < 2; i++)
@@ -238,6 +239,7 @@ public sealed class RollbackMatrixTests(ITestOutputHelper output)
                 peers[seat] = new RollbackSession(duel.Simulation(), Initial(scores[seat], final[seat]),
                     seat, inputDelay, window, requirePeerHashes: true);
                 peers[seat].Replayed += samples[seat].Add;
+                peers[seat].ReplayedBatch += batches[seat].Add;
                 peers[seat].Confirmed += c =>
                 {
                     Assert.Equal(confirmed[seat]++, c.Frame);
@@ -297,6 +299,11 @@ public sealed class RollbackMatrixTests(ITestOutputHelper output)
                 Assert.Equal(0, scores[seat].P2Wins);
                 var timings = samples[seat];
                 Assert.Equal(peer.ReplayedFrames, timings.Count);
+                Assert.Equal(peer.RollbackCount, batches[seat].Count);
+                Assert.Equal(peer.ReplayedFrames, batches[seat].Sum(b => b.Length));
+                if (trace)
+                    foreach (var b in batches[seat])
+                        output.WriteLine(FormattableString.Invariant($"R{round} P{seat + 1} start={b.StartFrame} length={b.Length} batchMs={b.Milliseconds:F6} bytes={b.AllocatedBytes} pauseMs={b.PauseMilliseconds:F6} jitMs={b.JitMilliseconds:F6}"));
                 if (trace)
                     foreach (var t in timings)
                         output.WriteLine($"R{round} P{seat + 1} replayFrame={t.Frame} us={t.Milliseconds * 1000:F2}");

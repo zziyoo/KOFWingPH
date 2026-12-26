@@ -2680,6 +2680,12 @@ public sealed class BattleSimulation
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
         int nextProjectileId = before.NextProjectileId;
+        // Only Active fighters can spawn (including spawn-tick contacts). With
+        // neither a source nor an existing projectile, avoid the per-tick wave
+        // snapshot, collision scratch arrays and event capacity allocation.
+        if (incoming.Count == 0 && fighters[0].LogicState != FighterLogicState.Active &&
+            fighters[1].LogicState != FighterLogicState.Active)
+            return new ProjectileStep(Array.Empty<ProjectileState>(), new(), nextProjectileId);
         var events = new List<ProjectileEvent>(4);
         var alive = new List<ProjectileState>(incoming.Count);
         var definitions = new List<ProjectileDefinition>(incoming.Count);

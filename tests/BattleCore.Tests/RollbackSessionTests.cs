@@ -265,6 +265,85 @@ public sealed class RollbackSessionTests
         Assert.NotNull(session.Error);
     }
 
+    [Fact]
+    public void BurstReplaysOnlyEarliestIncorrectSuffixAndPublishesEveryPairOnce()
+    {
+        var session = New(window: 24, verify: true);
+        var batches = new List<RollbackBatch>();
+        var confirmations = new List<RollbackConfirmation>();
+        session.Confirmed += confirmations.Add;
+        session.ReplayedBatch += batches.Add;
+        var expected = BattleState.CreateDefault();
+        var sim = new BattleSimulation();
+        var samples = new List<RemoteSample>();
+        for (int i = 0; i < 24; i++)
+        {
+            var bits = i < 2 ? None : i % 2 == 0 ? Up : Left;
+            samples.Add(new(i, bits));
+            expected = sim.Step(expected, new(i, Right, bits)).State;
+            Assert.True(session.TryAdvance(Right));
+            Assert.True(session.ReceiveHash(i, BattleCheckpoint.ComputeHash(expected)));
+        }
+        Assert.True(session.IsWaiting);
+        samples.Reverse();
+        Assert.True(session.ReceiveInputs([.. samples, .. samples]));
+        var batch = Assert.Single(batches);
+        Assert.Equal(2, batch.StartFrame);
+        Assert.Equal(22, batch.Length);
+        Assert.Equal(23, session.VerifiedFrame);
+        Assert.Equal(Enumerable.Range(0, 24), confirmations.Select(c => c.Frame));
+        Assert.Equal(BattleCheckpoint.ComputeHash(expected), confirmations[^1].Hash);
+        Assert.True(session.CanAdvance);
+    }
+
+    [Fact]
+    public void BurstWithConflictingDuplicateStopsBeforePublishing()
+    {
+        var session = New();
+        Assert.True(session.TryAdvance(None));
+        Assert.False(session.ReceiveInputs([new(0, Up), new(0, Left)]));
+        Assert.Equal(-1, session.ConfirmedFrame);
+        Assert.Equal(0, session.RollbackCount);
+        Assert.False(session.CanAdvance);
+    }
+
+    [Fact]
+    public void PlayerPathCommitsOnlyLocalContiguousStepsAndReusesTheResolvedState()
+    {
+        int published = 0;
+        var battle = new BattleSession(frameCommitted: (_, _) => published++);
+        var session = battle.StartRollback(0, 0, 8);
+        Assert.True(session.TryAdvance(Right));
+        Assert.True(session.TryAdvance(Up));
+        Assert.Equal(0, published);
+        Assert.Equal(0, battle.Scheduler.TotalSteps);
+        Assert.True(session.ReceiveInputs([new(1, Left), new(0, Down)]));
+        Assert.Equal(2, published);
+        Assert.Equal(2, battle.Scheduler.TotalSteps);
+        Assert.Same(session.ConfirmedState, battle.CurrentState);
+        Assert.Same(session.ConfirmedState, battle.LastCommittedStep!.State);
+        Assert.True(battle.IsFrameSyncIntact);
+        Assert.Throws<InvalidOperationException>(() => battle.StartRollback(0, 0, 8));
+        battle.StepExact(1); // mixing an offline advance into this round violates continuity
+        Assert.True(session.TryAdvance(HeavyKick));
+        Assert.Throws<InvalidOperationException>(() => session.ReceiveInput(2, None));
+        Assert.Equal(3, published);
+        Assert.False(session.CanAdvance);
+    }
+
+    [Fact]
+    public void FailedPlayerObserverCannotCommitAgain()
+    {
+        var battle = new BattleSession(eventsCommitted: (_, _, _) => throw new IOException());
+        var session = battle.StartRollback(0, 0, 8);
+        Assert.True(session.TryAdvance(None));
+        Assert.Throws<IOException>(() => session.ReceiveInput(0, None));
+        Assert.True(battle.IsFaulted);
+        Assert.False(session.TryAdvance(None));
+        Assert.Equal(1, battle.Scheduler.TotalSteps);
+        Assert.True(battle.IsFrameSyncIntact);
+    }
+
     private static RollbackSession TerrySession(int seat, [CallerFilePath] string source = "")
     {
         var path = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(source)!,

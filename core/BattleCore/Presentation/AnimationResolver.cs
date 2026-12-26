@@ -27,6 +27,14 @@ namespace NewKOF.BattleCore.Presentation;
 /// </summary>
 public sealed class FighterVisualClock
 {
+    /// <summary>Detach speculative pose clocks. Referenced timeline data is immutable.</summary>
+    public FighterVisualClock Fork() => (FighterVisualClock)MemberwiseClone();
+
+    public static bool IsFrozen(in PresentationFrame frame, int seat, bool maxPaused) =>
+        maxPaused || frame.StateBefore.Fighter(seat).HitstopRemainingFrames > 0 ||
+        frame.StateBefore.PendingThrow is not null || frame.StateBefore.ScriptedPause.IsActive ||
+        frame.StateBefore.SuperPause.Frozen(seat);
+
     private string _lastState = string.Empty;
     private string _lastMove = string.Empty;
     private string _lastClip = string.Empty;

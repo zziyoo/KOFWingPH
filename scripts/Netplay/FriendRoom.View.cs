@@ -1,4 +1,5 @@
 using Godot;
+using NewKOF.BattleCore.Netplay;
 using NewKOF.Game;
 
 namespace NewKOF.Netplay;
@@ -100,6 +101,14 @@ public sealed partial class FriendRoom
 
     private void LoadSettings()
     {
+        _transport = Arg("--net-transport") switch
+        {
+            "reliable" => DuelTransport.Reliable,
+            null or "redundant" => DuelTransport.Redundant,
+            _ => throw new ArgumentException("Invalid transport.")
+        };
+        _witness = _args.Contains("--net-witness");
+        _matches = Demo ? Read("matches", 1, 1, 50) : 1;
         _ip.Text = Arg("--net-ip") ?? "127.0.0.1";
         _port.Value = Read("port", 27863, 1024, 65535);
         _delay.Value = Read("delay", 2, 0, 8);

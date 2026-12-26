@@ -7,6 +7,9 @@ namespace NewKOF.BattleCore.Presentation;
 /// <summary>Shared projection of the authoritative grab for both fighters in one bout.</summary>
 public sealed class ThrowVisual
 {
+    /// <summary>Detach speculative pose clocks. Referenced timeline data is immutable.</summary>
+    public ThrowVisual Fork() => (ThrowVisual)MemberwiseClone();
+
     private PendingThrow? _pending;
     private ThrowLock? _lock;
     private ThrowTimeline? _lastTimeline;

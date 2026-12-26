@@ -4,37 +4,43 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Netplay;
 
-public enum DuelOp : byte { Hello = 1, Manifest, Ready, Open, Input, Hash, Seal, Leave }
+public enum DuelTransport : byte { Reliable, Redundant }
+public enum DuelOp : byte { Hello = 1, Manifest, Ready, Open, Input, Hash, Seal, Leave, InputBundle }
 
-/// <summary>One reliable ENet message. Fixed lengths, little endian, no object deserialization.
-/// The host proposes one of two arenas. Each endpoint proposes only its own Terry form.</summary>
+/// <summary>Fixed lengths, little endian, no object deserialization. Round is a connection-wide
+/// counter, even across rematches. Only the host proposes an arena.</summary>
 public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0, ulong Value = 0,
-    byte[]? Digest = null)
+    byte[]? Digest = null, DuelTransport Transport = DuelTransport.Reliable)
 {
-    public const int GameBuild = 0x28363a10;
-    public const byte WireVersion = 1;
+    public const int GameBuild = unchecked((int)0xBED21022);
+    public const byte WireVersion = 2;
     public const int MaxBytes = 37;
+    public const int MaxRound = 250;
+    public const int BundleSize = 4;
     public int Seat => (byte)Value;
     public int Form => (byte)(Value >> 8);
     public int Arena => (byte)(Value >> 16);
     public int Delay => (byte)(Value >> 24);
     public int Window => (byte)(Value >> 32);
 
-    public static DuelPacket Hello(int seat, int form, int arena, int delay, int window)
+    public static DuelPacket Hello(int seat, int form, int arena, int delay, int window,
+        DuelTransport transport = DuelTransport.Reliable)
     {
         if (seat is < 0 or > 1 || form is < 0 or > 2 || arena is < 0 or > 1 ||
             delay is < 0 or > RollbackSession.MaxInputDelay || window is < 1 or > RollbackSession.MaxWindow)
             throw new ArgumentOutOfRangeException(nameof(seat), "Invalid room configuration.");
+        if (!Enum.IsDefined(transport)) throw new ArgumentOutOfRangeException(nameof(transport));
         ulong fields = (byte)seat | ((ulong)form << 8) | ((ulong)(seat == 0 ? arena : 255) << 16)
             | ((ulong)delay << 24) | ((ulong)window << 32)
             | ((ulong)BattleCoreInfo.CoreVersion << 40) | ((ulong)BattleState.CurrentStateVersion << 48)
             | ((ulong)BattleCheckpoint.ProtocolVersion << 56);
-        return new(DuelOp.Hello, Frame: GameBuild, Value: fields);
+        return new(DuelOp.Hello, Frame: GameBuild, Value: fields, Transport: transport);
     }
 
     private static int Length(DuelOp op) => op switch
     {
-        DuelOp.Hello or DuelOp.Hash => 17,
+        DuelOp.Hello => 18,
+        DuelOp.Hash or DuelOp.InputBundle => 17,
         DuelOp.Input => 11,
         DuelOp.Manifest or DuelOp.Open or DuelOp.Seal => MaxBytes,
         DuelOp.Ready or DuelOp.Leave => 5,
@@ -62,6 +68,7 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
                 BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(9), checked((ushort)Value));
             else
                 BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(9), Value);
+            if (Op == DuelOp.Hello) packet[17] = (byte)Transport;
         }
         return packet;
     }
@@ -73,8 +80,8 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
         if (data[2] != WireVersion) throw new InvalidDataException("Incompatible wire version.");
         var op = (DuelOp)data[3];
         int round = data[4];
-        bool inRound = op is DuelOp.Open or DuelOp.Input or DuelOp.Hash or DuelOp.Seal;
-        if (data.Length != Length(op) || (inRound ? round is < 1 or > 5 : round != 0))
+        bool inRound = op is DuelOp.Open or DuelOp.Input or DuelOp.InputBundle or DuelOp.Hash or DuelOp.Seal;
+        if (data.Length != Length(op) || (inRound ? round is < 1 or > MaxRound : round != 0))
             throw new InvalidDataException("Invalid message size, type or round.");
         if (data.Length == 5) return new(op);
         if (data.Length == MaxBytes) return new(op, round, Digest: data[5..].ToArray());
@@ -91,10 +98,22 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
             if (message.Seat > 1 || message.Form > 2 || (message.Seat == 0 ? message.Arena > 1 : message.Arena != 255)
                 || message.Delay > RollbackSession.MaxInputDelay || message.Window is < 1 or > RollbackSession.MaxWindow)
                 throw new InvalidDataException("Invalid seat, selection or prediction settings.");
+            var transport = (DuelTransport)data[17];
+            if (!Enum.IsDefined(transport)) throw new InvalidDataException("Invalid transport mode.");
+            return message with { Transport = transport };
         }
-        else if (frame is < 0 or > RollbackSession.MaxFrame ||
-                (op == DuelOp.Input && ((InputBits)value & ~RollbackSession.AllowedInputs) != 0))
+        if (frame is < 0 or > RollbackSession.MaxFrame)
             throw new InvalidDataException("Invalid frame or input mask.");
+        if (op is DuelOp.Input or DuelOp.InputBundle)
+        {
+            int count = op == DuelOp.InputBundle ? BundleSize : 1;
+            for (int age = 0; age < count; age++)
+            {
+                var bits = (InputBits)(ushort)(value >> (16 * age));
+                if ((bits & ~RollbackSession.AllowedInputs) != 0 || (age > frame && bits != 0))
+                    throw new InvalidDataException("Invalid frame or input mask.");
+            }
+        }
         return message;
     }
 }

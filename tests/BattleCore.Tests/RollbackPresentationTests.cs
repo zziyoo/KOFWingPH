@@ -1,0 +1,210 @@
+using System.Runtime.CompilerServices;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Netplay;
+using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+using static NewKOF.BattleCore.Input.InputBits;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class RollbackPresentationTests
+{
+    private static RollbackSession Terry(int delay = 0, int spacing = 20, int targetHealth = 1000,
+        [CallerFilePath] string test = "")
+    {
+        var file = Path.Combine(Path.GetDirectoryName(test)!,
+            "../../data/characters/terry98-mvp-d-default/default.fighter.json");
+        var fighter = FighterDataLoader.Load(File.ReadAllText(file), file);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter, usePlayerRecoveryRules: true),
+            StageDefinition.CreatePlayerArena(-380, 380, 60, true), playRoundEndOutro: true);
+        var initial = new BattleState(0, [
+            FighterState.Create(0, 1000, -spacing, Facing.Right),
+            FighterState.Create(1, 1000, spacing, Facing.Left) with { Health = targetHealth }
+        ], BattleState.CurrentStateVersion, roundTimerRemainingFrames: 5940);
+        return new(sim, initial, 0, delay, 24);
+    }
+
+    // Exercise the actual suffix reader and pose clock without loading Godot sprite assets.
+    private sealed class Screen
+    {
+        private readonly AnimationSet _set = PresentationDataLoader.Load(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "data", "presentation", "TerryDefault.json")), "TerryDefault.json");
+        private readonly FighterVisualClock _confirmed = new();
+        private readonly RollbackSession _session;
+        private FighterVisualClock _preview = null!;
+
+        public readonly PredictedPoseTimeline Timeline;
+        public readonly List<FeedbackKind> Feedback = [];
+        public readonly FeedbackDirector Director = new();
+        private readonly int _seat;
+        public int VisualFrame { get; private set; }
+        public int ConfirmedClock => _confirmed.LastLogicFrame;
+        public string Clip { get; private set; } = "";
+        public BattleState Drawn { get; private set; } = null!;
+
+        public Screen(RollbackSession session, int seat)
+        {
+            _session = session;
+            _seat = seat;
+            Timeline = new(() => _preview = _confirmed.Fork(), frame => Observe(_preview, frame));
+            session.Confirmed += c =>
+            {
+                Observe(_confirmed, new PresentationFrame(1, c.Frame, c.Before, c.Step.State, c.Step.Events));
+                foreach (var e in c.Step.Events)
+                    if (Director.TryConsume(1, e, out var cue)) Feedback.Add(cue.Kind);
+            };
+        }
+
+        private void Observe(FighterVisualClock clock, PresentationFrame frame)
+        {
+            Assert.Equal(clock.LastLogicFrame + 1, frame.LogicFrame);
+            var fighter = frame.StateAfter.Fighter(_seat);
+            clock.Observe(frame.LogicFrame, fighter.LogicState, fighter.MoveId,
+                FighterVisualClock.IsFrozen(frame, _seat, false), AnimationResolver.ResolveClipName(fighter, _set));
+            Drawn = frame.StateAfter;
+        }
+
+        public void Draw()
+        {
+            var clock = Timeline.Project(_session, 1) ? _preview : _confirmed;
+            Assert.Equal(_session.NextFrame - 1, clock.LastLogicFrame);
+            Assert.Equal(_session.ConfirmedFrame, _confirmed.LastLogicFrame);
+            Drawn = _session.CurrentState;
+            VisualFrame = clock.VisualFrame;
+            Clip = AnimationResolver.Resolve(Drawn.Fighter(_seat), _set, VisualFrame).ClipName;
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void LocalJabShowsStartupAndHitOnTheSameTickAsMovement(int delay)
+    {
+        var session = Terry(delay);
+        var attacker = new Screen(session, 0);
+        var defender = new Screen(session, 1);
+        for (int i = 0; i < delay + 10; i++)
+        {
+            Assert.True(session.TryAdvance(i == 0 ? LightPunch : None));
+            attacker.Draw();
+            defender.Draw();
+            if (i < delay + 2) Assert.Equal("idle", attacker.Clip);
+            if (i == delay + 2)
+            {
+                Assert.Equal(FighterLogicState.Startup, attacker.Drawn.Fighter(0).LogicState);
+                Assert.Equal("attack", attacker.Clip);
+                Assert.Equal(0, attacker.VisualFrame);
+            }
+            if (i >= delay + 5)
+            {
+                Assert.Equal("hurt", defender.Clip);
+                Assert.Equal(0, defender.VisualFrame); // HitPause
+            }
+        }
+        Assert.Equal(delay - 1, attacker.ConfirmedClock);
+        Assert.Empty(defender.Feedback);
+        int ticks = defender.Timeline.ObservedSteps;
+        for (int i = 0; i < 20; i++) defender.Draw();
+        Assert.Equal(ticks, defender.Timeline.ObservedSteps);
+        for (int i = delay; i < delay + 10; i++) Assert.True(session.ReceiveInput(i, None));
+        defender.Draw();
+        Assert.Equal(FeedbackKind.Hit, Assert.Single(defender.Feedback));
+        Assert.Equal(0, defender.Director.SuppressedCount);
+    }
+
+    [Fact]
+    public void JumpAndCrossoverAdvanceFromConfirmedPoseWithoutReplayingUnchangedPrefix()
+    {
+        var session = Terry();
+        var screen = new Screen(session, 0);
+        for (int i = 0; i <= 45; i++)
+        {
+            if (i >= 6) Assert.True(session.ReceiveInput(i - 6, None));
+            Assert.True(session.TryAdvance(i < 10 ? Right | Up : None));
+            screen.Draw();
+            if (i == 0)
+            {
+                Assert.Equal("jump", screen.Clip);
+                Assert.Equal(FighterLogicState.PreJump, screen.Drawn.Fighter(0).LogicState);
+            }
+            if (i == 5)
+            {
+                Assert.Equal("jump", screen.Clip);
+                Assert.True(screen.Drawn.Fighter(0).PositionY.RawValue > 0);
+            }
+        }
+        Assert.Equal(Facing.Left, screen.Drawn.Fighter(0).Facing);
+        Assert.Equal(Facing.Right, screen.Drawn.Fighter(1).Facing);
+        Assert.Equal(46, screen.Timeline.ObservedSteps);
+        Assert.Equal(0, screen.Timeline.Rebuilds);
+    }
+
+    [Fact]
+    public void CancelRestartsAnimationClockImmediatelyEvenWithAFullWindow()
+    {
+        var session = Terry(spacing: 70);
+        var screen = new Screen(session, 0);
+        for (int i = 0; i < 24; i++)
+        {
+            Assert.True(session.TryAdvance(TerryDemo.Input(i, 0)));
+            screen.Draw();
+            if (i == 14)
+            {
+                Assert.Equal("TerryBackKnuckle300", screen.Drawn.Fighter(0).MoveId);
+                Assert.True(screen.VisualFrame > 0);
+            }
+            if (i == 15)
+            {
+                Assert.Equal("TerryPowerWave1000", screen.Drawn.Fighter(0).MoveId);
+                Assert.Equal(0, screen.VisualFrame);
+            }
+        }
+        Assert.True(session.IsWaiting);
+        Assert.Equal(-1, screen.ConfirmedClock);
+        Assert.Equal(24, screen.Timeline.MaxLead);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.SpeculativeStep(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.SpeculativeStep(session.NextFrame));
+    }
+
+    [Fact]
+    public void SameFrameCorrectionReplacesLethalHitAndOutroWithGuardBeforeConfirmation()
+    {
+        var session = Terry(targetHealth: 1);
+        var screen = new Screen(session, 1);
+        for (int i = 0; i < 10; i++) Assert.True(session.TryAdvance(i == 0 ? LightPunch : None));
+        screen.Draw();
+        Assert.True(screen.Drawn.RoundOutro.IsActive);
+        Assert.Equal(0, screen.Drawn.Fighter(1).Health);
+        Assert.Equal("hurt", screen.Clip);
+        Assert.Empty(screen.Feedback);
+        var first = screen.Drawn;
+
+        // The guard arrives before the missing prefix, so the corrected pose is still speculative.
+        Assert.True(session.ReceiveInput(5, Right));
+        screen.Draw();
+        Assert.Equal(first.Frame, screen.Drawn.Frame);
+        Assert.NotSame(first, screen.Drawn);
+        Assert.Equal(1, screen.Timeline.Rebuilds);
+        Assert.False(screen.Drawn.RoundOutro.IsActive);
+        Assert.Equal(1, screen.Drawn.Fighter(1).Health);
+        Assert.Equal("guard", screen.Clip);
+        Assert.Empty(screen.Feedback);
+
+        for (int i = 0; i < 10; i++)
+        {
+            Assert.True(session.ReceiveInput(i, i == 5 ? Right : None));
+            Assert.True(session.ReceiveInput(i, i == 5 ? Right : None));
+            screen.Draw();
+        }
+        Assert.Equal("guard", screen.Clip);
+        Assert.Equal(FeedbackKind.Blocked, Assert.Single(screen.Feedback));
+        Assert.Equal(0, screen.Director.SuppressedCount);
+        Assert.False(session.ConfirmedState.Round.IsFinished);
+        Assert.Throws<ArgumentOutOfRangeException>(() => session.SpeculativeStep(session.ConfirmedFrame));
+    }
+}
