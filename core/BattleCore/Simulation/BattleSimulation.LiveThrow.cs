@@ -32,7 +32,7 @@ public sealed partial class SourceRootThrowPair
         var route=RootThrowRoute.Mirror;
         FighterDefinition Fighter(string id) => new(id,
             [new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
-            [new("capture", "orbit", route.Startup, 1, contract==null ? 5 : 37, throws: [
+            [new("capture", "orbit", route.Startup, 1, contract==null ? 5 : route.Recovery, throws: [
                 new("touch", contract==null ? 48 : route.Range, techable:false, targetStates:ThrowTargetStates.Standing)])],
             movement:new MovementDefinition(RootThrowRoute.Walk, RootThrowRoute.Walk,
                 3, 6, 9, 1, 2));
