@@ -177,6 +177,7 @@ class ObjectLink:
     repeat_owned_root_parent_predicate: bool = False
     repeat_owned_local_predicate_store: bool = False
     repeat_owned_local_header_defaults: bool = False
+    repeat_owned_local_independent_air: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -482,6 +483,7 @@ class ObjectLink:
             if self.repeat_owned_root_parent_predicate:report["sourceObjectPlan"]["repeatOwnedRootParentPredicate"]=True
             if self.repeat_owned_local_predicate_store:report["sourceObjectPlan"]["repeatOwnedLocalPredicateStore"]=True
             if self.repeat_owned_local_header_defaults:report["sourceObjectPlan"]["repeatOwnedLocalHeaderDefaults"]=True
+            if self.repeat_owned_local_independent_air:report["sourceObjectPlan"]["repeatOwnedLocalIndependentAir"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -586,6 +588,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_root_parent_predicate=domain.get("repeatOwnedRootParentPredicate") is True
     link.repeat_owned_local_predicate_store=domain.get("repeatOwnedLocalPredicateStore") is True
     link.repeat_owned_local_header_defaults=domain.get("repeatOwnedLocalHeaderDefaults") is True
+    link.repeat_owned_local_independent_air=domain.get("repeatOwnedLocalIndependentAir") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -1195,6 +1198,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     loop=a['loop_start']
     authored_timeline=authored_timeline or (link.schema_version==2 and loop is not None)
     held=bool(link.schema_version==2 and durations and durations[-1]==-1)
+    independent_air=link.repeat_owned_local_independent_air and target==link.isolated_phase_body
+    if independent_air:
+        expect(loop is None and not authored_timeline and not held,
+               obj,"anim","independent default AIR requires positive durations and no explicit loop point")
+        authored_timeline=True
     if held:durations=durations[:-1]+[1] # end frame is held, not an expiry tick
     expect((loop is None or not held and 0<=loop<len(durations)) and durations and all(0<t<=3600 for t in durations)
            and sum(durations)<=3600,obj,"anim","object lifetime requires finite authored AIR")
@@ -1202,6 +1210,16 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
            "neutral object cannot suppress authored attack or hurt boxes")
     starts=[]; total=0
     for d in durations:starts.append(total);total+=d
+    predicate_limit=total
+    if independent_air:
+        terminals=[c for c in obj['controllers'] if c['type']=='destroyself']
+        expect(len(terminals)==1 and terminals[0] is obj['controllers'][-1],
+               obj,"statedef","independent AIR requires one final exact retirement controller")
+        terminal=terminals[0]
+        tick=clock(terminal,"time")
+        expect(total<=tick<=3600 and dict(terminal['entries']).get('persistent','1') in ('0','1'),
+               terminal,"trigger","independent retirement must be a bounded exact Time at or after the AIR first pass")
+        predicate_limit=tick+1
     from .object_latch import input_profile,latch_decay,latch_edge
     wait=link.winner.wait if link.winner and link.winner.wait else None
     if wait and (sid!=wait.source_id or target not in wait.states):wait=None
@@ -1473,8 +1491,8 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
     for c,kind,expr,slot,value in parsed:
         if target==link.isolated_phase_body and (link.repeat_owned_root_parent_predicate and kind=="parentvarset" or
-                link.repeat_owned_local_predicate_store and kind=="varset"):
-            expect(owned_parent_predicate(expr,total,initial),c,"trigger",
+                link.repeat_owned_local_predicate_store and kind=="varset" or independent_air and kind=="null"):
+            expect(owned_parent_predicate(expr,predicate_limit,initial),c,"trigger",
                    "repeat variable predicate requires only declared owned integer reads and exact local boolean terms")
         if kind=='varset' and slot in bindings:
             edge=expr.kind=='group' and expr.value=='&&' and expr.args[0].kind=='command' and expr.args[0].value.startswith('press')

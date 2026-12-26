@@ -314,8 +314,16 @@ public sealed partial class SourceObjectPlan
                        !IsLocalPhaseHelperExpression(c.Condition,def.Program) ||
                        c.Values.Values.Any(v=>!IsLocalPhaseHelperExpression(v,def.Program))))
                     throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
-                if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard);
-                if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program);
+                int predicateLimit=def.Program.TotalFrames;
+                if(scope.RepeatOwnedLocalIndependentAir){
+                    if(!def.PersistentLifetime || def.Program.ObjectLoopTick!=0)
+                        throw new ArgumentException("Independent AIR needs a persistent default-loop body.");
+                    predicateLimit=IndependentAirRetirement(def.Program)+1;
+                    if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
+                        throw new ArgumentException("Independent AIR null needs a proved local predicate.");
+                }
+                if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard,predicateLimit);
+                if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program,predicateLimit);
                 if(scope.RepeatOwnedLocalHeaderDefaults &&
                     (def.Machine is not {} machine || machine.States.Count!=1 ||
                      machine.States.Values.Single().Header is not { Type:null or "S", MoveType:null or "I", Physics:null or "N" }))
@@ -808,7 +816,19 @@ public sealed partial class SourceObjectPlan
             args[0].GetProperty("value").GetString()=="time" && args[0].GetProperty("args").GetArrayLength()==0 &&
             ExactParentLiteral(args[1],out int tick) && tick>=0 && tick<total;
     }
-    private static bool ExactOwnedParentPredicate(JsonElement node,SourceControllerProgram program)
+    private static int IndependentAirRetirement(SourceControllerProgram program)
+    {
+        // The animation's first pass is not a state clock. In this bounded
+        // opt-in domain the final literal DestroySelf is the only lifetime limit.
+        var rows=program.Controllers;
+        if(rows.Count==0 || rows.Count(c=>c.Kind=="terminal")!=1 || rows[^1] is not {Kind:"terminal",Persistent:0 or 1,IgnoreHitPause:false} terminal ||
+           !ExactParentWriteClock(terminal.Condition,3601) ||
+           terminal.Condition.GetProperty("kind").GetString()!="binary" ||
+           !ExactParentLiteral(terminal.Condition.GetProperty("args")[1],out int tick) || tick<program.TotalFrames)
+            throw new ArgumentException("Independent AIR requires one final exact bounded retirement.");
+        return tick;
+    }
+    private static bool ExactOwnedParentPredicate(JsonElement node,SourceControllerProgram program,int predicateLimit)
     {
         if(ExactParentLiteral(node,out int literal))return literal is 0 or 1;
         bool Local(JsonElement n){
@@ -822,16 +842,16 @@ public sealed partial class SourceObjectPlan
         var op=node.GetProperty("value").GetString();
         var args=node.GetProperty("args");
         if(kind=="unary" && op=="!" && args.GetArrayLength()==1)
-            return ExactOwnedParentPredicate(args[0],program);
+            return ExactOwnedParentPredicate(args[0],program,predicateLimit);
         if(kind is "group" or "binary" && op is "&&" or "||" && args.GetArrayLength()==2)
-            return args.EnumerateArray().All(n=>ExactOwnedParentPredicate(n,program));
+            return args.EnumerateArray().All(n=>ExactOwnedParentPredicate(n,program,predicateLimit));
         if(kind=="binary" && op is "=" or "!=" && args.GetArrayLength()==2)
-            return ExactParentWriteClock(node,program.TotalFrames) ||
+            return ExactParentWriteClock(node,predicateLimit) ||
                 Local(args[0]) && ExactParentLiteral(args[1],out _) ||
                 Local(args[1]) && ExactParentLiteral(args[0],out _);
         return false;
     }
-    private static void ValidateRepeatLocalStores(SourceControllerProgram program)
+    private static void ValidateRepeatLocalStores(SourceControllerProgram program,int predicateLimit)
     {
         bool terminalSeen=false;
         var writers=new HashSet<string>(StringComparer.Ordinal);
@@ -842,7 +862,7 @@ public sealed partial class SourceObjectPlan
             var (slot,value)=c.Values.Single();
             if(terminalSeen || c.Persistent is not (0 or 1) || c.IgnoreHitPause ||
                !program.InitialVariables.ContainsKey(slot) || !Enumerable.Range(0,60).Any(i=>slot==SourceRootIntegerBank.Key(i)) ||
-               !ExactParentLiteral(value,out _) || !ExactOwnedParentPredicate(c.Condition,program))
+               !ExactParentLiteral(value,out _) || !ExactOwnedParentPredicate(c.Condition,program,predicateLimit))
                 throw new ArgumentException("Repeat local store needs a canonical declared cell, literal value and proved local predicate before retirement.");
             writers.Add(slot);
         }
@@ -865,13 +885,13 @@ public sealed partial class SourceObjectPlan
         if(latest.Any(kv=>execution.Variables[kv.Key]!=kv.Value.Value))
             throw new ArgumentException("Repeat local checkpoint value does not match its last fired literal writer.");
     }
-    private void ValidateRepeatParentWrites(SourceRootScope scope,SourceControllerProgram program,JsonElement creatorGuard)
+    private void ValidateRepeatParentWrites(SourceRootScope scope,SourceControllerProgram program,JsonElement creatorGuard,int predicateLimit)
     {
         bool terminalSeen=false;
         foreach(var controller in program.Controllers){
             if(controller.Kind=="terminal")terminalSeen=true;
             if(controller.Kind!="parentvarset")continue;
-            if(terminalSeen || controller.Persistent is not (0 or 1) || !(scope.RepeatOwnedRootParentPredicate?ExactOwnedParentPredicate(controller.Condition,program):ExactParentWriteClock(controller.Condition,program.TotalFrames)))
+            if(terminalSeen || controller.Persistent is not (0 or 1) || !(scope.RepeatOwnedRootParentPredicate?ExactOwnedParentPredicate(controller.Condition,program,predicateLimit):ExactParentWriteClock(controller.Condition,program.TotalFrames)))
                 throw new ArgumentException("Repeat ParentVarSet needs a proved local predicate or clock before retirement.");
             var (slot,expr)=controller.Values.Single();
             var rootWriters=scope.Writes.Where(w=>w.Slot==slot).ToArray();
@@ -1195,6 +1215,10 @@ public sealed partial class SourceObjectPlan
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
+            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalIndependentAir==true &&
+                (item.StateTicks>IndependentAirRetirement(current) || item.Flow?.CompletedTicks!=item.StateTicks ||
+                 item.Execution.FiredTicks[^1]!=-1))
+                throw new ArgumentException("Independent AIR snapshot exceeds its single authored state lifetime.");
             if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalPredicateStore==true)
                 ValidateRepeatLocalCheckpoint(current,item.Execution);
             if(def.Input?.NativeCommands is {} commands) {
