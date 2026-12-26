@@ -1,0 +1,114 @@
+[
+  {
+    "Frame": 196,
+    "Before": 9,
+    "Request": -221,
+    "Defense": 4.166667,
+    "Damage": 9
+  },
+  {
+    "Frame": 196,
+    "Before": 10,
+    "Request": -221,
+    "Defense": 2.0833335,
+    "Damage": 10
+  },
+  {
+    "Frame": 196,
+    "Before": 110,
+    "Request": -221,
+    "Defense": 2.0833335,
+    "Damage": 106
+  },
+  {
+    "Frame": 196,
+    "Before": 111,
+    "Request": -221,
+    "Defense": 1.923077,
+    "Damage": 111
+  },
+  {
+    "Frame": 196,
+    "Before": 115,
+    "Request": -221,
+    "Defense": 1.923077,
+    "Damage": 115
+  },
+  {
+    "Frame": 196,
+    "Before": 116,
+    "Request": -221,
+    "Defense": 1.923077,
+    "Damage": 115
+  },
+  {
+    "Frame": 196,
+    "Before": 221,
+    "Request": -221,
+    "Defense": 1.923077,
+    "Damage": 115
+  },
+  {
+    "Frame": 196,
+    "Before": 222,
+    "Request": -221,
+    "Defense": 1.5625,
+    "Damage": 141
+  },
+  {
+    "Frame": 196,
+    "Before": 333,
+    "Request": -221,
+    "Defense": 1.4705882,
+    "Damage": 150
+  },
+  {
+    "Frame": 196,
+    "Before": 444,
+    "Request": -221,
+    "Defense": 1.25,
+    "Damage": 177
+  },
+  {
+    "Frame": 196,
+    "Before": 555,
+    "Request": -221,
+    "Defense": 1.1904762,
+    "Damage": 186
+  },
+  {
+    "Frame": 196,
+    "Before": 666,
+    "Request": -221,
+    "Defense": 1.1363636,
+    "Damage": 194
+  },
+  {
+    "Frame": 196,
+    "Before": 777,
+    "Request": -221,
+    "Defense": 1.0869565,
+    "Damage": 203
+  },
+  {
+    "Frame": 196,
+    "Before": 888,
+    "Request": -221,
+    "Defense": 1.0416667,
+    "Damage": 212
+  },
+  {
+    "Frame": 196,
+    "Before": 999,
+    "Request": -221,
+    "Defense": 1.0416667,
+    "Damage": 212
+  },
+  {
+    "Frame": 196,
+    "Before": 1000,
+    "Request": -221,
+    "Defense": 1,
+    "Damage": 221
+  }
+]
