@@ -8,6 +8,22 @@ namespace NewKOF.BattleCore.Tests;
 
 public class R19RootThrowTests
 {
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ContactCheckpointCarriesPendingBorrowAcrossSeats(int seat)
+    {
+        var hit = Contact(seat);
+        var wire = BattleCheckpoint.Write(hit.State);
+        using var doc = System.Text.Json.JsonDocument.Parse(wire);
+        Assert.True(doc.RootElement.TryGetProperty("RootThrow", out var root),
+            "The root relation alone has no pending library or receiver state.");
+        Assert.Equal(1502, root.GetProperty("StateNumber").GetInt32());
+        Assert.Equal(seat, root.GetProperty("LibrarySeat").GetInt32());
+        Assert.Equal(1-seat, root.GetProperty("ReceiverSeat").GetInt32());
+        Assert.True(root.GetProperty("Pending").GetBoolean());
+    }
+
     // A zero-damage settlement exercises the actual BattleCore throw resolver.
     // No acquisition, target ID or synthetic BattleEvent is supplied to the resolver.
     private static FightRoster Roster()
