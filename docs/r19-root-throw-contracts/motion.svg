@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="524" viewBox="0 0 1020 524" role="img">
+  <title>同一次投技在三种对局中的受方水平位移</title>
+  <g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+    <rect width="1020" height="524" fill="#ffffff" />
+    <text x="32" y="40" font-size="25" font-weight="700" fill="#172D42" text-anchor="start">受方离墙后的水平位移</text>
+    <text x="32" y="68" font-size="16" font-weight="400" fill="#415065" text-anchor="start">席 0 施投，席 1 受投。实线为候选逐帧坐标，圆点为固定 Ikemen 每六拍的原生坐标。</text>
+    <line x1="85" y1="442.0" x2="778.0" y2="442.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="447.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">-200</text>
+    <line x1="85" y1="388.0" x2="778.0" y2="388.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="393.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">-100</text>
+    <line x1="85" y1="334.0" x2="778.0" y2="334.0" stroke="#B5C7D5" stroke-dasharray="none" />
+    <text x="69" y="339.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">0</text>
+    <line x1="85" y1="280.0" x2="778.0" y2="280.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="285.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">100</text>
+    <line x1="85" y1="226.0" x2="778.0" y2="226.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="231.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">200</text>
+    <line x1="85" y1="172.0" x2="778.0" y2="172.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="177.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">300</text>
+    <line x1="85" y1="118.0" x2="778.0" y2="118.0" stroke="#E3EAF0" stroke-dasharray="none" />
+    <text x="69" y="123.0" font-size="13" font-weight="400" fill="#415065" text-anchor="end">400</text>
+    <text x="9" y="100" font-size="12" font-weight="400" fill="#415065" text-anchor="start">世界 X</text>
+    <line x1="85.0" y1="110" x2="85.0" y2="450" stroke="#B5C7D5" stroke-dasharray="4 5" />
+    <text x="85.0" y="100" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">转 1406</text>
+    <text x="85.0" y="468" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">306</text>
+    <line x1="338.0" y1="110" x2="338.0" y2="450" stroke="#B5C7D5" stroke-dasharray="4 5" />
+    <text x="338.0" y="100" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">归还 5100</text>
+    <text x="338.0" y="468" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">352</text>
+    <line x1="464.5" y1="110" x2="464.5" y2="450" stroke="#B5C7D5" stroke-dasharray="4 5" />
+    <text x="464.5" y="100" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">倒地 5110</text>
+    <text x="464.5" y="468" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">375</text>
+    <line x1="629.5" y1="110" x2="629.5" y2="450" stroke="#B5C7D5" stroke-dasharray="4 5" />
+    <text x="629.5" y="100" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">释放 5120</text>
+    <text x="629.5" y="468" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">405</text>
+    <line x1="778.0" y1="110" x2="778.0" y2="450" stroke="#B5C7D5" stroke-dasharray="4 5" />
+    <text x="778.0" y="100" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">站立</text>
+    <text x="778.0" y="468" font-size="14" font-weight="400" fill="#415065" text-anchor="middle">432</text>
+    <polyline points="85.0,426.840 90.5,421.008 96.0,421.008 101.5,421.008 107.0,415.176 112.5,409.344 118.0,409.344 123.5,409.344 129.0,403.512 134.5,397.680 140.0,397.680 145.5,397.680 151.0,391.848 156.5,386.016 162.0,386.016 167.5,386.016 173.0,380.184 178.5,374.352 184.0,374.352 189.5,374.352 195.0,368.520 200.5,362.688 206.0,362.688 211.5,362.688 217.0,356.856 222.5,351.024 228.0,345.192 233.5,339.360 239.0,333.528 244.5,327.696 250.0,321.864 255.5,316.032 261.0,310.200 266.5,304.368 272.0,298.536 277.5,292.704 283.0,286.872 288.5,281.040 294.0,275.208 299.5,269.376 305.0,263.544 310.5,257.712 316.0,251.880 321.5,246.048 327.0,240.216 332.5,234.384 338.0,234.384 343.5,234.384 349.0,234.384 354.5,234.384 360.0,234.384 365.5,230.010 371.0,225.636 376.5,221.262 382.0,216.888 387.5,212.514 393.0,208.140 398.5,203.766 404.0,199.392 409.5,195.018 415.0,190.644 420.5,186.270 426.0,181.896 431.5,177.522 437.0,173.148 442.5,168.774 448.0,164.400 453.5,160.026 459.0,155.652 464.5,151.934 470.0,148.774 475.5,146.088 481.0,143.805 486.5,141.864 492.0,140.214 497.5,138.812 503.0,137.620 508.5,136.607 514.0,135.746 519.5,135.014 525.0,134.392 530.5,133.863 536.0,133.413 541.5,133.031 547.0,132.707 552.5,132.431 558.0,132.196 563.5,131.996 569.0,131.827 574.5,131.683 580.0,131.560 585.5,131.456 591.0,131.368 596.5,131.292 602.0,131.229 607.5,131.174 613.0,131.128 618.5,131.089 624.0,131.055 629.5,131.055 635.0,131.055 640.5,131.055 646.0,131.055 651.5,131.055 657.0,131.055 662.5,131.055 668.0,131.055 673.5,131.055 679.0,131.055 684.5,131.055 690.0,131.055 695.5,131.055 701.0,131.055 706.5,131.055 712.0,131.055 717.5,131.055 723.0,131.055 728.5,131.055 734.0,131.055 739.5,131.055 745.0,131.055 750.5,131.055 756.0,131.055 761.5,131.055 767.0,131.055 772.5,131.055 778.0,131.055" fill="none" stroke="#0A7464" stroke-width="2.7" />
+    <circle cx="85.0" cy="426.8403424" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="118.0" cy="409.344337" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="151.0" cy="391.8483316" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="184.0" cy="374.3523262" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="217.0" cy="356.85632836" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="250.0" cy="321.8643289" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="283.0" cy="286.8723262" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="316.0" cy="251.8803154" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="349.0" cy="234.38431" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="382.0" cy="216.8882992" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="415.0" cy="190.6442884" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="448.0" cy="164.4002668" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="481.0" cy="143.8046938" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="514.0" cy="135.7459552" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="547.0" cy="132.70661379999999" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="580.0" cy="131.56031799999997" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="613.0" cy="131.127994" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="646.0" cy="131.0553478" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="679.0" cy="131.0553478" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="712.0" cy="131.0553478" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="745.0" cy="131.0553478" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <circle cx="778.0" cy="131.0553478" r="3.2" fill="white" stroke="#0A7464" stroke-width="1.8" />
+    <text x="803" y="129.05535034179687" font-size="15" font-weight="600" fill="#0A7464" text-anchor="start">宽镜头</text>
+    <text x="803" y="151.05535034179687" font-size="16" font-weight="400" fill="#0A7464" text-anchor="start">X = 375.8234</text>
+    <polyline points="85.0,426.840 90.5,421.008 96.0,421.008 101.5,421.008 107.0,415.176 112.5,409.344 118.0,409.344 123.5,409.344 129.0,403.512 134.5,397.680 140.0,397.680 145.5,397.680 151.0,391.848 156.5,386.016 162.0,386.016 167.5,386.016 173.0,380.184 178.5,374.352 184.0,374.352 189.5,374.352 195.0,368.520 200.5,362.688 206.0,362.688 211.5,362.688 217.0,356.856 222.5,351.024 228.0,345.192 233.5,339.360 239.0,333.528 244.5,327.790 250.0,324.820 255.5,323.335 261.0,322.660 266.5,322.255 272.0,322.120 277.5,321.985 283.0,321.985 288.5,321.985 294.0,321.985 299.5,321.985 305.0,321.985 310.5,321.985 316.0,321.985 321.5,321.985 327.0,321.985 332.5,321.985 338.0,321.985 343.5,321.985 349.0,321.985 354.5,321.985 360.0,321.985 365.5,319.825 371.0,315.910 376.5,313.075 382.0,310.915 387.5,308.890 393.0,307.135 398.5,305.380 404.0,303.625 409.5,302.005 415.0,300.385 420.5,298.630 426.0,297.010 431.5,295.390 437.0,293.770 442.5,292.015 448.0,290.395 453.5,288.775 459.0,287.020 464.5,285.400 470.0,283.780 475.5,282.025 481.0,280.405 486.5,278.785 492.0,277.135 497.5,275.733 503.0,274.541 508.5,273.528 514.0,272.667 519.5,271.935 525.0,271.313 530.5,270.784 536.0,270.335 541.5,269.952 547.0,269.628 552.5,269.352 558.0,269.117 563.5,268.918 569.0,268.748 574.5,268.604 580.0,268.481 585.5,268.377 591.0,268.289 596.5,268.214 602.0,268.150 607.5,268.095 613.0,268.049 618.5,268.010 624.0,267.976 629.5,267.976 635.0,267.976 640.5,267.976 646.0,267.976 651.5,267.976 657.0,267.976 662.5,267.976 668.0,267.976 673.5,267.976 679.0,267.976 684.5,267.976 690.0,267.976 695.5,267.976 701.0,267.976 706.5,267.976 712.0,267.976 717.5,267.976 723.0,267.976 728.5,267.976 734.0,267.976 739.5,267.976 745.0,267.976 750.5,267.976 756.0,267.976 761.5,267.976 767.0,267.976 772.5,267.976 778.0,267.976" fill="none" stroke="#B14B1B" stroke-width="2.7" />
+    <circle cx="85.0" cy="426.8403424" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="118.0" cy="409.344337" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="151.0" cy="391.8483316" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="184.0" cy="374.3523262" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="217.0" cy="356.85632836" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="250.0" cy="324.82" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="283.0" cy="321.985" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="316.0" cy="321.985" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="349.0" cy="321.985" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="382.0" cy="310.915" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="415.0" cy="300.385" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="448.0" cy="290.395" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="481.0" cy="280.405" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="514.0" cy="272.6670484" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="547.0" cy="269.62770484" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="580.0" cy="268.4814166" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="613.0" cy="268.0490926" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="646.0" cy="267.9764518" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="679.0" cy="267.9764518" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="712.0" cy="267.9764518" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="745.0" cy="267.9764518" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <circle cx="778.0" cy="267.9764518" r="3.2" fill="white" stroke="#B14B1B" stroke-width="1.8" />
+    <text x="803" y="265.97644714355465" font-size="15" font-weight="600" fill="#B14B1B" text-anchor="start">标准镜头 · 施方前行</text>
+    <text x="803" y="287.97644714355465" font-size="16" font-weight="400" fill="#B14B1B" text-anchor="start">X = 122.2658</text>
+    <polyline points="85.0,426.840 90.5,421.008 96.0,421.008 101.5,421.008 107.0,415.176 112.5,409.344 118.0,409.344 123.5,409.344 129.0,403.512 134.5,397.680 140.0,397.680 145.5,397.680 151.0,391.848 156.5,386.016 162.0,386.016 167.5,386.016 173.0,380.184 178.5,374.352 184.0,374.352 189.5,374.352 195.0,368.520 200.5,362.688 206.0,362.688 211.5,362.688 217.0,356.856 222.5,351.024 228.0,345.192 233.5,339.360 239.0,333.528 244.5,327.790 250.0,324.820 255.5,323.335 261.0,322.660 266.5,322.255 272.0,322.120 277.5,321.985 283.0,321.985 288.5,321.985 294.0,321.985 299.5,321.985 305.0,321.985 310.5,321.985 316.0,321.985 321.5,321.985 327.0,321.985 332.5,321.985 338.0,321.985 343.5,321.985 349.0,321.985 354.5,321.985 360.0,321.985 365.5,321.985 371.0,321.985 376.5,321.985 382.0,321.985 387.5,321.985 393.0,321.985 398.5,321.985 404.0,321.985 409.5,321.985 415.0,321.985 420.5,321.985 426.0,321.985 431.5,321.985 437.0,321.985 442.5,321.985 448.0,321.985 453.5,321.985 459.0,321.985 464.5,321.985 470.0,321.985 475.5,321.985 481.0,321.985 486.5,321.985 492.0,321.985 497.5,321.985 503.0,321.985 508.5,321.985 514.0,321.985 519.5,321.985 525.0,321.985 530.5,321.985 536.0,321.985 541.5,321.985 547.0,321.985 552.5,321.985 558.0,321.985 563.5,321.985 569.0,321.985 574.5,321.985 580.0,321.985 585.5,321.985 591.0,321.985 596.5,321.985 602.0,321.985 607.5,321.985 613.0,321.985 618.5,321.985 624.0,321.985 629.5,321.985 635.0,321.985 640.5,321.985 646.0,321.985 651.5,321.985 657.0,321.985 662.5,321.985 668.0,321.985 673.5,321.985 679.0,321.985 684.5,321.985 690.0,321.985 695.5,321.985 701.0,321.985 706.5,321.985 712.0,321.985 717.5,321.985 723.0,321.985 728.5,321.985 734.0,321.985 739.5,321.985 745.0,321.985 750.5,321.985 756.0,321.985 761.5,321.985 767.0,321.985 772.5,321.985 778.0,321.985" fill="none" stroke="#305DAB" stroke-width="2.7" />
+    <circle cx="85.0" cy="426.8403424" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="118.0" cy="409.344337" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="151.0" cy="391.8483316" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="184.0" cy="374.3523262" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="217.0" cy="356.85632836" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="250.0" cy="324.82" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="283.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="316.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="349.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="382.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="415.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="448.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="481.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="514.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="547.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="580.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="613.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="646.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="679.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="712.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="745.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <circle cx="778.0" cy="321.985" r="3.2" fill="white" stroke="#305DAB" stroke-width="1.8" />
+    <text x="803" y="319.985" font-size="15" font-weight="600" fill="#305DAB" text-anchor="start">标准镜头 · 施方静止</text>
+    <text x="803" y="341.985" font-size="16" font-weight="400" fill="#305DAB" text-anchor="start">X = 22.2500</text>
+    <text x="85" y="503" font-size="14" font-weight="400" fill="#415065" text-anchor="start">横轴为对局帧。归还时保留速度，第 357 拍才开始尝试横移。</text>
+  </g>
+</svg>

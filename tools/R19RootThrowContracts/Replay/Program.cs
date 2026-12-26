@@ -20,6 +20,7 @@ foreach(var item in cases.EnumerateObject())
     var name=item.Name;
     if (args.Length>3 && !args.Skip(3).Contains(name)) continue;
     var spec=item.Value.GetProperty("inputs");
+    if (spec.GetProperty("opponent").GetString()!="mirror") throw new InvalidDataException(name);
     int life=spec.GetProperty("life").GetInt32();
     int seat=spec.GetProperty("seat").GetInt32();
     int length=spec.GetProperty("frames").GetInt32();
@@ -95,14 +96,19 @@ foreach(var item in cases.EnumerateObject())
             bool victim=e!=null && i!=e.Grab.Issuer;
             Check(r[5].GetInt32()==(victim ? e!.LibrarySeat : i),"library");
             Check(r[18].GetBoolean()==(e?.Pending ?? false),"pending");
-            Check((r[14].GetInt32()>=0)==(victim && e!.BoundTo!=null),"binding");
+            int peer=rows[2*t+1-i][3].GetInt32();
+            Check(r[14].GetInt32()==(victim && e!.BoundTo!=null ? peer : -1),"binding");
             int targets=state.SourceTargets?.Count ?? 0;
             Check(r[16].GetArrayLength()==(e?.Grab.Issuer==i ? targets : 0) &&
                 r[26].GetArrayLength()==(victim ? targets : 0),"target index");
+            if (targets>0)
+                Check(victim ? r[26][0][0].GetInt32()==peer : r[16][0].GetInt32()==peer,"target identity");
             if (victim)
             {
                 body++;
                 Check(r[4].GetInt32()==e!.StateNumber && r[6].GetInt32()==e.Time,"body/time");
+                Check(!r[19].GetBoolean(),"receiver controlled before standing");
+                if (e.Pending) Check(r[17].GetInt32()==e.Grab.HitId,"HitID");
                 Numeric(e.Y,r[12].GetDouble(),"source Y");
                 Numeric(e.VelocityY,r[28][4].GetDouble(),"source vy");
                 Numeric(e.StateNumber==1406 ? f.VelocityX.ToDouble()*(int)f.Facing : -e.Slide,r[28][3].GetDouble(),"local vx");
@@ -116,7 +122,12 @@ foreach(var item in cases.EnumerateObject())
             else if (e!=null && e.Travel==null)
                 Check(r[4].GetInt32()==e.IssuerState && r[6].GetInt32()==e.IssuerTime,"issuer/time");
             else
+            {
                 Check(f.IsInMove==(r[4].GetInt32()==1500),"action");
+                if (f.IsInMove) Check(f.MoveElapsedFrames+1==r[6].GetInt32(),"free move time");
+                if (t>0 && rows[2*t+i-2][4].GetInt32()==5120)
+                    Check(r[19].GetBoolean() && f.LogicState==FighterLogicState.Standing && f.PositionY==0,"wakeup");
+            }
         }
         if (state.Round.IsFinished) break;
     }
@@ -125,12 +136,12 @@ foreach(var item in cases.EnumerateObject())
         ticks<length && continuous.CurrentState.RootThrow?.Execution?.StateNumber!=5150)
         throw new InvalidDataException($"{name} event coverage");
     string hash=Convert.ToHexString(digest.GetHashAndReset());
-    summaries.Add(new {name,ticks,body,hits,damage,releases,hash});
+    summaries.Add(new {name,ticks,body,nativeAfterKo=length-ticks,hits,damage,releases,hash});
     Console.WriteLine($"{name} {ticks} ticks, {body} in execution, {hash}");
     count+=ticks;
     compared+=body;
 }
-if (summaries.Count==0 || args.Length>3 && summaries.Count!=args.Length-3)
+if (args.Length==3 ? summaries.Count!=38 : summaries.Count!=args.Length-3)
     throw new InvalidDataException("Missing requested scenario.");
 var result=JsonSerializer.SerializeToUtf8Bytes(new { count, compared, sessions=summaries },new JsonSerializerOptions {WriteIndented=true});
 var receipt=Path.Combine(output,"sessions.json");

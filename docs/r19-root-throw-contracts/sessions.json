@@ -1,0 +1,662 @@
+{
+  "count": 24068,
+  "compared": 15734,
+  "sessions": [
+    {
+      "name": "swap0",
+      "ticks": 810,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516
+      ],
+      "damage": [
+        196,
+        618
+      ],
+      "releases": [
+        345,
+        767
+      ],
+      "hash": "454277067209C6A6B887EBF68871BB40E9B47A219CA0535BDE94639B2E548326"
+    },
+    {
+      "name": "swap1",
+      "ticks": 810,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516
+      ],
+      "damage": [
+        196,
+        618
+      ],
+      "releases": [
+        345,
+        767
+      ],
+      "hash": "25A5FD665457ED43D2E0800BDE11E3AB36B96C0F8EBED72EAD19EBC2AEA76488"
+    },
+    {
+      "name": "triple0",
+      "ticks": 1230,
+      "body": 834,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516,
+        938
+      ],
+      "damage": [
+        196,
+        618,
+        1040
+      ],
+      "releases": [
+        345,
+        767,
+        1189
+      ],
+      "hash": "BBE47E0A88BB5948FCD35D4EF58F9483D5DC7C17F53D4EE962CEC82089648A9A"
+    },
+    {
+      "name": "triple1",
+      "ticks": 1230,
+      "body": 834,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        516,
+        938
+      ],
+      "damage": [
+        196,
+        618,
+        1040
+      ],
+      "releases": [
+        345,
+        767,
+        1189
+      ],
+      "hash": "F3AB05F843ECE94B255BED6C051E3D9A2043049949D5BB4B7BFBCEFDF21FEFA3"
+    },
+    {
+      "name": "wide0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "01982BD864C14D44FF54A1108E6727854C23B5E7EDE06B5281EC1926F1AA1D14"
+    },
+    {
+      "name": "wide1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "094476330476C1ADBF32AB16776FD4E1C40FC46BEC9DB9742938D23B06122796"
+    },
+    {
+      "name": "follow0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "DF0285629B7BB5B9AA9A6313071C41FD693FB7CFCE080FE3B4A336DFCDE4C38C"
+    },
+    {
+      "name": "follow1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "93D873D40B638A4823E8ABC78B8A45EE50E7450C3A942D2239DE26D8F0972DB8"
+    },
+    {
+      "name": "away0",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "B3CDD1E36C8323C6D61444BA0A079DC579E4F29D90E470E4F31277BDB4C4F4BC"
+    },
+    {
+      "name": "away1",
+      "ticks": 445,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        154
+      ],
+      "damage": [
+        256
+      ],
+      "releases": [
+        405
+      ],
+      "hash": "E96C6D3DE1204C16AA84ABCEEFD4394C3583EBC4DF6F165E02EA012B10998D02"
+    },
+    {
+      "name": "shiftko0",
+      "ticks": 308,
+      "body": 213,
+      "nativeAfterKo": 7,
+      "hits": [
+        95
+      ],
+      "damage": [
+        197
+      ],
+      "releases": [
+        307
+      ],
+      "hash": "E3AC52CAC801BC1131BE1EFA84A53F5AE52E3961D7FA86D7EDDE5F181BC4AEAE"
+    },
+    {
+      "name": "shiftko1",
+      "ticks": 308,
+      "body": 213,
+      "nativeAfterKo": 7,
+      "hits": [
+        95
+      ],
+      "damage": [
+        197
+      ],
+      "releases": [
+        307
+      ],
+      "hash": "CE9AFB1F2CEB7637EB166224638ACAB71C182EAC1A68622C94E7F4027034BF62"
+    },
+    {
+      "name": "near0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "5D4CE1C999C776E6EA14885FB3B80B7CC8A88773B2F6D8E80716B1DF52FE497A"
+    },
+    {
+      "name": "near1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "F327BEE4DC0424C6A0620C119DF4E192B8E39CD2633211661E828B60ABDD5847"
+    },
+    {
+      "name": "far0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "2D5828D955152A22B0A3910A7B7C2B2EB89D9D5B47375E71364C218C7B1DEA65"
+    },
+    {
+      "name": "far1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "2B10D73B3005133EB04403F3455A16EDC475CED9A02266B61133A2A2D09DDD91"
+    },
+    {
+      "name": "edge0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "B74670B8BFD1164302AC5D9AC013D624C9719DEC9E921A779658F4CBA579FCE7"
+    },
+    {
+      "name": "edge1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "9AF7AC49C83FA4F4FB8936C16B33D6135A01E343B66F81AF25774B386A7AECB2"
+    },
+    {
+      "name": "walk0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "775283797A585F0C6A3A934F8851D1B21903F146F89E1C50306F460046572C5B"
+    },
+    {
+      "name": "walk1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "48BF63A87075903EE41E9B91CD9992D50F091F6B0159B2E9CA893084822466C1"
+    },
+    {
+      "name": "recast0",
+      "ticks": 395,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "D8B26CA3AE60D697855A2605F9B5A7E7B177FFD18254FADE88629D6CECAD361A"
+    },
+    {
+      "name": "recast1",
+      "ticks": 395,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "4928A861120D9E822D99C2B1804EEC2246B05F9A8D8D7F6DB6A195377F0DAEB4"
+    },
+    {
+      "name": "clock0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "84E734636F1A10CA5E0156AE10FC3C686766B5221904F6644D37223DE174FAC7"
+    },
+    {
+      "name": "clock1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "D2F211CD3B9B08721FDBA40D770E9E8C885125696A28CA695DC32D504C2D923F"
+    },
+    {
+      "name": "close0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "ED0848031BE941BE22C26EE2747A61BD09D413B0339FE97678EB5BD23FC78916"
+    },
+    {
+      "name": "close1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "C51496C466DD7FE045035822F53AC8C170FF9B23B836860906DE029E463789B3"
+    },
+    {
+      "name": "outer0",
+      "ticks": 385,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "F3D5C2FEC5DC5909449BCCC2CC9CE797D5E8B34BDD5B1D4EF389B0BA85A98C73"
+    },
+    {
+      "name": "outer1",
+      "ticks": 385,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "48B724A2B7D30E7A87D735484AB9D773385D0B3B3F4C6F14C772593882B43F11"
+    },
+    {
+      "name": "beyond0",
+      "ticks": 161,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "621F3C55D03E3CEBB9B29C16BDFB74ECC6ADA4CFA16E4438AD2BCBAAEFC50432"
+    },
+    {
+      "name": "beyond1",
+      "ticks": 161,
+      "body": 0,
+      "nativeAfterKo": 0,
+      "hits": [],
+      "damage": [],
+      "releases": [],
+      "hash": "508832A0BDA01897493827E6206EBBDCEB38FB24FDDC9843163B6BCD6BFC09A8"
+    },
+    {
+      "name": "spare0",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "BB770CA2000B92A5AD880A48692F6C1293E2057395F26F45205BC288ACFC80CB"
+    },
+    {
+      "name": "spare1",
+      "ticks": 385,
+      "body": 278,
+      "nativeAfterKo": 0,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        345
+      ],
+      "hash": "8E81B30097C4B12CA9D3E502C38F4F3E40DD4E741C5B403CAD562E47C09F1D38"
+    },
+    {
+      "name": "lethal0",
+      "ticks": 307,
+      "body": 213,
+      "nativeAfterKo": 8,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        306
+      ],
+      "hash": "9B0741C5D9617AD3778216266D943363971A4E939D3DF6AC8C0CBEE5CAC1F1FD"
+    },
+    {
+      "name": "lethal1",
+      "ticks": 307,
+      "body": 213,
+      "nativeAfterKo": 8,
+      "hits": [
+        94
+      ],
+      "damage": [
+        196
+      ],
+      "releases": [
+        306
+      ],
+      "hash": "DF3C99AA7E6769873D515803AA78D2C1AA87CD80AF4B2A41D2A96CD006632CAE"
+    },
+    {
+      "name": "chase0",
+      "ticks": 725,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        432
+      ],
+      "damage": [
+        196,
+        534
+      ],
+      "releases": [
+        345,
+        683
+      ],
+      "hash": "A4C03B51BDBBC51FB421A99958220562043606744291170D17C825F56D5EEDA4"
+    },
+    {
+      "name": "chase1",
+      "ticks": 725,
+      "body": 556,
+      "nativeAfterKo": 0,
+      "hits": [
+        94,
+        432
+      ],
+      "damage": [
+        196,
+        534
+      ],
+      "releases": [
+        345,
+        683
+      ],
+      "hash": "2C3AAEE0CA19454C43AF87FA2C8A02D7D1E5523CFC6F18E653FC9476B9E515DC"
+    },
+    {
+      "name": "long0",
+      "ticks": 3683,
+      "body": 2437,
+      "nativeAfterKo": 8,
+      "hits": [
+        94,
+        516,
+        938,
+        1360,
+        1782,
+        2204,
+        2626,
+        3048,
+        3470
+      ],
+      "damage": [
+        196,
+        618,
+        1040,
+        1462,
+        1884,
+        2306,
+        2728,
+        3150,
+        3572
+      ],
+      "releases": [
+        345,
+        767,
+        1189,
+        1611,
+        2033,
+        2455,
+        2877,
+        3299,
+        3682
+      ],
+      "hash": "D2666DF4C4FBFF78F63CA180CE22562C95BDBBD2652DBCE01AC191E89A31AF6B"
+    },
+    {
+      "name": "long1",
+      "ticks": 3683,
+      "body": 2437,
+      "nativeAfterKo": 8,
+      "hits": [
+        94,
+        516,
+        938,
+        1360,
+        1782,
+        2204,
+        2626,
+        3048,
+        3470
+      ],
+      "damage": [
+        196,
+        618,
+        1040,
+        1462,
+        1884,
+        2306,
+        2728,
+        3150,
+        3572
+      ],
+      "releases": [
+        345,
+        767,
+        1189,
+        1611,
+        2033,
+        2455,
+        2877,
+        3299,
+        3682
+      ],
+      "hash": "567C5F706ADDB12131017B76B2FB50BD24ACAA0329D1DEEFCB27D8B33C4D18F5"
+    }
+  ]
+}
