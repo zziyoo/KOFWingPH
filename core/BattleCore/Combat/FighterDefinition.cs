@@ -182,7 +182,8 @@ public sealed class FighterDefinition
         FighterAiHints? aiHints = null,
         IReadOnlyList<FixedRect>? directionalAirHurtboxes = null,
         SourceVar9Rule? var9Rule = null,
-        bool legacyAutoTurn = false)
+        bool legacyAutoTurn = false,
+        bool allowWallPushOvershoot = false)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -195,6 +196,7 @@ public sealed class FighterDefinition
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
         LegacyAutoTurn = legacyAutoTurn;
+        AllowWallPushOvershoot = allowWallPushOvershoot;
         RetainProjectileGuard = retainProjectileGuard;
         ContinueGroundGuardWhileHeld = continueGroundGuardWhileHeld;
         if (projectileGuardRecoveryFrames < 0 || (projectileGuardRecoveryFrames > 0 && !retainProjectileGuard))
@@ -507,6 +509,9 @@ public sealed class FighterDefinition
     public GroundHurtboxes? GroundHurtboxes { get; }
     /// <summary>Legacy Mugen auto-turn: decide from frame-start positions with integer distance truncation.</summary>
     public bool LegacyAutoTurn { get; }
+
+    /// <summary>Allows partial wall push to exceed minimum separation when both fighters opt in.</summary>
+    public bool AllowWallPushOvershoot { get; }
 
     public GroundBodyWidths? GroundBodyWidths { get; }
     public GroundBodyWidths? AirBodyWidths { get; }

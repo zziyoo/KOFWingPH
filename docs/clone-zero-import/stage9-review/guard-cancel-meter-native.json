@@ -1,0 +1,53 @@
+{
+  "sourceCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "baseEngineSha256": "35fc84a080331fe7201591071f8aed94f1328ad40f2c073454100a5c39beab59",
+  "baseProbeSourceSha256": "2b669bc4ae5bbea995088323da6ab3c60640927bffa8666ae3b069e455897206",
+  "supplementalEngineSha256": "3583f0715e0ecdc4ac1d2ab43509b6edd73baa26b3c916d295cb44e8974b210d",
+  "supplementalProbeSourceSha256": "58fc85b3daa09e82e636a09f05e6edfbcccbc07dda811ccf28df9427dba964d5",
+  "rawSourceHash": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
+  "stageSha256": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+  "stageStartX": [
+    -70,
+    -10
+  ],
+  "seed": 1337,
+  "maxFrames": 220,
+  "sourceChange": "Add the optional p2Power scenario field. Set only the P2 root power at the first RoundState 2 frame, beside the existing p1Power injection.",
+  "build": "Windows amd64, Go 1.27.1, CGO, go build -trimpath -buildvcs=false -mod=readonly",
+  "observationPhase": "before-command",
+  "inputTemplates": {
+    "150/13": "dodge_guard_back755",
+    "150/22": "dodge_guard_back755_last",
+    "152/13": "dodge_guard_152_release_first",
+    "152/22": "dodge_guard_152_release_last"
+  },
+  "p2InputTransform": "Exchange input seats and reflect left/right; keep the stage start coordinates.",
+  "frameFields": [
+    "relativeFrame",
+    "state",
+    "animation",
+    "power"
+  ],
+  "cases": [
+    {"name":"p1_guard150_k13_power3000","seat":1,"posture":150,"chordFrame":13,"initialPower":3000,"cancel":true,"traceSha256":"f5569a7a68131eac31bcea6d14ed835be81d4853918db12475d2949cec717f67","before":[13,150,130,3000],"after":[14,750,755,2020]},
+    {"name":"p1_guard150_k22_power3000","seat":1,"posture":150,"chordFrame":22,"initialPower":3000,"cancel":true,"traceSha256":"6b4ee226e5332f3b0402beb6fe98a217e3216ddaba363bee529c899fcbc5bbf4","before":[22,150,150,3000],"after":[23,750,755,2000]},
+    {"name":"p1_guard152_k13_power3000","seat":1,"posture":152,"chordFrame":13,"initialPower":3000,"cancel":true,"traceSha256":"38322d0210bd9981c67bc9d22e9fad3c84b882d4ffcb931b12848e752d5da40d","before":[13,152,131,3000],"after":[14,750,755,2020]},
+    {"name":"p1_guard152_k22_power3000","seat":1,"posture":152,"chordFrame":22,"initialPower":3000,"cancel":true,"traceSha256":"2d0ba3355d2f405fc5ab8991b65e55bdb92f2d05cfef1a617a14e4d5997db271","before":[22,152,151,3000],"after":[23,750,755,2000]},
+    {"name":"p2_guard150_k13_power980","seat":2,"posture":150,"chordFrame":13,"initialPower":980,"cancel":false,"traceSha256":"b5f019a6e0ddb6e26db873aa5e04ca6e28e6d6512cb5c7158507003848da6ee9","before":[13,150,130,980],"after":[14,150,150,1000]},
+    {"name":"p2_guard150_k22_power980","seat":2,"posture":150,"chordFrame":22,"initialPower":980,"cancel":true,"traceSha256":"763acb2beda7d43c516c8219330c3a8a39900ff8c1b0bb8d574f3a3baf2fc367","before":[22,150,150,1000],"after":[23,750,755,0]},
+    {"name":"p2_guard152_k13_power980","seat":2,"posture":152,"chordFrame":13,"initialPower":980,"cancel":false,"traceSha256":"3c27d48d2b0143f2edbd067a2fb32bb6628c68011a42718942685c1e4d0e14f2","before":[13,152,131,980],"after":[14,152,151,1000]},
+    {"name":"p2_guard152_k22_power980","seat":2,"posture":152,"chordFrame":22,"initialPower":980,"cancel":true,"traceSha256":"bd736824b40015f2c9e37bb589e3d1a4c703c01cd09794cc8384dbd1ddb2ee78","before":[22,152,151,1000],"after":[23,750,755,0]},
+    {"name":"p2_guard150_k13_power999","seat":2,"posture":150,"chordFrame":13,"initialPower":999,"cancel":false,"traceSha256":"a8117f2b459c4249bf2de2089b10fdda2a0af4ea998835f8e407bd1c7e09cd9a","before":[13,150,130,999],"after":[14,150,150,1019]},
+    {"name":"p2_guard150_k22_power999","seat":2,"posture":150,"chordFrame":22,"initialPower":999,"cancel":true,"traceSha256":"6ffdbde5a0f167bcac37c8a65ef8c7b37f41980187ae86a74ccc3a5da689c026","before":[22,150,150,1019],"after":[23,750,755,19]},
+    {"name":"p2_guard152_k13_power999","seat":2,"posture":152,"chordFrame":13,"initialPower":999,"cancel":false,"traceSha256":"9e23a0059931e79e395fbeb67df030a90f9f18f5827f9b6dd773c8055556d26a","before":[13,152,131,999],"after":[14,152,151,1019]},
+    {"name":"p2_guard152_k22_power999","seat":2,"posture":152,"chordFrame":22,"initialPower":999,"cancel":true,"traceSha256":"0c98905fdf336c1ab8e2af63ae00d3996fdead50b5a7da0452399062de65da38","before":[22,152,151,1019],"after":[23,750,755,19]},
+    {"name":"p2_guard150_k13_power1000","seat":2,"posture":150,"chordFrame":13,"initialPower":1000,"cancel":true,"traceSha256":"9e5671b73b4520e60e28f40514c661b60b71b7ad176c647d56e9dd0aac3e147d","before":[13,150,130,1000],"after":[14,750,755,20]},
+    {"name":"p2_guard150_k22_power1000","seat":2,"posture":150,"chordFrame":22,"initialPower":1000,"cancel":true,"traceSha256":"9842c6e0fc4242debf236916e432d54805979a654f9f593bd543afea3a5f228b","before":[22,150,150,1020],"after":[23,750,755,20]},
+    {"name":"p2_guard152_k13_power1000","seat":2,"posture":152,"chordFrame":13,"initialPower":1000,"cancel":true,"traceSha256":"786adafc624972192fc065086508605ee05c57548d2512fed1d09ff217c2fe28","before":[13,152,131,1000],"after":[14,750,755,20]},
+    {"name":"p2_guard152_k22_power1000","seat":2,"posture":152,"chordFrame":22,"initialPower":1000,"cancel":true,"traceSha256":"47fd0a1a45ff9c94eb5ad9253f6cb74eb389de358f3d781c29ac244beb96153f","before":[22,152,151,1020],"after":[23,750,755,20]},
+    {"name":"p2_guard150_k13_power3000","seat":2,"posture":150,"chordFrame":13,"initialPower":3000,"cancel":true,"traceSha256":"6cb085970e8bc4c754c72dc334ce8daf13896ed531f9a3fc66f8433c300525ed","before":[13,150,130,3000],"after":[14,750,755,2020]},
+    {"name":"p2_guard150_k22_power3000","seat":2,"posture":150,"chordFrame":22,"initialPower":3000,"cancel":true,"traceSha256":"b34e2c118c61ad69f313bbc756e583baada0e71863f0a7a8d69259b26c518951","before":[22,150,150,3000],"after":[23,750,755,2000]},
+    {"name":"p2_guard152_k13_power3000","seat":2,"posture":152,"chordFrame":13,"initialPower":3000,"cancel":true,"traceSha256":"f0e6a49a551898e2298ccae352a426024a7ef24b8985725ffe46bc3f2cc8bc9d","before":[13,152,131,3000],"after":[14,750,755,2020]},
+    {"name":"p2_guard152_k22_power3000","seat":2,"posture":152,"chordFrame":22,"initialPower":3000,"cancel":true,"traceSha256":"6f1cc1d5dadd26eb047b0784b586aa0166310a0a48fd68f1132acad66393f540","before":[22,152,151,3000],"after":[23,750,755,2000]}
+  ]
+}

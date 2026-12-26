@@ -44,6 +44,12 @@ R17 导入器增加可选 `--palette-policy=character`，按角色 0,0 调色板
 
 **v2 预输入按招式显式开启。** 在招式对象上填写 `"actionBufferFrames": 11`，允许在识别完成后的 11 个逻辑帧内延迟发动。省略、`null` 或 `0` 都表示关闭，合法范围为整数 0–12。不会由招式分类、名称、`commandId` 或按钮自动推断；不填的普通技也不预输入。只读编辑接口 `FighterAuthoringView.Moves[].ActionBufferFrames` 保留原值（含未填写），越界会报告具体字段路径。
 
+角色级 `allowWallPushOvershoot` 默认关闭。双方都开启且对局使用最小间距推挤时，只有一侧被墙截断才让另一侧承担原始重叠量，墙侧部分移动会增加最终间距。双方已有原版推挤配置时优先使用该配置。单方开启的对局沿用 D71；冻结锚点继续优先于墙角分摊。
+
+`moves[].guardCancel.forbidHeldDown` 在普通防御硬直和防御震停中均检查当前拍的 Down。被方向或气量门槛拒绝的匹配继续使用原指令缓冲寿命；普通硬直可在松下后重新检查尚存匹配，震停入口仍要求按钮来自当前拍。`FighterAuthoringView.Moves[].GuardCancel` 展示完整的取消配置。
+
+`moves[].controlReturnsAt` 默认沿用提前控权阈值与普通恢复缓冲。配置 `controlReturnsOnFinalFrame: true` 时，`controlReturnsAt` 必须等于总帧数减一。动作播完最后一个有效帧，退出时只接收当拍的新输入，已缓冲的动作备选与恢复捕获会被清除。显式取消仍按其配置优先结算。只读视图导出这两个字段，帧表包含末拍。
+
 - `GameSettings.Current.ActionBufferFrames` 是玩家上限，省略／`null` 为 **11**，`0` 关闭跨帧动作队列。新局读入后，`ActionBufferOptions.EffectiveMoveFrames` 取招式值和玩家上限的较小值；`excludeFromActionBuffer: true` 优先禁止。自动派生和专用防御取消没有独立普通预输入，显示 0。v1 研究配置仍使用指令自身生命周期，不接受新字段。
 - 普通队列和自然收招槽都要过此门槛。只取最后一个允许预输入且已识别的动作，过期不回退，未配置或列黑的动作不会挤掉上一个有效动作。冻结沿用既有识别时钟，不重新产生按键。窗口是上限，不改变资源、距离、姿态、`bufferPolicy`、`reserveGroundInput` 或已经配置的取消条件。关闭预输入不等于关闭当帧手动出招、方向/组合/蓄力识别或合法取消。
 - 纯移动不是招式。66 第二次前方向须按住到执行；44、268、248、保持上方向等规则不变。AB/CD 等若对应招式则也须显式配置。

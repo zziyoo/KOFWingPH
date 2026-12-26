@@ -663,6 +663,8 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 
 ## 15. 第九阶段：紧急回避 State 700/750（含防御取消 705/755）与 2026-12-26 双席补证
 
+[第九阶段独立复审](stage9-review/REVIEW.md)记录了旧角色兼容修复、双席输入反例和 3000 气的结算顺序。
+
 ### 15.1 源事实与路由
 
 - CMD `Zero2k0.cmd` L742–765：`750`（后）`Command = "a+b" && Command = "holdback" || var(2) = 13`，`700`（前）`Command = "a+b" && Command != "holdback" || var(2) = 14`；`!(Command = "a+b+c" || Command = "holddown")`，`RoundState=2, StateType!=A, !var(59)`，`Ctrl || StateNo=[100,101]` 或 `(StateNo=150||StateNo=152) && Power>=1000` 且 `!var(12)&&!var(13)`（防御取消）。L337–345 定义 `a+b` = 物理 `x+a`（LP+LK）或第 6 键别名 `z`。
@@ -696,8 +698,8 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
 - 6 键别名 `z`（`a+b` 备选）与 `c`（`c+d` 备选）无法在 4 键 `InputBits` 表达，仅暴露 `x+a`/`y+b` 物理和弦。
 - CMD `var(2)=13/14/15` 原包无写入（静态不可达，不建模）；模式门控 `!var(12)&&!var(13)` 无模式系统；`AfterImage`/`EnvColor`/`Explod 8000` 表现控制器未渲染。
 - 既有奔跑相位差：`dodge_from_run` 自 rel13 起本地比原生少一个 `1621/256` 步长（700 自身相对位移/时长精确；测试显式断言常量偏移，未改通用奔跑时钟）。
-- 气量 3000 上限处：防御奖励 +20 与取消 -1000 的同帧顺序原生可得到 2020（先奖励再扣），本地 `MaxPower=3000` 钳制后为 2000；980/999/1000 边界已对齐，重复消费案例使用 2600 以隔离该上限；未改通用气量上限规则。
-- 原生探针仅注入 P1 气量（`p1Power`），P2 防御取消（150/152 取消）无原生样本；P2 普通回避与真实投技双席已采。本地防御取消路径按席位对称，不伪造 P2 取消原生证据。
+- 气量 3000 上限处：双席首拍取消原生得到 2020（先扣 1000，再入账挂起的防御奖励 20），本地防御奖励入账时按 `MaxPower=3000` 钳制，取消后为 2000。双席末拍均为 2000。现有配置无法将已钳制的奖励保留到取消结算。
+- 原固定探针支持 `p1Power`。独立补采探针增加 P2 开局气量注入，P2 站防/蹲防的 980/999/1000 首末拍共 12 例均与本地一致。[脱敏补采记录](stage9-review/guard-cancel-meter-native.json)
 - 本地 `Throw800C/D` 1 拍 Startup 与原生状态 800 即时转入 810/820 的表示差异见 15.2；不声称抓取后 810/820/822 帧等价。
 - Godot 真实动画审计覆盖普通 700；705/755 防御取消剪技共享动作数据但未单独 Godot 逐帧采样；152 蹲防取消与投技命中/免疫的 Godot 壳亦未采集。
 - 下一条必杀路由核查：剩余路由均缺当前运行时能力，未实现/未伪造——900/950（模式计时 `var(12)/var(13)`、模式倍率/护甲、NoFG、EnvColor/Explod）；1000/2100（Helper 实体与状态机）；1100/1200/1300/1500（7 段多 HitDef 的 `var(6)/fvar(2)` 动态伤害缩放、TargetState 1005/1006 或 1501/1502 自定义受击状态、Width/AttackDist/PosAdd/TargetBind/TargetLifeAdd）；1400（Projectile + TargetDrop/TargetState + 1406 Pause/GameTime）；2000（30 个 HitDef、多段 TargetState/TargetDrop、SuperPause/PosSet/AssertSpecial/多状态脚本）。以上阻塞与 `specials-audit.json`/`BLOCKED_CAPABILITIES.md` 一致，待对应通用机制落地后再逐帧补证。

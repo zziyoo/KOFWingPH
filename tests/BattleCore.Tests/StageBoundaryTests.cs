@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Simulation;
@@ -155,6 +157,57 @@ public class StageBoundaryTests
             Hold(InputBits.Right, InputBits.None), 250);
         Assert.Equal(P1(state).PositionX, P1(longer).PositionX);
         Assert.Equal(P2(state).PositionX, P2(longer).PositionX);
+    }
+
+    [Theory]
+    [InlineData(1, false, false, 99, 70)]
+    [InlineData(-1, false, false, 99, 70)]
+    [InlineData(1, true, false, 99, 70)]
+    [InlineData(1, false, true, 99, 70)]
+    [InlineData(1, true, true, 99, 69)]
+    [InlineData(-1, true, true, 99, 69)]
+    [InlineData(1, false, false, 100, 70)]
+    [InlineData(1, true, true, 100, 70)]
+    public void PartialWallPushOvershootRequiresBothFightersToOptIn(
+        int mirror, bool p1OptIn, bool p2OptIn, int wallStart, int expectedP1)
+    {
+        var sim = new BattleSimulation(new FightRoster(WallFighter(p1OptIn), WallFighter(p2OptIn)),
+            new StageDefinition(-100, 100, 0, 30));
+        bool right = mirror > 0;
+        var state = CustomState(mirror * (wallStart - 30), right ? Facing.Right : Facing.Left,
+            mirror * wallStart, right ? Facing.Left : Facing.Right);
+        state = sim.Step(state, new FrameInput(0, right ? InputBits.Right : InputBits.Left, InputBits.None)).State;
+
+        Assert.Equal((FixedPoint.FromInt(mirror * expectedP1), FixedPoint.FromInt(mirror * 100)),
+            (P1(state).PositionX, P2(state).PositionX));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void OptedInWallPushKeepsFrozenAnchors(bool freezeP1, bool freezeP2)
+    {
+        FighterDefinition fighter = WallFighter(optIn: true);
+        var sim = new BattleSimulation(new FightRoster(fighter, fighter), new StageDefinition(-100, 100, 0, 30));
+        var start = CustomState(69, Facing.Right, 99, Facing.Left);
+        var frozen = new BattleState(0,
+            [P1(start) with { HitstopRemainingFrames = freezeP1 ? 1 : 0 },
+             P2(start) with { HitstopRemainingFrames = freezeP2 ? 1 : 0 }], start.StateVersion);
+
+        var after = sim.Step(frozen, new FrameInput(0, InputBits.Right, InputBits.Left)).State;
+        Assert.Equal(P1(start).PositionX, P1(after).PositionX);
+        Assert.Equal(P2(start).PositionX, P2(after).PositionX);
+    }
+
+    private static FighterDefinition WallFighter(bool optIn)
+    {
+        var json = JsonNode.Parse(File.ReadAllText(
+            Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json")))!;
+        json["movement"]!["walkForwardSpeed"]!["numerator"] = 4;
+        if (optIn)
+            json["allowWallPushOvershoot"] = true;
+        return FighterDataLoader.Load(json.ToJsonString());
     }
 
     [Fact]

@@ -100,7 +100,8 @@ public MoveDefinition(
     string? displayName = null,
     int? actionBufferFrames = null,
     int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null,
-    bool cancelOnly = false)
+    bool cancelOnly = false,
+    bool controlReturnsOnFinalFrame = false)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -253,7 +254,11 @@ public MoveDefinition(
         if (controlReturnsAt is { } unlock && (unlock <= 0 || unlock >= moveLength ||
             (attacks?.Count ?? 0) != 0 || (projectiles?.Count ?? 0) != 0 || (throws?.Count ?? 0) != 0))
             throw new ArgumentException("Early voluntary control requires a nonattacking authored action.", nameof(controlReturnsAt));
+        if (controlReturnsOnFinalFrame && controlReturnsAt != moveLength - 1)
+            throw new ArgumentException("Final-frame control requires controlReturnsAt equal to total frames minus one.",
+                nameof(controlReturnsOnFinalFrame));
         ControlReturnsAt = controlReturnsAt;
+        ControlReturnsOnFinalFrame = controlReturnsOnFinalFrame;
         IsFollowUp = isFollowUp;
         CancelOnly = cancelOnly;
         CompressProjectileFormation = compressProjectileFormation;
@@ -470,6 +475,12 @@ public MoveDefinition(
     public MoveContactTransition? ContactTransition { get; }
     public StrikeCaptureProfile? StrikeCapture { get; }
     public int? ControlReturnsAt { get; }
+
+    /// <summary>
+    /// Treats <see cref="ControlReturnsAt"/> as the final displayed tick. Keep the full action
+    /// timeline and only accept fresh input on its natural exit.
+    /// </summary>
+    public bool ControlReturnsOnFinalFrame { get; }
 
     /// <summary>仅作为接触分支的目标存在，不参与普通指令选招。</summary>
     public bool IsFollowUp { get; }

@@ -202,9 +202,8 @@ public static class FighterStateMachine
                 return StartFollowUp(followUp, recognition, frame);
             }
 
-            int moveLength = move.StartupFrames + move.ActiveFrames + move.RecoveryFrames;
-            bool earlyControl = move.ControlReturnsAt is { } unlock &&
-                (unlock == moveLength - 1 ? moveElapsedFrames > unlock : moveElapsedFrames >= unlock) &&
+            bool earlyControl = !move.ControlReturnsOnFinalFrame && move.ControlReturnsAt is { } unlock &&
+                moveElapsedFrames >= unlock &&
                 (resolvedInput.Up || resolvedInput.Down || resolvedInput.Forward || resolvedInput.Back ||
                     recognition.Buffer.Any(r => !r.Consumed && r.Match.RecognizedFrame == frame &&
                         r.Match.CommandId != move.CommandId));
@@ -225,9 +224,8 @@ public static class FighterStateMachine
                         MoveStartedFrame: moveStartedFrame, MoveElapsedFrames: moveElapsedFrames);
                 case FighterLogicState.Recovery:
                     // 收招完成 → 回到待机；同帧继续走待机更新、起跳与消费（B5）。
-                    // 带 CtrlSet（AnimTime=-1）提前归还控制的动作：控制归还前按下的
-                    // 缓冲输入（按压时仍处动作锁定期）不得在退出同帧泄漏消费。
-                    if (move.ControlReturnsAt.HasValue)
+                    // Opted-in final-frame control accepts fresh input on natural exit.
+                    if (move.ControlReturnsOnFinalFrame)
                     {
                         recognition = recognition.DiscardActionAlternatives(frame);
                         pendingRecoveryInput = null;
@@ -468,7 +466,7 @@ public static class FighterStateMachine
             if (state == FighterLogicState.Blockstun &&
                 TryGuardCancel(definition, ref recognition, frame, power, logicStateTicks,
                     inBlockShake: inBlockShakeBoundary, blockShakeEntryPower: blockShakeEntryPower,
-                    downHeld: guardCancelDownHeld) is { } guardCancel)
+                    downHeld: resolvedInput.Down || guardCancelDownHeld) is { } guardCancel)
                 return guardCancel;
 
             int stunRemaining = stunRemainingFrames - 1;
@@ -1040,14 +1038,14 @@ public static class FighterStateMachine
             CommandMatch match = result.Match;
             foreach (MoveDefinition move in definition.FindMoves(match.CommandId))
             {
-                if (move.GuardCancel is not { } guardCancel || power < guardCancel.PowerCost)
+                if (move.GuardCancel is not { } guardCancel || power < guardCancel.PowerCost ||
+                    (guardCancel.ForbidHeldDown && downHeld))
                     continue;
                 // Source 150/152 shake moves opt into the block-shake window instead of
                 // the legacy logicStateTicks minimum; legacy moves never use shake gating.
                 if (guardCancel.AllowDuringBlockShake)
                 {
-                    if (!inBlockShake || match.ButtonFrame != frame || blockShakeEntryPower < guardCancel.PowerCost ||
-                        (guardCancel.ForbidHeldDown && downHeld))
+                    if (!inBlockShake || match.ButtonFrame != frame || blockShakeEntryPower < guardCancel.PowerCost)
                         continue;
                 }
                 else if (frozen || logicStateTicks < guardCancel.MinimumBlockstunTicks)

@@ -23,4 +23,4 @@
 
 ## 仍阻塞 / 差异
 
-见 `ACCEPTANCE.md` §15.4 与 `BLOCKED_CAPABILITIES.md` §17：6 键别名 z/c、死分支 var(2)=13/14/15、模式变量 var(12)/var(13)、AfterImage/EnvColor/Explod、奔跑相位差 1621/256、气量 3000 上限同帧奖励/扣除顺序、P2 防御取消无原生气量注入通道、本地 Throw800 1 拍 Startup 近似、Godot 仅普通 700 采样。下一条必杀路由（900/950/1000/1100/1200/1300/1400/1500/2000/2100）所需 Helper/模式/TargetState/多段动态缩放等运行时能力均未具备，已逐条列阻塞，未实现/未伪造。
+见 `ACCEPTANCE.md` §15.4 与 `BLOCKED_CAPABILITIES.md` §17：6 键别名 z/c、死分支 var(2)=13/14/15、模式变量 var(12)/var(13)、AfterImage/EnvColor/Explod、奔跑相位差 1621/256、满气首拍奖励结算差异、本地 Throw800 1 拍 Startup 近似、Godot 普通 700 采样范围。剩余必杀路由仍依赖 Helper、模式、TargetState、多段动态缩放等运行时能力。[第九阶段独立复审](stage9-review/REVIEW.md)
