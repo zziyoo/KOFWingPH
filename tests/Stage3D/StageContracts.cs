@@ -80,10 +80,7 @@ public partial class StageContracts : Node2D
             visual["foreground"] = Fixture;
             visual["sunEnergy"] = 1.5;
             doc["thumbnail"] = "";
-            const string temp = "user://stage3d-contract.json";
-            using (var file = Godot.FileAccess.Open(temp, Godot.FileAccess.ModeFlags.Write))
-                file.StoreString(doc.ToJsonString());
-            var stage = StageRuntime.Load(temp);
+            var stage = LoadContract(doc);
             Check(stage.ThumbnailPath == "res://icon.svg", "Missing thumbnail");
             var layer = new StageVisualLayer();
             AddChild(layer);
@@ -104,6 +101,92 @@ public partial class StageContracts : Node2D
             else
                 Check(view == null && layer.HasNode("StageFallback") && layer.HasMissingTexture, path);
             layer.Free();
+        }
+        CheckMixedLayers();
+    }
+
+    private static StageRuntime LoadContract(JsonNode doc)
+    {
+        const string temp = "user://stage3d-contract.json";
+        using (var file = Godot.FileAccess.Open(temp, Godot.FileAccess.ModeFlags.Write))
+            file.StoreString(doc.ToJsonString());
+        return StageRuntime.Load(temp);
+    }
+
+    private void CheckMixedLayers()
+    {
+        // Exercise the existing SFF layer format with an imported sprite and a real GLB.
+        var doc = JsonNode.Parse(Godot.FileAccess.GetFileAsString("res://data/stages/stage3d-forest.json"))!;
+        var visual = doc["stage3d"]!;
+        visual["layerCanvas"] = new JsonArray(640, 360, 310);
+        visual["layerWorldScale"] = .5;
+        var tower = JsonNode.Parse(Godot.FileAccess.GetFileAsString("res://data/stages/wing-twin-dragon-tower.json"))!;
+        var back = tower["layers"]![0]!.DeepClone();
+        back["name"] = "sky";
+        back["layer"] = -1;
+        back["start"] = new JsonArray(300, 290);
+        back["delta"] = new JsonArray(.25, .5);
+        back["sourceScale"] = new JsonArray(.75, 1.25);
+        var front = back.DeepClone();
+        front["name"] = "trim";
+        front["layer"] = 1;
+        front["start"] = new JsonArray(320, 310);
+        front["delta"] = new JsonArray(1, 1);
+        var overlay = back.DeepClone();
+        overlay["name"] = "overlay";
+        overlay["layer"] = 0;
+        doc["layers"] = new JsonArray(back, overlay, front);
+
+        foreach (var mode in new[] { "mixed", "missing-animation", "invalid-scale" })
+        {
+            // The forest is static. Requiring a clip exercises post-parse failure.
+            visual["loopClips"] = mode == "missing-animation" ? 1 : 0;
+            if (mode == "invalid-scale") visual["modelScale"] = new JsonArray(1, 0, 1);
+            var stage = LoadContract(doc);
+            Check(stage.Has3DDeclaration && (stage.Scene3D == null) == (mode == "invalid-scale"), mode);
+            var layer = new StageVisualLayer();
+            AddChild(layer);
+            try
+            {
+                layer.Initialize(stage);
+                var sky = layer.GetNode<Node2D>("bg-sky");
+                var middle = layer.GetNode<Node2D>("bg-overlay");
+                var trim = layer.GetNode<Node2D>("bg-trim");
+                var sprite = sky.GetChild<Sprite2D>(0);
+                Check(!layer.HasMissingTexture && sprite.Texture != null && trim.GetChild<Sprite2D>(0).Texture != null &&
+                    sky.ZIndex == -105 && middle.ZIndex == -97 && trim.ZIndex == -95,
+                    $"Unsafe or missing SFF layers: {mode}");
+                if (mode != "mixed")
+                {
+                    Check(!layer.HasNode("StageViewport") && !layer.HasNode("StageComposite") &&
+                        !layer.HasNode("StageFallback"), $"Expected retained 2D artwork: {mode}");
+                    continue;
+                }
+
+                var view = layer.GetNode<SubViewport>("StageViewport");
+                var screen = layer.GetNode<Sprite2D>("StageComposite");
+                var contact = layer.GetNode<Sprite2D>("StageContact0");
+                Check(view.TransparentBg && sky.ZIndex < screen.ZIndex && screen.ZIndex < middle.ZIndex &&
+                    middle.ZIndex < trim.ZIndex &&
+                    trim.ZIndex < contact.ZIndex && contact.ZIndex < 0, "Mixed layers must stay behind fighters");
+                Check(sprite.GlobalScale.IsEqualApprox(new Vector2(.375f, .625f)), "SFF source and canvas scale");
+
+                // Unit delta pins the trim to the GLB origin. Sky travels with partial parallax.
+                foreach (var (center, zoom, expectedSky) in new[]
+                {
+                    (new Vector2(160, 83), 4f, new Vector2(150, 145)),
+                    (new Vector2(200, 63), 2.5f, new Vector2(180, 135)),
+                })
+                {
+                    layer.SetCamera(center, zoom, zoom);
+                    Check(sky.Position.IsEqualApprox(expectedSky) && trim.Position.IsEqualApprox(new Vector2(160, 155)) &&
+                        screen.Position.IsEqualApprox(center), "Mixed camera delta and ground anchor");
+                    var pixel = view.GetCamera3D().UnprojectPosition(Vector3.Zero);
+                    var expected = (Vector2)view.Size / 2 + (trim.Position - center) * zoom;
+                    Check(pixel.DistanceTo(expected) < .1f, $"Mixed ground projection {pixel} vs {expected}");
+                }
+            }
+            finally { layer.Free(); }
         }
     }
 }

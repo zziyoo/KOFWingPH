@@ -13,6 +13,23 @@ public partial class BattleScene
 {
     internal void InstallStageBenchmark() => _tracedSource = new Movement(_match.RoundInputBuffer);
 
+    // A second, explicit capture mode for desktops with competing windows.
+    // Keep the probe's key transitions, game buffer, effective-input checks
+    // and independent replay. Only the OS focus-dependent event path is bypassed.
+    internal void InstallProbeBuffer(InputBits[] keys) =>
+        _tracedSource = new ProbeInput(_match.RoundInputBuffer, keys);
+
+    private sealed class ProbeInput(InputBuffer buffer, InputBits[] keys) : IInputSource
+    {
+        public FrameInput Prepare(int frame)
+        {
+            buffer.Sample(keys[0], keys[1]);
+            return buffer.Prepare(frame);
+        }
+
+        public void Commit(FrameInput input) => buffer.Commit(input);
+    }
+
     private sealed class Movement(InputBuffer buffer) : IInputSource
     {
         public FrameInput Prepare(int frame)

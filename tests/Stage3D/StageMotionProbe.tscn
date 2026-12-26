@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/Stage3D/StageMotionProbe.cs" id="1"]
+
+[node name="StageMotionProbe" type="Node2D"]
+script = ExtResource("1")

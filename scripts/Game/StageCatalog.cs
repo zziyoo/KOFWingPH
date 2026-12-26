@@ -27,6 +27,7 @@ public sealed class StageLayer
     public int TileY { get; init; }
     public float SpacingX { get; init; }
     public float SpacingY { get; init; }
+    public Vector2 SourceScale { get; init; } = Vector2.One;
     public string Trans { get; init; } = "none";
     public float AlphaSource { get; init; } = 1f;
     public string? SpritePath { get; init; }
@@ -117,6 +118,7 @@ public sealed class StageRuntime
         float p2 = (float)player.GetProperty("p2StartX").GetDouble();
         float half = MathF.Max(30f, MathF.Min(MathF.Abs(p1), MathF.Abs(p2)) * worldScale);
         var layers = new List<StageLayer>();
+        bool declared = root.TryGetProperty("stage3d", out var visual);
         foreach (JsonElement layer in root.GetProperty("layers").EnumerateArray())
         {
             var frames = new List<StageFrame>();
@@ -139,6 +141,19 @@ public sealed class StageRuntime
             JsonElement tile = layer.GetProperty("tile");
             JsonElement spacing = layer.GetProperty("tileSpacing");
             JsonElement alpha = layer.GetProperty("alpha");
+            Vector2 sourceScale = Vector2.One;
+            if (declared && layer.TryGetProperty("sourceScale", out var scale))
+            {
+                if (scale.ValueKind != JsonValueKind.Array || scale.GetArrayLength() != 2 ||
+                    scale[0].ValueKind != JsonValueKind.Number || !scale[0].TryGetSingle(out float sx) ||
+                    scale[1].ValueKind != JsonValueKind.Number || !scale[1].TryGetSingle(out float sy) ||
+                    !float.IsFinite(sx) || !float.IsFinite(sy) || sx <= 0 || sy <= 0)
+                {
+                    GD.PushWarning($"[Stage3D] {path} skipped layer with invalid sourceScale");
+                    continue;
+                }
+                sourceScale = new Vector2(sx, sy);
+            }
             layers.Add(new StageLayer
             {
                 Name = layer.GetProperty("name").GetString() ?? "bg",
@@ -152,6 +167,7 @@ public sealed class StageRuntime
                 TileY = tile[1].GetInt32(),
                 SpacingX = (float)spacing[0].GetDouble(),
                 SpacingY = (float)spacing[1].GetDouble(),
+                SourceScale = sourceScale,
                 Trans = layer.GetProperty("trans").GetString() ?? "none",
                 AlphaSource = Math.Clamp((float)alpha[0].GetDouble() / 256f, 0f, 1f),
                 SpritePath = layer.TryGetProperty("sprite", out var sprite) ? sprite.GetString() : null,
@@ -168,7 +184,6 @@ public sealed class StageRuntime
         string guessed = $"res://data/audio/bgm/{stageId}.wav";
         if (string.IsNullOrEmpty(bgm) && ResourceLoader.Exists(guessed))
             bgm = guessed;
-        bool declared = root.TryGetProperty("stage3d", out var visual);
         Stage3DSettings? settings = null;
         string thumbnail = root.TryGetProperty("thumbnail", out var thumb) ? thumb.GetString() ?? "" : "";
         if (declared)

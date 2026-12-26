@@ -73,12 +73,18 @@ def main():
                       help="Validate existing measurements and continue missing runs in this same series")
     parser.add_argument("--seconds", type=int, default=12, choices=range(4, 85), metavar="4..84")
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--stage", help="Compare the tower with just this 3D stage in both qualities")
     args = parser.parse_args()
     folder = args.output.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     if args.runs < 1:
         parser.error("--runs must be positive")
-    profiles = [(s, False) for s in STAGES] + [(s, True) for s in STAGES[1:]]
+    stages = STAGES
+    if args.stage is not None:
+        if not re.fullmatch(r"[\w-][\w.-]*", args.stage) or args.stage in (STAGES[0], "summary"):
+            parser.error("--stage needs a 3D stage ID suitable for a measurement filename")
+        stages = [STAGES[0], args.stage]
+    profiles = [(s, False) for s in stages] + [(s, True) for s in stages[1:]]
     results, samples = {}, {}
     for run in range(args.runs):
         # Vary the starting profile and alternate which quality runs first.

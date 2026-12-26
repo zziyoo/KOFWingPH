@@ -26,7 +26,8 @@ namespace NewKOF
     /// <summary>Repeated real-time match construction and teardown in one game process.</summary>
     public partial class StageCycler : Node
     {
-        private static readonly string[] Route = ["wing-twin-dragon-tower", "stage3d-alley", "stage3d-forest"];
+        private const string Tower = "wing-twin-dragon-tower";
+        private string[] _route = [Tower, "stage3d-alley", "stage3d-forest"];
         private const int Passes = 4;
         private readonly List<object> _visits = [];
         private readonly HashSet<ulong> _oldNodes = [];
@@ -44,9 +45,13 @@ namespace NewKOF
         {
             ProcessPriority = 100;
             _game = GetNode<GameRoot>("Game");
-            _output = OS.GetCmdlineUserArgs().Single(a => a.StartsWith("--cycle-log=")).Split('=', 2)[1];
-            _low = OS.GetCmdlineUserArgs().Contains("--stage3d-low");
-            _game.CycleToSelection(Route[0]);
+            string[] args = OS.GetCmdlineUserArgs();
+            _output = args.Single(a => a.StartsWith("--cycle-log=")).Split('=', 2)[1];
+            _low = args.Contains("--stage3d-low");
+            const string prefix = "--cycle-stage=";
+            if (args.SingleOrDefault(a => a.StartsWith(prefix, StringComparison.Ordinal)) is { } stage)
+                _route = [Tower, stage[prefix.Length..]];
+            _game.CycleToSelection(_route[0]);
         }
 
         private object Sample() => new
@@ -89,12 +94,12 @@ namespace NewKOF
             {
                 _visits.Add(new
                 {
-                    visit = _index, stage = Route[(_index - 1) % Route.Length],
+                    visit = _index, stage = _route[(_index - 1) % _route.Length],
                     confirmToBattleMs = _firstVisible - _entry, loaded = _loaded,
                     afterFree = Sample(), liveRetiredNodes = _oldNodes.Count(IsInstanceIdValid),
                 });
             }
-            if (_index == Passes * Route.Length)
+            if (_index == Passes * _route.Length)
             {
                 // No forced GC during the loop. Take an extra measurement after finalization
                 // to distinguish unreachable managed wrappers from retained native objects.
@@ -134,10 +139,13 @@ namespace NewKOF
                 battle.InstallStageBenchmark();
             }
             if (battle.ManagedPaused || battle.CurrentLogicFrame < 120) return;
-            if (battle.DroppedSteps != 0 || battle.StageRuntime?.StageId != Route[_index % Route.Length])
+            if (battle.DroppedSteps != 0 || battle.StageRuntime?.StageId != _route[_index % _route.Length])
                 throw new InvalidOperationException("Lost steps or incorrect stage");
             _oldNodes.Add(battle.GetInstanceId());
             var view = battle.GetNodeOrNull<SubViewport>("StageVisual/StageViewport");
+            bool expect3D = _index % _route.Length != 0;
+            if (expect3D != (battle.StageRuntime.Scene3D is not null))
+                throw new InvalidOperationException("Expected the 2D tower followed by 3D candidates");
             if (battle.StageRuntime.Scene3D is { } set)
             {
                 if (view == null || view.Size.X != (_low ? 800 : 1280) ||
@@ -153,7 +161,7 @@ namespace NewKOF
             else if (view != null) throw new InvalidOperationException("Legacy route has a 3D viewport");
             _loaded = Sample();
             _index++;
-            _game.CycleToSelection(Route[_index % Route.Length]);
+            _game.CycleToSelection(_route[_index % _route.Length]);
             _menuFrames = 0;
             _running = false;
         }

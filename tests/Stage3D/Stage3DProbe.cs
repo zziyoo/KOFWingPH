@@ -18,7 +18,7 @@ public partial class Stage3DProbe : Node
 {
     private GameRoot _game = null!;
     private string _stage = "", _output = "";
-    private bool _expect3D, _training, _smoke;
+    private bool _expect3D, _training, _smoke, _buffered;
     private int _render, _round, _start, _finish, _exit, _replayed, _knockouts, _freeze;
     private float _maxProjectionError;
     private double _maxHeight, _maxSeparation;
@@ -45,6 +45,7 @@ public partial class Stage3DProbe : Node
         _training = Arg("--ui-auto-start") == "training";
         _expect3D = args.Contains("--expect-3d");
         _smoke = args.Contains("--stage3d-smoke");
+        _buffered = args.Contains("--probe-buffer") && !_training;
         if (_stage.Length == 0 || _output.Length == 0 || Arg("--ui-auto-start") is not ("pvp" or "training"))
         {
             GD.PrintErr("Specify --ui-auto-start=pvp|training --ui-auto-stage=<id> --ui-shot-dir=<folder>");
@@ -103,6 +104,7 @@ public partial class Stage3DProbe : Node
                 _game.GetNode("UiCapture").SetProcess(false);
                 _round = scene.CurrentMatchState.RoundNumber;
                 _start = state.Frame;
+                if (_buffered) scene.InstallProbeBuffer(_held);
                 _replay = null;
                 _simulation = null;
                 Require(scene.StageRuntime?.StageId == _stage && scene.TrainingMode == _training, "Wrong mode or stage");
@@ -235,6 +237,11 @@ public partial class Stage3DProbe : Node
 
     private void SetKeys(int seat, InputBits bits)
     {
+        if (_buffered)
+        {
+            _held[seat] = bits;
+            return;
+        }
         InputBits delta = _held[seat] ^ bits;
         if (delta == None) return;
         foreach (var bit in new[] { Left, Right, Up, Down, LightPunch, HeavyPunch })
@@ -375,6 +382,7 @@ public partial class Stage3DProbe : Node
         {
             inputDiffs = _inputDiffs, stage = _stage, expect3D = _expect3D, mode = _training ? "training" : "pvp",
             smoke = _smoke, window = new[] { size.X, size.Y }, failure,
+            inputSource = _buffered ? "round-buffer" : "key-events",
             replaySteps = _replayed, replaySha256 = Convert.ToHexString(_hash.GetCurrentHash()),
             maxProjectionErrorLogicalPixels = _maxProjectionError, superPauseFrames = _freeze,
             superJumpMaxY = _maxHeight, maxSeparation = _maxSeparation, knockouts = _knockouts, shots = _shots
