@@ -75,11 +75,11 @@ def python_results(out, tag):
     return found
 
 
-def core(root):
+def core(root, folder="reg"):
     def normalize(text):
         text = text.replace(str(root), "WORKSPACE").replace(root.as_posix(), "WORKSPACE")
         return re.sub(r":line \d+", ":line N", text)
-    rows = ET.parse(root / "build/reg/core.trx").findall(".//{*}UnitTestResult")
+    rows = ET.parse(root / "build" / folder / "core.trx").findall(".//{*}UnitTestResult")
     failed = {}
     for r in rows:
         if r.get("outcome") == "Failed":
@@ -96,6 +96,7 @@ if __name__ == "__main__":
     p.add_argument("--capture", choices=("db", "dc"))
     p.add_argument("--shard", type=int, choices=range(8), help=argparse.SUPPRESS)
     p.add_argument("--baseline", type=Path)
+    p.add_argument("--live", action="store_true", help="Compare the live link to 6d4dcef (build/livebase)")
     args = p.parse_args()
     out = args.out.resolve()
     if (ROOT / "build").resolve() not in [out, *out.parents]:
@@ -105,15 +106,22 @@ if __name__ == "__main__":
         capture(out, args.capture, args.shard)
     else:
         if not args.baseline:
-            p.error("Supply the D worktree")
+            p.error("Supply the baseline worktree")
         base = args.baseline.resolve()
         db, dc = [python_results(out, tag) for tag in ("db", "dc")]
         if db != dc or len(db) != 697:
             raise ValueError("Python test IDs or outcomes changed")
-        old, a = core(base)
+        if args.live:
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
+            if revision != "6d4dcef450fa15a671237b2d2b9368577798a97c":
+                raise ValueError("Wrong live-link baseline")
+            total, added, group = 6106, 6, ".R19LiteralLiveTests."
+        else:
+            total, added, group = 6101, 5, ".R19LiteralDispatchTests."
+        old, a = core(base, "livebase" if args.live else "reg")
         new, b = core(ROOT)
         extra = new - old
-        if old - new or a != b or old.total() != 6101 or extra.total() != 5 or any(
-                ".R19LiteralDispatchTests." not in name or status != "Passed" for name, status in extra):
+        if old - new or a != b or old.total() != total or len(extra) != added or extra.total() != added or any(
+                group not in name or status != "Passed" for name, status in extra):
             raise ValueError("Review Core test IDs, outcomes or failure details")
-        print("D outcomes preserved, five additional dispatch tests passed")
+        print(f"Baseline outcomes preserved, {added} additional {group.strip('.')} cases passed")
