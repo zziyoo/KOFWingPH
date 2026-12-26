@@ -77,6 +77,37 @@ public class R19RootContractTests
             Execution=round.Execution! with {NextPause=2} }}));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RestoreRejectsAnImpossibleContactCamera(int a)
+    {
+        var step=Run(Open(a),new Tape().Walk(a,4,40).Cast(a,51),95)[^1];
+        var s=step.State;
+        var r=s.RootThrow!;
+        Assert.True(r.Execution!.Pending);
+        var forged=r with {Ledger=r.Ledger! with {CenterQuarters=a==0 ? -600 : 600}};
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(s with {RootThrow=forged}));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RestoreCannotAdvanceASecondMoveDuringGetup(int a)
+    {
+        var steps=Run(Open(a),new Tape().Walk(a,4,40).Cast(a,51).Cast(a,293),395);
+        Assert.Equal(new[]{94,336},steps.SelectMany(s=>s.Events).Where(e=>e.Type==BattleEventType.ThrowAttempt)
+            .Select(e=>e.Frame));
+        Assert.Single(steps.SelectMany(s=>s.Events).Where(e=>e.Type==BattleEventType.ThrowHit));
+        Assert.Equal(1279,steps[^1].State.Fighter(1-a).Health);
+        var s=steps[299].State;
+        Assert.Equal(FighterLogicState.Startup,s.Fighter(a).LogicState);
+        Assert.Equal(37,s.Fighter(a).PhaseRemainingFrames);
+        var tree=System.Text.Json.Nodes.JsonNode.Parse(BattleCheckpoint.Write(s))!;
+        tree["Fighters"]![a]!["State"]!["PhaseRemainingFrames"]=1;
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(tree.ToJsonString())));
+    }
+
     private sealed class Tape
     {
         private readonly InputBits[,] _pads=new InputBits[1500,2];
