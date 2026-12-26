@@ -43,6 +43,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public float Slide {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public float? FloorEdge {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? Travel {get;init;}
     internal bool Released => StateNumber is 5120 or 5150 or 0;
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
@@ -50,6 +52,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
 
     private static FixedPoint Edge(FixedPoint x,int dir,RootThrowLedger? ledger=null)
     {
+        if (ledger?.Contract.View==RootThrowView.Wide)
+            return x;
         var front=ledger==null ? (FixedPoint)Limit :
             FixedPoint.FromFraction(ledger.CenterQuarters*dir,4)+145;
         return x*dir>front-Route.Width ? (front-Route.Width)*dir : x;
@@ -58,9 +62,10 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
 
     internal static SourceRootThrowExecution Start(RootGrab g,RootThrowContract? contract)
     {
+        int envelope=contract?.Envelope ?? Limit;
         if (g.Issuer is not (0 or 1) || g.HitId != Route.Hit || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
-            g.Frame < Route.Startup || g.Life is < 1 or > 1500 || g.FromX < -Limit || g.FromX > Limit ||
-            g.ToX < -Limit || g.ToX > Limit || (g.ToX-g.FromX)*g.Facing < 30 ||
+            g.Frame < Route.Startup || g.Life is < 1 or > 1500 || g.FromX < -envelope || g.FromX > envelope ||
+            g.ToX < -envelope || g.ToX > envelope || (g.ToX-g.FromX)*g.Facing < 30 ||
             (g.ToX-g.FromX)*g.Facing > (contract==null ? 48 : Route.Range))
             throw new ArgumentException("Invalid standing root contact.");
         if (contract==null && RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
@@ -79,10 +84,17 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     // When the camera is stretched over both roots the reachable edge is
     // the previous midpoint (quarter-unit camera grid) plus half the 290 span.
     // Before that regime the edge cannot constrain this body's speed.
-    private float AdvanceX(float speed)
+    private float AdvanceX(float speed,RootThrowContract contract)
     {
         int dir=Grab.Facing;
         float local=X*dir;
+        if (contract.View==RootThrowView.Wide)
+        {
+            if (local+speed>contract.Envelope)
+                throw new NotSupportedException("Unobserved wide stage edge.");
+            return dir*(local+speed);
+        }
+        if (FloorEdge.HasValue) return dir*Math.Min(local+speed,FloorEdge.Value);
         float midpoint=((float)IssuerX.ToDouble()*dir+local)*.5f;
         float limit=Math.Clamp(MathF.Round(midpoint*4,MidpointRounding.AwayFromZero)*.25f+145,-5,Limit);
         return dir*Math.Min(local+speed,limit);
@@ -101,7 +113,17 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             if (x>edge) x=edge;
             if (x<=IssuerX*dir) throw new ArgumentException("Unreachable issuer movement.");
         }
-        return this with {IssuerX=x*dir, Travel=Travel+(moved ? "1" : "0")};
+        float? screen=FloorEdge;
+        if (screen is float prior)
+        {
+            // While the body rests on the floor it does not pull the camera.
+            // Fixed 60 Hz, three tension adjustments, then quarter-unit rounding.
+            float target=Math.Min(Limit,145+((float)x.ToDouble()+X*dir)*.5f);
+            for (int i=0;i<3;i++)
+                prior=Math.Min(target,prior+(target-prior)*.05f+.1f);
+            screen=MathF.Round(prior*4,MidpointRounding.AwayFromZero)*.25f;
+        }
+        return this with {IssuerX=x*dir, FloorEdge=screen, Travel=Travel+(moved ? "1" : "0")};
     }
 
     internal SourceRootThrowExecution Tick(int frame,RootThrowLedger? ledger)
@@ -147,30 +169,31 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
                         throw new NotSupportedException("Early or unobserved free-space landing.");
                     float slide=contract==null ? 0 : Route.FlightSpeed*.75f;
                     return n with { LibrarySeat=Route.Library(Route.Own,Grab.Issuer),
-                        X=contract==null ? X : AdvanceX(slide), Slide=slide,
+                        FloorEdge=contract?.View==RootThrowView.Standard ? X*Grab.Facing : null,
+                        Slide=slide,
                         StateNumber=Route.Own, Time=1, Y=0, VelocityY=0 };
                 }
                 if (n.IssuerState != Route.Action) throw new NotSupportedException("Interrupted fall.");
                 float vy = n.VelocityY + (t > 4 ? Route.Gravity : 0);
                 int gameTime=checked((contract?.FirstGameTime ?? ClockOrigin)+frame);
                 return n with {
-                    X=contract==null ? FlightX(X,Grab.Facing) : AdvanceX(Route.FlightSpeed),
+                    X=contract==null ? FlightX(X,Grab.Facing) : AdvanceX(Route.FlightSpeed,contract),
                     Y=Y+vy, VelocityY=vy,
                     NextPause = !Lethal && t<Route.PauseWindow && gameTime%2==0 ? Route.PauseLength : 0
                 };
             case var own when own==Route.Own:
-                if (contract!=null) n=n with { X=AdvanceX(Slide) };
                 return Time < 4 ? n : n with { StateNumber=5101, Time=1, Y=20, VelocityY=-4.1f };
             case 5101 when n.LibrarySeat == Receiver:
-                if (contract!=null) n=n with { X=AdvanceX(Slide) };
                 if (VelocityY > 0 && Y >= 12)
-                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0, Slide=Slide*.85f };
+                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0, Slide=Slide*.85f,
+                        X=contract==null ? X : AdvanceX(Slide*.85f,contract) };
                 float bounce = VelocityY + .4f;
-                return n with { Y=Y+bounce, VelocityY=bounce };
+                return n with { Y=Y+bounce, VelocityY=bounce, FloorEdge=null,
+                    X=contract==null ? X : AdvanceX(Slide,contract) };
             case 5110 when n.LibrarySeat == Receiver:
                 if (Time >= (Lethal ? 3 : 30))
                     return n with { StateNumber=Lethal ? 5150 : 5120, Time=1, Slide=0 };
-                return contract==null ? n : n with { X=AdvanceX(Slide), Slide=Slide*.85f };
+                return contract==null ? n : n with { X=AdvanceX(Slide*.85f,contract), Slide=Slide*.85f };
             case 5120 when n.LibrarySeat == Receiver && !Lethal:
                 return Time < 27 ? n : n with { StateNumber=0, Time=1 };
             default:

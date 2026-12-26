@@ -7,12 +7,14 @@ namespace NewKOF.BattleCore.Simulation;
 // The screenpack selects a schedule at session creation. It cannot inject
 // GameTime, a pause sequence, a landing tick or an animation cursor.
 public enum RootThrowOpening { Short, ExtraControlTick }
+public enum RootThrowView { Standard, Wide }
 
 /// <summary>Local aliases for two instances of the same hidden fixture.
 /// Names never resolve a character, a file, or a state library.</summary>
 public sealed record RootThrowContract(string Left, string Right, int LeftLife=1500, int RightLife=1500,
-    RootThrowOpening Opening=RootThrowOpening.Short)
+    RootThrowOpening Opening=RootThrowOpening.Short,RootThrowView View=RootThrowView.Standard)
 {
+    internal int Envelope => View==RootThrowView.Wide ? 385 : 295;
     internal int FirstGameTime => Opening switch {
         RootThrowOpening.Short => 125,
         RootThrowOpening.ExtraControlTick => 126,
@@ -24,7 +26,8 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
         static bool Alias(string name) => name is {Length:>=1 and <=32} && name.All(char.IsAsciiLetterOrDigit);
         static bool Measured(int life) => life is 1 or 115 or 116 or 200 or 1500;
         if (!Alias(Left) || !Alias(Right) || !Measured(LeftLife) || !Measured(RightLife) ||
-            LeftLife!=1500 && RightLife!=1500 || !Enum.IsDefined(Opening))
+            LeftLife!=1500 && RightLife!=1500 || !Enum.IsDefined(Opening) || !Enum.IsDefined(View) ||
+            View==RootThrowView.Wide && (LeftLife!=1500 || RightLife!=1500 || Opening!=RootThrowOpening.Short))
             throw new ArgumentException("Unmeasured fixture, opening or starting life.");
     }
 }
@@ -32,12 +35,13 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
 // One immutable source shape, shared by both seats. Other shapes cannot be
 // supplied by a replay. The two edges belong to the issuer's animation, not
 // the receiver's clock or the number of real frames since contact.
-internal sealed record RootThrowRoute(int Hit, int Startup, int Range, int Action, int Borrowed,
+internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, int Action, int Borrowed,
     int Recovery, int Transfer, int Own, int Width, int Offset, int PaymentTick, int TransferTick, int EndTick,
     float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength)
 {
     internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
-    internal static readonly RootThrowRoute Mirror = new(1500,40,48,1501,1502,37,1406,5100,
+    // Largest observed stationary mirror gap. No change to D97 or to the legacy F3 move.
+    internal static readonly RootThrowRoute Mirror = new(1500,40,140-Walk*12,1501,1502,37,1406,5100,
         90,85,101,151,185,10.8f,-8.4f,.66f,12,2);
 
     internal int Library(int state, int issuer) =>
@@ -60,6 +64,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
 
     private int Constrain(float left,float right)
     {
+        if (Contract.View==RootThrowView.Wide) return 0;
         float center=right-left>=200 ? (left+right)*.5f :
             Math.Clamp(CenterQuarters*.25f,right-100,left+100);
         return Math.Clamp((int)MathF.Round(4*center,MidpointRounding.AwayFromZero),-600,600);
@@ -97,6 +102,8 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         if (Contract==null) throw new ArgumentException("Missing contract.");
         Contract.Validate();
         if (CenterQuarters is < -600 or > 600 || s.Frame==0 && CenterQuarters!=0 ||
+            Contract.View==RootThrowView.Standard && round.Execution==null &&
+                s.Fighter(1).PositionX-s.Fighter(0).PositionX>290 ||
             !CameraMatches(s,round.Execution?.Grab) ||
             Contract.LeftLife!=round.LeftLife || Contract.RightLife!=round.RightLife ||
             Contract.FirstGameTime!=s.SourceGameTimeBase || LeftReceived<0 || RightReceived<0 ||

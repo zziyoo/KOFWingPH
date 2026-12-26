@@ -66,6 +66,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
 
     internal void Validate(BattleState s)
     {
+        int envelope=Ledger?.Contract?.Envelope ?? 295;
         if (Ledger==null && (!Allowed(LeftLife,RightLife) || s.SourceGameTimeBase!=SourceRootThrowExecution.ClockOrigin) ||
             s.StateVersion!=BattleState.CurrentStateVersion || s.Frame>BattleEvent.MaxFrameForEventIds ||
             s.SourceOpening!=null || s.SourceRandom!=null || s.TargetAcquisitions!=null ||
@@ -75,7 +76,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             s.Fighter(0).Id!=0 || s.Fighter(1).Id!=1 || s.Fighter(0).Facing!=Facing.Right ||
             s.Fighter(1).Facing!=Facing.Left || s.Fighters.Any(f=>f.MaxHealth!=1500) ||
             s.Fighters.Any(f=>f.RecognitionState.LastObservedFrame!=s.Frame-1) ||
-            s.Fighter(0).PositionX < -295 || s.Fighter(1).PositionX > 295 ||
+            s.Fighter(0).PositionX < -envelope || s.Fighter(1).PositionX > envelope ||
             s.Fighter(0).PositionX >= s.Fighter(1).PositionX ||
             Captures<0 || Ledger==null && Captures>2 || (Captures==0 ? Issuer!=null : Issuer is not (0 or 1)))
             throw new ArgumentException("Wrong live root domain.");
@@ -152,7 +153,7 @@ public sealed partial class BattleSimulation
     private readonly RootThrowContract? _contract;
 
     internal BattleSimulation(FightRoster roster, SourceRootThrowPair pair, int leftLife,int rightLife,RootThrowContract? contract)
-        : this(roster,new StageDefinition(-295,295,0,30))
+        : this(roster,new StageDefinition(-(contract?.Envelope ?? 295),contract?.Envelope ?? 295,0,30))
         => (_livePair,_leftLife,_rightLife,_contract)=(pair,leftLife,rightLife,contract);
 
     private BattleStepResult StepLive(BattleState s, FrameInput input)
@@ -179,6 +180,8 @@ public sealed partial class BattleSimulation
             standing[i]=standing[i] with { PositionX=s.Fighter(i).PositionX };
             next=new BattleState(next.Frame,standing,next.StateVersion);
         }
+        if (_contract?.View==RootThrowView.Standard && next.Fighter(1).PositionX-next.Fighter(0).PositionX>290)
+            throw new NotSupportedException("Free movement outside the observed camera span.");
         if (round.Ledger!=null) round=round with { Ledger=round.Ledger.FrameCamera(next) };
         if (next.SourceTargets is { Count: 1 } targets)
         {

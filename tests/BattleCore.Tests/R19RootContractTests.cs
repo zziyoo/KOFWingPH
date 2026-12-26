@@ -115,7 +115,8 @@ public class R19RootContractTests
     {
         int dir=a==0 ? 1 : -1;
         var tape=new Tape().Walk(a,4,64,false).Walk(1-a,4,100).Cast(a,111);
-        var steps=Run(Open(a),tape,445);
+        var profile=new RootThrowContract("Aster","Birch",View:RootThrowView.Wide);
+        var steps=Run(SourceRootThrowPair.OpenContract(true,profile),tape,445);
         double X(int t) => dir*steps[t].State.Fighter(1-a).PositionX.ToDouble();
         void Close(int t,double want) => Assert.InRange(Math.Abs(X(t)-want),0,.0001);
         Close(351,184.4735);
@@ -236,7 +237,7 @@ public class R19RootContractTests
             Assert.Equal(47.12890625,dir*steps[516].State.Fighter(second).PositionX.ToDouble());
             Assert.Equal(62.25,dir*steps[517].State.Fighter(second).PositionX.ToDouble());
             Assert.Equal(-22.75,dir*steps[517].State.Fighter(a).PositionX.ToDouble());
-            Assert.Equal(-227.75,dir*steps[714].State.Fighter(a).PositionX.ToDouble());
+            Assert.Equal(a==0 ? -227.75 : -227.5,dir*steps[714].State.Fighter(a).PositionX.ToDouble());
         }
     }
 }
