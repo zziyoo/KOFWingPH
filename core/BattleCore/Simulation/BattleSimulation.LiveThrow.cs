@@ -29,12 +29,12 @@ public sealed partial class SourceRootThrowPair
 
     private static BattleSession OpenPair(int leftLife,int rightLife,RootThrowContract? contract,BattleState? restore)
     {
-        var route=RootThrowRoute.Mirror;
+        var route=contract?.Route ?? RootThrowRoute.Mirror;
         FighterDefinition Fighter(string id) => new(id,
             [new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
-            [new("capture", "orbit", route.Startup, 1, contract==null ? 5 : route.Recovery, throws: [
+            [new("capture", "orbit", route.Startup, route.Active, contract==null ? 5 : route.Recovery, throws: [
                 new("touch", contract==null ? 48 : route.Range, techable:false, targetStates:ThrowTargetStates.Standing)])],
-            movement:new MovementDefinition(RootThrowRoute.Walk, RootThrowRoute.Walk,
+            movement:new MovementDefinition(route.WalkStep, route.WalkStep,
                 3, 6, 9, 1, 2));
         var roster = contract==null ? new FightRoster(Fighter("Cobalt"),Fighter("Ember")) :
             new FightRoster(Fighter("audit-"+contract.Left),Fighter("audit-"+contract.Right));
@@ -113,13 +113,14 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             return;
         }
 
+        var route=Ledger?.Contract.Route ?? RootThrowRoute.Mirror;
         if (e.Grab is not {} g || Issuer!=g.Issuer || g.Life!=prior || s.SourceTargetRoundSerial!=1 ||
             s.SourceTargetSelection!=true || s.SourceTargets is not {} links || links.Count!=(e.Released ? 0 : 1) ||
             !e.Released && (links[0].HitId!=g.HitId || links[0].AcquiredFrame!=g.Frame ||
                 links[0].AttackerSeat!=a || links[0].TargetSeat!=b) ||
-            s.Fighter(b).LastThrowStartFrame!=g.Frame-RootThrowRoute.Mirror.Startup || g.Frame>=s.Frame ||
-            s.Frame-g.Frame>RootThrowRoute.Mirror.MaxFrames ||
-            s.Round!=(e.StateNumber==RootThrowRoute.Mirror.RecoveryBody.Knockout ?
+            s.Fighter(b).LastThrowStartFrame!=g.Frame-route.Startup || g.Frame>=s.Frame ||
+            s.Frame-g.Frame>route.MaxFrames ||
+            s.Round!=(e.StateNumber==e.Route.RecoveryBody.Knockout ?
                 RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress))
             throw new ArgumentException("Invalid acquisition, release or terminal round.");
 
@@ -130,7 +131,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
         for (int frame=g.Frame+1; frame<s.Frame; frame++)
         {
             expected=expected.Tick(frame,Ledger);
-            if (Ledger!=null && expected.IssuerState==0 && !expected.Lethal)
+            if (Ledger!=null && expected.IssuerState==route.Idle && !expected.Lethal)
             {
                 if (e.Travel==null || travel>=e.Travel.Length) throw new ArgumentException("Missing free actor motion.");
                 expected=expected.Follow(e.Travel[travel++]=='1');
@@ -143,7 +144,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
                 FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery) ||
             actor.MoveId!=(actor.IsInMove ? "capture" : null) ||
             actor.IsInMove && (actor.MoveStartedFrame<s.Frame-travel || actor.MoveStartedFrame>=s.Frame);
-        if (e!=expected || e.StateNumber==0 || e.ProjectReceiver(s.Fighter(b))!=s.Fighter(b) || invalidActor)
+        if (e!=expected || e.StateNumber==e.Route.Idle || e.ProjectReceiver(s.Fighter(b))!=s.Fighter(b) || invalidActor)
             throw new ArgumentException("Inconsistent clocks, positions, library or payment.");
     }
 }
@@ -192,7 +193,7 @@ public sealed partial class BattleSimulation
             var source=next.Fighter(a);
             var target=next.Fighter(b);
             if (s.Fighter(b).LogicState!=FighterLogicState.Standing ||
-                target.LogicState!=FighterLogicState.Knockdown || target.LastThrowStartFrame!=s.Frame-RootThrowRoute.Mirror.Startup ||
+                target.LogicState!=FighterLogicState.Knockdown || target.LastThrowStartFrame!=s.Frame-(_contract?.Route ?? RootThrowRoute.Mirror).Startup ||
                 _contract==null && (source.Health!=1500 || round.Captures>=2 || round.Issuer!=null && round.Issuer!=a ||
                 round.Captures==1 && target.Health!=1279))
                 throw new NotSupportedException("Unobserved receiver, issuer or repeated contact.");
@@ -213,7 +214,7 @@ public sealed partial class BattleSimulation
         int a=e.Grab.Issuer;
         if (e.Travel==null) fighters[a]=e.ProjectIssuer(fighters[a]);
         fighters[1-a]=e.ProjectReceiver(fighters[1-a]);
-        bool done=e.StateNumber==0;
+        bool done=e.StateNumber==e.Route.Idle;
         var state=new BattleState(frame,fighters,incoming.StateVersion,outcome) {
             RootThrow=round with { Execution=done ? null : e },
             SourceGameTimeBase=round.Ledger?.Contract.FirstGameTime ?? SourceRootThrowExecution.ClockOrigin,
@@ -231,7 +232,7 @@ public sealed partial class BattleSimulation
     {
         int a=old.Grab.Issuer, b=1-a;
         var e=old.Tick(s.Frame,round.Ledger);
-        if (_contract!=null && !e.Lethal && e.IssuerState==0)
+        if (_contract!=null && !e.Lethal && e.IssuerState==e.Route.Idle)
             return StepDuringGetup(s,input,round,old,e);
         if (input.ForPlayer(a)!=0 || input.ForPlayer(b)!=0 &&
             input.ForPlayer(b)!=(a==0 ? InputBits.Right : InputBits.Left))
@@ -244,7 +245,7 @@ public sealed partial class BattleSimulation
         if (e.Released && !old.Released) Emit(BattleEventType.ThrowRelease);
 
         var outcome=s.Round;
-        if (e.StateNumber==RootThrowRoute.Mirror.RecoveryBody.Knockout)
+        if (e.StateNumber==e.Route.RecoveryBody.Knockout)
         {
             outcome=RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win);
             Emit(BattleEventType.Knockout);
@@ -278,7 +279,7 @@ public sealed partial class BattleSimulation
             !(keys==back && s.Fighter(a).LogicState==FighterLogicState.Crouching))
             throw new NotSupportedException("No proved interruption during own-state recovery.");
         var roots=s.Fighters.ToArray();
-        if (old.IssuerState!=0) roots[a]=e.ProjectIssuer(roots[a]);
+        if (old.IssuerState!=old.Route.Idle) roots[a]=e.ProjectIssuer(roots[a]);
         var body=e.ProjectReceiver(roots[b]);
         // Feed this tick's actual body position to ground separation. Account
         // for the solver's one stun tick; source motion has already run.

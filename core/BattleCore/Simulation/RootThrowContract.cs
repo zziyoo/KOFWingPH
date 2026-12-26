@@ -14,6 +14,7 @@ public enum RootThrowView { Standard, Wide }
 public sealed record RootThrowContract(string Left, string Right, int LeftLife=1500, int RightLife=1500,
     RootThrowOpening Opening=RootThrowOpening.Short,RootThrowView View=RootThrowView.Standard)
 {
+    internal RootThrowRoute Route { get; init; } = RootThrowRoute.Mirror;
     internal int Envelope => View==RootThrowView.Wide ? 385 : 295;
     internal int FirstGameTime => Opening switch {
         RootThrowOpening.Short => 125,
@@ -40,6 +41,13 @@ internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, in
     float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength, RootRecovery RecoveryBody)
 {
     internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
+    internal int Active { get; init; } = 1;
+    internal FixedPoint WalkStep { get; init; } = Walk;
+    internal int GravityAfter { get; init; } = 4;
+    internal int PausePeriod { get; init; } = 2;
+    internal int Idle { get; init; }
+    internal RootLifePayment Pay(int frame,int life) => RootLifePayment.Resolve(frame,life);
+
     // Ties on the 1/4 grid go toward negative world X, even for seat 1.
     internal static int CameraGrid(float world) => (int)MathF.Ceiling(world*4-.5f);
     // Largest observed stationary mirror gap. No change to D97 or to the legacy F3 move.
@@ -51,10 +59,10 @@ internal sealed record RootThrowRoute(int Hit, int Startup, FixedPoint Range, in
             BounceGravity:.4f, BounceEnd:12, Knockdown:5110, SlideScale:.75f, Friction:.85f,
             DownTicks:30, DeadTicks:3, Rise:5120, RiseTicks:27, Knockout:5150));
 
-    internal int MaxFrames => 2+EndTick+PauseWindow/2*PauseLength+RecoveryBody.FloorTicks+
+    internal int MaxFrames => 2+EndTick+PauseWindow/PausePeriod*PauseLength+RecoveryBody.FloorTicks+
         RecoveryBody.BounceTicks+RecoveryBody.DownTicks+RecoveryBody.RiseTicks;
 
-    internal bool IsReleased(int state) => state==0 || state==RecoveryBody.Rise || state==RecoveryBody.Knockout;
+    internal bool IsReleased(int state) => state==Idle || state==RecoveryBody.Rise || state==RecoveryBody.Knockout;
 
     internal int Library(int state, int issuer) =>
         state==Borrowed || state==Transfer ? issuer :
@@ -115,15 +123,15 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         return Constrain(Math.Min(a,b),Math.Max(a,b))==CenterQuarters;
     }
 
-    private static void ValidateAction(FighterState f,int frame)
+    private void ValidateAction(FighterState f,int frame)
     {
         if (!f.IsInMove) return;
-        var route=RootThrowRoute.Mirror;
+        var route=Contract.Route;
         int age=frame-1-f.MoveStartedFrame;
         var phase=age<route.Startup ? FighterLogicState.Startup :
-            age==route.Startup ? FighterLogicState.Active : FighterLogicState.Recovery;
+            age<route.Startup+route.Active ? FighterLogicState.Active : FighterLogicState.Recovery;
         int remaining=age<route.Startup ? route.Startup-age :
-            age==route.Startup ? 1 : route.Startup+1+route.Recovery-age;
+            age<route.Startup+route.Active ? route.Startup+route.Active-age : route.Startup+route.Active+route.Recovery-age;
         if (f.MoveId!="capture" || f.MoveStartedFrame<0 || age<0 || remaining<=0 ||
             f.MoveElapsedFrames!=age || f.LogicState!=phase || f.PhaseRemainingFrames!=remaining)
             throw new ArgumentException("Unreachable root action phase.");
@@ -157,14 +165,14 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
             if (round.Execution==null || round.Execution.Travel!=null && seat==round.Issuer)
                 ValidateAction(f,s.Frame);
             bool current=round.Execution!=null && round.Issuer==1-seat;
-            int startup=RootThrowRoute.Mirror.Startup;
+            int startup=Contract.Route.Startup;
             if (received==0 ? last!=-1 || f.LastThrowStartFrame!=-1 :
                 last<startup || last>=s.Frame || f.LastThrowStartFrame!=last-startup ||
-                !current && s.Frame-last<RootThrowRoute.Mirror.MaxFrames)
+                !current && s.Frame-last<Contract.Route.MaxFrames)
                 throw new ArgumentException("Invalid contact history.");
             for (int i=0;i<received-(current ? 1 : 0);i++)
             {
-                life-=RootLifePayment.Resolve(0,life).Damage;
+                life-=Contract.Route.Pay(0,life).Damage;
                 if (life==0) throw new ArgumentException("KO cannot resume.");
             }
             if (f.Health!=life-(current ? round.Execution!.Payment?.Damage ?? 0 : 0))
