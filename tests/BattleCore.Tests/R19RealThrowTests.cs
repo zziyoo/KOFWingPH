@@ -160,6 +160,19 @@ public sealed class R19RealThrowTests
     }
 
     [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RejectMovingReceiverBeforePublishingAContact(int a)
+    {
+        var match=RealThrowProgram.Link(Image()).Open(true,Profile);
+        match.StepExact(94,t=>Pad(t,a,15));
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(1,t=>
+            a==0 ? new(t,0,InputBits.Left) : new(t,InputBits.Right,0)));
+        Assert.Equal(94,match.CurrentState.Frame);
+        Assert.Null(match.CurrentState.SourceTargets);
+    }
+
+    [ImageTheory]
     [InlineData("Entry","Attr",257)]
     [InlineData("Route","Borrowed",1501)]
     [InlineData("Route","Offset",86)]

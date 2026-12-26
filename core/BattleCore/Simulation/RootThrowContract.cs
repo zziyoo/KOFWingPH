@@ -132,6 +132,12 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
     {
         if (!f.IsInMove) return;
         var route=Contract.Route;
+        if (route.Source!=null)
+        {
+            int prior=f.Id==0 ? LastRight : LastLeft;
+            if (prior>=0 && f.MoveStartedFrame>prior && CrossesWakeup(prior,f.MoveStartedFrame))
+                throw new ArgumentException("Cannot resume an unproved wake-up overlap.");
+        }
         int age=frame-1-f.MoveStartedFrame;
         var phase=age<route.Startup ? FighterLogicState.Startup :
             age<route.Startup+route.Active ? FighterLogicState.Active : FighterLogicState.Recovery;
@@ -140,6 +146,16 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         if (f.MoveId!="capture" || f.MoveStartedFrame<0 || age<0 || remaining<=0 ||
             f.MoveElapsedFrames!=age || f.LogicState!=phase || f.PhaseRemainingFrames!=remaining)
             throw new ArgumentException("Unreachable root action phase.");
+    }
+
+    // A cast can whiff against a body still down. Starting before the
+    // receiver stands and remaining active after it stands would require
+    // the unlinked NotHitBy carry from the last get-up element.
+    internal bool CrossesWakeup(int contact,int started)
+    {
+        var route=Contract.Route;
+        int stand=contact+route.MaxFrames-1;
+        return started<=stand && started+route.Startup+route.Active-1>=stand;
     }
 
     internal RootThrowLedger Acquire(RootGrab g) => g.Issuer==0 ?

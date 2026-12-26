@@ -176,9 +176,18 @@ public sealed partial class BattleSimulation
         if (_contract?.Route.Source!=null)
         {
             const InputBits supported=InputBits.Down|InputBits.Left|InputBits.Right|InputBits.LightPunch;
-            foreach (var keys in new[]{input.Player1,input.Player2})
+            for (int seat=0;seat<2;seat++)
+            {
+                var keys=input.ForPlayer(seat);
                 if ((keys & ~supported)!=0 || keys.HasFlag(InputBits.Left|InputBits.Right))
                     throw new NotSupportedException("Input outside the observed ground command domain.");
+                var actor=s.Fighter(seat);
+                if (round.Execution==null && actor.IsInMove &&
+                    s.Frame-actor.MoveStartedFrame>=_contract.Route.Startup &&
+                    s.Frame-actor.MoveStartedFrame<_contract.Route.Startup+_contract.Route.Active &&
+                    (input.ForPlayer(1-seat)!=0 || s.Fighter(1-seat).LogicState!=FighterLogicState.Standing))
+                    throw new NotSupportedException("Unlinked target input during the source HitDef window.");
+            }
         }
         if (round.Execution is {} current)
             return StepCaptured(s,input,round,current);
@@ -302,6 +311,9 @@ public sealed partial class BattleSimulation
             (body.LogicState==FighterLogicState.Standing ? 0 : 1) };
         var step=StepOrdinary(new BattleState(s.Frame,roots,s.StateVersion),input);
         var next=step.State.Fighters.ToArray();
+        if (_contract?.Route.Source!=null && next[a].IsInMove &&
+            round.Ledger!.CrossesWakeup(e.Grab.Frame,next[a].MoveStartedFrame))
+            throw new NotSupportedException("Unproved cast across receiver wake-up protection.");
         if (keys==back) next[a]=next[a] with { PositionX=roots[a].PositionX };
         if (next[b].PositionX!=body.PositionX || step.Events.Any(x=>x.Type==BattleEventType.ThrowHit))
             throw new NotSupportedException("Unproved contact or displaced getup target.");
