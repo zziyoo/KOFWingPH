@@ -1586,7 +1586,8 @@ public sealed class BattleSimulation
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
                 f.LaunchReaction is { AirElapsedTicks: > 0 } || f.RecoveryProtectionRemainingFrames > 0 ||
-                f.RecoveryAfterHit != default || f.Var9Latch || f.LastReceivedHitDefId != 0) ||
+                f.RecoveryAfterHit != default || f.Var9Latch || f.LastReceivedHitDefId != 0 ||
+                f.BlockShakeEntryPower is not null) ||
             nextSuperPause.IsActive || nextOutro.IsActive || projectileStep.Projectiles.Any(p =>
                 p.DefinitionOwnerFighterId is not null || p.RemainingClashHits is not null || p.ReflectionCount != 0))
             snapshotVersion = Math.Max(snapshotVersion, BattleState.CurrentStateVersion);

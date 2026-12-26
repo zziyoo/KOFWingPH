@@ -12,12 +12,14 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public sealed record BattleState
 {
-    public const int CurrentStateVersion = 30;
+    public const int CurrentStateVersion = 31;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
     private const int MaxModeStateVersion = 22;
     private const int SuperPauseStateVersion = 23;
     private const int Var9StateVersion = 30;
+    private const int BlockShakeEntryStateVersion = 31;
+    private const int AirComboPauseStateVersion = 31;
     /// <summary>终局演出权威状态加入快照的版本（MVP-E5-r8）。</summary>
     public const int RoundOutroStateVersion = 24;
     /// <summary>下一个待模拟的逻辑帧号。初始为 0。</summary>
@@ -113,6 +115,10 @@ public sealed record BattleState
         superPause.Validate(Round.IsFinished);
         if (superPause.IsActive && stateVersion < SuperPauseStateVersion)
             throw new ArgumentException("SuperPause requires snapshot version 23.", nameof(stateVersion));
+        if ((superPause.Player1AirComboMovetime != 0 || superPause.Player2AirComboMovetime != 0) &&
+            stateVersion < AirComboPauseStateVersion)
+            throw new ArgumentException(
+                $"AirCombo pause movetime requires snapshot version {AirComboPauseStateVersion}.", nameof(stateVersion));
         SuperPause = superPause;
         RoundOutro = roundOutro ?? RoundOutroState.None;
         RoundOutro.Validate(frame, Round, stateVersion);
@@ -163,6 +169,9 @@ public sealed record BattleState
                 throw new ArgumentException("MAX mode requires snapshot version 22.", nameof(stateVersion));
             if (stateVersion < Var9StateVersion && (fighter.Var9Latch || fighter.LastReceivedHitDefId != 0))
                 throw new ArgumentException("var(9) latch state requires snapshot version 30.", nameof(stateVersion));
+            if (fighter.BlockShakeEntryPower is not null && stateVersion < BlockShakeEntryStateVersion)
+                throw new ArgumentException(
+                    $"Block shake entry power requires snapshot version {BlockShakeEntryStateVersion}.", nameof(stateVersion));
             if (stateVersion < 28 && (fighter.RecoveryProtectionRemainingFrames > 0 ||
                 fighter.LaunchReaction is { } reaction &&
                 (reaction.AirElapsedTicks != 0 || reaction.Phase == LaunchReactionPhase.AirTech)))
@@ -192,7 +201,8 @@ public sealed record BattleState
 
     /// <summary>
     /// 创建默认对局状态：两名满血角色面对面站立（动作待机，无识别历史）。
-    /// 状态格式版本 23 加入 SuperPause（E2）；22 = MAX 计时。16 = 招式实例反制确认。15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
+    /// 状态格式版本 31 加入防御震动首拍气量（BlockShakeEntryPower）与每席 AirCombo 暂停可动帧。
+    /// 30 = var(9) 锁存；23 = SuperPause（E2）；22 = MAX 计时；16 = 招式实例反制确认；15 = 阶段 11（新增 PendingThrow；14 版扩展空中防御状态）。
     /// 13 = 阶段 09B（新增权威回合计时器 RoundTimerRemainingFrames；
     /// 08D 的 12 版新增了 Projectiles 实体集合与 NextProjectileId）。
     /// 项目尚无序列化快照，无迁移负担，版本号只标记格式边界。

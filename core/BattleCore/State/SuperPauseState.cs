@@ -9,8 +9,11 @@ public readonly record struct SuperPauseState(int Initiator, int RemainingFrames
 {
     public const int MaxFrames = 120;
 
-    internal int Player1AirComboMovetime { get; init; }
-    internal int Player2AirComboMovetime { get; init; }
+    /// <summary>Hit-shake allowance that lets P1 act during this pause (0 = normal frozen rules).</summary>
+    public int Player1AirComboMovetime { get; init; }
+
+    /// <summary>Hit-shake allowance that lets P2 act during this pause (0 = normal frozen rules).</summary>
+    public int Player2AirComboMovetime { get; init; }
 
     /// <summary>是否正在冻结对手。</summary>
     public bool IsActive => RemainingFrames > 0;

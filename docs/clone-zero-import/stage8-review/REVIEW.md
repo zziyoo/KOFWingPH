@@ -72,3 +72,9 @@ python tools/CloneZero/stage8_review_probe.py --runtime <runtime> --raw <raw-par
 - `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release --nologo` 通过 4753 项，失败和跳过均为 0。隔离目录从本地测试资料补齐了 Git 忽略的 Terry 生成夹具。编译记录仍有测试工程已有的 `CS8600` 和 `xUnit2029` 警告。
 - `python -m unittest discover -s tools/CloneZero -p 'test_*.py'` 通过 25 项，其中历史报告的 116 个场景通过严格的事件和 `var(9)` 校验。`audit_hitdefs.py --check` 与原包一致，`audit_specials.py` 重跑后结果与提交的依赖图一致。
 - 固定原生 81 项实际运行成功。采集输出含原包和测试舞台的加载警告，全部场景均获得完成标志并通过 trace 完整性及对应的边界门禁。
+
+## 快照版本补验（版本 31）
+
+- `BlockShakeEntryPower` 与 `SuperPauseState.Player1AirComboMovetime`/`Player2AirComboMovetime` 纳入权威快照并公开；`BattleState.CurrentStateVersion = 31`。携带新增字段的 v30 及更旧快照在构造期拒绝；未携带字段的干净 v30 旧快照仍兼容，模拟器在字段实际出现时才把推进快照升至 31。
+- `CloneZeroStage8SnapshotTests` 用 JSON 文本往返新增字段并重建全新 `BattleState`/新数组（不复用原对象引用），回放比较：含 980/1000 气、站/蹲姿、两席防御的首次 shake 快照保持首拍原气量并正确拒绝或发动 255；发起方位于两席的 SuperPause 在 AirCombo231 命中后仅受击席获得 11 拍可动帧，逐拍递减至 0 后恢复冻结，越界 movetime 被拒。
+- 全量核心 4760 通过 / 0 失败 / 0 跳过；Python 25 项通过；116 例原生门禁缓存命中全部通过；81 场原生审计重跑三组 manifest/trace SHA-256 均一致，逐帧 CSV 归一化换行后逐字节一致。640/610 共用积分残值保持原样，未改统一积分规则。

@@ -6,7 +6,7 @@
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
 - 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六/七/八阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4734 通过 / 0 失败 / 0 跳过**（约 46 s；第七阶段 4703 基础上第八阶段净增 31 项，含 `CloneZeroAirComboTests` 逐帧回放/边界/KO/无敌/Godot 契约与状态校验）
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4760 通过 / 0 失败 / 0 跳过**（约 39 s；第七阶段 4703 基础上第八阶段净增 31 项，第八阶段独立复审 22 项含逐帧回放/边界/KO/无敌/Godot 契约与状态校验，复审补验快照版本 7 项）
 - 原生对照：`docs/clone-zero-import/native-probe.json` 共 **116** 个用例；探针 `v9` 逐帧时间线、116 例严格观测契约全部通过门禁（P1 非零 **31** 例、P2 全 0，`test_native_gate.py` 12 项 OK）
 - 第八阶段 Godot 逐帧动画验收：`docs/clone-zero-import/godot-air-combo-audit.json`（真实 `K+I` 键入触发地面 250，P2 渲染 `air_combo_231(231)→air_combo_232(232)→air_combo_5120(5120)` 序列与 tick 集合精确匹配；原 GroundSlam Godot 审计复跑结果不变）
 - 实际 Godot 逐帧动画验收：`docs/clone-zero-import/godot-launch-audit.json`（真实 Godot Game 壳 Vulkan + 真实逻辑帧按键；P2 被 260 命中高空目标并逐帧验证 `launch_Shake→Lift→Rise→Fall→Impact→Bounce→LyingImpact→Lying→Wakeup`）
@@ -649,3 +649,13 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
   - 零 `ERROR:`/`SCRIPT ERROR:`，报告写入 `docs/clone-zero-import/godot-air-combo-audit.json`（SHA-256 `c7db768d46a5acab451c290824a70b4c6d481668fbe9af7614b5dc5288183ad8`）。
 - 同机复跑原 `ground-slam` Godot 审计：`hitY=63.2528`、`p2Health=875`、`launchSequenceMatched=True`，`docs/clone-zero-import/godot-launch-audit.json` 内容零变化。
 - `dotnet build core/BattleCore/BattleCore.csproj -c Release` 与 `dotnet build NewKOF.csproj` 均 **0 警告 0 错误**；全量 `dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` 为 **4734 通过 / 0 失败 / 0 跳过**；Python `test_native_gate.py`（12 项）、`test_importer_boundaries.py`（12 项）与 `audit_hitdefs.py --check` 全部通过。
+
+### 14.7 独立复审补验：首拍气量与每席暂停可动帧快照（版本 31）
+
+- 复审来源：`audit/clone-zero-stage8-review` 的 `689766313cb4b15a93169ba466913d9a2858059c`（基线 `217bcc35c78de72c86cd2c64bf03e70ea69f6450`）已核实并择取以下已复现修复到 `codex/clone-zero-import`：CD255 首拍气量/按钮边沿/预防御和弦，AirCombo 后续暂停与 5120 起身保护，投射物非法 AirCombo 配置拒绝；生成器同步把 `gcCD.bufferLifetimeFrames` 收为 0。
+- 快照版本：`BattleState.CurrentStateVersion` 升至 **31**；`BlockShakeEntryPower` 与 `SuperPauseState.Player1AirComboMovetime`/`Player2AirComboMovetime` 作为权威快照字段公开只读（后者由内部改为公开 init，便于真实序列化）。版本号低于 31 的快照携带任一新增字段即拒绝（`Block shake entry power requires snapshot version 31` / `AirCombo pause movetime requires snapshot version 31`），未携带新增字段的旧版（含 v29/v30 干净快照）保持兼容；`BattleSimulation` 在新增状态实际出现的帧自动把推进快照升到 31。
+- 补验测试 `CloneZeroStage8SnapshotTests`（7 项）：
+  - 防御首拍气量：真实模拟站/蹲姿与两席防御，在首次 shake 快照（rel13，`HitstopRemainingFrames>0`）断言 `BlockShakeEntryPower` 保存防御奖励前原气量（测试取 980/1000）；气量 980 首拍拒绝即使防御奖励后 `Power==1000`，气量 1000 首拍接受并只扣 1000（余 20）。字段经 `System.Text.Json` 文本往返后重建全新 `BattleState`/新数组（不复用旧状态对象引用），逐步回放与原件相等；v30 携带字段被拒、清空字段的 v30 兼容。
+  - 每席暂停可动帧：构造发起方分别位于两席的活跃 SuperPause，真实命中触发 AirCombo231 后对应受击席获得 11 拍 `AirComboMovetime`，另一席保持 0；`Frozen(seat)` 按席放行；暂停越界（movetime > RemainingFrames）在快照接受时拒绝；字段 JSON 往返重建新快照后连续 13 拍回放与原件逐项相等，可动帧逐拍递减至 0 后该席恢复冻结。
+- 明确未改：640/610 共用 `FixedPoint`/`AirborneMovement` 积分残值（`396` raw，0.0060424805 单位）与统一积分规则保留，不在本阶段改动。
+- 复跑结果：全量核心 **4760/0/0**；`tools/CloneZero` Python 测试 **25/25**（含 116 例 `native-probe.json` 严格门禁）；`native_compare.py` 116 例缓存命中 0 次引擎重跑全部通过；`stage8_review_probe.py` 实际重跑 81 场（主 71 + 补充 8 + 移动 2），三组 manifest 与 trace SHA-256 与提交证据逐项相等，逐帧 CSV 归一化换行后逐字节相等。`CloneZero2000.hidden` 保持 `true`，未合 main、未改正式包或通用实验分支、未上传私有素材。
