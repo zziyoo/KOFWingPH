@@ -78,14 +78,14 @@ public sealed class MenuInputRouter
 
     private readonly List<MenuInput> _buffer = new();
 
-    public void ObserveKey(InputEventKey key)
+    public void ObserveKey(InputEventKey key, MenuInputScope scope)
     {
         if (key.Echo)
             return;
         if (key.Pressed)
         {
             _heldKeys.Add(key.Keycode);
-            QueueKey(key.Keycode);
+            QueueKey(key.Keycode, scope);
         }
         else
         {
@@ -93,13 +93,13 @@ public sealed class MenuInputRouter
         }
     }
 
-    public void ObservePad(InputEventJoypadButton pad)
+    public void ObservePad(InputEventJoypadButton pad, MenuInputScope scope, bool inCombat)
     {
         (int, JoyButton) id = (pad.Device, pad.ButtonIndex);
         if (pad.Pressed)
         {
             _heldPad.Add(id);
-            QueuePad(pad.Device, pad.ButtonIndex);
+            QueuePad(pad.Device, pad.ButtonIndex, scope, inCombat);
         }
         else
         {
@@ -197,8 +197,7 @@ public sealed class MenuInputRouter
                 _buffer.Add(new MenuInput(MenuCommand.Confirm, seat));
         }
         Array.Clear(_pendingConfirm);
-        // 公共确认键（Enter / 手柄菜单确认）在双席界面是独立入口：同帧的席位确认
-        // 只确认各自光标，公共确认仍需生效，否则双方就绪后无法进入下一步。
+        // 仅独立按下的公共确认键会到这里。复用同一物理按键时只派发席位动作。
         if (_pendingMenuConfirm &&
             (perSeat || !_buffer.Exists(item => item.Command == MenuCommand.Confirm)))
             _buffer.Add(new MenuInput(MenuCommand.Confirm, -1));
@@ -259,9 +258,10 @@ public sealed class MenuInputRouter
         _ => -1,
     };
 
-    private void QueueKey(Key key)
+    private void QueueKey(Key key, MenuInputScope scope)
     {
         InputBindings bindings = InputBindings.Current;
+        bool seatAction = false;
         for (int seat = 0; seat < 2; seat++)
         {
             for (int i = 0; i < DirectionActions.Length; i++)
@@ -269,10 +269,19 @@ public sealed class MenuInputRouter
                     _pendingDirection[seat] |= 1 << i;
             for (int i = 0; i < ConfirmActions.Length; i++)
                 if (bindings.Keys(seat, ConfirmActions[i]).Contains(key))
+                {
+                    seatAction = true;
                     _pendingConfirm[seat] = true;
-            if (bindings.Keys(seat, FightAction.Avoid).Contains(key)) _pendingPalette[seat] |= 1;
-            if (bindings.Keys(seat, FightAction.Blowback).Contains(key)) _pendingPalette[seat] |= 2;
+                }
+            if (scope == MenuInputScope.PerSeat)
+            {
+                int palette = (bindings.Keys(seat, FightAction.Avoid).Contains(key) ? 1 : 0)
+                    | (bindings.Keys(seat, FightAction.Blowback).Contains(key) ? 2 : 0);
+                _pendingPalette[seat] |= palette;
+                seatAction |= palette != 0;
+            }
         }
+        if (scope == MenuInputScope.PerSeat && seatAction) return;
         if (bindings.Matches(MenuAction.Confirm, key) || key is Key.Space or Key.KpEnter)
             _pendingMenuConfirm = true;
         if (bindings.Matches(MenuAction.Back, key) || key == Key.Backspace || key == Key.Escape)
@@ -285,9 +294,10 @@ public sealed class MenuInputRouter
             _pendingPause = true;
     }
 
-    private void QueuePad(int device, JoyButton button)
+    private void QueuePad(int device, JoyButton button, MenuInputScope scope, bool inCombat)
     {
         InputBindings bindings = InputBindings.Current;
+        bool back = bindings.MatchesPad(MenuAction.Back, button);
         for (int seat = 0; seat < 2; seat++)
         {
             if (bindings.PadIndex(seat) != device)
@@ -295,15 +305,31 @@ public sealed class MenuInputRouter
             for (int i = 0; i < DirectionActions.Length; i++)
                 if (bindings.PadButtons(seat, DirectionActions[i]).Contains(button))
                     _pendingDirection[seat] |= 1 << i;
-            for (int i = 0; i < ConfirmActions.Length; i++)
-                if (bindings.PadButtons(seat, ConfirmActions[i]).Contains(button))
-                    _pendingConfirm[seat] = true;
-            if (bindings.PadButtons(seat, FightAction.Avoid).Contains(button)) _pendingPalette[seat] |= 1;
-            if (bindings.PadButtons(seat, FightAction.Blowback).Contains(button)) _pendingPalette[seat] |= 2;
+            if (scope == MenuInputScope.PerSeat)
+            {
+                int palette = (bindings.PadButtons(seat, FightAction.Avoid).Contains(button) ? 1 : 0)
+                    | (bindings.PadButtons(seat, FightAction.Blowback).Contains(button) ? 2 : 0);
+                if (palette != 0)
+                {
+                    _pendingPalette[seat] |= palette;
+                    return;
+                }
+            }
+            // A is both a punch/kick and menu confirm. One press must not ready
+            // P1 and then immediately confirm the dummy. B is Back in menus,
+            // but its combat binding must never open pause during a round.
+            foreach (FightAction action in ConfirmActions)
+            {
+                if (!bindings.PadButtons(seat, action).Contains(button)) continue;
+                if (inCombat) return;
+                if (back) _pendingBack = true;
+                else _pendingConfirm[seat] = true;
+                return;
+            }
         }
         if (bindings.MatchesPad(MenuAction.Confirm, button))
             _pendingMenuConfirm = true;
-        if (bindings.MatchesPad(MenuAction.Back, button))
+        if (back)
             _pendingBack = true;
         if (bindings.MatchesPad(MenuAction.Pause, button))
             _pendingPause = true;

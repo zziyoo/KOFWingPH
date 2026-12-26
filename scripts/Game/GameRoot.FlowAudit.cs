@@ -8,10 +8,13 @@ public sealed partial class GameRoot
     // Read-only package evidence. Never used to advance or settle a match.
     internal void PrintFlowAudit(int render)
     {
-        if (_trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit"))
+        bool tableAudit = _trainingMoveList && OS.GetCmdlineUserArgs().Contains("--ui-move-list-audit");
+        bool menuAudit = (_screen is Screen.MainMenu or Screen.TeamSelect or Screen.CharacterSelect or Screen.Versus)
+            && OS.GetCmdlineUserArgs().Contains("--ui-menu-audit");
+        if (tableAudit || menuAudit)
         {
             var labels = _ui.FindChildren("*", "Label", true, false).OfType<Label>()
-                .Where(label => label.IsVisibleInTree() && (!_moveBody.IsAncestorOf(label) ||
+                .Where(label => label.IsVisibleInTree() && (!tableAudit || !_moveBody.IsAncestorOf(label) ||
                     label.GetGlobalRect().Intersects(new Rect2(27, 115, ListWidth, ListHeight))))
                 .Select(label =>
             {
@@ -24,7 +27,8 @@ public sealed partial class GameRoot
                     neededWidth = extent.X, neededHeight = extent.Y,
                     x = label.GlobalPosition.X, y = label.GlobalPosition.Y };
             });
-            GD.Print("[MoveListAudit] " + JsonSerializer.Serialize(new { render, labels }));
+            GD.Print((tableAudit ? "[MoveListAudit] " : "[MenuAudit] ") +
+                JsonSerializer.Serialize(new { render, labels }));
         }
         var state = _battle?.CurrentBattleState;
         var clips = _battle?.TrainingDirector?.Recordings;
@@ -33,6 +37,7 @@ public sealed partial class GameRoot
         GD.Print("[FlowAudit] " + JsonSerializer.Serialize(new
         {
             render, screen = _screen.ToString(), mode = _mode.ToString(),
+            mainIndex = _mainIndex, mainId = _screen == Screen.MainMenu ? MainItems()[_mainIndex].Id : null,
             stage = Stage.StageId, p1 = P1Entry.FighterId, p2 = P2Entry.FighterId,
             team1 = _p1Team.Select(i => Selectable[i].FighterId).ToArray(),
             team2 = _p2Team.Select(i => Selectable[i].FighterId).ToArray(),

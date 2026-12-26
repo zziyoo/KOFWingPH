@@ -137,17 +137,20 @@ public sealed partial class GameRoot
             bool selected = i == _mainIndex;
             Color color = !item.Enabled ? new Color(0.42f, 0.45f, 0.54f)
                 : selected ? GameUi.Gold : GameUi.Text;
-            string prefix = selected ? "▶  " : "    ";
+            int y = 184 + i * 60;
             string suffix = item.Enabled ? "" : L10n.T("menu.notAvailable");
-            AddLabel(_ui, prefix + item.Label + suffix, new Vector2(92, 184 + i * 62),
-                new Vector2(560, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
+            AddLabel(_ui, item.Label + suffix, new Vector2(138, y),
+                new Vector2(520, 52), selected ? 34 : 29, selected ? _extra : _bold, color);
             if (selected)
+            {
+                AddLabel(_ui, "▶", new Vector2(90, y), new Vector2(40, 52), 29, _extra, color);
                 _ui.AddChild(new ColorRect
                 {
                     Color = GameUi.Accent,
-                    Position = new Vector2(68, 184 + i * 62),
+                    Position = new Vector2(68, y),
                     Size = new Vector2(7, 52),
                 });
+            }
         }
 
         var info = AddPanel(new Rect2(884, 168, 330, 420), new Color(0.02f, 0.03f, 0.08f, 0.66f),
@@ -226,15 +229,15 @@ public sealed partial class GameRoot
             bool selected = Selectable[i].FighterId == entry.FighterId;
             var card = new Panel
             {
-                Position = new Vector2(22 + (i - first) * 192, 288),
-                Size = new Vector2(178, 46),
+                Position = new Vector2(22 + (i - first) * 198, 288),
+                Size = new Vector2(188, 46),
             };
             card.AddThemeStyleboxOverride("panel", GameUi.PanelStyle(
                 selected ? new Color(0.26f, 0.10f, 0.10f, 0.95f) : new Color(0.05f, 0.06f, 0.09f, 0.8f),
                 selected ? GameUi.Accent : new Color(1, 1, 1, 0.10f), 8, 2, 8));
             panel.AddChild(card);
             AddLabel(card, (i + 1) + "  " + Selectable[i].LocalName + " · " + L10n.ModeName(Selectable[i].Mode),
-                new Vector2(10, 6), new Vector2(156, 32), 17, selected ? _extra : _bold,
+                new Vector2(10, 6), new Vector2(168, 32), 17, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Muted);
         }
     }
@@ -291,10 +294,10 @@ public sealed partial class GameRoot
                 GameUi.Muted);
             AddPaletteLabel(row, seat, i, new Vector2(280, 24), 196);
         }
-        AddLabel(panel, L10n.T("team.order"), new Vector2(22, 352), new Vector2(496, 24), 14,
+        AddLabel(panel, L10n.T("team.order"), new Vector2(22, 352), new Vector2(242, 24), 14,
             _regular, GameUi.Muted);
-        AddLabel(panel, PaletteHint(seat, Selectable[team[cursor]]), new Vector2(22, 352),
-            new Vector2(496, 24), 15, _bold, GameUi.Cyan, HorizontalAlignment.Right);
+        AddLabel(panel, PaletteHint(seat, Selectable[team[cursor]]), new Vector2(270, 352),
+            new Vector2(248, 24), 15, _bold, GameUi.Cyan, HorizontalAlignment.Right);
     }
 
     private void BuildStageSelect()

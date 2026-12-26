@@ -30,7 +30,14 @@ public sealed partial class GameRoot : Control
 
     private enum MatchMode { Duel, Cpu, Team, Training }
 
-    private sealed record MenuItem(string Label, bool Enabled, Action? Action);
+    private sealed record MenuItem(string Id, bool Enabled, Action? Action)
+    {
+        public string Label => L10n.T(Id);
+    }
+
+    // UiCapture sends real inputs. Resolve its destinations from the same ordered
+    // menu the player sees, including the editor between Settings and Quit.
+    internal int MainMenuIndex(string id) => MainItems().FindIndex(item => item.Id == id);
 
     private RosterDatabase _roster = null!;
     private IReadOnlyList<StageRuntime> _stages = null!;
@@ -324,6 +331,9 @@ public sealed partial class GameRoot : Control
 
     public override void _Input(InputEvent @event)
     {
+        // The editor owns its LineEdits, shortcuts and modal dialogs. Typing a
+        // direction or saving a draft must not arm a repeat on the main menu.
+        if (_screen == Screen.PaletteEditor) return;
         if (@event is InputEventJoypadButton pad)
         {
             if (_screen == Screen.PadConfig && _padListening)
@@ -333,7 +343,8 @@ public sealed partial class GameRoot : Control
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            _menu.ObservePad(pad);
+            _menu.ObservePad(pad, MenuScope(), _screen == Screen.Battle && !BattleMenuOpen &&
+                (!LessonsOpen || LessonRunning));
             return;
         }
         if (@event is InputEventJoypadMotion motion)
@@ -365,7 +376,7 @@ public sealed partial class GameRoot : Control
             GetViewport().SetInputAsHandled();
             return;
         }
-        _menu.ObserveKey(key);
+        _menu.ObserveKey(key, MenuScope());
 
         if (_screen == Screen.Battle)
         {
@@ -560,6 +571,9 @@ public sealed partial class GameRoot : Control
                 else if (confirm) ConfirmMain();
                 else if (back) Back();
                 break;
+            case Screen.PaletteEditor:
+                // Keyboard and pointer input are handled by PaletteEditor.
+                break;
             case Screen.CharacterSelect:
                 {
                     // 练习模式单人操作：P1 确认自己的角色后，方向/确认自动转到假人席位。
@@ -716,6 +730,8 @@ public sealed partial class GameRoot : Control
 
     private void Go(Screen screen)
     {
+        if (screen == Screen.PaletteEditor || _screen == Screen.PaletteEditor)
+            _menu.ReleaseAll();
         _screen = screen;
         _screenEpoch++;
         GD.Print($"[MvpScreen] {screen}");
@@ -851,13 +867,13 @@ public sealed partial class GameRoot : Control
 
     private List<MenuItem> MainItems() => new()
     {
-        new(L10n.T("menu.pvp"), true, () => BeginSelection(MatchMode.Duel)),
-        new(L10n.T("menu.cpu"), true, () => BeginSelection(MatchMode.Cpu)),
-        new(L10n.T("menu.team"), true, () => BeginTeamSelection()),
-        new(L10n.T("menu.practice"), true, () => BeginSelection(MatchMode.Training)),
-        new(L10n.T("menu.settings"), true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
-        new(L10n.T("palette.title"), true, () => Go(Screen.PaletteEditor)),
-        new(L10n.T("menu.quit"), true, () => GetTree().Quit()),
+        new("menu.pvp", true, () => BeginSelection(MatchMode.Duel)),
+        new("menu.cpu", true, () => BeginSelection(MatchMode.Cpu)),
+        new("menu.team", true, () => BeginTeamSelection()),
+        new("menu.practice", true, () => BeginSelection(MatchMode.Training)),
+        new("menu.settings", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
+        new("palette.title", true, () => Go(Screen.PaletteEditor)),
+        new("menu.quit", true, () => GetTree().Quit()),
     };
 
     private void ConfirmMain()
@@ -1155,6 +1171,8 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-scene-add-child-ready", perfStep);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
+        // Snapshot by seat and member before StartManaged* binds the first
+        // round. Training resets and team handoffs reuse this scene's choices.
         scene.SetManagedPalettes(PaletteLineup(0), PaletteLineup(1));
         perfStep = PerfProbe.Begin();
         _hud.TrainingMode = _mode == MatchMode.Training;
@@ -1197,7 +1215,6 @@ public sealed partial class GameRoot : Control
             GD.Print($"[MvpTraining] dummy stance={stance} guard={guard}");
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
-            _trainingHitboxes = false;
             AttachTrainingTools(scene);
             _trainingPowerRegen = 0;
             _trainingRowScroll = 0;

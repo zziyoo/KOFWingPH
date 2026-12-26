@@ -148,7 +148,14 @@ internal sealed partial class PaletteEditor
         if (key.CtrlPressed && key.Keycode == Key.S) Save();
         else if (key.CtrlPressed && key.Keycode == Key.Z) History(key.ShiftPressed);
         else if (key.CtrlPressed && key.Keycode == Key.Y) History(true);
-        else if (key.Keycode == Key.Escape) Navigate(_back);
+        else if (key.Keycode == Key.Escape)
+        {
+            // A clean draft navigates synchronously and detaches this control.
+            // Consume Escape while the viewport still belongs to the editor.
+            GetViewport().SetInputAsHandled();
+            Navigate(_back);
+            return;
+        }
         else if (key.Keycode == Key.Space) _paused = !_paused;
         else if (key.Keycode == Key.Tab) Tab(!_effect);
         else if (_rows.Length > 0 && key.Keycode is Key.Up or Key.Down)

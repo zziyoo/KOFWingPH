@@ -265,9 +265,9 @@ public sealed partial class UiCapture : Node
         {
             switch (game.ShellScreen)
             {
-                case "MainMenu" when _autoTrainingDowns < (_autoStart switch
+                case "MainMenu" when _autoTrainingDowns < game.MainMenuIndex(_autoStart switch
                 {
-                    "training" => 3, "team" => 2, "cpu" => 1, _ => 0,
+                    "training" => "menu.practice", "team" => "menu.team", "cpu" => "menu.cpu", _ => "menu.pvp",
                 }):
                     SendP1Tap(FightAction.Down);
                     _autoTrainingDowns++;
@@ -482,7 +482,10 @@ public sealed partial class UiCapture : Node
                     _navMenuInit = true;
                     _navTimer = 0;
                 }
-                int downs = _navTarget is "training" or "pause" ? 3 : _navTarget == "pvp" ? 0 : 4;
+                int downs = game.MainMenuIndex(_navTarget switch
+                {
+                    "training" or "pause" => "menu.practice", "pvp" => "menu.pvp", _ => "menu.settings"
+                });
                 for (int i = 0; i < downs; i++)
                     if (_navTimer == 8 + i * 8)
                         SendP1Tap(FightAction.Down);
@@ -1606,10 +1609,11 @@ public sealed partial class UiCapture : Node
                     }
                     break;
                 }
-            case 2: // 主菜单：下×3 到“练习”，确认
-                if (_cycleTimer is 4 or 10 or 16)
+            case 2:
+                int target = game.MainMenuIndex("menu.practice");
+                if (_cycleTimer >= 4 && (_cycleTimer - 4) % 6 == 0 && (_cycleTimer - 4) / 6 < target)
                     SendP1Tap(FightAction.Down);
-                else if (_cycleTimer == 28)
+                else if (_cycleTimer == 10 + target * 6)
                     SendTap(Key.Enter);
                 if (screen == "CharacterSelect")
                 {
