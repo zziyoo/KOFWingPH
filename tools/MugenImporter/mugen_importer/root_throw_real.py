@@ -129,7 +129,7 @@ def _motion(ir, flight):
     common, phase = _parts(gate, "group", "&&", 2)
     round_gate, window = _parts(common, "group", "&&", 2)
     lo, hi = _interval(window, "time")
-    require(lo == 0, "late pause")
+    require(lo == 0 and hi >= lo, "invalid pause window")
     modulo, remainder = _parts(phase, "binary", "=", 2)
     clock, period = _parts(modulo, "binary", "%", 2)
     _symbol(clock, "gametime")
@@ -159,11 +159,11 @@ def _entry(ir, state, motion, idle):
     require(not any(attack_frames[element:]), "unexpected later attack box")
     standing = collision_boxes(_action(ir, idle), 2)
     require(standing and all(boxes == standing[0] for boxes in standing), "variable standing hurt boxes")
-    # Ikemen uses inclusive endpoints. Measure on the 1/256 grid, with both
-    # facing inwards. Convert the last included point to an exclusive bound.
+    # Fixed Ikemen RectIntersectAABB accepts zero overlap. Report the inclusive
+    # last point on the 1/256 grid, without widening by a whole world unit.
     reach = max(attack[2] + box[2] for box in standing[0] if
                 max(attack[1], box[1]) <= min(attack[3], box[3]))
-    exclusive = reach*motion["XScale"]*256+1
+    max_gap = reach * motion["XScale"] * 256
     priority, mode = hit["priority"].split(",")
     require(hit["attr"].upper() == "S,ST" and mode.lower() == "miss" and hit["hitflag"] == "M" and
             not set(hit).intersection(("damage", "guardflag", "p2getp1state", "fall.yvelocity")),
@@ -173,7 +173,7 @@ def _entry(ir, state, motion, idle):
                  P2Facing=int(hit["p2facing"]), Fall=bool(int(hit["fall"])),
                  FallRecover=bool(int(hit["fall.recover"])), GuardDistance=int(hit["guard.dist"]),
                  NumHits=int(hit["numhits"]), Attack=attack, Standing=standing[0])
-    route = dict(Hit=int(hit["id"]), Startup=startup, Active=active, Range256=exclusive-1,
+    route = dict(Hit=int(hit["id"]), Startup=startup, Active=active, Range256=max_gap,
                  Action=int(hit["p1stateno"]), Borrowed=int(hit["p2stateno"]), Recovery=sum(ticks)-startup-active)
     return entry, route, number
 
@@ -191,6 +191,11 @@ def _payment(ir, issuer, ticks, entry, life):
     i = _int(_parts(bonus, "call", "var", 1)[0])
     j = _int(_parts(multiplier, "call", "fvar", 1)[0])
     global_state = selected_state(ir, -2)
+    # The separate projectile debit cannot run on an admitted throw path.
+    other = global_state["controllers"][24]
+    require(other["type"] == "targetlifeadd" and any(
+        k == "trigger1" and re.fullmatch(r"(?i)stateno\s*=\s*2100", v)
+        for k, v in other["entries"]), "unproved global debit")
     reset, _ = _ctrl(global_state, 25, "varset")
     reset_on = _one(v for k, v in global_state["controllers"][25]["entries"] if k == "trigger8")
     require(_compare(parse_expression(reset_on).document(), "stateno") == entry, "missing entry reset")
@@ -296,6 +301,17 @@ def _events(issuer, flight, ticks):
     return events
 
 
+def _neutral_actions(ir, idle):
+    stand = selected_state(ir, idle)
+    walk = selected_state(ir, 20)
+    crouch = [selected_state(ir, n) for n in (10, 11, 12)]
+    require(_value(stand, 1, "changeanim") == idle and
+            _value(crouch[0], 3) == crouch[1]["number"] and _value(crouch[2], 0) == idle,
+            "unexpected neutral entry or crouch exit")
+    return {idle, *(int(dict(s["entries"])["anim"]) for s in crouch),
+            _value(walk, 3, "changeanim"), _value(walk, 4, "changeanim")}
+
+
 def _program(ir, meta, site):
     def member(name):
         return meta["memberSha256"][meta["dependencies"][name]]
@@ -311,6 +327,8 @@ def _program(ir, meta, site):
     start = selected_state(ir, 1500)
     idle = _value(start, 6)
     issuer = selected_state(ir, site["controller"]["state"])
+    require(_compare(_ctrl(start, 6, "changestate")[1], "animtime") == 0 and idle == 0,
+            "entry recovery must return to standing")
     send, condition = _ctrl(issuer, 12, "targetstate")
     edge = issuer["controllers"][12]["receiverStateTransfer"]
     require(edge["status"] == "literal" and edge["id"] == edge["index"] == -1 and
@@ -333,6 +351,8 @@ def _program(ir, meta, site):
     front, back = map(int, width["edge"].split(","))
     require(_int(always) == 1 and back == 0, "unproved edge width")
     bind = site["controller"]
+    require(bind["ordinal"] > 2 and bind["triggerTime"] == 0 and bind["time"] == 1,
+            "unproved width-to-bind ordering")
     own, landing = _ctrl(flight, 9, "selfstate")
     require(_landing(landing, "binary") == 0, "unproved self-state gate")
     floor = selected_state(ir, int(own["value"]))
@@ -348,7 +368,7 @@ def _program(ir, meta, site):
                     BorrowedAt=_compare(_ctrl(hold, 3, "changeanim2")[1], "time"),
                     Flight=_value(flight, 2, "changeanim"), **own_animations)
     events = _events(issuer, flight, ticks)
-    actions = {idle, 10, 11, 12, 20, 21, entry_anim, issuer_anim, sequence["Borrowed"],
+    actions = {*_neutral_actions(ir, idle), entry_anim, issuer_anim, sequence["Borrowed"],
                sequence["BorrowedNext"], sequence["Flight"], *own_animations.values(),
                *(e["Args"][0] for e in events if e["Kind"] == "Explod")}
     animations = [dict(Number=n, Ticks=_ticks(_action(ir, n))) for n in sorted(actions)]
