@@ -15,6 +15,7 @@ public sealed partial class GameRoot : Control
     {
         Title,
         MainMenu,
+        PaletteEditor,
         CharacterSelect,
         TeamSelect,
         StageSelect,
@@ -29,7 +30,14 @@ public sealed partial class GameRoot : Control
 
     private enum MatchMode { Duel, Cpu, Team, Training }
 
-    private sealed record MenuItem(string Label, bool Enabled, Action? Action);
+    private sealed record MenuItem(string Id, bool Enabled, Action? Action)
+    {
+        public string Label => L10n.T(Id);
+    }
+
+    // UiCapture sends real inputs. Resolve its destinations from the same ordered
+    // menu the player sees, including the editor between Settings and Quit.
+    internal int MainMenuIndex(string id) => MainItems().FindIndex(item => item.Id == id);
 
     private RosterDatabase _roster = null!;
     private IReadOnlyList<StageRuntime> _stages = null!;
@@ -323,6 +331,9 @@ public sealed partial class GameRoot : Control
 
     public override void _Input(InputEvent @event)
     {
+        // The editor owns its LineEdits, shortcuts and modal dialogs. Typing a
+        // direction or saving a draft must not arm a repeat on the main menu.
+        if (_screen == Screen.PaletteEditor) return;
         if (@event is InputEventJoypadButton pad)
         {
             if (_screen == Screen.PadConfig && _padListening)
@@ -332,7 +343,8 @@ public sealed partial class GameRoot : Control
                 GetViewport().SetInputAsHandled();
                 return;
             }
-            _menu.ObservePad(pad);
+            _menu.ObservePad(pad, MenuScope(), _screen == Screen.Battle && !BattleMenuOpen &&
+                (!LessonsOpen || LessonRunning));
             return;
         }
         if (@event is InputEventJoypadMotion motion)
@@ -354,12 +366,22 @@ public sealed partial class GameRoot : Control
             return;
         }
 
-        _menu.ObserveKey(key);
+        if (_screen == Screen.Battle && _mode == MatchMode.Training && HandlePracticeShortcut(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (_trainingMoveList && HandleMoveShortcut(key))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        _menu.ObserveKey(key, MenuScope());
 
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList)
+                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -508,9 +530,9 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                var before = (_pauseOpen, _trainingMenu, _trainingMoveList);
+                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools);
                 DispatchBattleMenu(input);
-                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList))
+                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools))
                     break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
@@ -549,6 +571,9 @@ public sealed partial class GameRoot : Control
                 else if (confirm) ConfirmMain();
                 else if (back) Back();
                 break;
+            case Screen.PaletteEditor:
+                // Keyboard and pointer input are handled by PaletteEditor.
+                break;
             case Screen.CharacterSelect:
                 {
                     // 练习模式单人操作：P1 确认自己的角色后，方向/确认自动转到假人席位。
@@ -556,6 +581,8 @@ public sealed partial class GameRoot : Control
                         ? 1 : input.Seat;
                     if (input.Command is MenuCommand.Left or MenuCommand.Right)
                         MoveCharacter(seat, input.Command == MenuCommand.Left ? -1 : 1);
+                    else if (input.Command is MenuCommand.PreviousPalette or MenuCommand.NextPalette)
+                        CyclePalette(seat, input.Command == MenuCommand.PreviousPalette ? -1 : 1);
                     else if (confirm) ConfirmCharacterInput(seat);
                     else if (back) Back();
                     break;
@@ -565,6 +592,8 @@ public sealed partial class GameRoot : Control
                     MoveTeamCursor(input.Seat, input.Command == MenuCommand.Up ? -1 : 1);
                 else if (input.Command is MenuCommand.Left or MenuCommand.Right)
                     CycleTeamMember(input.Seat, input.Command == MenuCommand.Left ? -1 : 1);
+                else if (input.Command is MenuCommand.PreviousPalette or MenuCommand.NextPalette)
+                    CyclePalette(input.Seat, input.Command == MenuCommand.PreviousPalette ? -1 : 1);
                 else if (confirm) ConfirmTeamInput(input.Seat);
                 else if (back) Back();
                 break;
@@ -611,6 +640,11 @@ public sealed partial class GameRoot : Control
 
     private void DispatchBattleMenu(MenuInput input)
     {
+        if (LessonsOpen)
+        {
+            HandleLessonInput(input);
+            return;
+        }
         bool menuOpen = _pauseOpen || _trainingMenu || _trainingMoveList;
         if (!menuOpen)
         {
@@ -633,7 +667,8 @@ public sealed partial class GameRoot : Control
         }
         if (_trainingMenu)
         {
-            HandleTrainingMenuInput(input);
+            if (_trainingTools) HandleTrainingToolInput(input);
+            else HandleTrainingMenuInput(input);
             return;
         }
         if (_pauseOpen)
@@ -657,6 +692,13 @@ public sealed partial class GameRoot : Control
         {
             case Screen.Title: BuildTitle(); break;
             case Screen.MainMenu: BuildMainMenu(); break;
+            case Screen.PaletteEditor:
+                _ui.AddChild(new PaletteEditor(Selectable, _regular, _bold, _extra, () =>
+                {
+                    _audio.Back();
+                    Go(Screen.MainMenu);
+                }));
+                break;
             case Screen.CharacterSelect: BuildCharacterSelect(); break;
             case Screen.TeamSelect: BuildTeamSelect(); break;
             case Screen.StageSelect: BuildStageSelect(); break;
@@ -688,6 +730,8 @@ public sealed partial class GameRoot : Control
 
     private void Go(Screen screen)
     {
+        if (screen == Screen.PaletteEditor || _screen == Screen.PaletteEditor)
+            _menu.ReleaseAll();
         _screen = screen;
         _screenEpoch++;
         GD.Print($"[MvpScreen] {screen}");
@@ -715,6 +759,7 @@ public sealed partial class GameRoot : Control
     private void ShowMainMenu()
     {
         FreeBattle();
+        _palettePicks.Clear();
         _p1Ready = _p2Ready = false;
         _mode = MatchMode.Duel;
         _stageIndex = DefaultStageIndex(_versusStages, "wing-twin-dragon-tower");
@@ -822,12 +867,13 @@ public sealed partial class GameRoot : Control
 
     private List<MenuItem> MainItems() => new()
     {
-        new(L10n.T("menu.pvp"), true, () => BeginSelection(MatchMode.Duel)),
-        new(L10n.T("menu.cpu"), true, () => BeginSelection(MatchMode.Cpu)),
-        new(L10n.T("menu.team"), true, () => BeginTeamSelection()),
-        new(L10n.T("menu.practice"), true, () => BeginSelection(MatchMode.Training)),
-        new(L10n.T("menu.settings"), true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
-        new(L10n.T("menu.quit"), true, () => GetTree().Quit()),
+        new("menu.pvp", true, () => BeginSelection(MatchMode.Duel)),
+        new("menu.cpu", true, () => BeginSelection(MatchMode.Cpu)),
+        new("menu.team", true, () => BeginTeamSelection()),
+        new("menu.practice", true, () => BeginSelection(MatchMode.Training)),
+        new("menu.settings", true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
+        new("palette.title", true, () => Go(Screen.PaletteEditor)),
+        new("menu.quit", true, () => GetTree().Quit()),
     };
 
     private void ConfirmMain()
@@ -1125,6 +1171,9 @@ public sealed partial class GameRoot : Control
         PerfProbe.End("battle-scene-add-child-ready", perfStep);
         BattleScene.InjectedCatalog = _roster.Catalog;
         scene.SetManagedAiDifficulty(ai);
+        // Snapshot by seat and member before StartManaged* binds the first
+        // round. Training resets and team handoffs reuse this scene's choices.
+        scene.SetManagedPalettes(PaletteLineup(0), PaletteLineup(1));
         perfStep = PerfProbe.Begin();
         _hud.TrainingMode = _mode == MatchMode.Training;
         _hud.SetTrainingVisible(_mode == MatchMode.Training && _trainingInfoVisible);
@@ -1166,6 +1215,7 @@ public sealed partial class GameRoot : Control
             GD.Print($"[MvpTraining] dummy stance={stance} guard={guard}");
             scene.SetTrainingRecovery(0);
             scene.SetDebugBoxes(false);
+            AttachTrainingTools(scene);
             _trainingPowerRegen = 0;
             _trainingRowScroll = 0;
             _moveListSeat = 0;
@@ -1187,7 +1237,6 @@ public sealed partial class GameRoot : Control
             _hud.BindFighters(P1Entry, P2Entry);
         }
         PerfProbe.End("battle-managed-start-bind", perfStep);
-        scene.SetSeatTint(1, new Color(0.74f, 0.84f, 1f));
         scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
         scene.SetManagedPaused(true);
         _battle = scene;
@@ -1248,6 +1297,7 @@ public sealed partial class GameRoot : Control
     private void FreeBattle()
     {
         _perfFrames?.Finish();
+        DetachTrainingTools();
         if (_battle is not null)
         {
             _battle.EffectSound = null;

@@ -70,6 +70,7 @@ public sealed class FighterVisual
     /// <summary>当前使用的表现配置。</summary>
     public AnimationSet AnimationSet => _set;
     internal MugenSpriteVisual? SpriteSource => _sprite;
+    internal void SetPalette(SpritePalette? palette) => _sprite?.SetPalette(palette);
     internal void PreloadBoundTextures() => _sprite?.PreloadBoundTextures();
 
     /// <summary>当前动画名（诊断/HUD 用）。</summary>

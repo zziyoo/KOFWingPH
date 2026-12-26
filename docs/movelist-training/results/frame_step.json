@@ -1,0 +1,56 @@
+{
+  "cancel": {
+    "snapshotPairs": 185,
+    "manualSteps": 130,
+    "events": [
+      "MoveStarted",
+      "AttackActive",
+      "Hit",
+      "HitstunStarted",
+      "MoveStarted",
+      "ProjectileHit"
+    ],
+    "lastHash": "272F3F002C90617F6948CC58A572FDE87AD1CAEE58C83906AFFF8D200CB680A2"
+  },
+  "guard": {
+    "snapshotPairs": 185,
+    "manualSteps": 130,
+    "events": [
+      "MoveStarted",
+      "AttackActive",
+      "Blocked",
+      "BlockstunStarted"
+    ],
+    "lastHash": "60111B242EE783FFF39A5D9022387FF5D2DAA6FED0169ABD35C1F3A591F504FB"
+  },
+  "super": {
+    "snapshotPairs": 185,
+    "manualSteps": 130,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit"
+    ],
+    "lastHash": "E80B2104B824A85D5A4DF42FE45B9F1539677A76738C43AD181A4F16C9D197B5"
+  },
+  "multi": {
+    "snapshotPairs": 185,
+    "manualSteps": 130,
+    "events": [
+      "MoveStarted",
+      "AttackActive",
+      "Hit",
+      "HitstunStarted",
+      "Hit",
+      "HitstunStarted",
+      "Hit",
+      "HitstunStarted",
+      "Hit",
+      "HitstunStarted",
+      "Hit",
+      "HitstunStarted",
+      "Hit",
+      "HitstunStarted"
+    ],
+    "lastHash": "3FE5F09D9F3D282DDE7D9008FB00C9D1A37275BF275D543C0BE3B046D8756A30"
+  }
+}

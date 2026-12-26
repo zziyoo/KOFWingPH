@@ -247,23 +247,23 @@ public sealed partial class GameHud : Control
         AddChild(_trainingPanel);
         var trainShadeLeft = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.72f),
             Position = new Vector2(10, 136),
-            Size = new Vector2(378, 432),
+            Size = new Vector2(378, 278),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         var trainShadeRight = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.72f),
             Position = new Vector2(892, 136),
-            Size = new Vector2(378, 432),
+            Size = new Vector2(378, 278),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _trainingPanel.AddChild(trainShadeLeft);
         _trainingPanel.AddChild(trainShadeRight);
-        _trainingP1 = TrainingText(new Rect2(20, 142, 358, 420), 13);
-        _trainingP2 = TrainingText(new Rect2(902, 142, 358, 420), 13);
-        _trainingStatus = TrainingText(new Rect2(280, 628, 720, 60), 14,
+        _trainingP1 = TrainingText(new Rect2(20, 142, 358, 270), 14);
+        _trainingP2 = TrainingText(new Rect2(902, 142, 358, 270), 14);
+        _trainingStatus = TrainingText(new Rect2(398, 140, 484, 59), 15,
             HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
 
         _maxFlash = new ColorRect
@@ -366,15 +366,23 @@ public sealed partial class GameHud : Control
             MouseFilter = MouseFilterEnum.Ignore,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        label.AddThemeFontOverride("font", _regular);
+        label.AddThemeFontOverride("font", _bold);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
         label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
         label.AddThemeConstantOverride("shadow_offset_x", 1);
         label.AddThemeConstantOverride("shadow_offset_y", 1);
-        label.AddThemeConstantOverride("line_spacing", -3);
+        label.AddThemeConstantOverride("line_spacing", -2);
         _trainingPanel.AddChild(label);
         return label;
+    }
+
+    public void PlaceTrainingData(bool top, bool lesson)
+    {
+        _trainingPanel.Position = new Vector2(0, top ? 114 : 32);
+        float y = lesson ? 317 : top ? 302 : 218;
+        _p1Combo.Position = lesson ? new Vector2(40, y) : new Vector2(404, y);
+        _p2Combo.Position = lesson ? new Vector2(920, y) : new Vector2(556, y);
     }
 
     public void SetTrainingVisible(bool visible) => _trainingPanel.Visible = visible;
@@ -529,6 +537,11 @@ public sealed partial class GameHud : Control
     private void Combo(ComboState defender1, ComboState defender2)
     {
         // defender.Combo.AttackerId identifies the attacker of the incoming combo.
+        if (!TrainingMode)
+        {
+            _p1Combo.Position = new Vector2(100, 150);
+            _p2Combo.Position = new Vector2(860, 150);
+        }
         bool p1 = defender2.Count >= 2 && defender2.AttackerId == 0;
         bool p2 = defender1.Count >= 2 && defender1.AttackerId == 1;
         _p1Combo.Visible = p1;

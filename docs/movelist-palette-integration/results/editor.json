@@ -1,0 +1,103 @@
+{
+  "attempts": {
+    "edit": {
+      "stages": [
+        "menu",
+        "before",
+        "after",
+        "undo",
+        "redo",
+        "wave",
+        "flame",
+        "saved",
+        "second",
+        "attack",
+        "hurt"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "reload": {
+      "stages": [
+        "menu",
+        "restart",
+        "reset",
+        "undo-reset",
+        "mode2",
+        "rb2"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "exchange": {
+      "stages": [
+        "menu",
+        "import",
+        "rejected",
+        "reset-group",
+        "deleted",
+        "single-rgb",
+        "single-hsv",
+        "original-slot"
+      ],
+      "errors": [],
+      "warnings": [
+        "WARNING: [Palette] Invalid RGB."
+      ]
+    }
+  },
+  "slots": {
+    "1": {
+      "exists": true,
+      "name": "Lagoon",
+      "identical_historical_json": true,
+      "path": "verified\\duel\\ui\\user\\Godot\\app_userdata\\NewKOF\\palettes\\v1\\4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e\\1.json",
+      "sha256": "d46529e9f5521851697eb221d702de08c03953b7bee6055d7e578307498de5fd",
+      "edited_banks": [
+        "body",
+        "flame",
+        "wave"
+      ]
+    },
+    "2": {
+      "exists": true,
+      "name": "Orchid",
+      "identical_historical_json": true,
+      "path": "verified\\duel\\ui\\user\\Godot\\app_userdata\\NewKOF\\palettes\\v1\\4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e\\2.json",
+      "sha256": "b9d9a4acaba13637f8098ed850aeecf6c6fabdcf94d932224d4822ee338a342a",
+      "edited_banks": [
+        "body"
+      ]
+    },
+    "3": {
+      "exists": false,
+      "deleted": true
+    }
+  },
+  "exchange": {
+    "lagoon.json": {
+      "identical_historical_json": true,
+      "sha256": "d46529e9f5521851697eb221d702de08c03953b7bee6055d7e578307498de5fd"
+    },
+    "invalid.json": {
+      "identical_historical_json": true,
+      "sha256": "10fc129abb52bb128f5bb340a2797f88e2cb84d7e11ffbc8609c63d3246cc794"
+    },
+    "single-rgb": {
+      "selected": "#7E0808",
+      "sample": [
+        740,
+        207
+      ],
+      "neighbor_unchanged": true
+    },
+    "single-hsv": {
+      "selected": "#08397E",
+      "sample": [
+        740,
+        207
+      ],
+      "neighbor_unchanged": true
+    }
+  }
+}

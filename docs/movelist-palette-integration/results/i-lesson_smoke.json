@@ -1,0 +1,50 @@
+[
+  {
+    "runs": [
+      [
+        "terry.closeA",
+        "False",
+        "WrongMove"
+      ],
+      [
+        "terry.closeA",
+        "False",
+        "Complete"
+      ],
+      [
+        "terry.wave",
+        "False",
+        "Complete"
+      ],
+      [
+        "terry.cancel",
+        "True",
+        "Complete"
+      ],
+      [
+        "terry.cancel",
+        "False",
+        "Dropped"
+      ],
+      [
+        "terry.cancel",
+        "False",
+        "Complete"
+      ]
+    ],
+    "manualCombo": {
+      "id": "terry.cancel",
+      "demo": "False",
+      "frame": "53",
+      "bits": "0",
+      "move": "TerryPowerWave1000",
+      "done": "2",
+      "combo": "2",
+      "result": "Complete"
+    },
+    "singleStep": true
+  },
+  {
+    "empty": true
+  }
+]

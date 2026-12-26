@@ -1,0 +1,26 @@
+{
+  "baseline": {
+    "Passed": 4487
+  },
+  "final": {
+    "Passed": 4502
+  },
+  "removed": [],
+  "added": [
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.ActualCancelIsMarkedOnItsSourceTickAndAbandonsPendingAdvantage",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.SuperPauseMarksOnlyFrozenSeatsAndInvulnerabilityUsesTheMoveClock",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.ReplayAndPreviewRespectRecordedAndCurrentFacingOnEveryFrame(mode: Relative)",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.HistoryIsBoundedAndResetCannotCarryFramesIntoAnotherPractice",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.DelayedHitDefAndConsumedGroupsDoNotPaintTheWholeActiveState",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.RerecordAndClearAffectOnlyTheActiveSlotAndStopItsOldPlayback",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.PauseFreezesBothTheDelayAndClipCursorAndDelayOccursOnlyOncePerStart",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.ContactAndHitPauseUseDifferentCommitsAndAdvantageUsesBothActualReturns(guard: False)",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.ProjectileContactSurvivesRemovalWithoutExtendingOwnerRecovery",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.SlotSelectionWrapsAndRetainsIndependentDirectionsDelaysAndContents",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.RestartAndClearCancelPendingDelayAndBoundaryValuesAreSafe",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.SeekClampsAndCanStartOrResumeFromAPausedPreviewWithoutMutatingTheClip",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.ContactAndHitPauseUseDifferentCommitsAndAdvantageUsesBothActualReturns(guard: True)",
+    "NewKOF.BattleCore.Tests.TrainingMeterTests.RejectedShotAtEntityCapIsNotAnotherActiveFrame",
+    "NewKOF.BattleCore.Tests.TrainingRecordingSlotsTests.ReplayAndPreviewRespectRecordedAndCurrentFacingOnEveryFrame(mode: World)"
+  ]
+}

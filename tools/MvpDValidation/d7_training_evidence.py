@@ -27,59 +27,61 @@ OPEN_MENU = ["370:down:Escape", "371:up:Escape", "380:down:Down", "381:up:Down",
 def downs(start: int, count: int) -> list[str]:
     keys = []
     for i in range(count):
-        frame = start + i * 10
+        frame = start + i * 4
         keys += [f"{frame}:down:Down", f"{frame + 1}:up:Down"]
     return keys
 
 
+# Visual row offsets in the grouped settings. Validate IDs as well as battle state below.
+POWER_P1, INFINITE, RESTORE, RESET, SCENARIO = 6, 8, 9, 10, 11
+
 SCENARIOS = {
     "power": {
-        "keys": OPEN_MENU + downs(400, 3) + [
+        "keys": OPEN_MENU + downs(400, POWER_P1) + [
             "430:down:Right", "431:up:Right",
             "440:down:Down", "441:up:Down",
             "450:down:Right", "451:up:Right",
-            "470:down:Escape", "471:up:Escape",
+            "470:down:Escape", "471:up:Escape", "480:down:Escape", "481:up:Escape",
         ],
         "quit": 620,
         "shots": [180, 220],
     },
     "infinite": {
-        "keys": OPEN_MENU + downs(400, 5) + [
+        "keys": OPEN_MENU + downs(400, INFINITE) + [
             "450:down:Right", "451:up:Right",
-            "470:down:Escape", "471:up:Escape",
+            "470:down:Escape", "471:up:Escape", "480:down:Escape", "481:up:Escape",
         ],
         "quit": 620,
         "shots": [90, 150],
     },
     "restore": {
-        "keys": OPEN_MENU + downs(400, 6) + [
+        "keys": OPEN_MENU + downs(400, RESTORE) + [
             "460:down:Enter", "461:up:Enter",
-            "480:down:Escape", "481:up:Escape",
+            "480:down:Escape", "481:up:Escape", "490:down:Escape", "491:up:Escape",
         ],
         "quit": 640,
         "shots": [90, 120],
     },
     "reset": {
-        "keys": OPEN_MENU + downs(400, 3) + [
+        "keys": OPEN_MENU + downs(400, POWER_P1) + [
             "430:down:Right", "431:up:Right",
             "440:down:Down", "441:up:Down",
             "450:down:Right", "451:up:Right",
-            "470:down:Escape", "471:up:Escape",
+            "470:down:Escape", "471:up:Escape", "480:down:Escape", "481:up:Escape",
             "650:down:Escape", "651:up:Escape",
             "660:down:Down", "661:up:Down",
             "670:down:Enter", "671:up:Enter",
-        ] + downs(680, 7) + [
+        ] + downs(680, RESET) + [
             "750:down:Enter", "751:up:Enter",
-            "770:down:Escape", "771:up:Escape",
+            "770:down:Escape", "771:up:Escape", "780:down:Escape", "781:up:Escape",
         ],
         "quit": 980,
         "shots": [120, 210],
     },
     "throw": {
-        "keys": OPEN_MENU + downs(400, 8) + [
+        "keys": OPEN_MENU + downs(400, SCENARIO) + [
             "480:down:Right", "481:up:Right",
             "490:down:Enter", "491:up:Enter",
-            "500:down:Escape", "501:up:Escape",
         ],
         "logicKeys": ["100:down:D", "100:down:K", "103:up:K", "110:up:D"],
         "quit": 780,
@@ -87,11 +89,10 @@ SCENARIOS = {
         "audits": ["--training-audit", "--throw-audit"],
     },
     "tech": {
-        "keys": OPEN_MENU + downs(400, 8) + [
+        "keys": OPEN_MENU + downs(400, SCENARIO) + [
             "480:down:Right", "481:up:Right",
             "500:down:Right", "501:up:Right",
             "520:down:Enter", "521:up:Enter",
-            "540:down:Escape", "541:up:Escape",
         ],
         "logicKeys": ["30:down:D", "30:down:K", "31:up:K", "32:down:K", "33:up:K",
                         "34:down:K", "35:up:K", "36:down:K", "37:up:K", "38:down:K",
@@ -103,12 +104,11 @@ SCENARIOS = {
         "fps": 30,
     },
     "guard-cancel": {
-        "keys": OPEN_MENU + downs(400, 8) + [
+        "keys": OPEN_MENU + downs(400, SCENARIO) + [
             "480:down:Right", "481:up:Right",
             "500:down:Right", "501:up:Right",
             "520:down:Right", "521:up:Right",
             "540:down:Enter", "541:up:Enter",
-            "560:down:Escape", "561:up:Escape",
         ],
         "logicKeys": ["24:down:A", "55:down:O", "58:up:O"],
         "quit": 820,
@@ -184,14 +184,14 @@ def main() -> None:
         print(f"{name}: {checks}")
 
     text, _ = run(args.godot, "power", SCENARIOS["power"], with_shots=False)
-    assert "[MvpTraining] menu index=3" in text and "power=(500,0)" in text
-    assert "[MvpTraining] menu index=4" in text and "power=(500,500)" in text
+    assert re.search(r"\[MvpTraining\] menu .*power=\(500,0\).*setting=PowerP1", text)
+    assert re.search(r"\[MvpTraining\] menu .*power=\(500,500\).*setting=PowerP2", text)
     tail = audits(text)[-1]
     assert tail["p1power"] == "500" and tail["p2power"] == "500", tail
-    record("power", text, {"menu": [3, 4], "p1power": 500, "p2power": 500})
+    record("power", text, {"menu": [POWER_P1, POWER_P1 + 1], "p1power": 500, "p2power": 500})
 
     text, _ = run(args.godot, "infinite", SCENARIOS["infinite"], with_shots=False)
-    assert "menu index=5" in text and "infinite=True" in text
+    assert re.search(r"\[MvpTraining\] menu .*infinite=True.*setting=InfinitePower", text)
     rows = audits(text)
     assert any(row["infinite"] == "True" and row["p1power"] == "3000" and
                row["p2power"] == "3000" for row in rows), rows[-3:]
