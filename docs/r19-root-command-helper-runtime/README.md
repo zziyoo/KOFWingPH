@@ -64,5 +64,10 @@ Cloud acceptance at the exact candidate: 29/29 focused Core tests
 stream fingerprints match. Full Core: 6,126 passing, 100 failures
 from unavailable generated Terry data (no other failing category);
 6,226 total. D8's published count was 6,122 passing and 100 failing.
-The separate D8 same-host full comparison is not yet rerun. No
-Godot/Windows or full archive matrix rerun is claimed.
+No Godot/Windows run is claimed.
+
+Same-host follow-up: D8 full Core and D9 full Core both completed;
+the 100 failed test names are identical. Five private source archive
+fingerprints were validated and the standard 5/5, ordered 5/5,
+neutral 4/4 matrix exactly matches the tracked E20 baseline. See the
+[acceptance receipt](acceptance.json). No new full import is claimed.

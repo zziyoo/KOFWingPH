@@ -1,0 +1,28 @@
+{
+  "baseline": "8253e9df3b61dbcacfc7bb99f0315866e704de8b",
+  "candidate": "2242e0d674f7dfdf5fddd6683b79c469faa97f5b",
+  "sameHost": true,
+  "base": {
+    "counts": {
+      "Passed": 6122,
+      "Failed": 100
+    },
+    "failureNamesSha256": "66d50920d40a341f2d62ba23b72e1437cc06dc90e2ff7222576d94deb8f0e23a"
+  },
+  "new": {
+    "counts": {
+      "Passed": 6126,
+      "Failed": 100
+    },
+    "failureNamesSha256": "66d50920d40a341f2d62ba23b72e1437cc06dc90e2ff7222576d94deb8f0e23a"
+  },
+  "identicalFailureNames": true,
+  "matrix": {
+    "standard": 5,
+    "ordered": 5,
+    "neutral": 4,
+    "unchanged": true
+  },
+  "r19ePython": 35,
+  "focusedCore": 29
+}
