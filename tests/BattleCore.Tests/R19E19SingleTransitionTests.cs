@@ -170,4 +170,22 @@ public sealed class R19E19SingleTransitionTests
         }
         Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(new(New.Value.Fighter,r.ToJsonString(),fault),null));
     }
+    [Fact]
+    public void PriorE19CheckpointCorpusRemainsExact(){
+        var(r,p)=Roster();var rows=new List<string>();
+        foreach(int scenario in new[]{0,1,2}){
+            var sim=new BattleSimulation(r,new StageDefinition(-640,640,0,1),playRoundEndOutro:true,sourceObjects:p);
+            var s=Initial(scenario==1?1:0);
+            for(int t=0;t<37;t++){
+                if(t is 6 or 24 or 25 && !s.Round.IsFinished)s=new(s.Frame,s.Fighters,s.StateVersion,s.Round,
+                    roundTimerRemainingFrames:s.RoundTimerRemainingFrames,roundOutro:s.RoundOutro,
+                    scriptedPause:new(1,0,true),sourceObjects:s.SourceObjects);
+                s=Step(sim,s,scenario==0&&t==0?InputBits.HeavyPunch:0,scenario==1&&t==0?InputBits.HeavyPunch:0);
+                rows.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(BattleCheckpoint.Write(s))).ToLowerInvariant());
+            }
+        }
+        Assert.Equal(111,rows.Count);
+        var digest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(string.Join("\n",rows)+"\n"))).ToLowerInvariant();
+        Assert.Equal("074bfa7eec54df61a6a18a09c84a895c15a0a757cc00e4a42d9078d12aefa07b",digest);
+    }
 }

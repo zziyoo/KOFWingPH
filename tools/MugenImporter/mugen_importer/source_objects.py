@@ -225,6 +225,8 @@ class ObjectLink:
     repeat_owned_local_retained_outro: bool = False
     repeat_owned_local_nonretiring_neutral: bool = False
     repeat_owned_local_single_transition: bool = False
+    repeat_owned_local_inherited_animation: bool = False
+    isolated_phase_inherited_animation: int | None = None
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     isolated_phase_successor: int | None = None
@@ -557,6 +559,7 @@ class ObjectLink:
             if self.repeat_owned_local_retained_outro:report["sourceObjectPlan"]["repeatOwnedLocalRetainedOutro"]=True
             if self.repeat_owned_local_nonretiring_neutral:report["sourceObjectPlan"]["repeatOwnedLocalNonretiringNeutral"]=True
             if self.repeat_owned_local_single_transition:report["sourceObjectPlan"]["repeatOwnedLocalSingleTransition"]=True
+            if self.repeat_owned_local_inherited_animation:report["sourceObjectPlan"]["repeatOwnedLocalInheritedAnimation"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -666,6 +669,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_local_retained_outro=domain.get("repeatOwnedLocalRetainedOutro") is True
     link.repeat_owned_local_nonretiring_neutral=domain.get("repeatOwnedLocalNonretiringNeutral") is True
     link.repeat_owned_local_single_transition=domain.get("repeatOwnedLocalSingleTransition") is True
+    link.repeat_owned_local_inherited_animation=domain.get("repeatOwnedLocalInheritedAnimation") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -739,14 +743,17 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                        edge,'value','single transition needs one distinct exclusive own successor')
                 successor=candidates[0]
                 h=dict(successor['entries'])
-                expect(len(h)==len(successor['entries']) and 'anim' in h and
+                inherit=link.repeat_owned_local_inherited_animation
+                valid_anim=('anim' not in h and 'sprpriority' not in h and 'sprpriority' not in header if inherit else
+                            'anim' in h and literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim'))
+                expect(len(h)==len(successor['entries']) and valid_anim and
                        set(h)<= {'type','movetype','physics','anim','sprpriority'} and
-                       literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim') and
                        all(h.get(k,v).upper()==v for k,v in (('type','S'),('movetype','I'),('physics','N'))) and
                        global_objects.executable_cns_member(link.original.get("sourceInfo",{}),successor['file']) and
                        bool(successor['controllers']) and all(c['type'] in ('varset','null') for c in successor['controllers']),
-                       successor,'statedef','single successor needs explicit AIR and stationary own local rows')
+                       successor,'statedef','single successor needs selected explicit/inherited AIR and stationary own local rows')
                 link.isolated_phase_successor=dest
+                if inherit:link.isolated_phase_inherited_animation=literal(header['anim'],body,'anim')
                 allowed_body.add('changestate')
             terminal_seen=False
             for ctl in body['controllers']:
@@ -1299,7 +1306,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     expect(set(header)<={"type","movetype","physics","anim","ctrl"} and header.get("type") in (("S","C","A") if authored_timeline else ("S","C"))
            and header.get("movetype") in move_types and header.get("physics","N")=="N" and header.get("ctrl","0")=="0",
            obj,"statedef","unsupported neutral header or object combat requires adapter")
-    anim=literal(header.get("anim"),obj,"anim")
+    anim=(link.isolated_phase_inherited_animation if link.repeat_owned_local_inherited_animation and target==link.isolated_phase_successor else literal(header.get("anim"),obj,"anim"))
     rows=action_rows[anim]
     expect(len(rows)==1,obj,"anim","missing or duplicated object AIR action")
     a=rows[0]

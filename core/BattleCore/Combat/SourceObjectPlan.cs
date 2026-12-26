@@ -322,7 +322,7 @@ public sealed partial class SourceObjectPlan
                     if(!def.PersistentLifetime || def.Program.ObjectLoopTick!=0)
                         throw new ArgumentException("Independent AIR needs a persistent default-loop body.");
                     predicateLimit=scope.RepeatOwnedLocalSingleTransition?3601:scope.RepeatOwnedLocalNonretiringNeutral?ValidateNonretiringNeutral(def.Program):IndependentAirRetirement(def.Program)+1;
-                    if(scope.RepeatOwnedLocalSingleTransition)_singleTransitions.Add(def.Id,ValidateSingleTransition(def));
+                    if(scope.RepeatOwnedLocalSingleTransition)_singleTransitions.Add(def.Id,ValidateSingleTransition(def,scope.RepeatOwnedLocalInheritedAnimation));
                     if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
                         throw new ArgumentException("Independent AIR null needs a proved local predicate.");
                 }
@@ -868,15 +868,19 @@ public sealed partial class SourceObjectPlan
     // One directed literal edge: source Time=t advances destination Time=0 in
     // the same tick. The destination owns the inherited local bank, not a
     // second actor. No cycles, parent/remote operands or dynamic conditions.
-    private static (SourceControllerProgram Source,SourceControllerProgram Destination,int Edge,int Tick) ValidateSingleTransition(SourceObjectDefinition def)
+    private static (SourceControllerProgram Source,SourceControllerProgram Destination,int Edge,int Tick) ValidateSingleTransition(SourceObjectDefinition def,bool inheritedAnimation)
     {
         if(def.Machine is not {} machine || machine.States.Count!=2)
             throw new ArgumentException("Single neutral transition requires exactly two own states.");
         var source=def.Program;
         var dest=machine.States.Values.Single(e=>e.Program.State!=source.State).Program;
         var edges=source.Controllers.Select((c,i)=>(c,i)).Where(x=>x.c.Kind=="changestate").ToArray();
-        if(edges.Length!=1 || dest.Controllers.Count==0 || dest.Animation==source.Animation)
-            throw new ArgumentException("Single neutral transition needs exactly one edge and explicit distinct destination AIR.");
+        if(edges.Length!=1 || dest.Controllers.Count==0 ||
+           (inheritedAnimation
+                ? dest.Animation!=source.Animation || dest.TotalFrames!=source.TotalFrames ||
+                  !dest.FrameStarts.SequenceEqual(source.FrameStarts) || dest.ObjectLoopTick!=source.ObjectLoopTick
+                : dest.Animation==source.Animation))
+            throw new ArgumentException("Single neutral transition needs exactly one edge and a proved explicit or inherited AIR timeline.");
         var (edge,edgeIndex)=edges[0];
         if(!edge.Values.TryGetValue("target",out var target) || edge.Values.Count!=1 ||
            !ExactParentLiteral(target,out int targetId) || targetId!=dest.State ||
@@ -1451,6 +1455,12 @@ public sealed partial class SourceObjectPlan
             if(program.HidesOwnBody(item))continue;
             var pose=item.Space??throw new InvalidOperationException("Visible source object requires its actual world pose.");
             int visualTick=Math.Max(0,item.StateTicks-1);
+            // For the proved single edge with omitted anim, logical State Time resets but
+            // the same default-loop AIR continues from the actor's independently clocked total.
+            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalInheritedAnimation==true &&
+               _singleTransitions.TryGetValue(item.DefinitionId,out var inherited) &&
+               item.StateNumber==inherited.Destination.State)
+                visualTick=Math.Max(0,item.Flow!.Value.CompletedTicks-1);
             if(definition.WinnerUntilRoundEnd)visualTick=Math.Min(visualTick,program.TotalFrames-1);
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,item.StateNumber,program.Animation,
                 visualTick,item.Facing,pose.X,pose.Y,0,0,[],[]));
