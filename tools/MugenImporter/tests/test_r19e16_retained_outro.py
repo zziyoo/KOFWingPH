@@ -57,11 +57,13 @@ class RetainedOutroTests(unittest.TestCase):
                 self.assertTrue(r['gaps']);self.assertNotIn('sourceObjectPlan',r)
 
 if __name__=='__main__':
-    if len(sys.argv)==3 and sys.argv[1] in ('--emit','--emit-short','--emit-verdict'):
+    if len(sys.argv)==3 and sys.argv[1] in ('--emit','--emit-short','--emit-verdict','--emit-preserve-zero'):
         out=Path(sys.argv[2]);out.mkdir(parents=True,exist_ok=False)
         RetainedOutroTests.setUpClass()
         try:
             t=RetainedOutroTests();mutate=(lambda s:s.replace('type=Helper\ntriggerall=RoundState=2','type=Helper\ntriggerall=RoundState=2\ntriggerall=GameTime=11',1)) if sys.argv[1]=='--emit-verdict' else lambda s:s
+            if sys.argv[1]=='--emit-preserve-zero':
+                mutate=lambda s:s.replace('stateno=781\nkeyctrl=0','stateno=781\npreserve=0\nkeyctrl=0',1)
             f,b,r=t.compile('runtime',mutate,terminal=16 if sys.argv[1]=='--emit-short' else 1800)
             t.assertEqual([],r['gaps'])
             for name,obj in (('fighter',f),('binding',b),('source-object-plan',r['sourceObjectPlan'])):

@@ -666,12 +666,15 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             expect(len(sites)==1,anchor,"helper","isolated own phase needs one direct root creator")
             owner,site=sites[0]
             fields=dict(site['entries'])
+            lifetime_fields={'preserve'} if link.repeat_owned_local_retained_outro else set()
+            expect(fields.get('preserve','0')=='0',site,'preserve',
+                   'only literal preserve=0 is admitted for default round-reset lifetime')
             expect(owner['number']==-2 and fields.get('helpertype','normal').lower()=='normal' and
                    fields.get('keyctrl','0')=='0' and
                    (link.repeat_owned_root_creator_clock and {'pausemovetime','supermovetime'}<=set(fields) and
                     fields.get('ignorehitpause','0') in ('0','1') or
                     fields.get('ignorehitpause','0')=='0' and fields.get('pausemovetime')==fields.get('supermovetime')=='0') and
-                   set(fields)<={'type','id','stateno','keyctrl','helpertype','pausemovetime','supermovetime','persistent','ignorehitpause'}|
+                   set(fields)<={'type','id','stateno','keyctrl','helpertype','pausemovetime','supermovetime','persistent','ignorehitpause'}|lifetime_fields|
                         {k for k in fields if re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)},site,"helper",
                    "only a direct inputless normal -2 Helper with explicitly admitted pause budgets is admitted")
             if link.repeat_owned_root_creator_clock:
@@ -827,7 +830,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                 if link.schema_version==2:allowed.update({"pausemovetime","supermovetime","facing","name","ownpal"})
                 if link.winner and link.winner.selector and author_site in link.winner.rules:
                     allowed.add("winnerbranch")
-                value=global_objects.creator_values(c,s,link.original.get("sourceInfo",{})) if link.schema_version==2 and s["number"]==-2 else clean(c,allowed,independent_pause=link.schema_version==2)
+                value=global_objects.creator_values(c,s,link.original.get("sourceInfo",{}),rebuilt_retained_neutral=link.repeat_owned_local_retained_outro) if link.schema_version==2 and s["number"]==-2 else clean(c,allowed,independent_pause=link.schema_version==2)
                 if presentation:
                     meta={}
                     if 'name' in value:

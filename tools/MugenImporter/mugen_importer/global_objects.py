@@ -60,9 +60,17 @@ def cns_negative_persistence(row, owner, source_info):
     return None
 
 
-def creator_values(row, owner, source_info):
+def creator_values(row, owner, source_info, *, rebuilt_retained_neutral=False):
     entries=row['entries']; env=dict(entries)
     allowed={'type','helpertype','name','id','stateno','keyctrl','pos','postype','pausemovetime','supermovetime','persistent','ignorehitpause'}
+    # Native Helper preserve omitted or literal 0 is the same round-reset
+    # policy. Only the independently proved E16 retained-neutral creator
+    # may normalize the explicit default; preservation across rounds is
+    # a distinct, unsupported lifetime.
+    if rebuilt_retained_neutral:
+        allowed.add('preserve')
+        expect(env.get('preserve','0')=='0',row,'preserve',
+               'retained neutral Helper accepts only explicit literal preserve=0')
     leaves=[k for k,v in entries if not re.fullmatch(r'trigger(?:all|[1-9]\d*)',k)]
     expect(len(leaves)==len(set(leaves)) and set(leaves)<=allowed,row,'helper','duplicate or unmapped global Helper fields: '+str(sorted(set(leaves)-allowed)))
     expect(env.get('persistent','1')=='1' or cns_negative_persistence(row,owner,source_info) is not None,

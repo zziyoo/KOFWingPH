@@ -13,11 +13,11 @@ public sealed class R19E16RetainedOutroTests
 {
     private static readonly Lazy<SourceObjectPlanDocument> Long=new(()=>Generate(false));
     private static readonly Lazy<SourceObjectPlanDocument> Short=new(()=>Generate(true));
-    private static SourceObjectPlanDocument Generate(bool shortLife,bool verdictBirth=false){
+    private static SourceObjectPlanDocument Generate(bool shortLife,bool verdictBirth=false,bool explicitDefaultPreserve=false){
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var path=Path.Combine(root,"build/validation/e16",Guid.NewGuid().ToString("N"));
         var info=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
-        foreach(var arg in new[]{"-B","tools/MugenImporter/tests/test_r19e16_retained_outro.py",verdictBirth?"--emit-verdict":shortLife?"--emit-short":"--emit",path})info.ArgumentList.Add(arg);
+        foreach(var arg in new[]{"-B","tools/MugenImporter/tests/test_r19e16_retained_outro.py",verdictBirth?"--emit-verdict":explicitDefaultPreserve?"--emit-preserve-zero":shortLife?"--emit-short":"--emit",path})info.ArgumentList.Add(arg);
         using var p=Process.Start(info)!;
         var stdout=p.StandardOutput.ReadToEnd();var stderr=p.StandardError.ReadToEnd();
         Assert.True(p.WaitForExit(90000));Assert.True(p.ExitCode==0,stdout+stderr);
@@ -205,6 +205,33 @@ public sealed class R19E16RetainedOutroTests
         Assert.Throws<ArgumentException>(()=>new BattleState(s.Frame,s.Fighters,s.StateVersion,s.Round,
             roundTimerRemainingFrames:s.RoundTimerRemainingFrames,sourceObjects:Forged(SourceObjectPhases.Battle|SourceObjectPhases.RetainUntilReset)));
         Assert.Throws<ArgumentException>(()=>new BattleSimulation(roster,training:new TrainingRules(),playRoundEndOutro:true,sourceObjects:plan));
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void ExplicitDefaultPreserveHasIdenticalActualRoundResetAndReplay(int attacker){
+        var doc=Generate(false,explicitDefaultPreserve:true);
+        var(r,p)=Roster(doc);var(r0,p0)=Roster(Long.Value);
+        MatchSession Match(FightRoster roster,SourceObjectPlan plan)=>new(new MatchRules(roundTimeSeconds:30),(_,_)=>roster,
+            initialStateFactory:rules=>Initial(attacker,rules.RoundTimerFrames),stageFactory:_=>new StageDefinition(-640,640,0,1),
+            roundEndOutro:true,sourceObjectsForRoster:_=>plan);
+        var explicitZero=Match(r,p);var omitted=Match(r0,p0);
+        explicitZero.StartMatch();omitted.StartMatch();
+        for(int i=0;i<400&&explicitZero.State.Phase!=MatchPhase.BetweenRounds;i++){
+            FrameInput Input(int frame)=>new(frame,Punch(0,attacker,frame),Punch(1,attacker,frame));
+            explicitZero.StepExact(1,Input);omitted.StepExact(1,Input);
+            Assert.Equal(omitted.State.Phase,explicitZero.State.Phase);
+            Assert.Equal(BattleCheckpoint.Write(omitted.CurrentBattleState!),BattleCheckpoint.Write(explicitZero.CurrentBattleState!));
+        }
+        Assert.Equal(MatchPhase.BetweenRounds,explicitZero.State.Phase);
+        Assert.Equal(2,explicitZero.CurrentBattleState!.SourceObjects!.Instances.Count);
+        explicitZero.StartNextRound();omitted.StartNextRound();
+        Assert.Empty(explicitZero.CurrentBattleState!.SourceObjects!.Instances);
+        Assert.Equal(BattleCheckpoint.Write(omitted.CurrentBattleState!),BattleCheckpoint.Write(explicitZero.CurrentBattleState!));
+        for(int i=0;i<37;i++){
+            explicitZero.StepExact(1);omitted.StepExact(1);
+            Assert.Equal(BattleCheckpoint.Write(omitted.CurrentBattleState!),BattleCheckpoint.Write(explicitZero.CurrentBattleState!));
+        }
+        Assert.Equal(new[]{1,2},explicitZero.CurrentBattleState!.SourceObjects!.Instances.Select(x=>x.InstanceId));
     }
 
     [Fact]
