@@ -91,8 +91,9 @@ public static class BattleCheckpoint
         (state.SourceOpening?.HasPositiveSuccessor==true?PositiveOpeningSuccessorFormatOffset:0)+
         (state.SourceOpening?.HasNativeBranches==true?OpeningBranchFormatOffset:0)+
         (state.SourceOpening?.HasNativeBranchReturns==true?OpeningBranchReturnFormatOffset:0)+
-        (state.RootThrow is null ? 0 : LiveThrowOffset);
+        (state.RootThrow is null ? 0 : LiveThrowOffset)+(state.RootThrow?.Ledger==null ? 0 : RootContractOffset);
     private const long LiveThrowOffset = 335544320000L;
+    private const long RootContractOffset = 671088640000L;
     private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
@@ -168,6 +169,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format >= RootContractOffset) format -= RootContractOffset;
         if (format >= LiveThrowOffset) format -= LiveThrowOffset;
         if(format is >=167772160001L and <=335544313313L)format-=OpeningBranchReturnFormatOffset;
         if(format is >=83886080001L and <=167772153313L)format-=OpeningBranchFormatOffset;

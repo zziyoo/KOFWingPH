@@ -36,82 +36,87 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     int LibrarySeat, int StateNumber, int Time, bool Pending, int? BoundTo, int Pause, int NextPause,
     FixedPoint IssuerX, float X, float Y, float VelocityY, RootLifePayment? Payment)
 {
-    internal const int HitId = 1500;
-    internal const int ClockOrigin = 125; // first round tick in the fixed pre-match schedule
-    internal const int Width = 90, Bind = 85, Limit = 295;
-    internal const int LifeEdge = 101, TransferEdge = 151, AnimationEnd = 185;
+    internal const int ClockOrigin = 125; // legacy F3 wire
+    private const int Limit = 295;
+    private static RootThrowRoute Route => RootThrowRoute.Mirror;
     internal bool Released => StateNumber is 5120 or 5150 or 0;
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
     internal int Receiver => 1 - Grab.Issuer;
 
     private static FixedPoint Edge(FixedPoint x,int dir) =>
-        x*dir > Limit-Width ? dir*(Limit-Width) : x;
-    private static float FlightX(float x,int dir) => Math.Clamp(x+dir*10.8f,-Limit,Limit);
+        x*dir > Limit-Route.Width ? dir*(Limit-Route.Width) : x;
+    private static float FlightX(float x,int dir) => Math.Clamp(x+dir*Route.FlightSpeed,-Limit,Limit);
 
-    internal static SourceRootThrowExecution Start(RootGrab g)
+    internal static SourceRootThrowExecution Start(RootGrab g,RootThrowContract? contract)
     {
-        if (g.Issuer is not (0 or 1) || g.HitId != HitId || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
-            g.Frame < 40 || g.Life is < 1 or > 1500 || g.FromX < -Limit || g.FromX > Limit ||
-            g.ToX < -Limit || g.ToX > Limit || (g.ToX-g.FromX)*g.Facing < 30 || (g.ToX-g.FromX)*g.Facing > 48)
+        if (g.Issuer is not (0 or 1) || g.HitId != Route.Hit || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
+            g.Frame < Route.Startup || g.Life is < 1 or > 1500 || g.FromX < -Limit || g.FromX > Limit ||
+            g.ToX < -Limit || g.ToX > Limit || (g.ToX-g.FromX)*g.Facing < 30 ||
+            (g.ToX-g.FromX)*g.Facing > (contract==null ? 48 : Route.Range))
             throw new ArgumentException("Invalid standing root contact.");
-        if (RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
+        if (contract==null && RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
             throw new NotSupportedException("Shifted lethal capture is unproved.");
         // The observed own-state velocities still point into the wall. Do
         // not silently zero that momentum at a free-space SelfState.
-        float endX=(float)(Edge(g.FromX,g.Facing)+g.Facing*Bind).ToDouble();
-        for (int i=TransferEdge;i<AnimationEnd;i++) endX=FlightX(endX,g.Facing);
+        float endX=(float)(Edge(g.FromX,g.Facing)+g.Facing*Route.Offset).ToDouble();
+        for (int i=Route.TransferTick;i<Route.EndTick;i++) endX=FlightX(endX,g.Facing);
         if (endX!=g.Facing*Limit)
             throw new NotSupportedException("Own-state drift away from the wall is unproved.");
-        return new(g,1501,0,g.Issuer,1502,0,true,null,0,0,g.FromX,(float)g.ToX.ToDouble(),0,0,null);
+        return new(g,Route.Action,0,Route.Library(Route.Borrowed,g.Issuer),Route.Borrowed,0,
+            true,null,0,0,g.FromX,(float)g.ToX.ToDouble(),0,0,null);
     }
 
-    internal SourceRootThrowExecution Tick(int frame)
+    internal SourceRootThrowExecution Tick(int frame,RootThrowContract? contract)
     {
         if (NextPause > 0)
             return this with { Pause = NextPause, NextPause = NextPause-1 };
 
         int a = IssuerTime;
         var n = this with { Pending=false, BoundTo=null, Pause=0, IssuerTime=a+1, Time=Time+1 };
-        if (IssuerState == 1501)
+        if (IssuerState == Route.Action)
         {
             if (a == 0)
             {
                 // Width constrains the issuer before the one-tick default bind.
                 int dir = Grab.Facing;
                 FixedPoint x = Edge(IssuerX,dir);
-                n = n with { IssuerX=x, X=(float)(x+dir*Bind).ToDouble(), BoundTo=Grab.Issuer };
+                n = n with { IssuerX=x, X=(float)(x+dir*Route.Offset).ToDouble(), BoundTo=Grab.Issuer };
             }
-            if (a == LifeEdge)
+            if (a == Route.PaymentTick)
             {
                 if (Payment != null) throw new InvalidOperationException("Repeated life payment.");
                 n = n with { Payment=RootLifePayment.Resolve(frame,Grab.Life) };
             }
-            if (a == TransferEdge)
-                n = n with { StateNumber=1406, Time=1, VelocityY=-8.4f };
-            if (a == AnimationEnd)
+            if (a == Route.TransferTick)
+                n = n with { StateNumber=Route.Transfer, Time=1, VelocityY=Route.Launch };
+            if (a == Route.EndTick)
                 n = n with { IssuerState=0, IssuerTime=1 };
         }
 
+        if (n.LibrarySeat!=Route.Library(n.StateNumber,Grab.Issuer))
+            throw new ArgumentException("Invalid state owner.");
         switch (n.StateNumber)
         {
-            case 1502 when n.LibrarySeat == Grab.Issuer && n.IssuerState == 1501:
+            case var hold when hold==Route.Borrowed && n.IssuerState==Route.Action:
                 return n;
-            case 1406 when n.LibrarySeat == Grab.Issuer:
+            case var fall when fall==Route.Transfer:
                 // TargetState initializes the new body in this same tick.
                 int t = n.Time-1;
                 if (VelocityY > 0 && Y >= 0)
                 {
                     if (n.IssuerState != 0 || X!=Grab.Facing*Limit)
                         throw new NotSupportedException("Early or unobserved free-space landing.");
-                    return n with { LibrarySeat=Receiver, StateNumber=5100, Time=1, Y=0, VelocityY=0 };
+                    return n with { LibrarySeat=Route.Library(Route.Own,Grab.Issuer),
+                        StateNumber=Route.Own, Time=1, Y=0, VelocityY=0 };
                 }
-                if (n.IssuerState != 1501) throw new NotSupportedException("Interrupted fall.");
-                float vy = n.VelocityY + (t > 4 ? .66f : 0);
+                if (n.IssuerState != Route.Action) throw new NotSupportedException("Interrupted fall.");
+                float vy = n.VelocityY + (t > 4 ? Route.Gravity : 0);
+                int gameTime=checked((contract?.FirstGameTime ?? ClockOrigin)+frame);
                 return n with {
                     X=FlightX(X,Grab.Facing), Y=Y+vy, VelocityY=vy,
-                    NextPause = !Lethal && t < 12 && (ClockOrigin+frame)%2==0 ? 2 : 0
+                    NextPause = !Lethal && t<Route.PauseWindow && gameTime%2==0 ? Route.PauseLength : 0
                 };
-            case 5100 when n.LibrarySeat == Receiver:
+            case var own when own==Route.Own:
                 return Time < 4 ? n : n with { StateNumber=5101, Time=1, Y=20, VelocityY=-4.1f };
             case 5101 when n.LibrarySeat == Receiver:
                 if (VelocityY > 0 && Y >= 12)
@@ -138,8 +143,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             _ => FighterLogicState.Knockdown };
         return f with {
             PositionX=Project(X), PositionY=Project(Math.Max(0,-Y)),
-            VelocityX=StateNumber==1406 ? Project(10.8f*Grab.Facing) : 0,
-            VelocityY=StateNumber==1406 ? Project(-VelocityY) : 0,
+            VelocityX=StateNumber==Route.Transfer ? Project(Route.FlightSpeed*Grab.Facing) : 0,
+            VelocityY=StateNumber==Route.Transfer ? Project(-VelocityY) : 0,
             Health=Grab.Life-(Payment?.Damage ?? 0), LogicState=logic, LogicStateTicks=Time,
             StunRemainingFrames=logic switch {
                 FighterLogicState.Knockdown => 1, FighterLogicState.Wakeup => 28-Time, _ => 0 },
@@ -150,8 +155,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal FighterState ProjectIssuer(FighterState f) => f with {
         PositionX=IssuerX, LogicState=IssuerState==0 ? FighterLogicState.Standing : FighterLogicState.Recovery,
         HitConfirmFrame=IssuerState==0 ? -1 : Grab.Frame, LastContactMoveTick=null,
-        MoveId=IssuerState==0 ? null : "capture", MoveStartedFrame=IssuerState==0 ? -1 : Grab.Frame-40,
-        PhaseRemainingFrames=IssuerState==0 ? 0 : AnimationEnd+1-IssuerTime,
-        MoveElapsedFrames=IssuerState==0 ? 0 : 41+IssuerTime, LogicStateTicks=IssuerTime
+        MoveId=IssuerState==0 ? null : "capture", MoveStartedFrame=IssuerState==0 ? -1 : Grab.Frame-Route.Startup,
+        PhaseRemainingFrames=IssuerState==0 ? 0 : Route.EndTick+1-IssuerTime,
+        MoveElapsedFrames=IssuerState==0 ? 0 : Route.Startup+1+IssuerTime, LogicStateTicks=IssuerTime
     };
 }

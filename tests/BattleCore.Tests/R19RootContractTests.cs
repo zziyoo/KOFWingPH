@@ -9,7 +9,7 @@ namespace NewKOF.BattleCore.Tests;
 public class R19RootContractTests
 {
     private static BattleSession Open(int a, int life=1500, BattleState? state=null) =>
-        SourceRootThrowPair.OpenLive(true,a==0 ? 1500 : life,a==0 ? life : 1500,state);
+        SourceRootThrowPair.OpenContract(true,new("Aster","Birch",a==0 ? 1500 : life,a==0 ? life : 1500),state);
 
     private sealed class Tape
     {
