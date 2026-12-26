@@ -1,0 +1,436 @@
+{
+  "stages": {
+    "vk-tower": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "tower",
+      "mode": "duel",
+      "case": "brief"
+    },
+    "vk-alley": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "alley",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    },
+    "vk-forest": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "forest",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        65
+      ]
+    },
+    "vk-third-heights": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    },
+    "gl-tower": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "tower",
+      "mode": "duel",
+      "case": "brief"
+    },
+    "gl-alley": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "alley",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    },
+    "gl-forest": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "forest",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        65
+      ]
+    },
+    "gl-third-heights": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    }
+  },
+  "blends": {
+    "normal": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "add": 17506,
+        "subtract": 17625,
+        "multiply": 17625,
+        "screen": 14944,
+        "lighten": 9387,
+        "color": 17463
+      }
+    },
+    "add": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "subtract": 17625,
+        "multiply": 17625,
+        "screen": 17103,
+        "lighten": 17506,
+        "color": 17625
+      }
+    },
+    "subtract": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "multiply": 17553,
+        "screen": 17625,
+        "lighten": 17625,
+        "color": 17553
+      }
+    },
+    "multiply": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "screen": 17625,
+        "lighten": 17625,
+        "color": 17553
+      }
+    },
+    "screen": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "lighten": 14938,
+        "color": 17625
+      }
+    },
+    "lighten": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "color": 17621
+      }
+    },
+    "color": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    }
+  },
+  "blends-gl": {
+    "normal": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "add": 16758,
+        "subtract": 17625,
+        "multiply": 17625,
+        "screen": 14418,
+        "lighten": 9259,
+        "color": 17558
+      }
+    },
+    "add": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "subtract": 17625,
+        "multiply": 17625,
+        "screen": 15908,
+        "lighten": 16758,
+        "color": 17625
+      }
+    },
+    "subtract": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "multiply": 17545,
+        "screen": 17625,
+        "lighten": 17625,
+        "color": 17552
+      }
+    },
+    "multiply": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "screen": 17625,
+        "lighten": 17625,
+        "color": 17553
+      }
+    },
+    "screen": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "lighten": 14412,
+        "color": 17625
+      }
+    },
+    "lighten": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ],
+      "wavePixelDifferences": {
+        "color": 17623
+      }
+    },
+    "color": {
+      "frames": 200,
+      "visualAuditSha256": "48c6b567cd2e0a4c83aac22b58c4752fc889fe7f0083a7cf63fbc32e8f456574",
+      "captures": 10,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "brief",
+      "palFxStates": [
+        45,
+        74
+      ]
+    }
+  },
+  "lifecycle": {
+    "vk-realtime": {
+      "frames": 122,
+      "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+      "captures": 18,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "ko",
+      "maxPoseLag": [
+        0,
+        0
+      ]
+    },
+    "vk-slow": {
+      "frames": 122,
+      "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+      "captures": 18,
+      "renderer": "vk",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "ko",
+      "maxPoseLag": [
+        6,
+        6
+      ]
+    },
+    "gl-realtime": {
+      "frames": 122,
+      "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+      "captures": 18,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "ko",
+      "maxPoseLag": [
+        0,
+        0
+      ]
+    },
+    "gl-slow": {
+      "frames": 122,
+      "visualAuditSha256": "8dc8ba33dc55afa14d001cae616e3998cacb8b97b3a5c334aad5063db7be774b",
+      "captures": 18,
+      "renderer": "gl",
+      "stage": "third-heights",
+      "mode": "duel",
+      "case": "ko",
+      "maxPoseLag": [
+        6,
+        6
+      ]
+    },
+    "switch": {
+      "frames": 187,
+      "visualAuditSha256": "04148dea19d4ea7f6d57be11860536437fd31090372ee82179b9ee05669daf42",
+      "captures": 28,
+      "renderer": "vk",
+      "stage": "alley",
+      "mode": "training",
+      "case": "switch",
+      "singleSteps": [
+        44,
+        45
+      ]
+    },
+    "team": {
+      "frames": 180,
+      "visualAuditSha256": "f75729efbbb5e41bc91ec39c7717d556b6bc2423e137b64ffcd3062db163609f",
+      "captures": 11,
+      "renderer": "gl",
+      "stage": "forest",
+      "mode": "team",
+      "case": "handoff",
+      "slots": [
+        2,
+        8,
+        8,
+        2,
+        0,
+        0
+      ]
+    }
+  }
+}

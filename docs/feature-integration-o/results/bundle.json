@@ -1,0 +1,16 @@
+{
+  "name": "NewKOF-O-Windows-x64.zip",
+  "bytes": 264496004,
+  "sha256": "769dee738266cc4afd731c69bb35c9c381219de7802e0a98959367e257c433db",
+  "files": 221,
+  "unpackedFilesEqual": true,
+  "launch": "Play-O.cmd",
+  "bootTraining": true,
+  "presets": 28,
+  "PDBs": false,
+  "menuArgumentRoutesChecked": 58,
+  "inGameSlotRetest": [
+    "interactive-training",
+    "stage3d-third-heights"
+  ]
+}

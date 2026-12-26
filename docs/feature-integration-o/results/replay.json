@@ -1,0 +1,274 @@
+{
+  "snapshot": "d346685f881bb7c9655ca9e1460e779d7ca45297",
+  "runtime": ".NET 8.0.18, SDK 10.0.403, Windows x64 Release",
+  "BattleCore.Tests": {
+    "allPassed": 4584,
+    "failed": 0,
+    "skipped": 0,
+    "K2PassedCaseNamesRetained": 4569,
+    "balancePassed": 82,
+    "balanceSuites": {
+      "FighterBalanceBoundaryTests": 12,
+      "FighterBalanceConfigTests": 36,
+      "FighterBalanceEntityTests": 10,
+      "FighterBalanceIdentityTests": 3,
+      "FighterBalanceTests": 21
+    },
+    "trxSHA256": {
+      "all.trx": "a53679824ceefdfb0ad06f0d70bfca3b80f5d17f442fd5d3ab6d5783446a0ff4",
+      "balance.trx": "8f3731afb47fe18640b8ca8f3a52a9d8ec640fb19907c139d3422c121c3b2dd0"
+    },
+    "buildWarnings": [
+      "ThrowTests.cs(284,33) CS8600",
+      "CombatEventTests.cs(207,9) xUnit2029"
+    ]
+  },
+  "defaultMultiplierComparison": {
+    "allBytesEqual": true,
+    "N": {
+      "historicalFile": "base-off.jsonl",
+      "matchedFiles": [
+        "legacy-off.jsonl",
+        "legacy-on.jsonl"
+      ],
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "frames": 1466,
+      "events": 40,
+      "initialStates": 9
+    },
+    "N2": {
+      "historicalFile": "n2-off.jsonl",
+      "matchedFiles": [
+        "n2-off.jsonl",
+        "n2-on.jsonl"
+      ],
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "frames": 7202,
+      "events": 356,
+      "initialStates": 6,
+      "loggedTotals": "TOTAL frames=7202 events=356 samples=120 pauses=6 KO=6",
+      "checkpoints": {
+        "historicalFile": "n2-off.checkpoints",
+        "matchedFiles": [
+          "n2-off.checkpoints"
+        ],
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "poses": {
+        "historicalFile": "n2-on.jsonl.poses",
+        "matchedFiles": [
+          "n2-on.jsonl.poses"
+        ],
+        "bytes": 298556,
+        "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+      },
+      "offlineTestFixturesSHA256": {
+        "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+        "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+      }
+    },
+    "roster": {
+      "historicalFile": "record.bin",
+      "matchedFiles": [
+        "roster.bin"
+      ],
+      "bytes": 11386899,
+      "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0",
+      "fighters": 9,
+      "rounds": 162,
+      "frames": 316087,
+      "eventsByType": {
+        "MoveStarted": 3632,
+        "AttackActive": 2385,
+        "Hit": 1552,
+        "Blocked": 646,
+        "HitstunStarted": 1552,
+        "BlockstunStarted": 646,
+        "Knockout": 129,
+        "DoubleKnockout": 1,
+        "RoundEnded": 162,
+        "ThrowAttempt": 201,
+        "ThrowHit": 155,
+        "StrikeClash": 1,
+        "ProjectileHit": 468,
+        "ProjectileBlocked": 245,
+        "ProjectileClash": 8,
+        "TimeOver": 32,
+        "ThrowTech": 44,
+        "ThrowDamage": 144,
+        "ThrowRelease": 135
+      },
+      "events": 12138
+    }
+  },
+  "inMemoryProbe": {
+    "move": "TerryPowerWave1020",
+    "outcomes": [
+      {
+        "source": 1,
+        "output": null,
+        "input": null,
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 2,
+        "output": null,
+        "input": null,
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 1,
+        "output": "1.0",
+        "input": "1.0",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 2,
+        "output": "1.0",
+        "input": "1.0",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 1,
+        "output": "1.1",
+        "input": "0.9",
+        "Frame": 18,
+        "Amount": 91,
+        "hp": 909
+      },
+      {
+        "source": 2,
+        "output": "1.1",
+        "input": "0.9",
+        "Frame": 18,
+        "Amount": 91,
+        "hp": 909
+      },
+      {
+        "source": 1,
+        "output": "0.1",
+        "input": "10",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 2,
+        "output": "0.1",
+        "input": "10",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 1,
+        "output": "10",
+        "input": "0.1",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 2,
+        "output": "10",
+        "input": "0.1",
+        "Frame": 18,
+        "Amount": 92,
+        "hp": 908
+      },
+      {
+        "source": 1,
+        "output": "0.1",
+        "input": "0.1",
+        "Frame": 18,
+        "Amount": 1,
+        "hp": 999
+      },
+      {
+        "source": 2,
+        "output": "0.1",
+        "input": "0.1",
+        "Frame": 18,
+        "Amount": 1,
+        "hp": 999
+      },
+      {
+        "source": 1,
+        "output": "10",
+        "input": "10",
+        "Frame": 18,
+        "Amount": 1000,
+        "hp": 0
+      },
+      {
+        "source": 2,
+        "output": "10",
+        "input": "10",
+        "Frame": 18,
+        "Amount": 1000,
+        "hp": 0
+      }
+    ],
+    "rejected": [
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "-1"
+      },
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "0"
+      },
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "0.099999"
+      },
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "10.000001"
+      },
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "1.0000001"
+      },
+      {
+        "field": "outgoingDamageMultiplier",
+        "token": "2147.483647"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "-1"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "0"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "0.099999"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "10.000001"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "1.0000001"
+      },
+      {
+        "field": "incomingDamageMultiplier",
+        "token": "2147.483647"
+      }
+    ]
+  }
+}
