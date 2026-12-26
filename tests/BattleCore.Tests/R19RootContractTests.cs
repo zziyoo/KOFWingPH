@@ -156,6 +156,65 @@ public class R19RootContractTests
         Assert.True(match.CurrentState.Fighter(1).PositionX-match.CurrentState.Fighter(0).PositionX<=290);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void UnsupportedPairsFailBeforePublishingATargetOrAnyDamage(int a)
+    {
+        var tape=new Tape().Walk(a,4,40).Cast(a,51);
+        var wide=new RootThrowContract("Aster","Birch",View:RootThrowView.Wide);
+        foreach (var match in new[]{Open(1-a,200),SourceRootThrowPair.OpenContract(true,wide)})
+        {
+            match.StepExact(94,tape.At);
+            var before=BattleCheckpoint.Write(match.CurrentState);
+            Assert.Throws<NotSupportedException>(()=>match.StepExact(1,tape.At));
+            Assert.Equal(before,BattleCheckpoint.Write(match.CurrentState));
+            Assert.Null(match.CurrentState.SourceTargets);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void PursuitOpensTheViewportDuringRecoveryWithoutASecondBind(int a)
+    {
+        var tape=new Tape().Walk(a,4,64,false).Walk(1-a,4,100).Cast(a,111).Walk(a,352,58);
+        var steps=Run(Open(a),tape,445);
+        Assert.Equal(26.25,Math.Abs(steps[357].State.Fighter(1-a).PositionX.ToDouble()));
+        Assert.InRange(Math.Abs(steps[405].State.Fighter(1-a).PositionX.ToDouble()),122.2657,122.2660);
+        Assert.Single(steps.Where(s=>s.State.RootThrow?.Execution?.BoundTo!=null));
+        foreach (int t in new[]{155,353,356,362,405})
+        {
+            var state=steps[t].State;
+            var round=state.RootThrow!;
+            var e=round.Execution!;
+            Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(state with {
+                RootThrow=round with { Execution=e with { Slide=e.Slide+1 } } }));
+            Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(state with {
+                RootThrow=round with { Execution=e with { Travel=e.Travel+"1" } } }));
+            var recovered=Open(a,state:BattleCheckpoint.Read(BattleCheckpoint.Write(state)));
+            recovered.StepExact(1,tape.At);
+            Assert.Equal(BattleCheckpoint.Write(steps[t+1].State),BattleCheckpoint.Write(recovered.CurrentState));
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReceiverCommandsCannotReplaceBorrowedOrOwnHitStates(int a)
+    {
+        var tape=new Tape().Walk(a,4,40).Cast(a,51);
+        var match=Open(a);
+        foreach (int t in new[]{95,197,247,249,292,345,370})
+        {
+            match.StepExact(t-match.CurrentState.Frame,tape.At);
+            var before=BattleCheckpoint.Write(match.CurrentState);
+            Assert.Throws<NotSupportedException>(()=>match.StepExact(1,i=>a==0 ?
+                new(i,0,InputBits.LightPunch) : new(i,InputBits.LightPunch,0)));
+            Assert.Equal(before,BattleCheckpoint.Write(match.CurrentState));
+        }
+    }
+
     private sealed class Tape
     {
         private readonly InputBits[,] _pads=new InputBits[1500,2];
