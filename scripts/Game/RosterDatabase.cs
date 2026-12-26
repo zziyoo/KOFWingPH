@@ -15,6 +15,7 @@ public sealed class RosterEntry
     public required string SubtitleZh { get; init; }
     public required string Mode { get; init; }
     public required string FighterPath { get; init; }
+    internal string FighterJson { get; init; } = "";
     public required string PortraitPath { get; init; }
     public required string FullBodyPath { get; init; }
     public required string VisualId { get; init; }
@@ -95,6 +96,7 @@ public sealed class RosterDatabase
                 SubtitleZh = item.TryGetProperty("subtitleZh", out var subZh) ? subZh.GetString() ?? string.Empty : string.Empty,
                 Mode = item.GetProperty("mode").GetString() ?? string.Empty,
                 FighterPath = fighterPath,
+                FighterJson = json,
                 PortraitPath = item.GetProperty("portrait").GetString() ?? string.Empty,
                 FullBodyPath = item.GetProperty("fullBody").GetString() ?? string.Empty,
                 VisualId = item.GetProperty("visualId").GetString() ?? fighterId,

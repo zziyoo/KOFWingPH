@@ -10,12 +10,15 @@ public sealed class AdaptivePackageTests : IDisposable
 {
     private const string Fighter = "TerryStrongRisingTackle";
     private const string Mode = "Default";
-    private const int Header = 224;
+    private const int Header = 224, Header2 = 296;
+    private static readonly string FighterJson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
+        "../../../../../data/characters/terry98-mvp-d-default/default.fighter.json"));
+    private static readonly RulesFingerprint Rules = RulesFingerprint.FromJson(FighterJson, 22);
     private readonly string _path = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.nkai");
 
     public void Dispose() => File.Delete(_path);
 
-    private ModelPackage Load() => ModelPackage.Load(_path, Fighter, Mode);
+    private ModelPackage Load() => ModelPackage.Load(_path, Fighter, Mode, Rules);
 
     private byte[] Export()
     {
@@ -43,6 +46,9 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32))), original.Checksum);
 
         var loaded = Load();
+        Assert.True(loaded.IsLegacy);
+        Assert.False(loaded.IsTemporal);
+        Assert.Same(Rules, loaded.Rules);
         Assert.Equal(Fighter, loaded.FighterId);
         Assert.Equal(Mode, loaded.Mode);
         Assert.Equal(27, loaded.Generation);
@@ -57,9 +63,9 @@ public sealed class AdaptivePackageTests : IDisposable
     public void RejectsWrongRosterOrFormWithoutTouchingTheFile()
     {
         byte[] bytes = Export();
-        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter + "Mode2", Mode));
-        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter, "Mode 2"));
-        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter, "default"));
+        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter + "Mode2", Mode, Rules));
+        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter, "Mode 2", Rules));
+        Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter, "default", Rules));
         Assert.Equal(bytes, File.ReadAllBytes(_path));
     }
 
@@ -117,5 +123,75 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Throws<InvalidDataException>(() => new ModelPackage(Fighter, Mode, 0, (TrainingKind)255, weights));
         foreach (var label in new[] { "", " ", "Default\0", "../x", new string('a', 65), new string('角', 22) })
             Assert.Throws<InvalidDataException>(() => new ModelPackage(Fighter, label, 0, TrainingKind.Initial, weights));
+    }
+
+    private static ModelPackage Temporal(int cadence, int reaction) =>
+        new(Fighter, Mode, 7, TrainingKind.Clone, new float[TemporalPolicy.WeightCount], cadence, reaction, Rules);
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 4)]
+    [InlineData(24, 30)]
+    public void V2PinsNetworkBothFingerprintsAndCadence(int cadence, int reaction)
+    {
+        var model = Temporal(cadence, reaction);
+        model.Save(_path);
+        byte[] bytes = File.ReadAllBytes(_path);
+        Assert.Equal(Header2 + 4 * TemporalPolicy.WeightCount + 32, bytes.Length);
+        Assert.Equal(2, BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4)));
+        Assert.Equal("TML2", Encoding.ASCII.GetString(bytes, 12, 4));
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(TemporalPolicy.ObservationSchema)), bytes[32..64]);
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(TemporalPolicy.ActionSchema)), bytes[64..96]);
+        Assert.Equal(Rules.BattleHash, Convert.ToHexString(bytes[224..256]));
+        Assert.Equal(Rules.FighterHash, Convert.ToHexString(bytes[256..288]));
+        var imported = Load();
+        Assert.True(imported.IsTemporal);
+        Assert.False(imported.IsLegacy);
+        Assert.Equal(cadence, imported.Cadence);
+        Assert.Equal(reaction, imported.Reaction);
+        Assert.Equal(model.Checksum, imported.Checksum);
+        imported.Save(_path);
+        Assert.Equal(bytes, File.ReadAllBytes(_path));
+    }
+
+    [Fact]
+    public void V2RejectsChangedSchemasTimingsAndWeightsEvenWithRecomputedChecksum()
+    {
+        Temporal(1, 4).Save(_path);
+        byte[] bytes = File.ReadAllBytes(_path);
+        foreach (int offset in new[] { 4, 12, 16, 20, 24, 28, 32, 64, 96, 160, 224, 256, 288, 292, Header2, bytes.Length - 36 })
+        {
+            byte[] copy = (byte[])bytes.Clone();
+            copy.AsSpan(offset, 4).Fill(255);
+            RejectEvenWithValidChecksum(copy);
+        }
+        foreach (var (cadence, reaction) in new[] { (0, 4), (1, 0), (25, 4), (1, 3), (24, 31), (-1, 4) })
+            Assert.Throws<InvalidDataException>(() => Temporal(cadence, reaction));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NeitherVersionCanSilentlyCrossRulesOrConfigurationChanges(bool legacy)
+    {
+        if (legacy) Export();
+        else Temporal(0, 0).Save(_path);
+        byte[] bytes = File.ReadAllBytes(_path);
+        // A future balance field must be covered even if this branch has no dedicated multiplier property.
+        string adjusted = FighterJson.Insert(FighterJson.IndexOf('{') + 1, "\"outgoingDamageMultiplier\":1.25,");
+        var k = RulesFingerprint.FromJson(adjusted, 22);
+        var buffer = RulesFingerprint.FromJson(FighterJson, 22, 10);
+        var roll = RulesFingerprint.FromJson(FighterJson, 21);
+        Assert.Equal(Rules.FighterHash, buffer.FighterHash);
+        Assert.NotEqual(Rules.BattleHash, buffer.BattleHash);
+        Assert.NotEqual(Rules.FighterHash, roll.FighterHash);
+        Assert.NotEqual(Rules.FighterHash, k.FighterHash);
+        foreach (var rules in new[] { k, buffer, roll, null })
+            Assert.Throws<InvalidDataException>(() => ModelPackage.Load(_path, Fighter, Mode, rules!));
+        Assert.Equal(bytes, File.ReadAllBytes(_path));
+        var same = RulesFingerprint.FromJson("  " + FighterJson.Replace("\r\n", "\n") + "\n", 22, 11);
+        Assert.Equal(Rules.BattleHash, same.BattleHash);
+        Assert.Equal(Rules.FighterHash, same.FighterHash);
+        Assert.Equal(legacy, ModelPackage.Load(_path, Fighter, Mode, same).IsLegacy);
     }
 }

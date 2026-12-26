@@ -7,9 +7,11 @@ using NewKOF.BattleCore.Input;
 namespace AdaptiveLab;
 
 internal sealed record Bot(string Name, ModelPackage? Network = null,
-    AiDifficulty Difficulty = AiDifficulty.Normal, AiTactic Tactic = AiTactic.Balanced)
+    AiDifficulty Difficulty = AiDifficulty.Normal, AiTactic Tactic = AiTactic.Balanced,
+    int Drill = -1, bool HistoricalClock = false)
 {
-    public static readonly Bot Teacher = new("teacher");
+    public static readonly Bot Teacher = new("teacher", Drill: 0);
+    public static Bot Exercise(int drill) => new($"drill{drill}", Drill: drill);
     public static readonly Bot Rule = new("rule");
     public static readonly Bot Offense = new("rush", null, AiDifficulty.Hard, AiTactic.Offensive);
     public static readonly Bot Guard = new("guard", null, AiDifficulty.Easy, AiTactic.Defensive);
@@ -25,12 +27,15 @@ internal sealed class Pilot
     private readonly AiController? _controller;
     private AiPolicyState? _brain;
     private uint _random;
-    private readonly Queue<InputBits> _plan = new();
+    private readonly TemporalController? _policy;
+    public PolicyDecision? Decision => _policy?.Decision;
 
     public Pilot(Bot bot, int seat, uint seed, FightRoster roster)
     {
         (_bot, _seat, _random) = (bot, seat, seed);
-        if (bot.Network == null && bot != Bot.Teacher)
+        if (bot.Drill >= 0 || bot.Network != null && !bot.HistoricalClock)
+            _policy = new TemporalController(bot.Network, bot.Difficulty, seed, bot.Drill);
+        else if (bot.Network == null)
         {
             _controller = new AiController(AiDifficultyProfile.For(bot.Difficulty), bot.Tactic);
             _brain = new AiPolicyState(0, seed, roster.Fighter(seat).FighterId) { Player = seat };
@@ -41,6 +46,7 @@ internal sealed class Pilot
 
     public InputBits Act(TrainingArena arena, float[] view)
     {
+        if (_policy != null) return Vision.Mirror(_policy.Tick(view), _seat);
         if (_controller != null)
         {
             var choice = _controller.Decide(new AiObservation(arena.State, arena.Roster, _seat), _brain!);
@@ -50,37 +56,9 @@ internal sealed class Pilot
         var seen = Seen;
         _delay.Commit(view);
         if (seen == null) return InputBits.None;
-        var action = _bot.Network == null ? Demonstrate(seen) : PolicyActions.Sample(_bot.Network, seen, ref _random);
+        // Explicit offline M1 reproduction only. Live imports always use the difficulty clock.
+        var action = PolicyActions.Sample(_bot.Network!, seen, ref _random);
         return Vision.Mirror(action, _seat);
-    }
-
-    private InputBits Demonstrate(float[] seen)
-    {
-        if (_plan.TryDequeue(out var next)) return next;
-        var forward = seen[0] >= 0 ? InputBits.Right : InputBits.Left;
-        var back = Vision.Mirror(forward, 1);
-        int roll = (int)((_random = AiRandom.Next(_random)) % 100);
-        float distance = seen[1] * 320;
-        if ((seen[30] > 0 && distance < 100 || seen[38] > 0) && roll < 68)
-            return back | (roll < 45 ? InputBits.Down : InputBits.None);
-        if (seen[13] > 0 || seen[14] > 0) return InputBits.None;
-        if (distance > 75 && roll < 94) return forward;
-        if (distance > 75 || roll < 15)
-        {
-            _plan.Enqueue(InputBits.Down | forward);
-            _plan.Enqueue(forward | InputBits.LightPunch);
-            _plan.Enqueue(InputBits.None);
-            return InputBits.Down;
-        }
-        _plan.Enqueue(InputBits.None);
-        _plan.Enqueue(InputBits.None);
-        return roll switch
-        {
-            < 44 => InputBits.LightPunch,
-            < 63 => InputBits.Down | InputBits.LightKick,
-            < 89 => InputBits.HeavyKick,
-            _ => InputBits.HeavyKick | InputBits.HeavyPunch
-        };
     }
 }
 
@@ -88,6 +66,10 @@ internal readonly record struct Sample(float[] View, InputBits Keys, float Rewar
 
 internal sealed class Round
 {
+    public required CombatMetrics Metrics;
+    public int CloseFrames;
+    public readonly List<PolicyDecision> Decisions = new();
+    public readonly List<float> Returns = new();
     public int Frames, Damage, Taken, Attacking, Defending, Outcome, HeldFrames, MultiButton, ButtonFrames;
     public bool Timeout;
     public DuelReplay? Replay;
@@ -122,7 +104,7 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         arena.Reset(trial.Seed);
         var subject = new Pilot(trial.Subject, seat, trial.Seed ^ 0xBAC5397Du, roster);
         var rival = new Pilot(trial.Opponent, 1 - seat, trial.Seed ^ 0xA511E9B3u, roster);
-        var round = new Round();
+        var round = new Round { Metrics = new CombatMetrics(roster, seat) };
         InputBits previous = InputBits.None;
         while (!arena.Done)
         {
@@ -132,6 +114,14 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             var a = subject.Act(arena, view);
             var b = rival.Act(arena, arena.Observe(1 - seat));
             float reward = seat == 0 ? arena.Step(a, b) : -arena.Step(b, a);
+            round.Metrics.Add(before, a, arena.State, arena.Events);
+            if (view[1] * 320 < 75) round.CloseFrames++;
+            if (trial.Learn && subject.Decision is { } decision)
+            {
+                round.Decisions.Add(decision);
+                round.Returns.Add(0);
+            }
+            if (round.Returns.Count > 0) round.Returns[^1] += reward;
             trial.Capture?.Record(before.Frame, view, a, roster.Fighter(1 - seat).FighterId);
             if (trial.Learn && seen != null) round.Steps.Add(new Sample(seen, Vision.Mirror(a, seat), reward));
             round.Reward += reward;
@@ -158,8 +148,17 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
     public static object Summary(Round[] rounds)
     {
         double frames = rounds.Sum(r => r.Frames);
+        int commands = rounds.Sum(r => r.Metrics.CommandAttempts);
+        int starts = rounds.Sum(r => r.Metrics.CommandStarts);
         return new
         {
+            commands, starts, completion = commands == 0 ? (double?)null : (double)starts / commands,
+            blocks = rounds.Sum(r => r.Metrics.Blocks), hits = rounds.Sum(r => r.Metrics.Hits),
+            normalCombos = rounds.Sum(r => r.Metrics.NormalCombos), combos = rounds.Sum(r => r.Metrics.Combos),
+            antiAirs = rounds.Sum(r => r.Metrics.AntiAirs), jumps = rounds.Sum(r => r.Metrics.AntiAirOpportunities),
+            effective = rounds.Sum(r => r.Metrics.EffectiveAttacks), attacks = rounds.Sum(r => r.Metrics.Attacks),
+            whiffs = rounds.Sum(r => r.Metrics.Whiffs), closeRate = rounds.Sum(r => r.CloseFrames) / frames,
+            net = rounds.Average(r => r.Damage - r.Taken), timeoutRate = rounds.Average(r => r.Timeout ? 1d : 0d),
             games = rounds.Length, frames, wins = rounds.Count(r => r.Outcome > 0), draws = rounds.Count(r => r.Outcome == 0),
             winRate = rounds.Average(r => r.Outcome > 0 ? 1d : 0d), timeouts = rounds.Count(r => r.Timeout),
             dealt = rounds.Average(r => r.Damage), taken = rounds.Average(r => r.Taken),

@@ -89,8 +89,14 @@ public sealed partial class GameRoot
         if (path1 == null && path2 == null && recordSeat == -1)
             return L10n.T("nkai.choose");
         var entry = Selectable[index];
+        var args = OS.GetCmdlineUserArgs();
+        if (BattleScene.UsesResearchReplayArgs() && !args.Contains("--player-recovery-rules"))
+            return L10n.T("nkai.debug");
+        RulesFingerprint? rules = null;
         ModelPackage? Read(string? path) => path == null ? null :
-            ModelPackage.Load(LocalPath(path), entry.FighterId, entry.Mode);
+            ModelPackage.Load(LocalPath(path), entry.FighterId, entry.Mode, rules ??= RulesFingerprint.FromJson(
+                entry.FighterJson, MugenSpriteVisual.ReadAutomaticAirTechFrames(entry.VisualId),
+                args.Contains("--frozen-default-bindings") ? null : GameSettings.Current.ActionBufferFrames));
         bool rule = path2 == "rule";
         if ((recordSeat == 0 && path1 != null) || (recordSeat == 1 && path2 != null))
             return L10n.T("nkai.consent");

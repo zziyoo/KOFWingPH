@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Adaptive;
+using NewKOF.BattleCore.AI;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
@@ -27,39 +28,75 @@ public sealed class AdaptiveSourceTests : IDisposable
         return new BattleSession(arena.State, simulation: new BattleSimulation(arena.Roster, arena.Stage.Bounds));
     }
 
-    [Fact]
-    public void LiveSeatsWaitFourFramesForChangedObservationsAndUseRealCommandRecognition()
+    [Theory]
+    [InlineData(AiDifficulty.Easy, 22)]
+    [InlineData(AiDifficulty.Normal, 15)]
+    [InlineData(AiDifficulty.Hard, 9)]
+    [InlineData(AiDifficulty.Expert, 5)]
+    public void RangeMoveProjectileAndPoseAllWaitButSelfIsImmediate(AiDifficulty difficulty, int delay)
     {
-        // A single hidden neuron reacts to the *observed* previous forward bit.
-        // Use forward + jab until it is seen, then down until release is seen.
-        float[] weights = new float[ModelPackage.WeightCount];
-        weights[Vision.Size - 5] = 32;
-        weights[PolicyActions.HiddenBias] = -16;
-        void Activate(InputBits action, float sign)
+        var memory = new TemporalMemory(AiDifficultyProfile.For(difficulty));
+        for (int t = 0; t <= 2 * delay; t++)
         {
-            Assert.True(PolicyActions.TryEncode(action, out int direction, out int buttons));
-            weights[PolicyActions.OutputWeights + ModelPackage.Hidden * direction] = sign;
-            weights[PolicyActions.OutputWeights + ModelPackage.Hidden * (PolicyActions.Directions + buttons)] = sign;
+            float flag = t >= delay ? 1 : 0;
+            float[] raw = new float[Vision.Size];
+            raw[4] = -.1f * flag;
+            raw[21] = .2f * flag;
+            raw[0] = raw[1] = .6f * flag;
+            raw[13] = raw[41] = raw[42] = raw[65] = flag;
+            raw[27] = raw[30] = raw[38] = raw[50] = flag;
+            var seen = memory.Observe(raw);
+            if (t < delay) { Assert.Null(seen); continue; }
+            foreach (int index in new[] { 13, 41, 42, 65 }) Assert.Equal(1, seen![index]);
+            foreach (int index in new[] { 27, 30, 38, 50 }) Assert.Equal(t == 2 * delay ? 1 : 0, seen![index]);
+            Assert.Equal(t == 2 * delay ? .6f : .2f, seen![1], 4);
         }
-        Activate(Right | LightPunch, -32);
-        Activate(Down, 32);
-        var model = Model(weights);
+    }
+
+    [Fact]
+    public void TemporalExecutionIsCommittedOncePerTickWithPhysicalReleaseAndHumanCadence()
+    {
+        float[] weights = new float[TemporalPolicy.WeightCount];
+        weights[TemporalPolicy.OutputBias + 144] = 32;
+        var rules = RulesFingerprint.FromJson("{\"fighterId\":\"TerryStrongRisingTackle\"}", 22);
+        var model = new ModelPackage(Fighter, "Default", 1, TrainingKind.Clone, weights, 18, 21, rules);
         var session = Session();
-        var source = new AdaptiveSource(() => session.CurrentState, Terry.Value, new InputBuffer(), model, model, null);
-        for (int t = 0; t < 19; t++)
+        var source = new AdaptiveSource(() => session.CurrentState, Terry.Value, new InputBuffer(), model, null, null);
+        List<int> starts = [];
+        bool recognized = false;
+        for (int t = 0; t < 160; t++)
         {
             var input = source.Prepare(t);
-            // First press is at t=4. Observation t=5 includes it and reaches the model at t=9.
-            var expected = t switch { < 4 => None, < 9 => Right | LightPunch, < 14 => Down, _ => Right | LightPunch };
-            Assert.Equal(expected, input.Player1);
-            Assert.Equal(Vision.Mirror(expected, 1), input.Player2);
+            Assert.Equal(input, source.Prepare(t));
+            Assert.True(Vision.IsLegal(input.Player1));
+            if (t < 24) Assert.Equal(None, input.Player1);
+            if (input.Player1 == Down) starts.Add(t);
+            if (starts.Count > 0 && t - starts[^1] is >= 1 and <= 5)
+                Assert.Equal(DrillTeacher.Sequence(144, true)[t - starts[^1]], input.Player1);
             session.StepExact(1, inputSource: source);
-            if (t == 4)
-            {
-                Assert.True(session.CurrentState.Fighter(0).IsInMove);
-                Assert.True(session.CurrentState.Fighter(1).IsInMove);
-            }
+            recognized |= session.CurrentState.Fighter(0).MoveId == "TerryPowerWave1000";
         }
+        Assert.True(recognized);
+        Assert.True(starts.Count >= 4);
+        Assert.All(starts.Zip(starts.Skip(1)), pair => Assert.True(pair.Second - pair.First >= 17));
+    }
+
+    [Fact]
+    public void ZeroHistoryDoesNotRevealTheCurrentEnemyOrCrossRoundBoundaries()
+    {
+        var profile = AiDifficultyProfile.For(AiDifficulty.Expert);
+        var memory = new TemporalMemory(profile);
+        for (int i = 0; i < 18; i++)
+        {
+            var v = new float[Vision.Size];
+            if (i == 0) v[30] = 1;
+            var seen = memory.Observe(v);
+            if (i < 5) continue;
+            Assert.Equal(i == 5 ? 1 : 0, seen![30]);
+            Assert.Equal(i == 11 ? 1 : 0, seen[Vision.Size + 5]);
+            Assert.Equal(i == 17 ? 1 : 0, seen[Vision.Size + 17]);
+        }
+        Assert.Null(new TemporalMemory(profile).Observe(new float[Vision.Size]));
     }
 
     [Fact]
@@ -76,7 +113,7 @@ public sealed class AdaptiveSourceTests : IDisposable
         var human = new InputBuffer();
         var source = new AdaptiveSource(() => session.CurrentState, Terry.Value, human, Model(weights), null, null);
         int? firstCrouch = null, firstRetreat = null;
-        for (int frame = 0; frame < 24; frame++)
+        for (int frame = 0; frame < 50; frame++)
         {
             human.Sample(None, frame >= 7 ? Down : None);
             if (session.CurrentState.Fighter(1).LogicState == FighterLogicState.Crouching)
@@ -85,7 +122,7 @@ public sealed class AdaptiveSourceTests : IDisposable
             session.StepExact(1, inputSource: source);
         }
         Assert.True(firstCrouch > 7);
-        Assert.Equal(firstCrouch + 4, firstRetreat);
+        Assert.InRange(firstRetreat!.Value - firstCrouch!.Value, 15, 29);
     }
 
     [Fact]

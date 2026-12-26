@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Adaptive;
+using NewKOF.BattleCore.AI;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 
@@ -12,12 +13,14 @@ public static class GymBridge
     {
         if (seat is not (0 or 1)) throw new ArgumentOutOfRangeException(nameof(seat));
         var arena = new TrainingArena(roster, seconds);
-        var delay = new ReactionWindow();
+        var profile = AiDifficultyProfile.For(AiDifficulty.Normal);
+        var delay = new TemporalMemory(profile);
+        float[]? seen = null;
         var blank = new float[Vision.Size];
         Pilot? rival = null;
 
         static void Reply(object message) => Console.WriteLine(JsonSerializer.Serialize(message));
-        Reply(new { size = Vision.Size, delay = PolicyActions.Delay, actions = Vision.Legal });
+        Reply(new { size = Vision.Size, delay = delay.ObservationDelay + delay.ReactionDelay, actions = Vision.Legal });
         while (Console.ReadLine() is { } line)
         {
             try
@@ -30,7 +33,7 @@ public static class GymBridge
                     case "reset":
                         uint seed = cmd.GetProperty("seed").GetUInt32();
                         arena.Reset(seed);
-                        delay = new ReactionWindow();
+                        delay = new TemporalMemory(profile);
                         rival = new Pilot(Bot.Rule, 1 - seat, seed ^ 0xA511E9B3u, roster);
                         break;
                     case "step":
@@ -39,18 +42,18 @@ public static class GymBridge
                         int index = cmd.GetProperty("action").GetInt32();
                         if ((uint)index >= Vision.Legal.Count)
                             throw new ArgumentOutOfRangeException("action");
-                        var player = delay.Seen == null ? InputBits.None : Vision.Mirror(Vision.Legal[index], seat);
+                        var player = seen == null ? InputBits.None : Vision.Mirror(Vision.Legal[index], seat);
                         var cpu = rival.Act(arena, arena.Observe(1 - seat));
-                        delay.Commit(arena.Observe(seat));
                         reward = seat == 0 ? arena.Step(player, cpu) : -arena.Step(cpu, player);
                         break;
                     case "close": return;
                     default: throw new InvalidDataException("Expected reset, step or close.");
                 }
+                seen = delay.Observe(arena.Observe(seat));
                 Reply(new
                 {
-                    observation = delay.Seen ?? blank, reward, terminated = arena.Done,
-                    info = new { frame = arena.State.Frame, ready = delay.Seen != null, winner = arena.Winner }
+                    observation = seen?[..Vision.Size] ?? blank, reward, terminated = arena.Done,
+                    info = new { frame = arena.State.Frame, ready = seen != null, winner = arena.Winner }
                 });
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or ArgumentException

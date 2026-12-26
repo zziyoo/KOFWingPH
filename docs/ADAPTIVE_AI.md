@@ -1,8 +1,9 @@
 # 本地 AI 挑战与离线训练
 
-基线为 `28363a10e8f2c4ada817bf06c8a4b8b26b5dbd2e`。本分支没有改 BattleCore、角色文件、正式导出包或联机代码。仅使用 `--nkai` 系列启动参数进入本地挑战。普通启动保持原来的标题页、输入和对战流程。
+M2 从 `f1fb980a37d017025efac493dc7f9d8862e3f591` 继续。本分支没有改 BattleCore、角色文件、正式导出包或联机代码。仅使用 `--nkai` 系列启动参数进入本地挑战。普通启动保持原来的标题页、输入和对战流程。
 
-- [实测报告](ADAPTIVE_EXPERIMENT.md) 记录两组训练、失败样本和独立替换评估。
+- [M2 实测与复现](ADAPTIVE_M2.md) 记录训练对比、独立替换评估、模型互打和 Godot 实拍。
+- [M1 历史报告](ADAPTIVE_EXPERIMENT.md) 对应 `f1fb980` 的双头基线。
 - [模型协议](ADAPTIVE_NKAI.md) 说明如何交换、验证、解析和拒绝模型。
 
 ## 准备 D 盘工作区
@@ -39,12 +40,12 @@ dotnet build NewKOF.sln
 ```powershell
 & $gd --path . -- --nkai-p2=rule --nkai-record=p1
 $mine = 'D:\KOF-M\personal'
-dotnet $lab clone --lab $mine --records D:\KOF-M\lab\records --epochs 8 --attack-weight 6
+dotnet $lab imitate --lab $mine --records D:\KOF-M\lab\records --epochs 8
 & $gd --path . -- "--nkai-p2=$mine\clone.nkai"
-dotnet $lab rl --lab $mine --from clone.nkai --history initial.nkai --opponent mixed
+dotnet $lab curriculum --lab $mine --from clone.nkai --history clone.nkai --algorithm clip --batches 18 --batch-size 20
 dotnet $lab gate --lab $mine --candidate clone.nkai
-dotnet $lab gate --lab $mine --candidate candidate.nkai
-& $gd --path . -- "--nkai-p1=$mine\clone.nkai" "--nkai-p2=$mine\candidate.nkai"
+dotnet $lab gate --lab $mine --candidate clip-18x20.nkai
+& $gd --path . -- "--nkai-p1=$mine\clone.nkai" "--nkai-p2=$mine\clip-18x20.nkai"
 ```
 
 `--nkai-record-dir=D:\...` 可单独指定记录目录。训练器的相对文件名按 `--lab` 解析，缺省为 `D:\KOF-M\lab`。模型与样本目录分离。下列命令分别显式导出和清空该目录内各形态的玩家记录。清空前请确认目录，退出录制。清空不删除模型、导出副本、其他目录或已交换文件。自定义导出请使用新的本地文件名。
@@ -56,7 +57,25 @@ dotnet $lab clear --records records --confirm DELETE-RECORDINGS
 
 **只交换自己选定的 `.nkai`。** `.nklog`、ZIP、回放和日志保留在本地。训练器和游戏没有上传路径。脚本样本存入 `synthetic`，默认不会与玩家记录混合。
 
-## 无画面复现
+## M2 时序策略
+
+训练、评估和 Godot 共用 `TemporalController`。角色文件仅决定指令能否生效，模型只能输出方向、单键、组合键或有限的按键序列。用游戏 AI 难度设置切换，验收也可在 `--` 后追加 `--ui-ai=0` 到 `--ui-ai=3`。同一席的一次 Prepare 只消费一次确定性随机数序列，重试返回同一份输入。
+
+| 难度 | 观察延迟 | 反应下限 | 决策间隔 | 失误率 |
+|---|---:|---:|---:|---:|
+| Easy | 4 | 18 | 8 | 22% |
+| Normal | 3 | 12 | 6 | 13% |
+| Hard | 2 | 7 | 4 | 6.5% |
+| Expert | 1 | 4 | 2 | 2.5% |
+
+1. 感知队列先等观察延迟，再等反应延迟。首次获得对手信息之前保持空输入。用当前自身位置和历史对手位置重算距离，敌方动作、飞行物和血气走同一延迟。自身可见状态和按键历史即时更新。
+2. 在原有四帧速度特征上，额外保留 6 和 12 帧前的距离、双方受压与出招、敌方跳跃、飞行物及自身部分输入，共 90 维。不读取敌方键位、待执行命令或未来帧。每回合重建记忆。
+3. 决策节拍抖动为正负一帧。按难度给距离增加至多 14、8、4、1 个单位的误差。失误时短暂停顿或左右走位。按键序列执行完才能开始下一个决策，普通攻击按住两帧后放开。连段可能打空、被防住、被打断或搓出其他招式。V1 的旧权重在实战也走新时钟，原四帧时钟仅供离线历史对照。
+4. 玩家模仿先按整场切分。仅在训练场次统计新增按键间隔和敌方可见起招到首次新增按键的时间。节拍取 3–48 帧有效间隔中位数并限至 24 帧。反应估计扣除 Normal 的观察延迟，保留 4–30 帧样本，取中位数，实战不低于当前档位下限。样本不足时回落为 Normal 参数。它是操作节奏的估计，无法确认操作动机。停录、换局和断帧重建上下文。236/214/623 拆分和合并只用于同段标签，特征截止于首个按键。
+
+复现 M2 请按[新实验说明](ADAPTIVE_M2.md)运行。下方为保留的 M1 研究接口，旧版包限于固定规则，原始教师和评估时钟需用 M1 提交复现。
+
+## M1 研究接口
 
 从项目根目录运行，`--lab` 为新的 D 盘目录。原始日志或重定向输出也应放在 D 盘。`generate` 用固定 ID 和独占新建保护现有数据，重复整组实验时换一个目录。
 
@@ -86,7 +105,7 @@ dotnet $lab replay @run --file league.nkreplay
 
 `core/Adaptive` 单向引用 `core/BattleCore`。`TrainingArena.Load(root, p1, p2)` 从公开名册解析角色、正式规则和受身时长。`new TrainingArena(roster, seconds, stage)` 每个工作线程独立创建实例。`Reset(uint seed)` 重置全局计时与短历史，`Step(p1, p2)` 只接受绝对屏幕方向的合法 `InputBits`，推进真实 `BattleSimulation.Step` 一帧，返回 P1 奖励，P2 取反。`Done`、`Winner`、`Events`、`Inputs` 和 `Replay()` 供宿主判定、统计和重跑。`Winner = -1` 必须结合 `Done` 区分进行中与平局。无画面以单回合为样本，省略 KO 后的演出和跨回合气量继承。
 
-`Vision.Read` 输出 66 维可见量，按席位镜像，不随换边改变坐标约定。它包含双方位置、距离、面向、血气、可见姿态与当前动作、动作已过帧、投射物、计时、4 帧位移及自身上一帧按键。模型只拿到经过 `ReactionWindow` 延迟的向量。没有命令缓存、未来输入、对手按键、判定框、剩余硬直、随机种子或私有状态。前 4 帧输出中立。`Vision.Legal` 的 144 个组合来自 9 个方向和 16 种按键掩码，能按键不保证招式能发动。输入缓冲、识别、取消、伤害、KO 和超时均由正式内核裁决。
+`Vision.Read` 输出 66 维可见量，按席位镜像，不随换边改变坐标约定。它包含双方位置、距离、面向、血气、可见姿态与当前动作、动作已过帧、投射物、计时、4 帧位移及自身上一帧按键。实战的 `TemporalMemory` 分别处理即时自身和延迟对手。没有命令缓存、未来输入、对手按键、判定框、剩余硬直、随机种子或私有状态。启动等待帧数取决于难度和玩家反应估计。`Vision.Legal` 的 144 个组合来自 9 个方向和 16 种按键掩码，能按键不保证招式能发动。输入缓冲、识别、取消、伤害、KO 和超时均由正式内核裁决。
 
 终局奖励为胜负 ±1，超时胜负 ±0.95，平局为 0。另加双方实扣血比例差的 0.25 倍。近战出现有效攻击阶段但既未命中也未被格挡，每次扣 0.001，每席最多 20 次。不累计每帧生存分、出招分或命中事件次数，避免投技与多段重复计伤。该限制无法排除所有模拟漏洞，需持续复查高分对局。
 
@@ -94,7 +113,7 @@ dotnet $lab replay @run --file league.nkreplay
 
 ## Python 与测试
 
-`nk_gym.py` 按 [Gymnasium 自定义环境接口](https://gymnasium.farama.org/introduction/create_custom_env/) 封装子进程，训练器通过本地标准输入输出与真实模拟器相连。每个 `BattleEnv` 独占一个进程，可交给向量化采样器。`reset(seed=...)` 返回观察和信息，`step(action)` 返回观察、奖励、终止、截断和信息。超时属于正式终局。动作索引查 `env.action_bits` 取得镜像按键，前 4 帧观察为空，`info["ready"]` 为假时输入固定中立。模型分发不涉及 Python 对象。
+`nk_gym.py` 按 [Gymnasium 自定义环境接口](https://gymnasium.farama.org/introduction/create_custom_env/) 封装子进程，训练器通过本地标准输入输出与真实模拟器相连。每个 `BattleEnv` 独占一个进程，可交给向量化采样器。`reset(seed=...)` 返回观察和信息，`step(action)` 返回观察、奖励、终止、截断和信息。超时属于正式终局。动作索引查 `env.action_bits` 取得镜像按键，前 `env.delay` 帧观察为空（Normal 为 15 帧），`info["ready"]` 为假时输入固定中立。模型分发不涉及 Python 对象。
 
 ```powershell
 python -B -m pip install --target D:\KOF-M\py gymnasium==1.1.1
@@ -102,7 +121,7 @@ $env:PYTHONPATH = 'D:\KOF-M\py'
 python -B tools/AdaptiveLab/nk_gym.py
 python -B tools/AdaptiveLab/test_lab.py -v
 dotnet test tests/BattleCore.Tests -c Release --filter "FullyQualifiedName~Adaptive"
-& .\tests\AdaptiveGodot\Smoke.ps1 -Godot $gd -PlayerOpponent D:\KOF-M\repeat-A\clone.nkai -SecondModel D:\KOF-M\repeat-A\candidate.nkai
+& .\tests\AdaptiveGodot\Smoke.ps1 -Godot $gd -PlayerOpponent D:\KOF-M\m2\clone.nkai -SecondModel D:\KOF-M\m2\candidate.nkai
 ```
 
 ```python

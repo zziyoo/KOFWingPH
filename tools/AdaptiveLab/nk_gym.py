@@ -18,9 +18,9 @@ from gymnasium import spaces
 class BattleEnv(gym.Env):
     """Each discrete action selects one legal direction/button chord for one tick.
 
-    Coordinates are reflected for seat 1. The first four ticks always use neutral
-    input and blank observations. Starting at frame 4 each observation is from
-    four ticks ago, just like live policy inference. Round timeout is a genuine
+    Coordinates are reflected for seat 1. The first env.delay ticks use neutral
+    input and blank observations. Then self is immediate, the opponent has Normal
+    observation and reaction latency. Round timeout is a genuine
     BattleCore terminal result. Apply Gymnasium TimeLimit for shorter rollouts.
     """
 

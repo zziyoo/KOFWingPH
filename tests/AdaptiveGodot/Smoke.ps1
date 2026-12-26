@@ -62,7 +62,7 @@ try {
     $snapshots = Get-FileHash -LiteralPath $bindings,$settings,$bad,$PlayerOpponent,$SecondModel
 
     $trace = Invoke-AdaptiveScenario 'invalid' 36 @("--nkai-p2=$bad", '--nkai-record=p1', '--ui-flow-audit')
-    if ($trace -notmatch 'Invalid NKAI size' -or $trace -notmatch '"screen":"LocalAi"' -or
+    if ($trace -notmatch 'Truncated NKAI header' -or $trace -notmatch '"screen":"LocalAi"' -or
         $trace -match '\[MvpScreen\] (Battle|Versus)') { throw 'Invalid package was not rejected in the picker.' }
     Write-Output 'PASS  Truncated package rejected without profile changes or recording.'
 

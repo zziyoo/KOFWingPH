@@ -12,6 +12,7 @@ internal sealed partial class Program
     private readonly string _root = Directory.GetCurrentDirectory();
     private readonly Dictionary<string, string> _options = new();
     private readonly Matches _arena;
+    private readonly RulesFingerprint _rules;
     private readonly int _workers, _seconds;
     private readonly uint _offset;
 
@@ -20,7 +21,7 @@ internal sealed partial class Program
         try
         {
             if (args.Length == 0) throw new ArgumentException(
-                "Use generate, clone, rl, eval, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
+                "Use imitate, curriculum, benchmark, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
             new Program(args).Run(args[0]);
             return 0;
         }
@@ -40,6 +41,9 @@ internal sealed partial class Program
         }
         string perCommand = args[0] switch
         {
+            "imitate" => "games records epochs compare",
+            "curriculum" => "from history batches batch-size algorithm",
+            "benchmark" => "pairs previous historical candidate",
             "generate" => "games", "clone" => "records epochs attack-weight",
             "rl" => "from history opponent batches batch-size", "eval" => "pairs",
             "league" => "a b pairs replay", "replay" => "file", "gym" => "seat",
@@ -52,11 +56,14 @@ internal sealed partial class Program
         _offset = (uint)Number("series", 0, 0, 9999) * 200000;
         _workers = Number("workers", 4, 1, 16);
         _seconds = Number("seconds", 15, 1, 99);
-        var roster = TrainingArena.Load(_root, _options.GetValueOrDefault("fighter"));
+        string fighterJson = "";
+        var roster = TrainingArena.Load(_root, _options.GetValueOrDefault("fighter"), onP1Loaded: s => fighterJson = s);
         _fighter = roster.Player1.FighterId;
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(_root, "data", "roster.json")));
-        _mode = json.RootElement.GetProperty("characters").EnumerateArray()
-            .Single(e => e.GetProperty("fighterId").GetString() == _fighter).GetProperty("mode").GetString()!;
+        var entry = json.RootElement.GetProperty("characters").EnumerateArray()
+            .Single(e => e.GetProperty("fighterId").GetString() == _fighter);
+        _mode = entry.GetProperty("mode").GetString()!;
+        _rules = RulesFingerprint.FromJson(fighterJson, roster.AirTechAnimationFramesFor(0), roster.ActionBufferFramesFor(0));
         _arena = new Matches(roster, _workers, _seconds);
     }
 
@@ -77,7 +84,7 @@ internal sealed partial class Program
     }
     private string PathOf(string file) => Local(Path.Combine(_home, file));
     private string Records => PathOf(Option("records", "records"));
-    private ModelPackage Load(string name) => ModelPackage.Load(PathOf(name), _fighter, _mode);
+    private ModelPackage Load(string name) => ModelPackage.Load(PathOf(name), _fighter, _mode, _rules);
     private void Save(ModelPackage model, string name)
     {
         Directory.CreateDirectory(_home);
@@ -92,6 +99,9 @@ internal sealed partial class Program
         }
         object data = command switch
         {
+            "imitate" => Imitate(),
+            "curriculum" => Curriculum(),
+            "benchmark" => Benchmark(),
             "generate" => Generate(),
             "clone" => Clone(),
             "rl" => Reinforce(),

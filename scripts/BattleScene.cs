@@ -161,7 +161,7 @@ public partial class BattleScene : Node2D
             if (LocalP1 != null || LocalP2 != null || Recorder != null)
                 _tracedSource = new AdaptiveSource(() => CurrentBattleState!, _activeRoster!,
                     _tracedSource, LocalP1, LocalP2, Recorder,
-                    AiRandom.DeriveSeed(_aiSeed, 0, _match.State.RoundNumber, LocalMatchNumber));
+                    AiRandom.DeriveSeed(_aiSeed, 0, _match.State.RoundNumber, LocalMatchNumber), _aiDifficulty);
             GD.Print($"[OpeningInput] ticks={samples.Length} nextFrame={session.CurrentState.Frame} p1={_inputMap.HeldMask(0)} p2={_inputMap.HeldMask(1)} timer={session.CurrentState.RoundTimerRemainingFrames}");
         }
         _openingInput = null;
@@ -350,7 +350,7 @@ public partial class BattleScene : Node2D
 
     /// <summary>历史研究回放（固定角色 JSON/舞台边界）保持 D89 即时结算，
     /// 不启用 r6 的 KO 终局演出，避免改写 Stage14–33 黄金日志。</summary>
-    private static bool UsesResearchReplayArgs() => OS.GetCmdlineUserArgs().Any(arg =>
+    internal static bool UsesResearchReplayArgs() => OS.GetCmdlineUserArgs().Any(arg =>
         arg == "--headless-authority" || arg == "--stage-bounds" ||
         arg.StartsWith("--stage-bounds=", StringComparison.Ordinal) ||
         arg.StartsWith("--p1-fighter-file", StringComparison.Ordinal) ||

@@ -8,4 +8,44 @@
   <ItemGroup>
     <ProjectReference Include="..\BattleCore\BattleCore.csproj" />
   </ItemGroup>
+  <!-- Hash the same BattleCore tree for the lab and Godot. Do not ship sources,
+       absolute paths or timestamps. A deletion must also invalidate the digest. -->
+  <UsingTask TaskName="FingerprintBattleSources" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Digest ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Security.Cryptography" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        using (var sha = SHA256.Create())
+        {
+            var manifest = new StringBuilder();
+            foreach (var item in Sources.OrderBy(s => s.ItemSpec.Replace('\\','/'), StringComparer.Ordinal))
+            {
+                var source = File.ReadAllText(item.GetMetadata("FullPath")).Replace("\r\n", "\n");
+                var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(source));
+                manifest.Append(item.ItemSpec.Replace('\\', '/')).Append(':')
+                    .Append(BitConverter.ToString(hash)).Append('\n');
+            }
+            Digest = BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(manifest.ToString()))).Replace("-", "");
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="GenerateRulesDigest" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <BattleSource Include="../BattleCore/**/*.cs;../BattleCore/BattleCore.csproj"
+                    Exclude="../BattleCore/bin/**/*;../BattleCore/obj/**/*" />
+      <Compile Include="$(IntermediateOutputPath)RulesDigest.g.cs" />
+    </ItemGroup>
+    <FingerprintBattleSources Sources="@(BattleSource)">
+      <Output TaskParameter="Digest" PropertyName="RulesDigest" />
+    </FingerprintBattleSources>
+    <WriteLinesToFile File="$(IntermediateOutputPath)RulesDigest.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace NewKOF.BattleCore.Adaptive { internal static class RulesDigest { internal const string Source = &quot;$(RulesDigest)&quot;%3B } }" />
+  </Target>
 </Project>

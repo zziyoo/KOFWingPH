@@ -45,7 +45,7 @@ public sealed record ArenaStage(string Id, StageDefinition Bounds, FixedPoint St
 public sealed partial class TrainingArena
 {
     /// <summary>Use the installed public roster. A package never supplies a fighter file or path.</summary>
-    public static FightRoster Load(string root, string? p1 = null, string? p2 = null)
+    public static FightRoster Load(string root, string? p1 = null, string? p2 = null, Action<string>? onP1Loaded = null)
     {
         using var manifest = File.OpenRead(Path.Combine(root, "data", "roster.json"));
         using var roster = JsonDocument.Parse(manifest);
@@ -62,9 +62,10 @@ public sealed partial class TrainingArena
             string path = entry.GetProperty("fighterPath").GetString()!;
             if (!path.StartsWith("res://data/", StringComparison.Ordinal) || path.Contains(".."))
                 throw new InvalidDataException("Invalid roster fighterPath.");
-            using var stream = File.OpenRead(Path.Combine(root, path["res://".Length..]));
-            var fighter = FighterDataLoader.Load(stream, path);
+            string json = File.ReadAllText(Path.Combine(root, path["res://".Length..]));
+            var fighter = FighterDataLoader.LoadDocument(json, path).Definition;
             if (fighter.FighterId != id) throw new InvalidDataException("Fighter ID differs from roster.");
+            if (id == p1) onP1Loaded?.Invoke(json);
             return (fighter, AirTechFrames(root, entry.GetProperty("visualId").GetString() ?? id));
         }
 

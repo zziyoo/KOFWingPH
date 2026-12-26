@@ -31,15 +31,17 @@ class LabTests(unittest.TestCase):
 
     def test_whole_matches_training_gate_and_replay(self):
         self.run_lab("generate", "--games", "6")
-        train = self.run_lab("clone", "--records", "synthetic", "--epochs", "2")
-        self.assertEqual([4, 1, 1], train["Games"])
-        self.assertEqual(24, train["Skipped"])
-        self.assertEqual(4 * (180 - 4), train["trainFrames"])
+        train = self.run_lab("imitate", "--records", "synthetic", "--epochs", "2")
+        self.assertEqual([4, 1, 1], train["games"])
+        self.assertIn(train["cadence"], range(2, 25))
+        self.assertIn(train["reaction"], range(4, 31))
+        self.assertGreater(train["train"], 0)
         self.assertEqual(train["Checksum"], self.run_lab(
-            "clone", "--records", "synthetic", "--epochs", "2")["Checksum"])
-        rl = self.run_lab("rl", "--batches", "2", "--batch-size", "6")
+            "imitate", "--records", "synthetic", "--epochs", "2")["Checksum"])
+        rl = self.run_lab("curriculum", "--batches", "6", "--batch-size", "10")
         self.assertNotEqual(train["Checksum"], rl["Checksum"])
-        self.assertEqual(2, rl["Updates"])
+        self.assertEqual(18, rl["Updates"])
+        (self.home / "candidate.nkai").write_bytes((self.home / rl["output"]).read_bytes())
         a = self.run_lab("league", "--workers", "1", "--pairs", "2", "--replay", "league.nkreplay")
         self.assertEqual(a, self.run_lab("league", "--workers", "2", "--pairs", "2"))
         self.assertTrue(self.run_lab("replay")["verified"])
@@ -52,6 +54,37 @@ class LabTests(unittest.TestCase):
         self.run_lab("gate", "--candidate", "bad.nkai", fail=True)
         self.assertEqual(saved, active.read_bytes())
         self.assertFalse((self.home / "previous.nkai").exists())
+
+    def test_reaction_calibration_cannot_use_validation_or_test(self):
+        self.run_lab("generate", "--games", "5")
+        records = self.home / "synthetic"
+        def train():
+            return self.run_lab("imitate", "--records", "synthetic", "--epochs", "1")
+        # Replace synthetic controls with a regular press, hold and release rhythm.
+        for file in records.glob("*.nklog"):
+            lines = file.read_text(encoding="utf-8").splitlines()
+            rows = [json.loads(line) for line in lines[1:]]
+            for i, row in enumerate(rows):
+                row["Bits"] = 16 if i % 13 < 3 else 0
+                row["Observation"][30] = int(i % 52 == 6)
+            file.write_text("\n".join([lines[0], *map(json.dumps, rows)]), encoding="utf-8")
+        result = train()
+        self.assertEqual((13, 4), (result["cadence"], result["reaction"]))
+        identical = 0
+        for file in records.glob("*.nklog"):
+            saved = file.read_bytes()
+            lines = saved.decode("utf-8").splitlines()
+            rows = [json.loads(line) for line in lines[1:]]
+            for i, row in enumerate(rows):
+                row["Bits"] = 32 if i % 6 < 2 else 0
+            file.write_text("\n".join([lines[0], *map(json.dumps, rows)]), encoding="utf-8")
+            updated = train()
+            file.write_bytes(saved)
+            if result["Checksum"] == updated["Checksum"]:
+                identical += 1
+                self.assertEqual(result["cadence"], updated["cadence"])
+                self.assertEqual(result["reaction"], updated["reaction"])
+        self.assertEqual(2, identical)
 
     def test_export_and_clear_affect_only_selected_recordings(self):
         self.run_lab("generate", "--games", "5")
