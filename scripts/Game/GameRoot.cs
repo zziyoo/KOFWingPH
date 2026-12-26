@@ -15,6 +15,7 @@ public sealed partial class GameRoot : Control
     {
         Title,
         MainMenu,
+        PaletteEditor,
         CharacterSelect,
         TeamSelect,
         StageSelect,
@@ -677,6 +678,13 @@ public sealed partial class GameRoot : Control
         {
             case Screen.Title: BuildTitle(); break;
             case Screen.MainMenu: BuildMainMenu(); break;
+            case Screen.PaletteEditor:
+                _ui.AddChild(new PaletteEditor(Selectable, _regular, _bold, _extra, () =>
+                {
+                    _audio.Back();
+                    Go(Screen.MainMenu);
+                }));
+                break;
             case Screen.CharacterSelect: BuildCharacterSelect(); break;
             case Screen.TeamSelect: BuildTeamSelect(); break;
             case Screen.StageSelect: BuildStageSelect(); break;
@@ -848,6 +856,7 @@ public sealed partial class GameRoot : Control
         new(L10n.T("menu.team"), true, () => BeginTeamSelection()),
         new(L10n.T("menu.practice"), true, () => BeginSelection(MatchMode.Training)),
         new(L10n.T("menu.settings"), true, () => { _settingsIndex = 0; Go(Screen.Settings); }),
+        new(L10n.T("palette.title"), true, () => Go(Screen.PaletteEditor)),
         new(L10n.T("menu.quit"), true, () => GetTree().Quit()),
     };
 
