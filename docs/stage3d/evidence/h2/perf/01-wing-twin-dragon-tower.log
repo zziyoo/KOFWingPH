@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[PerfProbe] t=2645.8 phase=stage-visual-build ms=14.479 gc=(5,4,3) heap=53090544 stage=wing-twin-dragon-tower nodes=1
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[PerfProbe] t=2929.5 phase=battle-entry-total ms=398.601 gc=(5,4,3) heap=53229824
+[StageBenchmark] wing-twin-dragon-tower 120..3720 n=80732 dropped=0

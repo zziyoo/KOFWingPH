@@ -1,0 +1,55 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=False
+[PerfProbe] t=6851.7 phase=stage-visual-build ms=1201.553 gc=(5,4,3) heap=52445800 stage=stage3d-alley nodes=0
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[PerfProbe] t=7661.1 phase=battle-entry-total ms=2454.204 gc=(5,4,3) heap=52585096
+[PerfProbe] hitch ms=52.321 logic=11 gc=(5,4,3) heap=55894672 threshold=30.0
+[PerfProbe] hitch ms=158.607 logic=15 gc=(5,4,3) heap=56099248 threshold=30.0
+[PerfProbe] hitch ms=46.495 logic=42 gc=(6,5,3) heap=48566984 threshold=30.0
+[PerfProbe] hitch ms=36.152 logic=326 gc=(9,6,4) heap=36813728 threshold=30.0
+[PerfProbe] hitch ms=46.521 logic=660 gc=(12,7,4) heap=33253576 threshold=30.0
+[PerfProbe] hitch ms=42.949 logic=1115 gc=(15,7,4) heap=42264072 threshold=30.0
+[PerfProbe] hitch ms=33.768 logic=1507 gc=(19,7,4) heap=33562184 threshold=30.0
+[PerfProbe] hitch ms=33.028 logic=1572 gc=(19,7,4) heap=40122728 threshold=30.0
+[PerfProbe] hitch ms=135.085 logic=1636 gc=(20,7,4) heap=33992000 threshold=30.0
+[PerfProbe] hitch ms=42.656 logic=1644 gc=(20,7,4) heap=34403200 threshold=30.0
+[PerfProbe] hitch ms=36.202 logic=1647 gc=(20,7,4) heap=34567680 threshold=30.0
+[PerfProbe] hitch ms=57.362 logic=1649 gc=(20,7,4) heap=34682816 threshold=30.0
+[PerfProbe] hitch ms=42.899 logic=1652 gc=(20,7,4) heap=34847296 threshold=30.0
+[PerfProbe] hitch ms=57.987 logic=1672 gc=(20,7,4) heap=36738816 threshold=30.0
+[PerfProbe] hitch ms=45.753 logic=1676 gc=(20,7,4) heap=36960864 threshold=30.0
+[PerfProbe] hitch ms=45.646 logic=1697 gc=(20,7,4) heap=38946600 threshold=30.0
+[PerfProbe] hitch ms=43.156 logic=1699 gc=(20,7,4) heap=39061736 threshold=30.0
+[PerfProbe] hitch ms=55.555 logic=1702 gc=(20,7,4) heap=39226216 threshold=30.0
+[PerfProbe] hitch ms=63.376 logic=1705 gc=(20,7,4) heap=39390696 threshold=30.0
+[PerfProbe] hitch ms=73.635 logic=1731 gc=(20,7,4) heap=41627576 threshold=30.0
+[PerfProbe] hitch ms=133.741 logic=1735 gc=(20,7,4) heap=41841400 threshold=30.0
+[PerfProbe] hitch ms=46.376 logic=1743 gc=(20,7,4) heap=42252600 threshold=30.0
+[PerfProbe] hitch ms=117.546 logic=1784 gc=(21,7,4) heap=33515728 threshold=30.0
+[PerfProbe] hitch ms=246.608 logic=1808 gc=(21,7,4) heap=35637520 threshold=30.0
+[PerfProbe] hitch ms=120.096 logic=1816 gc=(21,7,4) heap=36048720 threshold=30.0
+[PerfProbe] hitch ms=58.503 logic=1823 gc=(21,7,4) heap=36418800 threshold=30.0
+[PerfProbe] hitch ms=34.904 logic=1826 gc=(21,7,4) heap=36575056 threshold=30.0
+[PerfProbe] hitch ms=105.888 logic=1828 gc=(21,7,4) heap=36698416 threshold=30.0
+[PerfProbe] hitch ms=81.207 logic=1835 gc=(21,7,4) heap=37101392 threshold=30.0
+[PerfProbe] hitch ms=37.390 logic=2221 gc=(25,9,5) heap=25442000 threshold=30.0
+[PerfProbe] hitch ms=57.016 logic=2290 gc=(26,9,5) heap=20289216 threshold=30.0
+[PerfProbe] hitch ms=30.926 logic=2363 gc=(26,9,5) heap=27969920 threshold=30.0
+[PerfProbe] hitch ms=31.586 logic=2589 gc=(28,9,5) heap=26688416 threshold=30.0
+[PerfProbe] hitch ms=33.605 logic=2830 gc=(30,9,5) heap=26657432 threshold=30.0
+[PerfProbe] hitch ms=47.233 logic=2832 gc=(30,9,5) heap=26772568 threshold=30.0
+[PerfProbe] hitch ms=87.585 logic=2852 gc=(30,9,5) heap=28688712 threshold=30.0
+[PerfProbe] hitch ms=35.400 logic=2858 gc=(30,9,5) heap=29009448 threshold=30.0
+[PerfProbe] hitch ms=39.062 logic=2860 gc=(30,9,5) heap=29116360 threshold=30.0
+[PerfProbe] hitch ms=39.339 logic=2863 gc=(30,9,5) heap=29289064 threshold=30.0
+[PerfProbe] hitch ms=55.606 logic=2980 gc=(31,9,5) heap=29052240 threshold=30.0
+[PerfProbe] hitch ms=129.927 logic=3031 gc=(32,10,5) heap=21327496 threshold=30.0
+[PerfProbe] hitch ms=190.823 logic=3039 gc=(32,10,5) heap=21771592 threshold=30.0
+[PerfProbe] hitch ms=56.811 logic=3048 gc=(32,10,5) heap=22248680 threshold=30.0
+[PerfProbe] hitch ms=46.433 logic=3415 gc=(35,11,5) heap=24408128 threshold=30.0
+[PerfProbe] hitch ms=70.302 logic=3576 gc=(36,12,5) heap=29005304 threshold=30.0
+[PerfProbe] hitch ms=54.345 logic=3720 gc=(38,13,5) heap=18817152 threshold=30.0
+[StageBenchmark] stage3d-alley 120..3720 n=24613 dropped=0
+[PerfProbe] hitch ms=79.074 logic=-1 gc=(39,14,5) heap=31414648 threshold=30.0
+[PerfProbe] hitch ms=35.301 logic=-1 gc=(40,15,6) heap=14414688 threshold=30.0

@@ -49,14 +49,17 @@ public partial class StageBenchmark : Node
     private readonly List<long> _intervals = new(16000);
     private readonly List<object> _counters = new();
     private long _last;
-    private int _end, _exit, _lastSample, _start;
+    private int _end, _exit, _lastSample, _start, _seconds = 12;
     private string _out = "";
 
     public override void _Ready()
     {
         ProcessPriority = 100;
         _game = GetNode<GameRoot>("Game");
-        _out = OS.GetCmdlineUserArgs().Single(a => a.StartsWith("--measure="))["--measure=".Length..];
+        string[] args = OS.GetCmdlineUserArgs();
+        _out = args.Single(a => a.StartsWith("--measure="))["--measure=".Length..];
+        if (args.FirstOrDefault(a => a.StartsWith("--measure-seconds=")) is { } duration)
+            _seconds = Math.Clamp(int.Parse(duration.Split('=')[1]), 4, 84);
     }
 
     public override void _Process(double delta)
@@ -85,7 +88,7 @@ public partial class StageBenchmark : Node
             if (_last != 0) _intervals.Add(now - _last);
             else _start = frame;
             _last = now;
-            if (frame < 840) return;
+            if (frame < 120 + _seconds * 60) return;
             _end = frame;
         }
 
@@ -110,7 +113,7 @@ public partial class StageBenchmark : Node
             stage = _game.ShellStageId, window = new[] { size.X, size.Y },
             gpu = RenderingServer.GetVideoAdapterName(), maxFps = Engine.MaxFps,
             sceneWidth = view?.Size.X, sceneHeight = view?.Size.Y,
-            start = _start, end = _end, dropped = _battle.DroppedSteps,
+            seconds = _seconds, start = _start, end = _end, dropped = _battle.DroppedSteps,
             hz = Stopwatch.Frequency, ticks = _intervals, samples = _counters,
         };
         File.WriteAllText(_out, JsonSerializer.Serialize(result));

@@ -44,6 +44,9 @@ internal sealed class Stage3DView
             GuiDisableInput = true,
             HandleInputLocally = false,
             MeshLodThreshold = low ? 3f : 1f,
+            Msaa3D = low ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa4X,
+            AnisotropicFilteringLevel = low ? Viewport.AnisotropicFiltering.Anisotropy2X :
+                Viewport.AnisotropicFiltering.Anisotropy8X,
             RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible,
         };
         try
@@ -74,12 +77,12 @@ internal sealed class Stage3DView
                     LightEnergy = settings.SunEnergy,
                     ShadowEnabled = false,
                 });
-            viewport.AddChild(LoadSet(settings.Scene, settings.VertexColors));
+            viewport.AddChild(LoadSet(settings.Scene, settings.VertexColors, low));
             foreach (string? path in new[] { settings.Background, settings.Foreground })
             {
                 if (path is null)
                     continue;
-                try { viewport.AddChild(LoadSet(path, settings.VertexColors)); }
+                try { viewport.AddChild(LoadSet(path, settings.VertexColors, low)); }
                 catch (InvalidOperationException ex)
                 {
                     GD.PushWarning($"[Stage3D] {stage.StageId} skipping optional decor: {ex.Message}");
@@ -133,7 +136,7 @@ internal sealed class Stage3DView
         shadow.Modulate = new Color(1, 1, 1, opacity);
     }
 
-    private static Node3D LoadSet(string path, bool vertexColors)
+    private static Node3D LoadSet(string path, bool vertexColors, bool low)
     {
         if (!ResourceLoader.Exists(path, "PackedScene") ||
             ResourceWarmup.TakeScene(path) is not { } packed || !packed.CanInstantiate())
@@ -143,7 +146,7 @@ internal sealed class Stage3DView
             throw new InvalidOperationException($"cannot instantiate {path}");
         try
         {
-            if (root is not Node3D set || !ValidateSet(set, vertexColors))
+            if (root is not Node3D set || !ValidateSet(set, vertexColors, low))
                 throw new InvalidOperationException("expected a Node3D with visible mesh geometry");
             return set;
         }
@@ -156,7 +159,7 @@ internal sealed class Stage3DView
 
     // Check the entire tree before entering it. In particular, never register imported
     // collision objects, physics bodies, scripted nodes, secondary cameras or UI.
-    private static bool ValidateSet(Node node, bool vertexColors)
+    private static bool ValidateSet(Node node, bool vertexColors, bool low)
     {
         if (node.GetScript().VariantType != Variant.Type.Nil ||
             node.GetClass() is not ("Node3D" or "MeshInstance3D" or "MultiMeshInstance3D" or "Marker3D"))
@@ -170,21 +173,33 @@ internal sealed class Stage3DView
         };
         // Godot 4.7.2 may import COLOR_0 but leave its material flag off on surface 0.
         // Only override the affected instance. Never modify the shared imported material.
-        if (vertexColors && node is MeshInstance3D { Mesh: ArrayMesh mesh } instance)
+        if (node is MeshInstance3D { Mesh: ArrayMesh mesh } instance)
         {
             for (int i = 0; i < mesh.GetSurfaceCount(); i++)
             {
-                if ((mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatColor) != 0 &&
-                    instance.GetActiveMaterial(i) is BaseMaterial3D { VertexColorUseAsAlbedo: false } source)
+                if (instance.GetActiveMaterial(i) is not BaseMaterial3D source) continue;
+                bool bake = vertexColors && !source.VertexColorUseAsAlbedo &&
+                    (mesh.SurfaceGetFormat(i) & Mesh.ArrayFormat.FormatColor) != 0;
+                // Retain deliberately nearest-filtered materials. At grazing angles
+                // the floor otherwise collapses to a very small, blurred mip level.
+                bool filter = !low && source.AlbedoTexture != null &&
+                    source.TextureFilter == BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps;
+                bool coverage = !low && source.Transparency == BaseMaterial3D.TransparencyEnum.AlphaScissor &&
+                    source.AlphaAntialiasingMode == BaseMaterial3D.AlphaAntiAliasing.Off;
+                if (!bake && !filter && !coverage) continue;
+                var copy = (BaseMaterial3D)source.Duplicate();
+                if (bake) copy.VertexColorUseAsAlbedo = true;
+                if (filter) copy.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+                if (coverage)
                 {
-                    var copy = (BaseMaterial3D)source.Duplicate();
-                    copy.VertexColorUseAsAlbedo = true;
-                    instance.SetSurfaceOverrideMaterial(i, copy);
+                    copy.AlphaAntialiasingMode = BaseMaterial3D.AlphaAntiAliasing.AlphaToCoverage;
+                    copy.AlphaAntialiasingEdge = copy.AlphaScissorThreshold * .7f;
                 }
+                instance.SetSurfaceOverrideMaterial(i, copy);
             }
         }
         foreach (Node child in node.GetChildren())
-            geometry |= ValidateSet(child, vertexColors);
+            geometry |= ValidateSet(child, vertexColors, low);
         return geometry && node is Node3D { Visible: true };
     }
 

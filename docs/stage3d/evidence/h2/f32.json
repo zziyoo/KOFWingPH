@@ -1,0 +1,50 @@
+[
+  {
+    "stage": "stage3d-alley",
+    "logic": 32,
+    "reference": "alley-hd/center.png",
+    "referenceSha256": "0ea3af6a2768dd7bdcb289602431d19715b11128d56a50c10d2fcebd4014f76a",
+    "capture": "ui-00288-state-00032.png",
+    "captureSha256": "b6dcccd38c913e12eec81011981fba82fb780ae82d4b3c6531c00b47e11061d2",
+    "size": [
+      1280,
+      720
+    ],
+    "channels": "RGBA",
+    "identicalPixels": false,
+    "changedPixels": 4616,
+    "maxChannelDelta": 39,
+    "boundsInclusive": [
+      99,
+      559,
+      1266,
+      719
+    ],
+    "allowedRowsInclusive": [
+      551,
+      719
+    ],
+    "changedOutsideAllowedRows": 0,
+    "passed": true
+  },
+  {
+    "stage": "stage3d-forest",
+    "logic": 32,
+    "reference": "forest-hd/center.png",
+    "referenceSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d",
+    "capture": "ui-00306-state-00032.png",
+    "captureSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d",
+    "size": [
+      1280,
+      720
+    ],
+    "channels": "RGBA",
+    "identicalPixels": true,
+    "changedPixels": 0,
+    "maxChannelDelta": 0,
+    "boundsInclusive": null,
+    "allowedRowsInclusive": [],
+    "changedOutsideAllowedRows": 0,
+    "passed": true
+  }
+]

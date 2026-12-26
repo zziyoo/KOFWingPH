@@ -39,6 +39,7 @@
   "layers": [],
   "stage3d": {
     "scene": "res://data/stage3d/alley/scene.glb",
+    "foreground": "res://data/stage3d/alley/wet.tscn",
     "unitsPerMeter": 50,
     "vertexColors": true,
     "projection": "perspective",

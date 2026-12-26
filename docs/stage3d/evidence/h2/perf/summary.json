@@ -1,0 +1,561 @@
+{
+  "runs": {
+    "01-wing-twin-dragon-tower": {
+      "stage": "wing-twin-dragon-tower",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        null,
+        null
+      ],
+      "rawSha256": "17640ca192d91d10401272246a909fa25d1fcc5990e056f12196f5e9c9d8a00a",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 80732,
+      "droppedSteps": 0,
+      "elapsedSeconds": 59.9996,
+      "meanFps": 1345.54,
+      "onePercentLow": 255.69,
+      "p95Ms": 1.333,
+      "maxMs": 44.919,
+      "over16_67ms": 18,
+      "stageBuildMs": 14.479,
+      "battleEntryMs": 398.601,
+      "peakSampledVideoMiB": 253.31,
+      "drawCalls": 30.0,
+      "primitives": 288.0,
+      "stage3dDrawCalls": 0.0,
+      "stage3dTriangles": 0.0
+    },
+    "01-stage3d-alley": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "8efa72164e5092aae09d118246bfa2a60d05a5acf67344b34ee798a64fbfe345",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 42936,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0067,
+      "meanFps": 715.52,
+      "onePercentLow": 111.1,
+      "p95Ms": 2.143,
+      "maxMs": 82.824,
+      "over16_67ms": 47,
+      "stageBuildMs": 402.411,
+      "battleEntryMs": 1158.141,
+      "peakSampledVideoMiB": 360.78,
+      "drawCalls": 64.0,
+      "primitives": 151655.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 151363.0
+    },
+    "01-stage3d-forest": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "93efeeb1c7aeb1c3ca1abb03f9c3acdba1ab6a03e195a8f008a265e476cc84a4",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 26419,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0042,
+      "meanFps": 440.29,
+      "onePercentLow": 107.56,
+      "p95Ms": 4.23,
+      "maxMs": 64.559,
+      "over16_67ms": 31,
+      "stageBuildMs": 829.809,
+      "battleEntryMs": 1839.335,
+      "peakSampledVideoMiB": 372.22,
+      "drawCalls": 44.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 13.0,
+      "stage3dTriangles": 134972.0
+    },
+    "01-stage3d-alley-low": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "4e522328a19e2ae6d57679cf06e5169ef45fcd4878325e57a84011063a58deed",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 25554,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0104,
+      "meanFps": 425.83,
+      "onePercentLow": 123.82,
+      "p95Ms": 4.472,
+      "maxMs": 39.488,
+      "over16_67ms": 12,
+      "stageBuildMs": 1006.741,
+      "battleEntryMs": 2319.979,
+      "peakSampledVideoMiB": 287.6,
+      "drawCalls": 64.0,
+      "primitives": 144157.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 143865.0
+    },
+    "01-stage3d-forest-low": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "bc67fc8f5c075c559c4fa91622e59547c955710a501ce4192225de0634ce3326",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 28856,
+      "droppedSteps": 0,
+      "elapsedSeconds": 59.997,
+      "meanFps": 480.96,
+      "onePercentLow": 130.18,
+      "p95Ms": 4.105,
+      "maxMs": 119.988,
+      "over16_67ms": 15,
+      "stageBuildMs": 816.753,
+      "battleEntryMs": 1956.669,
+      "peakSampledVideoMiB": 299.04,
+      "drawCalls": 41.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 10.0,
+      "stage3dTriangles": 134972.0
+    },
+    "02-stage3d-forest-low": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "78930deb184d46642c42cc1cbee2cc79c1820f1c6fe153e91cbfa8935ebe255b",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 31242,
+      "droppedSteps": 0,
+      "elapsedSeconds": 59.9965,
+      "meanFps": 520.73,
+      "onePercentLow": 132.2,
+      "p95Ms": 3.298,
+      "maxMs": 41.661,
+      "over16_67ms": 16,
+      "stageBuildMs": 598.102,
+      "battleEntryMs": 1631.216,
+      "peakSampledVideoMiB": 299.04,
+      "drawCalls": 41.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 10.0,
+      "stage3dTriangles": 134972.0
+    },
+    "02-stage3d-alley-low": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "9aff65f311822dd3154176c6e9d7d60c2112b12b4c78e93fea1a79978c34409b",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 25642,
+      "droppedSteps": 0,
+      "elapsedSeconds": 59.9924,
+      "meanFps": 427.42,
+      "onePercentLow": 108.91,
+      "p95Ms": 4.534,
+      "maxMs": 82.057,
+      "over16_67ms": 17,
+      "stageBuildMs": 795.636,
+      "battleEntryMs": 1802.645,
+      "peakSampledVideoMiB": 287.6,
+      "drawCalls": 64.0,
+      "primitives": 144157.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 143865.0
+    },
+    "02-stage3d-forest": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "d1bbf5a9176e7d209b5b7e34c43d4e6954ca2b132455e8c954cefdb217581ed4",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 23818,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0043,
+      "meanFps": 396.94,
+      "onePercentLow": 99.83,
+      "p95Ms": 4.671,
+      "maxMs": 105.724,
+      "over16_67ms": 14,
+      "stageBuildMs": 875.992,
+      "battleEntryMs": 2068.891,
+      "peakSampledVideoMiB": 372.22,
+      "drawCalls": 44.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 13.0,
+      "stage3dTriangles": 134972.0
+    },
+    "02-stage3d-alley": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "45951eb7d48498ba34902cc6da2eddca5cb7f8f3f5b5d70004704a629f210796",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 24041,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0025,
+      "meanFps": 400.67,
+      "onePercentLow": 100.2,
+      "p95Ms": 4.62,
+      "maxMs": 78.882,
+      "over16_67ms": 26,
+      "stageBuildMs": 1054.507,
+      "battleEntryMs": 2117.999,
+      "peakSampledVideoMiB": 360.78,
+      "drawCalls": 64.0,
+      "primitives": 151655.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 151363.0
+    },
+    "02-wing-twin-dragon-tower": {
+      "stage": "wing-twin-dragon-tower",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        null,
+        null
+      ],
+      "rawSha256": "16d2466c540827b7d3205eadc21a120623f838fdffa00e3b81452800a492a84a",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 34290,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.05,
+      "meanFps": 571.02,
+      "onePercentLow": 80.65,
+      "p95Ms": 3.735,
+      "maxMs": 179.718,
+      "over16_67ms": 43,
+      "stageBuildMs": 37.82,
+      "battleEntryMs": 1026.209,
+      "peakSampledVideoMiB": 253.31,
+      "drawCalls": 30.0,
+      "primitives": 288.0,
+      "stage3dDrawCalls": 0.0,
+      "stage3dTriangles": 0.0
+    },
+    "03-stage3d-forest": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "68bce25fd3aac17e81e5c4c7e0fb818682b33804a9adf9eb1978ceb656df87a1",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 23454,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0513,
+      "meanFps": 390.57,
+      "onePercentLow": 55.35,
+      "p95Ms": 4.6,
+      "maxMs": 173.874,
+      "over16_67ms": 49,
+      "stageBuildMs": 691.889,
+      "battleEntryMs": 1817.446,
+      "peakSampledVideoMiB": 372.22,
+      "drawCalls": 44.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 13.0,
+      "stage3dTriangles": 134972.0
+    },
+    "03-stage3d-alley-low": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "c65cc708fc95b3afe94ad6d911c0560d4243d82e53e49b43d01be9844aee4b4c",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 23882,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0019,
+      "meanFps": 398.02,
+      "onePercentLow": 94.27,
+      "p95Ms": 4.62,
+      "maxMs": 87.084,
+      "over16_67ms": 21,
+      "stageBuildMs": 950.443,
+      "battleEntryMs": 2076.892,
+      "peakSampledVideoMiB": 287.6,
+      "drawCalls": 64.0,
+      "primitives": 144157.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 143865.0
+    },
+    "03-stage3d-forest-low": {
+      "stage": "stage3d-forest",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        800,
+        450
+      ],
+      "rawSha256": "467be4cce6112c346d25be6b3ddd203fa3711a5f1f5c7af22a45c9ebe25df303",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 10336,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0325,
+      "meanFps": 172.17,
+      "onePercentLow": 44.17,
+      "p95Ms": 15.215,
+      "maxMs": 184.18,
+      "over16_67ms": 158,
+      "stageBuildMs": 754.149,
+      "battleEntryMs": 1978.703,
+      "peakSampledVideoMiB": 299.04,
+      "drawCalls": 41.0,
+      "primitives": 135264.0,
+      "stage3dDrawCalls": 10.0,
+      "stage3dTriangles": 134972.0
+    },
+    "03-wing-twin-dragon-tower": {
+      "stage": "wing-twin-dragon-tower",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        null,
+        null
+      ],
+      "rawSha256": "62a88b4d4a115340d4525fb18d947b0d18b633caecabfd94ab8f36cf86f00262",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 33196,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0186,
+      "meanFps": 553.09,
+      "onePercentLow": 81.78,
+      "p95Ms": 3.911,
+      "maxMs": 149.312,
+      "over16_67ms": 41,
+      "stageBuildMs": 150.228,
+      "battleEntryMs": 3015.044,
+      "peakSampledVideoMiB": 253.31,
+      "drawCalls": 30.0,
+      "primitives": 288.0,
+      "stage3dDrawCalls": 0.0,
+      "stage3dTriangles": 0.0
+    },
+    "03-stage3d-alley": {
+      "stage": "stage3d-alley",
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "window": [
+        1280,
+        720
+      ],
+      "background": [
+        1280,
+        720
+      ],
+      "rawSha256": "0cde630cfec391e7c6cdcd60f98bc8ae20ca6ce357217580c7fbd8a1ffb39106",
+      "logicRange": [
+        120,
+        3720
+      ],
+      "frames": 27116,
+      "droppedSteps": 0,
+      "elapsedSeconds": 60.0031,
+      "meanFps": 451.91,
+      "onePercentLow": 109.11,
+      "p95Ms": 3.286,
+      "maxMs": 103.841,
+      "over16_67ms": 22,
+      "stageBuildMs": 850.382,
+      "battleEntryMs": 1914.516,
+      "peakSampledVideoMiB": 360.78,
+      "drawCalls": 64.0,
+      "primitives": 151655.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 151363.0
+    }
+  },
+  "aggregate": {
+    "wing-twin-dragon-tower": {
+      "meanFps": 571.02,
+      "onePercentLow": 81.78,
+      "p95Ms": 3.735,
+      "stageBuildMs": 37.82,
+      "battleEntryMs": 1026.209,
+      "drawCalls": 30.0,
+      "stage3dDrawCalls": 0.0,
+      "stage3dTriangles": 0.0,
+      "peakSampledVideoMiB": 253.31,
+      "maxMs": 179.718,
+      "over16_67ms": 102,
+      "frames": 148218,
+      "droppedSteps": 0
+    },
+    "stage3d-alley": {
+      "meanFps": 451.91,
+      "onePercentLow": 109.11,
+      "p95Ms": 3.286,
+      "stageBuildMs": 850.382,
+      "battleEntryMs": 1914.516,
+      "drawCalls": 64.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 151363.0,
+      "peakSampledVideoMiB": 360.78,
+      "maxMs": 103.841,
+      "over16_67ms": 95,
+      "frames": 94093,
+      "droppedSteps": 0
+    },
+    "stage3d-forest": {
+      "meanFps": 396.94,
+      "onePercentLow": 99.83,
+      "p95Ms": 4.6,
+      "stageBuildMs": 829.809,
+      "battleEntryMs": 1839.335,
+      "drawCalls": 44.0,
+      "stage3dDrawCalls": 13.0,
+      "stage3dTriangles": 134972.0,
+      "peakSampledVideoMiB": 372.22,
+      "maxMs": 173.874,
+      "over16_67ms": 94,
+      "frames": 73691,
+      "droppedSteps": 0
+    },
+    "stage3d-alley-low": {
+      "meanFps": 425.83,
+      "onePercentLow": 108.91,
+      "p95Ms": 4.534,
+      "stageBuildMs": 950.443,
+      "battleEntryMs": 2076.892,
+      "drawCalls": 64.0,
+      "stage3dDrawCalls": 33.0,
+      "stage3dTriangles": 143865.0,
+      "peakSampledVideoMiB": 287.6,
+      "maxMs": 87.084,
+      "over16_67ms": 50,
+      "frames": 75078,
+      "droppedSteps": 0
+    },
+    "stage3d-forest-low": {
+      "meanFps": 480.96,
+      "onePercentLow": 130.18,
+      "p95Ms": 4.105,
+      "stageBuildMs": 754.149,
+      "battleEntryMs": 1956.669,
+      "drawCalls": 41.0,
+      "stage3dDrawCalls": 10.0,
+      "stage3dTriangles": 134972.0,
+      "peakSampledVideoMiB": 299.04,
+      "maxMs": 184.18,
+      "over16_67ms": 189,
+      "frames": 70434,
+      "droppedSteps": 0
+    }
+  }
+}

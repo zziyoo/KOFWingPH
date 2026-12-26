@@ -94,14 +94,16 @@ def compile_scene(cache, expected):
 
     g = Geometry(cache)
     assemble(g)
+    glb = GLB()
+    for key, p, n, uv, faces, rgb in bake(list(g.merged()), g):
+        glb.primitive(Path(key or "trim").stem, p, n, uv, faces, rgb, g.textures.get(key))
     if expected != g.used:
         raise ValueError("Asset manifest and consumed files differ")
-    glb = GLB()
-    for key, p, n, uv, faces, rgb in bake(list(g.merged())):
-        glb.primitive(Path(key or "trim").stem, p, n, uv, faces, rgb, g.textures.get(key))
     temporary = cache / "baked.glb"
     glb.save(temporary)
-    return temporary.read_bytes()
+    mask = cache / "road_mask.png"
+    g.road_mask.save(mask)
+    return temporary.read_bytes(), mask.read_bytes()
 
 
 def main():
@@ -115,20 +117,28 @@ def main():
     manifest = json.loads(LOCK.read_text(encoding="utf-8"))
     output = manifest["output"]
     path = ROOT / output["path"]
+    mask_path = path.with_name("road_mask.png")
     if args.verify:
         if args.fetch:
             parser.error("--verify is offline")
         data = path.read_bytes()
+        mask = mask_path.read_bytes()
     else:
         if not args.cache or args.cache.resolve().is_relative_to(ROOT):
             parser.error("--cache must point outside the repository")
         cache = args.cache.resolve()
         cache.mkdir(parents=True, exist_ok=True)
-        data = compile_scene(cache, inputs(cache, manifest, args.fetch))
+        data, mask = compile_scene(cache, inputs(cache, manifest, args.fetch))
     result = inventory(data, output["path"])
+    result["wetSurface"] = {
+        "path": mask_path.relative_to(ROOT).as_posix(),
+        "sha256": digest(mask),
+        "bytes": len(mask),
+    }
     if args.update:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
+        mask_path.write_bytes(mask)
         manifest["output"] = result
         LOCK.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     elif result != output:

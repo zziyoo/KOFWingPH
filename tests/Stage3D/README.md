@@ -52,3 +52,57 @@ dotnet build NewKOF.csproj
 ~~~
 
 分支内也可直接对 `docs/stage3d/evidence/perf` 运行 `--summarize-only`，计数器和逐帧时间保存在 JSON 中，日志仅保留识别环境、载入耗时和取样范围所需的行。测试构建选项只在显式指定时编译这些 C# 文件。普通构建中没有测试输入源。
+
+## H2 精修前后对照
+
+从上面构建测试版并定义 Invoke-Stage3DProbe 的步骤开始。精修前使用 `ff8925aab37760b69b22474368702d0094764f22`，精修后使用本版。分别在 D 盘两个独立目录中导入对应版本，两次各运行下列抓帧段，第二次将 original 换成 candidate。保持显示分辨率、窗口、音频驱动、控制设备与角色配置一致。进入战斗后避免切换窗口。若发现输入差异，保留失败报告，在新目录重测。
+
+~~~powershell
+$root = 'D:/KOF3D/h2/original'
+New-Item -ItemType Directory -ErrorAction Stop $root | Out-Null
+Invoke-Stage3DProbe wing-twin-dragon-tower pvp tower-hd @($hd)
+foreach ($name in 'alley', 'forest') {
+    Invoke-Stage3DProbe "stage3d-$name" pvp "$name-hd" @($hd,'--expect-3d')
+    Invoke-Stage3DProbe "stage3d-$name" pvp "$name-low" @($hd,'--expect-3d','--stage3d-low')
+}
+~~~
+
+两个版本都抓完后，回到精修版根目录。在每张 2560×720 对照图里，左边是原图，右边是精修图。两个 1280×720 窗口都保留原尺寸。脚本验证并排图和各自的源 PNG 一一对应，检查两张地图在两档画质下的镜头、姿态、生效输入、完整回放记录和 2D 基准。
+
+~~~powershell
+$d = 'D:/KOF3D/h2'
+& $godot --headless --path . --script res://tests/Stage3D/pairs.gd -- "$d/original" "$d/candidate" "$d/pairs"
+python tests/Stage3D/verify_pairs.py "$d/candidate/tower-hd" "$d/original" "$d/candidate" "$d/pairs"
+~~~
+
+## 长局与同进程换图
+
+保持测试构建，顺序执行。每次计时前先通过菜单进入正常对局，预热至第 120 个逻辑帧。每轮包含双龙之塔、两张 3D 图和两档画质，轮间变换顺序。每个项目单独启动进程并保留计时序列。使用 `--summarize-only` 可以只复算。
+
+单段墙钟时长与指定值相差达到 0.1 秒、出现非零丢步或发生资源错误时，脚本会停下。保留该段 JSON、log 和 txt 到独立异常目录，记录原因后用相同参数加 `--resume` 继续。该选项会重新校验已完成的段，只补缺失的段。仅对同机同版本同参数的测试目录使用。H2 保留了[全部超时样本和日志](../../docs/stage3d/H2.md#超时重测记录)。
+
+~~~powershell
+python tests/Stage3D/benchmark.py $godot "$d/perf" --runs 3 --seconds 60
+python tests/Stage3D/benchmark.py $godot "$d/perf" --runs 3 --seconds 60 --summarize-only
+foreach ($mode in 'hd', 'low') {
+    $extra = @()
+    if ($mode -eq 'low') { $extra = @('--stage3d-low') }
+    & $godot --path . --audio-driver Dummy --rendering-driver vulkan --rendering-method forward_plus `
+        --disable-vsync --log-file "$d/cycle-$mode.log" res://tests/Stage3D/StageCycler.tscn -- `
+        --ui-initial-window=1280x720 --ui-rounds=2 --ui-round-time=99 --power=1000 `
+        "--cycle-log=$d/cycle-$mode.json" @extra
+    if ($LASTEXITCODE) { throw "Cycle failed $mode" }
+}
+~~~
+
+每档画质在一个进程里依次进入双龙之塔、雨夜暗巷、翠径石坪，连续四轮。自动操作只缩短菜单导航，保留正常 VS 倒计时、异步预取、开场、至少 120 个实时对战逻辑帧和退场路径。退场后等 32 个渲染帧采样，不主动调用 GC。最后另记两次终结器清理后的样本。旧 Battle 或视口仍存在、最后仍有舞台场景或网格引用、掉逻辑步、意外回退或画质错误均会判失败。
+
+## 独立测试导出
+
+PowerShell 7.4 以上使用 D 盘便携版 Godot 和同版本官方 .NET Windows x64 导出模板。测试机须具备本地两套特瑞资料和对应 .NET 构建依赖。
+
+~~~powershell
+./tests/Stage3D/export-smoke.ps1 -Godot $godot -OutputDirectory D:/KOF3D/export/recheck
+~~~
+
+隔离副本只打入测试两席、必要界面和两张 3D 图，使用 Dummy 音频。脚本检查 PCK 内容、运行库和文件摘要，从独立包的 EXE 启动，验证两席移动、命中扣血及窗口实战抓帧。它不发布版本，不替换正式包。还可以先传 `-Phase Build`，将 `package/`、`package-info.json` 以及验证脚本复制到另一独立目录，用 `-Phase Launch` 指向该目录启动，无需编辑器和项目源码。

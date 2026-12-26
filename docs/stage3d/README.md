@@ -2,7 +2,9 @@
 
 基于 `28363a10e8f2c4ada817bf06c8a4b8b26b5dbd2e`，候选分支 `codex/stage3d-pipeline`。进入双人对战或训练，选人后在地图轮播中选择「雨夜暗巷」或「翠径石坪」。原有双龙之塔与互动训练仍为各自模式的默认地图。主菜单的游戏设置增加了「3D 地图画质」。
 
-[实机测试、对照数据与截图](VALIDATION.md) · [复跑步骤](../../tests/Stage3D/README.md) · [暗巷制作](../../tools/Stage3D/alley/README.md) · [石坪制作](../../tools/Stage3D/forest/README.md)
+H2 从 `ff8925aab37760b69b22474368702d0094764f22` 继续，沿用原有两张地图的 ID、比例、出生点、墙、主镜头和战斗线。
+
+[精修前后实战图、长局性能和独立包](H2.md) · [本地交互看图页](review.html) · [首版管线验收](VALIDATION.md) · [复跑步骤](../../tests/Stage3D/README.md) · [暗巷制作](../../tools/Stage3D/alley/README.md) · [石坪制作](../../tools/Stage3D/forest/README.md)
 
 ## 项目准备
 
@@ -46,7 +48,9 @@ perspective vertical FOV = 2 * atan(H / (2 * U * D))
 
 相机垂直视野固定为上述结果。战斗线上任意点 `(x,0,0)` 的相机深度恒为 D，投影相对中心的偏移等于 `q * (160 + x*U - cx, 155 - cy)`。正式机位约宽 442.26、高 248.77 个世界单位，脚底在 90% 高度。逻辑板边保留原有 38 单位角色站姿余量。两张图均在板边之外延展地坪，连同缩放压力测试覆盖到画面外。
 
-正交模式保持各深度平行移动，适合格线场地。两张新图用受控透视，纵深较大的建筑和林木平移更慢。正式镜头不随跳高或双方距离变焦。窗口仍采用项目原有 canvas_items 拉伸与等比留边，背景分辨率取与逻辑画布同比例的整数尺寸，缩放只调整投影。低画质只把背景目标改为每边约 62.5%，LOD 阈值从 1 提到 3，1280×720 下为 800×450。命令行 `-- --stage3d-low` 可临时启用。
+正交模式保持各深度平行移动，适合格线场地。两张新图用受控透视，纵深较大的建筑和林木平移更慢。正式镜头不随跳高或双方距离变焦。窗口仍采用项目原有 canvas_items 拉伸与等比留边，背景分辨率取与逻辑画布同比例的整数尺寸，缩放只调整投影。低画质把背景目标改为每边约 62.5%，LOD 阈值从 1 提到 3，1280×720 下为 800×450。命令行 `-- --stage3d-low` 可临时启用。
+
+H2 正常画质在独立 3D 视口上开启 4× MSAA。对原用线性 mipmap 的带纹理网格启用 8× 各向异性过滤，以保留斜视地面的石缝和侧墙纹理。叶片透明裁切使用 Alpha to Coverage。需要改动时仅复制对应实例的表面材质，不改共享资源或原有最近邻材质。低画质关闭 3D MSAA，保留导入材质的原始过滤方式，视口把各向异性限制在 2×。两档都沿用同一角色画布和 HUD。
 
 ## 新增一张地图
 
@@ -55,7 +59,7 @@ perspective vertical FOV = 2 * atan(H / (2 * U * D))
 | stage3d 字段 | 默认值与约束 |
 | --- | --- |
 | scene | 必填，本地 res:// 的 .glb、.gltf 或 .tscn。静态 Node3D 根节点 |
-| background / foreground | 可选独立场景，复用主场景坐标和深度缓冲。省略时把远近景一起建在主场景 |
+| background / foreground | 可选独立场景，复用主场景坐标和深度缓冲。暗巷用 foreground 加入湿路材质层，仍位于整个战斗画布之后 |
 | unitsPerMeter | 默认 50，范围 1 到 1000 |
 | projection | perspective 或 orthographic，默认前者 |
 | distance / pitchDegrees / far | 默认 10 米、0°、150 米。距离 0.5 到 100，正值俯角向下，范围 -30 到 60。远平面从距离加 1 到 2000，近平面 0.05 米 |
@@ -77,11 +81,14 @@ perspective vertical FOV = 2 * atan(H / (2 * U * D))
 
 ## 资产登记
 
-两张图都按 [Poly Haven 许可](https://polyhaven.com/license) 只取可再分发的 CC0 模型和纹理，使用离线脚本拼装、简化、烘焙，未引入整包、原始下载、网页预览、商业游戏拆包或新音乐。场景为静态网格，路面反光和林中光斑是烘焙效果。模型与材质逐项作者、URL、输入文件及转换后批次 SHA-256 见 [暗巷清单](../../tools/Stage3D/alley/manifest.json) 和 [石坪清单](../../tools/Stage3D/forest/assets.json)。缩略图来自各自的实机背景读回。
+两张图都按 [Poly Haven 许可](https://polyhaven.com/license) 只取可再分发的 CC0 模型和纹理，使用离线脚本拼装、简化、烘焙，未引入整包、原始下载、网页预览、商业游戏拆包或新音乐。模型与材质逐项作者、URL、输入文件及转换后批次 SHA-256 见 [暗巷清单](../../tools/Stage3D/alley/manifest.json) 和 [石坪清单](../../tools/Stage3D/forest/assets.json)。缩略图来自各自的实机背景读回。
+
+街巷主照明、林间斑驳光影及大范围反光写入纹理和顶点色。[湿路附加场景](../../data/stage3d/alley/wet.tscn) 在地面上方 2 毫米处放置一块 20×10 米的可视平面，仅做深度测试和加色，不写深度。[着色器](../../data/stage3d/alley/wet.gdshader) 根据世界位置和观察方向叠加灯具高光，采样线性遮罩还原坡度及积水。背景宽度达到 960 像素时，水面局部还有随渲染时间变化的细小雨纹。独立启动拍同一逻辑帧时，少数路面像素可能不同。关闭或缺失这个附加场景时，GLB 本身仍保留湿路及基础光照。
 
 | 产物 | 字节或规格 | SHA-256 |
 | --- | --- | --- |
-| [雨夜暗巷 GLB](../../data/stage3d/alley/scene.glb) | 6,542,976 | `b952313093e4acc41aca8e757826b8b151a248f478d8e25bc5d7c8cf1631c7cc` |
-| [翠径石坪 GLB](../../data/stage3d/forest/scene.glb) | 5,700,344 | `eb71b08c10b61e4dbc1697382eba40592816c4f1acb78973e8774256f9facfdc` |
-| [暗巷预览](../../data/stages/thumbs/stage3d-alley.png) | 560×315 | `324ad25ea39ad2520f9be4a80d03e5c3bb7b1150aa4225d356cbbb77bcf0aef4` |
-| [石坪预览](../../data/stages/thumbs/stage3d-forest.png) | 560×315 | `2d536d96db6cce3d73c779b3eef5b614f201d0fa7b32bdf8d7725101277b5e75` |
+| [雨夜暗巷 GLB](../../data/stage3d/alley/scene.glb) | 12,055,888 | `c8c9713f0788e5207661e40997564b03186b7afd65d0b24ae68181a56342e7e0` |
+| [雨地遮罩](../../data/stage3d/alley/road_mask.png) | 1024×512 | `1a5713d912252151859bb7c1cc566839a1655ccd5dc4fab2b4d13681cd7806e9` |
+| [翠径石坪 GLB](../../data/stage3d/forest/scene.glb) | 14,041,688 | `619b8a73363309561d12e2c5f67513be2d730e51fe3f4324d5531934e800d7b0` |
+| [暗巷预览](../../data/stages/thumbs/stage3d-alley.png) | 560×315 | `e72fb6f02f4edb514e5fdce0c769d55be5a41c523eb362ef3f03bd30444a5be3` |
+| [石坪预览](../../data/stages/thumbs/stage3d-forest.png) | 560×315 | `354b2d419bc94937dd7f374f963130892c13d92a98d26795813f49cd4e3b6549` |

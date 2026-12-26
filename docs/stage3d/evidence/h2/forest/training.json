@@ -1,0 +1,118 @@
+{
+  "inputDiffs": [],
+  "stage": "stage3d-forest",
+  "expect3D": true,
+  "mode": "training",
+  "smoke": false,
+  "window": [
+    1280,
+    720
+  ],
+  "failure": null,
+  "replaySteps": 180,
+  "replaySha256": "B4D1DC25C66BB1A7A0BDFDBB0E239D5D485E76687C5B4C836F830614CC65969F",
+  "maxProjectionErrorLogicalPixels": 0.00013647876,
+  "superPauseFrames": 0,
+  "superJumpMaxY": 0,
+  "maxSeparation": 103.39999389648438,
+  "knockouts": 0,
+  "shots": [
+    {
+      "name": "selection",
+      "render": 163,
+      "round": 0,
+      "logic": null,
+      "cameraX": null,
+      "zoom": null,
+      "freeze": null,
+      "fighters": null
+    },
+    {
+      "name": "center",
+      "render": 396,
+      "round": 1,
+      "logic": 32,
+      "cameraX": 160,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -51.69999694824219,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 51.69999694824219,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "training-boxes",
+      "render": 441,
+      "round": 1,
+      "logic": 77,
+      "cameraX": 196.39444,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 21.163284301757812,
+          "y": 0,
+          "action": "Startup",
+          "jump": "None",
+          "move": "TerryStandLightPunch205",
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 51.69999694824219,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "training-hit",
+      "render": 541,
+      "round": 1,
+      "logic": 177,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 21.163284301757812,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1092
+        },
+        {
+          "x": 114.83583068847656,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 908,
+          "power": 1030
+        }
+      ]
+    }
+  ]
+}

@@ -12,9 +12,17 @@
       "source": "https://polyhaven.com/a/asphalt_03",
       "license": "CC0-1.0",
       "files": {
+        "textures/asphalt_03_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_arm_1k.jpg",
+          "sha256": "36e898a43fd828e71f5bc08fa0f86dc2c7338194c87eb6a2b30d7216318b9f31"
+        },
         "textures/asphalt_03_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_diff_1k.jpg",
           "sha256": "95ad02e2631c41cf9fdd6a37596cf75adb4fb8a8b6880567cc78ed1c41dc5681"
+        },
+        "textures/asphalt_03_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_03/asphalt_03_nor_gl_1k.jpg",
+          "sha256": "978de8349ce2e9989325099a6fd1f5ea6b2826528e1264606a5c51296b1e2888"
         }
       }
     },
@@ -35,9 +43,17 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/concrete_road_barrier/concrete_road_barrier_1k.gltf",
           "sha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061"
         },
+        "textures/concrete_road_barrier_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_arm_1k.jpg",
+          "sha256": "b940847648012f2db8c24b16e07ad1e39b3bd33ea493203364deca209606e4b4"
+        },
         "textures/concrete_road_barrier_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_diff_1k.jpg",
           "sha256": "88b2d79829ffec7b11ac4d9c8554328f30b665d2c17f634197fde4f1ca8696fe"
+        },
+        "textures/concrete_road_barrier_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/concrete_road_barrier/concrete_road_barrier_nor_gl_1k.jpg",
+          "sha256": "c1072f51ff5c3d7158f0fbb0aa26e82b816b745b9f03639c4816832af2b37c52"
         }
       }
     },
@@ -58,9 +74,76 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/covered_car/covered_car_1k.gltf",
           "sha256": "80b210b08673833a8085812b9ee71286213b2af92654886e5a1a368977265aa7"
         },
+        "textures/covered_car_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_arm_1k.jpg",
+          "sha256": "e77f73234311701dd8088ec572e61d4ec7838bd28e9ea13ffe5e28f79da8e085"
+        },
         "textures/covered_car_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_diff_1k.jpg",
           "sha256": "c4616a5c7c1327e4bc127b600e59d9dcb2123f8926f1570a1ca4a068d97f4d34"
+        },
+        "textures/covered_car_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/covered_car/covered_car_nor_gl_1k.jpg",
+          "sha256": "6769694abe28c53e5c35ad1cefdd462b56416e7d89a6bcf5a9d9f6c922b46d05"
+        }
+      }
+    },
+    {
+      "id": "cracked_concrete_wall",
+      "title": "Cracked Concrete Wall",
+      "authors": {
+        "Dimitrios Savva": "Photography, processing",
+        "Rico Cilliers": "Guidance"
+      },
+      "source": "https://polyhaven.com/a/cracked_concrete_wall",
+      "license": "CC0-1.0",
+      "files": {
+        "textures/cracked_concrete_wall_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete_wall/cracked_concrete_wall_diff_1k.jpg",
+          "sha256": "f910cbaff5a0fbd778a8c41947ac826f2313e70e9b4077bc39221a417fa8d5b4"
+        },
+        "textures/cracked_concrete_wall_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete_wall/cracked_concrete_wall_nor_gl_1k.jpg",
+          "sha256": "d247bdc21f3d37eb514d058aaa3c2193a6955d12191d1190cedf5285985f8604"
+        },
+        "textures/cracked_concrete_wall_rough_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cracked_concrete_wall/cracked_concrete_wall_rough_1k.jpg",
+          "sha256": "0f18937de6a05b34797d2ddaac5a3996e922696431161d312b7304ac1b110312"
+        }
+      }
+    },
+    {
+      "id": "exterior_aircon_unit",
+      "title": "Exterior Aircon Unit",
+      "authors": {
+        "Monsta3D": "All"
+      },
+      "source": "https://polyhaven.com/a/exterior_aircon_unit",
+      "license": "CC0-1.0",
+      "files": {
+        "exterior_aircon_unit.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/exterior_aircon_unit/exterior_aircon_unit.bin",
+          "sha256": "b4b9ad082bdaa8f8b437bc14d9981caeaf318334499d4bf65d616fb2ec0c5ca8"
+        },
+        "exterior_aircon_unit.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/exterior_aircon_unit/exterior_aircon_unit_1k.gltf",
+          "sha256": "f19d85c76948903047c2846068aeaa376d5e956a410675268cb6cb6aac5d97c2"
+        },
+        "textures/exterior_aircon_unit_rusted_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_arm_1k.jpg",
+          "sha256": "51c103926b118bf00b902826001db802b15755c6eefa12b00afa24c60d7b341b"
+        },
+        "textures/exterior_aircon_unit_rusted_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_diff_1k.jpg",
+          "sha256": "a8771db98ed7f3d46ce48fd70867f58a74a2530666c339f8dcc14f3e5de86d0b"
+        },
+        "textures/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_01_nor_gl_1k.jpg",
+          "sha256": "14f105cda9172290be2e8b23b8e895099b65e222619850af3b13105901d922e2"
+        },
+        "textures/exterior_aircon_unit_rusted_02_opacity_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/exterior_aircon_unit/exterior_aircon_unit_rusted_02_opacity_1k.jpg",
+          "sha256": "a86bcaf9c4858cf250fd67c9a0ee362504454b9972ff6e1ac44e38bac3213421"
         }
       }
     },
@@ -81,9 +164,17 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fire_hydrant/fire_hydrant_1k.gltf",
           "sha256": "aaca81b2904e6e5f1fb10a854c7b9a921232624387d1f8757b5c6bdaedcd9eb0"
         },
+        "textures/fire_hydrant_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_hydrant/fire_hydrant_arm_1k.jpg",
+          "sha256": "d15bf8fc6389ae48a1060a38057c2093469e62f585c8033d300b80af81d40f9d"
+        },
         "textures/fire_hydrant_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_hydrant/fire_hydrant_diff_1k.jpg",
           "sha256": "a3d0b8b6fcd8a39c8d5067f8ef95e3290053131887398f89baf57c1f8d24ab45"
+        },
+        "textures/fire_hydrant_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fire_hydrant/fire_hydrant_nor_gl_1k.jpg",
+          "sha256": "f6786775276c7b48f0582fdd7c43984b63b15b7a8e0ea0e2f2af8cdab98c06d7"
         }
       }
     },
@@ -104,9 +195,17 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_trash_can/metal_trash_can_1k.gltf",
           "sha256": "ccdc55ecfe43db2174c9257891e92551882a874564bb9a7908cafc5268b46c0c"
         },
+        "textures/metal_trash_can_rust_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_trash_can/metal_trash_can_rust_arm_1k.jpg",
+          "sha256": "31a6269e98a3a8b2a2d6db8f58724e0151d5312b5137e6d59b5a2ba873989159"
+        },
         "textures/metal_trash_can_rust_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_trash_can/metal_trash_can_rust_diff_1k.jpg",
           "sha256": "51c44248305b111d978f7e0cbfe4a71ab7f49549968ce37c54b635d74c2cfba1"
+        },
+        "textures/metal_trash_can_rust_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_trash_can/metal_trash_can_rust_nor_gl_1k.jpg",
+          "sha256": "a5497588e00e5e56db72e701457fc8a46d3a1fa7d9dd7bf9d79e02cada09e84b"
         }
       }
     },
@@ -127,9 +226,17 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_factory_facade/modular_factory_facade_1k.gltf",
           "sha256": "41ff58b722f9cb3e9db8bcacae3163946603ae99a1d42bb6f9045d7c4ec0f179"
         },
+        "textures/modular_factory_facade_brick_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_arm_1k.jpg",
+          "sha256": "322cba4e6b03e39fa2a57335deddfbda6d819f8b29b108b9000790ded99b0d95"
+        },
         "textures/modular_factory_facade_brick_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_diff_1k.jpg",
           "sha256": "852b01c61efc07fd8e60e59767657ef51112bf65f5eaf184f02c27ea5170582d"
+        },
+        "textures/modular_factory_facade_brick_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_brick_nor_gl_1k.jpg",
+          "sha256": "1168796e949c5ce3957142e86bce1d09531466aaea90dc46cbc3f3225cbdd78e"
         },
         "textures/modular_factory_facade_doors_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_factory_facade/modular_factory_facade_doors_diff_1k.jpg",
@@ -177,6 +284,37 @@
       }
     },
     {
+      "id": "modular_metal_gutter",
+      "title": "Modular Metal Gutter",
+      "authors": {
+        "Maxim Domnin": "All"
+      },
+      "source": "https://polyhaven.com/a/modular_metal_gutter",
+      "license": "CC0-1.0",
+      "files": {
+        "modular_metal_gutter.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/modular_metal_gutter/modular_metal_gutter.bin",
+          "sha256": "f0b31f937f4295182e0b0920c43d1f925d411461aa53a85d125c1c770d2eca05"
+        },
+        "modular_metal_gutter.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/modular_metal_gutter/modular_metal_gutter_1k.gltf",
+          "sha256": "882a6a1a6c4c86f4c7394c8577697159939b532f7403db30d54ba908be4d8087"
+        },
+        "textures/modular_metal_gutter_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_arm_1k.jpg",
+          "sha256": "8501be1fc4f6092caed475fc08a31f69699f44fb28760734fd69ae2df2818277"
+        },
+        "textures/modular_metal_gutter_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_diff_1k.jpg",
+          "sha256": "458152e55e2256477b62088515e40fa17e5cc7dd050e99f959535943b9ba2b58"
+        },
+        "textures/modular_metal_gutter_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_metal_gutter/modular_metal_gutter_nor_gl_1k.jpg",
+          "sha256": "83bd6f51d1ed46991f4cfffae0e7f73b683b3f49daf1456831b7f2d47e637c19"
+        }
+      }
+    },
+    {
       "id": "modular_urban_apartments_facade",
       "title": "Modular Urban Apartments Facade",
       "authors": {
@@ -197,13 +335,52 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_objects_diff_1k.jpg",
           "sha256": "038083f96e63d92e6a30685f1a7f5b5b01a6448118dfecd6ed364d31088db7df"
         },
+        "textures/modular_urban_apartments_facade_plaster_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_arm_1k.jpg",
+          "sha256": "71c2ab6cfe97411f0111e99658b88cd22946abc96a3ed67051e06dab8dde5cb8"
+        },
         "textures/modular_urban_apartments_facade_plaster_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_diff_1k.jpg",
           "sha256": "aac6cb79d9a3f73ad360077a439e1b81b1e919d6ace658a27225b20858bcad3c"
         },
+        "textures/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg",
+          "sha256": "79cebca9b98dcb62efc5474a2d236c98a34b7260b58a65db24e501acf60de66c"
+        },
         "textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/modular_urban_apartments_facade/modular_urban_apartments_facade_trim_01_diff_1k.jpg",
           "sha256": "62510c9e167363da1ff101b03d0c7705c74cb0e20bb02fc7bc0596f9da26ac8c"
+        }
+      }
+    },
+    {
+      "id": "plastic_crate_03",
+      "title": "Plastic Crate 03",
+      "authors": {
+        "Pacific Penguin": "All"
+      },
+      "source": "https://polyhaven.com/a/plastic_crate_03",
+      "license": "CC0-1.0",
+      "files": {
+        "plastic_crate_03.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/plastic_crate_03/plastic_crate_03.bin",
+          "sha256": "bbe5394d543ab57819e926bd23158e8c00706b929273508d79e3b3230001b33e"
+        },
+        "plastic_crate_03.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_crate_03/plastic_crate_03_1k.gltf",
+          "sha256": "cb4629a4ab7e6f7aa5d6ba9d3dcd6affe59553386acc7612cd5a8bb8f263f05f"
+        },
+        "textures/plastic_crate_03_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_03/plastic_crate_03_arm_1k.jpg",
+          "sha256": "b102504f012af9f5b8d3e229a106f6cd74df485f3650558e03fad22b33147452"
+        },
+        "textures/plastic_crate_03_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_03/plastic_crate_03_diff_1k.jpg",
+          "sha256": "fb7f0b70da651e260aec7ee3506ecdc8aad62e65d2bf9341609e2a18749591bd"
+        },
+        "textures/plastic_crate_03_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_03/plastic_crate_03_nor_gl_1k.jpg",
+          "sha256": "a7d01166ab720a51036e9390cb6aa2f8ef057b9d976062bf78205a089100e087"
         }
       }
     },
@@ -224,9 +401,17 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rollershutter_door/rollershutter_door_1k.gltf",
           "sha256": "913b2689f88f99cb75f8a6575e315ee90437e59976a2a3ce0b260d5636a14d30"
         },
-        "textures/rollershutter_door_graffiti_diff_1k.jpg": {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rollershutter_door/rollershutter_door_graffiti_diff_1k.jpg",
-          "sha256": "7438bee86fc32e3b6ca23ec694f179576749554dff7c3b281f30acd917c250af"
+        "textures/rollershutter_door_arm_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_arm_2k.jpg",
+          "sha256": "10bdbc409d48981b3acb6616303c0479d10243cedb1890ef8dbe8e1d36afde18"
+        },
+        "textures/rollershutter_door_graffiti_diff_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_graffiti_diff_2k.jpg",
+          "sha256": "1639d5c3a620d8557195168900c4e5bdbcea80a047e2f637b4ca072c139b59d3"
+        },
+        "textures/rollershutter_door_nor_gl_2k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rollershutter_door/rollershutter_door_nor_gl_2k.jpg",
+          "sha256": "77ad1ba5b657f0d76422dd820eb32301059f00c27087d172d451338d3b6791bc"
         }
       }
     },
@@ -247,119 +432,275 @@
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/street_lamp_01/street_lamp_01_1k.gltf",
           "sha256": "5d0358ede168b5e04547780b99d8e6d651cbe644e468e67cb505019047cbd5c8"
         },
+        "textures/street_lamp_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_arm_1k.jpg",
+          "sha256": "4b5487a6c7ee300c3cf5449629e01c35409e5c7ac1695edb9fe69d4821853c7c"
+        },
         "textures/street_lamp_01_diff_1k.jpg": {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_diff_1k.jpg",
           "sha256": "3e9d3471b33eb1f8075ed741c2b1932103598626d057ca12ef38005ea5fcb165"
+        },
+        "textures/street_lamp_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/street_lamp_01/street_lamp_01_nor_gl_1k.jpg",
+          "sha256": "172af0fd7ed4999e9f520b9f56e1f357a6dba87adbd7b8aa87e0a0b95840c63d"
+        }
+      }
+    },
+    {
+      "id": "trashbag",
+      "title": "Trashbag",
+      "authors": {
+        "Benny Weimer": "All"
+      },
+      "source": "https://polyhaven.com/a/trashbag",
+      "license": "CC0-1.0",
+      "files": {
+        "textures/trashbag_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_arm_1k.jpg",
+          "sha256": "95e69ba47bc7b84f342cdbe4385cfab670295827740fb09407b967ea2114c0aa"
+        },
+        "textures/trashbag_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_diff_1k.jpg",
+          "sha256": "676e01cbeef39b51c9ecd67315c952a605c8db9c11544fbe11e14dcbd00be27f"
+        },
+        "textures/trashbag_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/trashbag/trashbag_nor_gl_1k.jpg",
+          "sha256": "33ddb9711bb3ab2ff1ed19fa361a4251909643fada7e5579a28f6346a58b4daf"
+        },
+        "trashbag.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/trashbag/trashbag.bin",
+          "sha256": "7bfac5b9c39a058af347944b437f712718ec129ec883c16339179862cc155fe2"
+        },
+        "trashbag.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/trashbag/trashbag_1k.gltf",
+          "sha256": "22202e1ec48d924577584dce6751d5ab198fd7c0aee44602e9a7317b5b60a4a7"
+        }
+      }
+    },
+    {
+      "id": "utility_box_01",
+      "title": "Utility Box 01",
+      "authors": {
+        "James Ray Cock": "All"
+      },
+      "source": "https://polyhaven.com/a/utility_box_01",
+      "license": "CC0-1.0",
+      "files": {
+        "textures/utility_box_01_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_arm_1k.jpg",
+          "sha256": "e65428774e94b6a8aeb7a23802e0af8f1568952ea79e21a7a3475b957e34956b"
+        },
+        "textures/utility_box_01_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_diff_1k.jpg",
+          "sha256": "6a703a4cdf20c3fc3d0400fa815e5a1834836c96c207bdb57ba9e4a5db3a5532"
+        },
+        "textures/utility_box_01_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/utility_box_01/utility_box_01_nor_gl_1k.jpg",
+          "sha256": "1c4e377906c13e864c9c7ffbd31a7d86075f28b948bf54872d6ad3ab38a08124"
+        },
+        "utility_box_01.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/utility_box_01/utility_box_01.bin",
+          "sha256": "e4249eb754d7802154eed36bb12070dc24c90fc331f355d60ef7570d61fc0f5c"
+        },
+        "utility_box_01.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/utility_box_01/utility_box_01_1k.gltf",
+          "sha256": "5b9f8c45f2640c9dd831dc3450529e45b24c987208ddcf73010fe717ce8c454e"
+        }
+      }
+    },
+    {
+      "id": "water_manhole_cover",
+      "title": "Water Manhole Cover",
+      "authors": {
+        "Raunox": "All"
+      },
+      "source": "https://polyhaven.com/a/water_manhole_cover",
+      "license": "CC0-1.0",
+      "files": {
+        "textures/water_manhole_cover_arm_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/water_manhole_cover/water_manhole_cover_arm_1k.jpg",
+          "sha256": "6d5856a467c9286fc993f2bd80bb5c30464fd8a127c8418fc8fc6c34bc54231d"
+        },
+        "textures/water_manhole_cover_diff_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/water_manhole_cover/water_manhole_cover_diff_1k.jpg",
+          "sha256": "cb78919f60c929125317f19f9ecbba9f21089b7c0d6e0428c68f6fa401e6e720"
+        },
+        "textures/water_manhole_cover_nor_gl_1k.jpg": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/water_manhole_cover/water_manhole_cover_nor_gl_1k.jpg",
+          "sha256": "e2c1eac759b8c7430ffc8c59a45f4db98f890f9a22c3d968605a81e99e92bf43"
+        },
+        "water_manhole_cover.bin": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/water_manhole_cover/water_manhole_cover.bin",
+          "sha256": "ada713d1f6f879164d3475e2ee18d69b4c4ecc8f100126e3921b7b3ea42c9267"
+        },
+        "water_manhole_cover.gltf": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/water_manhole_cover/water_manhole_cover_1k.gltf",
+          "sha256": "9d692740cb6e70cee977a6ccb54a270271b81250b47468e9ef6387bd58215cf9"
         }
       }
     }
   ],
   "output": {
     "path": "data/stage3d/alley/scene.glb",
-    "sha256": "b952313093e4acc41aca8e757826b8b151a248f478d8e25bc5d7c8cf1631c7cc",
-    "bytes": 6542976,
-    "surfaces": 20,
-    "triangles": 83284,
+    "sha256": "c8c9713f0788e5207661e40997564b03186b7afd65d0b24ae68181a56342e7e0",
+    "bytes": 12055888,
+    "surfaces": 30,
+    "triangles": 156452,
     "batches": {
       "street": {
         "triangles": 8,
         "geometrySHA256": "dc9fcfb4b6f2d6bd770de1f1736f923e2e0eceef20f9bf2839cd525c4f722b21",
-        "imageSHA256": "e78d25210ec8f46506f82e02c07aac19332cee75e3831fbf3bbf80410abe7ce4"
+        "imageSHA256": "b1d35ade7fac72b6d40eee7715d3b18ea0d0767cef899c70b135c5baf38c0bd0"
       },
       "road": {
-        "triangles": 698,
-        "geometrySHA256": "7a508b314b18979071ee64104d50b7550d13b3e9c22e1686c57f572c96f3bf70",
-        "imageSHA256": "5ae9f502d29bdc5f1b526745478cc68424ec2dc87eb4a1ec95910e5f76f42bc7"
-      },
-      "trim": {
-        "triangles": 14604,
-        "geometrySHA256": "8cc5ed0a1f6222ced2490036bdff6704750ceee08decc8ac1dceaab372bfc9e7"
-      },
-      "modular_factory_facade_trim_01_diff_1k": {
-        "triangles": 96,
-        "geometrySHA256": "c667236f2b814c27bfac8efb70a27059132a43c2bc8b77c0f980b0d289ba1ee4",
-        "imageSHA256": "e3b160453e3af328bb49300f5a9aa625f20a4bf52440a431c7c4a6d1344f102f"
+        "triangles": 1814,
+        "geometrySHA256": "349f05a1630198d4a1eedaaaf8324b752677eb3338494ed454f84cea055da1c8",
+        "imageSHA256": "6edac86bc1c1988146a6a944bc87ced26b8ff6e4c62e197d268ebf85d40dafb5"
       },
       "modular_factory_facade_brick_diff_1k": {
-        "triangles": 15632,
-        "geometrySHA256": "a96d7af617e89809895c9aef1e0cf4e2b95d37e09fb5f00f19c44b61dcefa820",
+        "triangles": 21126,
+        "geometrySHA256": "c0b67b5ec850260afa2a5879de5f30c09cbfe65b04154ddb0d559f086ae796f2",
         "imageSHA256": "826f7ce481780a5ca71edd6b34a9fd915c73cb0fa2e4d338e8004bb3f0130082"
       },
       "modular_factory_facade_windows_diff_1k": {
-        "triangles": 8078,
-        "geometrySHA256": "c1677fa5b7a467006a5963dc06ec90dca8bfb7b952d674928a6d405bf660fd86",
+        "triangles": 27684,
+        "geometrySHA256": "79e538231c5730fe07e3703ae93752fada12837cd887a7ead992594d4b2327a8",
         "imageSHA256": "e0af87a567b2c0e19ec6c9bd778643ec8bcbdc557e962031c4b0e500cdf3d2e4"
       },
       "modular_factory_facade_garage_diff_1k": {
-        "triangles": 456,
-        "geometrySHA256": "474396469e5e0426be27e496a369534e029ab1b05d4a979b0e949f1025cfc0d9",
+        "triangles": 480,
+        "geometrySHA256": "84f2ca433fb239f9d7abc57d5c4515ea0935d71bc5728538e130407c28075142",
         "imageSHA256": "c8e5a8dfb7f1472dcf3ef5df270ddc8f4a41a333044b97d80a8f654d2fc44d3e"
       },
-      "rollershutter_door_graffiti_diff_1k": {
-        "triangles": 552,
-        "geometrySHA256": "049d7195ccd8fceefb19fa6ff2f7c6d243893ea1102f0a41a56c770608fc6a2d",
-        "imageSHA256": "b5aed79afb2010df5cfbbbe6a9e006856a416ced8d742aa921a315a629e8cf64"
-      },
-      "modular_urban_apartments_facade_plaster_diff_1k": {
-        "triangles": 5397,
-        "geometrySHA256": "0576089f8cbf715e6edd773012e707d7b9d1aed54b87d923f942f822204a9a2e",
-        "imageSHA256": "f4276d78915f9a596d37a043844e9b5f31670d1f34647a71cc34dd7bbde7c989"
-      },
-      "modular_urban_apartments_facade_objects_diff_1k": {
-        "triangles": 5718,
-        "geometrySHA256": "b6cb01a4be5779f1b49a6550cade242b6ec30af5e0ae604fff38f74bac9c7f7c",
-        "imageSHA256": "77c71bffd87f9d83ca886af213ac2d4f9e54442e69540d9184e4991cd370a454"
-      },
-      "modular_urban_apartments_facade_trim_01_diff_1k": {
-        "triangles": 36,
-        "geometrySHA256": "0a9c344fc64c14c2139a73f1901c4db4470ec6c98d1290eefeeb749f21853181",
-        "imageSHA256": "b859f52378774723fb2c0c2792dae3d917c678e883919c491b5db854be3bc39a"
-      },
       "modular_factory_facade_doors_diff_1k": {
-        "triangles": 1792,
-        "geometrySHA256": "a0ddff6337ffd3c12c72a3128fa977864dac541d2ae77235682164001b683198",
+        "triangles": 5824,
+        "geometrySHA256": "e787a760e5e16cce46ddb43f89c14cac3076186f52bee53d61de54e329f244d7",
         "imageSHA256": "1a511bc636dc05c39798e987d35cf797fbab97e9251e9339204a02f4bfdb198c"
       },
+      "modular_factory_facade_trim_01_diff_1k": {
+        "triangles": 784,
+        "geometrySHA256": "b4206f99e4ead91e78eea0b369398a9a93de78e35678b4d84803df6294fed4c6",
+        "imageSHA256": "e3b160453e3af328bb49300f5a9aa625f20a4bf52440a431c7c4a6d1344f102f"
+      },
+      "glass": {
+        "triangles": 1908,
+        "geometrySHA256": "dd919c40813e0a9d4944867ced1e7c244e6e55bd839087f233638fe9116879c0",
+        "imageSHA256": "e8d75b99322960c0a98a3c56b5ad73169ceabe0c69de3261829460d343c8f252"
+      },
       "modular_fire_escape_02_diff_1k": {
-        "triangles": 956,
-        "geometrySHA256": "a4bb7fd14f0903a4f29651acbee5d305e8c8c52521981e8ab350feb3f7fb8a0e",
+        "triangles": 1846,
+        "geometrySHA256": "0be370807c771ce7b7e770b96d05ebb5b1c9a39ac4d3f944d63391f68d790b7c",
         "imageSHA256": "8f0162d37cd25458c43ad5e58f49ef97d1ec7bf8f202984ce15bdd66d4eb6c4b"
       },
       "modular_fire_escape_01_diff_1k": {
-        "triangles": 3768,
-        "geometrySHA256": "1d122285699aa62a0b4e4c7c9dbabec2343050df393cae1d30480f21d73cb768",
+        "triangles": 6344,
+        "geometrySHA256": "a6a7449ee3e11a6cbef6354068cfbcc107c169622fd000aa0c4d6cf7749388b1",
         "imageSHA256": "adf547b5751ea4dad6a73a9160d7cff0da99883bcb64377396d6e8d4afc205bf"
-      },
-      "street_lamp_01_diff_1k": {
-        "triangles": 12000,
-        "geometrySHA256": "583f7392c5257d629c3fb52b55b3ecf9f2156cde4b51a676d2e5e99ccea5050d",
-        "imageSHA256": "9dd0254c4915f8ca01dad6141ed97b528776946290b3a4ebc9389d2246c60535"
       },
       "glow": {
         "triangles": 42,
-        "geometrySHA256": "47c8c736ed6cb505e1ff2c011ab2f97b450cc0089df50c78431a7958958b771c",
+        "geometrySHA256": "c6f8ab7a344cb57672f6c387ca22e20e9c5435c1f73464e0651aa2baa74d6dad",
         "imageSHA256": "88171013dab66492614f440c865b93dbaa4c4e79aea571ae843fe6fc598e152e"
       },
+      "brick": {
+        "triangles": 4784,
+        "geometrySHA256": "f81c10faeb3ef56ffcdb157b7e85bab3f84a48c81223e45b39c5e62991bdcec0",
+        "imageSHA256": "972bd07ed3be6480b3b21a7f06d9a28bc306bd333bfa955e1e326a11ee4fb7ad"
+      },
+      "rollershutter_door_graffiti_diff_1k": {
+        "triangles": 552,
+        "geometrySHA256": "0ec0a51751fdd6c65dfb173ae24227e4f23c68ff786e11725e068d4097775ba9",
+        "imageSHA256": "d5a70d458319a91ed8df645d353abf2afb2e6b42dd7fdef7005adedaca0a7685"
+      },
+      "plaster": {
+        "triangles": 5397,
+        "geometrySHA256": "b1ccf062bb85fdcda5b77ed03742145a9bbceddf2c8b20b236119ab971e87a41",
+        "imageSHA256": "ecd0c85d37e87e5c227b4594d7726cd2c3196a7ac0a8487864a379099681923d"
+      },
+      "modular_urban_apartments_facade_objects_diff_1k": {
+        "triangles": 3792,
+        "geometrySHA256": "11a9b3ecff422a30bc0362cd2657491b68d1db713c770822397aa035b495a11d",
+        "imageSHA256": "77c71bffd87f9d83ca886af213ac2d4f9e54442e69540d9184e4991cd370a454"
+      },
+      "modular_urban_apartments_facade_trim_01_diff_1k": {
+        "triangles": 276,
+        "geometrySHA256": "5f802300274ad70d737e0f59c4827ce71d95993d8a4b5138d82f09700e49bd07",
+        "imageSHA256": "b859f52378774723fb2c0c2792dae3d917c678e883919c491b5db854be3bc39a"
+      },
+      "modular_metal_gutter_diff_1k": {
+        "triangles": 11180,
+        "geometrySHA256": "3e7da5947dc9c37b2004994f8bac42bd0fe503ee944f75fb4f5e425464d4c3e3",
+        "imageSHA256": "0812dd35e6552c7bf092bfc13caa7173493a9f9b7e38313403eb9ce5e757fdd3"
+      },
+      "utility_box_01_diff_1k": {
+        "triangles": 1929,
+        "geometrySHA256": "bb836023f9ed49994df881a3d841cfa12c02dec23b0ca3e956aac46b9d79a3d8",
+        "imageSHA256": "b864555ae93a17d80331c3452491e95b4e09a388cf6aa205deb5af59e303b6bc"
+      },
+      "water_manhole_cover_diff_1k": {
+        "triangles": 12602,
+        "geometrySHA256": "4ae77524a7721d4884732cc448fa90cccc1def02aa2f58ec2822bc9fd1cf4b64",
+        "imageSHA256": "145d0a0815fbc54a27f21c4de9f816a9195e8830b1c8ef2597f05e81feffb751"
+      },
+      "exterior_aircon_unit_rusted_01_diff_1k": {
+        "triangles": 6450,
+        "geometrySHA256": "9a9d473390dcd6a98ec8e6736b2f82ad8d1ee856d1947f310348cfa4eb8a3a1e",
+        "imageSHA256": "b46f751e76556f55ce898030252ed4dd33551c737802c32a9ea0b20b7ab2946c"
+      },
+      "exterior_aircon_unit_rusted_02_opacity_1k": {
+        "triangles": 174,
+        "geometrySHA256": "ee8b4545ad2f9e1bff56d5cf264f510b5e72e90027db80d1229dd7131436ccba",
+        "imageSHA256": "64bbab725b081969c4e867509f6507945f9e69bd693e80d2d61fef80548d79a2"
+      },
+      "trim": {
+        "triangles": 7462,
+        "geometrySHA256": "2491f406fb22e27c132b37eb58c9e8917fa0ee37d873387b890e565bce5c2353"
+      },
+      "street_lamp_01_diff_1k": {
+        "triangles": 9638,
+        "geometrySHA256": "a408f8f87fb10c2f47188eac2e5862f2b121fd6d69a29ed5e333a31713f699b3",
+        "imageSHA256": "dabc44fec2ad764f848e09d6d090adf26b38e5184d9ba6cf0092da7541f0d604"
+      },
+      "contact": {
+        "triangles": 30,
+        "geometrySHA256": "c4bb710ad7f8b8af4f696883b96ca4150eae64d613212e634d0ba44b93b72cfc",
+        "imageSHA256": "4ae7af086931779cb3565aca6fdb4b9c67204b413a96638a3c5644a22e4a1d23"
+      },
       "metal_trash_can_rust_diff_1k": {
-        "triangles": 4938,
-        "geometrySHA256": "e442ed1866a545c2899e1be4200c83b58db170e1887e24d36d91245fdf11a0da",
-        "imageSHA256": "3db4e4cec9e94ffc2c39444cbaeb69cdccd77b7ad7620e5d07fc8759819679d9"
+        "triangles": 5274,
+        "geometrySHA256": "b58cd5f6e1b6e2193e84155baa1ed3163c2a5676f34ae7d26cb2f8cd4c86cbd4",
+        "imageSHA256": "ea8365b893420ce0de61039f492fc8085c5a8fbd1a9c6eebd35a437012faf47f"
+      },
+      "trashbag_diff_1k": {
+        "triangles": 2640,
+        "geometrySHA256": "a8380951c6a1ea054a3c1c7f9b371679fbb76f5cd31c16b2e9928de29cb9a42a",
+        "imageSHA256": "ead78a8bd3f3505751564dc48e3329b0c762582d0c4954b1328c937657456e7c"
+      },
+      "plastic_crate_03_diff_1k": {
+        "triangles": 3510,
+        "geometrySHA256": "d53d837488545cad5b7377dac87f97a01c7b4e13531b04924d938b03cf0ffd78",
+        "imageSHA256": "453267a79342a9f2576fdd02f8f550a51347653a3db81939930e0e8e3d8bb204"
       },
       "fire_hydrant_diff_1k": {
         "triangles": 4498,
-        "geometrySHA256": "f7ff3f790267988c248b7f800abe2d4b3bae909065b63264e689bc4d322a0317",
-        "imageSHA256": "048faf3a4950155674dc9726b1358c54e8351ff201ca84dc1af5ec6264419e09"
+        "geometrySHA256": "e02473d3c4e6185f506a23ee0107957a2f627c75271a778f824fda94f2148584",
+        "imageSHA256": "552a65b5da0eef033724b21f7c33dcdf798664c99c18c22a8c92ab6c3871fe06"
       },
       "concrete_road_barrier_diff_1k": {
         "triangles": 1399,
-        "geometrySHA256": "8d36ece6367bbda316ee2cf6e91d5621d109c88b1afbafca2a218c8ce2f61e3f",
-        "imageSHA256": "4b1bad9fe8339f29279b035ea556b61c086bb9c62269adeee785054c32a6cbcc"
+        "geometrySHA256": "46c8d040b7a4bb697bd3b38127bdd9352e16323f0a284bd644c0731fbc14817d",
+        "imageSHA256": "4d730ee083ed17cc9e1797d4b8f0a2f75f6aa1edcab99a1c0ddc50f4eca04b66"
       },
       "covered_car_diff_1k": {
-        "triangles": 2616,
-        "geometrySHA256": "58ab525fa0f234bb567431d0b1312f4fe3912d2ad86cd886ad2409398af6cbd4",
-        "imageSHA256": "f9b5d70cc516344c36c33bf52263e8de48237982e6773bb23d483b6dfa6225c6"
+        "triangles": 7005,
+        "geometrySHA256": "ca09941fe4c89957665dd843735a41fc1798a46eccfe116afffa6e7102045361",
+        "imageSHA256": "e13f65c3858c61d0d62272add824d43c38a02ff27a9f8730ed21520a6e77cdf1"
       }
+    },
+    "wetSurface": {
+      "path": "data/stage3d/alley/road_mask.png",
+      "sha256": "1a5713d912252151859bb7c1cc566839a1655ccd5dc4fab2b4d13681cd7806e9",
+      "bytes": 1022545
     }
   }
 }

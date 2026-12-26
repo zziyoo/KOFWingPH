@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=False
+[PerfProbe] t=3320.5 phase=stage-visual-build ms=205.638 gc=(5,4,3) heap=54186440 stage=stage3d-alley nodes=0
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[PerfProbe] t=3578.0 phase=battle-entry-total ms=560.387 gc=(5,4,3) heap=54317512
+[StageBenchmark] stage3d-alley 120..3720 n=77609 dropped=0

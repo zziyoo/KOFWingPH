@@ -43,6 +43,21 @@ public partial class StageContracts : Node2D
                 a.MaximumFighterSeparation == b.MaximumFighterSeparation &&
                 a.MinimumFighterSeparation == b.MinimumFighterSeparation &&
                 map.StartHalfDistance == baseline.StartHalfDistance, $"Arena: {id}");
+            var layer = new StageVisualLayer();
+            AddChild(layer);
+            layer.Initialize(map);
+            var view = layer.GetNode<SubViewport>("StageViewport");
+            Check(view.GetCamera3D() != null && map.Scene3D!.UnitsPerMeter == 50 &&
+                map.Scene3D.Distance == 10 && !map.Scene3D.Orthographic &&
+                map.Scene3D.PitchDegrees == (id == "stage3d-alley" ? 0 : 5), $"Presentation: {id}");
+            if (id == "stage3d-alley")
+            {
+                var water = view.GetNode<MeshInstance3D>("AsphaltHighlights");
+                Check(water.Mesh is PlaneMesh && water.GetActiveMaterial(0) is ShaderMaterial material &&
+                    material.GetShaderParameter("road_mask").AsGodotObject() is Texture2D mask &&
+                    mask.GetSize() == new Vector2(1024, 512), "Missing asphalt mask");
+            }
+            layer.Free();
         }
 
         foreach (var (path, units, valid) in new[]

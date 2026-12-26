@@ -12,15 +12,12 @@ from io import BytesIO
 
 import fast_simplification
 import numpy as np
-from PIL import Image
+
+from materials import glazing, prop_surface, unit
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
-
-
-def unit(v):
-    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-8)
 
 
 def srgb_to_linear(rgb):
@@ -87,10 +84,8 @@ class Geometry:
 
     def surface(self, path):
         if path not in self.textures:
-            size = 1024 if "brick" in path or "plaster" in path or "graffiti" in path else 512
-            img = Image.open(BytesIO(self.read(path))).convert("RGB")
-            img = img.resize((size, size), Image.Resampling.LANCZOS)
-            self.textures[path] = img
+            source = path.replace("_1k.", "_2k.") if "graffiti" in path else path
+            self.textures[path] = prop_surface(self, source)
         return path
 
     def add(self, p, n, uv, f, texture=None, tint=1, emission=None):
@@ -107,7 +102,7 @@ class Geometry:
             )
         )
 
-    def place(self, asset, part, pos, yaw=0, scale=1, tint=1, glass=(37, 60, 79), target=None):
+    def place(self, asset, part, pos, yaw=0, scale=1, tint=1, glass=(37, 60, 79), target=None, facade=None):
         c, s = np.cos(yaw), np.sin(yaw)
         rot = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
         for p, n, uv, f, path, mat in self.module(asset, part, target):
@@ -115,12 +110,14 @@ class Geometry:
             normal = unit((n / scale) @ rot)
             if mat.endswith(("_glass", "_bulb")):
                 if "lamp" in mat:
-                    rgb = (255, 234, 175)
+                    self.add(xyz, normal, uv, f, emission=(255, 234, 175))
                 else:
-                    # Gradient in the glazing from dark sill to reflected sky.
-                    height = (p[:, 1] - p[:, 1].min()) / (np.ptp(p[:, 1]) + 1e-5)
-                    rgb = np.array(glass) * (0.52 + height[:, None] * 0.48)
-                self.add(xyz, normal, uv, f, emission=rgb)
+                    glazing(self, xyz, normal, f, glass)
+            elif facade is not None:
+                key = facade
+                off = -8 if key == "brick" else 2
+                plan = np.column_stack((xyz[:, 0] - off, 6.12 - xyz[:, 1])) / 6
+                self.add(xyz, normal, plan, f, key, emission=255)
             else:
                 self.add(xyz, normal, uv, f, self.surface(path), tint)
 

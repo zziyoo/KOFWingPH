@@ -12,10 +12,6 @@
       "license": "CC0-1.0",
       "sources": [
         {
-          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_branches_diff_1k.jpg",
-          "sha256": "bee5ec22196e9e31ad0c95a5a9b4636571cc0124d5bb27a92f1e307d289cc60d"
-        },
-        {
           "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_leaves_diff_1k.jpg",
           "sha256": "f56d762a1507754752abf164cc12acbc1e87ce87fa609ac44b98a1b0037c89d8"
         },
@@ -25,10 +21,10 @@
         }
       ],
       "materials": [
-        "Bark",
         "Foliage",
         "DistantFoliage"
-      ]
+      ],
+      "collection": "https://polyhaven.com/collections/verdant_trail"
     },
     {
       "asset": "boulder_01",
@@ -48,8 +44,9 @@
         }
       ],
       "materials": [
-        "Stone"
-      ]
+        "Moss"
+      ],
+      "collection": "https://polyhaven.com/collections/verdant_trail"
     },
     {
       "asset": "lichen_rock",
@@ -74,7 +71,8 @@
       ],
       "materials": [
         "Stone"
-      ]
+      ],
+      "collection": "https://polyhaven.com/collections/verdant_trail"
     },
     {
       "asset": "forest_ground_04",
@@ -92,54 +90,227 @@
       ],
       "materials": [
         "Earth"
-      ]
+      ],
+      "collection": "https://polyhaven.com/collections/verdant_trail"
+    },
+    {
+      "asset": "fern_02",
+      "url": "https://polyhaven.com/a/fern_02",
+      "authors": {
+        "Rob Tuytel": "scanning",
+        "Rico Cilliers": "modeling"
+      },
+      "license": "CC0-1.0",
+      "materials": [
+        "Fern"
+      ],
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+          "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+          "sha256": "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9"
+        }
+      ],
+      "collection": "https://polyhaven.com"
+    },
+    {
+      "asset": "japanese_cedar_bark",
+      "url": "https://polyhaven.com/a/japanese_cedar_bark",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "license": "CC0-1.0",
+      "materials": [
+        "Cedar"
+      ],
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_bark/japanese_cedar_bark_diff_1k.jpg",
+          "sha256": "fa240510e9ef127a8979ebd63628950abdc048a1e091d8a1611c86bbe2c6cda4"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_bark/japanese_cedar_bark_nor_gl_1k.jpg",
+          "sha256": "7302db344bcd63f3a2eb2bd2321377798c54831b0ff691de44315509db83962e"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_bark/japanese_cedar_bark_rough_1k.jpg",
+          "sha256": "f0a984349c78a6ce5161eaa38540ab73cf72d062df2ab2e74130e1191125cda4"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/japanese_cedar_bark/japanese_cedar_bark_ao_1k.jpg",
+          "sha256": "7fbee72e1ca7df3512e305380eb4849c6eb762b4610ea51c376c6ae8e6ef8994"
+        }
+      ],
+      "collection": "https://polyhaven.com"
+    },
+    {
+      "asset": "wood_peeling_paint_weathered",
+      "url": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+      "authors": {
+        "Rob Tuytel": "Processing",
+        "Dimitrios Savva": "Photography"
+      },
+      "license": "CC0-1.0",
+      "materials": [
+        "Vermilion"
+      ],
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_diff_1k.jpg",
+          "sha256": "7311e60ec0ca3de10383dd5f2d398819e2198ea78244cf4f6627d1cb26cf4b53"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_nor_gl_1k.jpg",
+          "sha256": "5828f259fc99aa2bde31f778a0084ce8d0c83faa60306f6b998ac82c120ccffa"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_rough_1k.jpg",
+          "sha256": "f340ff19ca797c51d98a074f199df0d031159e8d765be25a07b75a4e208dc460"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_ao_1k.jpg",
+          "sha256": "09d63283f912a0957d7d24e0440564655b10e0c22fdb1ce162ccd5bcb5491776"
+        }
+      ],
+      "collection": "https://polyhaven.com"
+    },
+    {
+      "asset": "grey_stone_path",
+      "url": "https://polyhaven.com/a/grey_stone_path",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "license": "CC0-1.0",
+      "materials": [
+        "Pavers"
+      ],
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_diff_2k.jpg",
+          "sha256": "bf405e4e8a2d720976f710c4bb6de7734bc0bea613657e6c9362d3716418cc51"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_nor_gl_2k.jpg",
+          "sha256": "b4c84fd11853cceab87aa1d9e5fbe5699e12993bc2abbf06908a35b0dbf0c548"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_rough_2k.jpg",
+          "sha256": "0fd34993b18eb9bbeac0a10f39378b7f28445c4b7fc070d7f8ffadb41328fd1e"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/grey_stone_path/grey_stone_path_ao_2k.jpg",
+          "sha256": "398cedbd6ef309c2c42faae7199feed3a11947e29087b85e78774981d3403cf8"
+        }
+      ],
+      "collection": "https://polyhaven.com"
+    },
+    {
+      "asset": "mossy_rock",
+      "url": "https://polyhaven.com/a/mossy_rock",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "license": "CC0-1.0",
+      "materials": [
+        "Moss"
+      ],
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_diff_1k.jpg",
+          "sha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_nor_gl_1k.jpg",
+          "sha256": "232cdd6a9fdfd01bb8bb1f8f604c53dbca79fa0d3d7995edf85c9945757aa8df"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_rough_1k.jpg",
+          "sha256": "0a18bdeb08444b730170b0477f13940ce6cd4d82d06137df661f96d1e2a6a66e"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mossy_rock/mossy_rock_ao_1k.jpg",
+          "sha256": "00856838c04dfc778dd830d6e92d0f77effb8286c32d8068f2cf48a02a31cdaa"
+        }
+      ],
+      "collection": "https://polyhaven.com"
     }
   ],
   "file": "data/stage3d/forest/scene.glb",
   "converted": {
-    "sha256": "eb71b08c10b61e4dbc1697382eba40592816c4f1acb78973e8774256f9facfdc",
-    "bytes": 5700344,
+    "sha256": "619b8a73363309561d12e2c5f67513be2d730e51fe3f4324d5531934e800d7b0",
+    "bytes": 14041688,
     "batches": [
       {
         "material": "Stone",
         "textureSha256": "b4e766be91ef29e4ae2435f9335295f302ffb8a50f23f0896b4fd45ffab8bfd1",
-        "geometrySha256": "3bbb443a6aee3530909a603b4b783f547db52ff587834eb330c07ba58d88ac88",
-        "vertices": 57998,
-        "triangles": 51190
+        "geometrySha256": "6af046f563bcfa12140bfae5f2f189d4da1f2fc4651996f90a587ab7c123dc76",
+        "vertices": 3870,
+        "triangles": 4278
       },
       {
-        "material": "Bark",
-        "textureSha256": "40760073aec33ca04c929a096d6afb0205334e65a058fa81d07d70700e623abb",
-        "geometrySha256": "7aed5c71f39e063281ab3f83a703c07c718bf0b101c006d85559056ae23c03f2",
-        "vertices": 12768,
-        "triangles": 11212
+        "material": "Cedar",
+        "textureSha256": "e2fd06e05570b77d1de8a04f5337bafd7ed14ba05d6132870ff96987a98bf64c",
+        "geometrySha256": "4e596e4e17ab6386464b794e894c5184d104ce759cd96f80c289f410b3cae9ed",
+        "vertices": 19696,
+        "triangles": 25632
+      },
+      {
+        "material": "Pavers",
+        "textureSha256": "34b0a651248d0a242c57f9bdd297af61260456277b145a0ff8f09f59620da9a7",
+        "geometrySha256": "ff0d9da58d0e186e180a25490179e7b1b4a5472e03d91a87f319f9c58e8ea245",
+        "vertices": 19173,
+        "triangles": 37720
+      },
+      {
+        "material": "Moss",
+        "textureSha256": "f3853d457e7758f7c54fcad8d3c876b72e032716012a004c90717db56d90a2d3",
+        "geometrySha256": "b186f997501fedeba2519c15d864cdd9682364971e48c20059a68c06bd2facae",
+        "vertices": 74180,
+        "triangles": 26920
+      },
+      {
+        "material": "Vermilion",
+        "textureSha256": "0df9f147d21a7420b7993ad60dcfa69d6c55b37717d9dafc6bce08751a354d32",
+        "geometrySha256": "7693a06b9ba39d4a2b1619bd1088bf3516411ed7f0019a8e99c4f0afecd35386",
+        "vertices": 1336,
+        "triangles": 1708
       },
       {
         "material": "Earth",
         "textureSha256": "f3332c06e5b6fb1107e1622088b1b2cfe256334caeede1a25152c210f34bcfdc",
-        "geometrySha256": "4875c4c3eec9ae42f76cf0ddfc15c0e73b819d7d65f819600b4817409302b579",
+        "geometrySha256": "a85ccad2d4cf7e34f0e7d86916f9e1c6271b5c43cf109453996b7a392bddfa52",
         "vertices": 960,
         "triangles": 480
       },
       {
         "material": "Foliage",
-        "textureSha256": "664353bbb0cd01d5f24c159f2c91ba484ad2acb4dfbfeaa41eb4fcc14448f903",
-        "geometrySha256": "b254ba5d2a8c7a2b5c3e1d0254015d43c534399d465e68940c1dad862d15f4e6",
-        "vertices": 5796,
-        "triangles": 2898
+        "textureSha256": "7e582f3c2931a2095dac2f7b70826e6f447216bac6a395be2c70cc9153d6d310",
+        "geometrySha256": "d6c8f3ff962af73b048671177b116159690c134bfbcd2899fa2bd20ccee6f5b2",
+        "vertices": 13880,
+        "triangles": 6940
+      },
+      {
+        "material": "Fern",
+        "textureSha256": "09a7e7d68f9ece280d76668ecd738be4f27d9b8b43c6b5be0573d0c37faa09aa",
+        "geometrySha256": "ac9d229a788130887bf4b7eb176c30829235e05f5584bd2d83414de1e57b3a41",
+        "vertices": 22784,
+        "triangles": 11392
       },
       {
         "material": "Solid",
-        "geometrySha256": "6224ce1b3be9f9440144f59b97664b973b9dad9301d769de06f18c8303fa5fbd",
-        "vertices": 19980,
-        "triangles": 10860
+        "geometrySha256": "64bfdd464602edb5bc1cc2a20d0f24069725b1e589d4743a145c457b3d3f5522",
+        "vertices": 27789,
+        "triangles": 17862
       },
       {
         "material": "DistantFoliage",
-        "textureSha256": "975ec83047a98e669dc76af0fdc1bb2dfca9aafefaeb51733c4ff784323ab534",
-        "geometrySha256": "480adde4d5df8909aae57539f8b5d4cfd492dbf46e17119c37a0e8294ad20fa5",
-        "vertices": 3320,
-        "triangles": 1660
+        "textureSha256": "a490b54845f094ab4a46126f8dc53badad142debab196f73882d08e4924f7bf4",
+        "geometrySha256": "ccec0b4f140806ab30df6d8584fac8e4a8c31a3c331563ec7fbac6f9094f6b81",
+        "vertices": 4080,
+        "triangles": 2040
       }
     ]
   }

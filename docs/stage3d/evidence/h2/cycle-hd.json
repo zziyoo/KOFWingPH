@@ -1,0 +1,314 @@
+{
+  "low": false,
+  "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+  "baseline": {
+    "videoBytes": 391004992,
+    "textureBytes": 285696000,
+    "resources": 87,
+    "nodes": 88,
+    "meshesAlive": 0,
+    "cached": [],
+    "pending": 0
+  },
+  "visits": [
+    {
+      "visit": 1,
+      "stage": "wing-twin-dragon-tower",
+      "confirmToBattleMs": 2043,
+      "loaded": {
+        "videoBytes": 408939840,
+        "textureBytes": 295297024,
+        "resources": 93,
+        "nodes": 100,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 412681280,
+        "textureBytes": 298983424,
+        "resources": 88,
+        "nodes": 88,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 2,
+      "stage": "stage3d-alley",
+      "confirmToBattleMs": 2020,
+      "loaded": {
+        "videoBytes": 528028848,
+        "textureBytes": 395664896,
+        "resources": 158,
+        "nodes": 106,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 442445744,
+        "textureBytes": 320830976,
+        "resources": 153,
+        "nodes": 88,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 3,
+      "stage": "stage3d-forest",
+      "confirmToBattleMs": 1890,
+      "loaded": {
+        "videoBytes": 558806352,
+        "textureBytes": 408514560,
+        "resources": 174,
+        "nodes": 105,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 472363088,
+        "textureBytes": 332820480,
+        "resources": 168,
+        "nodes": 88,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 4,
+      "stage": "wing-twin-dragon-tower",
+      "confirmToBattleMs": 1775,
+      "loaded": {
+        "videoBytes": 463177728,
+        "textureBytes": 329854976,
+        "resources": 143,
+        "nodes": 100,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 465198848,
+        "textureBytes": 331821056,
+        "resources": 136,
+        "nodes": 88,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 5,
+      "stage": "stage3d-alley",
+      "confirmToBattleMs": 1867,
+      "loaded": {
+        "videoBytes": 560455280,
+        "textureBytes": 411312640,
+        "resources": 178,
+        "nodes": 106,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 474012016,
+        "textureBytes": 335618560,
+        "resources": 172,
+        "nodes": 88,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 6,
+      "stage": "stage3d-forest",
+      "confirmToBattleMs": 1804,
+      "loaded": {
+        "videoBytes": 558806608,
+        "textureBytes": 408514560,
+        "resources": 174,
+        "nodes": 105,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 472363344,
+        "textureBytes": 332820480,
+        "resources": 168,
+        "nodes": 88,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 7,
+      "stage": "wing-twin-dragon-tower",
+      "confirmToBattleMs": 1758,
+      "loaded": {
+        "videoBytes": 463177984,
+        "textureBytes": 329854976,
+        "resources": 143,
+        "nodes": 100,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 465199104,
+        "textureBytes": 331821056,
+        "resources": 136,
+        "nodes": 88,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 8,
+      "stage": "stage3d-alley",
+      "confirmToBattleMs": 1902,
+      "loaded": {
+        "videoBytes": 560455280,
+        "textureBytes": 411312640,
+        "resources": 178,
+        "nodes": 106,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 474012016,
+        "textureBytes": 335618560,
+        "resources": 172,
+        "nodes": 88,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 9,
+      "stage": "stage3d-forest",
+      "confirmToBattleMs": 1800,
+      "loaded": {
+        "videoBytes": 558806608,
+        "textureBytes": 408514560,
+        "resources": 174,
+        "nodes": 105,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 472363344,
+        "textureBytes": 332820480,
+        "resources": 168,
+        "nodes": 88,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 10,
+      "stage": "wing-twin-dragon-tower",
+      "confirmToBattleMs": 1779,
+      "loaded": {
+        "videoBytes": 463177984,
+        "textureBytes": 329854976,
+        "resources": 143,
+        "nodes": 100,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 465199104,
+        "textureBytes": 331821056,
+        "resources": 136,
+        "nodes": 88,
+        "meshesAlive": 0,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 11,
+      "stage": "stage3d-alley",
+      "confirmToBattleMs": 1861,
+      "loaded": {
+        "videoBytes": 560455280,
+        "textureBytes": 411312640,
+        "resources": 178,
+        "nodes": 106,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 474012016,
+        "textureBytes": 335618560,
+        "resources": 172,
+        "nodes": 88,
+        "meshesAlive": 2,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    },
+    {
+      "visit": 12,
+      "stage": "stage3d-forest",
+      "confirmToBattleMs": 1787,
+      "loaded": {
+        "videoBytes": 558806608,
+        "textureBytes": 408514560,
+        "resources": 174,
+        "nodes": 105,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "afterFree": {
+        "videoBytes": 472363344,
+        "textureBytes": 332820480,
+        "resources": 168,
+        "nodes": 88,
+        "meshesAlive": 1,
+        "cached": [],
+        "pending": 0
+      },
+      "liveRetiredNodes": 0
+    }
+  ],
+  "afterFinalizers": {
+    "videoBytes": 448220224,
+    "textureBytes": 314844160,
+    "resources": 97,
+    "nodes": 88,
+    "meshesAlive": 0,
+    "cached": [],
+    "pending": 0
+  },
+  "retiredNodes": 20,
+  "seconds": 64.8171878
+}
