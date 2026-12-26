@@ -14,7 +14,7 @@ public static class RollbackLoad {
 }
 
 function Start-RollbackSampling($Folder) {
-    'utc,phase,systemPercent,pairPercent,otherPercent,otherGodot,otherDotnet' | Set-Content "$Folder\load.csv"
+    'utc,phase,systemPercent,pairPercent,otherPercent,otherGodot,otherDotnet,p1WorkingBytes,p1PrivateBytes,p2WorkingBytes,p2PrivateBytes' | Set-Content "$Folder\load.csv"
     $script:sampleAt = [datetime]::UtcNow
     $script:cpuTicks = [RollbackLoad]::Read()
     $script:pairTicks = 0
@@ -45,6 +45,13 @@ function Write-RollbackSample($Folder, $Pair) {
     $dotnet = @(Get-Process -Name 'dotnet','testhost' -ErrorAction SilentlyContinue).Count
     $row = [string]::Format([cultureinfo]::InvariantCulture,'{0:o},{1},{2:F2},{3:F2},{4:F2},{5},{6}',
         $now,$phase,$cpu,$self,($cpu-$self),$godot,$dotnet)
+    if ($Pair.Count) {
+        foreach ($p in $Pair) {
+            $p.Refresh()
+            if ($p.HasExited) { return }
+            $row += ",$($p.WorkingSet64),$($p.PrivateMemorySize64)"
+        }
+    } else { $row += ',,,,' }
     Add-Content "$Folder\load.csv" $row
 }
 
