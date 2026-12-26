@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
@@ -39,6 +40,10 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal const int ClockOrigin = 125; // legacy F3 wire
     private const int Limit = 295;
     private static RootThrowRoute Route => RootThrowRoute.Mirror;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public float Slide {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? Travel {get;init;}
     internal bool Released => StateNumber is 5120 or 5150 or 0;
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
     internal int Receiver => 1 - Grab.Issuer;
@@ -56,14 +61,43 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             throw new ArgumentException("Invalid standing root contact.");
         if (contract==null && RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
             throw new NotSupportedException("Shifted lethal capture is unproved.");
-        // The observed own-state velocities still point into the wall. Do
-        // not silently zero that momentum at a free-space SelfState.
-        float endX=(float)(Edge(g.FromX,g.Facing)+g.Facing*Route.Offset).ToDouble();
-        for (int i=Route.TransferTick;i<Route.EndTick;i++) endX=FlightX(endX,g.Facing);
-        if (endX!=g.Facing*Limit)
-            throw new NotSupportedException("Own-state drift away from the wall is unproved.");
+        if (contract==null)
+        {
+            float endX=(float)(Edge(g.FromX,g.Facing)+g.Facing*Route.Offset).ToDouble();
+            for (int i=Route.TransferTick;i<Route.EndTick;i++) endX=FlightX(endX,g.Facing);
+            if (endX!=g.Facing*Limit)
+                throw new NotSupportedException("The F3 projection requires the stage wall.");
+        }
         return new(g,Route.Action,0,Route.Library(Route.Borrowed,g.Issuer),Route.Borrowed,0,
             true,null,0,0,g.FromX,(float)g.ToX.ToDouble(),0,0,null);
+    }
+
+    // When the camera is stretched over both roots the reachable edge is
+    // the previous midpoint (quarter-unit camera grid) plus half the 290 span.
+    // Before that regime the edge cannot constrain this body's speed.
+    private float AdvanceX(float speed)
+    {
+        int dir=Grab.Facing;
+        float local=X*dir;
+        float midpoint=((float)IssuerX.ToDouble()*dir+local)*.5f;
+        float limit=Math.Clamp(MathF.Round(midpoint*4)*.25f+145,-5,Limit);
+        return dir*Math.Min(local+speed,limit);
+    }
+
+    // Record displacement, not proposed input. A wall can consume a walk
+    // without moving the issuer. Only restore validation replays this path.
+    internal SourceRootThrowExecution Follow(bool moved)
+    {
+        int dir=Grab.Facing;
+        var x=IssuerX*dir;
+        var edge=Project(X)*dir-30;
+        if (moved)
+        {
+            x+=RootThrowRoute.Walk;
+            if (x>edge) x=edge;
+            if (x<=IssuerX*dir) throw new ArgumentException("Unreachable issuer movement.");
+        }
+        return this with {IssuerX=x*dir, Travel=Travel+(moved ? "1" : "0")};
     }
 
     internal SourceRootThrowExecution Tick(int frame,RootThrowContract? contract)
@@ -104,27 +138,34 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
                 int t = n.Time-1;
                 if (VelocityY > 0 && Y >= 0)
                 {
-                    if (n.IssuerState != 0 || X!=Grab.Facing*Limit)
+                    if (n.IssuerState != 0 || contract==null && X!=Grab.Facing*Limit)
                         throw new NotSupportedException("Early or unobserved free-space landing.");
+                    float slide=contract==null ? 0 : Route.FlightSpeed*.75f;
                     return n with { LibrarySeat=Route.Library(Route.Own,Grab.Issuer),
+                        X=contract==null ? X : AdvanceX(slide), Slide=slide,
                         StateNumber=Route.Own, Time=1, Y=0, VelocityY=0 };
                 }
                 if (n.IssuerState != Route.Action) throw new NotSupportedException("Interrupted fall.");
                 float vy = n.VelocityY + (t > 4 ? Route.Gravity : 0);
                 int gameTime=checked((contract?.FirstGameTime ?? ClockOrigin)+frame);
                 return n with {
-                    X=FlightX(X,Grab.Facing), Y=Y+vy, VelocityY=vy,
+                    X=contract==null ? FlightX(X,Grab.Facing) : AdvanceX(Route.FlightSpeed),
+                    Y=Y+vy, VelocityY=vy,
                     NextPause = !Lethal && t<Route.PauseWindow && gameTime%2==0 ? Route.PauseLength : 0
                 };
             case var own when own==Route.Own:
+                if (contract!=null) n=n with { X=AdvanceX(Slide) };
                 return Time < 4 ? n : n with { StateNumber=5101, Time=1, Y=20, VelocityY=-4.1f };
             case 5101 when n.LibrarySeat == Receiver:
+                if (contract!=null) n=n with { X=AdvanceX(Slide) };
                 if (VelocityY > 0 && Y >= 12)
-                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0 };
+                    return n with { StateNumber=5110, Time=1, Y=0, VelocityY=0, Slide=Slide*.85f };
                 float bounce = VelocityY + .4f;
                 return n with { Y=Y+bounce, VelocityY=bounce };
             case 5110 when n.LibrarySeat == Receiver:
-                return Time < (Lethal ? 3 : 30) ? n : n with { StateNumber=Lethal ? 5150 : 5120, Time=1 };
+                if (Time >= (Lethal ? 3 : 30))
+                    return n with { StateNumber=Lethal ? 5150 : 5120, Time=1, Slide=0 };
+                return contract==null ? n : n with { X=AdvanceX(Slide), Slide=Slide*.85f };
             case 5120 when n.LibrarySeat == Receiver && !Lethal:
                 return Time < 27 ? n : n with { StateNumber=0, Time=1 };
             default:
@@ -143,6 +184,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             _ => FighterLogicState.Knockdown };
         return f with {
             PositionX=Project(X), PositionY=Project(Math.Max(0,-Y)),
+            // Ground velocity stays zero in FighterState. The own-state
+            // slide belongs to this source controller, not generic movement.
             VelocityX=StateNumber==Route.Transfer ? Project(Route.FlightSpeed*Grab.Facing) : 0,
             VelocityY=StateNumber==Route.Transfer ? Project(-VelocityY) : 0,
             Health=Grab.Life-(Payment?.Damage ?? 0), LogicState=logic, LogicStateTicks=Time,

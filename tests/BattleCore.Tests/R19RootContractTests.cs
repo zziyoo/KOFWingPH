@@ -24,8 +24,9 @@ public class R19RootContractTests
         Assert.Equal(11.5,dir*steps[335].State.Fighter(1-a).PositionX.ToDouble());
         Assert.Equal(22.25,dir*steps[352].State.Fighter(1-a).PositionX.ToDouble());
         Assert.Equal(5100,steps[352].State.RootThrow!.Execution!.StateNumber);
-        Assert.Equal(8.1,dir*steps[352].State.Fighter(1-a).VelocityX.ToDouble(),4);
-        Assert.Equal(5.85225,dir*steps[376].State.Fighter(1-a).VelocityX.ToDouble(),4);
+        Assert.Equal(8.1,steps[352].State.RootThrow!.Execution!.Slide,4);
+        Assert.Equal(5.8522506f,steps[376].State.RootThrow!.Execution!.Slide);
+        Assert.Equal(0,steps[352].State.Fighter(1-a).VelocityX.ToDouble());
         Assert.Equal(FighterLogicState.Wakeup,steps[405].State.Fighter(1-a).LogicState);
         Assert.Equal(FighterLogicState.Standing,steps[432].State.Fighter(1-a).LogicState);
         Assert.Equal(0,steps[432].State.Fighter(1-a).VelocityX.ToDouble());

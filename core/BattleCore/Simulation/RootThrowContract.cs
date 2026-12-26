@@ -35,6 +35,7 @@ internal sealed record RootThrowRoute(int Hit, int Startup, int Range, int Actio
     int Transfer, int Own, int Width, int Offset, int PaymentTick, int TransferTick, int EndTick,
     float FlightSpeed, float Launch, float Gravity, int PauseWindow, int PauseLength)
 {
+    internal static readonly FixedPoint Walk=FixedPoint.FromFraction(789,256);
     internal static readonly RootThrowRoute Mirror = new(1500,40,48,1501,1502,1406,5100,
         90,85,101,151,185,10.8f,-8.4f,.66f,12,2);
 

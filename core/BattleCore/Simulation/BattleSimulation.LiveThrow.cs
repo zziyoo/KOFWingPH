@@ -32,9 +32,9 @@ public sealed partial class SourceRootThrowPair
         var route=RootThrowRoute.Mirror;
         FighterDefinition Fighter(string id) => new(id,
             [new("orbit", [CommandDirection.Down, CommandDirection.DownBack, CommandDirection.Back], InputBits.LightPunch)],
-            [new("capture", "orbit", route.Startup, 1, 5, throws: [
+            [new("capture", "orbit", route.Startup, 1, contract==null ? 5 : 37, throws: [
                 new("touch", contract==null ? 48 : route.Range, techable:false, targetStates:ThrowTargetStates.Standing)])],
-            movement:new MovementDefinition(FixedPoint.FromFraction(789,256), FixedPoint.FromFraction(789,256),
+            movement:new MovementDefinition(RootThrowRoute.Walk, RootThrowRoute.Walk,
                 3, 6, 9, 1, 2));
         var roster = contract==null ? new FightRoster(Fighter("Cobalt"),Fighter("Ember")) :
             new FightRoster(Fighter("audit-"+contract.Left),Fighter("audit-"+contract.Right));
@@ -123,9 +123,24 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
         // Re-derive the bounded controller state for validation only. Restores
         // continue directly from both live fighters and the serialized phase.
         var expected=SourceRootThrowExecution.Start(g,Ledger?.Contract);
-        for (int frame=g.Frame+1; frame<s.Frame; frame++) expected=expected.Tick(frame,Ledger?.Contract);
-        if (e!=expected || e.StateNumber==0 || e.ProjectReceiver(s.Fighter(b))!=s.Fighter(b) ||
-            e.ProjectIssuer(s.Fighter(a))!=s.Fighter(a))
+        int travel=0;
+        for (int frame=g.Frame+1; frame<s.Frame; frame++)
+        {
+            expected=expected.Tick(frame,Ledger?.Contract);
+            if (Ledger!=null && expected.IssuerState==0 && !expected.Lethal)
+            {
+                if (e.Travel==null || travel>=e.Travel.Length) throw new ArgumentException("Missing free actor motion.");
+                expected=expected.Follow(e.Travel[travel++]=='1');
+            }
+        }
+        var actor=s.Fighter(a);
+        bool invalidActor=travel==0 ? e.ProjectIssuer(actor)!=actor :
+            actor.PositionX!=expected.IssuerX || actor.PositionY!=0 || actor.VelocityY!=0 ||
+            actor.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching or
+                FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery) ||
+            actor.MoveId!=(actor.IsInMove ? "capture" : null) ||
+            actor.IsInMove && (actor.MoveStartedFrame<s.Frame-travel || actor.MoveStartedFrame>=s.Frame);
+        if (e!=expected || e.StateNumber==0 || e.ProjectReceiver(s.Fighter(b))!=s.Fighter(b) || invalidActor)
             throw new ArgumentException("Inconsistent clocks, positions, library or payment.");
     }
 }
@@ -190,7 +205,7 @@ public sealed partial class BattleSimulation
         SourceRootThrowExecution e, RoundState outcome)
     {
         int a=e.Grab.Issuer;
-        fighters[a]=e.ProjectIssuer(fighters[a]);
+        if (e.Travel==null) fighters[a]=e.ProjectIssuer(fighters[a]);
         fighters[1-a]=e.ProjectReceiver(fighters[1-a]);
         bool done=e.StateNumber==0;
         return new BattleState(frame,fighters,incoming.StateVersion,outcome) {
@@ -206,10 +221,12 @@ public sealed partial class BattleSimulation
         SourceRootThrowExecution old)
     {
         int a=old.Grab.Issuer, b=1-a;
+        var e=old.Tick(s.Frame,_contract);
+        if (_contract!=null && !e.Lethal && e.IssuerState==0)
+            return StepDuringGetup(s,input,round,old,e);
         if (input.ForPlayer(a)!=0 || input.ForPlayer(b)!=0 &&
             input.ForPlayer(b)!=(a==0 ? InputBits.Right : InputBits.Left))
             throw new NotSupportedException("No proved active interruption in this window.");
-        var e=old.Tick(s.Frame,_contract);
         var events=new List<BattleEvent>();
         void Emit(BattleEventType type,int amount=0,int? target=null) =>
             events.Add(new BattleEvent(s.Frame,checked(s.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
@@ -235,5 +252,42 @@ public sealed partial class BattleSimulation
         }
         var next=Project(s.Frame+1,fighters,s,round,e,outcome);
         return new(s.Frame,next.Frame,input,next,events:events.AsReadOnly());
+    }
+
+    // The issuer can act on the very tick of SelfState. Its command buffer,
+    // movement, whiff recovery and wall push are owned by the ordinary solver.
+    // The receiver continues its own 5100 series, never the issuer's move.
+    private BattleStepResult StepDuringGetup(BattleState s,FrameInput input,RootThrowRound round,
+        SourceRootThrowExecution old,SourceRootThrowExecution e)
+    {
+        int a=e.Grab.Issuer, b=1-a;
+        var keys=input.ForPlayer(a);
+        var back=a==0 ? InputBits.Left : InputBits.Right;
+        var forward=a==0 ? InputBits.Right : InputBits.Left;
+        if (input.ForPlayer(b)!=0 || keys!=0 && keys!=forward && keys!=InputBits.Down &&
+            keys!=(InputBits.Down|back) && keys!=InputBits.LightPunch &&
+            !(keys==back && s.Fighter(a).LogicState==FighterLogicState.Crouching))
+            throw new NotSupportedException("No proved interruption during own-state recovery.");
+        var roots=s.Fighters.ToArray();
+        if (old.IssuerState!=0) roots[a]=e.ProjectIssuer(roots[a]);
+        var body=e.ProjectReceiver(roots[b]);
+        // Feed this tick's actual body position to ground separation. Account
+        // for the solver's one stun tick; source motion has already run.
+        roots[b]=body with { VelocityX=0, StunRemainingFrames=body.StunRemainingFrames+
+            (body.LogicState==FighterLogicState.Standing ? 0 : 1) };
+        var step=StepOrdinary(new BattleState(s.Frame,roots,s.StateVersion),input);
+        var next=step.State.Fighters.ToArray();
+        if (keys==back) next[a]=next[a] with { PositionX=roots[a].PositionX };
+        if (next[b].PositionX!=body.PositionX || step.Events.Any(x=>x.Type==BattleEventType.ThrowHit))
+            throw new NotSupportedException("Unproved contact or displaced getup target.");
+        e=e.Follow(next[a].PositionX!=roots[a].PositionX);
+        if (e.IssuerX!=next[a].PositionX) throw new NotSupportedException("Unsupported pursuit geometry.");
+        var events=step.Events.ToList();
+        if (e.Released && !old.Released)
+            events.Add(new BattleEvent(s.Frame,checked(s.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
+                BattleEventType.ThrowRelease,a,b,"capture",0) {ThrowId="touch"});
+        var state=Project(s.Frame+1,next,s,round,e,s.Round);
+        return new(s.Frame,state.Frame,input,state,step.Contacts,events.AsReadOnly(),step.EventAnchors,
+            step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
     }
 }
