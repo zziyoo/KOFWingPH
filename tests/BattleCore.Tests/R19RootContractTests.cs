@@ -11,6 +11,71 @@ public class R19RootContractTests
     private static BattleSession Open(int a, int life=1500, BattleState? state=null) =>
         SourceRootThrowPair.OpenContract(true,new("Aster","Birch",a==0 ? 1500 : life,a==0 ? life : 1500),state);
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void MovingScreenLimitIsNotTheStageWall(int a)
+    {
+        var tape=new Tape().Walk(a,4,64,false).Walk(1-a,4,100).Cast(a,111);
+        var steps=Run(Open(a),tape,445);
+        int dir=a==0 ? 1 : -1;
+        Assert.Equal(-267.7265625,dir*steps[154].State.Fighter(a).PositionX.ToDouble());
+        Assert.Equal(-182.7265625,dir*steps[155].State.Fighter(1-a).PositionX.ToDouble());
+        Assert.Equal(11.5,dir*steps[335].State.Fighter(1-a).PositionX.ToDouble());
+        Assert.Equal(22.25,dir*steps[352].State.Fighter(1-a).PositionX.ToDouble());
+        Assert.Equal(5100,steps[352].State.RootThrow!.Execution!.StateNumber);
+        Assert.Equal(8.1,dir*steps[352].State.Fighter(1-a).VelocityX.ToDouble(),4);
+        Assert.Equal(5.85225,dir*steps[376].State.Fighter(1-a).VelocityX.ToDouble(),4);
+        Assert.Equal(FighterLogicState.Wakeup,steps[405].State.Fighter(1-a).LogicState);
+        Assert.Equal(FighterLogicState.Standing,steps[432].State.Fighter(1-a).LogicState);
+        Assert.Equal(0,steps[432].State.Fighter(1-a).VelocityX.ToDouble());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void IssuerCanMoveAtReturnWhileReceiverIsStillDown(int a)
+    {
+        var tape=new Tape().Walk(a,4,40).Cast(a,51).Walk(a,292,90).Cast(a,389);
+        var steps=Run(Open(a),tape,720);
+        int dir=a==0 ? 1 : -1;
+        Assert.Equal(49.72265625,dir*steps[292].State.Fighter(a).PositionX.ToDouble());
+        Assert.Equal(209.98828125,dir*steps[344].State.Fighter(a).PositionX.ToDouble());
+        Assert.Single(steps[344].State.SourceTargets!);
+        Assert.Empty(steps[345].State.SourceTargets!);
+        Assert.Equal(265,dir*steps[362].State.Fighter(a).PositionX.ToDouble());
+        Assert.Equal(FighterLogicState.Wakeup,steps[362].State.Fighter(1-a).LogicState);
+        Assert.Equal(new[]{94,432},steps.SelectMany(s=>s.Events).Where(e=>e.Type==BattleEventType.ThrowHit).Select(e=>e.Frame));
+        Assert.Equal(1058,steps[^1].State.Fighter(1-a).Health);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OpeningControlsParityAndBothAliasesBelongToTheRestore(int a)
+    {
+        var profile=new RootThrowContract("Mirror","Mirror",Opening:RootThrowOpening.ExtraControlTick);
+        var tape=new Tape().Walk(a,4,40).Cast(a,51);
+        var steps=Run(SourceRootThrowPair.OpenContract(true,profile),tape,385);
+        Assert.Equal(126,steps[0].State.SourceGameTimeBase);
+        Assert.Equal(new[]{246,250,254,258,262,266},steps.Where(x=>x.State.RootThrow!.Execution is {NextPause:2})
+            .Select(x=>x.FrameBefore));
+        var s=BattleCheckpoint.Read(BattleCheckpoint.Write(steps[248].State));
+        Assert.Throws<ArgumentException>(()=>SourceRootThrowPair.OpenContract(false,profile));
+        Assert.Throws<ArgumentException>(()=>SourceRootThrowPair.OpenLive(true,restore:s));
+        Assert.Throws<ArgumentException>(()=>SourceRootThrowPair.OpenContract(true,profile with {Right="Other"},s));
+        Assert.Throws<ArgumentException>(()=>SourceRootThrowPair.OpenContract(true,profile with {Opening=RootThrowOpening.Short},s));
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(s with {SourceGameTimeBase=125}));
+        var round=s.RootThrow!;
+        var ledger=round.Ledger!;
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(s with {RootThrow=round with {
+            Ledger=ledger with {LeftReceived=ledger.RightReceived,RightReceived=ledger.LeftReceived} }}));
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(s with {RootThrow=round with {
+            Ledger=ledger with {LastLeft=94,LastRight=94} }}));
+        Assert.Throws<ArgumentException>(()=>BattleCheckpoint.Write(s with {RootThrow=round with {
+            Execution=round.Execution! with {NextPause=2} }}));
+    }
+
     private sealed class Tape
     {
         private readonly InputBits[,] _pads=new InputBits[1500,2];
