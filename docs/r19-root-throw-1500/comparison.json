@@ -1,0 +1,28 @@
+{
+  "base": "ecf3c6893063761512178699d518a9c1244adb7e",
+  "counts": {
+    "baseline": {
+      "coreTotal": 6101,
+      "coreFailed": 100,
+      "corePassed": 6001,
+      "focused": 0,
+      "pythonTotal": 697,
+      "pythonPassed": 650,
+      "pythonFailed": 0,
+      "pythonSkipped": 47
+    },
+    "candidate": {
+      "coreTotal": 6125,
+      "coreFailed": 100,
+      "corePassed": 6025,
+      "focused": 24,
+      "pythonTotal": 697,
+      "pythonPassed": 650,
+      "pythonFailed": 0,
+      "pythonSkipped": 47
+    }
+  },
+  "historicalCoreNamesSha256": "6c75daf7c846632a8f4d48bcfdbd972d39d501c613c6cdf669103cfb97d22f4d",
+  "sameCoreFailureMessagesAndProjectFramesSha256": "bde225251d5ed87daf54156ca9d5020dd813c993aeeb98b35ffca7ea6a1a8700",
+  "samePythonFailuresAndSkipsSha256": "80ec48f739cefe24915b1d6976e5b26c6c77775881610b0c50fdafb7d9f69744"
+}

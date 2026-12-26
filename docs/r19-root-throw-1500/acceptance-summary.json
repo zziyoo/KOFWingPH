@@ -1,0 +1,64 @@
+{
+  "counts": {
+    "baseline": {
+      "corePassed": 6001,
+      "coreTotal": 6101,
+      "coreFailed": 100,
+      "pythonPassed": 650,
+      "pythonTotal": 697,
+      "pythonSkipped": 47,
+      "pythonFailed": 0
+    },
+    "candidate": {
+      "corePassed": 6025,
+      "coreTotal": 6125,
+      "coreFailed": 100,
+      "pythonPassed": 650,
+      "pythonTotal": 697,
+      "pythonSkipped": 47,
+      "pythonFailed": 0
+    }
+  },
+  "sameCoreFailures": true,
+  "samePythonFailures": true,
+  "samePythonSkips": true,
+  "regressions": {
+    "f23": {
+      "cases": 4,
+      "restoredFrames": 356
+    },
+    "f25": {
+      "cases": 4,
+      "restoredFrames": 356
+    },
+    "f26": {
+      "cases": 2,
+      "restoredFrames": 80
+    },
+    "f29": {
+      "cases": 2,
+      "restoredFrames": 90
+    },
+    "f30": {
+      "cases": 12,
+      "restoredFrames": 522
+    },
+    "f31": {
+      "cases": 6,
+      "restoredFrames": 396
+    },
+    "f32": {
+      "cases": 6,
+      "restoredFrames": 404
+    },
+    "f33": {
+      "cases": 6,
+      "restoredFrames": 962
+    }
+  },
+  "f27ReceiptEqual": true,
+  "f10OutcomeEqual": true,
+  "objectsPassed": true,
+  "newFullConfiguration": "f41/generated",
+  "staticFullConfiguration": "f38/generated"
+}
