@@ -51,6 +51,10 @@ public sealed class FighterDocumentDto
     [JsonPropertyName("preserveGuardEntryMomentum")]
     public bool PreserveGuardEntryMomentum { get; set; }
 
+    /// <summary>Source MugenVersion &lt; 1.0 auto-turn: frame-start positions with integer distance truncation.</summary>
+    [JsonPropertyName("legacyAutoTurn")]
+    public bool LegacyAutoTurn { get; set; }
+
     [JsonPropertyName("projectileGuardRecoveryFrames")]
     public int ProjectileGuardRecoveryFrames { get; set; }
 
@@ -822,6 +826,10 @@ public sealed class GuardCancelDto
 
     [JsonPropertyName("allowDuringBlockShake")]
     public bool AllowDuringBlockShake { get; set; }
+
+    /// <summary>Source CMD !holddown condition on this guard-cancel entry.</summary>
+    [JsonPropertyName("forbidHeldDown")]
+    public bool ForbidHeldDown { get; set; }
 }
 
 public sealed class MoveAirMotionDto

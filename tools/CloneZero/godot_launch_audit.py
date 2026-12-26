@@ -146,13 +146,90 @@ def run_air_combo_audit(godot: str) -> int:
     return 0
 
 
+def run_dodge_audit(godot: str) -> int:
+    roster = build_roster()
+    log_path = WORK / 'dodge_audit.log'
+    # Default bindings: LightPunch=J, LightKick=U => source a+b (x+a) forward dodge.
+    keys = ['30:down:J', '30:down:U', '32:up:J', '32:up:U']
+    command = [
+        godot, '--path', str(ROOT),
+        '--rendering-method', 'forward_plus', '--rendering-driver', 'vulkan',
+        '--audio-driver', 'Dummy', '--',
+        '--ui-roster=' + roster,
+        '--ui-auto-start=duel', '--ui-maxfps=60', '--ui-logic',
+        '--frozen-default-bindings', '--ui-quit-frame=420',
+        '--sprite-frame-audit', '--move-audit', '--visual-audit',
+        *['--ui-logic-key=' + key for key in keys],
+    ]
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=240)
+    log = (result.stdout + result.stderr).decode('utf-8', errors='replace')
+    log_path.write_text(log, encoding='utf-8')
+    if result.returncode != 0:
+        print(f'godot exited {result.returncode}; see {log_path}')
+        return 1
+    for line in log.splitlines():
+        if line.startswith(('ERROR:', 'SCRIPT ERROR:')):
+            print(line)
+            return 1
+    samples = parse_audit(log)
+    p1 = [row for row in samples if row['fighter'] == 0]
+    p1_clips: list[dict] = []
+    for row in p1:
+        if not p1_clips or p1_clips[-1]['clip'] != row['clip']:
+            p1_clips.append({k: row[k] for k in ('logic', 'clip', 'action', 'state', 'tick')})
+    dodge_rows = [row for row in p1 if row['clip'] == 'move_700']
+    ticks = sorted({row['tick'] for row in dodge_rows})
+    binding = json.loads((ROOT / 'data' / 'characters' / 'clone-zero-2000' / 'binding.json')
+                         .read_text(encoding='utf-8'))
+    schedule = binding['clips']['move_700']['frameSchedule']
+    frames_by_tick: dict[int, int] = {}
+    for row in dodge_rows:
+        frames_by_tick.setdefault(row['tick'], row['frame'])
+    expected = list(range(len(schedule)))
+    ticks_ok = ticks == expected
+    frames_ok = ticks_ok and all(frames_by_tick.get(t) == schedule[t] for t in expected)
+    actions_ok = all(row['action'] == 700 for row in dodge_rows)
+    move_ok = any(re.search(r'\[MoveAudit\].*fighter=0 .*move=CloneZero2000Special700\b', line)
+                  for line in log.splitlines())
+    transitions = [(c['clip'], c['action'], c['state'], c['tick']) for c in p1_clips]
+    dodge_start = next((i for i, t in enumerate(transitions) if t[0] == 'move_700'), -1)
+    seq_ok = (dodge_start >= 0 and transitions[0][0] == 'idle' and
+              any(t[0] == 'idle' for t in transitions[dodge_start + 1:]))
+    report = {
+        'runtime': 'actual Godot 4.7.2 Mono / Vulkan Game shell (Game.tscn managed)',
+        'inputs': keys,
+        'temporaryRoster': 'build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)',
+        'p1ClipTransitions': p1_clips,
+        'observedDodgeTicks': [ticks[0], ticks[-1], len(ticks)] if ticks else None,
+        'expectedTickCount': len(expected),
+        'dodgeTicksExact': ticks_ok,
+        'dodgeActionsExact': actions_ok,
+        'frameScheduleMatched': frames_ok,
+        'frameScheduleObserved': [frames_by_tick.get(t) for t in ticks],
+        'moveAuditSpecial700Seen': move_ok,
+        'clipSequenceMatched': seq_ok,
+        'notes': 'Real J+U chord triggers State 700; FighterVisual renders move_700 action 700 '
+                 'for all 33 ticks with the authored frame schedule.',
+    }
+    out = ROOT / 'docs' / 'clone-zero-import' / 'godot-dodge-audit.json'
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + chr(10), encoding='utf-8')
+    print(f'ticks={len(ticks)} exact={ticks_ok} frames={frames_ok} actions={actions_ok} moveAudit={move_ok} seq={seq_ok}')
+    if not (ticks_ok and frames_ok and actions_ok and move_ok and seq_ok):
+        print(transitions[:20])
+        print(report['frameScheduleObserved'])
+        return 1
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--godot', required=True)
-    parser.add_argument('--mode', choices=['ground-slam', 'air-combo'], default='ground-slam')
+    parser.add_argument('--mode', choices=['ground-slam', 'air-combo', 'dodge'], default='ground-slam')
     args = parser.parse_args()
     if args.mode == 'air-combo':
         return run_air_combo_audit(args.godot)
+    if args.mode == 'dodge':
+        return run_dodge_audit(args.godot)
     roster = build_roster()
     log_path = WORK / 'launch_audit.log'
     command = [

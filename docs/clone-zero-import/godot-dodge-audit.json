@@ -1,0 +1,80 @@
+{
+  "runtime": "actual Godot 4.7.2 Mono / Vulkan Game shell (Game.tscn managed)",
+  "inputs": [
+    "30:down:J",
+    "30:down:U",
+    "32:up:J",
+    "32:up:U"
+  ],
+  "temporaryRoster": "build/clone-zero-native/godot/roster-audit.json (derived; committed hidden=true)",
+  "p1ClipTransitions": [
+    {
+      "logic": 11,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "tick": 0
+    },
+    {
+      "logic": 32,
+      "clip": "move_700",
+      "action": 700,
+      "state": "Startup",
+      "tick": 0
+    },
+    {
+      "logic": 65,
+      "clip": "idle",
+      "action": 0,
+      "state": "Standing",
+      "tick": 0
+    }
+  ],
+  "observedDodgeTicks": [
+    0,
+    32,
+    33
+  ],
+  "expectedTickCount": 33,
+  "dodgeTicksExact": true,
+  "dodgeActionsExact": true,
+  "frameScheduleMatched": true,
+  "frameScheduleObserved": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9,
+    9
+  ],
+  "moveAuditSpecial700Seen": true,
+  "clipSequenceMatched": true,
+  "notes": "Real J+U chord triggers State 700; FighterVisual renders move_700 action 700 for all 33 ticks with the authored frame schedule."
+}

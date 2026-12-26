@@ -8,7 +8,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed class GuardCancelDefinition
 {
     public GuardCancelDefinition(string commandId, int powerCost, int minimumBlockstunTicks = 0,
-        bool allowDuringBlockShake = false)
+        bool allowDuringBlockShake = false, bool forbidHeldDown = false)
     {
         if (string.IsNullOrWhiteSpace(commandId))
             throw new ArgumentException("Guard cancel command cannot be empty.", nameof(commandId));
@@ -22,6 +22,7 @@ public sealed class GuardCancelDefinition
         PowerCost = powerCost;
         MinimumBlockstunTicks = minimumBlockstunTicks;
         AllowDuringBlockShake = allowDuringBlockShake;
+        ForbidHeldDown = forbidHeldDown;
     }
 
     public string CommandId { get; }
@@ -32,4 +33,7 @@ public sealed class GuardCancelDefinition
 
     /// <summary>Source 150/152 shake window (StateNo=150 || StateNo=152), instead of HitShakeOver-based blockstun ticks.</summary>
     public bool AllowDuringBlockShake { get; }
+
+    /// <summary>Source CMD !holddown condition: reject this cancel while Down is held.</summary>
+    public bool ForbidHeldDown { get; }
 }

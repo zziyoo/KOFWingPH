@@ -9,6 +9,9 @@ using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
 
+// Scope: these tests manually round-trip selected fields through System.Text.Json test
+// records and rebuild a fresh BattleState/new arrays. This branch has no full production
+// BattleState snapshot codec; do not treat these tests as full-object serialization.
 public sealed class CloneZeroStage8SnapshotTests
 {
     private const string N255 = "CloneZero2000Normal255";

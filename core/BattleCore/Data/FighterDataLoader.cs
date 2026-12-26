@@ -184,7 +184,7 @@ public static class FighterDataLoader
                 originalPush, dto.ContinueGroundGuardWhileHeld,
                 useStandardActionBuffer: schema != LegacySchemaVersion,
                 aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes,
-                var9Rule: var9Rule),
+                var9Rule: var9Rule, legacyAutoTurn: dto.LegacyAutoTurn),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -468,7 +468,8 @@ public static class FighterDataLoader
                 ? new GuardCancelDefinition(
                     RequiredString(guardCancel.CommandId, source, path + ".guardCancel.commandId"),
                     RequiredInt(guardCancel.PowerCost, source, path + ".guardCancel.powerCost"),
-                    guardCancel.MinimumBlockstunTicks ?? 0, guardCancel.AllowDuringBlockShake)
+                    guardCancel.MinimumBlockstunTicks ?? 0, guardCancel.AllowDuringBlockShake,
+                    guardCancel.ForbidHeldDown)
                 : null,
             maxMode: dto.MaxMode is { } maxMode
                 ? new MaxModeDefinition(

@@ -76,5 +76,5 @@ python tools/CloneZero/stage8_review_probe.py --runtime <runtime> --raw <raw-par
 ## 快照版本补验（版本 31）
 
 - `BlockShakeEntryPower` 与 `SuperPauseState.Player1AirComboMovetime`/`Player2AirComboMovetime` 纳入权威快照并公开；`BattleState.CurrentStateVersion = 31`。携带新增字段的 v30 及更旧快照在构造期拒绝；未携带字段的干净 v30 旧快照仍兼容，模拟器在字段实际出现时才把推进快照升至 31。
-- `CloneZeroStage8SnapshotTests` 用 JSON 文本往返新增字段并重建全新 `BattleState`/新数组（不复用原对象引用），回放比较：含 980/1000 气、站/蹲姿、两席防御的首次 shake 快照保持首拍原气量并正确拒绝或发动 255；发起方位于两席的 SuperPause 在 AirCombo231 命中后仅受击席获得 11 拍可动帧，逐拍递减至 0 后恢复冻结，越界 movetime 被拒。
+- `CloneZeroStage8SnapshotTests` 仅用手工测试 record + JSON 文本往返**选定字段**并重建全新 `BattleState`/新数组（不复用原对象引用）；当前分支没有完整 `BattleState` 快照编解码器，本测试不验证/不声称全量对象序列化。回放比较：含 980/1000 气、站/蹲姿、两席防御的首次 shake 快照保持首拍原气量并正确拒绝或发动 255；发起方位于两席的 SuperPause 在 AirCombo231 命中后仅受击席获得 11 拍可动帧，逐拍递减至 0 后恢复冻结，越界 movetime 被拒。
 - 全量核心 4760 通过 / 0 失败 / 0 跳过；Python 25 项通过；116 例原生门禁缓存命中全部通过；81 场原生审计重跑三组 manifest/trace SHA-256 均一致，逐帧 CSV 归一化换行后逐字节一致。640/610 共用积分残值保持原样，未改统一积分规则。

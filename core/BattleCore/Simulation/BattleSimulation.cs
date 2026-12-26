@@ -414,7 +414,8 @@ public sealed class BattleSimulation
                     RecognitionState gcRecognition = frozenRecognition;
                     if (FighterStateMachine.TryGuardCancel(
                             definition, ref gcRecognition, state.Frame, fighter.Power, 0, inBlockShake: true,
-                            frozen: true, blockShakeEntryPower: fighter.BlockShakeEntryPower)
+                            frozen: true, blockShakeEntryPower: fighter.BlockShakeEntryPower,
+                            downHeld: frozenInput.Down)
                         is { MoveId: { } gcMoveId } gc && definition.FindMoveById(gcMoveId) is { } gcMove)
                     {
                         FighterState opponentState = state.Fighters[1 - i];
@@ -529,7 +530,7 @@ public sealed class BattleSimulation
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
-            if (_hasBlockShakeGuardCancel[i] && resolved.Back &&
+            if (_hasBlockShakeGuardCancel[i] && resolved.Back && fighter.Movement.BackHeld &&
                 fighter.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching &&
                 HasForwardGuardThreat(state, i))
                 recognition = FighterStateMachine.ConsumePreGuardChord(definition, recognition);
@@ -630,7 +631,8 @@ public sealed class BattleSimulation
                 fighter.PreJumpBufferedHorizontal, actionFrames,
                 horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right),
                 inBlockShakeBoundary: fighter.BlockShakeBoundary,
-                blockShakeEntryPower: fighter.BlockShakeEntryPower);
+                blockShakeEntryPower: fighter.BlockShakeEntryPower,
+                guardCancelDownHeld: resolved.Down);
 
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;
@@ -1533,11 +1535,27 @@ public sealed class BattleSimulation
 
         // ── 第 9 阶段：朝向更新（D72）——基于结算后的最终状态与位置；
         //    被命中进入硬直的角色朝向冻结（非待机不转向）。
+        //    源 MugenVersion < 1.0 的旧角色（CloneZero）：待在待机中的 commandUpdate
+        //    按帧起始位置决定、并在下一拍生效；rdDistX 向零取整（|间距|<1 不转身）。
+        //    从动作/硬直退出到待机的同帧（ChangeStateEx ctrl=1 路径）按新位置转身。
         for (int i = 0; i < nextFighters.Length; i++)
         {
             FighterState fighter = nextFighters[i];
             if (fighter.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching))
                 continue; // PreJump/Airborne/动作/硬直朝向冻结。
+
+            if (_roster.Fighter(i).LegacyAutoTurn)
+            {
+                FighterState start = state.Fighters[i];
+                bool startNeutral = start.LogicState is (FighterLogicState.Standing or FighterLogicState.Crouching);
+                FighterState self = startNeutral ? start : fighter;
+                FighterState other = startNeutral ? state.Fighters[1 - i] : nextFighters[1 - i];
+                FixedPoint dx = other.PositionX - self.PositionX;
+                FixedPoint signed = self.Facing == Facing.Right ? dx : -dx;
+                if (signed <= -FixedPoint.One)
+                    nextFighters[i] = fighter with { Facing = self.Facing == Facing.Right ? Facing.Left : Facing.Right };
+                continue;
+            }
 
             FixedPoint opponentX = nextFighters[1 - i].PositionX;
             if (opponentX > fighter.PositionX)
@@ -4778,37 +4796,24 @@ public sealed class BattleSimulation
         FixedPoint loFinal = _stage.ClampX(loCand - loShare);
         FixedPoint hiFinal = _stage.ClampX(hiCand + hiShare);
 
-        // 墙角残差再分配（P1-A）：触墙方无法承担的份额由仍有余量的一方补足。
-        FixedPoint newGap = hiFinal - loFinal;
-        if (newGap < separation)
+        // 墙角（Ikemen pushDetection 同构，等权 pushfactor=1）：先各推一半并钳墙；
+        // 仅一侧被墙截断时，未触墙一侧（getter）的目标位移取原始 overlapX（= deficit），
+        // 补足 extra = deficit - 实际已移；若墙侧仍有余量地移动了一部分，该部分不回收。
+        FixedPoint actualLo = loCand - loFinal;
+        FixedPoint actualHi = hiFinal - hiCand;
+        bool loCornered = actualLo < loShare;
+        bool hiCornered = actualHi < hiShare;
+        if (loCornered && !hiCornered)
         {
-            FixedPoint residual = separation - newGap;
-            FixedPoint roomLo = loFinal - _stage.MinX;
-            FixedPoint roomHi = _stage.MaxX - hiFinal;
-
-            FixedPoint halfResidual = residual / FixedPoint.FromInt(2);
-            FixedPoint p1ResidualShare = residual - halfResidual; // 余数归 P1
-            FixedPoint p2ResidualShare = halfResidual;
-            FixedPoint loResidualShare = lo == 0 ? p1ResidualShare : p2ResidualShare;
-            FixedPoint hiResidualShare = hi == 0 ? p1ResidualShare : p2ResidualShare;
-
-            FixedPoint takeLo = loResidualShare < roomLo ? loResidualShare : roomLo;
-            FixedPoint takeHi = hiResidualShare < roomHi ? hiResidualShare : roomHi;
-            FixedPoint leftover = residual - takeLo - takeHi;
-            if (leftover > FixedPoint.Zero)
-            {
-                // 恰有一侧触墙（两侧同时触墙 ⟹ 间距 = 场地宽度 ≥ 最小间距，不会发生）：
-                // 剩余量全给仍有余量的一方。
-                if (roomLo > takeLo)
-                    loFinal -= leftover;
-                else
-                    hiFinal += leftover;
-            }
-
-            loFinal -= takeLo;
-            hiFinal += takeHi;
-            loFinal = _stage.ClampX(loFinal);
-            hiFinal = _stage.ClampX(hiFinal);
+            FixedPoint extra = deficit - actualHi;
+            if (extra > FixedPoint.Zero)
+                hiFinal = _stage.ClampX(hiFinal + extra);
+        }
+        else if (hiCornered && !loCornered)
+        {
+            FixedPoint extra = deficit - actualLo;
+            if (extra > FixedPoint.Zero)
+                loFinal = _stage.ClampX(loFinal - extra);
         }
 
         candidates[lo].PositionX = loFinal;

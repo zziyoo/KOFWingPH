@@ -862,6 +862,7 @@ def build():
         immunity = 'All' if spec['guard'] else 'Strike,Projectile'
         move = {
             'moveId': move_id, 'displayName': spec['display'], 'commandId': spec['command'],
+            'controlReturnsAt': total - 1,
             'actionBufferFrames': 11, 'allowedFrom': 'Standing',
             'startupFrames': startup, 'activeFrames': active, 'recoveryFrames': recovery,
             'hurtboxTimeline': hurtbox_timeline(action),
@@ -875,7 +876,7 @@ def build():
         }
         if spec['guard']:
             move['guardCancel'] = {'commandId': spec['command'], 'powerCost': 1000,
-                                   'allowDuringBlockShake': True}
+                                   'allowDuringBlockShake': True, 'forbidHeldDown': True}
             move['superPause'] = {'time': 10, 'movetime': 10}
         moves.append(move)
         clip = f'move_{state_no}'
@@ -1034,6 +1035,7 @@ def build():
         'fighterId': FIGHTER_ID,
         'displayName': '克隆零',
         'useCommandPriority': True,
+        'legacyAutoTurn': True,
         'continueGroundGuardWhileHeld': True,
         'forwardGuardDistance': frac(Fraction(150)),
         'movement': {

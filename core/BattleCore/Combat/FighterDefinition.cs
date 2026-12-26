@@ -181,7 +181,8 @@ public sealed class FighterDefinition
         bool useStandardActionBuffer = false,
         FighterAiHints? aiHints = null,
         IReadOnlyList<FixedRect>? directionalAirHurtboxes = null,
-        SourceVar9Rule? var9Rule = null)
+        SourceVar9Rule? var9Rule = null,
+        bool legacyAutoTurn = false)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -193,6 +194,7 @@ public sealed class FighterDefinition
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
+        LegacyAutoTurn = legacyAutoTurn;
         RetainProjectileGuard = retainProjectileGuard;
         ContinueGroundGuardWhileHeld = continueGroundGuardWhileHeld;
         if (projectileGuardRecoveryFrames < 0 || (projectileGuardRecoveryFrames > 0 && !retainProjectileGuard))
@@ -503,6 +505,9 @@ public sealed class FighterDefinition
     public MovementDefinition Movement { get; }
 
     public GroundHurtboxes? GroundHurtboxes { get; }
+    /// <summary>Legacy Mugen auto-turn: decide from frame-start positions with integer distance truncation.</summary>
+    public bool LegacyAutoTurn { get; }
+
     public GroundBodyWidths? GroundBodyWidths { get; }
     public GroundBodyWidths? AirBodyWidths { get; }
 

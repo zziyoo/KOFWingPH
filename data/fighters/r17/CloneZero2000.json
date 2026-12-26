@@ -3,6 +3,7 @@
   "fighterId": "CloneZero2000",
   "displayName": "克隆零",
   "useCommandPriority": true,
+  "legacyAutoTurn": true,
   "continueGroundGuardWhileHeld": true,
   "forwardGuardDistance": {
     "numerator": 150,
@@ -6832,6 +6833,7 @@
       "moveId": "CloneZero2000Special750",
       "displayName": "緊急回避 後",
       "commandId": "DodgeBack",
+      "controlReturnsAt": 32,
       "actionBufferFrames": 11,
       "allowedFrom": "Standing",
       "startupFrames": 8,
@@ -7053,6 +7055,7 @@
       "moveId": "CloneZero2000Special700",
       "displayName": "緊急回避 前",
       "commandId": "DodgeForward",
+      "controlReturnsAt": 32,
       "actionBufferFrames": 11,
       "allowedFrom": "Standing",
       "startupFrames": 8,
@@ -7274,6 +7277,7 @@
       "moveId": "CloneZero2000Special755",
       "displayName": "緊急回避 後（防御取消）",
       "commandId": "DodgeGuardBack",
+      "controlReturnsAt": 33,
       "actionBufferFrames": 11,
       "allowedFrom": "Standing",
       "startupFrames": 5,
@@ -7482,7 +7486,8 @@
       "guardCancel": {
         "commandId": "DodgeGuardBack",
         "powerCost": 1000,
-        "allowDuringBlockShake": true
+        "allowDuringBlockShake": true,
+        "forbidHeldDown": true
       },
       "superPause": {
         "time": 10,
@@ -7493,6 +7498,7 @@
       "moveId": "CloneZero2000Special705",
       "displayName": "緊急回避 前（防御取消）",
       "commandId": "DodgeGuardForward",
+      "controlReturnsAt": 34,
       "actionBufferFrames": 11,
       "allowedFrom": "Standing",
       "startupFrames": 5,
@@ -7694,7 +7700,8 @@
       "guardCancel": {
         "commandId": "DodgeGuardForward",
         "powerCost": 1000,
-        "allowDuringBlockShake": true
+        "allowDuringBlockShake": true,
+        "forbidHeldDown": true
       },
       "superPause": {
         "time": 10,
