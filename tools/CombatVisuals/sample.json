@@ -1,0 +1,5 @@
+[
+  {"fighter":"TerryStrongRisingTackle","move":"TerryStandLightPunch200","event":"Hit","file":"sample.cns","state":100},
+  {"fighter":"TerryStrongRisingTackle","move":"TerryPowerWave1020","event":"ProjectileHit","file":"sample.cns","state":200},
+  {"fighter":"TerryStrongRisingTackle","move":"TerryPowerWave1000","event":"MoveStarted","file":"sample.cns","state":300}
+]

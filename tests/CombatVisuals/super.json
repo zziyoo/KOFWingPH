@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryPowerWave1020",
+      "event": "ProjectileHit",
+      "time": 24,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1100",
+      "event": "Hit",
+      "time": 24,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1110",
+      "event": "Hit",
+      "time": 24,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryPowerGeyserWeak3000",
+      "event": "MoveStarted",
+      "time": 57,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryStandHeavyPunch210",
+      "event": "MoveStarted",
+      "time": 57,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryStandHeavyPunch215",
+      "event": "MoveStarted",
+      "time": 57,
+      "add": [
+        26,
+        5,
+        0
+      ],
+      "mul": [
+        332,
+        182,
+        74
+      ],
+      "sinadd": [
+        22,
+        12,
+        5,
+        12
+      ],
+      "color": 42,
+      "invertall": false
+    }
+  ]
+}

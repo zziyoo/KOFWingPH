@@ -26,6 +26,18 @@ public sealed class FighterVisual
 
     private AnimationSet _set;
     private MugenSpriteVisual? _sprite;
+    private readonly CombatSurface _combatSurface = new();
+    internal bool ReduceFlashes { get; set; }
+    internal void RestoreBody() => _combatSurface.Restore();
+    internal Rect2? DrawPalette(PaletteSample? sample)
+    {
+        _combatSurface.Restore();
+        CanvasItem? target = _body.Visible ? _body : _sprite?.CanvasSprite;
+        if (target is not { Visible: true }) return null;
+        if (sample is { } s) _combatSurface.Show(target, s, ReduceFlashes);
+        return _body.Visible ? _body.GetGlobalRect() : _sprite?.VisibleWorldRect;
+    }
+
     private readonly VisualFlash _flash = new();
     private readonly GuardVisualPose _guardPose = new();
     private readonly HitReactionVisualPose _hitReaction = new();
@@ -223,6 +235,7 @@ public sealed class FighterVisual
     /// <summary>重置动画时钟（新回合/新交锋）。</summary>
     public void Reset()
     {
+        RestoreBody();
         _clock.Reset();
         _flash.Reset();
         _guardPose.Reset();
@@ -291,6 +304,7 @@ public sealed class FighterVisual
     /// <summary>按权威状态刷新一次画面（只读投影；不再自行推进时钟）。</summary>
     public void Apply(FighterState fighter, int logicFrame, bool maxPaused = false, bool holdBurstPose = false)
     {
+        RestoreBody();
         if (holdBurstPose) fighter = BurstPose(fighter);
         // 时钟只由 ObserveFrame 推进：渲染频率、重复渲染都不会改变动画时间线。
         int visualFrame = _clock.VisualFrame;
@@ -312,8 +326,8 @@ public sealed class FighterVisual
                 _sprite.Describe(spriteClip, visualFrame, fighter.MoveElapsedFrames, fighter.IsInMove, moveId, fighter.LogicState.ToString()));
         if (!maxPaused)
         {
-            _heldHitFlash = _flash.ActiveAt(logicFrame);
-            _heldMaxBlink = fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0;
+            _heldHitFlash = !ReduceFlashes && _flash.ActiveAt(logicFrame);
+            _heldMaxBlink = !ReduceFlashes && fighter.MaxModeRemainingFrames > 0 && (logicFrame & 1) == 0;
         }
         _sprite?.SetFlash(_heldHitFlash);
         // The normal MAX blink must not change the held pose during the cut-in.

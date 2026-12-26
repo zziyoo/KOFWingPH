@@ -1,0 +1,28 @@
+; Original test fixture. Values are illustrative, unrelated to any source fighter.
+[Statedef 100]
+[State 100, contact]
+type = HitDef
+trigger1 = Time = 2
+palfx.time = 24
+palfx.add = 72, -12, -45
+palfx.mul = 350, 150, 102
+palfx.sinadd = 26, 19, 8, 8
+palfx.color = 84
+palfx.invertall = 0
+
+[Statedef 200]
+[State 200, projectile]
+type = Projectile
+trigger1 = Time = 1
+palfx.time = 28
+palfx.add = 36, -22, 58
+palfx.mul = 228, 144, 331
+palfx.sinadd = 19, 8, 32, -9
+palfx.color = 96
+
+[Statedef 300]
+[State ]
+type = PalFX
+trigger1 = Time = 0
+time = 4
+add = 16, 6, 0

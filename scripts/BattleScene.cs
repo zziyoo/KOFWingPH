@@ -253,6 +253,7 @@ public partial class BattleScene : Node2D
         PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
         perfStep = PerfProbe.Begin();
         CreateFighterVisuals();
+        LoadCombatVisuals();
         PerfProbe.End("battle-ready-fighter-visuals", perfStep);
         _rules = RulesFromArgs();
         _teamRules = TeamRulesFromArgs();
@@ -809,6 +810,7 @@ public partial class BattleScene : Node2D
         _trainingDirector.Reset();
         _trainingStats?.Reset();
         _trainingRules!.ResetStats();
+        _combatClock?.Reset();
         _match.RestartMatch();
         BindDuelRound();
         ConfigureTrainingInput();
@@ -939,6 +941,7 @@ public partial class BattleScene : Node2D
         _paused = false;
         _carryPowerP1 = _carryPowerP2 = 0;
         _feedback.Reset();
+        _combatClock?.Reset();
         ResetFeedbackLayer();
         if (TeamActive)
         {
@@ -959,6 +962,7 @@ public partial class BattleScene : Node2D
 
     public void StopManagedBattle()
     {
+        ClearCombatVisuals(reset: true);
         _managed = false;
         _trainingMode = false;
         _trainingDirector = null;
@@ -1176,6 +1180,7 @@ public partial class BattleScene : Node2D
             _fx.Enabled = _fxEnabled;
             if (!_fxEnabled)
             {
+                ClearCombatVisuals(reset: false);
                 _fx.Clear();
                 _visual1?.ClearFlash();
                 _visual2?.ClearFlash();
@@ -1357,12 +1362,14 @@ public partial class BattleScene : Node2D
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _match.RestartMatch();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 BindDuelRound();
                 return;
             case Key.Escape:
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _match.ReturnToSelection();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 ResetFeedbackLayer();
                 _p1Confirmed = false;
                 _p2Confirmed = false;
@@ -1407,12 +1414,14 @@ public partial class BattleScene : Node2D
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _team.RestartMatch();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 BindTeamBout();
                 return;
             case Key.Escape:
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _team.ReturnToSelection();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 ResetFeedbackLayer();
                 _teamSelect.ClearReady();
                 RebindInput(_team.BoutInputBuffer);
@@ -1731,7 +1740,11 @@ public partial class BattleScene : Node2D
     {
         FighterState p1 = state?.Fighter(0) ?? FighterState.Create(0, 1000, -120, Facing.Right);
         FighterState p2 = state?.Fighter(1) ?? FighterState.Create(1, 1000, 120, Facing.Left);
-        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
+        if (_combatClock is { Pending: > 0, Pose: { } pose })
+            PlaceFighters(pose.Fighter(0), pose.Fighter(1), pose.Frame, MaxActivationScreenFrozen(pose));
+        else
+            PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
+        DrawCombatVisuals();
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
@@ -2279,10 +2292,7 @@ public partial class BattleScene
             _projectileVisuals.Observe(frame, maxPaused);
             if (maxPaused)
                 _fx.HoldOneFrame();
-            _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0));
-            _visual2?.ObserveFrame(frame, 1, !maxPaused && ResolveGuardStance(frame, 1),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1));
+            ObserveConfirmedPose(frame, maxPaused);
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
             {
@@ -2583,7 +2593,7 @@ public partial class BattleScene
         else _shake.Trigger(shake);
 
         // 事件提交时开始，年龄按已提交帧计算，包含停顿中的提交帧。
-        if (VisualFlash.IsImpact(cue.Kind))
+        if (VisualFlash.IsImpact(cue.Kind) && !ReplacesHitFlash(frame, cue))
             TargetVisual(cue.TargetFighterId)?.FlashUntil(frame.StateAfter.Frame + 5);
     }
 
@@ -2618,6 +2628,7 @@ public partial class BattleScene
     /// <summary>清空瞬时表现（新回合/换人/关闭特效）：不动权威状态，也不清事件去重。</summary>
     private void ResetFeedbackLayer()
     {
+        ClearCombatVisuals(reset: false);
         _throwVisual.Reset();
         _projectileVisuals.Clear();
         _effectVisuals.Clear();

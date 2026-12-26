@@ -7,6 +7,8 @@ namespace NewKOF;
 /// <summary>One scene object per projectile ID in the current bout.</summary>
 internal sealed partial class ProjectileVisualLayer : Node2D
 {
+    internal CombatVisualPlan? Plan { get; set; }
+
     private sealed record Entry(Node2D Root, Polygon2D Fallback, MugenSpriteVisual? Sprite, string Clip, string EndClip);
     private sealed record Ending(Entry Entry, int StartFrame, int Duration, bool Left, Vector2 Offset);
     private sealed record PendingEnd(ProjectileState Entity, int Frame);
@@ -46,6 +48,15 @@ internal sealed partial class ProjectileVisualLayer : Node2D
                 int duration = removed.Sprite?.ClipDuration(removed.EndClip) ?? 0;
                 if (duration > 0 && _effectTick - pending.Frame < duration)
                 {
+                    // A new clip may opt in independently of the projectile in flight.
+                    if (removed.Sprite is { } flight && (flight.UsesBlend(Plan, removed.Clip) ||
+                        flight.UsesBlend(Plan, removed.EndClip)))
+                    {
+                        var ending = flight.CreateCompanion(removed.Root);
+                        ending.ConfigureBlend(Plan, removed.EndClip);
+                        flight.Dispose();
+                        removed = removed with { Sprite = ending };
+                    }
                     if (_projectileBoxAudit)
                         GD.Print($"[ProjectileEndAudit] state={state.Frame} id={id} clip={removed.EndClip} duration={duration}");
                     _endings.Add(new Ending(removed, pending.Frame, duration, ProjectileVisuals.FacesLeft(entity), removed.Root.Position - origin));
@@ -111,7 +122,9 @@ internal sealed partial class ProjectileVisualLayer : Node2D
         };
         root.AddChild(fallback);
         string clip = $"projectile_{projectile.TypeId}";
-        return new Entry(root, fallback, source?.HasClip(clip) == true ? source.CreateCompanion(root) : null,
+        var sprite = source?.HasClip(clip) == true ? source.CreateCompanion(root) : null;
+        sprite?.ConfigureBlend(Plan, clip);
+        return new Entry(root, fallback, sprite,
             clip, $"projectileEnd_{projectile.TypeId}");
     }
 

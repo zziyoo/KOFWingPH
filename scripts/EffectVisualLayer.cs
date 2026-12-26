@@ -12,6 +12,8 @@ namespace NewKOF;
 /// </summary>
 internal sealed partial class EffectVisualLayer : Node2D
 {
+    internal CombatVisualPlan? Plan { get; set; }
+
     private sealed class Instance
     {
         public required Node2D Root;
@@ -90,7 +92,7 @@ internal sealed partial class EffectVisualLayer : Node2D
             {
                 var tier = SuperSparkCatalog.ForMove(move, playerPresentation);
                 bool replaceLegacy = _superSparks.Has(tier);
-                if (replaceLegacy && newInstance && _superSparks.Start(this, tier,
+                if (replaceLegacy && newInstance && Plan?.Direction.ReduceFlashes != true && _superSparks.Start(this, tier,
                     origin + new Vector2((float)fighter.PositionX.ToDouble(),
                         -(float)fighter.PositionY.ToDouble() - 85)) && SpriteAuditCost.Enabled())
                 {
@@ -188,6 +190,9 @@ internal sealed partial class EffectVisualLayer : Node2D
         };
         AddChild(root);
         var sprite = source.CreateCompanion(root, effect.Additive);
+        sprite.ConfigureBlend(Plan, effect.Clip);
+        if (Plan?.Direction.ReduceFlashes == true && effect.Clip is "sdm_flash_a" or "sdm_flash_b")
+            root.Modulate = root.Modulate with { A = root.Modulate.A * .15f };
         var instance = new Instance
         {
             Root = root,

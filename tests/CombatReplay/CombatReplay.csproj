@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CoreRoot Condition="'$(CoreRoot)'==''">$(MSBuildThisFileDirectory)../..</CoreRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
+    <Compile Include="../../scripts/CombatVisuals/CombatVisualClock.cs" Link="CombatVisualClock.cs" />
+    <Compile Include="../../scripts/CombatVisuals/CombatVisualPlan.cs" Link="CombatVisualPlan.cs" />
+  </ItemGroup>
+</Project>

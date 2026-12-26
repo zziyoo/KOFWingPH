@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryPowerWave1020",
+      "event": "ProjectileHit",
+      "time": 18,
+      "add": [
+        18,
+        1,
+        36
+      ],
+      "mul": [
+        196,
+        108,
+        337
+      ],
+      "sinadd": [
+        14,
+        8,
+        28,
+        9
+      ],
+      "color": 32,
+      "invertall": false,
+      "flame": "violet"
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1100",
+      "event": "Hit",
+      "time": 18,
+      "add": [
+        18,
+        1,
+        36
+      ],
+      "mul": [
+        196,
+        108,
+        337
+      ],
+      "sinadd": [
+        14,
+        8,
+        28,
+        9
+      ],
+      "color": 32,
+      "invertall": false,
+      "flame": "violet"
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1110",
+      "event": "Hit",
+      "time": 18,
+      "add": [
+        18,
+        1,
+        36
+      ],
+      "mul": [
+        196,
+        108,
+        337
+      ],
+      "sinadd": [
+        14,
+        8,
+        28,
+        9
+      ],
+      "color": 32,
+      "invertall": false,
+      "flame": "violet"
+    }
+  ],
+  "blends": [
+    {
+      "visual": "terry98-mvp-d-default",
+      "clip": "projectile_TerryPowerWave1020",
+      "mode": "screen"
+    },
+    {
+      "visual": "terry98-mvp-d-default",
+      "clip": "r18bBurnFlame",
+      "mode": "color"
+    }
+  ],
+  "direction": {
+    "focus": true,
+    "dim": true,
+    "halo": true,
+    "koSlow": true
+  }
+}

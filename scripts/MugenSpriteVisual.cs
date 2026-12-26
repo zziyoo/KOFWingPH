@@ -57,6 +57,17 @@ internal sealed class MugenSpriteVisual
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
         ? value.Clip.FirstPassFrames(value.Timeline) : 0;
 
+    internal Sprite2D CanvasSprite => _sprite;
+    private CompanionBlend? _blend;
+    internal bool UsesBlend(CombatVisualPlan? plan, string clip) =>
+        plan?.Blend(_binding.VisualId, clip) is { } config && BlendEffect.Parse(config.Mode) != BlendMode.Legacy;
+
+    internal void ConfigureBlend(CombatVisualPlan? plan, string clip)
+    {
+        if (plan?.Blend(_binding.VisualId, clip) is { } config && BlendEffect.Parse(config.Mode) != BlendMode.Legacy)
+            _blend = new CompanionBlend(_sprite, config);
+    }
+
     internal (int Frames, bool Repeats)? AutomaticAirTechTiming =>
         _clips.TryGetValue(AirTechPose.AuthoredSpriteClip, out var roll)
             ? (roll.Clip.FirstPassFrames(roll.Timeline), roll.Timeline.Repeats)
@@ -469,6 +480,15 @@ internal sealed class MugenSpriteVisual
 
     public bool Apply(string clip, int visualFrame, int moveFrame, bool inMove, bool facingLeft, string? moveId = null,
         string phase = "", float rotationDegrees = 0)
+    {
+        _blend?.Before();
+        bool visible = ApplyFrame(clip, visualFrame, moveFrame, inMove, facingLeft, moveId, phase, rotationDegrees);
+        if (visible) _blend?.After();
+        return visible;
+    }
+
+    private bool ApplyFrame(string clip, int visualFrame, int moveFrame, bool inMove, bool facingLeft,
+        string? moveId, string phase, float rotationDegrees)
     {
         (string Clip, int Tick) selection = inMove
             ? _binding.ResolveMoveClip(clip, moveId, phase, moveFrame)
