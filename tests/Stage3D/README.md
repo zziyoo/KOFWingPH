@@ -106,3 +106,54 @@ PowerShell 7.4 以上使用 D 盘便携版 Godot 和同版本官方 .NET Windows
 ~~~
 
 隔离副本只打入测试两席、必要界面和两张 3D 图，使用 Dummy 音频。脚本检查 PCK 内容、运行库和文件摘要，从独立包的 EXE 启动，验证两席移动、命中扣血及窗口实战抓帧。它不发布版本，不替换正式包。还可以先传 `-Phase Build`，将 `package/`、`package-info.json` 以及验证脚本复制到另一独立目录，用 `-Phase Launch` 指向该目录启动，无需编辑器和项目源码。
+
+## H3
+
+完成 [IKEMEN 离线转换](../../tools/Stage3D/ikemen/README.md)，在已导入的非 Git 副本 `playtest` 根目录执行。先加载本页开头的 `Invoke-Stage3DProbe` 函数，输出变量改用下面的 `$root`。本段采用 PowerShell 7.4，`$godot` 指向 D 盘便携版控制台。例中的 `$gpu` 不含固定帧率。性能场景使用实际时间。
+
+~~~powershell
+$root = 'D:/KOF-H3/qa/run-h3'
+New-Item -ItemType Directory $root -ErrorAction Stop | Out-Null
+$id = 'stage3d-third-heights'
+$hd = '--ui-initial-window=1280x720'
+$gpu = @('--path','.','--audio-driver','Dummy','--rendering-method','forward_plus','--rendering-driver','vulkan','--disable-vsync')
+& $godot @gpu res://tests/Stage3D/StageContracts.tscn
+if ($LASTEXITCODE) { throw 'Mixed layers or fallback failed' }
+& $godot @gpu res://tests/Stage3D/StageMotionProbe.tscn -- "--motion-stage=$id" "--motion-log=$root/motion.json"
+if ($LASTEXITCODE) { throw 'Motion failed' }
+Invoke-Stage3DProbe wing-twin-dragon-tower pvp tower @($hd)
+Invoke-Stage3DProbe $id pvp hd @($hd,'--expect-3d')
+Invoke-Stage3DProbe $id pvp low @($hd,'--expect-3d','--stage3d-low')
+Invoke-Stage3DProbe $id training training @($hd,'--expect-3d')
+Invoke-Stage3DProbe $id pvp wide @('--ui-initial-window=1280x540','--expect-3d','--stage3d-smoke')
+Invoke-Stage3DProbe $id pvp narrow @('--ui-initial-window=960x720','--expect-3d','--stage3d-smoke')
+foreach ($quality in 'hd','low') {
+    $extra = @()
+    if ($quality -eq 'low') { $extra = @('--stage3d-low') }
+    & $godot @gpu res://tests/Stage3D/StageCycler.tscn -- $hd --ui-rounds=2 --ui-round-time=99 --power=1000 "--cycle-stage=$id" "--cycle-log=$root/cycle-$quality.json" @extra
+    if ($LASTEXITCODE) { throw "Stage cycle failed $quality" }
+}
+python tests/Stage3D/verify_stage.py $id "$root/tower" "$root/hd" "$root/low" --cycles "$root/cycle-hd.json" "$root/cycle-low.json" --output "$root/events.json"
+if ($LASTEXITCODE) { throw 'History or image comparison failed' }
+python tests/Stage3D/benchmark.py $godot "$root/perf" --stage $id --seconds 20 --runs 3
+if ($LASTEXITCODE) { throw 'Incomplete benchmark' }
+~~~
+
+`StageMotionProbe` 是 Third Heights 专用夹具，核对该公开样本的六个节点、249 帧周期和 H2 原点。游戏与转换器没有这些节点名依赖。`verify_stage.py` 使用历史塔图中心 PNG 和压缩轨迹的精确摘要，要求已有的角色依赖、语言、字体和测试环境一致。换机器后如有差异，先区分图像差异、压缩表示差异和回放差异。
+
+默认走 Godot 按键事件。复核时使用另一个全新目录，用 `--probe-buffer` 在测试构建中把相同的按键时间表送入本回合的输入缓冲，逐帧检查真实输入和第二份模拟。两种模式的报告分别标注 `key-events`、`round-buffer`。保留失败记录，分别比较。
+
+~~~powershell
+Invoke-Stage3DProbe wing-twin-dragon-tower pvp reference-buffer @($hd,'--probe-buffer')
+Invoke-Stage3DProbe $id pvp hd-buffer @($hd,'--expect-3d','--probe-buffer')
+Invoke-Stage3DProbe $id pvp low-buffer @($hd,'--expect-3d','--stage3d-low','--probe-buffer')
+python tests/Stage3D/verify_stage.py $id "$root/reference-buffer" "$root/hd-buffer" "$root/low-buffer" --output "$root/buffer.json"
+if ($LASTEXITCODE) { throw 'Buffered input comparison failed' }
+~~~
+
+独立导出只使用已授权地图，要求便携编辑器有官方 Windows x64 Mono 模板和两套本机测试角色数据。默认地图列表仍是 H2 的两张。`-StageId` 可指定一个 ID 或逗号分隔的多个 ID。打包时拒绝本地预览、未知地图、链接和目录通配，启动时按清单校验每个文件。不要将此内测包分发给第三方。
+
+~~~powershell
+& ./tests/Stage3D/export-smoke.ps1 -Phase Build -StageId $id -Godot $godot -OutputDirectory "$root/export"
+& ./tests/Stage3D/export-smoke.ps1 -Phase Launch -OutputDirectory "$root/export"
+~~~

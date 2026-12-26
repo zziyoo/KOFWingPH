@@ -3,7 +3,7 @@ using Godot;
 namespace NewKOF.Game;
 
 /// <summary>
-/// An isolated static set, projected behind the existing canvas. No fighter or simulation
+/// An isolated visual set, projected behind the existing canvas. No fighter or simulation
 /// objects are ever moved into this world. All set dressing shares one depth buffer.
 /// </summary>
 internal sealed class Stage3DView
@@ -15,6 +15,9 @@ internal sealed class Stage3DView
     private readonly bool _low;
     private readonly Sprite2D[] _shadows = new Sprite2D[2];
     private Vector2 _viewSize;
+    private Stage3DMotion? _motion;
+
+    public void SampleMotion(double seconds) => _motion?.Sample(seconds);
 
     private Stage3DView(Stage3DSettings settings, SubViewport viewport, Camera3D camera, bool low)
     {
@@ -42,6 +45,7 @@ internal sealed class Stage3DView
             Name = "StageViewport",
             OwnWorld3D = true,
             GuiDisableInput = true,
+            TransparentBg = settings.LayerCanvas != Vector2.Zero && stage.Layers.Any(layer => layer.LayerNo < 0),
             HandleInputLocally = false,
             MeshLodThreshold = low ? 3f : 1f,
             Msaa3D = low ? Viewport.Msaa.Disabled : Viewport.Msaa.Msaa4X,
@@ -77,7 +81,11 @@ internal sealed class Stage3DView
                     LightEnergy = settings.SunEnergy,
                     ShadowEnabled = false,
                 });
-            viewport.AddChild(LoadSet(settings.Scene, settings.VertexColors, low));
+            var motion = settings.LoopClips > 0 ? new Stage3DMotion() : null;
+            var model = LoadSet(settings.Scene, settings.VertexColors, low, motion, settings.LoopClips);
+            model.Transform = new Transform3D(Basis.FromScale(settings.ModelScale), settings.ModelOffset)
+                * model.Transform;
+            viewport.AddChild(model);
             foreach (string? path in new[] { settings.Background, settings.Foreground })
             {
                 if (path is null)
@@ -89,7 +97,7 @@ internal sealed class Stage3DView
                 }
             }
             parent.AddChild(viewport);
-            var view = new Stage3DView(settings, viewport, camera, low);
+            var view = new Stage3DView(settings, viewport, camera, low) { _motion = motion };
             parent.AddChild(view._screen);
             view.AddShadows(parent);
             GD.Print($"[Stage3D] id={stage.StageId} scene={settings.Scene} low={low}");
@@ -144,7 +152,8 @@ internal sealed class Stage3DView
         shadow.Modulate = new Color(1, 1, 1, opacity);
     }
 
-    private static Node3D LoadSet(string path, bool vertexColors, bool low)
+    private static Node3D LoadSet(string path, bool vertexColors, bool low,
+        Stage3DMotion? motion = null, int clips = 0)
     {
         if (!ResourceLoader.Exists(path, "PackedScene") ||
             ResourceWarmup.TakeScene(path) is not { } packed || !packed.CanInstantiate())
@@ -154,7 +163,10 @@ internal sealed class Stage3DView
             throw new InvalidOperationException($"cannot instantiate {path}");
         try
         {
-            if (root is not Node3D set || !ValidateSet(set, vertexColors, low))
+            if (root is not Node3D set)
+                throw new InvalidOperationException("expected a Node3D scene root");
+            motion?.Bind(set, clips);
+            if (!ValidateSet(set, vertexColors, low))
                 throw new InvalidOperationException("expected a Node3D with visible mesh geometry");
             return set;
         }

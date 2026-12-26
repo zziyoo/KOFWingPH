@@ -24,6 +24,7 @@ public sealed partial class StageVisualLayer : Node2D
     private double _animationSeconds;
     private int _animationTick;
     private Stage3DView? _view3D;
+    private bool MixedLayers => _stage.Scene3D is { LayerCanvas.X: > 0 };
 
     public bool HasMissingTexture { get; private set; }
 
@@ -33,11 +34,12 @@ public sealed partial class StageVisualLayer : Node2D
         _stage = stage;
         _camera = new Vector2(StageRuntime.WorldCenterX, StageRuntime.WorldCenterY);
         _view3D = Stage3DView.TryCreate(this, stage);
-        if (_view3D is null)
+        if (_view3D is null || MixedLayers)
         {
             foreach (StageLayer layer in stage.Layers)
                 CreateLayer(layer);
-            if (stage.Has3DDeclaration && !_layers.Any(layer => layer.Sprite.Texture is not null))
+            if (_view3D is null && stage.Has3DDeclaration &&
+                !_layers.Any(layer => layer.Layer.LayerNo <= 0 && layer.Sprite.Texture is not null))
             {
                 HasMissingTexture = true;
                 // Always available, including an offline build with all map assets missing.
@@ -66,12 +68,18 @@ public sealed partial class StageVisualLayer : Node2D
             }
         }
 
-        var root = new Node2D { Name = $"bg-{layer.Name}", ZIndex = layer.LayerNo > 0 ? 10 : -10 };
+        // SFF foreground can overlap the model, never the contact patches or fighters.
+        // IKEMEN draws the model before BGs in the same layer (normally 0).
+        int z = _stage.Has3DDeclaration
+            ? layer.LayerNo switch { < 0 => -105, 0 => -97, _ => -95 }
+            : (layer.LayerNo > 0 ? 10 : -10);
+        var root = new Node2D { Name = $"bg-{layer.Name}", ZIndex = z };
         AddChild(root);
         int tilesX = layer.TileX > 0 ? 9 : 1;
         int tilesY = layer.TileY > 0 ? 3 : 1;
-        float tileWidth = texture is null ? 320f : texture.GetWidth() * _stage.WorldScale;
-        float tileHeight = texture is null ? 180f : texture.GetHeight() * _stage.WorldScale;
+        var spriteScale = MixedLayers ? layer.SourceScale : Vector2.One * _stage.WorldScale;
+        float tileWidth = texture is null ? 320f : texture.GetWidth() * spriteScale.X;
+        float tileHeight = texture is null ? 180f : texture.GetHeight() * spriteScale.Y;
         int[] ticks = BuildTicks(layer);
         for (int y = 0; y < tilesY; y++)
         {
@@ -85,7 +93,7 @@ public sealed partial class StageVisualLayer : Node2D
                     Centered = false,
                     TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                     Texture = texture,
-                    Scale = new Vector2(_stage.WorldScale, _stage.WorldScale),
+                    Scale = spriteScale,
                     Position = basePosition,
                     FlipH = layer.Type == "anim" && layer.Frames.Count > 0 && layer.Frames[0].FlipH,
                 };
@@ -154,6 +162,8 @@ public sealed partial class StageVisualLayer : Node2D
             _animationSeconds += delta;
             _animationTick = (int)(_animationSeconds * 60.0);
         }
+        if (!paused || _animationSeconds == 0)
+            _view3D?.SampleMotion(_animationSeconds);
         foreach (LayerNode node in _layers)
         {
             if (node.Layer.Type != "anim" || node.Layer.Frames.Count == 0)
@@ -163,8 +173,8 @@ public sealed partial class StageVisualLayer : Node2D
             Texture2D? texture = LoadTexture(frame.SpritePath);
             if (texture is not null)
                 node.Sprite.Texture = texture;
-            node.Sprite.Position = node.TileBase + new Vector2(
-                frame.X * _stage.WorldScale, frame.Y * _stage.WorldScale);
+            float frameScale = MixedLayers ? 1f : _stage.WorldScale;
+            node.Sprite.Position = node.TileBase + new Vector2(frame.X * frameScale, frame.Y * frameScale);
         }
     }
 
@@ -193,12 +203,27 @@ public sealed partial class StageVisualLayer : Node2D
         {
             _view3D.Sync(camera, GetViewportRect().Size / zoom,
                 outputPixelsPerWorld > 0 ? (float)outputPixelsPerWorld / zoom : 1f);
-            return;
+            if (!MixedLayers) return;
         }
         foreach (LayerNode node in _layers)
         {
             StageLayer layer = node.Layer;
             float travel = _camera.X - StageRuntime.WorldCenterX;
+            if (MixedLayers && _stage.Scene3D is { } set)
+            {
+                // H2 scrolls the camera on a fixed 16:9 canvas, with feet at 90% height.
+                // Anchor source artwork to the same world line, preserving its own delta.
+                float units = set.LayerWorldScale;
+                float referenceY = StageRuntime.WorldGroundY -
+                    (float)PlayerCameraMotion.ArenaAboveGround(set.LayerCanvas.X * units * 9 / 16);
+                node.Root.Scale = Vector2.One * units;
+                node.Root.Position = new Vector2(
+                    StageRuntime.WorldCenterX + (layer.StartX - .5f * set.LayerCanvas.X) * units +
+                        travel * (1f - layer.DeltaX),
+                    StageRuntime.WorldGroundY + (layer.StartY - set.LayerGround) * units +
+                        (_camera.Y - referenceY) * (1f - layer.DeltaY));
+                continue;
+            }
             float x = layer.StartX * _stage.WorldScale + travel * (1f - layer.DeltaX)
                       + (float)PlayerCameraMotion.StageRasterOffsetX(travel, layer.DeltaX, outputPixelsPerWorld);
             float y = layer.StartY * _stage.WorldScale + _stage.GroundShift +

@@ -15,6 +15,12 @@ public sealed record Stage3DSettings
     public float Far { get; init; }
     public bool Orthographic { get; init; }
     public bool VertexColors { get; init; }
+    public Vector3 ModelScale { get; init; } = Vector3.One;
+    public Vector3 ModelOffset { get; init; }
+    public int LoopClips { get; init; }
+    public Vector2 LayerCanvas { get; init; }
+    public float LayerGround { get; init; }
+    public float LayerWorldScale { get; init; }
     public float ContactOpacity { get; init; }
     public Color Sky { get; init; }
     public Color Ambient { get; init; }
@@ -55,7 +61,22 @@ public sealed record Stage3DSettings
             return Color.FromHtml(value);
         }
 
+        Vector3 Triple(string name, Vector3 fallback, float min, float max)
+        {
+            if (!json.TryGetProperty(name, out var a)) return fallback;
+            if (a.ValueKind != JsonValueKind.Array || a.GetArrayLength() != 3)
+                throw new FormatException($"{name} expects three numbers");
+            float Part(JsonElement item) =>
+                item.TryGetSingle(out float v) && float.IsFinite(v) && v >= min && v <= max
+                    ? v : throw new FormatException($"invalid {name} component");
+            return new Vector3(Part(a[0]), Part(a[1]), Part(a[2]));
+        }
         float distance = Number("distance", 10, .5f, 100);
+        float clips = Number("loopClips", 0, 0, 256);
+        if (clips != MathF.Truncate(clips)) throw new FormatException("loopClips expects an integer count");
+        Vector3 canvas = Triple("layerCanvas", Vector3.Zero, -32768, 32768);
+        if (canvas != Vector3.Zero && (canvas.X < 1 || canvas.Y < 1))
+            throw new FormatException("layerCanvas expects positive width and height");
         return new Stage3DSettings
         {
             Scene = ScenePath("scene") ?? throw new FormatException("missing scene"),
@@ -72,6 +93,12 @@ public sealed record Stage3DSettings
                 _ => throw new FormatException("expected perspective or orthographic"),
             },
             VertexColors = json.TryGetProperty("vertexColors", out var colors) && colors.GetBoolean(),
+            ModelScale = Triple("modelScale", Vector3.One, .000001f, 10000),
+            ModelOffset = Triple("modelOffset", Vector3.Zero, -2000, 2000),
+            LoopClips = (int)clips,
+            LayerCanvas = new Vector2(canvas.X, canvas.Y),
+            LayerGround = canvas.Z,
+            LayerWorldScale = Number("layerWorldScale", 1, .0001f, 100),
             ContactOpacity = Number("contactOpacity", .58f, 0, 1),
             Sky = Rgb("sky", "#4f6783"),
             Ambient = Rgb("ambient", "#ffffff"),
