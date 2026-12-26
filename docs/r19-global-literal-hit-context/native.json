@@ -1,0 +1,51 @@
+{
+  "audit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "binary": "69e6ab6119d9aa0694d970e66009b2a6008f278f89e18724f296ecac5070a564",
+  "d5ProjectionSha256": "b82d0655c21699d90e1e8965358c2c3cd0c8b702c500fc4728c6a2f18ee40177",
+  "dllSha256": [
+    "21f96bb6f21367790ea702f7666da8f9b30e0d1442dab75ac0ae13e6592c9c8f",
+    "2d3c6adf1e9b7ec7a753b0a2f8990a65129d5f4b75068974721f0c2de9c4113e",
+    "47a3b27654832d9f7e5719c88078210a3dbfd6407b559c5a3c4eb8ab7d0ebdb6",
+    "679c54430a5c26b0e3b64d013dc9a4e949fa30266957f1659e401f432d56b51d",
+    "885f0d54133ad10bc5a06d3a21753c17aaad70fa39c670afdfa0c766e5741859",
+    "d1184f8e399dc52bd60735d2af20c37d58555512f4152f8d10789d8e325024df",
+    "db2c62bfc7c7eabe40f992c50fc28480172abc814c48ce9ab1bd6aad4171acbd",
+    "e699e88cdaff46bff3c47fd6619242c5715f4d94de70413b7a60fce825bc814b"
+  ],
+  "framesPerSeat": 243,
+  "go": "go version go1.27.4 windows/amd64",
+  "hitsPerSeat": 70,
+  "observer": {
+    "bytecode.go": "defb3dc2c859a077d52ba6ac8f71f3292b4e860a7c0fab3fb3a9db3c62bed2c3",
+    "char.go": "f175aae5ef11d9fabbf29bb73d3e82a68b29bc9aed2976bc9b2fe49bc7608225",
+    "compiler.go": "94ad9282092d9bcc6e4bb592a435eaf3fbb5fc29d8eea9b9f2fef94a084913d1",
+    "input.go": "8c553ac1c31fccc5a6a7a417ff28a646c1a7f6f1b29271e87f45a92d6b52b153",
+    "root_probe.go": "a66d84040649745e194a67d1a07bf081915de29f89d0ebaa92d224064a5ccbfe",
+    "system.go": "eec28daf3bc111e024004e42406741615ec8e99232fafd1be6d5782ab4f48df4",
+    "system_sdl.go": "892f376c96693149ae33de4cc67108bfed37f37e7d5727851f7d3138492d2e43",
+    "util_desktop.go": "538a54e001ae303ffeff8d1092ca1f96e5ecc688e21ac68fa003ad44c02be102"
+  },
+  "physicalSeats": [
+    1,
+    2
+  ],
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "selectionTicksPerSeat": {
+    "chain": [
+      551,
+      553,
+      555
+    ],
+    "palette11": [],
+    "recover": [
+      551,
+      552,
+      553,
+      555
+    ]
+  },
+  "tables": {
+    "native.clocks.csv": "0ef0c6cbacbb8d83466ca8b111556c58a777ebf3d8c7bbb4379ee50e1d442499",
+    "native.csv": "785e3e4d84a27835121a5cb0ac581500bba307f12d5614b4000d74c07c4bc383"
+  }
+}
