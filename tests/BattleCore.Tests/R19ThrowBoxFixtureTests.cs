@@ -194,6 +194,25 @@ public class R19ThrowBoxFixtureTests
     }
 
     [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void MissingBodyWidthsDoNotDisableStrikeOrIndependentReach(int seat)
+    {
+        var fixture = new ThrowBoxFixture(FixtureGrabKind.Command,new(0,82,20,40),Receptor,
+            WithBodyWidths:false);
+        var body=fixture.Roster().Fighter(1-seat);
+        Assert.Null(body.GroundBodyWidths);
+        Assert.Null(body.AirBodyWidths);
+        var sim=BattleSimulation.OpenBoxFixture(fixture,true);
+        var s=Start();
+        Step(sim,ref s,seat,InputBits.LightPunch);
+        Step(sim,ref s,seat);
+        Assert.Contains(Step(sim,ref s,seat).Events,e=>e.Type==BattleEventType.Hit);
+        s=Start(90); // outside the legacy 70-unit range, inside the two rectangles
+        Assert.Contains(Grab(sim,ref s,seat).Events,e=>e.Type==BattleEventType.ThrowHit);
+        UntilFree(sim,ref s,seat);
+    }
+
+    [Theory]
     [InlineData(true)] [InlineData(false)]
     public void PushDisabledDoesNotMakeTheOtherContactChannelsDisappear(bool grab)
     {

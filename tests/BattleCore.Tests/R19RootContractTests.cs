@@ -215,9 +215,51 @@ public class R19RootContractTests
         }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void NineRealInputsRunFromFullHealthThroughTheLastRelease(int a)
+    {
+        var tape=new Tape().Walk(a,4,40).Cast(a,51);
+        for (int i=0;i<8;i++)
+            tape.Walk(a,376+422*i,90).Cast(a,473+422*i);
+        var steps=Run(Open(a),tape,3683);
+        var events=steps.SelectMany(s=>s.Events).ToArray();
+        int[] life=[1279,1058,837,634,448,271,130,15,0];
+        Assert.Equal(life.Length,events.Count(e=>e.Type==BattleEventType.ThrowHit));
+        Assert.Equal(life.Length,events.Count(e=>e.Type==BattleEventType.ThrowRelease));
+        Assert.Equal(life,events.Where(e=>e.Type==BattleEventType.ThrowDamage)
+            .Select(e=>steps[e.Frame].State.Fighter(1-a).Health));
+        for(int i=0;i<life.Length;i++)
+        {
+            int frame=196+i*422;
+            var before=steps[frame-1].State;
+            var restored=Open(a,state:BattleCheckpoint.Read(BattleCheckpoint.Write(before)));
+            restored.StepExact(1,tape.At);
+            Assert.Equal(BattleCheckpoint.Write(steps[frame].State),BattleCheckpoint.Write(restored.CurrentState));
+            Assert.Equal(-221,restored.CurrentState.RootThrow!.Execution!.Payment!.Request);
+        }
+        Assert.Equal(a,steps[^1].State.Round.WinnerFighterId);
+        Assert.Equal(5150,steps[^1].State.RootThrow!.Execution!.StateNumber);
+        Assert.Empty(steps[^1].State.SourceTargets!);
+    }
+
+    [Theory]
+    [InlineData(0,115,0)]
+    [InlineData(1,115,0)]
+    [InlineData(0,116,1)]
+    [InlineData(1,116,1)]
+    public void StartingLifeProbesDiscriminateDeathFromSurvival(int a,int life,int remaining)
+    {
+        var steps=Run(Open(a,life),new Tape().Walk(a,4,40).Cast(a,51),remaining==0 ? 307 : 385);
+        Assert.Equal(remaining,steps[196].State.Fighter(1-a).Health);
+        Assert.Equal(remaining==0,steps[^1].State.Round.IsFinished);
+        Assert.Equal(remaining==0 ? 0 : 12,steps.Count(s=>s.State.RootThrow!.Execution?.Pause>0));
+    }
+
     private sealed class Tape
     {
-        private readonly InputBits[,] _pads=new InputBits[1500,2];
+        private readonly InputBits[,] _pads=new InputBits[3691,2];
         public Tape Walk(int seat,int start,int length,bool forward=true)
         {
             for(int i=start;i<start+length;i++)

@@ -11,7 +11,7 @@ internal enum FixtureGrabKind { Normal, Command, Air }
 // Test-only configuration. The two authored roots use the same local rectangles.
 // No fighter DTO, roster selector, source controller or ordinary constructor accepts this.
 internal sealed record ThrowBoxFixture(FixtureGrabKind Kind, FixedRect Reach, FixedRect? Receiver,
-    bool AllowStun = false)
+    bool AllowStun = false, bool WithBodyWidths = true)
 {
     internal bool Touches(FighterState actor, FighterState victim, ThrowDefinition definition)
     {
@@ -56,7 +56,9 @@ internal sealed record ThrowBoxFixture(FixtureGrabKind Kind, FixedRect Reach, Fi
                 cancels:command ? [new("hook", 2, 8, requiresHitConfirm:true)] : null),
              new("slip", "slip", 1, 2, 6, playerPushOffFromFrame:0),
              new("shield", "shield", 1, 2, 6, invulnerabilityWindows:[new(0,5,HitImmunity.Throw)])],
-            groundBodyWidths:new(30,30), airBodyWidths:new(30,30), originalPush:new(120));
+            groundBodyWidths:WithBodyWidths ? new(30,30) : null,
+            airBodyWidths:WithBodyWidths ? new(30,30) : null,
+            originalPush:WithBodyWidths ? new(120) : null);
         return new FightRoster(Body("Quartz"), Body("Slate"));
     }
 }
