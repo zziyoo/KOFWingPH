@@ -1,0 +1,152 @@
+{
+  "baseline": "fe06ff43c0ddc1232997a043577973b9e77e3759",
+  "testedCandidate": "a21d37d6f2506d337ac2f89d1d3dffc2da5326c1",
+  "core": {
+    "oldPassed": 6228,
+    "newPassed": 6249,
+    "extraPassed": 21,
+    "preservedTestNamesAndCountsSha256": "5ffdf03712f644d2e7cd7b0f6f17b4d3d47b44ae30d4fd1110d038497b56fd70"
+  },
+  "localProfiles": {
+    "count": 24,
+    "setSha256": "273aa6f181d93bdde019cd3f7335b47a0360bc56e8838dd5e845f2f0cfc0c249",
+    "baseline": {
+      "sameAssemblyBytes": true,
+      "trackedOnlyTotal": 6228,
+      "trackedOnlyPassed": 6128,
+      "resolvedByLocalProfiles": 100,
+      "missingPathCount": 8,
+      "missingByFamily": {
+        "character": 50,
+        "imported": 50
+      },
+      "testAndPathPairsSha256": "a5dd4935db8c2e4cbec3485b9ea65dcde0fa9792f56b46604e9ebe5fdcc3adfe"
+    },
+    "candidate": {
+      "sameAssemblyBytes": true,
+      "trackedOnlyTotal": 6249,
+      "trackedOnlyPassed": 6149,
+      "resolvedByLocalProfiles": 100,
+      "missingPathCount": 8,
+      "missingByFamily": {
+        "character": 50,
+        "imported": 50
+      },
+      "testAndPathPairsSha256": "a5dd4935db8c2e4cbec3485b9ea65dcde0fa9792f56b46604e9ebe5fdcc3adfe"
+    },
+    "sameFailedNamesAndPaths": true
+  },
+  "python": {
+    "oldTotal": 708,
+    "oldPassed": 661,
+    "newAtLaunch": 709,
+    "newAtLaunchPassed": 662,
+    "failures": 0,
+    "sameSkips": 47,
+    "supplementaryAdditionalPass": 6,
+    "newlyDiscoveredAfterLaunch": 5,
+    "combinedDistinctTotal": 714,
+    "combinedDistinctPassed": 667,
+    "sameSkipReasonsSha256": "481bdc0e50f37f8831fcec4c8b63d6cb2e31683363c30ce9f7465abbcafaa92f",
+    "preservedTestNamesSha256": "0d7812ea34ea6884c9246158ecd55b62a7df69c5a89552bcc2a4ef62043c09e2"
+  },
+  "bothGodotBuilds": {
+    "warnings": 1,
+    "code": "CS8602",
+    "errors": 0
+  },
+  "matrix": {
+    "standard": {
+      "unchangedGaps": {
+        "Terry98": 1084,
+        "CloneZero2000": 451,
+        "KyoOrochiType": 379,
+        "Rugal2002": 861,
+        "Krizalid": 334
+      },
+      "totals": {
+        "compiledCases": 5,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      },
+      "baselineCompiler": "ea9fbcf51c5d292b96370667b767bfdb17975180ba720ded63bd96749964b7d9",
+      "candidateCompiler": "ba5865f351ff37f93e9da3efe7611e293d8ff2b7d07c71b90ed6c7d81fcaaeb3",
+      "sameE20FactsSha256": "1d5e3f334b8661e8aafdc34177b2f39e267bb9d3c9932f06020471d9caea6b8a"
+    },
+    "ordered": {
+      "unchangedGaps": {
+        "Terry98": 1455,
+        "CloneZero2000": 671,
+        "KyoOrochiType": 535,
+        "Rugal2002": 1238,
+        "Krizalid": 594
+      },
+      "totals": {
+        "compiledCases": 5,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      },
+      "baselineCompiler": "ea9fbcf51c5d292b96370667b767bfdb17975180ba720ded63bd96749964b7d9",
+      "candidateCompiler": "ba5865f351ff37f93e9da3efe7611e293d8ff2b7d07c71b90ed6c7d81fcaaeb3",
+      "sameE20FactsSha256": "b16f8f2b80e684a1a6a342162569dce2e2a808f220e71326756a55ca23bbb087"
+    },
+    "neutral": {
+      "unchangedGaps": {
+        "Terry98": 1082,
+        "CloneZero2000": 451,
+        "Rugal2002": 861,
+        "Krizalid": 334
+      },
+      "totals": {
+        "compiledCases": 4,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      },
+      "baselineCompiler": "ea9fbcf51c5d292b96370667b767bfdb17975180ba720ded63bd96749964b7d9",
+      "candidateCompiler": "ba5865f351ff37f93e9da3efe7611e293d8ff2b7d07c71b90ed6c7d81fcaaeb3",
+      "sameE20FactsSha256": "794a8046d2ec898074a618149a82ab190b28e8d2f884e5cc7368881f3dce64b1"
+    }
+  },
+  "archivedCheckpoints": {
+    "checkedFrames": {
+      "F4": 24068,
+      "F5": 392,
+      "F3": 5584
+    },
+    "namedDigestsSha256": "273cb05b1d067ce943ebbd6eb8240090033361319be9168ab10c0ee63b17f68b"
+  },
+  "bothReplayChecks": {
+    "profileSetSha256": "273aa6f181d93bdde019cd3f7335b47a0360bc56e8838dd5e845f2f0cfc0c249",
+    "F4Published": {
+      "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+      "matches": 38,
+      "plain": 24114,
+      "normalizedRestore": 24114
+    },
+    "F4Verify": {
+      "matches": 38,
+      "ticks": 24068,
+      "executionTicks": 15734,
+      "sessionDigestsSha256": "3c09df1336cf9f0971bd2e37d7b115f4d42d8bfe08cb47fd11c37d970ac13291"
+    },
+    "F3VerifyAndLegacy": {
+      "matches": 14,
+      "ticksEach": 5584,
+      "F3AndF4LogSetSha256": "fad2bc2c38cbbc5c5dad317c80c4055269582fe518678817b997b19007ec6718"
+    },
+    "F5Verify": {
+      "matches": 10,
+      "sessionDigestsSha256": "987df7b63de3db1b04a009a80b82543c3bb38d24b532ad23f90b64cf05f0b445",
+      "frames": 392,
+      "hits": 12,
+      "payments": 12,
+      "releases": 12
+    }
+  }
+}
