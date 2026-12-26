@@ -89,6 +89,58 @@ public sealed class R19RealThrowTests
     }
 
     [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void CannotCounterfeitTheHeldBodyOrReplayThePaidEdge(int a)
+    {
+        var program=RealThrowProgram.Link(Image());
+        var match=program.Open(true,Profile);
+        match.StepExact(197,t=>Pad(t,a,15));
+        var paid=match.CurrentState;
+        var round=paid.RootThrow!;
+        var e=round.Execution!;
+        Assert.Equal((-221,221,196),(e.Payment!.Request,e.Payment.Damage,e.Payment.Frame));
+        Assert.Single(match.LastCommittedStep!.Events.Where(x=>x.Type==BattleEventType.ThrowDamage));
+        void Reject(SourceRootThrowExecution forged) => Assert.Throws<ArgumentException>(()=>
+            BattleCheckpoint.Write(paid with { RootThrow=round with { Execution=forged } }));
+        Reject(e with { Payment=null });
+        Reject(e with { Payment=e.Payment with { Damage=0 } });
+        Reject(e with { LibrarySeat=1-a, StateNumber=5100 });
+        Reject(e with { Grab=e.Grab with { HitId=800 } });
+        Reject(e with { Grab=e.Grab with { Issuer=1-a } });
+        var restored=program.Open(true,Profile,program.Restore(BattleCheckpoint.Write(paid)));
+        restored.StepExact(1,FrameInput.Empty);
+        Assert.DoesNotContain(restored.LastCommittedStep!.Events,x=>x.Type==BattleEventType.ThrowDamage);
+        Assert.Equal(1279,restored.CurrentState.Fighter(1-a).Health);
+        Assert.Throws<NotSupportedException>(()=>restored.StepExact(1,t=>
+            a==0 ? new(t,0,InputBits.LightPunch) : new(t,InputBits.LightPunch,0)));
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RefuseConcurrentAttackersOutsideTheCertifiedHitDefDomain(int a)
+    {
+        var match=RealThrowProgram.Link(Image()).Open(true,Profile);
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(95,t=>new(
+            t,Pad(t,0,a==0 ? 12 : 0).Player1,Pad(t,1,a==1 ? 12 : 0).Player2)));
+        Assert.Null(match.CurrentState.SourceTargets);
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void LinkedWireMustPreserveBothOpeningPositions(int a)
+    {
+        var program=RealThrowProgram.Link(Image());
+        var match=program.Open(true,Profile);
+        var image=JsonNode.Parse(BattleCheckpoint.Write(match.CurrentState))!;
+        var f=image["Fighters"]![a]!["State"]!;
+        f["PositionX"]=f["PositionX"]!.GetValue<long>()/2;
+        Assert.Throws<ArgumentException>(()=>program.Restore(Encoding.UTF8.GetBytes(image.ToJsonString())));
+    }
+
+    [ImageTheory]
     [InlineData("Entry","Attr",257)]
     [InlineData("Route","Borrowed",1501)]
     [InlineData("Route","Offset",86)]
