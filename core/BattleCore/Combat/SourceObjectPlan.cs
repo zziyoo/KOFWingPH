@@ -320,7 +320,7 @@ public sealed partial class SourceObjectPlan
                 if(scope.RepeatOwnedLocalIndependentAir){
                     if(!def.PersistentLifetime || def.Program.ObjectLoopTick!=0)
                         throw new ArgumentException("Independent AIR needs a persistent default-loop body.");
-                    predicateLimit=IndependentAirRetirement(def.Program)+1;
+                    predicateLimit=scope.RepeatOwnedLocalNonretiringNeutral?ValidateNonretiringNeutral(def.Program):IndependentAirRetirement(def.Program)+1;
                     if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
                         throw new ArgumentException("Independent AIR null needs a proved local predicate.");
                 }
@@ -837,6 +837,32 @@ public sealed partial class SourceObjectPlan
             throw new ArgumentException("Independent AIR requires one final exact bounded retirement.");
         return tick;
     }
+    // The bound belongs to authored trigger ages, not to the actor's lifetime.
+    // Exact one-shot local rows can be verified without replaying arbitrary
+    // years of state Time or fabricating a retirement controller.
+    private static int ValidateNonretiringNeutral(SourceControllerProgram program)
+    {
+        const int predicateLimit=3601;
+        if(program.Controllers.Count==0 || program.Controllers.Any(c=>
+            c.Kind is not ("varset" or "null") || c.Persistent is not (0 or 1) || c.IgnoreHitPause ||
+            c.Condition.GetProperty("kind").GetString()!="binary" ||
+            !ExactParentWriteClock(c.Condition,predicateLimit) ||
+            (c.Kind=="null" && c.Values.Count!=0)))
+            throw new ArgumentException("Nonretiring neutral needs only exact-clock local literal stores and Null rows.");
+        return predicateLimit;
+    }
+    private static void ValidateNonretiringCheckpoint(SourceControllerProgram program,SourceObjectInstance item)
+    {
+        if(item.Flow is not {} flow || flow.CompletedTicks!=item.StateTicks || flow.BorrowedCorpus is not null ||
+           item.Execution.StartedFrame!=item.CreatedFrame || item.Execution.StateType!="S" ||
+           item.Execution.RepeatCounters is not null || item.Execution.RangeTeamAge is not null)
+            throw new ArgumentException("Nonretiring neutral checkpoint has an unproved local state clock.");
+        for(int i=0;i<program.Controllers.Count;i++) {
+            ExactParentLiteral(program.Controllers[i].Condition.GetProperty("args")[1],out int tick);
+            if(item.Execution.FiredTicks[i]!=(item.StateTicks>tick?tick:-1))
+                throw new ArgumentException("Nonretiring neutral checkpoint lacks its exact local row firing.");
+        }
+    }
     private static bool ExactOwnedParentPredicate(JsonElement node,SourceControllerProgram program,int predicateLimit)
     {
         if(ExactParentLiteral(node,out int literal))return literal is 0 or 1;
@@ -1241,7 +1267,9 @@ public sealed partial class SourceObjectPlan
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
-            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalIndependentAir==true &&
+            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalNonretiringNeutral==true)
+                ValidateNonretiringCheckpoint(current,item);
+            else if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalIndependentAir==true &&
                 (item.StateTicks>IndependentAirRetirement(current) || item.Flow?.CompletedTicks!=item.StateTicks ||
                  item.Execution.FiredTicks[^1]!=-1))
                 throw new ArgumentException("Independent AIR snapshot exceeds its single authored state lifetime.");

@@ -235,6 +235,27 @@ public sealed class R19E16RetainedOutroTests
     }
 
     [Fact]
+    public void PriorE17RetainedCheckpointCorpusRemainsExact(){
+        var doc=Long.Value;var(roster,plan)=Roster(doc);
+        var rows=new List<string>();
+        foreach(var scenario in new[]{0,1,2}){
+            var sim=new BattleSimulation(roster,new StageDefinition(-640,640,0,1),
+                playRoundEndOutro:true,sourceObjects:plan);
+            var s=Initial(scenario==1?1:0,scenario==2?32:null);
+            for(int t=0;t<37;t++){
+                if(t is 6 or 24 or 25 && !s.Round.IsFinished)s=new(s.Frame,s.Fighters,s.StateVersion,s.Round,
+                    roundTimerRemainingFrames:s.RoundTimerRemainingFrames,roundOutro:s.RoundOutro,
+                    scriptedPause:new(1,0,true),sourceObjects:s.SourceObjects);
+                s=Step(sim,s,scenario==0?Punch(0,0,t):0,scenario==1?Punch(1,1,t):0);
+                rows.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(BattleCheckpoint.Write(s))).ToLowerInvariant());
+            }
+        }
+        Assert.Equal(111,rows.Count);
+        var digest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(string.Join("\n",rows)+"\n"))).ToLowerInvariant();
+        Assert.Equal("40ea87c3d3a495f8af96bbd62941df0caf228be7299ba9bb236495fd95d98a82",digest);
+    }
+
+    [Fact]
     public void PriorE15CheckpointCorpusRemainsExact(){
         var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
         var path=Path.Combine(root,"build/validation/e15-control",Guid.NewGuid().ToString("N"));
