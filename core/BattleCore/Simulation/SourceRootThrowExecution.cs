@@ -144,12 +144,16 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
         var n = this with { Pending=false, BoundTo=null, Pause=0, IssuerTime=a+1, Time=Time+1 };
         if (IssuerState == Route.Action)
         {
-            if (a == (Route.Source?.BindAt ?? 0))
+            var binding=Route.Source is {} program
+                ? program.BindSchedule.At(IssuerState,n.StateNumber,a)
+                : a==0 ? new RootBindWindow(0,0,1,Route.Offset,0) : null;
+            if (binding is not null)
             {
                 // Width constrains the issuer before the one-tick default bind.
                 int dir = Grab.Facing;
                 FixedPoint x = Edge(IssuerX,dir,Route,ledger);
-                n = n with { IssuerX=x, X=(float)(x+dir*Route.Offset).ToDouble(), BoundTo=Grab.Issuer };
+                var position=RootBindSchedule.Position(binding,x,FixedPoint.Zero,dir);
+                n = n with { IssuerX=x,X=(float)position.X.ToDouble(),Y=(float)position.Y.ToDouble(),BoundTo=Grab.Issuer };
             }
             if (a == Route.PaymentTick)
             {

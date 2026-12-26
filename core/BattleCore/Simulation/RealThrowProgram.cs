@@ -41,6 +41,7 @@ public sealed partial class RealThrowProgram
     internal int Health => _image.Motion.Life;
     internal int Separation => 2*_image.Motion.Front;
     internal int BindAt => _image.Sequence.BindAt;
+    internal RootBindSchedule BindSchedule { get; }
     internal FixedPoint WalkBack => FixedPoint.FromFraction(-_image.Motion.Back256,256);
     public int EntryState => _image.Entry.State;
 
@@ -75,6 +76,7 @@ public sealed partial class RealThrowProgram
             b.RiseTicks!=_air[s.Rise].Sum() || b.BounceSpeed!=m.FallY+b.BounceGravity)
             throw new InvalidDataException("Incompatible HitDef, AIR, source transitions or payment.");
 
+        BindSchedule=new(g.Action,g.Borrowed,end,[new(s.BindIndex<0?0:s.BindIndex,s.BindAt,s.BindAt+s.BindDuration,g.Offset,s.BindY)]);
         Route=new(g.Hit,start,range,g.Action,g.Borrowed,g.Recovery,g.Transfer,g.Own,
             g.Width,g.Offset,payment,transfer,end,g.FlightSpeed,g.Launch,g.Gravity,
             g.PauseWindow,g.PauseLength,b) {

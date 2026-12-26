@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 PIN = "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0"
 
 
-def build(repo, out, bash):
+def build(repo, out, bash, extend=None):
     out.mkdir(parents=True, exist_ok=False)
     with zipfile.ZipFile(io.BytesIO(subprocess.check_output(
             ["git", "-C", repo, "archive", "--format=zip", PIN]))) as z:
@@ -45,6 +45,8 @@ def build(repo, out, bash):
                 text = text.replace(key, key + "\n\t" + line)
         path.write_text(text, encoding="utf-8", newline="\n")
     shutil.copyfile(HERE / "observe.go.txt", out / "src/observe_throw.go")
+    if extend is not None:
+        extend(out / "src")
     env = dict(os.environ, BUILD_FFMPEG="no", DEBUG_BUILD="1")
     subprocess.run([bash, "./build/build.sh", "Win64"], cwd=out, env=env, check=True)
 

@@ -1,0 +1,50 @@
+{
+  "imageSha256": "33e5344d4ec64f10d8bf6215e58441b80fafc67b90206271e787fb96843901d2",
+  "hidden": true,
+  "nativeRerun": false,
+  "partialSchedule": true,
+  "fullRouteLinked": false,
+  "observations": [
+    {
+      "seat": 0,
+      "traceSha256": "f804730cb071a172c9c6845fc2f82ae9acfeb9d467099f7637737e4af22aff15",
+      "bindings": 35,
+      "contact": 51,
+      "payment": 101,
+      "self": 133
+    },
+    {
+      "seat": 1,
+      "traceSha256": "f31d54857461309091afd8ff32ceee07ca007ad23825759291247a42272f32d8",
+      "bindings": 35,
+      "contact": 51,
+      "payment": 101,
+      "self": 133
+    }
+  ],
+  "bindingControllers": 7,
+  "wakeUpTail": [
+    {
+      "ordinal": 4,
+      "slot": 0,
+      "mask": "state-all",
+      "duration": 1,
+      "on": "always"
+    },
+    {
+      "ordinal": 6,
+      "slot": 0,
+      "mask": "throw-all",
+      "duration": 13,
+      "on": "last-tick"
+    },
+    {
+      "ordinal": 7,
+      "slot": 1,
+      "mask": "state-all",
+      "duration": 4,
+      "on": "last-tick"
+    }
+  ],
+  "wakeUpOverlapAdmitted": false
+}
