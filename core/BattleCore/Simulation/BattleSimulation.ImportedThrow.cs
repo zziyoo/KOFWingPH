@@ -1,6 +1,5 @@
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
-using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Simulation;
@@ -40,8 +39,7 @@ public sealed partial class BattleSimulation
                 throw new NotSupportedException("No standing root settlement.");
             var contact = new RootThrowContact(pair.Round, link.AcquiredFrame, actor.MoveStartedFrame,
                 a, b, link.HitId!.Value, match.Count(b) + 1, victim.Health, actor.PositionX, victim.PositionX);
-            var bindX = contact.From + (a == 0 ? 1 : -1) * pair.Bank(a).Sequence.Bind.X;
-            if (bindX < -pair.Edge || bindX > pair.Edge)
+            if (!contact.Fits(pair))
                 throw new NotSupportedException("No authored response to an obstructed binding.");
             match = match with {
                 LeftReceived = match.LeftReceived + (b == 0 ? 1 : 0),

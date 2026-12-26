@@ -5,7 +5,17 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Simulation;
 
 public sealed record RootThrowContact(int Round, int Frame, int Start, int Issuer, int Receiver,
-    int HitId, int Ordinal, int Before, FixedPoint From, FixedPoint To);
+    int HitId, int Ordinal, int Before, FixedPoint From, FixedPoint To)
+{
+    internal FixedPoint Destination(RootThrowPackage pair) =>
+        From + (Issuer == 0 ? 1 : -1) * pair.Bank(Issuer).Sequence.Bind.X;
+
+    internal bool Fits(RootThrowPackage pair)
+    {
+        var x = Destination(pair);
+        return x >= -pair.Edge && x <= pair.Edge;
+    }
+}
 public sealed record ThrowAddress(int Library, int Number, int Time);
 public enum BorrowPhase { Pending, Held, Transferred, Returned, Rising, Knockout, Finished }
 
@@ -55,7 +65,7 @@ public sealed record ImportedThrowBody(RootThrowContact Contact, BorrowPhase Pha
         int remaining = pause - frozen;
         var bind = seq.Bind;
         int duration = tick < bind.At ? 0 : Math.Max(0, bind.At + bind.Duration - tick);
-        var x = tick < bind.At ? g.To : g.From + (g.Issuer == 0 ? bind.X : -bind.X);
+        var x = tick < bind.At ? g.To : g.Destination(pair);
         var actor = new ThrowAddress(g.Issuer, seq.Action, tick);
         if (tick < seq.TargetAt)
             return new(g, BorrowPhase.Held, actor, new(g.Issuer, seq.Hold, tick),
@@ -151,7 +161,7 @@ public sealed record ImportedThrowRound(RootThrowPackage Package, int LeftReceiv
                 s.Fighter(g.Issuer).LastThrowStartFrame >= g.Start)
                 throw new ArgumentException("Wrong acquisition key.");
             var gap = g.Issuer == 0 ? g.To - g.From : g.From - g.To;
-            if (gap < Package.Gap || gap > Package.Bank(g.Issuer).Entry.Range ||
+            if (gap < Package.Gap || gap > Package.Bank(g.Issuer).Entry.Range || !g.Fits(Package) ||
                 Body.Phase == BorrowPhase.Finished || Body != ImportedThrowBody.At(Package, g, s.Frame - 1))
                 throw new ArgumentException("Invalid contact distance, state library, binding or payment.");
         }
@@ -170,6 +180,10 @@ public sealed record ImportedThrowRound(RootThrowPackage Package, int LeftReceiv
         var outcome = Body?.Phase == BorrowPhase.Knockout ?
             RoundState.ForOutcome(g!.Issuer == 0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress;
         if (s.Round != outcome) throw new ArgumentException("Wrong terminal outcome.");
+        // Fully completed actions cannot overlap each other or the current
+        // startup. Check their minimum elapsed budget without replaying inputs.
+        long occupied = 0;
+        int latestEnd = g?.Start ?? s.Frame;
         for (int seat = 0; seat < 2; seat++)
         {
             var f = s.Fighter(seat);
@@ -178,6 +192,14 @@ public sealed record ImportedThrowRound(RootThrowPackage Package, int LeftReceiv
             int n = Count(seat);
             bool receiving = g?.Receiver == seat;
             var op = other.Sequence.Debit;
+            if (s.Frame == 0 && f != Package.SpawnRoot(seat))
+                throw new ArgumentException("Initial root differs from package.");
+            int span = other.Entry.Startup + 2 + other.Sequence.TargetAt + other.Transfer.ReturnAt +
+                op.Pause + bank.Own.Down + bank.Own.RiseTicks;
+            int completed = n - (receiving ? 1 : 0);
+            occupied += (long)completed * span;
+            if (occupied > latestEnd || !receiving && n > 0 && (long)f.LastThrowStartFrame + span > latestEnd)
+                throw new ArgumentException("Insufficient time for completed throw history.");
             long balance = bank.Life - (long)(n - (receiving ? 1 : 0)) * ThrowPayment.Native(op, bank);
             int before = (int)Math.Max(op.Kill ? 0 : 1, balance);
             if (f.Id != seat || f.MaxHealth != bank.MaxLife || f.Facing != (seat == 0 ? Facing.Right : Facing.Left) ||
@@ -192,6 +214,8 @@ public sealed record ImportedThrowRound(RootThrowPackage Package, int LeftReceiv
             }
             else ValidateFree(f, bank, s.Frame);
         }
+        if (Body == null && s.Fighters.Any(f => f.IsInMove && f.MoveStartedFrame < occupied))
+            throw new ArgumentException("Overlapping startup and committed throw.");
     }
 
     private static void ValidateFree(FighterState f, ThrowBank bank, int frame)

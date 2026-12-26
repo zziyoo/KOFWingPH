@@ -59,14 +59,19 @@ public sealed record RootThrowPackage(int Format, bool Hidden, int Round, int Ed
         static bool Ticks(int value) => value is > 0 and <= 600;
     }
 
+    internal FighterState SpawnRoot(int seat)
+    {
+        var bank = Bank(seat);
+        return FighterState.Create(seat, bank.MaxLife, seat == 0 ? -Spawn : Spawn,
+            seat == 0 ? Facing.Right : Facing.Left) with { Health = bank.Life };
+    }
+
     public BattleSession Open(bool hidden, BattleState? restore = null)
     {
         if (!hidden) throw new ArgumentException("Hidden pair only.");
         Validate();
-        var state = restore ?? new BattleState(0, [
-            FighterState.Create(0, Left.MaxLife, -Spawn, Facing.Right) with { Health = Left.Life },
-            FighterState.Create(1, Right.MaxLife, Spawn, Facing.Left) with { Health = Right.Life }
-        ], BattleState.CurrentStateVersion) { ImportedThrow = new(this) };
+        var state = restore ?? new BattleState(0, [SpawnRoot(0), SpawnRoot(1)],
+            BattleState.CurrentStateVersion) { ImportedThrow = new(this) };
         if (state.ImportedThrow is not {} match || match.Package != this)
             throw new ArgumentException("Restore needs the exact linked banks and round.");
         match.Validate(state);
