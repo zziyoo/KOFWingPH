@@ -316,6 +316,10 @@ public sealed partial class SourceObjectPlan
                     throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
                 if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard);
                 if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program);
+                if(scope.RepeatOwnedLocalHeaderDefaults &&
+                    (def.Machine is not {} machine || machine.States.Count!=1 ||
+                     machine.States.Values.Single().Header is not { Type:null or "S", MoveType:null or "I", Physics:null or "N" }))
+                    throw new ArgumentException("Repeat header defaults require one raw stationary S/I/N header, not inheritance.");
             }
         }
         if((list.Length==0 && !rootOnly) || list.Length>128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))

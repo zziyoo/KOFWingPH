@@ -176,6 +176,7 @@ class ObjectLink:
     repeat_owned_root_parent_write: bool = False
     repeat_owned_root_parent_predicate: bool = False
     repeat_owned_local_predicate_store: bool = False
+    repeat_owned_local_header_defaults: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -480,6 +481,7 @@ class ObjectLink:
             if self.repeat_owned_root_parent_write:report["sourceObjectPlan"]["repeatOwnedRootParentWrite"]=True
             if self.repeat_owned_root_parent_predicate:report["sourceObjectPlan"]["repeatOwnedRootParentPredicate"]=True
             if self.repeat_owned_local_predicate_store:report["sourceObjectPlan"]["repeatOwnedLocalPredicateStore"]=True
+            if self.repeat_owned_local_header_defaults:report["sourceObjectPlan"]["repeatOwnedLocalHeaderDefaults"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -583,6 +585,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_root_parent_write=domain.get("repeatOwnedRootParentWrite") is True
     link.repeat_owned_root_parent_predicate=domain.get("repeatOwnedRootParentPredicate") is True
     link.repeat_owned_local_predicate_store=domain.get("repeatOwnedLocalPredicateStore") is True
+    link.repeat_owned_local_header_defaults=domain.get("repeatOwnedLocalHeaderDefaults") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -622,9 +625,18 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                            if ctl['type'] in ('changestate','selfstate')),site,"stateno","ambiguous or root-reachable isolated Helper body")
             body=bodies[0]
             header=dict(body['entries'])
-            expect(set(header)=={'type','movetype','physics','anim'} and
-                   [header[k].upper() for k in ('type','movetype','physics')]==['S','I','N'] and
-                   global_objects.executable_cns_member(link.original.get("sourceInfo",{}),body['file']),
+            if link.repeat_owned_local_header_defaults:
+                # Omitted axes are native constructor defaults, not explicit U inheritance.
+                valid_header=(len(header)==len(body['entries']) and 'anim' in header and
+                    set(header)<={'type','movetype','physics','anim','sprpriority'} and
+                    all(header.get(k,v).upper()==v for k,v in (('type','S'),('movetype','I'),('physics','N'))))
+                if 'sprpriority' in header:
+                    expect(-8<=literal(header['sprpriority'],body,'sprpriority')<=8,body,'sprpriority',
+                           'unsupported source sprite layer')
+            else:
+                valid_header=(set(header)=={'type','movetype','physics','anim'} and
+                    [header[k].upper() for k in ('type','movetype','physics')]==['S','I','N'])
+            expect(valid_header and global_objects.executable_cns_member(link.original.get("sourceInfo",{}),body['file']),
                    body,"statedef","isolated Helper requires its own executable stationary S/I/N body")
             allowed_body={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())
             if link.repeat_owned_local_predicate_store:allowed_body.discard('varadd')
