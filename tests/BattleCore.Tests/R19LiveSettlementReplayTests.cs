@@ -41,6 +41,12 @@ public class R19LiveSettlementReplayTests
         Assert.Throws<NotSupportedException>(()=>interrupted.StepExact(1,t=>new(t,InputBits.Up,InputBits.Up)));
         Until(95);
         Reject(j=>j["RootThrow"]!["Execution"]!["BoundTo"]=null);
+        // Loading while the scheduler is paused must not consume the one-tick bind.
+        var atBind=BattleCheckpoint.Write(live.CurrentState);
+        live.Scheduler.Pause();
+        Assert.Equal(0,live.Advance(1,i=>pad[i]));
+        Assert.Equal(atBind,BattleCheckpoint.Write(live.CurrentState));
+        live.Scheduler.Resume();
         Until(96);
         Reject(j=>j["RootThrow"]!["Execution"]!["BoundTo"]=seat);
         Until(196);
@@ -51,6 +57,8 @@ public class R19LiveSettlementReplayTests
         Reject(j=>j["RootThrow"]!["Execution"]!["NextPause"]=0);
         Until(248);
         Reject(j=>j["RootThrow"]!["Execution"]!["Pause"]=0);
+        Reject(j=>j["Fighters"]![seat]!["State"]!["Recognition"]=null);
+        Reject(j=>j["Fighters"]![1-seat]!["State"]!["Recognition"]=null);
         Until(291);
         Reject(j=>{
             j["RootThrow"]!["Execution"]!["LibrarySeat"]=1-seat;
