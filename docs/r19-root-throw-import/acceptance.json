@@ -1,0 +1,77 @@
+{
+  "baseline": "80c3fa843285ab4f9c6552115d23309b18775e8e",
+  "candidateCore": "ce368ed69f7379e5be3e832eb068866e470cffcd",
+  "profiles": 24,
+  "core": {
+    "baselinePass": 6204,
+    "candidatePass": 6228,
+    "sameOldTestNamesAndCountsSha256": "9a062e8e5e312eaf9c4c7324adccb9ed6cbef2c61ed6363339983a9776ae50bd",
+    "additionalPassingTests": 24
+  },
+  "godotBoth": {
+    "errors": 0,
+    "warnings": 1,
+    "code": "CS8602"
+  },
+  "matrix": {
+    "standard": {
+      "count": 5,
+      "sameE20FactsSha256": "1d5e3f334b8661e8aafdc34177b2f39e267bb9d3c9932f06020471d9caea6b8a",
+      "baselineCompiler": "12094c249ff0046b83b180ef801f847b7545969f5c2f0994ba65c44d8a7a5100",
+      "candidateCompiler": "c2cbf011aba197ecc21e0ab114a47cf6b5984a6522a76cfbb2167212fe004f81",
+      "totals": {
+        "compiledCases": 5,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      }
+    },
+    "ordered": {
+      "count": 5,
+      "sameE20FactsSha256": "b16f8f2b80e684a1a6a342162569dce2e2a808f220e71326756a55ca23bbb087",
+      "baselineCompiler": "12094c249ff0046b83b180ef801f847b7545969f5c2f0994ba65c44d8a7a5100",
+      "candidateCompiler": "c2cbf011aba197ecc21e0ab114a47cf6b5984a6522a76cfbb2167212fe004f81",
+      "totals": {
+        "compiledCases": 5,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      }
+    },
+    "neutral": {
+      "count": 4,
+      "sameE20FactsSha256": "794a8046d2ec898074a618149a82ab190b28e8d2f884e5cc7368881f3dce64b1",
+      "baselineCompiler": "12094c249ff0046b83b180ef801f847b7545969f5c2f0994ba65c44d8a7a5100",
+      "candidateCompiler": "c2cbf011aba197ecc21e0ab114a47cf6b5984a6522a76cfbb2167212fe004f81",
+      "totals": {
+        "compiledCases": 4,
+        "unmeasuredCases": 0,
+        "fullyLinkedCases": 0,
+        "runtimeVerifiedCases": 0,
+        "releaseAcceptedCases": 0
+      }
+    }
+  },
+  "newReplays": {
+    "matches": 10,
+    "frames": 392,
+    "hits": 12,
+    "payments": 12,
+    "releases": 12
+  },
+  "k2": {
+    "revision": "583d2b248b7567d7041994c2c8dd3dab5cbcf887",
+    "matchedReceipts": 12,
+    "adaptedRows": 28,
+    "separateTimelines": 2
+  },
+  "python": {
+    "baselinePass": 650,
+    "candidatePass": 661,
+    "sameSkips": 47,
+    "skipReasonsSha256": "481bdc0e50f37f8831fcec4c8b63d6cb2e31683363c30ce9f7465abbcafaa92f",
+    "failures": 0
+  }
+}
