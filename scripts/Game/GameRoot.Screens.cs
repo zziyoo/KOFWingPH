@@ -58,7 +58,7 @@ public sealed partial class GameRoot
         {
             Key.Up => "UP", Key.Down => "DOWN", Key.Left => "LEFT", Key.Right => "RIGHT",
             Key.Enter => "ENTER", Key.Escape => "ESC", Key.Semicolon => ";", Key.Comma => ",",
-            Key.Period => ".", Key.Slash => "/", Key.Backspace => "BACKSPACE",
+            Key.Period => ".", Key.Slash => "/", Key.Apostrophe => "'", Key.Backspace => "BACKSPACE",
             _ => k.ToString().ToUpperInvariant(),
         }));
 
@@ -187,14 +187,8 @@ public sealed partial class GameRoot
             _mode == MatchMode.Cpu ? L10n.T("versus.cpu") :
             _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"));
 
-        Texture2D? full1 = LoadTex(P1Entry.FullBodyPath);
-        Texture2D? full2 = LoadTex(P2Entry.FullBodyPath);
-        var image1 = GameUi.Image(P1Entry.FullBodyPath, new Rect2(430, 210, 230, 200));
-        image1.Modulate = new Color(1, 1, 1, 0.96f);
-        _ui.AddChild(image1);
-        var image2 = GameUi.Image(P2Entry.FullBodyPath, new Rect2(620, 210, 230, 200), flipH: true);
-        image2.Modulate = new Color(0.74f, 0.84f, 1f, 0.96f);
-        _ui.AddChild(image2);
+        AddSelectionArt(_ui, 0, new Rect2(474, 206, 142, 208));
+        AddSelectionArt(_ui, 1, new Rect2(664, 206, 142, 208));
         AddLabel(_ui, "VS", new Vector2(580, 286), new Vector2(120, 60), 48, _extra,
             GameUi.Accent, HorizontalAlignment.Center);
 
@@ -221,8 +215,9 @@ public sealed partial class GameRoot
             new Vector2(218, 132), new Vector2(188, 24), 15, _regular, GameUi.Muted);
         AddLabel(panel, "◀  " + L10n.ModeName(entry.Mode) + "  ▶",
             new Vector2(218, 172), new Vector2(188, 30), 18, _bold, GameUi.Text);
-        AddLabel(panel, ready ? L10n.T("select.colorLocked") : L10n.T("select.colorAuto"),
-            new Vector2(218, 208), new Vector2(188, 24), 13, _regular, GameUi.Muted);
+        AddPaletteLabel(panel, seat, 0, new Vector2(218, 210), 188);
+        AddLabel(panel, PaletteHint(seat, entry), new Vector2(218, 238), new Vector2(188, 26),
+            14, _regular, GameUi.Muted);
         int count = Selectable.Count;
         int selectedIndex = seat == 0 ? _p1Index : _p2Index;
         int first = selectedIndex / 2 * 2;
@@ -242,8 +237,6 @@ public sealed partial class GameRoot
                 new Vector2(10, 6), new Vector2(156, 32), 17, selected ? _extra : _bold,
                 selected ? GameUi.Gold : GameUi.Muted);
         }
-        AddLabel(panel, $"◀ {selectedIndex + 1} / {count} ▶", new Vector2(218, 244),
-            new Vector2(188, 24), 14, _regular, GameUi.Muted);
     }
 
     private void BuildTeamSelect()
@@ -296,11 +289,12 @@ public sealed partial class GameRoot
                 new Vector2(250, 28), 22, active ? _extra : _bold, active ? GameUi.Gold : GameUi.Text);
             AddLabel(row, entry.LocalSubtitle, new Vector2(72, 38), new Vector2(250, 22), 14, _regular,
                 GameUi.Muted);
-            AddLabel(row, "◀  ▶", new Vector2(380, 16), new Vector2(100, 30), 20, _bold,
-                active ? GameUi.Gold : GameUi.Muted, HorizontalAlignment.Right);
+            AddPaletteLabel(row, seat, i, new Vector2(280, 24), 196);
         }
         AddLabel(panel, L10n.T("team.order"), new Vector2(22, 352), new Vector2(496, 24), 14,
             _regular, GameUi.Muted);
+        AddLabel(panel, PaletteHint(seat, Selectable[team[cursor]]), new Vector2(22, 352),
+            new Vector2(496, 24), 15, _bold, GameUi.Cyan, HorizontalAlignment.Right);
     }
 
     private void BuildStageSelect()
@@ -379,12 +373,11 @@ public sealed partial class GameRoot
             Colors.White);
         AddLabel(left, p1Entry.LocalSubtitle, new Vector2(244, 88), new Vector2(200, 24), 90 > 0 ? 15 : 15,
             _bold, GameUi.Gold);
-        left.AddChild(GameUi.Image(p1Entry.FullBodyPath, new Rect2(28, 284, 250, 210)));
+        AddPaletteLabel(left, 0, 0, new Vector2(244, 134), 200);
+        AddSelectionArt(left, 0, new Rect2(28, 284, 200, 210));
         AddLabel(left, "P1", new Vector2(300, 300), new Vector2(140, 40), 38, _extra, GameUi.Accent,
             HorizontalAlignment.Right);
-        if (_mode == MatchMode.Team)
-            AddLabel(left, TeamLine(_p1Team), new Vector2(24, 442), new Vector2(420, 76), 13,
-                _regular, GameUi.Muted);
+        if (_mode == MatchMode.Team) AddVersusLineup(left, 0, 244);
 
         var right = AddPanel(new Rect2(740, 96, 470, 530), GameUi.Panel,
             new Color(1, 1, 1, 0.14f), 14);
@@ -393,15 +386,12 @@ public sealed partial class GameRoot
             Colors.White, HorizontalAlignment.Right);
         AddLabel(right, p2Entry.LocalSubtitle, new Vector2(26, 88), new Vector2(200, 24), 15, _bold,
             GameUi.Gold, HorizontalAlignment.Right);
-        var img = GameUi.Image(p2Entry.FullBodyPath, new Rect2(192, 284, 250, 210), flipH: true);
-        img.Modulate = new Color(0.74f, 0.84f, 1f);
-        right.AddChild(img);
+        AddPaletteLabel(right, 1, 0, new Vector2(26, 134), 200);
+        AddSelectionArt(right, 1, new Rect2(242, 284, 200, 210));
         AddLabel(right, _mode == MatchMode.Cpu ? L10n.T("versus.cpu") : _mode == MatchMode.Training ? L10n.T("versus.dummy") : L10n.T("versus.p2"),
             new Vector2(10, 300), new Vector2(180, 40), 32, _extra, GameUi.Accent,
             _mode == MatchMode.Training ? HorizontalAlignment.Left : HorizontalAlignment.Left);
-        if (_mode == MatchMode.Team)
-            AddLabel(right, TeamLine(_p2Team), new Vector2(24, 442), new Vector2(420, 76), 13,
-                _regular, GameUi.Muted);
+        if (_mode == MatchMode.Team) AddVersusLineup(right, 1, 26);
 
         AddLabel(_ui, "VS", new Vector2(540, 270), new Vector2(200, 120), 82, _extra,
             GameUi.Accent, HorizontalAlignment.Center);
@@ -411,9 +401,17 @@ public sealed partial class GameRoot
             GameUi.Muted, HorizontalAlignment.Center);
     }
 
-    private string TeamLine(int[] team) =>
-        string.Join("\n", team.Select(i => Selectable[i].LocalName + " " +
-            L10n.ModeName(Selectable[i].Mode)));
+    private void AddVersusLineup(Control panel, int seat, float x)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            RosterEntry entry = PaletteEntry(seat, i);
+            int y = 348 + i * 54;
+            AddLabel(panel, $"{i + 1}  {entry.LocalName} · {L10n.ModeName(entry.Mode)}",
+                new Vector2(x, y), new Vector2(200, 20), 14, _bold, GameUi.Muted);
+            AddPaletteLabel(panel, seat, i, new Vector2(x, y + 20), 200);
+        }
+    }
 
     private void BuildResults()
     {
