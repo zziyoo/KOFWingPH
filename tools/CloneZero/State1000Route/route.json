@@ -1,0 +1,20 @@
+{
+  "command": {
+    "commandId": "236A", "directions": ["Down", "DownForward", "Forward"],
+    "buttons": ["LightPunch"], "matchHeldMotion": true, "matchCompletedMotion": true, "maxSequenceFrames": 10, "buttonToleranceFrames": 0,
+    "bufferLifetimeFrames": 9, "priority": 11, "chargeHoldFrames": 0, "chargeReleaseToleranceFrames": 3,
+    "bufferPolicy": {"preserveDuringHitPause": true, "helperTicks": 0, "helperHeldDecay": 1, "helperReleasedDecay": 1}
+  },
+  "move": {
+    "moveId": "CloneZero2000Special1000", "commandId": "236A", "displayName": "State 1000 route probe",
+    "allowedFrom": "Standing,Crouching", "startupFrames": 13, "activeFrames": 12, "recoveryFrames": 51,
+    "powerGainOnStart": 208, "requiresNoActiveProjectiles": true,
+    "attacks": [], "throws": [], "projectiles": [], "cancels": []
+  },
+  "cancelWindows": {
+    "200": [3, 3, 6], "205": [3, 3, 6], "210": [5, 13, 17], "215": [5, 6, 10],
+    "220": [3, 3, 6], "225": [3, 3, 5], "230": [5, 7, 17], "235": [5, 5, 14],
+    "250": [5, 9, 15], "265": [5, 13, 15], "400": [5, 3, 6], "410": [5, 13, 17],
+    "420": [5, 3, 6], "430": [5, 9, 13]
+  }
+}
