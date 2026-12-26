@@ -243,6 +243,7 @@ public sealed partial class SourceObjectPlan
     internal bool HasHitStateBodies=>_defs.Values.Any(d=>d.HasHitStates);
     private readonly bool _pauseClockModel,_spaceModel,_machineModel,_floatMotionModel;
     private readonly Dictionary<SourceObjectSpawnRule,int> _clockSites=new();
+    private readonly Dictionary<string,(SourceControllerProgram Source,SourceControllerProgram Destination,int Edge,int Tick)> _singleTransitions=new(StringComparer.Ordinal);
 
     private readonly IReadOnlyList<SourceObjectCommandRoute> _routes;
     private readonly Dictionary<(int Seat,int State),SourceControllerProgram> _rootEffectPrograms=new();
@@ -305,14 +306,14 @@ public sealed partial class SourceObjectPlan
                 if( ordered.Count(r=>r.TargetDefinitionId==def.Id)!=1 ||
                    def.Input is not null || def.Combat is not null ||
                    def.Phases!=(scope.RepeatOwnedLocalRetainedOutro?SourceObjectPhaseDomain.RetainedNeutral:(SourceObjectPhases?)null) || def.WinnerUntilRoundEnd ||
-                   def.Programs.Count()!=1 || def.Program.InitialStateType!="S" || def.Program.InitialMoveType!="I" ||
+                   def.Programs.Count()!=(scope.RepeatOwnedLocalSingleTransition?2:1) || def.Program.InitialStateType!="S" || def.Program.InitialMoveType!="I" ||
                    def.Program.InitialPhysics!="N" || def.Program.HasMotion || def.Program.SourceFloatMotion ||
                    def.Program.UsesRandom || def.Program.UsesTargetConsumers || def.Program.HasTargetSelectionId ||
                    def.Program.ParentReads.Count!=0 || def.Program.OwnProjection is not null || def.Program.OwnHitFilter is not null ||
                    def.Program.BarController is not null || def.Program.InitialVariables.Any(kv=>!kv.Key.StartsWith("var(",StringComparison.Ordinal) || kv.Value!=0) ||
                    def.Program.Controllers.Any(c=>(c.Kind is not ("null" or "varset" or "varadd" or "terminal") &&
-                            !(scope.RepeatOwnedRootParentWrite && c.Kind=="parentvarset")) || c.IgnoreHitPause ||
-                       c.Values.Keys.Any(k=>!k.StartsWith("var(",StringComparison.Ordinal)) ||
+                            !(scope.RepeatOwnedRootParentWrite && c.Kind=="parentvarset") && !(scope.RepeatOwnedLocalSingleTransition && c.Kind=="changestate")) || c.IgnoreHitPause ||
+                       c.Values.Keys.Any(k=>!k.StartsWith("var(",StringComparison.Ordinal) && !(scope.RepeatOwnedLocalSingleTransition && c.Kind=="changestate" && k=="target")) ||
                        !IsLocalPhaseHelperExpression(c.Condition,def.Program) ||
                        c.Values.Values.Any(v=>!IsLocalPhaseHelperExpression(v,def.Program))))
                     throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
@@ -320,7 +321,8 @@ public sealed partial class SourceObjectPlan
                 if(scope.RepeatOwnedLocalIndependentAir){
                     if(!def.PersistentLifetime || def.Program.ObjectLoopTick!=0)
                         throw new ArgumentException("Independent AIR needs a persistent default-loop body.");
-                    predicateLimit=scope.RepeatOwnedLocalNonretiringNeutral?ValidateNonretiringNeutral(def.Program):IndependentAirRetirement(def.Program)+1;
+                    predicateLimit=scope.RepeatOwnedLocalSingleTransition?3601:scope.RepeatOwnedLocalNonretiringNeutral?ValidateNonretiringNeutral(def.Program):IndependentAirRetirement(def.Program)+1;
+                    if(scope.RepeatOwnedLocalSingleTransition)_singleTransitions.Add(def.Id,ValidateSingleTransition(def));
                     if(def.Program.Controllers.Any(c=>c.Kind=="null" && !ExactOwnedParentPredicate(c.Condition,def.Program,predicateLimit)))
                         throw new ArgumentException("Independent AIR null needs a proved local predicate.");
                 }
@@ -332,10 +334,10 @@ public sealed partial class SourceObjectPlan
                         throw new ArgumentException("Retained neutral requires every root site guarded by exact RoundState=2 and no local parent write.");
                 }
                 if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard,predicateLimit);
-                if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program,predicateLimit);
+                if(scope.RepeatOwnedLocalPredicateStore && !scope.RepeatOwnedLocalSingleTransition)ValidateRepeatLocalStores(def.Program,predicateLimit);
                 if(scope.RepeatOwnedLocalHeaderDefaults &&
-                    (def.Machine is not {} machine || machine.States.Count!=1 ||
-                     machine.States.Values.Single().Header is not { Type:null or "S", MoveType:null or "I", Physics:null or "N" }))
+                    (def.Machine is not {} machine || machine.States.Count!=(scope.RepeatOwnedLocalSingleTransition?2:1) ||
+                     machine.States.Values.Any(e=>e.Header is not { Type:null or "S", MoveType:null or "I", Physics:null or "N" })))
                     throw new ArgumentException("Repeat header defaults require one raw stationary S/I/N header, not inheritance.");
             }
         }
@@ -863,6 +865,81 @@ public sealed partial class SourceObjectPlan
                 throw new ArgumentException("Nonretiring neutral checkpoint lacks its exact local row firing.");
         }
     }
+    // One directed literal edge: source Time=t advances destination Time=0 in
+    // the same tick. The destination owns the inherited local bank, not a
+    // second actor. No cycles, parent/remote operands or dynamic conditions.
+    private static (SourceControllerProgram Source,SourceControllerProgram Destination,int Edge,int Tick) ValidateSingleTransition(SourceObjectDefinition def)
+    {
+        if(def.Machine is not {} machine || machine.States.Count!=2)
+            throw new ArgumentException("Single neutral transition requires exactly two own states.");
+        var source=def.Program;
+        var dest=machine.States.Values.Single(e=>e.Program.State!=source.State).Program;
+        var edges=source.Controllers.Select((c,i)=>(c,i)).Where(x=>x.c.Kind=="changestate").ToArray();
+        if(edges.Length!=1 || dest.Controllers.Count==0 || dest.Animation==source.Animation)
+            throw new ArgumentException("Single neutral transition needs exactly one edge and explicit distinct destination AIR.");
+        var (edge,edgeIndex)=edges[0];
+        if(!edge.Values.TryGetValue("target",out var target) || edge.Values.Count!=1 ||
+           !ExactParentLiteral(target,out int targetId) || targetId!=dest.State ||
+           edge.Condition.GetProperty("kind").GetString()!="binary" || !ExactParentWriteClock(edge.Condition,3601) ||
+           !ExactParentLiteral(edge.Condition.GetProperty("args")[1],out int tick) || tick<=0)
+            throw new ArgumentException("Single neutral transition needs one bounded exact Time edge to its own successor.");
+        var writers=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var p in new[]{source,dest}){
+            if(p.InitialStateType!="S" || p.InitialMoveType!="I" || p.InitialPhysics!="N" ||
+               p.ObjectLoopTick!=0 || p.HasMotion || p.SourceFloatMotion || p.UsesRandom || p.UsesTargetConsumers ||
+               p.HasTargetSelectionId || p.ParentReads.Count!=0 || p.OwnProjection is not null || p.OwnHitFilter is not null ||
+               p.BarController is not null || p.InitialVariables.Any(kv=>kv.Value!=0 || !Enumerable.Range(0,60).Any(i=>kv.Key==SourceRootIntegerBank.Key(i))))
+                throw new ArgumentException("Single neutral transition requires stationary default AIR and an owned zero bank.");
+            foreach(var c in p.Controllers){
+                if(c.Persistent is not (0 or 1) || c.IgnoreHitPause || c.Condition.GetProperty("kind").GetString()!="binary" ||
+                   !ExactParentWriteClock(c.Condition,3601))
+                    throw new ArgumentException("Single neutral transition requires exact local controller clocks.");
+                if(c.Kind=="changestate" && ReferenceEquals(c,edge))continue;
+                if(c.Kind=="null" && c.Values.Count==0)continue;
+                if(c.Kind!="varset" || c.Values.Count!=1)
+                    throw new ArgumentException("Single neutral transition only admits local literal stores, Null and its edge.");
+                var (slot,value)=c.Values.Single();
+                if(!p.InitialVariables.ContainsKey(slot) || !ExactParentLiteral(value,out _))
+                    throw new ArgumentException("Single neutral transition needs canonical owned literal stores.");
+                writers.Add(slot);
+            }
+        }
+        if(!writers.SetEquals(source.InitialVariables.Keys))
+            throw new ArgumentException("Single neutral transition bank requires an authored writer for every cell.");
+        return(source,dest,edgeIndex,tick);
+    }
+
+    private void ValidateSingleTransitionCheckpoint(SourceObjectDefinition def,SourceObjectInstance item,int? worldFrame)
+    {
+        var (source,dest,edge,tick)=_singleTransitions[def.Id];
+        bool entered=item.StateNumber==dest.State;
+        if(item.Flow is not {} flow || flow.BorrowedCorpus is not null ||
+           item.PendingTransfer is not null || item.Execution.StateType!="S" ||
+           item.Execution.RepeatCounters is not null || item.Execution.RangeTeamAge is not null ||
+           (entered && item.StateTicks<1) || (!entered && (item.StateTicks>tick || item.Execution.StartedFrame!=item.CreatedFrame)) ||
+           (entered && (long)item.Execution.StartedFrame-item.CreatedFrame<tick) ||
+           (worldFrame is int frame && item.StateTicks>(long)frame-item.Execution.StartedFrame) ||
+           flow.CompletedTicks!=(long)item.StateTicks+(entered?tick:0))
+            throw new ArgumentException("Single neutral transition checkpoint has an unreachable state clock.");
+        var values=source.InitialVariables.ToDictionary(kv=>kv.Key,_=>0,StringComparer.Ordinal);
+        void Apply(SourceControllerProgram p,int age,bool beforeEdge,bool checkFired){
+            var due=new List<(int Tick,int Index,string Slot,int Value)>();
+            for(int i=0;i<p.Controllers.Count;i++){
+                var c=p.Controllers[i];ExactParentLiteral(c.Condition.GetProperty("args")[1],out int t);
+                bool fired=t<age && (!beforeEdge || t<tick || t==tick && i<edge);
+                if(checkFired && item.Execution.FiredTicks[i]!=(fired?t:-1))
+                    throw new ArgumentException("Single neutral transition checkpoint has an impossible local firing.");
+                if(fired && c.Kind=="varset"){
+                    var (slot,value)=c.Values.Single();ExactParentLiteral(value,out int n);due.Add((t,i,slot,n));
+                }
+            }
+            foreach(var w in due.OrderBy(w=>w.Tick).ThenBy(w=>w.Index))values[w.Slot]=w.Value;
+        }
+        if(entered){Apply(source,tick+1,true,false);Apply(dest,item.StateTicks,false,true);}
+        else Apply(source,item.StateTicks,false,true);
+        if(values.Any(kv=>item.Execution.Variables[kv.Key]!=kv.Value))
+            throw new ArgumentException("Single neutral transition checkpoint lost its exact inherited local bank.");
+    }
     private static bool ExactOwnedParentPredicate(JsonElement node,SourceControllerProgram program,int predicateLimit)
     {
         if(ExactParentLiteral(node,out int literal))return literal is 0 or 1;
@@ -1158,7 +1235,7 @@ public sealed partial class SourceObjectPlan
         }
     }
 
-    internal void ValidateStart(SourceObjectsState? state)
+    internal void ValidateStart(SourceObjectsState? state,int? worldFrame=null)
     {
         if(state is null)return;
         if(state.PhaseModel!=PhaseModel || state.PlanFingerprint!=_fingerprint || state.InputModel!=_inputModel || state.CombatModel!=_combatModel || state.PauseClockModel!=_pauseClockModel || state.SpaceModel!=_spaceModel || state.MachineModel!=_machineModel || state.FloatMotionModel!=_floatMotionModel)throw new ArgumentException("Object checkpoint plan fingerprint mismatch.");
@@ -1267,13 +1344,15 @@ public sealed partial class SourceObjectPlan
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
-            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalNonretiringNeutral==true)
+            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalSingleTransition==true)
+                ValidateSingleTransitionCheckpoint(def,item,worldFrame);
+            else if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalNonretiringNeutral==true)
                 ValidateNonretiringCheckpoint(current,item);
             else if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalIndependentAir==true &&
                 (item.StateTicks>IndependentAirRetirement(current) || item.Flow?.CompletedTicks!=item.StateTicks ||
                  item.Execution.FiredTicks[^1]!=-1))
                 throw new ArgumentException("Independent AIR snapshot exceeds its single authored state lifetime.");
-            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalPredicateStore==true)
+            if(_scopes.GetValueOrDefault(item.OwnerSeat) is {RepeatOwnedLocalPredicateStore:true,RepeatOwnedLocalSingleTransition:false})
                 ValidateRepeatLocalCheckpoint(current,item.Execution,item.StateTicks,_scopes[item.OwnerSeat].RepeatOwnedLocalParentSelect);
             if(def.Input?.NativeCommands is {} commands) {
                 var nativeClock=item.Input?.NativeClock??throw new ArgumentException("Native helper command clock missing from checkpoint.");
@@ -1381,7 +1460,7 @@ public sealed partial class SourceObjectPlan
     public IReadOnlyList<SourceObjectPose> CombatPoses(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ValidateStart(state.SourceObjects);
+        ValidateStart(state.SourceObjects,state.Frame);
         if(state.SourceObjects is not {CombatModel:true} domain)return Array.Empty<SourceObjectPose>();
         var poses=new List<SourceObjectPose>();
         foreach(var item in domain.Instances) {

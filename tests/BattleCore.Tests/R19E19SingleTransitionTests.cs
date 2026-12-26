@@ -1,0 +1,173 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+public sealed class R19E19SingleTransitionTests
+{
+    const string Marker="repeatOwnedLocalSingleTransition";
+    private static SourceObjectPlanDocument Generate(bool late=false){
+        var root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../../"));
+        var path=Path.Combine(root,"build/validation/e19",Guid.NewGuid().ToString("N"));
+        var info=new ProcessStartInfo("python"){WorkingDirectory=root,RedirectStandardOutput=true,RedirectStandardError=true};
+        foreach(var a in new[]{"-B","tools/MugenImporter/tests/test_r19e19_single_transition.py",late?"--emit-outro":"--emit",path})info.ArgumentList.Add(a);
+        using var p=Process.Start(info)!;var stdout=p.StandardOutput.ReadToEnd();var stderr=p.StandardError.ReadToEnd();
+        Assert.True(p.WaitForExit(90000));Assert.True(p.ExitCode==0,stdout+stderr);
+        return new(FighterDataLoader.Load(File.ReadAllText(Path.Combine(path,"fighter.json"))),File.ReadAllText(Path.Combine(path,"source-object-plan.json")),"e19");
+    }
+    private static readonly Lazy<SourceObjectPlanDocument> New=new(()=>Generate());
+    private static readonly Lazy<SourceObjectPlanDocument> Late=new(()=>Generate(true));
+    private static (FightRoster,SourceObjectPlan) Roster(bool late=false){
+        var d=late?Late.Value:New.Value;var r=new FightRoster(d.Fighter,d.Fighter);
+        return(r,SourceObjectPlanLoader.Load(d,d)!.ForRoster(r));
+    }
+    private static BattleState Initial(int attacker)=>new(0,[
+        FighterState.Create(0,1000,-24,Facing.Right) with {Health=attacker==0?1000:10},
+        FighterState.Create(1,1000,24,Facing.Left) with {Health=attacker==1?1000:10}],BattleState.CurrentStateVersion);
+    private static BattleState Step(BattleSimulation sim,BattleState s,InputBits a=0,InputBits b=0){
+        var input=new FrameInput(s.Frame,a,b);var next=sim.Step(s,input).State;
+        Assert.Equal(BattleCheckpoint.Write(next),BattleCheckpoint.Write(sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input).State));
+        return next;
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void ActualSameTickDestinationRunsOnceRetainsBankAndResetsFiring(int attacker){
+        var(r,p)=Roster();var sim=new BattleSimulation(r,new StageDefinition(-640,640,0,1),playRoundEndOutro:true,sourceObjects:p);
+        var s=Initial(attacker);
+        for(int i=0;i<5;i++)s=Step(sim,s);
+        Assert.Equal(2,s.SourceObjects!.Instances.Count);
+        var ids=s.SourceObjects.Instances.Select(i=>i.InstanceId).ToArray();
+        var created=s.SourceObjects.Instances.Select(i=>i.CreatedFrame).ToArray();
+        Assert.All(s.SourceObjects.Instances,h=>{
+            Assert.Equal(781,h.StateNumber);Assert.Equal(1,h.StateTicks);Assert.Equal(-3,h.Execution.Variables["var(36)"]);
+            Assert.Equal(0,h.Execution.Variables["var(13)"]);
+        });
+        Assert.Equal(2,p.VisualPoses(s).Count);
+        Assert.All(p.VisualPoses(s),v=>{Assert.Equal(2201,v.Animation);Assert.Equal(0,v.AnimationTick);});
+        while(s.SourceObjects!.Instances[0].StateTicks<4)s=Step(sim,s);
+        int before=s.Frame;
+        s=Step(sim,s);
+        Assert.Equal(ids,s.SourceObjects!.Instances.Select(i=>i.InstanceId));
+        Assert.Equal(created,s.SourceObjects.Instances.Select(i=>i.CreatedFrame));
+        Assert.All(s.SourceObjects.Instances,h=>{
+            Assert.Equal(782,h.StateNumber);Assert.Equal(1,h.StateTicks);Assert.Equal(5,h.Flow!.Value.CompletedTicks);
+            Assert.Equal(5,h.Execution.Variables["var(36)"]); // post-edge write must be skipped
+            Assert.Equal(17,h.Execution.Variables["var(13)"]); // destination Time=0 same frame
+            Assert.Equal(new[]{0,-1,-1},h.Execution.FiredTicks);
+            Assert.Equal(before,h.Execution.StartedFrame);
+        });
+        Assert.Equal(2,p.VisualPoses(s).Count);
+        Assert.All(p.VisualPoses(s),v=>{Assert.Equal(2202,v.Animation);Assert.Equal(0,v.AnimationTick);});
+        for(int t=0;t<4;t++)s=Step(sim,s);
+        Assert.All(s.SourceObjects!.Instances,h=>{
+            Assert.Equal(782,h.StateNumber);Assert.Equal(5,h.StateTicks);
+            Assert.Equal(11,h.Execution.Variables["var(36)"]);
+            Assert.Equal(new[]{0,4,-1},h.Execution.FiredTicks);
+        });
+        for(int t=0;t<400&&!s.Round.IsFinished;t++)s=Step(sim,s,t==0&&attacker==0?InputBits.HeavyPunch:0,t==0&&attacker==1?InputBits.HeavyPunch:0);
+        Assert.True(s.Round.IsFinished);Assert.Equal(0,s.Fighter(1-attacker).Health);
+        Assert.Equal(ids,s.SourceObjects!.Instances.Select(h=>h.InstanceId));
+    }
+    [Fact]
+    public void GateRunsOnlyOnAdmittedClockAndRejectsImpossibleTransferredSnapshots(){
+        var(r,p)=Roster();var sim=new BattleSimulation(r,new StageDefinition(-640,640,0,1),playRoundEndOutro:true,sourceObjects:p);
+        var s=Initial(0);
+        while(s.SourceObjects?.Instances.Count!=2 || s.SourceObjects.Instances[0].StateTicks<3)s=Step(sim,s);
+        s=new(s.Frame,s.Fighters,s.StateVersion,s.Round,superPause:new(0,3,0),sourceObjects:s.SourceObjects);
+        for(int i=0;i<3;i++){
+            s=Step(sim,s);
+            Assert.All(s.SourceObjects!.Instances,h=>{Assert.Equal(781,h.StateNumber);Assert.Equal(4,h.StateTicks);});
+        }
+        s=Step(sim,s);
+        Assert.All(s.SourceObjects!.Instances,h=>{Assert.Equal(782,h.StateNumber);Assert.Equal(1,h.StateTicks);});
+        for(int i=0;i<3;i++)s=Step(sim,s);
+        var domain=s.SourceObjects!;var h=domain.Instances[0];
+        BattleState Forge(string fault){
+            var vars=h.Execution.Variables.ToDictionary();var fired=h.Execution.FiredTicks.ToArray();
+            var flow=h.Flow!.Value;int started=h.Execution.StartedFrame;
+            switch(fault){
+                case "lost-bank":vars["var(36)"]=0;break;
+                case "tail-ran":vars["var(36)"]=99;break;
+                case "entry-omitted":fired[0]=-1;vars["var(13)"]=0;break;
+                case "early-dest-write":fired[1]=3;vars["var(36)"]=11;break;
+                case "wrong-life":flow=flow with {CompletedTicks=flow.CompletedTicks-1};break;
+                case "late-entry":started=s.Frame-1;break;
+            }
+            var execution=new SourceActionState(null,started,vars,fired,-1,"I","S");
+            var altered=new SourceObjectsState(domain.PlanFingerprint,domain.NextInstanceId,[h with{Execution=execution,Flow=flow},domain.Instances[1]],
+                domain.InputModel,domain.CombatModel,domain.RootVariables,domain.PauseClockModel,domain.SpaceModel,domain.MachineModel,domain.FloatMotionModel){PhaseModel=true};
+            return new(s.Frame,s.Fighters,s.StateVersion,s.Round,sourceObjects:altered);
+        }
+        foreach(string fault in new[]{"lost-bank","tail-ran","entry-omitted","early-dest-write","wrong-life","late-entry"})
+            Assert.True(Record.Exception(()=>sim.Step(Forge(fault),FrameInput.Empty(s.Frame))) is ArgumentException,fault);
+    }
+
+    [Theory][InlineData(0)][InlineData(1)]
+    public void ActualRoundResetRebuildsEntryState(int attacker){
+        var(r,p)=Roster();
+        var match=new MatchSession(new MatchRules(roundTimeSeconds:90),(_,_)=>r,
+            initialStateFactory:_=>Initial(attacker),stageFactory:_=>new StageDefinition(-640,640,0,1),
+            roundEndOutro:true,sourceObjectsForRoster:_=>p);
+        match.StartMatch();match.StepExact(12);
+        Assert.All(match.CurrentBattleState!.SourceObjects!.Instances,h=>Assert.Equal(782,h.StateNumber));
+        match.StepExact(400,f=>new FrameInput(f,f==12&&attacker==0?InputBits.HeavyPunch:0,f==12&&attacker==1?InputBits.HeavyPunch:0));
+        Assert.Equal(MatchPhase.BetweenRounds,match.State.Phase);
+        Assert.All(match.CurrentBattleState!.SourceObjects!.Instances,h=>Assert.Equal(782,h.StateNumber));
+        match.StartNextRound();Assert.Empty(match.CurrentBattleState!.SourceObjects!.Instances);match.StepExact(5);
+        Assert.All(match.CurrentBattleState!.SourceObjects!.Instances,h=>{
+            Assert.Equal(781,h.StateNumber);Assert.Equal(-3,h.Execution.Variables["var(36)"]);
+            Assert.Equal(0,h.Execution.Variables["var(13)"]);Assert.Equal(1,h.Flow!.Value.CompletedTicks);
+        });
+    }
+    [Theory][InlineData(0)][InlineData(1)]
+    public void ActualKORetainedHelperCanTransferDuringOutro(int attacker){
+        var(r,p)=Roster(true);var sim=new BattleSimulation(r,new StageDefinition(-640,640,0,1),playRoundEndOutro:true,sourceObjects:p);
+        var s=Initial(attacker);
+        for(int t=0;t<20 && s.Fighter(1-attacker).Health>0;t++)
+            s=Step(sim,s,t==0&&attacker==0?InputBits.HeavyPunch:0,t==0&&attacker==1?InputBits.HeavyPunch:0);
+        Assert.Equal(0,s.Fighter(1-attacker).Health);Assert.False(s.Round.IsFinished);
+        Assert.Equal(2,s.SourceObjects!.Instances.Count);
+        Assert.All(s.SourceObjects.Instances,h=>Assert.Equal(781,h.StateNumber));
+        var ids=s.SourceObjects.Instances.Select(h=>h.InstanceId).ToArray();
+        int koAge=s.SourceObjects.Instances[0].StateTicks;
+        bool sawEntry=false;
+        for(int t=0;t<400&&!s.Round.IsFinished;t++){
+            s=Step(sim,s);
+            Assert.Equal(ids,s.SourceObjects!.Instances.Select(h=>h.InstanceId));
+            if(s.SourceObjects.Instances[0].StateNumber==782&&!sawEntry){
+                Assert.All(s.SourceObjects.Instances,h=>{
+                    Assert.Equal(1,h.StateTicks);Assert.Equal(9,h.Flow!.Value.CompletedTicks);
+                    Assert.Equal(5,h.Execution.Variables["var(36)"]);Assert.Equal(17,h.Execution.Variables["var(13)"]);
+                });
+                sawEntry=true;
+            }
+        }
+        Assert.True(sawEntry,$"KO age {koAge}, final age {s.SourceObjects!.Instances[0].StateTicks}, frame {s.Frame}, finished {s.Round.IsFinished}");Assert.True(s.Round.IsFinished);
+        Assert.Equal(15,s.Frame);Assert.All(s.SourceObjects!.Instances,h=>Assert.Equal(11,h.Flow!.Value.CompletedTicks));
+    }
+
+    [Theory][InlineData("missing-marker")][InlineData("false")][InlineData("bad-edge")][InlineData("second-edge")][InlineData("destination-controller")][InlineData("always-edge")][InlineData("same-air")][InlineData("time-zero-edge")][InlineData("invalid-header")]
+    public void RejectWireOutsideOneExactOwnedEdge(string fault){
+        var r=JsonNode.Parse(New.Value.Json)!.AsObject();
+        var body=r["definitions"]![0]!;var rows=body["program"]!["controllers"]!.AsArray();
+        var dest=body["states"]![0]!["program"]!["controllers"]!.AsArray();
+        switch(fault){
+            case "missing-marker":r.Remove(Marker);break;
+            case "false":r[Marker]=false;break;
+            case "bad-edge":rows[2]!["values"]!["target"]!["value"]="781";break;
+            case "second-edge":dest.Add(rows[2]!.DeepClone());break;
+            case "destination-controller":dest[0]!["kind"]="parentvarset";break;
+            case "always-edge":rows[2]!["condition"]=new JsonObject{["kind"]="number",["value"]="1",["args"]=new JsonArray()};break;
+            case "same-air":body["states"]![0]!["program"]!["animation"]=body["program"]!["animation"]!.DeepClone();break;
+            case "time-zero-edge":rows[2]!["condition"]!["args"]![1]!["value"]="0";break;
+            case "invalid-header":body["states"]![0]!["headerAxes"]!["type"]="U";break;
+        }
+        Assert.Throws<ArgumentException>(()=>SourceObjectPlanLoader.Load(new(New.Value.Fighter,r.ToJsonString(),fault),null));
+    }
+}

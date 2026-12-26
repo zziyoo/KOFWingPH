@@ -224,8 +224,10 @@ class ObjectLink:
     repeat_owned_local_parent_select: bool = False
     repeat_owned_local_retained_outro: bool = False
     repeat_owned_local_nonretiring_neutral: bool = False
+    repeat_owned_local_single_transition: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
+    isolated_phase_successor: int | None = None
     global_phases: dict = field(default_factory=dict)
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
@@ -449,8 +451,9 @@ class ObjectLink:
                            (self.repeat_owned_root_creator_clock and self.rules[0].get('pauseClock') is not None or
                             self.rules[0].get('pauseClock')=={'pauseMoveTime':0,'superMoveTime':0} and
                             not self.rules[0].get('ignoreHitPause')) and
-                           not any(k in definitions[0] for k in ('input','combat','states','stateCombat','runtimePhases')) and
-                           self.parsed_bodies=={self.isolated_phase_body},root,"ownMinusThreeWithRootCreators",
+                           not any(k in definitions[0] for k in ('input','combat','stateCombat','runtimePhases')) and
+                           ('states' in definitions[0])==self.repeat_owned_local_single_transition and
+                           self.parsed_bodies==({self.isolated_phase_body,self.isolated_phase_successor} if self.repeat_owned_local_single_transition else {self.isolated_phase_body}),root,"ownMinusThreeWithRootCreators",
                            "own phase creator needs exactly one isolated neutral body and direct admitted-clock -2 birth")
                     program=definitions[0]['program']
                     local_slots=set(program['initialVariables'])
@@ -490,7 +493,7 @@ class ObjectLink:
                     expect(all(battle_only(w['condition']) and not reads(w['value']) for w in self.global_controllers) and
                            all(v is None or not reads(v) for v in guards.values()) and
                            all(battle_only(r['condition']) for r in self.rules) and
-                           all(c['kind']!='parentvarset' for c in definitions[0]['program']['controllers']),
+                           all(c['kind']!='parentvarset' for v in (definitions[0],*definitions[0].get('states',())) for c in v['program']['controllers']),
                            root,"repeatOwnedLocalRetainedOutro",
                            "retained neutral requires exact active-fight gates and only local writes")
                     definitions[0]['runtimePhases']=['Battle','RoundOutro','RetainUntilReset']
@@ -553,6 +556,7 @@ class ObjectLink:
             if self.repeat_owned_local_parent_select:report["sourceObjectPlan"]["repeatOwnedLocalParentSelect"]=True
             if self.repeat_owned_local_retained_outro:report["sourceObjectPlan"]["repeatOwnedLocalRetainedOutro"]=True
             if self.repeat_owned_local_nonretiring_neutral:report["sourceObjectPlan"]["repeatOwnedLocalNonretiringNeutral"]=True
+            if self.repeat_owned_local_single_transition:report["sourceObjectPlan"]["repeatOwnedLocalSingleTransition"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -661,6 +665,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_local_parent_select=domain.get("repeatOwnedLocalParentSelect") is True
     link.repeat_owned_local_retained_outro=domain.get("repeatOwnedLocalRetainedOutro") is True
     link.repeat_owned_local_nonretiring_neutral=domain.get("repeatOwnedLocalNonretiringNeutral") is True
+    link.repeat_owned_local_single_transition=domain.get("repeatOwnedLocalSingleTransition") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -720,6 +725,29 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
             if link.repeat_owned_local_predicate_store:allowed_body.discard('varadd')
             if link.repeat_owned_local_nonretiring_neutral:
                 allowed_body={'null','varset'}
+            if link.repeat_owned_local_single_transition:
+                edges=[c for c in body['controllers'] if c['type']=='changestate']
+                expect(len(edges)==1,body,'statedef','single transition requires exactly one own ChangeState')
+                edge=edges[0]
+                dest=literal(clean(edge,{'value'}).get('value'),edge,'value')
+                tick=clock(edge,'time')
+                candidates=[r for r in ir['states'] if r['number']==dest]
+                expect(1<=tick<=3600 and dest>=0 and dest!=target and dest!=domain.get('rootNeutralState') and
+                       str(dest) not in domain.get('nativeTerminals',{}) and len(candidates)==1 and
+                       not any(dest in c['stateDependencies'] for r in ir['states'] for c in r['controllers']
+                               if c is not edge and c['type'] in ('changestate','selfstate','helper')),
+                       edge,'value','single transition needs one distinct exclusive own successor')
+                successor=candidates[0]
+                h=dict(successor['entries'])
+                expect(len(h)==len(successor['entries']) and 'anim' in h and
+                       set(h)<= {'type','movetype','physics','anim','sprpriority'} and
+                       literal(h['anim'],successor,'anim')!=literal(header['anim'],body,'anim') and
+                       all(h.get(k,v).upper()==v for k,v in (('type','S'),('movetype','I'),('physics','N'))) and
+                       global_objects.executable_cns_member(link.original.get("sourceInfo",{}),successor['file']) and
+                       bool(successor['controllers']) and all(c['type'] in ('varset','null') for c in successor['controllers']),
+                       successor,'statedef','single successor needs explicit AIR and stationary own local rows')
+                link.isolated_phase_successor=dest
+                allowed_body.add('changestate')
             terminal_seen=False
             for ctl in body['controllers']:
                 expect(not (terminal_seen and (ctl['type']=='parentvarset' or link.repeat_owned_local_predicate_store and ctl['type']=='varset')),ctl,'type',
@@ -742,7 +770,8 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                          {"null","varset","varadd","hitdef","posadd","posset","velset","veladd","velmul","changeanim","changestate"} if number>=0 else set())
                 if link.own_minus_three_with_root_creators:
                     if number==-2:allowed=allowed|{'helper'}
-                    if number==link.isolated_phase_body:allowed={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())
+                    if number==link.isolated_phase_body:allowed={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())|({'changestate'} if link.repeat_owned_local_single_transition else set())
+                    if number==link.isolated_phase_successor:allowed={'null','varset'}
                 for ctl in state["controllers"]:
                     expect(ctl["type"] in allowed and not any(":=" in v for _,v in ctl["entries"]),ctl,"rootOnly",
                            "root-only source needs its bounded root-local controller set without implicit writes")
@@ -1278,9 +1307,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     loop=a['loop_start']
     authored_timeline=authored_timeline or (link.schema_version==2 and loop is not None)
     held=bool(link.schema_version==2 and durations and durations[-1]==-1)
-    independent_air=link.repeat_owned_local_independent_air and target==link.isolated_phase_body
+    independent_air=link.repeat_owned_local_independent_air and target in (link.isolated_phase_body,link.isolated_phase_successor)
     if independent_air:
-        expect(loop is None and not authored_timeline and not held,
+        expect(loop is None and (not authored_timeline or link.repeat_owned_local_single_transition) and not held,
                obj,"anim","independent default AIR requires positive durations and no explicit loop point")
         authored_timeline=True
     if held:durations=durations[:-1]+[1] # end frame is held, not an expiry tick
@@ -1298,7 +1327,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         predicate_limit=3601
         expect(bool(obj['controllers']),obj,"statedef","nonretiring neutral requires actual exact-clock rows")
         for c in obj['controllers']:
-            expect(c['type'] in ('null','varset') and 0<=clock(c,'time')<predicate_limit and
+            expect((c['type'] in ('null','varset') or link.repeat_owned_local_single_transition and target==link.isolated_phase_body and c['type']=='changestate') and 0<=clock(c,'time')<predicate_limit and
                    dict(c['entries']).get('persistent','1') in ('0','1') and
                    dict(c['entries']).get('ignorehitpause','0')=='0',
                    c,"trigger","nonretiring neutral rows require exact Time=0..3600 and local one-shot semantics")
@@ -1502,7 +1531,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         elif kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
             if kind=="varset":
-                local_store=link.repeat_owned_local_predicate_store and target==link.isolated_phase_body
+                local_store=link.repeat_owned_local_predicate_store and target in (link.isolated_phase_body,link.isolated_phase_successor)
                 if local_store:
                     expect(allowed=={slot} or allowed=={"v","value"} and values["v"]==slot[4:-1],
                            c,"variable","repeat local store needs a canonical literal integer cell")
@@ -1584,7 +1613,7 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     if link.repeat_owned_local_parent_select and target==link.isolated_phase_body and not nonretiring:
         validate_owned_parent_selects(parsed,predicate_limit,bounds)
     for c,kind,expr,slot,value in parsed:
-        if target==link.isolated_phase_body and (link.repeat_owned_root_parent_predicate and kind=="parentvarset" or
+        if target in (link.isolated_phase_body,link.isolated_phase_successor) and (link.repeat_owned_root_parent_predicate and kind=="parentvarset" or
                 link.repeat_owned_local_predicate_store and kind=="varset" or independent_air and kind=="null"):
             expect(owned_parent_predicate(expr,predicate_limit,initial),c,"trigger",
                    "repeat variable predicate requires only declared owned integer reads and exact local boolean terms")

@@ -86,7 +86,7 @@ def prove_copies(link,copies,pending,ranges):
             if kind in ('varrandom','varrangeset'):
                 raise ObjectGap(ctl,'variable','random or range writer is not proved for isolated root copy')
             if kind not in ('varset','varadd','parentvarset','parentvaradd'):continue
-            if link.own_minus_three_with_root_creators and state['number']==link.isolated_phase_body and kind in ('varset','varadd'):continue
+            if link.own_minus_three_with_root_creators and state['number'] in (link.isolated_phase_body,link.isolated_phase_successor) and kind in ('varset','varadd'):continue
             if (state['number']==-2 or link.own_minus_three and state['number']==-3) and kind in ('varset','varadd'):continue
             fields=dict(ctl['entries'])
             # Plain, statically identified integer writes to unrelated slots

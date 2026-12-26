@@ -491,7 +491,7 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Winner presentation checkpoint requires its opted-in plan and round mode.");
         if (state.SourceObjects is not null && _sourceObjects is null)
             throw new ArgumentException("Source object checkpoint needs its authored plan.");
-        _sourceObjects?.ValidateStart(state.SourceObjects);
+        _sourceObjects?.ValidateStart(state.SourceObjects,state.Frame);
         _sourceObjects?.ValidateWinnerOutro(state);
         if(state.RoundOutro.SourceExit is {} sourceExit && (!_playRoundEndOutro || _training is not null || _sourceObjects?.RoundExit is null || sourceExit.MatchOver!=_sourceMatch.WillEnd(state.RoundOutro.Outcome)))
             throw new ArgumentException("Source round exit checkpoint does not match its match rules and verdict.");
