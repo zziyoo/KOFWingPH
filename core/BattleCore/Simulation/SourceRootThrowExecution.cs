@@ -44,6 +44,10 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal bool Lethal => Payment is {} p && p.Before == p.Damage;
     internal int Receiver => 1 - Grab.Issuer;
 
+    private static FixedPoint Edge(FixedPoint x,int dir) =>
+        x*dir > Limit-Width ? dir*(Limit-Width) : x;
+    private static float FlightX(float x,int dir) => Math.Clamp(x+dir*10.8f,-Limit,Limit);
+
     internal static SourceRootThrowExecution Start(RootGrab g)
     {
         if (g.Issuer is not (0 or 1) || g.HitId != HitId || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
@@ -52,6 +56,12 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             throw new ArgumentException("Invalid standing root contact.");
         if (RootLifePayment.Resolve(g.Frame, g.Life).Damage == g.Life && ((g.Frame+ClockOrigin)&1)==0)
             throw new NotSupportedException("Shifted lethal capture is unproved.");
+        // The observed own-state velocities still point into the wall. Do
+        // not silently zero that momentum at a free-space SelfState.
+        float endX=(float)(Edge(g.FromX,g.Facing)+g.Facing*Bind).ToDouble();
+        for (int i=TransferEdge;i<AnimationEnd;i++) endX=FlightX(endX,g.Facing);
+        if (endX!=g.Facing*Limit)
+            throw new NotSupportedException("Own-state drift away from the wall is unproved.");
         return new(g,1501,0,g.Issuer,1502,0,true,null,0,0,g.FromX,(float)g.ToX.ToDouble(),0,0,null);
     }
 
@@ -68,7 +78,7 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
             {
                 // Width constrains the issuer before the one-tick default bind.
                 int dir = Grab.Facing;
-                FixedPoint x = IssuerX * dir > Limit-Width ? dir*(Limit-Width) : IssuerX;
+                FixedPoint x = Edge(IssuerX,dir);
                 n = n with { IssuerX=x, X=(float)(x+dir*Bind).ToDouble(), BoundTo=Grab.Issuer };
             }
             if (a == LifeEdge)
@@ -91,13 +101,14 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
                 int t = n.Time-1;
                 if (VelocityY > 0 && Y >= 0)
                 {
-                    if (n.IssuerState != 0) throw new NotSupportedException("Early landing.");
+                    if (n.IssuerState != 0 || X!=Grab.Facing*Limit)
+                        throw new NotSupportedException("Early or unobserved free-space landing.");
                     return n with { LibrarySeat=Receiver, StateNumber=5100, Time=1, Y=0, VelocityY=0 };
                 }
                 if (n.IssuerState != 1501) throw new NotSupportedException("Interrupted fall.");
                 float vy = n.VelocityY + (t > 4 ? .66f : 0);
                 return n with {
-                    X=Math.Clamp(X + Grab.Facing*10.8f, -Limit, Limit), Y=Y+vy, VelocityY=vy,
+                    X=FlightX(X,Grab.Facing), Y=Y+vy, VelocityY=vy,
                     NextPause = !Lethal && t < 12 && (ClockOrigin+frame)%2==0 ? 2 : 0
                 };
             case 5100 when n.LibrarySeat == Receiver:
