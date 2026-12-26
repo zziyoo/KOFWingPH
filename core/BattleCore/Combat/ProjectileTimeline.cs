@@ -15,6 +15,8 @@ public sealed class ProjectileHitSpan
         if (hit.RequiresVar9Clear || hit.SourceHitDefId != 0)
             throw new ArgumentException(
                 "Entity span payloads do not support requiresVar9Clear or sourceHitDefId.", nameof(hit));
+        if (hit.LaunchReaction?.AirCombo == true)
+            throw new ArgumentException("AirCombo is supported only by melee settlement.", nameof(hit));
         if (firstFrame < 1 || lastFrame < firstFrame)
             throw new ArgumentException("Entity hit spans must begin after spawn and have a valid inclusive end.");
         if (localHitbox.MaxX <= localHitbox.MinX || localHitbox.MaxY <= localHitbox.MinY)
@@ -68,6 +70,8 @@ public sealed class ProjectileHitSpan
     {
         if (reaction is null)
             return;
+        if (reaction.AirCombo)
+            throw new ArgumentException("AirCombo is supported only by melee settlement.", paramName);
         if (reaction.DiveSlam is not null && !hit.LaunchOnAirborneOnly)
             throw new ArgumentException(
                 "Dive slam reaction applies only to airborne targets; launchOnAirborneOnly is required.",

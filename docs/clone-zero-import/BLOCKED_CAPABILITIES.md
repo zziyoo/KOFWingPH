@@ -51,6 +51,8 @@
 
 ## 7. 自定义受击状态 `p2stateno 231/232`（第八阶段已实装于 230 / 250 / 255 / 640）
 
+[第八阶段独立复审](stage8-review/REVIEW.md)补充了暂停可动时间、5120 退出免疫和投射物配置门禁的结果。
+
 - 源码：`Zero2k0.cns` 230（L878 附近）、250、255、640 的 HitDef 均为 `p2stateno=231, p2facing=1, fall=1, fall.recover=0`（230 未显式写 `fall.recover`），`pausetime=11,11`、`guard.pausetime=11,9`、`guard.ctrltime` 230=17、250/255/640=21；231 `type=A, movetype=H, physics=N`（`NotHitBy SCA`、`AnimElem=13` VelSet(-8,-4.5) + VelAdd y .4、`PosY>=0 && VelY>0` 转 232）；232 `type=L, movetype=H`（`velset=-4,0`、29 帧、`VelAdd x=.1` 至 `AnimElem=21` 后 `VelSet x=0`）；Alive 起身走 `5120`（27 tick）。231/232/5120 均带 `NotHitBy SCA`。
 - 第八阶段实装：可选 `LaunchReactionProfile.AirCombo`（本地 opt-in `launchReaction.airCombo`）与离散精确方程 `ScriptedLaunchLanding.AdvanceAirCombo`（231 `Ticks=0..`、232 `Ticks=1..29`、5120 `Ticks=1..27`；地面目标 231 为 35 个非冻结快照后接 232/5120，共 91 个 Advance 到站立；空中目标保留进入高度，231 可延长到 40/43/46 拍等）；`FighterState.Validate` 与 `IsExactAirComboSnapshot` 对每阶段 `Ticks/VelocityX/VelocityY/PositionY/Stun` 做精确快照校验；232 映射本地 `LogicState=Knockdown`、5120 映射 `Wakeup`；本地 AirCombo 期间免疫 Strike/Projectile/Throw（对应 SCA）。AIR 231/232/5120 通过 `binding.json` 新 clip `air_combo_231(loop=False)`/`air_combo_232(loop=True)`/`air_combo_5120(loop=True)`（`clock='phase'`）与 `FighterVisual` 专用早分支逐帧播放（对原生 trace `ae` 0 不一致）。
 - 配套修正：230/640 不再用旧通用 fall/bounce 近似，命中 `hitstopByOutcome` 改为本地 `(attacker=10, defender=0)`（对齐 trace `hp=10..0` 与 231 不被 `HitstopRemainingFrames` 冻结而靠 `sh` 的采样事实），block 保持 `(10, 9)`。

@@ -249,7 +249,7 @@ COMMANDS = {
     # consumed by GuardCancelDefinition during the 150/152 block-shake window.
     'gcCD': dict(directions=[], buttons=['HeavyPunch', 'HeavyKick'], priority=10, exactButtons=True,
                  matchHeldChord=True, chordWindowFrames=0, maxSequenceFrames=1, buttonToleranceFrames=0,
-                 bufferLifetimeFrames=2),
+                 bufferLifetimeFrames=0),
     # CMD `"x" && "holdfwd" && !"holddown"` (Zero2k0.cmd L768/L791): forward held + LP.
     # Input pressed during the long 5C hitstop must survive to the thaw (native rel13 -> rel56).
     '6A': dict(directions=['Forward'], buttons=['LightPunch'], priority=6,

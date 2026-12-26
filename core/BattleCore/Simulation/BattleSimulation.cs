@@ -82,6 +82,7 @@ public sealed class BattleSimulation
     private readonly StageDefinition _stage;
     private readonly bool _useFighterSeparation;
     private readonly bool _hasScriptedPause;
+    private readonly bool[] _hasBlockShakeGuardCancel;
     // 原版推挤是双方交互规则：只有两名角色都显式配置时才整场启用，
     // 混用配置保持既有 D73/D94，且与 P1/P2 座位无关（对称谓词）。
     private readonly bool _useOriginalPush;
@@ -110,6 +111,8 @@ public sealed class BattleSimulation
             _roster.Player2.OriginalPush!.WallKnockbackTransfer;
         _hasScriptedPause = new[] { _roster.Player1, _roster.Player2 }.Any(fighter => fighter.Moves.Any(move =>
             move.Projectiles.Any(projectile => projectile.Timeline?.RequestPauseOnHit == true)));
+        _hasBlockShakeGuardCancel = new[] { _roster.Player1, _roster.Player2 }
+            .Select(fighter => fighter.Moves.Any(move => move.GuardCancel?.AllowDuringBlockShake == true)).ToArray();
         _stage = stage ?? StageDefinition.CreateDefault(_roster.FacingGroundSeparation);
         training?.Validate();
         _training = training;
@@ -290,6 +293,7 @@ public sealed class BattleSimulation
                 fighters[seat] = fighter with
                 {
                     Recognition = recognition,
+                    BlockShakeEntryPower = null,
                     RecoveryInput = recoveryInput,
                     MovementInput = TrackRecoveryMovementDuringPause(fighter, actionFrames, resolved, state.Frame) is { } tracked
                         ? RecoveryInputCapture.ConsumeCapturedBackDash(tracked, recoveryInput, state.Frame) : null,
@@ -323,7 +327,7 @@ public sealed class BattleSimulation
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
             //    继续采样输入，只在恢复后按原规则消费，不推进招式、移动或 Hitstop。
-            if (state.SuperPause.Frozen(i) && fighter.LaunchReaction?.Profile.AirCombo != true)
+            if (state.SuperPause.Frozen(i))
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
@@ -409,7 +413,8 @@ public sealed class BattleSimulation
                 {
                     RecognitionState gcRecognition = frozenRecognition;
                     if (FighterStateMachine.TryGuardCancel(
-                            definition, ref gcRecognition, state.Frame, fighter.Power, 0, inBlockShake: true)
+                            definition, ref gcRecognition, state.Frame, fighter.Power, 0, inBlockShake: true,
+                            frozen: true, blockShakeEntryPower: fighter.BlockShakeEntryPower)
                         is { MoveId: { } gcMoveId } gc && definition.FindMoveById(gcMoveId) is { } gcMove)
                     {
                         FighterState opponentState = state.Fighters[1 - i];
@@ -524,6 +529,10 @@ public sealed class BattleSimulation
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
+            if (_hasBlockShakeGuardCancel[i] && resolved.Back &&
+                fighter.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching &&
+                HasForwardGuardThreat(state, i))
+                recognition = FighterStateMachine.ConsumePreGuardChord(definition, recognition);
             MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
             RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
                 RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
@@ -620,7 +629,8 @@ public sealed class BattleSimulation
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames,
                 horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right),
-                inBlockShakeBoundary: fighter.BlockShakeBoundary);
+                inBlockShakeBoundary: fighter.BlockShakeBoundary,
+                blockShakeEntryPower: fighter.BlockShakeEntryPower);
 
             bool latched = fighter.InputFollowUpLatched;
             FixedPoint carry = fighter.FollowUpCarryX;
@@ -1045,6 +1055,14 @@ public sealed class BattleSimulation
             if (previous.LaunchReaction is { Phase: LaunchReactionPhase.Tech } groundRecovery &&
                 candidates[i].LaunchReaction is null && candidates[i].LogicState == FighterLogicState.Standing)
                 candidates[i].RecoveryProtectionRemainingFrames = groundRecovery.Profile.GroundTech!.PostRecoveryProtectionFrames;
+            if (previous.LaunchReaction is { Phase: LaunchReactionPhase.AirCombo5120 } &&
+                candidates[i].LaunchReaction is null && candidates[i].LogicState == FighterLogicState.Standing)
+            {
+                // State 5120's last SCA window protects the exit collision step and the next two.
+                candidates[i].ProtectWakeup = true;
+                candidates[i].RecoveryProtectionRemainingFrames = Math.Max(2,
+                    candidates[i].RecoveryProtectionRemainingFrames);
+            }
         }
 
         // 终局演出：双方不再参与攻击/投掷物接触，只完成当前动作与受击运动。
@@ -1147,6 +1165,7 @@ public sealed class BattleSimulation
                 GroundReaction = candidates[i].GroundReaction,
                 HitstopRemainingFrames = candidates[i].HitstopRemainingFrames,
                 BlockShakeBoundary = candidates[i].BlockShakeBoundary && candidates[i].LogicState == FighterLogicState.Blockstun,
+                BlockShakeEntryPower = null,
                 ProjectileSpawnMask = candidates[i].ProjectileSpawnMask,
                 HitLaunchGravity = candidates[i].HitLaunchGravity,
                 LaunchReaction = candidates[i].LaunchReaction,
@@ -1556,6 +1575,13 @@ public sealed class BattleSimulation
         SuperPauseState nextSuperPause = nextRound.IsFinished || koDetected ? default
             : advancedPause.IsActive ? advancedPause
             : superPauseRequest ?? default;
+        // A launch during the pause grants the native 11-frame hitshake allowance for that pause.
+        // An existing reaction carries no allowance into a later pause.
+        if (nextSuperPause.IsActive)
+            for (int i = 0; i < nextFighters.Length; i++)
+                if (outcomes[i] is { Launch: true } &&
+                    nextFighters[i].LaunchReaction is { Phase: LaunchReactionPhase.AirCombo231, Ticks: 0 })
+                    nextSuperPause = nextSuperPause.AllowAirComboMovement(i, hitShakeFrames: 11);
 
         int snapshotVersion = reversed.HasValue ? Math.Max(state.StateVersion, BattleState.CurrentStateVersion) : state.StateVersion;
         if (nextFighters.Any(f => f.HitDefPayloads is not null || f.MaxModeRemainingFrames > 0 ||
@@ -1756,6 +1782,7 @@ public sealed class BattleSimulation
                 next[seat] = before with
                 {
                     Recognition = recognition,
+                    BlockShakeEntryPower = null,
                     RecoveryInput = recoveryInput,
                     MovementInput = movementInput,
                     // MAX duration remains wall-clock; round clock/entity/pose clocks do not.
@@ -1793,6 +1820,7 @@ public sealed class BattleSimulation
                 GroundGuardCrouching = null,
                 GuardWalkMomentum = candidate.GuardWalkMomentum,
                 StunRemainingFrames = candidate.StunRemainingFrames,
+                BlockShakeEntryPower = null,
                 MovementTicks = candidate.MovementTicks,
                 HitstopRemainingFrames = candidate.HitstopRemainingFrames,
                 ProjectileSpawnMask = candidate.ProjectileSpawnMask,
@@ -1815,7 +1843,13 @@ public sealed class BattleSimulation
         int remaining = pause.RemainingFrames - 1;
         if (remaining <= 0)
             return default;
-        return new SuperPauseState(pause.Initiator, remaining, Math.Max(0, pause.MovetimeRemaining - 1));
+        return pause with
+        {
+            RemainingFrames = remaining,
+            MovetimeRemaining = Math.Max(0, pause.MovetimeRemaining - 1),
+            Player1AirComboMovetime = Math.Max(0, pause.Player1AirComboMovetime - 1),
+            Player2AirComboMovetime = Math.Max(0, pause.Player2AirComboMovetime - 1),
+        };
     }
 
     private ScriptedPauseState AdvanceScriptedPause(BattleState state, FighterCandidate[] candidates,
@@ -2161,6 +2195,8 @@ public sealed class BattleSimulation
                     LastReceivedHitDefId = settled.SourceHitDefId,
                     ComboRecord = comboAfter,
                     BlockShakeBoundary = !defenderState.IsAirborne && settled.Hitstop.DefenderFrames == 0,
+                    BlockShakeEntryPower = !defenderState.IsAirborne && _hasBlockShakeGuardCancel[defender] &&
+                        settled.DefenderPower > 0 ? defenderState.Power : null,
                 };
                 outcomes[defender] = settled with { Damage = chipDamage };
                 fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
@@ -3455,6 +3491,7 @@ public sealed class BattleSimulation
 
         if (guarding)
         {
+            int hitstop = stop?.Block.DefenderFrames ?? hit.HitstopFrames;
             int chip = DynamicDamageRules.ApplyEntityChip(span?.GuardDamage ?? 0, _roster.Fighter(target).DamageRules,
                 HasHitMoveType(defender.LogicState));
             FixedPoint knockback = hit.EffectiveBlockKnockback;
@@ -3479,6 +3516,10 @@ public sealed class BattleSimulation
                 ProjectileSpawnMask = 0,
                 HitConfirmFrame = -1,
                 BlockConfirmFrame = -1,
+                BlockShakeBoundary = defender.BlockShakeBoundary ||
+                    !defenderAirborne && _hasBlockShakeGuardCancel[target] && hitstop == 0,
+                BlockShakeEntryPower = !defenderAirborne && _hasBlockShakeGuardCancel[target] && hit.GivePowerGuard > 0
+                    ? defender.BlockShakeEntryPower ?? defender.Power : defender.BlockShakeEntryPower,
             };
 
             fighters[projectile.OwnerFighterId] = GrantPower(
@@ -3487,10 +3528,11 @@ public sealed class BattleSimulation
             events.Add(new ProjectileEvent(BattleEventType.ProjectileBlocked,
                 projectile.OwnerFighterId, target, projectile.TypeId, hit.BlockstunFrames, ContactBox: contactBox));
             // 成功防御与命中走同一个停顿入口（D103）：只冻结目标，不冻结远处发射者。
-            ApplyRemoteHitstop(fighters, target, stop?.Block.DefenderFrames ?? hit.HitstopFrames);
+            ApplyRemoteHitstop(fighters, target, hitstop);
             return;
         }
 
+        defender = defender with { BlockShakeBoundary = false, BlockShakeEntryPower = null };
         int damage = hit.Damage;
         bool counterHit = IsAttacking(defender, _roster.Fighter(target));
         if (span?.DynamicDamage is { } dynamic)
@@ -4343,6 +4385,8 @@ public sealed class BattleSimulation
             fighters[i] = fighter with
             {
                 LogicState = FighterLogicState.Knockdown,
+                BlockShakeBoundary = false,
+                BlockShakeEntryPower = null,
                 MoveId = null,
                 PhaseRemainingFrames = 0,
                 StunRemainingFrames = 240,

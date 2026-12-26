@@ -129,6 +129,9 @@ public readonly record struct FighterState(
     /// <summary>Last Blockstun shake snapshot (hs just reached 0, stun not yet decremented); opt-in GuardCancel window.</summary>
     public bool BlockShakeBoundary { get; init; }
 
+    /// <summary>Meter sampled by a shake cancel before the first block reward becomes eligible.</summary>
+    public int? BlockShakeEntryPower { get; init; }
+
     internal bool InputFollowUpLatched { get; init; }
     internal FixedPoint FollowUpCarryX { get; init; }
     internal int FollowUpCarryTicks { get; init; }
@@ -570,6 +573,10 @@ public readonly record struct FighterState(
 
         if (BlockShakeBoundary && LogicState != FighterLogicState.Blockstun)
             throw new InvalidOperationException($"角色 {Id} 的非防御硬直状态携带了 BlockShakeBoundary。");
+        if (BlockShakeEntryPower is { } entryPower &&
+            (LogicState != FighterLogicState.Blockstun || !BlockShakeBoundary && HitstopRemainingFrames == 0 ||
+                entryPower is < 0 or > MaxPower))
+            throw new InvalidOperationException($"角色 {Id} 的 BlockShakeEntryPower 不在合法防御震动快照内。");
         if (LaunchReaction is { } airComboReaction &&
             ScriptedLaunchLanding.IsAirComboPhase(airComboReaction.Phase) != airComboReaction.Profile.AirCombo)
             throw new InvalidOperationException($"角色 {Id} 的 AirCombo 阶段与 profile 标记不一致。");

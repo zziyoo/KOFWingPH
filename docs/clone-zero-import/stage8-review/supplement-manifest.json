@@ -1,0 +1,330 @@
+{
+  "gate": {
+    "engineHash": "35fc84a080331fe7201591071f8aed94f1328ad40f2c073454100a5c39beab59",
+    "probeSourceHash": "2b669bc4ae5bbea995088323da6ab3c60640927bffa8666ae3b069e455897206",
+    "rawSourceHash": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc"
+  },
+  "cases": {
+    "audit_late_superpause_250": {
+      "scenario": {
+        "name": "audit_late_superpause_250",
+        "maxFrames": 300,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 70,
+            "lenRS2": 1,
+            "buttons": [
+              "x",
+              "a",
+              "y"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 3000
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m30_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "a288ef0e194bd5a6bd091c7d3d6cfd575f37a9d29c52a44bcc959efb326bc0e4",
+      "traceSha256": "c55eb75e93b1069c5a97345900f4a5e23f22c2969c36875bb764d6d0bf3bd2e1",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 140
+    },
+    "audit_whiff_640": {
+      "scenario": {
+        "name": "audit_whiff_640",
+        "maxFrames": 300,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 5,
+            "lenRS2": 8,
+            "buttons": [
+              "up"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 13,
+            "lenRS2": 2,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true
+      },
+      "stage": "stages/cz_s_p1_m70_p2_140_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "1c3d8124c0f3426bf00f355280c3b13b42d15fc9b69766a1b63ddc17d7b358b8",
+      "traceSha256": "445b6cc1d4ca566f564be4eac0088fbac40faee0fa547428d52edc2365ab1cf1",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 140
+    },
+    "audit_gc150_p980_k10": {
+      "scenario": {
+        "name": "audit_gc150_p980_k10",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 980
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "6f6058bd84a19cd689e70db851dbd2e793de89c6100d4436e97926a7d74d1085",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    },
+    "audit_gc150_p999_k10": {
+      "scenario": {
+        "name": "audit_gc150_p999_k10",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 999
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "797e3ed86352cdf10289f4cd42e34d201fe4f90934bd3edaaf670f001169c48b",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    },
+    "audit_gc150_p980_k11": {
+      "scenario": {
+        "name": "audit_gc150_p980_k11",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 11,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 980
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "773375b43471283d51946281dc6b841d3dcbe68aed4203f3a1472ea20c954b27",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    },
+    "audit_gc150_p999_k11": {
+      "scenario": {
+        "name": "audit_gc150_p999_k11",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 11,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 999
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "d7fd05ad0e0c627d9caab1ce8f8906a2e171ef4e01b01fc25b7a65c0daf2fbe0",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    },
+    "audit_gc150_p980_k14": {
+      "scenario": {
+        "name": "audit_gc150_p980_k14",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 980
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "0c66710041a61f5926ee7a3d0f5918f5a41def93c7ed2b7aec66a747bb6a045f",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    },
+    "audit_gc150_p999_k14": {
+      "scenario": {
+        "name": "audit_gc150_p999_k14",
+        "maxFrames": 210,
+        "seed": 1337,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 9,
+            "lenRS2": 120,
+            "buttons": [
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 5,
+            "lenRS2": 2,
+            "buttons": [
+              "b"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 1,
+            "buttons": [
+              "y",
+              "b"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 999
+      },
+      "stage": "stages/cz_s_p1_m70_p2_m10_y_0_cam_0_w1_nsw1.def",
+      "stageHash": "6759ac1516a1ea4a6af018a07a3690e9e53431c6a6a2f427b0a43362eeb640ed",
+      "traceSha256": "a6cc1846bb544c7fbbc7928ac541530e1277f813438ebb0d5f089036006c161f",
+      "rs2FirstFrame": 123,
+      "maxRelativeFrame": 30
+    }
+  }
+}

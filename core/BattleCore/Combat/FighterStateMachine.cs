@@ -125,7 +125,8 @@ public static class FighterStateMachine
         int? bufferedJumpHorizontal = null,
         int? actionBufferFrames = null,
         bool horizontalConflict = false,
-        bool inBlockShakeBoundary = false)
+        bool inBlockShakeBoundary = false,
+        int? blockShakeEntryPower = null)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -456,7 +457,7 @@ public static class FighterStateMachine
 
             if (state == FighterLogicState.Blockstun &&
                 TryGuardCancel(definition, ref recognition, frame, power, logicStateTicks,
-                    inBlockShake: inBlockShakeBoundary) is { } guardCancel)
+                    inBlockShake: inBlockShakeBoundary, blockShakeEntryPower: blockShakeEntryPower) is { } guardCancel)
                 return guardCancel;
 
             int stunRemaining = stunRemainingFrames - 1;
@@ -1018,7 +1019,8 @@ public static class FighterStateMachine
     }
 
     internal static FighterActionTick? TryGuardCancel(FighterDefinition definition, ref RecognitionState recognition,
-        int frame, int power, int logicStateTicks, bool inBlockShake = false)
+        int frame, int power, int logicStateTicks, bool inBlockShake = false, bool frozen = false,
+        int? blockShakeEntryPower = null)
     {
         foreach (BufferedResult result in CommandCandidates(recognition, definition))
         {
@@ -1033,10 +1035,10 @@ public static class FighterStateMachine
                 // the legacy logicStateTicks minimum; legacy moves never use shake gating.
                 if (guardCancel.AllowDuringBlockShake)
                 {
-                    if (!inBlockShake)
+                    if (!inBlockShake || match.ButtonFrame != frame || blockShakeEntryPower < guardCancel.PowerCost)
                         continue;
                 }
-                else if (logicStateTicks < guardCancel.MinimumBlockstunTicks)
+                else if (frozen || logicStateTicks < guardCancel.MinimumBlockstunTicks)
                     continue;
                 recognition = recognition.WithStartedMoveInputConsumed(match.RecognizedFrame);
                 return new FighterActionTick(
@@ -1051,6 +1053,17 @@ public static class FighterStateMachine
             }
         }
         return null;
+    }
+
+    internal static RecognitionState ConsumePreGuardChord(FighterDefinition definition, RecognitionState recognition)
+    {
+        foreach (BufferedResult result in CommandCandidates(recognition, definition))
+        {
+            if (!result.Consumed && definition.FindMoves(result.Match.CommandId)
+                    .Any(move => move.GuardCancel?.AllowDuringBlockShake == true))
+                return recognition.WithClosedActionInputConsumed(result.Match);
+        }
+        return recognition;
     }
 
     private static bool AllowsReservation(RecognitionState recognition, CommandDefinition reservation,
