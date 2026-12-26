@@ -1,4 +1,4 @@
-"""Drive real I2 menu inputs and capture matched H2 presentation frames on Windows."""
+"""Drive real I2 menu inputs and capture matched 2D and 3D presentation frames on Windows."""
 import argparse
 import hashlib
 import json
@@ -34,6 +34,8 @@ def presets(work):
 
 def capture(godot, out, stage, mode, case, method, config, extra=()):
     out = Path(out).resolve()
+    if stage == "tower" and mode == "training":
+        raise ValueError("The tower belongs to the competitive stage list")
     if (case == "switch" and (mode, stage) != ("training", "alley") or
             (case == "handoff") != (mode == "team") or
             case in ("guard", "reverse", "ko") and mode != "duel"):
@@ -57,23 +59,16 @@ def capture(godot, out, stage, mode, case, method, config, extra=()):
         args += ["--ui-round-time=1"]
     for t, key in taps.items():
         tap(t,key)
-    if mode == "team":
-        tap(152,"D")
-        tap(161,"D")
-        if stage == "forest":
-            tap(170,"D")
-    elif practice:
-        tap(120,"D")
-        if stage == "forest":
-            tap(129,"D")
-    else:
-        tap(98,"D")
-        tap(106,"D")
-        if stage == "forest":
-            tap(115,"D")
+    # In the full carousel the 2D tower is the duel/team default. The next
+    # stop is Underground Lab, followed by the sorted stage3d-*.json entries.
+    if stage != "tower":
+        times = {"team": (152,161,170,178), "training": (120,129,135), "duel": (98,106,115,124)}
+        count = (1 if practice else 2) + ("alley","forest","third-heights").index(stage)
+        for frame in times[mode][:count]:
+            tap(frame, "D")
     tap(184 if mode == "team" else 140,"Enter")
     if config != "off":
-        path = ROOT / f"tests/CombatVisuals/{config}.json"
+        path = config if isinstance(config, Path) else ROOT / f"tests/CombatVisuals/{config}.json"
         args.append(f"--combat-visuals={path.resolve()}")
     steps = "10:down:S 13:down:D 16:up:S 17:down:J 21:up:D 21:up:J"
     end = 536
@@ -125,7 +120,12 @@ def capture(godot, out, stage, mode, case, method, config, extra=()):
     assert "ERROR:" not in log and "Exception:" not in log and "sidecar ignored" not in log, out
     assert "[Palette] P1 member=0 fighter=TerryStrongRisingTackle slot=2" in log, out
     assert "[Palette] P2 member=0 fighter=TerryStrongRisingTackle slot=8" in log, out
-    assert f"[Stage3D] id=stage3d-{stage}" in log and "[VisualAudit]" in log, out
+    expected = "wing-twin-dragon-tower" if stage == "tower" else f"stage3d-{stage}"
+    assert f"[MvpStage] id={expected} " in log and "[VisualAudit]" in log, out
+    assert (f"[Stage3D] id={expected} " in log) == (stage != "tower"), out
+    assert "using 2D fallback" not in log and "[BlendEffect]" not in log, out
+    renderer = "Vulkan " if method == "forward_plus" else "OpenGL API "
+    assert renderer in log, out
     # A focus change can release a held direction even when the input schedule
     # itself is complete. Reject a run that produced a different move.
     if mode == "team":
@@ -151,7 +151,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("godot",type=Path)
     p.add_argument("output",type=Path)
-    p.add_argument("stage",choices=["alley","forest"])
+    p.add_argument("stage",choices=["tower","alley","forest","third-heights"])
     p.add_argument("mode",choices=["training","duel","team"])
     p.add_argument("case", choices=["normal","guard","ko","reverse","jump","switch","handoff","reduced","brief"])
     p.add_argument("config", choices=["off","body","ember","violet"])
