@@ -1,0 +1,114 @@
+[
+  {
+    "name": "archive_idle_mirror",
+    "fighters": [
+      "terry",
+      "terry"
+    ],
+    "frames": 380
+  },
+  {
+    "name": "archive_life_edges",
+    "fighters": [
+      "terry",
+      "opponent"
+    ],
+    "frames": 715,
+    "stimuli": [
+      [
+        5,
+        2,
+        -10
+      ],
+      [
+        44,
+        2,
+        -10
+      ],
+      [
+        45,
+        2,
+        -10
+      ],
+      [
+        85,
+        1,
+        -10
+      ],
+      [
+        125,
+        1,
+        -10
+      ],
+      [
+        165,
+        1,
+        -10
+      ],
+      [
+        165,
+        2,
+        -10
+      ],
+      [
+        216,
+        2,
+        -10
+      ],
+      [
+        267,
+        1,
+        -10
+      ],
+      [
+        323,
+        1,
+        -10
+      ],
+      [379, 1, -10],
+      [379, 2, -10]
+    ]
+  },
+  {
+    "name": "archive_pause",
+    "fighters": [
+      "terry",
+      "opponent"
+    ],
+    "frames": 390,
+    "pause": true,
+    "stimuli": [
+      [
+        12,
+        2,
+        -10
+      ]
+    ]
+  },
+  {
+    "name": "archive_terry_hits",
+    "fighters": [
+      "terry",
+      "opponent"
+    ],
+    "frames": 390,
+    "attackAt": 3
+  },
+  {
+    "name": "archive_terry_is_hit",
+    "fighters": [
+      "terry",
+      "opponent"
+    ],
+    "frames": 390,
+    "opponentAttack": true
+  },
+  {
+    "name": "original_fixture",
+    "fighters": [
+      "fixture",
+      "opponent"
+    ],
+    "frames": 70
+  }
+]

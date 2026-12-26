@@ -1,0 +1,86 @@
+--- a/src/char.go
++++ b/src/char.go
+@@ -6815,7 +6815,9 @@
+ }
+ 
+ func (c *Char) stateChange1(no int32, pn int) bool {
++	transitionState("before_change", c)
+ 	if sys.changeStateNest >= MaxLoop {
++		transitionState("loop_cap", c)
+ 		sys.appendToConsole(c.warn() + fmt.Sprintf("state machine stuck in loop (stopped after %v loops): %v -> %v -> %v", sys.changeStateNest, c.ss.prevno, c.ss.no, no))
+ 		LogMessage("Maximum ChangeState loops: %v, %v, %v -> %v -> %v", sys.changeStateNest, c.name, c.ss.prevno, c.ss.no, no)
+ 		return false
+@@ -6923,6 +6925,7 @@
+ 	}
+ 
+ 	c.stchtmp = true
++	transitionState("after_change", c)
+ 	return true
+ }
+ 
+@@ -6958,6 +6961,7 @@
+ func (c *Char) stateChange2() bool {
+ 	if c.stchtmp && !c.hitPause() {
+ 		c.ss.sb.init(c)
++		transitionState("after_init", c)
+ 		// Execute explod removeOnChangeState
+ 		for i := range sys.explods[c.playerNo] {
+ 			e := sys.explods[c.playerNo][i]
+@@ -8351,6 +8355,9 @@
+ 	}
+ 
+ 	c.cnsvar[i] = v       // Create or update the key
++	if transitionWatched(c) && c.helperId == 9900 && i >= 9 && i <= 15 {
++		transitionEmit("var_write", c, map[string]any{"var": i, "value": v})
++	}
+ 	return BytecodeInt(v) // We also return the value because var assignment can be used in expressions
+ }
+ 
+@@ -14001,6 +14008,7 @@
+ }
+ 
+ func (cl *CharList) action() {
++	transitionBegin()
+ 	// Reorder the slice so the following loop hits characters in priority order
+ 	// Sorting the characters first makes new helpers wait for their turn and allows RunOrder trigger accuracy
+ 	cl.updateRunOrder()
+--- a/src/bytecode.go
++++ b/src/bytecode.go
+@@ -5204,6 +5204,7 @@
+ 					continue
+ 				}
+ 			}
++			transitionController(c, sc)
+ 			if sc.Run(c, ps) {
+ 				return true
+ 			}
+@@ -16961,6 +16962,9 @@
+ }
+ 
+ func (sb *StateBytecode) run(c *Char) (changeState bool) {
++	if sb == c.ss.sb {
++		transitionState("run", c)
++	}
+ 	// sb == c.ss.sb picks c.ss.ps (normal state) vs sb.ctrlsps (negative state)
+ 	// TODO: Maybe this could be better
+ 	ctrlsps := sb.ctrlsps
+--- a/src/input.go
++++ b/src/input.go
+@@ -2822,6 +2822,7 @@
+ 		}
+ 	}
+ 
++	buttons = transitionInput(char, buttons)
+ 	// Convert bool slice back to named inputs
+ 	U, D, L, R := buttons[0], buttons[1], buttons[2], buttons[3]
+ 	a, b, c := buttons[4], buttons[5], buttons[6]
+--- a/src/system.go
++++ b/src/system.go
+@@ -2830,6 +2830,7 @@
+ 	if s.matchPaused() {
+ 		return
+ 	}
++	defer transitionEnd()
+ 
+ 	var x, y, scl float32 = s.cam.Pos[0], s.cam.Pos[1], s.cam.Scale / s.cam.BaseScale()
+ 	s.cam.ResetTracking()

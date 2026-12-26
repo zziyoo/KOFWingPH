@@ -1,0 +1,86 @@
+[Statedef 5900]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5900, Ready]
+type = ChangeState
+trigger1 = Time = 0
+value = 190
+
+[Statedef 190]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 190, Fight]
+type = ChangeState
+trigger1 = RoundState = 2
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 0, Close]
+type = PosSet
+trigger1 = Time = 0
+x = -30
+y = 0
+
+[State 0, Pause]
+type = Pause
+trigger1 = Time = 7 && @PAUSE@
+time = 8
+movetime = 0
+
+[State 0, Attack]
+type = ChangeState
+trigger1 = Time = 10 && @ATTACK@ && Var(0) = 0
+value = 1000
+
+[Statedef 1000]
+type = S
+movetype = A
+physics = N
+anim = 1000
+ctrl = 0
+
+[State 1000, Contact range]
+type = PosSet
+trigger1 = Time = 0
+x = enemy, pos x
+y = 0
+
+[State 1000, Strike]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+damage = 11
+pausetime = 6,7
+sparkno = -1
+hitsound = -1
+ground.type = High
+ground.hittime = 15
+ground.slidetime = 5
+ground.velocity = -2
+air.velocity = -2,-2
+
+[State 1000, Mark done]
+type = VarSet
+trigger1 = Time = 0
+v = 0
+value = 1
+
+[State 1000, End]
+type = ChangeState
+trigger1 = Time >= 12
+value = 0

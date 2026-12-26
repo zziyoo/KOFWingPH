@@ -1,0 +1,239 @@
+[Statedef 5900]
+type = S
+physics = N
+anim = 0
+ctrl = 0
+
+[State 5900, Ready]
+type = ChangeState
+trigger1 = Time = 0
+value = 190
+
+[Statedef 190]
+type = S
+physics = N
+anim = 0
+ctrl = 0
+
+[State 190, Fight]
+type = ChangeState
+trigger1 = RoundState = 2
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 0
+
+[State 0, Transition order]
+type = Helper
+trigger1 = Time = 1
+id = 19900
+stateno = 19900
+pos = 0,0
+
+[State 0, Unbounded reentry]
+type = Helper
+trigger1 = Time = 2
+id = 19901
+stateno = 19910
+pos = 0,0
+
+[State 0, Hitpause]
+type = Helper
+trigger1 = Time = 3
+id = 19902
+stateno = 19920
+pos = 0,0
+
+[State 0, Engine pause]
+type = Pause
+trigger1 = Time = 16
+time = 5
+movetime = 0
+
+[Statedef 19900]
+type = S
+physics = N
+anim = 1001
+
+[State 19900, Actor once per entry]
+type = VarAdd
+trigger1 = 1
+v = 0
+value = 1
+persistent = 0
+
+[State 19900, Float survives]
+type = VarSet
+trigger1 = Time = 1
+fv = 0
+value = 2.5
+
+[State 19900, Before transition]
+type = VarSet
+trigger1 = Time = 3
+v = 1
+value = 7
+
+[State 19900, First true edge]
+type = ChangeState
+trigger1 = Time = 3
+value = 19901
+
+[State 19900, Competing true edge]
+type = ChangeState
+trigger1 = Time = 3
+value = 19904
+
+[State 19900, Unreachable tail]
+type = VarSet
+trigger1 = Time = 3
+v = 2
+value = 99
+
+[Statedef 19901]
+type = S
+physics = N
+anim = 1001
+
+[State 19901, Once per entry]
+type = VarAdd
+trigger1 = 1
+v = 0
+value = 1
+persistent = 0
+
+[State 19901, Time zero and actor variables visible]
+type = VarAdd
+trigger1 = Time = 0 && Var(1) = 7 && FVar(0) = 2.5 && Var(2) = 0
+v = 3
+value = 1
+
+[State 19901, Finite same-frame self reentry]
+type = ChangeState
+trigger1 = Time = 0 && Var(0) < 3
+value = 19901
+
+[State 19901, After animation advances]
+type = ChangeState
+trigger1 = Time = 3
+value = 19902
+
+[Statedef 19902]
+type = S
+physics = N
+
+[State 19902, Return with explicit animation]
+type = ChangeState
+trigger1 = Time = 3
+value = 19903
+anim = 1001
+
+[Statedef 19903]
+type = S
+physics = N
+
+[Statedef 19904]
+type = S
+physics = N
+
+[Statedef 19910]
+type = S
+physics = N
+anim = 1001
+
+[State 19910, Count body executions]
+type = VarAdd
+trigger1 = Time = 0
+v = 0
+value = 1
+persistent = 0
+
+[State 19910, Reenter until engine caps]
+type = ChangeState
+trigger1 = Time = 0
+value = 19910
+
+[State 19910, Even rejected self change aborts tail]
+type = VarSet
+trigger1 = Time = 0
+v = 2
+value = 99
+
+[State 19910, Following frame proves recovery]
+type = ChangeState
+trigger1 = Time = 1
+value = 19911
+
+[Statedef 19911]
+type = S
+physics = N
+
+[Statedef 19920]
+type = S
+movetype = A
+physics = N
+anim = 1000
+
+[State 19920, Align for actual collision]
+type = PosSet
+trigger1 = Time = 0
+x = enemy, pos x
+y = 0
+
+[State 19920, Set source persistent slot zero]
+type = VarAdd
+trigger1 = 1
+v = 0
+value = 1
+persistent = 0
+
+[State 19920, Strike]
+type = HitDef
+trigger1 = Time = 1
+attr = S, NA
+hitflag = MAF
+damage = 11
+pausetime = 7,5
+sparkno = -1
+hitsound = -1
+ground.type = High
+ground.hittime = 15
+ground.slidetime = 5
+ground.velocity = -2
+
+[State 19920, Change during own hitpause]
+type = ChangeState
+trigger1 = HitPauseTime > 0
+value = 19921
+ignorehitpause = 1
+persistent = 2
+
+[Statedef 19921]
+type = S
+physics = N
+anim = 1001
+
+[State 19921, Once after the carried slot is cleared]
+type = VarAdd
+trigger1 = 1
+v = 1
+value = 1
+ignorehitpause = 1
+persistent = 0
+
+[State 19921, Can run destination body before statedef init]
+type = VarAdd
+trigger1 = Time = 0 && HitPauseTime > 0
+v = 3
+value = 1
+ignorehitpause = 1
+
+[State 19921, Default controller waits]
+type = VarAdd
+trigger1 = Time = 0
+v = 4
+value = 1

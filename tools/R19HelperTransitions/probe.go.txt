@@ -1,0 +1,139 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+type transitionStimulus struct {
+	At        int
+	Seat      int
+	LifeDelta int
+}
+
+type transitionScenario struct {
+	Frames   int
+	Seed     int32
+	AttackAt int
+	Stimuli  []transitionStimulus
+}
+
+var transitionConfig transitionScenario
+var transitionFile *os.File
+var transitionLog *json.Encoder
+var transitionFrame = -1
+var transitionRound2 = -1
+var transitionSeq int
+
+func transitionBegin() {
+	if transitionFrame == -1 {
+		path := os.Getenv("R19_TRANSITION_TRACE")
+		if path == "" {
+			return
+		}
+		scenario, err := os.ReadFile(os.Getenv("R19_TRANSITION_SCENARIO"))
+		if err != nil {
+			panic(err)
+		}
+		if err := json.Unmarshal(scenario, &transitionConfig); err != nil {
+			panic(err)
+		}
+		transitionFile, err = os.Create(path)
+		if err != nil {
+			panic(err)
+		}
+		transitionLog = json.NewEncoder(transitionFile)
+		sys.randseed = transitionConfig.Seed
+	}
+	transitionFrame++
+	if transitionRound2 < 0 && sys.roundState() == 2 {
+		transitionRound2 = transitionFrame
+	}
+	if transitionRound2 < 0 {
+		return
+	}
+	// Boundary stimulus only. It calls the ordinary life setter and never
+	// changes the helper, state time, flags, pause status, or animation.
+	for _, stimulus := range transitionConfig.Stimuli {
+		if transitionFrame-transitionRound2 == stimulus.At {
+			root := sys.chars[stimulus.Seat-1][0]
+			before := root.life
+			root.lifeAdd(float64(stimulus.LifeDelta), false, true)
+			transitionEmit("life_stimulus", root, map[string]any{"before": before, "after": root.life})
+		}
+	}
+}
+
+func transitionInput(c *Char, buttons [14]bool) [14]bool {
+	if transitionLog != nil && transitionConfig.AttackAt >= 0 &&
+		transitionRound2 >= 0 && transitionFrame-transitionRound2 == transitionConfig.AttackAt && c.playerNo == 0 {
+		buttons[4] = true
+	}
+	return buttons
+}
+
+func transitionWatched(c *Char) bool {
+	return transitionLog != nil && c.helperIndex > 0 &&
+		(c.helperId == 9900 || c.helperId >= 19900 && c.helperId <= 19902)
+}
+
+func transitionEmit(event string, c *Char, fields map[string]any) {
+	transitionSeq++
+	fields["seq"], fields["frame"], fields["event"] = transitionSeq, transitionFrame, event
+	fields["rs2"] = transitionRound2
+	if c != nil {
+		fields["seat"], fields["id"], fields["helper"] = c.playerNo+1, c.id, c.helperId
+		fields["state"], fields["time"] = c.ss.no, c.ss.time
+		fields["paused"], fields["hitpause"], fields["pending"] = c.pauseBool, c.hitPauseTime, c.stchtmp
+		fields["pauseBudget"], fields["hpPersistentIndex"] = c.pauseMovetime, c.hitStateChangeIdx
+		fields["anim"] = c.animNo
+		if c.anim != nil {
+			fields["animClock"] = [3]int32{c.anim.curtime, c.anim.curelem, c.anim.curelemtime}
+		}
+		fields["persistent"] = c.ss.ps
+		if c.helperId == 9900 {
+			fields["vars"] = [8]int32{c.cnsvar[9], c.cnsvar[10], c.cnsvar[11], c.cnsvar[12], c.cnsvar[13], c.cnsvar[15], c.cnsvar[33], c.cnsvar[41]}
+		} else if c.helperId >= 19900 {
+			fields["vars"] = [8]int32{c.cnsvar[0], c.cnsvar[1], c.cnsvar[2], c.cnsvar[3], c.cnsvar[4], c.cnsvar[5], c.cnsvar[6], c.cnsvar[7]}
+		}
+	}
+	if err := transitionLog.Encode(fields); err != nil {
+		panic(err)
+	}
+}
+
+func transitionState(event string, c *Char) {
+	if transitionWatched(c) {
+		transitionEmit(event, c, map[string]any{"nest": sys.changeStateNest, "prev": c.ss.prevno, "minus": c.minus})
+	}
+}
+
+func transitionController(c *Char, sc StateController) {
+	if !transitionWatched(c) || c.helperId != 9900 {
+		return
+	}
+	switch sc.(type) {
+	case explod, removeExplod:
+		transitionEmit("effect_controller", c, map[string]any{"controller": fmt.Sprintf("%T", sc)})
+	}
+}
+
+func transitionEnd() {
+	if transitionLog == nil || !sys.tickNextFrame() {
+		return
+	}
+	for _, c := range sys.charList.runOrder {
+		if transitionWatched(c) || c.helperIndex == 0 {
+			transitionEmit("end", c, map[string]any{"life": c.life, "pause": sys.pausetime, "round": sys.roundState()})
+		}
+	}
+	if transitionFrame == transitionConfig.Frames-1 {
+		transitionEmit("done", nil, map[string]any{})
+		if err := transitionFile.Close(); err != nil {
+			panic(err)
+		}
+		fmt.Fprintln(os.Stderr, "R19_TRANSITION_DONE")
+		os.Exit(0)
+	}
+}

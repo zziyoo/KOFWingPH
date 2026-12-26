@@ -1,0 +1,289 @@
+{
+  "projectCommit": "f7747237bd020c48afaab08c3d3de0a07ce598e2",
+  "ikemenCommit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+  "archiveFiles": 41,
+  "memberSha256": {
+    "Terry-KOF98.def": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+    "Member.cns": "ede81972bdebd227faf4ca2d78e0bd15980f1b250f949a4d00d5dd4844e717b3",
+    "Terry-2-3.cns": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4",
+    "Terry.air": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851",
+    "Config.cns": "331cfd1ee377f4649dc49b94d0fc0759f448206086ffc7bfe12e2c3073c5645c"
+  },
+  "engineGitBlobs": {
+    "anim.go": "5c9d9c061f2e47d33d06b25bb32fb76bbf4543f6",
+    "bytecode.go": "f8e6981c11a59f191220192473ba185c3e5bb9f1",
+    "char.go": "82c17cfd35a9a404979b97f0aa708b10a441e837",
+    "compiler.go": "d83faf938e32869c1da03ee37be7405e14140a58",
+    "compiler_functions.go": "59d2e42218b59e916875348ceba8140f5f42ae17",
+    "input.go": "68f7f0bed4d277ee790f0c017d225ee7e3309f39",
+    "system.go": "3d1adce48d8ad64babb590fe865af41966612029"
+  },
+  "states": {
+    "9900": {
+      "line": 2,
+      "controllerCounts": {
+        "varset": 28,
+        "varrandom": 8,
+        "parentvarset": 10,
+        "posadd": 1,
+        "turn": 1,
+        "removeexplod": 2,
+        "explod": 6,
+        "posset": 1,
+        "changestate": 2
+      },
+      "changeState": [
+        {
+          "line": 326,
+          "target": 9901
+        },
+        {
+          "line": 330,
+          "target": 9902
+        }
+      ]
+    },
+    "9901": {
+      "line": 351,
+      "controllerCounts": {
+        "removeexplod": 1,
+        "explod": 2,
+        "varset": 9,
+        "changestate": 3
+      },
+      "changeState": [
+        {
+          "line": 420,
+          "target": 9901
+        },
+        {
+          "line": 424,
+          "target": 9902
+        },
+        {
+          "line": 429,
+          "target": 9900
+        }
+      ]
+    },
+    "9902": {
+      "line": 436,
+      "controllerCounts": {
+        "removeexplod": 1,
+        "explod": 2,
+        "varset": 9,
+        "changestate": 3
+      },
+      "changeState": [
+        {
+          "line": 505,
+          "target": 9901
+        },
+        {
+          "line": 509,
+          "target": 9902
+        },
+        {
+          "line": 514,
+          "target": 9900
+        }
+      ]
+    }
+  },
+  "air": {
+    "action": 9999,
+    "headingLine": 7000,
+    "ticksBeforeWrap": 1
+  },
+  "engineBinarySha256": "66a6bea5f996da9e215984f97b23e205d6c23c8b1d8bdcaaa635bb901a2e932b",
+  "auditToolSha256": {
+    ".gitattributes": "4fb431420ab1a792a0ac12feb2978fab9ad344415db9300b96f737064bc76682",
+    "fixtures/opponent.cns": "a2e7f799c46fbd3a2c3054b8be16ae01ccf9986140ad581766d964e0cdbf0752",
+    "fixtures/probe.air": "f788bcb27750006c6d551bcbb2c7f4b42cbcc571650f74e126e28dd506af5d94",
+    "fixtures/probe.cmd": "c2e38245e24cbc00f125e48097c4f06f55cf64606f357fc5da69d1a83bfec254",
+    "fixtures/probe.def": "2ab21332f5987ae63db6e9006a216340cce48cb4c1e5de06e76b8a9db3083861",
+    "fixtures/transitions.cns": "a7c0c270abd02d32939e9660597d5f641e45d92cebf966fa3243ba9a0862cb21",
+    "instrumentation.patch": "2e313152ee49402ff0c44adabff9f66c3fda11e7aa6f62dafc1b5efeeef1b471",
+    "probe.go.txt": "aea7e04fc5733a9f146c16b3bf5c20fd6a47bb996e12cd7d5852b88654e33668",
+    "run.py": "44a6d373763e783457fcb53947ac19c1fed837c13dc4a673ba89061def12c782",
+    "scenarios.json": "a6c383938bddc7545f6b2c7701aaf63a63d0ab6713a375cfc3423e07b118d7b7",
+    "verify.py": "9611d588d67dc63b8e3955e16aa2d413c55f79029aaa7f2c1db12f02c6d9682a"
+  },
+  "runs": {
+    "archive_idle_mirror": {
+      "frames": 380,
+      "records": 2293,
+      "rawSha256": "b449fec185cf1c056b02e0564a9e97faf56f6c7deed6808f8ecf801f39ae2cf9",
+      "firstRoundState2": 311,
+      "edges": []
+    },
+    "archive_life_edges": {
+      "frames": 715,
+      "records": 3006,
+      "rawSha256": "4cb5ff8957041193935ddb6587f62d53e83e40d35232947c3551fb0a012d183f",
+      "firstRoundState2": 311,
+      "edges": [
+        {
+          "frame": 316,
+          "rs2Offset": 5,
+          "source": 9900,
+          "dest": 9901,
+          "sourceTime": 315
+        },
+        {
+          "frame": 356,
+          "rs2Offset": 45,
+          "source": 9901,
+          "dest": 9901,
+          "sourceTime": 40
+        },
+        {
+          "frame": 396,
+          "rs2Offset": 85,
+          "source": 9901,
+          "dest": 9902,
+          "sourceTime": 40
+        },
+        {
+          "frame": 436,
+          "rs2Offset": 125,
+          "source": 9902,
+          "dest": 9902,
+          "sourceTime": 40
+        },
+        {
+          "frame": 476,
+          "rs2Offset": 165,
+          "source": 9902,
+          "dest": 9901,
+          "sourceTime": 40
+        },
+        {
+          "frame": 527,
+          "rs2Offset": 216,
+          "source": 9901,
+          "dest": 9901,
+          "sourceTime": 51
+        },
+        {
+          "frame": 578,
+          "rs2Offset": 267,
+          "source": 9901,
+          "dest": 9902,
+          "sourceTime": 51
+        },
+        {
+          "frame": 629,
+          "rs2Offset": 318,
+          "source": 9902,
+          "dest": 9900,
+          "sourceTime": 51
+        },
+        {
+          "frame": 634,
+          "rs2Offset": 323,
+          "source": 9900,
+          "dest": 9902,
+          "sourceTime": 5
+        },
+        {
+          "frame": 685,
+          "rs2Offset": 374,
+          "source": 9902,
+          "dest": 9900,
+          "sourceTime": 51
+        },
+        {
+          "frame": 690,
+          "rs2Offset": 379,
+          "source": 9900,
+          "dest": 9901,
+          "sourceTime": 5
+        }
+      ]
+    },
+    "archive_pause": {
+      "frames": 390,
+      "records": 1579,
+      "rawSha256": "e45e8006b33a250e6fd9abb9c0c0b10df676bdd5ab5aac3b97f17ddd45c0456c",
+      "firstRoundState2": 311,
+      "edges": [
+        {
+          "frame": 327,
+          "rs2Offset": 16,
+          "source": 9900,
+          "dest": 9901,
+          "sourceTime": 318
+        },
+        {
+          "frame": 378,
+          "rs2Offset": 67,
+          "source": 9901,
+          "dest": 9900,
+          "sourceTime": 51
+        }
+      ]
+    },
+    "archive_terry_hits": {
+      "frames": 390,
+      "records": 1586,
+      "rawSha256": "da26b497fa293995d52024983b196f3c4fa93927fbddcc5a60c1545465dc5c90",
+      "firstRoundState2": 311,
+      "edges": [
+        {
+          "frame": 319,
+          "rs2Offset": 8,
+          "source": 9900,
+          "dest": 9901,
+          "sourceTime": 318
+        },
+        {
+          "frame": 370,
+          "rs2Offset": 59,
+          "source": 9901,
+          "dest": 9900,
+          "sourceTime": 51
+        }
+      ]
+    },
+    "archive_terry_is_hit": {
+      "frames": 390,
+      "records": 1586,
+      "rawSha256": "36da7c14a901c3ac592e26232f551162a5abb16d1b80eed0df835d30e15d591d",
+      "firstRoundState2": 311,
+      "edges": [
+        {
+          "frame": 322,
+          "rs2Offset": 11,
+          "source": 9900,
+          "dest": 9902,
+          "sourceTime": 321
+        },
+        {
+          "frame": 373,
+          "rs2Offset": 62,
+          "source": 9902,
+          "dest": 9900,
+          "sourceTime": 51
+        }
+      ]
+    },
+    "original_fixture": {
+      "frames": 70,
+      "records": 10528,
+      "rawSha256": "0c5bb2b7156ba2e9c8a4c0ac8d55d0d6dec659372ea12105b24132b6a0326815",
+      "firstRoundState2": 8,
+      "capFrame": 10,
+      "selfChanges": 2500,
+      "selfAttempts": 2501,
+      "bodyRuns": 2501,
+      "hitPauseChangeFrame": 13,
+      "hitPauseInitFrame": 20
+    }
+  },
+  "evidenceSha256": {
+    "frames.csv": "3bbd43012971e1baf82a0c959091b0149350eb04cdb803cd31052253c5dac384",
+    "events.ndjson": "1584d7a97c2884ddaefbc954386d934f68aff2c5ae89ba216ac7896ac5eb20e9"
+  }
+}
