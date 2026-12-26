@@ -78,7 +78,7 @@ public static class SourceObjectPlanLoader
                 RejectDuplicateKeys(root);
                 int version=Int(root,"schemaVersion");
                 if(version==1)Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes");
-                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
+                else Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","rootOnly","ownMinusThree","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","rootVariableSlots","rootNativeIntegers","nativeRoundEntry","rootPaletteBootstrap","rootIdentity","globalControllers","rootPaletteControllers","commandGuards","winnerSelector","winnerRootBranches","winnerWaitFor","winnerClockEndpoints","roundExit","targetStateDomain");
                 bool rootOnly=root.TryGetProperty("rootOnly",out var rootMarker);
                 bool ownMinusThree=root.TryGetProperty("ownMinusThree",out var phaseMarker);
                 bool ownCreatorPhase=root.TryGetProperty("ownMinusThreeWithRootCreators",out var creatorMarker);
@@ -86,6 +86,9 @@ public static class SourceObjectPlanLoader
                 bool repeatClock=root.TryGetProperty("repeatOwnedRootCreatorClock",out var clockMarker);
                 bool repeatParent=root.TryGetProperty("repeatOwnedRootParentWrite",out var parentMarker);
                 bool repeatPredicate=root.TryGetProperty("repeatOwnedRootParentPredicate",out var predicateMarker);
+                bool repeatLocal=root.TryGetProperty("repeatOwnedLocalPredicateStore",out var localMarker);
+                if(repeatLocal && (!repeatPredicate || localMarker.ValueKind!=JsonValueKind.True))
+                    throw new ArgumentException("Repeat local stores require an explicit true repeat parent predicate scope.");
                 if(repeatPredicate && (!repeatParent || predicateMarker.ValueKind!=JsonValueKind.True))
                     throw new ArgumentException("Repeat parent predicates require an explicit true repeat parent scope.");
                 if(repeatParent && (!repeatClock || parentMarker.ValueKind!=JsonValueKind.True))
@@ -97,7 +100,7 @@ public static class SourceObjectPlanLoader
                 if(ownCreatorPhase){
                     if(rootOnly || ownMinusThree || version!=2 || creatorMarker.ValueKind!=JsonValueKind.True)
                         throw new ArgumentException("Own -3 creator marker requires a distinct explicitly true v2 scope.");
-                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
+                    Fields(root,"schemaVersion","fighterId","definitions","spawnRules","commandRoutes","ownMinusThreeWithRootCreators","repeatOwnedRootCreator","repeatOwnedRootCreatorClock","repeatOwnedRootParentWrite","repeatOwnedRootParentPredicate","repeatOwnedLocalPredicateStore","rootVariableSlots","rootNativeIntegers","globalControllers","commandGuards");
                     if(Items(root,"definitions").Count()!=1 || Items(root,"spawnRules").Count()!=1 || Items(root,"commandRoutes").Any() ||
                         !root.TryGetProperty("rootVariableSlots",out _) || !root.TryGetProperty("rootNativeIntegers",out _) ||
                         !root.TryGetProperty("globalControllers",out _))
@@ -220,7 +223,7 @@ public static class SourceObjectPlanLoader
                         identity=new(doc.Fighter.FighterId,rootIdentity.GetProperty("name").GetString()!,
                             rootIdentity.GetProperty("authorName").GetString()!);
                     }
-                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate));
+                    scopes.Add(new(seat,Optional("rootVariableSlots").Select(r=>r.GetString()??throw new ArgumentException("Invalid root slot.")),writes,guards,native,opening,entry,identity,palette,rootOnly,ownMinusThree,ownCreatorPhase,repeatCreator,repeatClock,repeatParent,repeatPredicate,repeatLocal));
                 }
                 if(root.TryGetProperty("winnerSelector",out var selector)) {
                     try {

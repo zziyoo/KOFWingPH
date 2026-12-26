@@ -315,6 +315,7 @@ public sealed partial class SourceObjectPlan
                        c.Values.Values.Any(v=>!IsLocalPhaseHelperExpression(v,def.Program))))
                     throw new ArgumentException("Own -3 creator requires one stationary independent local integer body.");
                 if(scope.RepeatOwnedRootParentWrite)ValidateRepeatParentWrites(scope,def.Program,guard);
+                if(scope.RepeatOwnedLocalPredicateStore)ValidateRepeatLocalStores(def.Program);
             }
         }
         if((list.Length==0 && !rootOnly) || list.Length>128 || ordered.Length>128 || list.Any(d=>d is null) || ordered.Any(r=>r is null))
@@ -826,6 +827,40 @@ public sealed partial class SourceObjectPlan
                 Local(args[1]) && ExactParentLiteral(args[0],out _);
         return false;
     }
+    private static void ValidateRepeatLocalStores(SourceControllerProgram program)
+    {
+        bool terminalSeen=false;
+        var writers=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var c in program.Controllers){
+            if(c.Kind=="terminal")terminalSeen=true;
+            if(c.Kind=="varadd")throw new ArgumentException("Repeat local literal stores cannot mix a VarAdd.");
+            if(c.Kind!="varset")continue;
+            var (slot,value)=c.Values.Single();
+            if(terminalSeen || c.Persistent is not (0 or 1) || c.IgnoreHitPause ||
+               !program.InitialVariables.ContainsKey(slot) || !Enumerable.Range(0,60).Any(i=>slot==SourceRootIntegerBank.Key(i)) ||
+               !ExactParentLiteral(value,out _) || !ExactOwnedParentPredicate(c.Condition,program))
+                throw new ArgumentException("Repeat local store needs a canonical declared cell, literal value and proved local predicate before retirement.");
+            writers.Add(slot);
+        }
+        if(!writers.SetEquals(program.InitialVariables.Keys))
+            throw new ArgumentException("Repeat local store bank requires an actual authored literal writer for each cell.");
+    }
+    private static void ValidateRepeatLocalCheckpoint(SourceControllerProgram program,SourceActionState execution)
+    {
+        // No transition, arithmetic or competing writers is admitted in this scope.
+        // Within a tick, later source order wins; across ticks, latest firing wins.
+        var latest=program.InitialVariables.ToDictionary(kv=>kv.Key,_=>(Tick:-1,Value:0),StringComparer.Ordinal);
+        for(int i=0;i<program.Controllers.Count;i++){
+            var c=program.Controllers[i];
+            int tick=execution.FiredTicks[i];
+            if(c.Kind!="varset" || tick<0)continue;
+            var (slot,value)=c.Values.Single();
+            ExactParentLiteral(value,out int n);
+            if(tick>=latest[slot].Tick)latest[slot]=(tick,n);
+        }
+        if(latest.Any(kv=>execution.Variables[kv.Key]!=kv.Value.Value))
+            throw new ArgumentException("Repeat local checkpoint value does not match its last fired literal writer.");
+    }
     private void ValidateRepeatParentWrites(SourceRootScope scope,SourceControllerProgram program,JsonElement creatorGuard)
     {
         bool terminalSeen=false;
@@ -1156,6 +1191,8 @@ public sealed partial class SourceObjectPlan
                 item.Execution.FiredTicks.Count!=current.Controllers.Count ||
                 !item.Execution.Variables.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(def.Program.InitialVariables.Keys))
                 throw new ArgumentException("Object checkpoint does not match authored definition: "+item.DefinitionId);
+            if(_scopes.GetValueOrDefault(item.OwnerSeat)?.RepeatOwnedLocalPredicateStore==true)
+                ValidateRepeatLocalCheckpoint(current,item.Execution);
             if(def.Input?.NativeCommands is {} commands) {
                 var nativeClock=item.Input?.NativeClock??throw new ArgumentException("Native helper command clock missing from checkpoint.");
                 commands.Validate(nativeClock);

@@ -175,6 +175,7 @@ class ObjectLink:
     repeat_owned_root_creator_clock: bool = False
     repeat_owned_root_parent_write: bool = False
     repeat_owned_root_parent_predicate: bool = False
+    repeat_owned_local_predicate_store: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -478,6 +479,7 @@ class ObjectLink:
             if self.repeat_owned_root_creator_clock:report["sourceObjectPlan"]["repeatOwnedRootCreatorClock"]=True
             if self.repeat_owned_root_parent_write:report["sourceObjectPlan"]["repeatOwnedRootParentWrite"]=True
             if self.repeat_owned_root_parent_predicate:report["sourceObjectPlan"]["repeatOwnedRootParentPredicate"]=True
+            if self.repeat_owned_local_predicate_store:report["sourceObjectPlan"]["repeatOwnedLocalPredicateStore"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -580,6 +582,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_root_creator_clock=domain.get("repeatOwnedRootCreatorClock") is True
     link.repeat_owned_root_parent_write=domain.get("repeatOwnedRootParentWrite") is True
     link.repeat_owned_root_parent_predicate=domain.get("repeatOwnedRootParentPredicate") is True
+    link.repeat_owned_local_predicate_store=domain.get("repeatOwnedLocalPredicateStore") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -624,10 +627,11 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                    global_objects.executable_cns_member(link.original.get("sourceInfo",{}),body['file']),
                    body,"statedef","isolated Helper requires its own executable stationary S/I/N body")
             allowed_body={'null','varset','varadd','destroyself'}|({'parentvarset'} if link.repeat_owned_root_parent_write else set())
+            if link.repeat_owned_local_predicate_store:allowed_body.discard('varadd')
             terminal_seen=False
             for ctl in body['controllers']:
-                expect(not (terminal_seen and ctl['type']=='parentvarset'),ctl,'type',
-                       'repeat parent write after a retirement controller needs its own native order proof')
+                expect(not (terminal_seen and (ctl['type']=='parentvarset' or link.repeat_owned_local_predicate_store and ctl['type']=='varset')),ctl,'type',
+                       'repeat variable write after a retirement controller needs its own native order proof')
                 terminal_seen|=ctl['type']=='destroyself'
                 expect(ctl['type'] in allowed_body and dict(ctl['entries']).get('ignorehitpause','0')=='0' and
                        not any(re.search(r'[:,]|\b(?:parent|root|enemy|helper|command)\b',v,re.I) for k,v in ctl['entries'] if k!='type'),
@@ -1377,13 +1381,23 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
         elif kind in ("varset","varadd","parentvarset","parentvaradd"):
             values=dict(c["entries"]);slot,raw,allowed=variable(c,values);clean(c,allowed)
             if kind=="varset":
-                if link.schema_version==2:
+                local_store=link.repeat_owned_local_predicate_store and target==link.isolated_phase_body
+                if local_store:
+                    expect(allowed=={slot} or allowed=={"v","value"} and values["v"]==slot[4:-1],
+                           c,"variable","repeat local store needs a canonical literal integer cell")
+                    value=literal(raw,c,"value","repeat local store requires a signed integer literal")
+                    value_bounds=(value,value)
+                    initial[slot]=0
+                elif link.schema_version==2:
                     value,value_bounds=object_value(raw,sid,c,link,initial,invariants,source_version)
                 else:
                     value=literal(raw,c,"value","dynamic object write needs a proved arithmetic interval")
                     value_bounds=(value,value)
                 expr=cond(c)
-                if any(x==Expr("symbol","command") for x in expr.walk()) and not (retirement and retirement.owns(c)):
+                if local_store:
+                    # Validate the full predicate after all literal local writers declare their cells.
+                    pass
+                elif any(x==Expr("symbol","command") for x in expr.walk()) and not (retirement and retirement.owns(c)):
                     expect(input_enabled and slot not in physical,c,'trigger','unresolved multiple writers to one physical latch')
                     button,expr=latch_edge(c,expr,commands,policy)
                     expect(isinstance(value,int) and 0<value<=3600,c,'value','object latch requires a bounded positive duration')
@@ -1446,9 +1460,10 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)
     expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
     for c,kind,expr,slot,value in parsed:
-        if link.repeat_owned_root_parent_predicate and target==link.isolated_phase_body and kind=="parentvarset":
+        if target==link.isolated_phase_body and (link.repeat_owned_root_parent_predicate and kind=="parentvarset" or
+                link.repeat_owned_local_predicate_store and kind=="varset"):
             expect(owned_parent_predicate(expr,total,initial),c,"trigger",
-                   "repeat parent predicate requires only declared owned integer reads and exact local boolean terms")
+                   "repeat variable predicate requires only declared owned integer reads and exact local boolean terms")
         if kind=='varset' and slot in bindings:
             edge=expr.kind=='group' and expr.value=='&&' and expr.args[0].kind=='command' and expr.args[0].value.startswith('press')
             expect(edge,c,'variable','non-input writer could overwrite a physical latch')
