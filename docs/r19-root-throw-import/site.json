@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "kind": "rootThrowTargetBind",
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "definitionSha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+  "sourceSha256": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588",
+  "controller": {
+    "state": 1501,
+    "ordinal": 3,
+    "triggerTime": 0,
+    "id": -1,
+    "index": -1,
+    "time": 1,
+    "x": 85,
+    "y": 0,
+    "persistent": 1,
+    "ignoreHitPause": false
+  },
+  "evidence": {
+    "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "receiptSha256": "84f9737c77ee083235001fbcfc6d8f1b561a8040b2a950edc5172f47ab9828ce",
+    "cases": 38,
+    "observations": 58,
+    "sourceMember": 2,
+    "stateLine": 5418,
+    "line": 5442,
+    "implicitSelector": true,
+    "implicitDuration": true
+  },
+  "runtimeComplete": false,
+  "siteSha256": "4f78a8dd77a92114e85a34e9a30551dd21f5d15ad71fb79d9f73a04eb1de6345"
+}
