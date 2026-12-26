@@ -25,30 +25,50 @@ PROBE = """
 """
 
 
-def capture(root):
+def capture(root, a2=False):
     folder = root / "tests/BattleCore.Tests"
     out = folder / "DispatchSnapshotProbe.cs"
-    source = (folder / (TEST + ".cs")).read_text("utf-8").split("    [Theory]", 1)[0]
+    original = (folder / (TEST + ".cs")).read_text("utf-8")
+    source = original.split("    [Theory]", 1)[0]
+    probe = PROBE
+    if a2:
+        # Execute A2's exact 3 x 37-frame corpus including its original assertions.
+        name = "public void PriorE20CheckpointCorpusRemainsExact()"
+        marker = "Assert.Equal(111,rows.Count);"
+        if original.count(name) != 1 or original.count(marker) != 1:
+            raise ValueError("Review the A2 probe boundary")
+        method = original[original.index(name):]
+        write = 'File.WriteAllLines(Path.Combine(AppContext.BaseDirectory,"../../../../../build/c2.txt"),rows);'
+        probe = probe.rstrip()[:-1] + "    [Fact]\n    " + method.replace(marker, marker + write)
     with out.open("x", encoding="utf-8") as f:
-        f.write(source.replace(TEST, "DispatchSnapshotProbe") + PROBE)
+        f.write(source.replace(TEST, "DispatchSnapshotProbe") + probe)
     try:
         subprocess.run(["dotnet", "test", str(folder), "-c", "Release", "-p:NuGetAudit=false",
                         "--filter", "FullyQualifiedName~DispatchSnapshotProbe"], cwd=root, check=True)
     finally:
         out.unlink()
+    if a2:
+        actual = (root / "build/c2.txt").read_text("ascii").encode("ascii")
+        expected = (root / "docs/r19-e20-c2/checkpoints.sha256").read_bytes()
+        if actual != expected or len(actual.splitlines()) != 111 or hashlib.sha256(actual).hexdigest() != (
+                "93511bff5ea520fa94d9bb1075bab97c65b6c196baebaee1b9104ce0891887dd"):
+            raise ValueError("A2 checkpoint series changed")
+        print("111 A2 frames match")
     return "".join((root / "build" / f"e20-{seat}.txt").read_text("ascii") for seat in range(2))
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
+    p.add_argument("--a2", action="store_true", help="also compare all 111 A2 checkpoints")
     args = p.parse_args()
     root = args.root.resolve()
     branch = subprocess.check_output(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"],
                                      text=True).strip()
     if branch == "main" or not (root / ".git").is_file():
         raise ValueError("Use a separate Git worktree")
-    digest = hashlib.sha256(capture(root).encode("ascii")).hexdigest()
+    (root / "build").mkdir(exist_ok=True)
+    digest = hashlib.sha256(capture(root, args.a2).encode("ascii")).hexdigest()
     print(digest)
     if digest != "05316d8ff6bc6c4aaf80a4b78443ddd7beb62f35defa82b385b0db111e5673dc":
         raise SystemExit("E20 checkpoint series changed")

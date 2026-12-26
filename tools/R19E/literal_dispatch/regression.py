@@ -96,7 +96,9 @@ if __name__ == "__main__":
     p.add_argument("--capture", choices=("db", "dc"))
     p.add_argument("--shard", type=int, choices=range(8), help=argparse.SUPPRESS)
     p.add_argument("--baseline", type=Path)
-    p.add_argument("--live", action="store_true", help="Compare the live link to 6d4dcef (build/livebase)")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--a2", action="store_true", help="compare the full stack against integrated A2")
+    mode.add_argument("--live", action="store_true", help="Compare the live link to 6d4dcef (build/livebase)")
     args = p.parse_args()
     out = args.out.resolve()
     if (ROOT / "build").resolve() not in [out, *out.parents]:
@@ -109,9 +111,14 @@ if __name__ == "__main__":
             p.error("Supply the baseline worktree")
         base = args.baseline.resolve()
         db, dc = [python_results(out, tag) for tag in ("db", "dc")]
-        if db != dc or len(db) != 697:
+        if db != dc or len(db) != (704 if args.a2 else 697):
             raise ValueError("Python test IDs or outcomes changed")
-        if args.live:
+        if args.a2:
+            revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
+            if revision != "5bc102c386b900cfa2777f630bafb5b89cc414d2":
+                raise ValueError("Wrong integration baseline")
+            total, added, group = 6169, 11, ".R19Literal"
+        elif args.live:
             revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
             if revision != "6d4dcef450fa15a671237b2d2b9368577798a97c":
                 raise ValueError("Wrong live-link baseline")
@@ -124,4 +131,7 @@ if __name__ == "__main__":
         if old - new or a != b or old.total() != total or len(extra) != added or extra.total() != added or any(
                 group not in name or status != "Passed" for name, status in extra):
             raise ValueError("Review Core test IDs, outcomes or failure details")
+        if args.a2 and Counter(name.split(".")[3] for name, _ in extra) != Counter(
+                R19LiteralDispatchTests=5, R19LiteralLiveTests=6):
+            raise ValueError("Wrong additional test classes")
         print(f"Baseline outcomes preserved, {added} additional {group.strip('.')} cases passed")

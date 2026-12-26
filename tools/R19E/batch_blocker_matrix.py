@@ -48,11 +48,22 @@ def references():
     for path in sorted(files, key=lambda p: p.as_posix().lower()):
         fingerprint.update(path.relative_to(ROOT).as_posix().encode('ascii') + b'\0')
         fingerprint.update(bytes.fromhex(sha(path.read_bytes().replace(b'\r\n', b'\n'))))
+    # A2 is newer than the published C2 receipts. Pin its LF-normalized
+    # compiler separately and retain every E20 reference case and summary.
+    require(fingerprint.hexdigest() == 'c58717ff2bc55ebf638226c838d23486a62669a3e217a6d4bbc69e584b25a6a8',
+            'compiler differs from integrated A2')
     refs = {}
     for mode, size in MODES.items():
         blob = f'{BASE}:docs/r19-e20-five-case/{mode}-receipt.json'
         receipt = json.loads(subprocess.check_output(['git', 'show', blob], cwd=ROOT))
-        require(receipt['compilerSha256'] == fingerprint.hexdigest(), 'compiler differs from E20')
+        require(receipt['compilerSha256'] == '9c55ae093221f85ec082b4bc0dcaab2900030176bcc75c432ddcc83b0c5dc588',
+                'unexpected original E20 compiler')
+        blob = f'5bc102c386b900cfa2777f630bafb5b89cc414d2:docs/r19-explicit-animation-restart/{mode}-receipt.json'
+        integrated = json.loads(subprocess.check_output(['git', 'show', blob], cwd=ROOT))
+        for key in ('manifestSha256', 'compilerSha256'):
+            integrated.pop(key)
+            receipt.pop(key)
+        require(integrated == receipt, 'published C2 and E20 results differ')
         rows = receipt['cases']
         require(len(rows) == size and all(r['status'] == 'compiled' for r in rows),
                 'invalid E20 reference')
