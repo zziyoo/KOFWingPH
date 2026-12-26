@@ -50,7 +50,7 @@ func revSource(c, getter *Char) {
 """
 
 
-def build(out, repo, libs):
+def build(out, repo, libs, *, extend=None):
     tool = observer.prepare(out)
     path = tool / "root_probe.go"
     code = path.read_text("utf-8")
@@ -71,6 +71,8 @@ def build(out, repo, libs):
         require(src.count(marker) == 1, "unknown observation layout")
         src = src.replace(marker, marker + "".join(f"            {k}: {v!r},\n" for k, v in taps.items()))
     instrument.write_text(src, encoding="utf-8", newline="\n")
+    if extend is not None:
+        extend(tool)
     subprocess.run([sys.executable, "-B", instrument, "--repo", repo.resolve(),
                     "--libs", libs.resolve(), "--engine", out / "build/probe"], check=True)
     return tool

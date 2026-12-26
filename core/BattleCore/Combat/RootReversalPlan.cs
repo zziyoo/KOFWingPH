@@ -1,0 +1,187 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+// Small authored IR. No archive loader produces this until the preceding
+// controllers and the entire destination bodies have been proved.
+internal sealed record RootMove(string Id, int Number, int Animation,
+    int? BorrowOnHit = null, int? OwnOnGuard = null);
+internal sealed record RootAnimationBranch(int Previous, int Animation);
+internal sealed record RootHeader(int Number, bool Ctrl, int? Animation = null, bool MoveHitPersist = false,
+    int? ChangeAnimation = null, int? Next = null, int? ExceptPrevious = null,
+    RootAnimationBranch? Alternate = null);
+
+internal abstract record RootRule(int Index, bool IgnoreHitPause);
+internal enum RootQuery { MoveReversed, MoveHit, MoveGuarded, MoveContact }
+internal sealed record RootRead(int Slot, bool DuringStop = true, RootQuery Query = RootQuery.MoveReversed)
+    : RootRule(Slot, DuringStop)
+{
+    internal int Read(RootContact c) => Query switch {
+        RootQuery.MoveReversed => c.MoveReversed, RootQuery.MoveHit => c.MoveHit,
+        RootQuery.MoveGuarded => c.MoveGuarded, RootQuery.MoveContact => c.MoveContact,
+        _ => throw new NotSupportedException("Unproved contact trigger.")
+    };
+}
+internal sealed record RootSelf(int Slot, int Palette, int Standing, int Crouching, int Air)
+    : RootRule(Slot, true);
+internal sealed record RootOverride(int Slot, InputBits Button, int Number) : RootRule(Slot, false);
+internal sealed record RootFreeze(int Slot, InputBits Button, int Duration, bool Super) : RootRule(Slot, true);
+
+internal sealed class RootBank
+{
+    internal int Palette { get; }
+    private readonly Dictionary<string, RootMove> _moves;
+    private readonly Dictionary<int, RootHeader> _headers;
+    private readonly RootRule[][] _lists;
+    private readonly HashSet<int> _singleHolds;
+    internal int AdvanceAnimation(int animation, int clock) =>
+        _singleHolds.Contains(animation) ? 1 : checked(clock + 1);
+    internal RootMove Move(string id) => _moves[id];
+    internal RootHeader Header(int number) => _headers[number];
+    internal ReadOnlySpan<RootRule> List(int number) => _lists[number + 3];
+
+    internal RootBank(int palette, RootMove[] moves, RootHeader[] headers, RootRule[]? minus3 = null,
+        RootRule[]? minus2 = null, RootRule[]? minus1 = null, int[]? singleHolds = null)
+    {
+        Palette = palette;
+        _singleHolds = (singleHolds ?? []).ToHashSet();
+        _moves = moves.ToDictionary(m => m.Id);
+        _headers = headers.ToDictionary(h => h.Number);
+        _lists = [minus3?.ToArray() ?? [], minus2?.ToArray() ?? [], minus1?.ToArray() ?? []];
+        if (_singleHolds.Any(i => i < 0) || palette is < 1 or > 12 || moves.Any(m => m.Number <= 0 || m.Animation < 0) ||
+            moves.Select(m => m.Number).Distinct().Count() != moves.Length ||
+            headers.Any(h => h.Number <= 0 || h.Animation < 0 || h.ChangeAnimation < 0 ||
+                h.ExceptPrevious.HasValue && h.Next == null || h.Alternate?.Animation < 0 ||
+                h.Alternate != null && (h.ChangeAnimation == null || !_headers.ContainsKey(h.Alternate.Previous))) ||
+            moves.Any(m => _headers.ContainsKey(m.Number)))
+            throw new ArgumentException("Ambiguous or unsupported root bank.");
+        foreach (var h in headers)
+        {
+            var seen = new HashSet<int>();
+            for (int? n = h.Number; n is int current; n = Header(current).Next)
+                if (!seen.Add(current) || !_headers.ContainsKey(current))
+                    throw new ArgumentException("Missing or cyclic root body.");
+        }
+        for (int list = -3; list <= -1; list++)
+        {
+            int last = -1;
+            foreach (var rule in List(list))
+            {
+                if (rule.Index <= last || !(rule switch {
+                    RootRead r => Enum.IsDefined(r.Query),
+                    RootSelf s => list == -2 && s.Palette is >= 1 and <= 12 &&
+                        new[] { s.Standing, s.Crouching, s.Air }.All(_headers.ContainsKey),
+                    RootOverride c => list == -1 && SingleButton(c.Button) && _headers.ContainsKey(c.Number),
+                    RootFreeze p => list == -2 && SingleButton(p.Button) &&
+                        p.Duration is >= 1 and <= ScriptedPauseState.ResetCounter,
+                    _ => false
+                })) throw new ArgumentException("Unproved trigger, order or SelfState destination.");
+                last = rule.Index;
+            }
+        }
+    }
+
+    private static bool SingleButton(InputBits b) =>
+        b is InputBits.LightKick or InputBits.HeavyKick or InputBits.LightPunch or InputBits.HeavyPunch;
+
+    internal object Bind(FighterDefinition fighter, RootBank peer)
+    {
+        if (fighter.SourceNeutral != null || fighter.LiteralRoot != null || fighter.Moves.Count != _moves.Count)
+            throw new NotSupportedException("Incomplete or mixed root action domain.");
+        foreach (var m in fighter.Moves)
+        {
+            if (!_moves.TryGetValue(m.MoveId, out var binding) ||
+                m.AllowedFrom is not (MoveAllowedStates.Standing or MoveAllowedStates.Crouching or MoveAllowedStates.Airborne) ||
+                m.SourceProgram != null || m.InputFollowUp != null || m.ContactTransition != null ||
+                m.Throws.Count != 0 || m.Projectiles.Count != 0 || m.Cancels.Count != 0 || m.ReservedCancels.Count != 0 || m.MaxMode != null ||
+                m.GuardCancel != null || m.SuperPause != null || m.AirMotion != null || m.StrikeCapture != null ||
+                m.Reversals.Any(r => r.ProjectileResponse != ProjectileResponse.LegacyReversal) ||
+                m.Attacks.Any(a => a.ForceKnockdown || a.LaunchReaction != null || a.LaunchVelocityY != Numerics.FixedPoint.Zero ||
+                    a.RetainedHitDef != null || a.DynamicDamage != null || a.DynamicGuardDamage != null) ||
+                binding.BorrowOnHit is int target &&
+                    (!_headers.TryGetValue(target, out var body) || body.Ctrl || body.Next != null || m.Attacks.Count != 1) ||
+                binding.OwnOnGuard is int guard && !peer._headers.ContainsKey(guard))
+                throw new NotSupportedException("Only bound root melee actions and validated hit transfers are supported.");
+        }
+        return new {
+            Fighter = fighter, Palette, Holds = _singleHolds.Order(), Moves = _moves.Values, Headers = _headers.Values,
+            Lists = _lists.Select(list => list.Select(r => new { Kind = r.GetType().Name, Rule = (object)r }))
+        };
+    }
+
+    internal void Validate(RootReversalState s, FighterState f, bool finished)
+    {
+        // A lethal settlement can interrupt the attack after its last body.
+        // The frozen verdict has no next header or further controller reads.
+        if (finished && f.Health == 0 && !s.Pending && !s.Ctrl && !f.IsInMove &&
+            s.CodeOwner == s.Seat && _moves.Values.Any(m => m.Number == s.Number && m.Animation == s.Animation))
+            return;
+        if (s.Number == 0 ? s.CodeOwner != s.Seat || s.Pending || f.IsInMove :
+            f.MoveId is string id ? s.CodeOwner != s.Seat || !_moves.TryGetValue(id, out var move) ||
+                move.Number != s.Number || s.Ctrl || s.Time != f.MoveElapsedFrames + 1 || s.Animation != move.Animation :
+                !_headers.TryGetValue(s.Number, out var h) || !s.Pending && h.Ctrl != s.Ctrl)
+            throw new ArgumentException("Selected root does not match its code bank or active move.");
+        if (s.CodeOwner != s.Seat && !_moves.Values.Any(m => m.BorrowOnHit == s.Number) ||
+            s.CodeOwner == s.Seat && s.AnimationOwner != s.Seat ||
+            s.Pending && s.CodeOwner == s.Seat && s.Contact.MoveReversed > 0 &&
+                (f.HitstopRemainingFrames != 0) != (s.HitPauseJumpIndex >= 0))
+            throw new ArgumentException("Invalid transfer or lost hit-pause controller index.");
+        if (s.HitPauseJumpIndex >= 0 && !_lists[1].OfType<RootSelf>().Any(rule =>
+                rule.Index == s.HitPauseJumpIndex && rule.Palette == Palette && Destination(rule, s.Pose) == s.Number))
+            throw new ArgumentException("HitPause jump does not belong to this root.");
+    }
+
+    internal static int Destination(RootSelf s, RootPose pose) => pose switch {
+        RootPose.Standing => s.Standing, RootPose.Crouching => s.Crouching, RootPose.Air => s.Air,
+        _ => throw new NotSupportedException("Unproved SelfState posture.")
+    };
+}
+
+internal sealed class RootReversalPlan
+{
+    internal FightRoster Roster { get; }
+    private readonly RootBank[] _banks;
+    internal RootBank Bank(int seat) => _banks[seat];
+    internal string Key { get; }
+
+    internal RootReversalPlan(FightRoster roster, RootBank first, RootBank second)
+    {
+        Roster = roster;
+        _banks = [first, second];
+        if (roster.UsePlayerRecoveryRules || roster.ActionBufferFramesOverride != null)
+            throw new NotSupportedException("Only ordinary two-root rounds.");
+        // Compatibility check, never a whitelist or a source of controller results.
+        var bound = new {
+            P1 = first.Bind(roster.Player1, second), P2 = second.Bind(roster.Player2, first),
+            roster.FacingGroundSeparation, P1Tech = roster.AirTechAnimationFramesFor(0), P2Tech = roster.AirTechAnimationFramesFor(1)
+        };
+        Key = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(bound)));
+    }
+
+    internal void Require(BattleState state)
+    {
+        if (state.Frame == 0)
+        {
+            if (state.Round.IsFinished || state.ScriptedPause != default || state.SuperPause != default ||
+                state.StateVersion != BattleState.CurrentStateVersion || state.SourceObjects != null ||
+                state.PendingThrow != null || state.ThrowLock != null || state.Projectiles.Count != 0 ||
+                state.RoundOutro.IsActive || state.SourceRandom != null || state.SourceOpening != null ||
+                state.SourceGameTimeBase != null || state.SourceTargets != null || state.TargetAcquisitions != null ||
+                state.Fighters.Where((f, i) => f.Id != i || f.LogicState != FighterLogicState.Standing ||
+                    f.Health <= 0 || f.SourceAction != null || f.RootReversal != null || f.HitstopRemainingFrames != 0 ||
+                    f.ReversedStrike != null || f.HitConfirmFrame != -1 || f.BlockConfirmFrame != -1).Any())
+                throw new ArgumentException("Root history starts only at a fresh round.");
+            return;
+        }
+        RootReversalState.Validate(state);
+        foreach (var f in state.Fighters)
+        {
+            var root = f.RootReversal!;
+            if (root.Program != Key) throw new ArgumentException("Root checkpoint belongs to a different program.");
+            Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
+        }
+    }
+}

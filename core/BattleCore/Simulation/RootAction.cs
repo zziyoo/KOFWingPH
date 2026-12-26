@@ -1,0 +1,206 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Simulation;
+
+internal readonly record struct RootGate(int List, int Index, string Result, int? Read);
+internal readonly record struct RootEntry(int Owner, int Number, int Animation, int Clock, RootContact Contact);
+
+// Diagnostics are outputs of the transaction, never replay inputs.
+internal sealed record RootTrace(IReadOnlyList<string> Path, IReadOnlyList<RootGate> Gates,
+    IReadOnlyList<RootEntry> Headers, IReadOnlyList<string> Clocks);
+
+// One invocation per actor per Step. Nothing on this object survives a commit.
+internal sealed class RootAction
+{
+    private readonly RootReversalPlan _plan;
+    private readonly int _seat;
+    private readonly int _frame;
+    private readonly bool _hitPause;
+    private readonly bool _paused;
+    private readonly List<string> _path = [];
+    private readonly List<RootGate> _gates = [];
+    private readonly List<RootEntry> _headers = [];
+    private readonly List<string> _clocks = [];
+    private RootReversalState _s;
+    internal RootFreeze? Freeze { get; private set; }
+    internal RootTrace Trace => new(_path.AsReadOnly(), _gates.AsReadOnly(), _headers.AsReadOnly(), _clocks.AsReadOnly());
+    private RootBank Own => _plan.Bank(_seat);
+    private bool Owned => _s.CodeOwner == _seat;
+    internal bool Interrupt => _s.Pending && Owned && _s.Contact.MoveReversed > 0;
+    internal bool LocksAction => Interrupt || !Owned || !_s.Ctrl && _s.Number > 0 && !_s.Pending;
+
+    internal RootAction(RootReversalPlan plan, BattleState state, FrameInput input, int seat)
+    {
+        _plan = plan;
+        _seat = seat;
+        _frame = state.Frame;
+        var actor = state.Fighter(seat);
+        _s = actor.RootReversal ?? RootReversalState.Birth(plan.Key, seat);
+        _hitPause = actor.HitstopRemainingFrames > 0;
+        _paused = state.SuperPause.Frozen(seat);
+        if (_paused) return;
+        var bits = input.ForPlayer(seat);
+        if (Owned) Run(-3, bits);
+        Run(-2, bits);
+        if (Owned) Run(-1, bits);
+    }
+
+    private void Run(int list, InputBits bits)
+    {
+        _path.Add(list.ToString());
+        foreach (var rule in Own.List(list))
+        {
+            if (_hitPause && _s.HitPauseJumpIndex == rule.Index)
+            {
+                _gates.Add(new(list, rule.Index, "repeat", null));
+                continue;
+            }
+            if (_hitPause && !rule.IgnoreHitPause) continue;
+            switch (rule)
+            {
+                case RootRead reader:
+                    _gates.Add(new(list, rule.Index, "read", reader.Read(_s.Contact)));
+                    break;
+                case RootSelf route:
+                    int? read = route.Palette == Own.Palette ? _s.Contact.MoveReversed : null;
+                    _gates.Add(new(list, rule.Index, read > 0 ? "yes" : "no", read));
+                    if (read is > 0)
+                    {
+                        Select(_seat, RootBank.Destination(route, _s.Pose), list, rule.Index);
+                        return; // Only this list is short-circuited.
+                    }
+                    break;
+                case RootOverride command:
+                    if (_s.Pending && _s.Contact.MoveReversed > 0 && (bits & command.Button) != 0)
+                    {
+                        Select(_seat, command.Number, list, command.Index);
+                        return;
+                    }
+                    break;
+                case RootFreeze p:
+                    if (_s.Contact.MoveHit == 1 && (bits & p.Button) != 0)
+                    {
+                        if (Freeze != null) throw new NotSupportedException("Competing pauses.");
+                        Freeze = p;
+                    }
+                    break;
+                default: throw new NotSupportedException("Unproved global controller.");
+            }
+        }
+    }
+
+    private void Mark(string code) => _clocks.Add($"{code}@{_s.Animation}/{_s.AnimationTime}");
+
+    private void BodyCall()
+    {
+        _path.Add(_s.Number.ToString());
+        Mark($"P{_s.Number}");
+    }
+
+    private void Select(int owner, int number, int? from, int index = -1)
+    {
+        Mark($"S{from ?? 0}>{number}");
+        _path.Add(from.HasValue ? $"S{from}>{number}" : $"engine>{number}");
+        _s = _s with { CodeOwner = owner, Previous = _s.Number, Number = number, Time = 0,
+            Pending = true, Ctrl = false, HitPauseJumpIndex = _hitPause ? index : -1 };
+    }
+
+    private void Initialize(bool ctrl, int? animation, bool persist)
+    {
+        Mark($"I{_s.Number}");
+        _s = _s with { AnimationOwner = animation.HasValue ? _s.CodeOwner : _s.AnimationOwner,
+            Pending = false, Ctrl = ctrl, Contact = persist ? _s.Contact : _s.Contact.Clear(),
+            Animation = animation ?? _s.Animation, AnimationTime = animation.HasValue ? 0 : _s.AnimationTime };
+        _path.Add($"I{_s.Number}");
+        _headers.Add(new(_s.CodeOwner, _s.Number, _s.Animation, _s.AnimationTime, _s.Contact));
+    }
+
+    // After actual input selection, before collision. A frozen call can enter
+    // the new list, but none of the admitted headers/body rules can run yet.
+    internal void Body(FighterState before, FighterState candidate)
+    {
+        if (_paused) return;
+        if (_hitPause)
+        {
+            BodyCall();
+            if (_s.Pending) BodyCall();
+            return;
+        }
+
+        if (candidate.MoveId is string id)
+        {
+            if (!Owned || _s.Pending) throw new NotSupportedException("Unexpected competing command.");
+            var move = Own.Move(id);
+            if (candidate.MoveStartedFrame == _frame)
+            {
+                Select(_seat, move.Number, -1);
+                var posture = _plan.Roster.Fighter(_seat).FindMoveById(id)!.AllowedFrom;
+                _s = _s with { Pose = posture switch {
+                    MoveAllowedStates.Standing => RootPose.Standing,
+                    MoveAllowedStates.Crouching => RootPose.Crouching,
+                    MoveAllowedStates.Airborne => RootPose.Air,
+                    _ => throw new NotSupportedException("Missing action posture.")
+                }};
+                Initialize(false, move.Animation, false);
+            }
+            BodyCall();
+            if (_plan.Roster.Fighter(_seat).FindMoveById(id)!.ContactResetTicks.Contains(candidate.MoveElapsedFrames))
+                _s = _s with { Contact = _s.Contact.Clear() };
+        }
+        else if (!_s.Pending && (before.IsInMove || _s.Number == 0))
+        {
+            if (before.IsInMove)
+            {
+                Select(_seat, 0, null);
+                Initialize(true, 0, false);
+            }
+            // With no authored reaction bank, Core alone owns basic stun.
+            // This seat cannot start a root command during that stun.
+            _s = _s with { Ctrl = candidate.StunRemainingFrames == 0 && candidate.Health > 0,
+                Pose = candidate.IsAirborne ? RootPose.Air :
+                candidate.LogicState == FighterLogicState.Crouching ? RootPose.Crouching : RootPose.Standing };
+            BodyCall();
+        }
+        else
+        {
+            if (!Owned && candidate.LogicState is not (FighterLogicState.Hitstun or FighterLogicState.AirHitstun))
+                throw new NotSupportedException("Borrowed body exit not proved.");
+            while (true)
+            {
+                var h = _plan.Bank(_s.CodeOwner).Header(_s.Number);
+                if (_s.Pending) Initialize(h.Ctrl, h.Animation, h.MoveHitPersist);
+                BodyCall();
+                if (_s.Time != 0) break;
+                int? change = h.Alternate is {} alt && alt.Previous == _s.Previous ? alt.Animation : h.ChangeAnimation;
+                if (change is int action)
+                    _s = _s with { AnimationOwner = _s.CodeOwner, Animation = action, AnimationTime = 0 };
+                if (h.Next is not int next || h.ExceptPrevious == _s.Previous) break;
+                Select(_s.CodeOwner, next, h.Number);
+            }
+        }
+        _s = _s with { Time = checked(_s.Time + 1) };
+    }
+
+    internal void Settle(FighterState[] fighters, RootContactKind? contact, string? incoming, bool guarded)
+    {
+        var f = fighters[_seat];
+        var age = _s.Contact.Advance(!_hitPause && !_paused);
+        if ((_paused || _hitPause) && (incoming != null || contact.HasValue))
+            throw new NotSupportedException("Collision during a stopped root tick.");
+        if (contact.HasValue) age = new(contact.Value, _frame, -1, 1);
+        if (incoming != null) _s = _s with { Ctrl = false };
+        // In the admitted pair the direct hit transfer precedes the animation
+        // tick. The engine's ordinary guard selection follows it.
+        var strike = incoming != null && f.Health > 0 ? _plan.Bank(1 - _seat).Move(incoming) : null;
+        if (!guarded && strike?.BorrowOnHit is int target) Select(1 - _seat, target, null);
+        else if (strike != null && !(guarded && strike.OwnOnGuard.HasValue) && _s.Number != 0)
+            throw new NotSupportedException("Unbound receiving state.");
+        if (!_hitPause && !_paused)
+            _s = _s with { AnimationTime = _plan.Bank(_s.AnimationOwner).AdvanceAnimation(_s.Animation, _s.AnimationTime) };
+        if (guarded && strike?.OwnOnGuard is int guard) Select(_seat, guard, null);
+        if (f.HitstopRemainingFrames == 0) _s = _s with { HitPauseJumpIndex = -1 };
+        fighters[_seat] = f with { RootReversal = _s with { Contact = age } };
+    }
+}

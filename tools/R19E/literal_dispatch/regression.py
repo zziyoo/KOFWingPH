@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+import csv
 import hashlib
 import json
 import os
@@ -97,6 +98,7 @@ if __name__ == "__main__":
     p.add_argument("--shard", type=int, choices=range(8), help=argparse.SUPPRESS)
     p.add_argument("--baseline", type=Path)
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--d8", action="store_true", help="compare root reversal dispatch against exact D7")
     mode.add_argument("--d7", action="store_true", help="compare MoveReversed observations against exact D6")
     mode.add_argument("--d6", action="store_true", help="compare the receiver audit against exact D5")
     mode.add_argument("--a2", action="store_true", help="compare the full stack against integrated A2")
@@ -113,11 +115,15 @@ if __name__ == "__main__":
             p.error("Supply the baseline worktree")
         base = args.baseline.resolve()
         db, dc = [python_results(out, tag) for tag in ("db", "dc")]
-        if db != dc or len(db) != (704 if args.a2 or args.d6 or args.d7 else 697):
+        if db != dc or len(db) != (704 if args.a2 or args.d6 or args.d7 or args.d8 else 697):
             raise ValueError("Python test IDs or outcomes changed")
-        if args.d6 or args.d7:
+        if args.d6 or args.d7 or args.d8:
             revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=base, text=True).strip()
-            if args.d7:
+            if args.d8:
+                if revision != "f310b99a66b64ffe060019dc32ee454cb35b6c6c":
+                    raise ValueError("Wrong D7 baseline")
+                total, added, group = 6197, 25, ".R19RootReversalTests."
+            elif args.d7:
                 if revision != "2de665eeb31a74987796b983222abc7ff1190daa":
                     raise ValueError("Wrong D6 baseline")
                 total, added, group = 6191, 6, ".R19MoveReversedTests."
@@ -141,6 +147,15 @@ if __name__ == "__main__":
         else:
             total, added, group = 6101, 5, ".R19LiteralDispatchTests."
         old, a = core(base, "livebase" if args.live else "reg")
+        if args.d8:
+            history = ROOT / "docs/r19-e20-c2/core-failures.tsv"
+            with history.open(encoding="utf8", newline="") as logged:
+                expected = {row["testName"]: row["normalizedMessageAndProjectStackSha256"]
+                            for row in csv.DictReader(logged, delimiter="\t", quoting=csv.QUOTE_NONE)}
+            actual = {name: hashlib.sha256((message + "\n" + stack).encode()).hexdigest()
+                      for name, (message, stack) in a.items()}
+            if len(actual) != 100 or actual != expected:
+                raise ValueError("Clean D7 failures differ from the itemized historical list")
         new, b = core(ROOT)
         extra = new - old
         if old - new or a != b or old.total() != total or len(extra) != added or extra.total() != added or any(
