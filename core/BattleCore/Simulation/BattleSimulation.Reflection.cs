@@ -40,7 +40,7 @@ public sealed partial class BattleSimulation
             else
             {
                 next = helper with { Time = helper.Time + 1 };
-                var box = profile.Sensor;
+                var box = profile.SensorAt(helper.Time);
                 bool right = helper.Facing == Facing.Right;
                 var sensor = new FixedRect(helper.X + (right ? box.MinX : -box.MaxX),
                     helper.X + (right ? box.MaxX : -box.MinX), helper.Y + box.MinY, helper.Y + box.MaxY);

@@ -1285,6 +1285,8 @@ public sealed class ReflectionHelperDto
 {
     [JsonPropertyName("sensor")]
     public HurtboxDto? Sensor { get; set; }
+    [JsonPropertyName("sensorTimeline")]
+    public List<MoveHurtboxSpanDto>? SensorTimeline { get; set; }
     [JsonPropertyName("listeningFrames")]
     public int? ListeningFrames { get; set; }
     [JsonPropertyName("returnFrames")]

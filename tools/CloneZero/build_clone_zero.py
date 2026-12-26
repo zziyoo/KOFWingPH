@@ -1109,4 +1109,14 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--reflection-probe', action='store_true', help='emit only the isolated 9001 battle fixture')
+    mode.add_argument('--check-reflection-probe', action='store_true', help='also verify the committed test fixture')
+    args = parser.parse_args()
+    if args.reflection_probe or args.check_reflection_probe:
+        from state9001.convert import build_probe
+        build_probe(args.check_reflection_probe)
+    else:
+        build()

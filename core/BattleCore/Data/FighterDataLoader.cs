@@ -827,7 +827,9 @@ public static class FighterDataLoader
                 BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
                     source, path + ".reflectionHelper.sensor"),
                 RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
-                RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames")) : null);
+                RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames"),
+                helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
+                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null);
         },
         source, path);
 

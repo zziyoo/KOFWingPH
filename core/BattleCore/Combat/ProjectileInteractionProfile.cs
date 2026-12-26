@@ -3,7 +3,8 @@ namespace NewKOF.BattleCore.Combat;
 /// <summary>Stationary, single-use projectile sensor. Durations count unfrozen controller ticks.</summary>
 public sealed record ReflectionHelperProfile
 {
-    public ReflectionHelperProfile(FixedRect sensor, int listeningFrames, int returnFrames)
+    public ReflectionHelperProfile(FixedRect sensor, int listeningFrames, int returnFrames,
+        IReadOnlyList<MoveHurtboxSpan>? sensorTimeline = null)
     {
         if (sensor.MinX >= sensor.MaxX || sensor.MinY >= sensor.MaxY)
             throw new ArgumentException("The sensor must have positive area.", nameof(sensor));
@@ -11,11 +12,22 @@ public sealed record ReflectionHelperProfile
             throw new ArgumentOutOfRangeException(nameof(listeningFrames));
         if (returnFrames is < 1 or > ProjectileDefinition.MaxLifetimeFrames)
             throw new ArgumentOutOfRangeException(nameof(returnFrames));
+        if (sensorTimeline is not null)
+        {
+            if (sensorTimeline.Any(span => span.Boxes.Count != 1) ||
+                sensorTimeline.Sum(span => (long)span.Frames) != listeningFrames ||
+                sensorTimeline[0].Boxes[0] != sensor)
+                throw new ArgumentException("Expected one sensor per listening tick, starting at sensor.", nameof(sensorTimeline));
+            _sensors = sensorTimeline.SelectMany(span => Enumerable.Repeat(span.Boxes[0], span.Frames)).ToArray();
+        }
         Sensor = sensor;
         ListeningFrames = listeningFrames;
         ReturnFrames = returnFrames;
     }
 
+    private readonly FixedRect[]? _sensors;
+    public FixedRect SensorAt(int tick) => tick >= 0 && tick < ListeningFrames
+        ? _sensors?[tick] ?? Sensor : throw new ArgumentOutOfRangeException(nameof(tick));
     public FixedRect Sensor { get; }
     public int ListeningFrames { get; }
     public int ReturnFrames { get; }

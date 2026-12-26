@@ -36,6 +36,7 @@
              CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\docs\clone-zero-import\air-combo-native.json" Link="data\clone-zero-air-combo-native.json"
              CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures\ReflectionSource.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\docs\clone-zero-import\state9001-native.json" Link="data\state9001-native.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\docs\clone-zero-import\dodge-native.json" Link="data\clone-zero-dodge-native.json"
              CopyToOutputDirectory="PreserveNewest" />

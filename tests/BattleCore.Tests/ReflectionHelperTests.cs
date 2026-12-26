@@ -14,7 +14,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class ReflectionHelperTests
 {
-    private static readonly JsonElement Cases = JsonSerializer.Deserialize<JsonElement>(
+    internal static readonly JsonElement Cases = JsonSerializer.Deserialize<JsonElement>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "state9001-native.json"))).GetProperty("cases");
 
     public static IEnumerable<object[]> Matrix() =>
@@ -38,8 +38,6 @@ public sealed class ReflectionHelperTests
     private static (FightRoster Roster, BattleState Start) Setup(string name, bool enabled, int health = 1000,
         ProjectileDefinition? replacement = null, ProjectileDefinition? inputShot = null)
     {
-        int seat = name.EndsWith("p1") ? 0 : 1;
-        bool strike = name.StartsWith("strike");
         CommandDefinition[] commands = [new("press", [], InputBits.LightPunch)];
         var shield = new MoveDefinition("shield", "press", 13, 30, 33, powerGainOnStart: 208,
             projectiles: enabled ? [replacement ?? ReturnShot()] : [],
@@ -47,6 +45,15 @@ public sealed class ReflectionHelperTests
         var zero = new FighterDefinition("deflector", commands, [shield], MovementDefinition.CreateDefault(),
             damageRules: new(new(1000, 145), DamageRatio.One, DamageRatio.One, DamageRatio.One, 0, 0,
                 hitDefRounding: HitDefDamageRounding.Ceil));
+        return WithOpponent(name, zero, health, inputShot);
+    }
+
+    internal static (FightRoster Roster, BattleState Start) WithOpponent(string name, FighterDefinition zero,
+        int health = 1000, ProjectileDefinition? inputShot = null)
+    {
+        int seat = name.EndsWith("p1") ? 0 : 1;
+        bool strike = name.StartsWith("strike");
+        CommandDefinition[] commands = [new("press", [], InputBits.LightPunch)];
         // Ordinary entities do not advance on their creation step. Use the observed
         // first position (offset 15 + 10) at the before-command sampling boundary.
         ProjectileDefinition Shot(string id, int tick) => new(id,
@@ -67,22 +74,22 @@ public sealed class ReflectionHelperTests
             FighterState.Create(1, seat == 1 ? 1500 : health, 110, Facing.Left)], BattleState.CurrentStateVersion));
     }
 
-    private static BattleSimulation Sim(FightRoster roster, bool outro = false) =>
+    internal static BattleSimulation Sim(FightRoster roster, bool outro = false) =>
         new(roster, new StageDefinition(-160, 160, 0, 30), playRoundEndOutro: outro);
 
-    private static BattleState Copy(BattleState s, SuperPauseState? pause = null, int? timer = null) =>
+    internal static BattleState Copy(BattleState s, SuperPauseState? pause = null, int? timer = null) =>
         new(s.Frame, [s.Fighter(0) with { }, s.Fighter(1) with { }], s.StateVersion, s.Round,
             s.Projectiles.ToArray(), s.NextProjectileId, timer ?? s.RoundTimerRemainingFrames, s.PendingThrow,
             s.ScriptedPause, s.ThrowLock, pause ?? s.SuperPause, s.RoundOutro);
 
-    private static FrameInput Input(string name, int t)
+    internal static FrameInput Input(string name, int t)
     {
         int attack = name.StartsWith("strike_late") ? 36 : name.StartsWith("strike") ? 30 : 19;
         InputBits Press(int at) => t == at ? InputBits.LightPunch : InputBits.None;
         return name.EndsWith("p1") ? new(t, Press(12), Press(attack)) : new(t, Press(attack), Press(12));
     }
 
-    private static void CompareFrame(string name, int seat, BattleState state, JsonElement f)
+    internal static void CompareFrame(string name, int seat, BattleState state, JsonElement f, string moveId = "shield")
     {
         int t = state.Frame;
         var actor = state.Fighter(seat);
@@ -121,7 +128,7 @@ public sealed class ReflectionHelperTests
             {
                 Assert.Equal(1, entity.ReflectionCount);
                 Assert.Equal(p[8].GetInt32(), 61 - entity.RemainingLifetime);
-                Assert.Equal("shield", entity.SourceMoveId);
+                Assert.Equal(moveId, entity.SourceMoveId);
             }
         }
         // Legacy strikes and incoming shots debit on contact. Compare native net life
