@@ -4,6 +4,21 @@
   "scale": 1.0,
   "fallback": "idle",
   "clips": {
+    "air_combo_231": {
+      "action": 231,
+      "clock": "phase",
+      "loop": false
+    },
+    "air_combo_232": {
+      "action": 232,
+      "clock": "phase",
+      "loop": true
+    },
+    "air_combo_5120": {
+      "action": 5120,
+      "clock": "phase",
+      "loop": true
+    },
     "air_guard": {
       "action": 151,
       "loop": false
@@ -377,6 +392,116 @@
       ],
       "loop": false
     },
+    "move_250": {
+      "action": 250,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        12,
+        13,
+        13,
+        14,
+        14,
+        15,
+        15,
+        16,
+        16,
+        17,
+        17,
+        18,
+        18,
+        18
+      ],
+      "loop": false
+    },
+    "move_255": {
+      "action": 255,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12,
+        12,
+        13,
+        13,
+        14,
+        14,
+        15,
+        15,
+        16,
+        16,
+        17,
+        17,
+        18,
+        18,
+        19,
+        19,
+        19
+      ],
+      "loop": false
+    },
     "move_260": {
       "action": 260,
       "clock": "move",
@@ -747,6 +872,169 @@
       ],
       "loop": false
     },
+    "move_700": {
+      "action": 700,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "loop": false
+    },
+    "move_705": {
+      "action": 705,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        9,
+        10,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11
+      ],
+      "loop": false
+    },
+    "move_750": {
+      "action": 750,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9
+      ],
+      "loop": false
+    },
+    "move_755": {
+      "action": 755,
+      "clock": "move",
+      "frameSchedule": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "loop": false
+    },
     "move_800": {
       "action": 800,
       "clock": "move",
@@ -793,131 +1081,6 @@
     "walk_back": {
       "action": 21,
       "loop": true
-    },
-    "move_250": {
-      "action": 250,
-      "clock": "move",
-      "loop": false,
-      "frameSchedule": [
-        0,
-        1,
-        1,
-        1,
-        1,
-        2,
-        2,
-        3,
-        3,
-        4,
-        4,
-        4,
-        5,
-        5,
-        5,
-        5,
-        6,
-        6,
-        6,
-        6,
-        7,
-        7,
-        7,
-        7,
-        8,
-        8,
-        8,
-        8,
-        9,
-        9,
-        9,
-        10,
-        10,
-        10,
-        11,
-        11,
-        11,
-        12,
-        12,
-        13,
-        13,
-        14,
-        14,
-        15,
-        15,
-        16,
-        16,
-        17,
-        17,
-        18,
-        18,
-        18
-      ]
-    },
-    "move_255": {
-      "action": 255,
-      "clock": "move",
-      "loop": false,
-      "frameSchedule": [
-        0,
-        0,
-        0,
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        5,
-        5,
-        6,
-        6,
-        6,
-        7,
-        7,
-        7,
-        8,
-        8,
-        8,
-        9,
-        9,
-        9,
-        10,
-        10,
-        11,
-        11,
-        12,
-        12,
-        13,
-        13,
-        14,
-        14,
-        15,
-        15,
-        16,
-        16,
-        17,
-        17,
-        18,
-        18,
-        19,
-        19,
-        19
-      ]
-    },
-    "air_combo_231": {
-      "action": 231,
-      "clock": "phase",
-      "loop": false
-    },
-    "air_combo_232": {
-      "action": 232,
-      "clock": "phase",
-      "loop": true
-    },
-    "air_combo_5120": {
-      "action": 5120,
-      "clock": "phase",
-      "loop": true
     }
   },
   "states": {},
@@ -961,6 +1124,16 @@
       "Startup": "move_235",
       "Active": "move_235",
       "Recovery": "move_235"
+    },
+    "CloneZero2000Normal250": {
+      "Startup": "move_250",
+      "Active": "move_250",
+      "Recovery": "move_250"
+    },
+    "CloneZero2000Normal255": {
+      "Startup": "move_255",
+      "Active": "move_255",
+      "Recovery": "move_255"
     },
     "CloneZero2000Normal400": {
       "Startup": "move_400",
@@ -1017,6 +1190,26 @@
       "Active": "move_265",
       "Recovery": "move_265"
     },
+    "CloneZero2000Special700": {
+      "Startup": "move_700",
+      "Active": "move_700",
+      "Recovery": "move_700"
+    },
+    "CloneZero2000Special705": {
+      "Startup": "move_705",
+      "Active": "move_705",
+      "Recovery": "move_705"
+    },
+    "CloneZero2000Special750": {
+      "Startup": "move_750",
+      "Active": "move_750",
+      "Recovery": "move_750"
+    },
+    "CloneZero2000Special755": {
+      "Startup": "move_755",
+      "Active": "move_755",
+      "Recovery": "move_755"
+    },
     "CloneZero2000Throw800C": {
       "Startup": "move_800",
       "Active": "move_800",
@@ -1036,16 +1229,6 @@
       "Active": "state810",
       "Recovery": "state810",
       "Startup": "state810"
-    },
-    "CloneZero2000Normal250": {
-      "Startup": "move_250",
-      "Active": "move_250",
-      "Recovery": "move_250"
-    },
-    "CloneZero2000Normal255": {
-      "Startup": "move_255",
-      "Active": "move_255",
-      "Recovery": "move_255"
     }
   },
   "moveSounds": {
@@ -1121,6 +1304,25 @@
       },
       {
         "tick": 3,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal250": [
+      {
+        "tick": 7,
+        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
+        "original": "4,1"
+      }
+    ],
+    "CloneZero2000Normal255": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-2.wav",
+        "original": "2,2"
+      },
+      {
+        "tick": 6,
         "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
         "original": "4,1"
       }
@@ -1232,6 +1434,34 @@
         "original": "4,1"
       }
     ],
+    "CloneZero2000Special700": [
+      {
+        "tick": 8,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-4.wav",
+        "original": "2,4"
+      }
+    ],
+    "CloneZero2000Special705": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-4.wav",
+        "original": "2,4"
+      }
+    ],
+    "CloneZero2000Special750": [
+      {
+        "tick": 8,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-4.wav",
+        "original": "2,4"
+      }
+    ],
+    "CloneZero2000Special755": [
+      {
+        "tick": 5,
+        "sound": "res://data/characters/clone-zero-2000/audio/2-4.wav",
+        "original": "2,4"
+      }
+    ],
     "CloneZero2000Throw800C": [
       {
         "tick": 5,
@@ -1318,25 +1548,6 @@
         "original": "5,7",
         "sound": "res://data/characters/clone-zero-2000/audio/5-7.wav",
         "tick": 49
-      }
-    ],
-    "CloneZero2000Normal250": [
-      {
-        "tick": 7,
-        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
-      }
-    ],
-    "CloneZero2000Normal255": [
-      {
-        "tick": 5,
-        "sound": "res://data/characters/clone-zero-2000/audio/2-2.wav",
-        "original": "2,2"
-      },
-      {
-        "tick": 6,
-        "sound": "res://data/characters/clone-zero-2000/audio/4-1.wav",
-        "original": "4,1"
       }
     ]
   }

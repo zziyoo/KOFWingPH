@@ -1111,7 +1111,8 @@ public sealed class BattleSimulation
             !state.Fighters[0].IsAirborne && !state.Fighters[1].IsAirborne;
         if (_useOriginalPush)
             ApplyOriginalPush(state, candidates);
-        else
+        else if (!PlayerPushDisabled(state.Fighters[0], _roster.Fighter(0)) &&
+                 !PlayerPushDisabled(state.Fighters[1], _roster.Fighter(1)))
             ApplySeparation(candidates, bothGroundAtFrameStart,
                 state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
 

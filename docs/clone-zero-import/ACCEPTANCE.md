@@ -1,13 +1,13 @@
-# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六/第七/第八阶段验收
+# 假零（Clone Zero / CloneZero2000）导入 · 第一/第二/第三/第四/第五/第六/第七/第八/第九阶段验收
 
 - 工作树：`build/isolated/clone-zero`
-- 分支：`codex/clone-zero-import`（第五阶段 `4a3b920`、第六阶段 `1ad2c26` 已推送；第七阶段基于 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d` 完成并普通推送；第八阶段基于 `e17dcddcb0e84f0ec73fb1402092c348ca3ad66e` 完成并普通推送）
+- 分支：`codex/clone-zero-import`（第五阶段 `4a3b920`、第六阶段 `1ad2c26` 已推送；第七阶段基于 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d` 完成并普通推送；第八阶段基于 `e17dcddcb0e84f0ec73fb1402092c348ca3ad66e` 完成并普通推送；独立复审 `6897663` 已于 `3335eba`/`a7d597b` 择取并普通推送；第九阶段紧急回避基于 `a7d597b`）
 - 基线：第一阶段 `8923bbe`；第二阶段合并 `origin/main` 的 RB2 修复 `28363a1`；第三阶段基线 `b3e7226`；第四阶段基线 `f5d9d7a`；第五阶段基线 `8e10425`；第六阶段基线 `4a3b920`；第七阶段基线 `1ad2c2611138bc5d16c8f8db3eaf4dc1a23ae77d`；第八阶段基线 `e17dcddcb0e84f0ec73fb1402092c348ca3ad66e`
 - 复用：R19Q 假零素材、绑定审计、提交 `a29be06`（未重复解包）
 - 可见性：`data/roster.json` 中 `CloneZero2000.hidden` 保持 `true`
 - 正式包：未改动；第一阶段独立候选包 `build/clone-zero-candidate-20261225` 保持原样，第三/四/五/六/七/八阶段未重新导出
-- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4760 通过 / 0 失败 / 0 跳过**（约 39 s；第七阶段 4703 基础上第八阶段净增 31 项，第八阶段独立复审 22 项含逐帧回放/边界/KO/无敌/Godot 契约与状态校验，复审补验快照版本 7 项）
-- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **116** 个用例；探针 `v9` 逐帧时间线、116 例严格观测契约全部通过门禁（P1 非零 **31** 例、P2 全 0，`test_native_gate.py` 12 项 OK）
+- 全量回归：`dotnet test tests/BattleCore.Tests/BattleCore.Tests.csproj -c Release` → **4772 通过 / 0 失败 / 0 跳过**（第七阶段 4703 基础上第八阶段净增 31 项，第八阶段独立复审 22 项，复审快照版本补验 7 项，第九阶段紧急回避 12 项）
+- 原生对照：`docs/clone-zero-import/native-probe.json` 共 **116** 个用例；探针 `v9` 逐帧时间线、116 例严格观测契约全部通过门禁（P1 非零 **31** 例、P2 全 0，`test_native_gate.py` 12 项 OK）；第九阶段新增 `dodge-native.json` 11 例（`tools/CloneZero/dodge_probe.py`，同一固定运行时/授权源哈希核验）
 - 第八阶段 Godot 逐帧动画验收：`docs/clone-zero-import/godot-air-combo-audit.json`（真实 `K+I` 键入触发地面 250，P2 渲染 `air_combo_231(231)→air_combo_232(232)→air_combo_5120(5120)` 序列与 tick 集合精确匹配；原 GroundSlam Godot 审计复跑结果不变）
 - 实际 Godot 逐帧动画验收：`docs/clone-zero-import/godot-launch-audit.json`（真实 Godot Game 壳 Vulkan + 真实逻辑帧按键；P2 被 260 命中高空目标并逐帧验证 `launch_Shake→Lift→Rise→Fall→Impact→Bounce→LyingImpact→Lying→Wakeup`）
 
@@ -659,3 +659,25 @@ dotnet test tests\BattleCore.Tests\BattleCore.Tests.csproj -c Release --nologo
   - 每席暂停可动帧：构造发起方分别位于两席的活跃 SuperPause，真实命中触发 AirCombo231 后对应受击席获得 11 拍 `AirComboMovetime`，另一席保持 0；`Frozen(seat)` 按席放行；暂停越界（movetime > RemainingFrames）在快照接受时拒绝；字段 JSON 往返重建新快照后连续 13 拍回放与原件逐项相等，可动帧逐拍递减至 0 后该席恢复冻结。
 - 明确未改：640/610 共用 `FixedPoint`/`AirborneMovement` 积分残值（`396` raw，0.0060424805 单位）与统一积分规则保留，不在本阶段改动。
 - 复跑结果：全量核心 **4760/0/0**；`tools/CloneZero` Python 测试 **25/25**（含 116 例 `native-probe.json` 严格门禁）；`native_compare.py` 116 例缓存命中 0 次引擎重跑全部通过；`stage8_review_probe.py` 实际重跑 81 场（主 71 + 补充 8 + 移动 2），三组 manifest 与 trace SHA-256 与提交证据逐项相等，逐帧 CSV 归一化换行后逐字节相等。`CloneZero2000.hidden` 保持 `true`，未合 main、未改正式包或通用实验分支、未上传私有素材。
+
+## 15. 第九阶段：紧急回避 State 700/750（含防御取消 705/755）
+
+### 15.1 源事实与路由
+
+- CMD `Zero2k0.cmd` L742–765：`750`（后）`Command = "a+b" && Command = "holdback" || var(2) = 13`，`700`（前）`Command = "a+b" && Command != "holdback" || var(2) = 14`；`!(Command = "a+b+c" || Command = "holddown")`，`RoundState=2, StateType!=A, !var(59)`，`Ctrl || StateNo=[100,101]` 或 `(StateNo=150||StateNo=152) && Power>=1000` 且 `!var(12)&&!var(13)`（防御取消）。L337–345 定义 `a+b` = 物理 `x+a`（LP+LK）或第 6 键别名 `z`。
+- `Zero2k0.cns` L2409–2686：State 700/750 `type=S, physics=S, movetype=I, ctrl=0`；`anim = 700/750 + (PrevStateNo=150||PrevStateNo=152)*5`；`velset=0,0`；State 700/750 内 `PlayerPush=0`；PlaySnd `S2,4` @ AnimElem2；`Turn/ChangeState` State -2 入口/换边（PrevStateNo 150/152 时 `Pause(10,10)`、`PowerAdd=-1000`、`EnvColor`、`Explod 8000`）；普通版 `HitBy SCA,AT`（`AnimElem=9,<0` 期间仅允许投技类属性）与 `AfterImage`；防御取消版 `NotHitBy SCA` 全程、`VelSet` `6` / `-9`（普通 `5.5` / `-7.5`）；AIR Action 总长 700=33、750=33、705=35、755=34；动画元素：普通版 elem1 8/8 帧、elem2..9 17 帧移动、elem10 8 帧收招；取消版 elem1 5 帧、移动段 21/22 帧、末段 6 帧。
+- 已实装（`build_clone_zero.py` 生成 + `data/fighters/r17/CloneZero2000.json` / binding / presentation）：
+  - 命令 `DodgeForward`（无方向 LP+LK）、`DodgeBack`（Back+LP+LK）、`DodgeGuardForward` / `DodgeGuardBack`（同物理键，供 150/152 防御取消变体）；`exactButtons` 排除 `a+b+c`；普通移动 `AllowedFrom=Standing`（同时拒绝蹲姿/按住下方向的 2A 误入）。
+  - 招式 `Special700`/`Special750`（8/17/8）、`Special705`/`Special755`（5/24/6、5/23/6）；均配置完整 `hurtboxTimeline`、`positionSteps`（精确复现普通 17×5.5 / -7.5 后接 0.85 摩擦步 4.675 / -6.375，取消版 21×6 / 22×-9 后接 5.1 / -7.65）、`playerPushOffFromFrame=0`、`PlaySnd 2,4`、binding clips `move_700/705/750/755` 与出招表条目。
+  - 免疫：普通版 `MoveInvulnerabilityWindow(0..23, Strike|Projectile)`（对应 `HitBy SCA,AT` 对打击/飞行道具免疫、投技仍可命中）；取消版 `(0..动作末, All)`（对应 `NotHitBy SCA` 全程）。
+  - 防御取消：`GuardCancel(commandId=DodgeGuard*, powerCost=1000, allowDuringBlockShake=true)` + `SuperPause(10,10)`；沿用 150/152 shake 窗口规则与一次气量扣除；`PlayerPush=0` 在 `BattleSimulation` 默认分离路径同步跳过推挤（此前仅 OriginalPush 路径支持）。
+- 原生证据 `docs/clone-zero-import/dodge-native.json`（`tools/CloneZero/dodge_probe.py`，11 例、trace SHA-256 核验）：`dodge_fwd`、`dodge_fwd_mirror`、`dodge_back`、`dodge_from_run`、`dodge_crouch_reject`、`dodge_guard_back755`、`dodge_guard_fwd705`、`dodge_guard_back755_mirror`、`dodge_guard_low_power_reject`、`dodge_fwd_vs_strike`、`dodge_fwd_after_window_hit`。`CloneZeroDodgeTests` 逐帧回放校验状态时长、位置、朝向、`HitBy/NotHitBy` 免疫语义、暂停时钟与气量消耗；并修复引擎默认分离在 `PlayerPush=0` 时仍按帧开始顺序约束阻挡穿越的问题。
+
+### 15.2 仍阻塞 / 未伪造
+
+- 6 键别名 `z`（`a+b` 备选）与 `c`（`c+d` 备选）无法在 4 键 `InputBits` 上表达，仅暴露 `x+a` / `y+b` 物理和弦。
+- CMD `var(2)=13/14/15` 分支：原包无任何写入 13/14/15 的控制器（仅 State 800 写 0/1），按源静态不可达处理，不建模。
+- 防御取消路由上的模式变量门控 `!var(12)&&!var(13)` 仍随既有模式变量能力阻塞（本地恒 0，未伪造模式系统）。
+- 表现型控制器 `AfterImage` / `EnvColor` / `Explod 8000` 未在 Fighters 表现层渲染；当前只验证动作 clip、音效与核心位移/免疫/暂停。
+- `CtrlSet AnimTime=-1` 的最后一拍提前归还控制未单独实测（本地在自然出招边界回 Standing）；`dodge_from_run` 的奔跑相位存在既有奔跑时钟差：本地在进入 700 前位置比原生少一个 `1621/256` 步长，700 自身相对位移精确一致（测试显式断言该偏移，不把旧奔跑时钟差混入闪避验收）。
+- 蹲防 152 下的防御取消闪避、投技命中普通闪避的实测、以及真实 Godot 壳 dodge 动画逐帧审计尚未采集（核心逐帧覆盖 150 站防 cancels；源 `HitBy SCA,AT` 属性按字节码分析为仅允许 Throw，已由本地 Strike/Projectile 免疫 + Throw 非免疫表达）。

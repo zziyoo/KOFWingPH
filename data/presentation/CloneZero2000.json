@@ -857,6 +857,66 @@
           "color": "#ff00ff"
         }
       ]
+    },
+    {
+      "name": "move_700",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_750",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_705",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "move_755",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
     }
   ],
   "states": {
@@ -985,6 +1045,26 @@
       "startup": "move_265",
       "active": "move_265",
       "recovery": "move_265"
+    },
+    "CloneZero2000Special700": {
+      "startup": "move_700",
+      "active": "move_700",
+      "recovery": "move_700"
+    },
+    "CloneZero2000Special750": {
+      "startup": "move_750",
+      "active": "move_750",
+      "recovery": "move_750"
+    },
+    "CloneZero2000Special705": {
+      "startup": "move_705",
+      "active": "move_705",
+      "recovery": "move_705"
+    },
+    "CloneZero2000Special755": {
+      "startup": "move_755",
+      "active": "move_755",
+      "recovery": "move_755"
     },
     "CloneZero2000Throw800C": {
       "startup": "move_800",

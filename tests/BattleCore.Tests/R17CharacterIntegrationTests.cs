@@ -28,21 +28,21 @@ public class R17CharacterIntegrationTests
         var result = FighterDataLoader.LoadDocument(json, fighterId);
         Assert.Equal(fighterId, result.FighterId);
         bool cloneZero = fighterId == "CloneZero2000";
-        Assert.Equal(cloneZero ? 23 : 12, result.Definition.Moves.Count);
+        Assert.Equal(cloneZero ? 27 : 12, result.Definition.Moves.Count);
         Assert.All(result.Definition.Moves, move => Assert.StartsWith(fighterId, move.MoveId));
         var view = FighterAuthoring.Load(json);
         Assert.True(view.Ok, view.Diagnostic?.Reason);
-        Assert.Equal(cloneZero ? 23 : 12, view.View!.AiMoves.Length);
+        Assert.Equal(cloneZero ? 27 : 12, view.View!.AiMoves.Length);
         var entries = MoveListBuilder.Build(result.Definition);
-        Assert.Equal(cloneZero ? 18 : 12, entries.Count);
+        Assert.Equal(cloneZero ? 22 : 12, entries.Count);
         var rows = MoveListBuilder.BuildRows(new FightRoster(result.Definition, result.Definition), 0);
         if (cloneZero)
         {
             Assert.Equal(16, rows.Count(row => row.Entry.Category == MoveListCategory.Normal));
             // 250 is a two-button CD normal variant (Special display group); 255 has SuperPause
             // and is grouped under Super alongside its guard-cancel power cost.
-            Assert.Equal(4, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
-            Assert.Equal(1, rows.Count(row => row.Entry.Category == MoveListCategory.Super));
+            Assert.Equal(6, rows.Count(row => row.Entry.Category == MoveListCategory.Special));
+            Assert.Equal(3, rows.Count(row => row.Entry.Category == MoveListCategory.Super));
             Assert.Equal(2, rows.Count(row => row.Entry.Category == MoveListCategory.Throw));
             Assert.Equal(0, rows.Count(row => row.Entry.Category == MoveListCategory.FollowUp));
             Assert.All(rows.Where(row => row.Entry.Category is MoveListCategory.Normal or MoveListCategory.Special), row =>
@@ -100,6 +100,7 @@ public class R17CharacterIntegrationTests
             bool air = (move.AllowedFrom & MoveAllowedStates.Airborne) != 0 &&
                        (move.AllowedFrom & (MoveAllowedStates.Standing | MoveAllowedStates.Crouching)) == 0;
             bool forward = command.DirectionSequence.Contains(CommandDirection.Forward);
+            bool backward = command.DirectionSequence.Contains(CommandDirection.Back);
             for (int seat = 0; seat < 2; seat++)
             {
                 var fighters = new[] {FighterState.Create(0, 1000, -100, Facing.Right),
@@ -110,7 +111,8 @@ public class R17CharacterIntegrationTests
                     JumpKind = air ? JumpKind.HighJump : JumpKind.None };
                 var state = new BattleState(0, fighters, BattleState.CurrentStateVersion);
                 InputBits direction = crouch ? InputBits.Down
-                    : forward ? (seat == 0 ? InputBits.Right : InputBits.Left) : InputBits.None;
+                    : forward ? (seat == 0 ? InputBits.Right : InputBits.Left)
+                    : backward ? (seat == 0 ? InputBits.Left : InputBits.Right) : InputBits.None;
                 var input = command.RequiredButtons | direction;
                 state = sim.Step(state, new FrameInput(0, seat == 0 ? input : InputBits.None,
                     seat == 1 ? input : InputBits.None)).State;

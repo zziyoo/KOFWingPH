@@ -108,7 +108,7 @@
 ## 14. 生命值 1500 与必杀/超必杀/MAX 路由
 
 - 源码：`Zero2k0.cns` `[Data] life=1500`；`Zero2k0.cmd` L477–L836 的 16 条路由。
-- 现状：引擎默认 1000 生命，无生命字段；14 条非 260/265 路由全部 blocked，依赖图与全量证据见 `specials-audit.json`（2000 含 30 个 HitDef；1400/1500 Pause；900/950/2000/2100 SuperPause；1000/2100 Helper；1400/2100 Projectile；HitBy/NotHitBy；TargetState/TargetBind/TargetLifeAdd/TargetDrop）。
+- 现状：引擎默认 1000 生命，无生命字段；14 条非 260/265 路由中 700/750 已于第九阶段实装（含 705/755 防御取消变体，见第 17 条），其余 12 条仍 blocked（依赖图与全量证据见 `specials-audit.json`；2000 含 30 个 HitDef；1400/1500 Pause；900/950/2000/2100 SuperPause；1000/2100 Helper；1400/2100 Projectile；HitBy/NotHitBy；TargetState/TargetBind/TargetLifeAdd/TargetDrop）。
 - 回归：`CloneZeroImportTests.UnsupportedSourceMechanicsArePinnedNotSilentlyFaked`。
 
 ## 15. 共享需求交接（小月）
@@ -137,3 +137,9 @@
   - `Width(edge=20,0)`、`AttackDist(0)`、`HitDef priority`（260 `6,Hit`、265 `5,Hit`）、模式变量 `var(12)/var(13)` 对 guard/ground/air velocity 与硬直的影响（交小月独立推进）。
   - 265 命中/防御使用通用 Hitstun/Blockstun：时长（30/27 行）与 265 动作 44 帧已对齐，但原生 P2 5000/5001、150/151 的逐帧动画绑定未逐帧等价；265 命中后击退位置/恢复帧未逐帧对齐。
 - 未实测结论：265 空中命中分支（`Zero2k0.cns` L1491 `air.velocity=-4-(var(12)||var(13)),-7.5`、L1487–L1489 `air.hittime=60/air.fall=1/fall.recover=0`）因 `var(9)` 在接触取消后阻止命中空中目标，正常 1v1 不可达，按源码静态推导登记；260 空中分支第四阶段已实测并接入（`special260_air_hit`）。
+
+## 17. 紧急回避 State 700/705/750/755（第九阶段已实装主体，边界阻塞保留）
+
+- 源码：`Zero2k0.cmd` L742–765（`a+b` = `x+a` 或 `z`；`700=!holdback`、`750=holdback`；`!(a+b+c||holddown)`；`Ctrl||StateNo=[100,101]`；`150/152 && Power>=1000 && !var(12)&&!var(13)`）；`Zero2k0.cns` L2409–2686（`anim=700/750+(PrevStateNo=150||152)*5`、`PlayerPush=0`、`HitBy SCA,AT @AnimElem<9`、`NotHitBy SCA` 取消版全程、`Pause(10,10)`/`PowerAdd=-1000`、VelSet 5.5/-7.5 与 6/-9、End `AnimTime=0`）；AIR 700/750 33 tick、705 35 tick、755 34 tick。
+- 已实装：命令 `DodgeForward/DodgeBack` 与防御取消 `DodgeGuardForward/DodgeGuardBack`；`Special700/750`（8/17/8）与 `Special705/755`（5/24/6、5/23/6）；精确 `positionSteps`（含原生 0.85 摩擦尾步）、`playerPushOffFromFrame=0` 且默认分离路径跳过推挤、普通版 `Strike|Projectile` 免疫 0..23、取消版 `All` 全程免疫、`SuperPause(10,10)`、一次 `powerCost=1000`、音效/绑定/出招表。原生 `dodge-native.json` 11 例与 `CloneZeroDodgeTests` 逐帧回放通过。
+- 仍阻塞（未伪造）：4 键引擎无法输入 6 键别名 `z`/`c`；CMD `var(2)=13/14/15` 在原包无写入（静态不可达，不建模）；模式门控 `!var(12)&&!var(13)`（无模式系统）；`AfterImage`/`EnvColor`/`Explod 8000` 表现控制器；`CtrlSet AnimTime=-1` 提前控制归还边界；既有奔跑相位比原生少一个 `1621/256` 步长（`dodge_from_run` 仅相对位移/进入时序精确）；蹲防 152 取消、投技命中闪避与 Godot dodge 逐帧审计未采集。

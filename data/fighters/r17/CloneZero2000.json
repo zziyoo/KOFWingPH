@@ -470,6 +470,78 @@
       "chordWindowFrames": 0
     },
     {
+      "commandId": "DodgeBack",
+      "directions": [
+        "Back"
+      ],
+      "buttons": [
+        "LightPunch",
+        "LightKick"
+      ],
+      "maxSequenceFrames": 1,
+      "buttonToleranceFrames": 0,
+      "priority": 10,
+      "bufferLifetimeFrames": 2,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true,
+      "exactButtons": true,
+      "chordWindowFrames": 0
+    },
+    {
+      "commandId": "DodgeForward",
+      "directions": [],
+      "buttons": [
+        "LightPunch",
+        "LightKick"
+      ],
+      "maxSequenceFrames": 1,
+      "buttonToleranceFrames": 0,
+      "priority": 9,
+      "bufferLifetimeFrames": 2,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "exactButtons": true,
+      "matchHeldChord": true,
+      "chordWindowFrames": 0
+    },
+    {
+      "commandId": "DodgeGuardBack",
+      "directions": [
+        "Back"
+      ],
+      "buttons": [
+        "LightPunch",
+        "LightKick"
+      ],
+      "maxSequenceFrames": 1,
+      "buttonToleranceFrames": 0,
+      "priority": 10,
+      "bufferLifetimeFrames": 2,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "matchHeldDirection": true,
+      "exactButtons": true,
+      "chordWindowFrames": 0
+    },
+    {
+      "commandId": "DodgeGuardForward",
+      "directions": [],
+      "buttons": [
+        "LightPunch",
+        "LightKick"
+      ],
+      "maxSequenceFrames": 1,
+      "buttonToleranceFrames": 0,
+      "priority": 10,
+      "bufferLifetimeFrames": 2,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3,
+      "exactButtons": true,
+      "matchHeldChord": true,
+      "chordWindowFrames": 0
+    },
+    {
       "commandId": "6A",
       "directions": [
         "Forward"
@@ -6755,6 +6827,879 @@
           "immunity": "All"
         }
       ]
+    },
+    {
+      "moveId": "CloneZero2000Special750",
+      "displayName": "緊急回避 後",
+      "commandId": "DodgeBack",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing",
+      "startupFrames": 8,
+      "activeFrames": 17,
+      "recoveryFrames": 8,
+      "hurtboxTimeline": [
+        {
+          "frames": 24,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -19,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 20,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 25,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 72,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -20,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 20,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 33,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 96,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 8,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 9,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 10,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 11,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 12,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 13,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 14,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 15,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 16,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 17,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 18,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 19,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 20,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 21,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 22,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 23,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 24,
+          "x": {
+            "numerator": -15,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 25,
+          "x": {
+            "numerator": -51,
+            "denominator": 8
+          }
+        }
+      ],
+      "playerPushOffFromFrame": 0,
+      "invulnerabilityWindows": [
+        {
+          "firstFrame": 0,
+          "lastFrame": 23,
+          "immunity": "Strike,Projectile"
+        }
+      ],
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "CloneZero2000Special700",
+      "displayName": "緊急回避 前",
+      "commandId": "DodgeForward",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing",
+      "startupFrames": 8,
+      "activeFrames": 17,
+      "recoveryFrames": 8,
+      "hurtboxTimeline": [
+        {
+          "frames": 24,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 1,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -19,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 25,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 72,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 8,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -19,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 33,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 96,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 8,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 9,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 10,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 11,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 12,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 13,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 14,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 15,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 16,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 17,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 18,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 19,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 20,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 21,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 22,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 23,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 24,
+          "x": {
+            "numerator": 11,
+            "denominator": 2
+          }
+        },
+        {
+          "frame": 25,
+          "x": {
+            "numerator": 187,
+            "denominator": 40
+          }
+        }
+      ],
+      "playerPushOffFromFrame": 0,
+      "invulnerabilityWindows": [
+        {
+          "firstFrame": 0,
+          "lastFrame": 23,
+          "immunity": "Strike,Projectile"
+        }
+      ],
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": []
+    },
+    {
+      "moveId": "CloneZero2000Special755",
+      "displayName": "緊急回避 後（防御取消）",
+      "commandId": "DodgeGuardBack",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing",
+      "startupFrames": 5,
+      "activeFrames": 23,
+      "recoveryFrames": 6,
+      "hurtboxTimeline": [
+        {
+          "frames": 34,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 5,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 6,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 7,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 8,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 9,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 10,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 11,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 12,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 13,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 14,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 15,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 16,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 17,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 18,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 19,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 20,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 21,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 22,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 23,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 24,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 25,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 26,
+          "x": {
+            "numerator": -9,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 27,
+          "x": {
+            "numerator": -153,
+            "denominator": 20
+          }
+        }
+      ],
+      "playerPushOffFromFrame": 0,
+      "invulnerabilityWindows": [
+        {
+          "firstFrame": 0,
+          "lastFrame": 33,
+          "immunity": "All"
+        }
+      ],
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "guardCancel": {
+        "commandId": "DodgeGuardBack",
+        "powerCost": 1000,
+        "allowDuringBlockShake": true
+      },
+      "superPause": {
+        "time": 10,
+        "movetime": 10
+      }
+    },
+    {
+      "moveId": "CloneZero2000Special705",
+      "displayName": "緊急回避 前（防御取消）",
+      "commandId": "DodgeGuardForward",
+      "actionBufferFrames": 11,
+      "allowedFrom": "Standing",
+      "startupFrames": 5,
+      "activeFrames": 24,
+      "recoveryFrames": 6,
+      "hurtboxTimeline": [
+        {
+          "frames": 35,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "positionSteps": [
+        {
+          "frame": 5,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 6,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 7,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 8,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 9,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 10,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 11,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 12,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 13,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 14,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 15,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 16,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 17,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 18,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 19,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 20,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 21,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 22,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 23,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 24,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 25,
+          "x": {
+            "numerator": 6,
+            "denominator": 1
+          }
+        },
+        {
+          "frame": 26,
+          "x": {
+            "numerator": 51,
+            "denominator": 10
+          }
+        }
+      ],
+      "playerPushOffFromFrame": 0,
+      "invulnerabilityWindows": [
+        {
+          "firstFrame": 0,
+          "lastFrame": 34,
+          "immunity": "All"
+        }
+      ],
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [],
+      "guardCancel": {
+        "commandId": "DodgeGuardForward",
+        "powerCost": 1000,
+        "allowDuringBlockShake": true
+      },
+      "superPause": {
+        "time": 10,
+        "movetime": 10
+      }
     },
     {
       "moveId": "CloneZero2000Special260",

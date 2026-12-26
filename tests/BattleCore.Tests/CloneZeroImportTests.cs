@@ -665,14 +665,22 @@ public sealed class CloneZeroImportTests
         Assert.Equal((18, 21), (fiveC.DynamicDamage!.NormalBase, fiveC.DynamicDamage!.CounterBase));
         Assert.Equal(125, fiveC.GetPowerHit);
         // No placeholder special/super/max moves were fabricated for blocked CMD routes.
-        // Guard-cancel 255 is implemented with its source Pause(10,10) and guardCancel-only cost.
+        // Guard-cancel 255 and dodge 705/755 use the source Pause(10,10) and guardCancel-only cost.
         var gc255 = fighter.FindMoveById("CloneZero2000Normal255")!;
         Assert.NotNull(gc255.SuperPause);
         Assert.Equal((10, 10), (gc255.SuperPause!.TimeFrames, gc255.SuperPause.MoveTimeFrames));
         Assert.Equal(1000, gc255.GuardCancel!.PowerCost);
         Assert.Equal(0, gc255.PowerCost);
+        var dodgeGuard = new[] { "CloneZero2000Special705", "CloneZero2000Special755" };
+        foreach (string id in dodgeGuard)
+        {
+            MoveDefinition dodge = fighter.FindMoveById(id)!;
+            Assert.Equal((10, 10), (dodge.SuperPause!.TimeFrames, dodge.SuperPause.MoveTimeFrames));
+            Assert.Equal(1000, dodge.GuardCancel!.PowerCost);
+            Assert.Equal(0, dodge.PowerCost);
+        }
         Assert.DoesNotContain(fighter.Moves, m => m.PowerCost > 0 || m.MaxMode is not null ||
-            (m.SuperPause is not null && m.MoveId != "CloneZero2000Normal255") ||
+            (m.SuperPause is not null && m.MoveId != "CloneZero2000Normal255" && !dodgeGuard.Contains(m.MoveId)) ||
             m.SuperTier != SuperTier.None || m.Projectiles.Count > 0);
         // Source NoAirGuard (Zero2k0.cns:56) is not fully expressible; only short hop guard is off.
         Assert.False(fighter.Movement.ShortHopCanGuard);

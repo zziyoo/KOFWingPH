@@ -250,6 +250,24 @@ COMMANDS = {
     'gcCD': dict(directions=[], buttons=['HeavyPunch', 'HeavyKick'], priority=10, exactButtons=True,
                  matchHeldChord=True, chordWindowFrames=0, maxSequenceFrames=1, buttonToleranceFrames=0,
                  bufferLifetimeFrames=0),
+    # CMD `"a+b"` = source `x+a` (LP+LK) or 6th-button alias `z` (Zero2k0.cmd L337-345).
+    # 700 = !holdback (neutral/forward), 750 = holdback. exactButtons matches !(a+b+c).
+    'DodgeBack': dict(directions=['Back'], buttons=['LightPunch', 'LightKick'], priority=10,
+                      exactButtons=True, chordWindowFrames=0,
+                      maxSequenceFrames=1, buttonToleranceFrames=0, bufferLifetimeFrames=2,
+                      matchHeldDirection=True),
+    'DodgeForward': dict(directions=[], buttons=['LightPunch', 'LightKick'], priority=9,
+                         exactButtons=True, matchHeldChord=True, chordWindowFrames=0,
+                         maxSequenceFrames=1, buttonToleranceFrames=0, bufferLifetimeFrames=2),
+    # Guard-cancel dodge uses the same physical a+b chord; separate command ids keep the
+    # 150/152 GuardCancel variant distinct from the neutral dodge (same pattern as gcCD vs jCD).
+    'DodgeGuardBack': dict(directions=['Back'], buttons=['LightPunch', 'LightKick'], priority=10,
+                           exactButtons=True, chordWindowFrames=0,
+                           maxSequenceFrames=1, buttonToleranceFrames=0, bufferLifetimeFrames=2,
+                           matchHeldDirection=True),
+    'DodgeGuardForward': dict(directions=[], buttons=['LightPunch', 'LightKick'], priority=10,
+                              exactButtons=True, matchHeldChord=True, chordWindowFrames=0,
+                              maxSequenceFrames=1, buttonToleranceFrames=0, bufferLifetimeFrames=2),
     # CMD `"x" && "holdfwd" && !"holddown"` (Zero2k0.cmd L768/L791): forward held + LP.
     # Input pressed during the long 5C hitstop must survive to the thaw (native rel13 -> rel56).
     '6A': dict(directions=['Forward'], buttons=['LightPunch'], priority=6,
@@ -284,6 +302,30 @@ SPECIALS = {
               hitstop_hit=(10, 11), hitstop_block=(10, 9),
               ground=Fraction(207, 20), block=Fraction(0), friction=Fraction(17, 20),
               guard_defaults_to_ground=True, get=186, give=20, cancel_only=True),
+}
+
+# State 700/705/750/755 emergency dodge (Zero2k0.cns L2409-2686; AIR actions 700/705/750/755).
+# Source 700/750 use VelSet 5.5 / -7.5 during AnimElem2..9 then VelSet 0; the native
+# trace shows the final 0.85-friction step (5.5*0.85=4.675 etc.) on elem10.
+# 705/755 are the same moves entered from guard states 150/152 (PrevStateNo branch):
+# anim +5, VelSet 6 / -9, Pause(10,10), PowerAdd -1000, NotHitBy SCA whole state.
+DODGES = {
+    700: dict(move_id='CloneZero2000Special700', display='緊急回避 前', action=700,
+              command='DodgeForward', guard=False, total_ticks=33,
+              step_first=8, step_count=17, step_x=Fraction(11, 2),
+              friction_frame=25, friction_x=Fraction(187, 40), invulnerable_last=23, sounds_state=700),
+    750: dict(move_id='CloneZero2000Special750', display='緊急回避 後', action=750,
+              command='DodgeBack', guard=False, total_ticks=33,
+              step_first=8, step_count=17, step_x=Fraction(-15, 2),
+              friction_frame=25, friction_x=Fraction(-51, 8), invulnerable_last=23, sounds_state=750),
+    705: dict(move_id='CloneZero2000Special705', display='緊急回避 前（防御取消）', action=705,
+              command='DodgeGuardForward', guard=True, total_ticks=35,
+              step_first=5, step_count=21, step_x=Fraction(6),
+              friction_frame=26, friction_x=Fraction(51, 10), invulnerable_last=34, sounds_state=700),
+    755: dict(move_id='CloneZero2000Special755', display='緊急回避 後（防御取消）', action=755,
+              command='DodgeGuardBack', guard=True, total_ticks=34,
+              step_first=5, step_count=22, step_x=Fraction(-9),
+              friction_frame=27, friction_x=Fraction(-153, 20), invulnerable_last=33, sounds_state=750),
 }
 
 
@@ -796,6 +838,55 @@ def build():
         'targetMoveId': SPECIALS[260]['move_id'], 'windowFirstFrame': lo, 'windowLastFrame': hi,
         'phases': 'Startup,Active,Recovery', 'allowWhiff': False, 'requiresWhiff': True,
         'requiresHitConfirm': False, 'requiresBlockConfirm': False, 'allowSameMove': False})
+
+    # ---- State 700/705/750/755 緊急回避 (CMD a+b = LP+LK; 705/755 guard-cancel variants) ----
+    for state_no, spec in DODGES.items():
+        action_no = spec['action']
+        action = actions[action_no]
+        ticks = frame_ticks(action)
+        total = len(ticks)
+        if total != spec['total_ticks']:
+            raise SystemExit(f'dodge {state_no}: action ticks {total} != {spec["total_ticks"]}')
+        starts = elem_starts(action)
+        startup = starts[1] - starts[0]
+        recovery = starts[-1] - starts[-2]
+        active = total - startup - recovery
+        if startup < 1 or active < 1 or recovery < 1:
+            raise SystemExit(f'dodge {state_no}: invalid phase split {startup}/{active}/{recovery}')
+        move_id = spec['move_id']
+        if spec['step_first'] + spec['step_count'] != spec['friction_frame']:
+            raise SystemExit(f'dodge {state_no}: position step range mismatch')
+        steps = [{'frame': frame, 'x': frac(spec['step_x'])}
+                 for frame in range(spec['step_first'], spec['step_first'] + spec['step_count'])]
+        steps.append({'frame': spec['friction_frame'], 'x': frac(spec['friction_x'])})
+        immunity = 'All' if spec['guard'] else 'Strike,Projectile'
+        move = {
+            'moveId': move_id, 'displayName': spec['display'], 'commandId': spec['command'],
+            'actionBufferFrames': 11, 'allowedFrom': 'Standing',
+            'startupFrames': startup, 'activeFrames': active, 'recoveryFrames': recovery,
+            'hurtboxTimeline': hurtbox_timeline(action),
+            'positionSteps': steps,
+            'playerPushOffFromFrame': 0,
+            'invulnerabilityWindows': [
+                {'firstFrame': 0, 'lastFrame': total - 1 if spec['guard'] else spec['invulnerable_last'],
+                 'immunity': immunity},
+            ],
+            'attacks': [], 'cancels': [], 'throws': [], 'projectiles': [],
+        }
+        if spec['guard']:
+            move['guardCancel'] = {'commandId': spec['command'], 'powerCost': 1000,
+                                   'allowDuringBlockShake': True}
+            move['superPause'] = {'time': 10, 'movetime': 10}
+        moves.append(move)
+        clip = f'move_{state_no}'
+        if clip not in binding['clips']:
+            binding['clips'][clip] = {'action': action_no, 'clock': 'move', 'loop': False,
+                                      'frameSchedule': ticks}
+        binding['moves'][move_id] = {phase: clip for phase in ('Startup', 'Active', 'Recovery')}
+        presentation_moves[move_id] = {'startup': clip, 'active': clip, 'recovery': clip}
+        sounds = move_sounds(st[spec['sounds_state']], action, action['frames'])
+        if sounds:
+            move_sounds_map[move_id] = sounds
 
     # ---- Throw 800 -> attacker state 810 / target state 820 -> 822 (Zero2k0.cns:2409-2950) ----
     # Source state 800 lasts 1 tick and converts to 215/235 on whiff.  NewKOF keeps a
