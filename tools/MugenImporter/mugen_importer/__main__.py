@@ -150,6 +150,11 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
           f'{len(diagnostics)} diagnostics, {atlas.page+1} atlas pages')
 
 def main():
+    import sys
+    if "--root-throw-1500" in sys.argv[1:]:
+        # Separate opt-in mode. It neither decodes nor publishes visual assets.
+        from .root_throw import main as throws
+        return throws()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('zip_path', type=Path)
     parser.add_argument('output', type=Path)
