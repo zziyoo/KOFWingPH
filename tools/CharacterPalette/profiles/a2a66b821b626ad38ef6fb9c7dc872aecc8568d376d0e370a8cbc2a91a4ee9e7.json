@@ -1,0 +1,20 @@
+{
+  "effectActSha256": "8292c43c42684bfa828e458dd3ad9813a5e7c733872b89c80f0a88ef74cfdbda",
+  "body": [
+    {"label": "Vest, cap & shoes", "labelZh": "背心 / 帽鞋", "indices": [10, 11]},
+    {"label": "Skin", "labelZh": "皮肤", "indices": [1, 2, 3, 4, 5]},
+    {"label": "Denim & gloves", "labelZh": "牛仔裤 / 手套", "indices": [6, 7, 8, 9]},
+    {"label": "Hair & details", "labelZh": "头发 / 饰品", "indices": [13]},
+    {"label": "Shared highlights", "labelZh": "共用高光", "indices": [14, 12]}
+  ],
+  "effects": [
+    {"id": "wave", "groups": [1010, 1020], "label": "Power Wave", "labelZh": "能量波"},
+    {"id": "flame", "groups": [1101], "label": "Burn Knuckle", "labelZh": "火焰冲拳"},
+    {"id": "dunk", "groups": [1410], "label": "Power Dunk", "labelZh": "灌篮冲击"},
+    {"id": "geyser", "groups": [3010], "label": "Power Geyser", "labelZh": "能量喷泉"},
+    {"id": "buster", "groups": [3201, 3202, 3211, 3212], "label": "Buster Wolf", "labelZh": "饿狼爆破"},
+    {"id": "kong", "groups": [1701], "label": "Double Kong", "labelZh": "双拳气劲"},
+    {"id": "arranged", "groups": [3011], "label": "Dunk Geyser", "labelZh": "灌篮喷泉"},
+    {"id": "wave-end", "groups": [1021], "label": "Wave fade", "labelZh": "波动消散", "locked": [94]}
+  ]
+}
