@@ -1,0 +1,316 @@
+{
+  "base": "e9a42a676b6d880361762d7815758580ab3eb172",
+  "columns": [
+    "key",
+    "frame",
+    "issuerX",
+    "receiverX",
+    "receiverHeight",
+    "issuerState",
+    "issuerTime",
+    "receiverState",
+    "receiverTime",
+    "library",
+    "pending",
+    "boundTo",
+    "pause",
+    "queued",
+    "life",
+    "target",
+    "eventNames",
+    "checkpointSHA256"
+  ],
+  "cases": {
+    "repeat0": {
+      "frames": 800,
+      "comparedInWindow": 532,
+      "frozen": 24,
+      "acquired": [
+        94,
+        516
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        },
+        {
+          "Frame": 618,
+          "Before": 1279,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345,
+        767
+      ],
+      "terminal": "None"
+    },
+    "repeat1": {
+      "frames": 800,
+      "comparedInWindow": 532,
+      "frozen": 24,
+      "acquired": [
+        94,
+        516
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        },
+        {
+          "Frame": 618,
+          "Before": 1279,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345,
+        767
+      ],
+      "terminal": "None"
+    },
+    "lethal0": {
+      "frames": 307,
+      "comparedInWindow": 213,
+      "frozen": 0,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1,
+          "Request": -221,
+          "Defense": 4.166667,
+          "Damage": 1
+        }
+      ],
+      "released": [
+        306
+      ],
+      "terminal": "P1Win"
+    },
+    "lethal1": {
+      "frames": 307,
+      "comparedInWindow": 213,
+      "frozen": 0,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1,
+          "Request": -221,
+          "Defense": 4.166667,
+          "Damage": 1
+        }
+      ],
+      "released": [
+        306
+      ],
+      "terminal": "P2Win"
+    },
+    "ko0": {
+      "frames": 385,
+      "comparedInWindow": 226,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 200,
+          "Request": -221,
+          "Defense": 1.923077,
+          "Damage": 115
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "ko1": {
+      "frames": 385,
+      "comparedInWindow": 226,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 200,
+          "Request": -221,
+          "Defense": 1.923077,
+          "Damage": 115
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "hit0": {
+      "frames": 385,
+      "comparedInWindow": 278,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "hit1": {
+      "frames": 385,
+      "comparedInWindow": 278,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "shift0": {
+      "frames": 385,
+      "comparedInWindow": 220,
+      "frozen": 12,
+      "acquired": [
+        95
+      ],
+      "paid": [
+        {
+          "Frame": 197,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        346
+      ],
+      "terminal": "None"
+    },
+    "shift1": {
+      "frames": 385,
+      "comparedInWindow": 220,
+      "frozen": 12,
+      "acquired": [
+        95
+      ],
+      "paid": [
+        {
+          "Frame": 197,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        346
+      ],
+      "terminal": "None"
+    },
+    "guard0": {
+      "frames": 385,
+      "comparedInWindow": 221,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "guard1": {
+      "frames": 385,
+      "comparedInWindow": 221,
+      "frozen": 12,
+      "acquired": [
+        94
+      ],
+      "paid": [
+        {
+          "Frame": 196,
+          "Before": 1500,
+          "Request": -221,
+          "Defense": 1,
+          "Damage": 221
+        }
+      ],
+      "released": [
+        345
+      ],
+      "terminal": "None"
+    },
+    "whiff0": {
+      "frames": 145,
+      "comparedInWindow": 0,
+      "frozen": 0,
+      "acquired": [],
+      "paid": [],
+      "released": [],
+      "terminal": "None"
+    },
+    "whiff1": {
+      "frames": 145,
+      "comparedInWindow": 0,
+      "frozen": 0,
+      "acquired": [],
+      "paid": [],
+      "released": [],
+      "terminal": "None"
+    }
+  },
+  "traceSHA256": "8aa12eca4088ddf414136fb2638efb88f03efe7f92bcf79ea76a66d99b8f0f8c",
+  "restoredFrames": 5584,
+  "comparedFrames": 3380
+}

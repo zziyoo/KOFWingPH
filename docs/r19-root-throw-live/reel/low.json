@@ -1,0 +1,23 @@
+{
+  "source": "low.jsonl",
+  "frames": 385,
+  "first": 0,
+  "last": 384,
+  "sourceSHA256": "1f32e4f9fa9548b28c12ce03903247390cd08891d0892ac592db684aec5ec801",
+  "framesVerified": 385,
+  "width": 960,
+  "height": 540,
+  "durationMsPerFrame": 20,
+  "decodedRGBSHA256": "b894aa244b3149f0c327d10e698dbbe4f8589a97babe7d18d37e5ee5c64e371d",
+  "gifSHA256": "7aaa30309b27ab1b31fc2e7e313f8afd8de22b6d16274e7cd77c0f08a68f8aae",
+  "keyframes": {
+    "开局": 0,
+    "首次取得": 94,
+    "绑定": 95,
+    "扣血": 196,
+    "转态": 246,
+    "暂停": 248,
+    "归还": 292,
+    "释放目标": 345
+  }
+}

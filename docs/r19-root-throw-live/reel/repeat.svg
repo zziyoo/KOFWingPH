@@ -1,0 +1,2372 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="2700" viewBox="0 0 1920 2700" dominant-baseline="central" font-weight="bold">
+<defs><g id="stage">
+<rect x="0" y="0" width="960" height="540" fill="#0d1324"/>
+<rect x="0" y="78" width="960" height="27" fill="#413665"/>
+<rect x="0" y="105" width="960" height="27" fill="#604376"/>
+<rect x="0" y="132" width="960" height="27" fill="#8e527f"/>
+<rect x="0" y="159" width="960" height="27" fill="#c66c80"/>
+<rect x="0" y="186" width="960" height="27" fill="#ee8f80"/>
+<rect x="0" y="213" width="960" height="27" fill="#ffb183"/>
+<rect x="0" y="240" width="960" height="27" fill="#ffca8e"/>
+<rect x="693" y="91" width="80" height="2" fill="#dc8390"/>
+<rect x="123" y="210" width="39" height="2" fill="#dc8390"/>
+<rect x="402" y="168" width="81" height="2" fill="#dc8390"/>
+<rect x="296" y="229" width="32" height="2" fill="#dc8390"/>
+<rect x="609" y="146" width="27" height="2" fill="#dc8390"/>
+<rect x="266" y="185" width="55" height="2" fill="#dc8390"/>
+<rect x="274" y="107" width="55" height="2" fill="#dc8390"/>
+<rect x="918" y="159" width="16" height="2" fill="#dc8390"/>
+<rect x="582" y="238" width="39" height="2" fill="#dc8390"/>
+<rect x="900" y="98" width="39" height="2" fill="#dc8390"/>
+<rect x="116" y="218" width="72" height="2" fill="#dc8390"/>
+<rect x="397" y="98" width="26" height="2" fill="#dc8390"/>
+<rect x="424" y="84" width="26" height="2" fill="#dc8390"/>
+<rect x="592" y="188" width="64" height="2" fill="#dc8390"/>
+<rect x="450" y="156" width="87" height="2" fill="#dc8390"/>
+<rect x="936" y="208" width="34" height="2" fill="#dc8390"/>
+<rect x="810" y="184" width="43" height="2" fill="#dc8390"/>
+<rect x="793" y="219" width="87" height="2" fill="#dc8390"/>
+<rect x="748" y="107" width="40" height="2" fill="#dc8390"/>
+<rect x="399" y="129" width="31" height="2" fill="#dc8390"/>
+<rect x="137" y="240" width="77" height="2" fill="#dc8390"/>
+<rect x="107" y="220" width="72" height="2" fill="#dc8390"/>
+<rect x="7" y="196" width="75" height="2" fill="#dc8390"/>
+<rect x="608" y="110" width="80" height="2" fill="#dc8390"/>
+<rect x="491" y="208" width="77" height="2" fill="#dc8390"/>
+<rect x="377" y="189" width="83" height="2" fill="#dc8390"/>
+<rect x="886" y="126" width="14" height="2" fill="#dc8390"/>
+<rect x="250" y="103" width="17" height="2" fill="#dc8390"/>
+<rect x="477" y="176" width="71" height="2" fill="#dc8390"/>
+<rect x="116" y="147" width="30" height="2" fill="#dc8390"/>
+<rect x="487" y="152" width="71" height="2" fill="#dc8390"/>
+<rect x="413" y="155" width="35" height="2" fill="#dc8390"/>
+<rect x="472" y="192" width="52" height="2" fill="#dc8390"/>
+<rect x="315" y="91" width="23" height="2" fill="#dc8390"/>
+<rect x="214" y="159" width="67" height="2" fill="#dc8390"/>
+<rect x="103" y="198" width="22" height="2" fill="#dc8390"/>
+<rect x="479" y="209" width="71" height="2" fill="#dc8390"/>
+<rect x="672" y="84" width="36" height="2" fill="#dc8390"/>
+<rect x="447" y="150" width="23" height="2" fill="#dc8390"/>
+<rect x="87" y="112" width="35" height="2" fill="#dc8390"/>
+<rect x="485" y="152" width="1" height="1" fill="#fff1ae"/>
+<rect x="472" y="153" width="27" height="1" fill="#fff1ae"/>
+<rect x="467" y="154" width="37" height="1" fill="#fff1ae"/>
+<rect x="463" y="155" width="45" height="1" fill="#fff1ae"/>
+<rect x="460" y="156" width="51" height="1" fill="#fff1ae"/>
+<rect x="457" y="157" width="57" height="1" fill="#fff1ae"/>
+<rect x="455" y="158" width="61" height="1" fill="#fff1ae"/>
+<rect x="452" y="159" width="67" height="1" fill="#fff1ae"/>
+<rect x="450" y="160" width="71" height="1" fill="#fff1ae"/>
+<rect x="448" y="161" width="75" height="1" fill="#fff1ae"/>
+<rect x="446" y="162" width="79" height="1" fill="#fff1ae"/>
+<rect x="445" y="163" width="81" height="1" fill="#fff1ae"/>
+<rect x="443" y="164" width="85" height="1" fill="#fff1ae"/>
+<rect x="441" y="165" width="89" height="1" fill="#fff1ae"/>
+<rect x="440" y="166" width="91" height="1" fill="#fff1ae"/>
+<rect x="438" y="167" width="95" height="1" fill="#fff1ae"/>
+<rect x="437" y="168" width="97" height="1" fill="#fff1ae"/>
+<rect x="436" y="169" width="99" height="1" fill="#fff1ae"/>
+<rect x="434" y="170" width="103" height="1" fill="#fff1ae"/>
+<rect x="433" y="171" width="105" height="1" fill="#fff1ae"/>
+<rect x="432" y="172" width="107" height="1" fill="#fff1ae"/>
+<rect x="431" y="173" width="109" height="1" fill="#fff1ae"/>
+<rect x="430" y="174" width="111" height="1" fill="#fff1ae"/>
+<rect x="429" y="175" width="113" height="1" fill="#fff1ae"/>
+<rect x="428" y="176" width="115" height="1" fill="#fff1ae"/>
+<rect x="427" y="177" width="117" height="1" fill="#fff1ae"/>
+<rect x="426" y="178" width="119" height="1" fill="#fff1ae"/>
+<rect x="425" y="179" width="121" height="1" fill="#fff1ae"/>
+<rect x="424" y="180" width="123" height="1" fill="#fff1ae"/>
+<rect x="423" y="181" width="125" height="1" fill="#fff1ae"/>
+<rect x="423" y="182" width="125" height="1" fill="#fff1ae"/>
+<rect x="422" y="183" width="127" height="1" fill="#fff1ae"/>
+<rect x="421" y="184" width="129" height="1" fill="#fff1ae"/>
+<rect x="420" y="185" width="131" height="1" fill="#fff1ae"/>
+<rect x="420" y="186" width="131" height="1" fill="#fff1ae"/>
+<rect x="419" y="187" width="133" height="1" fill="#fff1ae"/>
+<rect x="418" y="188" width="135" height="1" fill="#fff1ae"/>
+<rect x="418" y="189" width="135" height="1" fill="#fff1ae"/>
+<rect x="417" y="190" width="137" height="1" fill="#fff1ae"/>
+<rect x="416" y="191" width="139" height="1" fill="#fff1ae"/>
+<rect x="416" y="192" width="139" height="1" fill="#fff1ae"/>
+<rect x="415" y="193" width="141" height="1" fill="#fff1ae"/>
+<rect x="415" y="194" width="141" height="1" fill="#fff1ae"/>
+<rect x="414" y="195" width="143" height="1" fill="#fff1ae"/>
+<rect x="414" y="196" width="143" height="1" fill="#fff1ae"/>
+<rect x="413" y="197" width="145" height="1" fill="#fff1ae"/>
+<rect x="413" y="198" width="145" height="1" fill="#fff1ae"/>
+<rect x="412" y="199" width="147" height="1" fill="#fff1ae"/>
+<rect x="412" y="200" width="147" height="1" fill="#fff1ae"/>
+<rect x="411" y="201" width="149" height="1" fill="#fff1ae"/>
+<rect x="411" y="202" width="149" height="1" fill="#fff1ae"/>
+<rect x="410" y="203" width="151" height="1" fill="#ffdd78"/>
+<rect x="410" y="204" width="151" height="1" fill="#ffdd78"/>
+<rect x="410" y="205" width="151" height="1" fill="#ffdd78"/>
+<rect x="409" y="206" width="153" height="1" fill="#ffdd78"/>
+<rect x="409" y="207" width="153" height="1" fill="#ffdd78"/>
+<rect x="409" y="208" width="153" height="1" fill="#ffdd78"/>
+<rect x="408" y="209" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="210" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="211" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="212" width="155" height="1" fill="#ffdd78"/>
+<rect x="407" y="213" width="157" height="1" fill="#ffdd78"/>
+<rect x="407" y="214" width="157" height="1" fill="#ffdd78"/>
+<rect x="407" y="215" width="157" height="1" fill="#ffdd78"/>
+<rect x="407" y="216" width="157" height="1" fill="#ffdd78"/>
+<rect x="406" y="217" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="218" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="219" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="220" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="221" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="222" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="223" width="159" height="1" fill="#ffdd78"/>
+<rect x="405" y="224" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="225" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="226" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="227" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="228" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="229" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="230" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="231" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="232" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="233" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="234" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="235" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="236" width="161" height="1" fill="#ffdd78"/>
+<rect x="405" y="237" width="161" height="1" fill="#ffdd78"/>
+<rect x="406" y="241" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="242" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="243" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="244" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="245" width="159" height="1" fill="#ffdd78"/>
+<rect x="406" y="246" width="159" height="1" fill="#ffdd78"/>
+<rect x="407" y="250" width="157" height="1" fill="#ffdd78"/>
+<rect x="407" y="251" width="157" height="1" fill="#ffdd78"/>
+<rect x="408" y="252" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="253" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="254" width="155" height="1" fill="#ffdd78"/>
+<rect x="408" y="255" width="155" height="1" fill="#ffdd78"/>
+<rect x="410" y="259" width="151" height="1" fill="#ffdd78"/>
+<rect x="410" y="260" width="151" height="1" fill="#ffdd78"/>
+<rect x="410" y="261" width="151" height="1" fill="#ffdd78"/>
+<rect x="411" y="262" width="149" height="1" fill="#ffdd78"/>
+<rect x="411" y="263" width="149" height="1" fill="#ffdd78"/>
+<rect x="412" y="264" width="147" height="1" fill="#ffdd78"/>
+<rect x="414" y="268" width="143" height="1" fill="#ffdd78"/>
+<rect x="414" y="269" width="143" height="1" fill="#ffdd78"/>
+<rect x="415" y="270" width="141" height="1" fill="#ffdd78"/>
+<rect x="415" y="271" width="141" height="1" fill="#ffdd78"/>
+<rect x="416" y="272" width="139" height="1" fill="#ffdd78"/>
+<rect x="416" y="273" width="139" height="1" fill="#ffdd78"/>
+<rect x="419" y="277" width="133" height="1" fill="#ffdd78"/>
+<rect x="420" y="278" width="131" height="1" fill="#ffdd78"/>
+<rect x="420" y="279" width="131" height="1" fill="#ffdd78"/>
+<rect x="421" y="280" width="129" height="1" fill="#ffdd78"/>
+<rect x="422" y="281" width="127" height="1" fill="#ffdd78"/>
+<rect x="423" y="282" width="125" height="1" fill="#ffdd78"/>
+<rect x="426" y="286" width="119" height="1" fill="#ffdd78"/>
+<rect x="427" y="287" width="117" height="1" fill="#ffdd78"/>
+<rect x="428" y="288" width="115" height="1" fill="#ffdd78"/>
+<rect x="429" y="289" width="113" height="1" fill="#ffdd78"/>
+<rect x="430" y="290" width="111" height="1" fill="#ffdd78"/>
+<rect x="431" y="291" width="109" height="1" fill="#ffdd78"/>
+<rect x="436" y="295" width="99" height="1" fill="#ffdd78"/>
+<rect x="437" y="296" width="97" height="1" fill="#ffdd78"/>
+<rect x="438" y="297" width="95" height="1" fill="#ffdd78"/>
+<rect x="440" y="298" width="91" height="1" fill="#ffdd78"/>
+<rect x="441" y="299" width="89" height="1" fill="#ffdd78"/>
+<rect x="443" y="300" width="85" height="1" fill="#ffdd78"/>
+<rect x="450" y="304" width="71" height="1" fill="#ffdd78"/>
+<rect x="452" y="305" width="67" height="1" fill="#ffdd78"/>
+<rect x="455" y="306" width="61" height="1" fill="#ffdd78"/>
+<rect x="457" y="307" width="57" height="1" fill="#ffdd78"/>
+<rect x="460" y="308" width="51" height="1" fill="#ffdd78"/>
+<rect x="463" y="309" width="45" height="1" fill="#ffdd78"/>
+<rect x="-5" y="130" width="27" height="134" fill="#9b5976"/>
+<rect x="23" y="174" width="24" height="90" fill="#9b5976"/>
+<rect x="48" y="183" width="31" height="81" fill="#9b5976"/>
+<rect x="80" y="176" width="18" height="88" fill="#9b5976"/>
+<rect x="99" y="161" width="38" height="103" fill="#9b5976"/>
+<rect x="138" y="131" width="35" height="133" fill="#9b5976"/>
+<rect x="174" y="175" width="24" height="89" fill="#9b5976"/>
+<rect x="179" y="167" width="12" height="8" fill="#9b5976"/>
+<rect x="181" y="151" width="2" height="23" fill="#9b5976"/>
+<rect x="181" y="151" width="2" height="2" fill="#ffdd78"/>
+<rect x="199" y="170" width="19" height="94" fill="#9b5976"/>
+<rect x="204" y="162" width="12" height="8" fill="#9b5976"/>
+<rect x="206" y="146" width="2" height="23" fill="#9b5976"/>
+<rect x="206" y="146" width="2" height="2" fill="#ffdd78"/>
+<rect x="219" y="178" width="38" height="86" fill="#9b5976"/>
+<rect x="258" y="210" width="24" height="54" fill="#9b5976"/>
+<rect x="263" y="202" width="12" height="8" fill="#9b5976"/>
+<rect x="265" y="186" width="2" height="23" fill="#9b5976"/>
+<rect x="265" y="186" width="2" height="2" fill="#ffdd78"/>
+<rect x="283" y="162" width="42" height="102" fill="#9b5976"/>
+<rect x="326" y="185" width="43" height="79" fill="#9b5976"/>
+<rect x="370" y="199" width="35" height="65" fill="#9b5976"/>
+<rect x="406" y="197" width="38" height="67" fill="#9b5976"/>
+<rect x="445" y="174" width="27" height="90" fill="#9b5976"/>
+<rect x="473" y="173" width="31" height="91" fill="#9b5976"/>
+<rect x="505" y="235" width="45" height="29" fill="#9b5976"/>
+<rect x="551" y="218" width="19" height="46" fill="#9b5976"/>
+<rect x="571" y="220" width="34" height="44" fill="#9b5976"/>
+<rect x="606" y="218" width="26" height="46" fill="#9b5976"/>
+<rect x="633" y="178" width="39" height="86" fill="#9b5976"/>
+<rect x="638" y="170" width="12" height="8" fill="#9b5976"/>
+<rect x="640" y="154" width="2" height="23" fill="#9b5976"/>
+<rect x="640" y="154" width="2" height="2" fill="#ffdd78"/>
+<rect x="673" y="174" width="23" height="90" fill="#9b5976"/>
+<rect x="697" y="176" width="41" height="88" fill="#9b5976"/>
+<rect x="702" y="168" width="12" height="8" fill="#9b5976"/>
+<rect x="704" y="152" width="2" height="23" fill="#9b5976"/>
+<rect x="704" y="152" width="2" height="2" fill="#ffdd78"/>
+<rect x="739" y="146" width="32" height="118" fill="#9b5976"/>
+<rect x="772" y="204" width="45" height="60" fill="#9b5976"/>
+<rect x="818" y="163" width="31" height="101" fill="#9b5976"/>
+<rect x="850" y="124" width="41" height="140" fill="#9b5976"/>
+<rect x="892" y="157" width="26" height="107" fill="#9b5976"/>
+<rect x="897" y="149" width="12" height="8" fill="#9b5976"/>
+<rect x="899" y="133" width="2" height="23" fill="#9b5976"/>
+<rect x="899" y="133" width="2" height="2" fill="#ffdd78"/>
+<rect x="919" y="163" width="30" height="101" fill="#9b5976"/>
+<rect x="924" y="155" width="12" height="8" fill="#9b5976"/>
+<rect x="926" y="139" width="2" height="23" fill="#9b5976"/>
+<rect x="926" y="139" width="2" height="2" fill="#ffdd78"/>
+<rect x="950" y="166" width="23" height="98" fill="#9b5976"/>
+<rect x="-5" y="135" width="21" height="129" fill="#673f6a"/>
+<rect x="17" y="143" width="20" height="121" fill="#673f6a"/>
+<rect x="38" y="135" width="31" height="129" fill="#673f6a"/>
+<rect x="43" y="127" width="12" height="8" fill="#673f6a"/>
+<rect x="45" y="111" width="2" height="23" fill="#673f6a"/>
+<rect x="45" y="111" width="2" height="2" fill="#ffdd78"/>
+<rect x="70" y="197" width="37" height="67" fill="#673f6a"/>
+<rect x="75" y="189" width="12" height="8" fill="#673f6a"/>
+<rect x="77" y="173" width="2" height="23" fill="#673f6a"/>
+<rect x="77" y="173" width="2" height="2" fill="#ffdd78"/>
+<rect x="108" y="150" width="41" height="114" fill="#673f6a"/>
+<rect x="150" y="220" width="26" height="44" fill="#673f6a"/>
+<rect x="155" y="212" width="12" height="8" fill="#673f6a"/>
+<rect x="157" y="196" width="2" height="23" fill="#673f6a"/>
+<rect x="157" y="196" width="2" height="2" fill="#ffdd78"/>
+<rect x="177" y="197" width="27" height="67" fill="#673f6a"/>
+<rect x="182" y="189" width="12" height="8" fill="#673f6a"/>
+<rect x="184" y="173" width="2" height="23" fill="#673f6a"/>
+<rect x="184" y="173" width="2" height="2" fill="#ffdd78"/>
+<rect x="205" y="175" width="22" height="89" fill="#673f6a"/>
+<rect x="210" y="167" width="12" height="8" fill="#673f6a"/>
+<rect x="212" y="151" width="2" height="23" fill="#673f6a"/>
+<rect x="212" y="151" width="2" height="2" fill="#ffdd78"/>
+<rect x="228" y="177" width="27" height="87" fill="#673f6a"/>
+<rect x="256" y="163" width="25" height="101" fill="#673f6a"/>
+<rect x="282" y="228" width="39" height="36" fill="#673f6a"/>
+<rect x="287" y="220" width="12" height="8" fill="#673f6a"/>
+<rect x="289" y="204" width="2" height="23" fill="#673f6a"/>
+<rect x="289" y="204" width="2" height="2" fill="#ffdd78"/>
+<rect x="322" y="229" width="29" height="35" fill="#673f6a"/>
+<rect x="352" y="178" width="25" height="86" fill="#673f6a"/>
+<rect x="378" y="215" width="19" height="49" fill="#673f6a"/>
+<rect x="398" y="199" width="21" height="65" fill="#673f6a"/>
+<rect x="420" y="250" width="33" height="14" fill="#673f6a"/>
+<rect x="425" y="242" width="12" height="8" fill="#673f6a"/>
+<rect x="427" y="226" width="2" height="23" fill="#673f6a"/>
+<rect x="427" y="226" width="2" height="2" fill="#ffdd78"/>
+<rect x="454" y="196" width="26" height="68" fill="#673f6a"/>
+<rect x="481" y="208" width="19" height="56" fill="#673f6a"/>
+<rect x="501" y="255" width="36" height="9" fill="#673f6a"/>
+<rect x="506" y="247" width="12" height="8" fill="#673f6a"/>
+<rect x="508" y="231" width="2" height="23" fill="#673f6a"/>
+<rect x="508" y="231" width="2" height="2" fill="#ffdd78"/>
+<rect x="538" y="219" width="35" height="45" fill="#673f6a"/>
+<rect x="543" y="211" width="12" height="8" fill="#673f6a"/>
+<rect x="545" y="195" width="2" height="23" fill="#673f6a"/>
+<rect x="545" y="195" width="2" height="2" fill="#ffdd78"/>
+<rect x="574" y="203" width="31" height="61" fill="#673f6a"/>
+<rect x="606" y="182" width="25" height="82" fill="#673f6a"/>
+<rect x="611" y="174" width="12" height="8" fill="#673f6a"/>
+<rect x="613" y="158" width="2" height="23" fill="#673f6a"/>
+<rect x="613" y="158" width="2" height="2" fill="#ffdd78"/>
+<rect x="632" y="223" width="40" height="41" fill="#673f6a"/>
+<rect x="673" y="230" width="26" height="34" fill="#673f6a"/>
+<rect x="700" y="182" width="36" height="82" fill="#673f6a"/>
+<rect x="705" y="174" width="12" height="8" fill="#673f6a"/>
+<rect x="707" y="158" width="2" height="23" fill="#673f6a"/>
+<rect x="707" y="158" width="2" height="2" fill="#ffdd78"/>
+<rect x="737" y="233" width="41" height="31" fill="#673f6a"/>
+<rect x="742" y="225" width="12" height="8" fill="#673f6a"/>
+<rect x="744" y="209" width="2" height="23" fill="#673f6a"/>
+<rect x="744" y="209" width="2" height="2" fill="#ffdd78"/>
+<rect x="779" y="218" width="26" height="46" fill="#673f6a"/>
+<rect x="784" y="210" width="12" height="8" fill="#673f6a"/>
+<rect x="786" y="194" width="2" height="23" fill="#673f6a"/>
+<rect x="786" y="194" width="2" height="2" fill="#ffdd78"/>
+<rect x="806" y="205" width="41" height="59" fill="#673f6a"/>
+<rect x="848" y="186" width="32" height="78" fill="#673f6a"/>
+<rect x="881" y="213" width="22" height="51" fill="#673f6a"/>
+<rect x="886" y="205" width="12" height="8" fill="#673f6a"/>
+<rect x="888" y="189" width="2" height="23" fill="#673f6a"/>
+<rect x="888" y="189" width="2" height="2" fill="#ffdd78"/>
+<rect x="904" y="158" width="43" height="106" fill="#673f6a"/>
+<rect x="909" y="150" width="12" height="8" fill="#673f6a"/>
+<rect x="911" y="134" width="2" height="23" fill="#673f6a"/>
+<rect x="911" y="134" width="2" height="2" fill="#ffdd78"/>
+<rect x="948" y="145" width="47" height="119" fill="#673f6a"/>
+<rect x="-5" y="183" width="25" height="81" fill="#392f56"/>
+<rect x="0" y="175" width="12" height="8" fill="#392f56"/>
+<rect x="2" y="159" width="2" height="23" fill="#392f56"/>
+<rect x="2" y="159" width="2" height="2" fill="#ffdd78"/>
+<rect x="1" y="189" width="3" height="6" fill="#ed977b"/>
+<rect x="7" y="189" width="3" height="6" fill="#ed977b"/>
+<rect x="13" y="189" width="3" height="6" fill="#ed977b"/>
+<rect x="21" y="219" width="35" height="45" fill="#392f56"/>
+<rect x="27" y="225" width="3" height="6" fill="#ed977b"/>
+<rect x="33" y="225" width="3" height="6" fill="#ed977b"/>
+<rect x="39" y="225" width="3" height="6" fill="#ed977b"/>
+<rect x="57" y="230" width="21" height="34" fill="#392f56"/>
+<rect x="62" y="222" width="12" height="8" fill="#392f56"/>
+<rect x="64" y="206" width="2" height="23" fill="#392f56"/>
+<rect x="64" y="206" width="2" height="2" fill="#ffdd78"/>
+<rect x="63" y="236" width="3" height="6" fill="#ed977b"/>
+<rect x="69" y="236" width="3" height="6" fill="#ed977b"/>
+<rect x="75" y="236" width="3" height="6" fill="#ed977b"/>
+<rect x="79" y="224" width="35" height="40" fill="#392f56"/>
+<rect x="85" y="230" width="3" height="6" fill="#ed977b"/>
+<rect x="91" y="230" width="3" height="6" fill="#ed977b"/>
+<rect x="97" y="230" width="3" height="6" fill="#ed977b"/>
+<rect x="115" y="236" width="20" height="28" fill="#392f56"/>
+<rect x="121" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="127" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="133" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="136" y="180" width="27" height="84" fill="#392f56"/>
+<rect x="142" y="186" width="3" height="6" fill="#ed977b"/>
+<rect x="148" y="186" width="3" height="6" fill="#ed977b"/>
+<rect x="154" y="186" width="3" height="6" fill="#ed977b"/>
+<rect x="164" y="203" width="26" height="61" fill="#392f56"/>
+<rect x="170" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="176" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="182" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="191" y="234" width="37" height="30" fill="#392f56"/>
+<rect x="196" y="226" width="12" height="8" fill="#392f56"/>
+<rect x="198" y="210" width="2" height="23" fill="#392f56"/>
+<rect x="198" y="210" width="2" height="2" fill="#ffdd78"/>
+<rect x="197" y="240" width="3" height="6" fill="#ed977b"/>
+<rect x="203" y="240" width="3" height="6" fill="#ed977b"/>
+<rect x="209" y="240" width="3" height="6" fill="#ed977b"/>
+<rect x="229" y="208" width="47" height="56" fill="#392f56"/>
+<rect x="234" y="200" width="12" height="8" fill="#392f56"/>
+<rect x="236" y="184" width="2" height="23" fill="#392f56"/>
+<rect x="236" y="184" width="2" height="2" fill="#ffdd78"/>
+<rect x="235" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="241" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="247" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="277" y="217" width="33" height="47" fill="#392f56"/>
+<rect x="283" y="223" width="3" height="6" fill="#ed977b"/>
+<rect x="289" y="223" width="3" height="6" fill="#ed977b"/>
+<rect x="295" y="223" width="3" height="6" fill="#ed977b"/>
+<rect x="311" y="205" width="21" height="59" fill="#392f56"/>
+<rect x="317" y="211" width="3" height="6" fill="#ed977b"/>
+<rect x="323" y="211" width="3" height="6" fill="#ed977b"/>
+<rect x="329" y="211" width="3" height="6" fill="#ed977b"/>
+<rect x="333" y="194" width="24" height="70" fill="#392f56"/>
+<rect x="338" y="186" width="12" height="8" fill="#392f56"/>
+<rect x="340" y="170" width="2" height="23" fill="#392f56"/>
+<rect x="340" y="170" width="2" height="2" fill="#ffdd78"/>
+<rect x="339" y="200" width="3" height="6" fill="#ed977b"/>
+<rect x="345" y="200" width="3" height="6" fill="#ed977b"/>
+<rect x="351" y="200" width="3" height="6" fill="#ed977b"/>
+<rect x="358" y="249" width="26" height="15" fill="#392f56"/>
+<rect x="364" y="255" width="3" height="6" fill="#ed977b"/>
+<rect x="370" y="255" width="3" height="6" fill="#ed977b"/>
+<rect x="376" y="255" width="3" height="6" fill="#ed977b"/>
+<rect x="385" y="225" width="28" height="39" fill="#392f56"/>
+<rect x="390" y="217" width="12" height="8" fill="#392f56"/>
+<rect x="392" y="201" width="2" height="23" fill="#392f56"/>
+<rect x="392" y="201" width="2" height="2" fill="#ffdd78"/>
+<rect x="391" y="231" width="3" height="6" fill="#ed977b"/>
+<rect x="397" y="231" width="3" height="6" fill="#ed977b"/>
+<rect x="403" y="231" width="3" height="6" fill="#ed977b"/>
+<rect x="414" y="209" width="33" height="55" fill="#392f56"/>
+<rect x="420" y="215" width="3" height="6" fill="#ed977b"/>
+<rect x="426" y="215" width="3" height="6" fill="#ed977b"/>
+<rect x="432" y="215" width="3" height="6" fill="#ed977b"/>
+<rect x="448" y="255" width="41" height="9" fill="#392f56"/>
+<rect x="454" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="460" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="466" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="490" y="255" width="39" height="9" fill="#392f56"/>
+<rect x="496" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="502" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="508" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="530" y="255" width="23" height="9" fill="#392f56"/>
+<rect x="535" y="247" width="12" height="8" fill="#392f56"/>
+<rect x="537" y="231" width="2" height="23" fill="#392f56"/>
+<rect x="537" y="231" width="2" height="2" fill="#ffdd78"/>
+<rect x="536" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="542" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="548" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="554" y="227" width="23" height="37" fill="#392f56"/>
+<rect x="560" y="233" width="3" height="6" fill="#ed977b"/>
+<rect x="566" y="233" width="3" height="6" fill="#ed977b"/>
+<rect x="572" y="233" width="3" height="6" fill="#ed977b"/>
+<rect x="578" y="255" width="43" height="9" fill="#392f56"/>
+<rect x="584" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="590" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="596" y="261" width="3" height="6" fill="#ed977b"/>
+<rect x="622" y="236" width="21" height="28" fill="#392f56"/>
+<rect x="627" y="228" width="12" height="8" fill="#392f56"/>
+<rect x="629" y="212" width="2" height="23" fill="#392f56"/>
+<rect x="629" y="212" width="2" height="2" fill="#ffdd78"/>
+<rect x="628" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="634" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="640" y="242" width="3" height="6" fill="#ed977b"/>
+<rect x="644" y="203" width="34" height="61" fill="#392f56"/>
+<rect x="650" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="656" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="662" y="209" width="3" height="6" fill="#ed977b"/>
+<rect x="679" y="208" width="24" height="56" fill="#392f56"/>
+<rect x="685" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="691" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="697" y="214" width="3" height="6" fill="#ed977b"/>
+<rect x="704" y="181" width="34" height="83" fill="#392f56"/>
+<rect x="710" y="187" width="3" height="6" fill="#ed977b"/>
+<rect x="716" y="187" width="3" height="6" fill="#ed977b"/>
+<rect x="722" y="187" width="3" height="6" fill="#ed977b"/>
+<rect x="739" y="229" width="28" height="35" fill="#392f56"/>
+<rect x="745" y="235" width="3" height="6" fill="#ed977b"/>
+<rect x="751" y="235" width="3" height="6" fill="#ed977b"/>
+<rect x="757" y="235" width="3" height="6" fill="#ed977b"/>
+<rect x="768" y="174" width="24" height="90" fill="#392f56"/>
+<rect x="774" y="180" width="3" height="6" fill="#ed977b"/>
+<rect x="780" y="180" width="3" height="6" fill="#ed977b"/>
+<rect x="786" y="180" width="3" height="6" fill="#ed977b"/>
+<rect x="793" y="241" width="40" height="23" fill="#392f56"/>
+<rect x="798" y="233" width="12" height="8" fill="#392f56"/>
+<rect x="800" y="217" width="2" height="23" fill="#392f56"/>
+<rect x="800" y="217" width="2" height="2" fill="#ffdd78"/>
+<rect x="799" y="247" width="3" height="6" fill="#ed977b"/>
+<rect x="805" y="247" width="3" height="6" fill="#ed977b"/>
+<rect x="811" y="247" width="3" height="6" fill="#ed977b"/>
+<rect x="834" y="202" width="44" height="62" fill="#392f56"/>
+<rect x="840" y="208" width="3" height="6" fill="#ed977b"/>
+<rect x="846" y="208" width="3" height="6" fill="#ed977b"/>
+<rect x="852" y="208" width="3" height="6" fill="#ed977b"/>
+<rect x="879" y="177" width="23" height="87" fill="#392f56"/>
+<rect x="885" y="183" width="3" height="6" fill="#ed977b"/>
+<rect x="891" y="183" width="3" height="6" fill="#ed977b"/>
+<rect x="897" y="183" width="3" height="6" fill="#ed977b"/>
+<rect x="903" y="165" width="20" height="99" fill="#392f56"/>
+<rect x="909" y="171" width="3" height="6" fill="#ed977b"/>
+<rect x="915" y="171" width="3" height="6" fill="#ed977b"/>
+<rect x="921" y="171" width="3" height="6" fill="#ed977b"/>
+<rect x="924" y="179" width="34" height="85" fill="#392f56"/>
+<rect x="930" y="185" width="3" height="6" fill="#ed977b"/>
+<rect x="936" y="185" width="3" height="6" fill="#ed977b"/>
+<rect x="942" y="185" width="3" height="6" fill="#ed977b"/>
+<rect x="959" y="154" width="37" height="110" fill="#392f56"/>
+<rect x="965" y="160" width="3" height="6" fill="#ed977b"/>
+<rect x="971" y="160" width="3" height="6" fill="#ed977b"/>
+<rect x="977" y="160" width="3" height="6" fill="#ed977b"/>
+<rect x="0" y="264" width="960" height="60" fill="#513960"/>
+<rect x="457" y="301" width="20" height="2" fill="#342e51"/>
+<rect x="907" y="321" width="46" height="2" fill="#342e51"/>
+<rect x="285" y="321" width="53" height="2" fill="#885276"/>
+<rect x="931" y="316" width="28" height="2" fill="#342e51"/>
+<rect x="322" y="270" width="34" height="2" fill="#b6607c"/>
+<rect x="864" y="318" width="38" height="2" fill="#342e51"/>
+<rect x="953" y="289" width="13" height="2" fill="#b6607c"/>
+<rect x="718" y="312" width="29" height="2" fill="#342e51"/>
+<rect x="220" y="279" width="54" height="2" fill="#b6607c"/>
+<rect x="762" y="269" width="26" height="2" fill="#342e51"/>
+<rect x="149" y="294" width="29" height="2" fill="#885276"/>
+<rect x="646" y="270" width="36" height="2" fill="#342e51"/>
+<rect x="943" y="294" width="6" height="2" fill="#b6607c"/>
+<rect x="561" y="318" width="5" height="2" fill="#342e51"/>
+<rect x="494" y="274" width="25" height="2" fill="#885276"/>
+<rect x="906" y="292" width="13" height="2" fill="#885276"/>
+<rect x="130" y="314" width="22" height="2" fill="#885276"/>
+<rect x="313" y="297" width="35" height="2" fill="#885276"/>
+<rect x="298" y="303" width="29" height="2" fill="#885276"/>
+<rect x="685" y="265" width="54" height="2" fill="#b6607c"/>
+<rect x="564" y="311" width="16" height="2" fill="#885276"/>
+<rect x="170" y="276" width="4" height="2" fill="#b6607c"/>
+<rect x="685" y="303" width="6" height="2" fill="#342e51"/>
+<rect x="299" y="268" width="26" height="2" fill="#342e51"/>
+<rect x="742" y="285" width="34" height="2" fill="#342e51"/>
+<rect x="378" y="298" width="29" height="2" fill="#885276"/>
+<rect x="464" y="294" width="54" height="2" fill="#b6607c"/>
+<rect x="68" y="312" width="41" height="2" fill="#885276"/>
+<rect x="810" y="287" width="13" height="2" fill="#b6607c"/>
+<rect x="295" y="273" width="27" height="2" fill="#885276"/>
+<rect x="528" y="288" width="35" height="2" fill="#885276"/>
+<rect x="185" y="284" width="26" height="2" fill="#342e51"/>
+<rect x="513" y="266" width="31" height="2" fill="#885276"/>
+<rect x="925" y="281" width="44" height="2" fill="#342e51"/>
+<rect x="800" y="305" width="9" height="2" fill="#885276"/>
+<rect x="957" y="269" width="24" height="2" fill="#885276"/>
+<rect x="35" y="297" width="12" height="2" fill="#342e51"/>
+<rect x="594" y="318" width="17" height="2" fill="#885276"/>
+<rect x="136" y="299" width="43" height="2" fill="#885276"/>
+<rect x="450" y="316" width="20" height="2" fill="#342e51"/>
+<rect x="322" y="275" width="39" height="2" fill="#342e51"/>
+<rect x="827" y="298" width="19" height="2" fill="#885276"/>
+<rect x="833" y="306" width="5" height="2" fill="#b6607c"/>
+<rect x="782" y="311" width="54" height="2" fill="#885276"/>
+<rect x="596" y="277" width="24" height="2" fill="#885276"/>
+<rect x="777" y="312" width="43" height="2" fill="#885276"/>
+<rect x="6" y="287" width="31" height="2" fill="#b6607c"/>
+<rect x="324" y="316" width="37" height="2" fill="#b6607c"/>
+<rect x="905" y="307" width="15" height="2" fill="#342e51"/>
+<rect x="117" y="292" width="51" height="2" fill="#b6607c"/>
+<rect x="281" y="286" width="20" height="2" fill="#342e51"/>
+<rect x="305" y="309" width="21" height="2" fill="#885276"/>
+<rect x="674" y="272" width="39" height="2" fill="#b6607c"/>
+<rect x="373" y="303" width="36" height="2" fill="#885276"/>
+<rect x="820" y="264" width="54" height="2" fill="#342e51"/>
+<rect x="428" y="283" width="54" height="2" fill="#885276"/>
+<rect x="450" y="275" width="34" height="2" fill="#885276"/>
+<rect x="232" y="285" width="35" height="2" fill="#885276"/>
+<rect x="58" y="297" width="19" height="2" fill="#885276"/>
+<rect x="122" y="287" width="32" height="2" fill="#b6607c"/>
+<rect x="702" y="279" width="33" height="2" fill="#885276"/>
+<rect x="883" y="311" width="42" height="2" fill="#b6607c"/>
+<rect x="881" y="270" width="20" height="2" fill="#342e51"/>
+<rect x="440" y="289" width="47" height="2" fill="#342e51"/>
+<rect x="444" y="301" width="14" height="2" fill="#b6607c"/>
+<rect x="113" y="285" width="11" height="2" fill="#b6607c"/>
+<rect x="843" y="285" width="53" height="2" fill="#342e51"/>
+<rect x="157" y="314" width="54" height="2" fill="#342e51"/>
+<rect x="146" y="303" width="28" height="2" fill="#342e51"/>
+<rect x="505" y="283" width="25" height="2" fill="#b6607c"/>
+<rect x="0" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="0" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="64" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="64" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="128" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="128" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="192" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="192" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="256" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="256" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="320" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="320" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="384" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="384" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="448" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="448" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="512" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="512" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="576" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="576" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="640" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="640" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="704" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="704" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="768" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="768" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="832" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="832" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="896" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="896" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="960" y="284" width="4" height="42" fill="#1b2339"/>
+<rect x="960" y="284" width="4" height="4" fill="#ffdd78"/>
+<rect x="0" y="287" width="960" height="3" fill="#1b2339"/>
+<rect x="0" y="301" width="960" height="3" fill="#1b2339"/>
+<rect x="0" y="314" width="960" height="3" fill="#1b2339"/>
+<polygon points="0,255 74,175 74,188 0,268" fill="#1b2339"/>
+<polygon points="0,178 74,258 74,270 0,190" fill="#1b2339"/>
+<polygon points="0,175 74,95 74,108 0,188" fill="#1b2339"/>
+<polygon points="0,258 74,338 74,350 0,270" fill="#1b2339"/>
+<polygon points="0,95 74,15 74,28 0,108" fill="#1b2339"/>
+<polygon points="0,338 74,418 74,430 0,350" fill="#1b2339"/>
+<rect x="8" y="75" width="11" height="253" fill="#1b2339"/>
+<rect x="65" y="75" width="11" height="253" fill="#1b2339"/>
+<rect x="52" y="152" width="17" height="32" fill="#0d1324"/>
+<rect x="55" y="155" width="11" height="6" fill="#55e7d7"/>
+<rect x="55" y="164" width="11" height="6" fill="#55e7d7"/>
+<rect x="55" y="173" width="11" height="6" fill="#55e7d7"/>
+<polygon points="960,255 886,175 886,188 960,268" fill="#1b2339"/>
+<polygon points="960,178 886,258 886,270 960,190" fill="#1b2339"/>
+<polygon points="960,175 886,95 886,108 960,188" fill="#1b2339"/>
+<polygon points="960,258 886,338 886,350 960,270" fill="#1b2339"/>
+<polygon points="960,95 886,15 886,28 960,108" fill="#1b2339"/>
+<polygon points="960,338 886,418 886,430 960,350" fill="#1b2339"/>
+<rect x="941" y="75" width="11" height="253" fill="#1b2339"/>
+<rect x="884" y="75" width="11" height="253" fill="#1b2339"/>
+<rect x="891" y="152" width="17" height="32" fill="#0d1324"/>
+<rect x="894" y="155" width="11" height="6" fill="#ffa465"/>
+<rect x="894" y="164" width="11" height="6" fill="#ffa465"/>
+<rect x="894" y="173" width="11" height="6" fill="#ffa465"/>
+<rect x="0" y="324" width="960" height="75" fill="#2c3350"/>
+<rect x="0" y="324" width="960" height="3" fill="#977187"/>
+<polygon points="-48,328 -46,328 -192,383 -196,383" fill="#191f37"/>
+<polygon points="16,328 18,328 -110,383 -114,383" fill="#191f37"/>
+<polygon points="80,328 82,328 -28,383 -32,383" fill="#191f37"/>
+<polygon points="144,328 146,328 54,383 50,383" fill="#191f37"/>
+<polygon points="208,328 210,328 136,383 132,383" fill="#191f37"/>
+<polygon points="272,328 274,328 218,383 214,383" fill="#191f37"/>
+<polygon points="336,328 338,328 300,383 296,383" fill="#191f37"/>
+<polygon points="400,328 402,328 382,383 378,383" fill="#191f37"/>
+<polygon points="464,328 466,328 464,383 460,383" fill="#191f37"/>
+<polygon points="528,328 530,328 545,383 541,383" fill="#191f37"/>
+<polygon points="592,328 594,328 627,383 623,383" fill="#191f37"/>
+<polygon points="656,328 658,328 709,383 705,383" fill="#191f37"/>
+<polygon points="720,328 722,328 791,383 787,383" fill="#191f37"/>
+<polygon points="784,328 786,328 873,383 869,383" fill="#191f37"/>
+<polygon points="848,328 850,328 955,383 951,383" fill="#191f37"/>
+<polygon points="912,328 914,328 1037,383 1033,383" fill="#191f37"/>
+<rect x="0" y="352" width="960" height="2" fill="#596184"/>
+<rect x="0" y="379" width="960" height="20" fill="#1b2339"/>
+<rect x="42" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="55" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="68" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="80" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="92" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="105" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="105" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">-300</text>
+<rect x="118" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="130" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="142" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="155" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="168" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="180" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="192" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="205" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="218" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="230" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="230" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">-200</text>
+<rect x="242" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="255" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="268" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="280" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="292" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="305" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="318" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="330" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="342" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="355" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="355" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">-100</text>
+<rect x="368" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="380" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="392" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="405" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="418" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="430" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="442" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="455" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="468" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="480" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="480" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">0</text>
+<rect x="492" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="505" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="518" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="530" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="542" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="555" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="568" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="580" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="592" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="605" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="605" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">100</text>
+<rect x="618" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="630" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="642" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="655" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="668" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="680" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="692" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="705" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="718" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="730" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="730" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">200</text>
+<rect x="742" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="755" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="768" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="780" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="792" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="805" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="818" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="830" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="842" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="855" y="380" width="1" height="9" fill="#aeb9cf"/>
+<text fill="#aeb9cf" x="855" y="394" font-size="13" text-anchor="middle" font-family="Consolas,monospace">300</text>
+<rect x="868" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="880" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="892" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="905" y="380" width="1" height="4" fill="#aeb9cf"/>
+<rect x="918" y="380" width="1" height="9" fill="#aeb9cf"/>
+<rect x="0" y="399" width="960" height="2" fill="#3c4962"/>
+</g></defs>
+<rect width="1920" height="2700" fill="#0d1324"/>
+<svg x="0" y="0" width="960" height="540">
+<title>Frame 94</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="576" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="574" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,305 538,315 551,334 566,324" fill="#0d1324"/>
+<polygon points="550,307 540,313 553,332 563,326" fill="#3c4962"/>
+<ellipse cx="558" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,328 549,330 552,348 570,346" fill="#0d1324"/>
+<polygon points="564,328 552,330 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,312 523,308 518,327 535,331" fill="#0d1324"/>
+<polygon points="537,312 525,308 520,327 532,331" fill="#3c4962"/>
+<ellipse cx="526" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,334 519,324 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,332 521,326 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="559,278 544,288 559,309 574,299" fill="#0d1324"/>
+<polygon points="556,280 546,286 561,307 571,301" fill="#525b79"/>
+<ellipse cx="566" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="556,300 576,308 584,289 564,281" fill="#0d1324"/>
+<polygon points="560,301 573,307 581,288 568,282" fill="#1f7589"/>
+<ellipse cx="551" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="574" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="574" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="576" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,271 556,273 561,289 550,315 527,315 517,292" fill="#0d1324"/>
+<polygon points="525,276 552,278 555,293 547,307 529,307 524,293" fill="#1f7589"/>
+<polygon points="525,276 553,276 555,286 543,295 528,287" fill="#55e7d7"/>
+<ellipse cx="544" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,253 528,245 548,245 557,253 553,271 542,277 526,272" fill="#0d1324"/>
+<polygon points="524,258 528,256 523,239 519,241" fill="#55e7d7"/>
+<ellipse cx="521" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,254 531,249 547,249 553,254 550,269 529,269" fill="#55e7d7"/>
+<polygon points="533,256 555,258 553,266 533,265" fill="#0d1324"/>
+<polygon points="540,258 540,262 552,263 552,259" fill="#fff9eb"/>
+<ellipse cx="527" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="534,285 517,281 512,302 529,306" fill="#0d1324"/>
+<polygon points="531,284 519,282 514,303 526,305" fill="#525b79"/>
+<ellipse cx="520" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="515,294 526,314 546,303 535,283" fill="#0d1324"/>
+<polygon points="517,298 524,310 544,299 537,287" fill="#55e7d7"/>
+<ellipse cx="525" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="540" cy="293" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="540" cy="293" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="542" cy="290" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="561,303 574,315 558,332 545,320" fill="#0d1324"/>
+<polygon points="563,305 572,313 556,330 547,322" fill="#3c4962"/>
+<ellipse cx="552" cy="326" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="543,323 560,329 555,346 538,341" fill="#0d1324"/>
+<polygon points="546,324 558,328 552,345 540,342" fill="#a34843"/>
+<ellipse cx="552" cy="326" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="557,339 543,337 531,341 531,346 555,350" fill="#0d1324"/>
+<polygon points="553,339 544,338 534,343 552,345" fill="#1b2339"/>
+<polygon points="572,312 590,310 592,330 575,332" fill="#0d1324"/>
+<polygon points="575,312 587,311 589,330 578,331" fill="#3c4962"/>
+<ellipse cx="583" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="575,334 592,327 600,347 583,354" fill="#0d1324"/>
+<polygon points="578,333 589,328 597,348 586,353" fill="#ffa465"/>
+<ellipse cx="583" cy="331" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="602,346 589,344 577,348 576,353 601,357" fill="#0d1324"/>
+<polygon points="598,346 589,345 580,349 597,352" fill="#1b2339"/>
+<polygon points="560,275 571,289 554,302 543,288" fill="#0d1324"/>
+<polygon points="562,277 569,286 552,300 545,290" fill="#525b79"/>
+<ellipse cx="548" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="539,289 558,301 548,316 530,304" fill="#0d1324"/>
+<polygon points="542,291 554,299 545,314 533,306" fill="#a34843"/>
+<ellipse cx="566" cy="282" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="566" cy="282" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="539" cy="310" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="539" cy="310" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="538" cy="307" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="595,274 562,271 555,286 562,313 585,317 598,296" fill="#0d1324"/>
+<polygon points="592,279 565,276 560,291 566,306 584,309 591,296" fill="#a34843"/>
+<polygon points="592,279 565,274 561,284 572,295 588,289" fill="#ffa465"/>
+<ellipse cx="572" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="572" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="600,256 594,247 574,244 564,251 565,269 575,277 592,274" fill="#0d1324"/>
+<polygon points="594,259 605,241 580,248" fill="#ffa465"/>
+<polygon points="596,257 590,251 575,249 568,253 569,268 589,271" fill="#ffa465"/>
+<polygon points="587,258 565,256 566,264 586,266" fill="#0d1324"/>
+<polygon points="580,259 580,262 568,261 568,258" fill="#fff9eb"/>
+<ellipse cx="593" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="593" cy="263" rx="3" ry="3" fill="#a34843"/>
+<polygon points="583,289 600,282 608,304 591,310" fill="#0d1324"/>
+<polygon points="586,288 597,283 605,305 594,309" fill="#525b79"/>
+<ellipse cx="599" cy="307" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="589,310 610,304 616,324 595,330" fill="#0d1324"/>
+<polygon points="593,309 606,305 612,325 599,329" fill="#ffa465"/>
+<ellipse cx="591" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="591" cy="285" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="605" cy="327" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="605" cy="327" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="604" cy="324" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 000</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="556" y="48" width="373" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 000</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   76.6   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0094</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">待初始化</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="107" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="960" y="0" width="960" height="540">
+<title>Frame 95</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="538" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="549" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="560" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="570" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="581" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="591" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="602" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="613" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="623" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="634" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="619" cy="294" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="604" cy="288" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="610" cy="305" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="613" cy="277" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="645" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="643" y="360" width="4" height="12" fill="#ffa465"/>
+<rect x="538" y="367" width="106" height="3" fill="#ffdd78"/>
+<rect x="643" y="360" width="5" height="14" fill="#ffdd78"/>
+<rect x="536" y="360" width="5" height="14" fill="#ffdd78"/>
+<polygon points="553,305 538,315 551,334 566,324" fill="#0d1324"/>
+<polygon points="550,307 540,313 553,332 563,326" fill="#3c4962"/>
+<ellipse cx="558" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,328 549,331 552,348 570,346" fill="#0d1324"/>
+<polygon points="564,328 552,330 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,312 523,308 518,327 535,331" fill="#0d1324"/>
+<polygon points="537,312 525,309 520,328 532,331" fill="#3c4962"/>
+<ellipse cx="526" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,334 519,324 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,332 521,326 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="554,275 548,292 571,300 577,283" fill="#0d1324"/>
+<polygon points="553,277 549,289 572,297 576,285" fill="#525b79"/>
+<ellipse cx="574" cy="291" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="573,280 575,302 600,300 598,278" fill="#0d1324"/>
+<polygon points="574,284 575,298 600,296 599,282" fill="#1f7589"/>
+<ellipse cx="551" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="599" cy="289" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="599" cy="289" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="601" cy="286" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,271 556,273 561,289 550,315 527,315 517,292" fill="#0d1324"/>
+<polygon points="525,276 552,278 555,293 547,307 529,307 524,293" fill="#1f7589"/>
+<polygon points="525,276 553,276 555,286 543,295 528,287" fill="#55e7d7"/>
+<ellipse cx="544" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,253 528,245 548,245 557,253 553,271 542,277 526,272" fill="#0d1324"/>
+<polygon points="524,258 528,256 523,239 519,241" fill="#55e7d7"/>
+<ellipse cx="521" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,254 531,249 547,249 553,254 550,269 529,269" fill="#55e7d7"/>
+<polygon points="533,256 555,258 553,266 533,265" fill="#0d1324"/>
+<polygon points="540,258 540,262 552,263 552,259" fill="#fff9eb"/>
+<ellipse cx="527" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="533,287 517,279 505,300 521,308" fill="#0d1324"/>
+<polygon points="531,286 520,280 508,301 519,307" fill="#525b79"/>
+<ellipse cx="513" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="510,294 517,314 538,307 531,287" fill="#0d1324"/>
+<polygon points="511,297 516,311 537,304 532,290" fill="#55e7d7"/>
+<ellipse cx="525" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="534" cy="297" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="534" cy="297" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="536" cy="294" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="630,303 643,315 627,332 614,320" fill="#0d1324"/>
+<polygon points="632,305 641,313 625,330 616,322" fill="#3c4962"/>
+<ellipse cx="621" cy="326" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="612,323 629,329 623,346 606,341" fill="#0d1324"/>
+<polygon points="615,324 626,328 621,345 609,342" fill="#a34843"/>
+<ellipse cx="621" cy="326" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="626,339 612,337 600,341 599,346 624,350" fill="#0d1324"/>
+<polygon points="622,339 613,338 603,343 621,345" fill="#1b2339"/>
+<polygon points="641,312 659,310 661,330 643,332" fill="#0d1324"/>
+<polygon points="644,312 656,311 658,330 646,331" fill="#3c4962"/>
+<ellipse cx="652" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="644,334 661,327 669,347 652,354" fill="#0d1324"/>
+<polygon points="647,333 658,329 666,348 655,353" fill="#ffa465"/>
+<ellipse cx="652" cy="331" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="671,346 657,344 646,348 645,353 670,357" fill="#0d1324"/>
+<polygon points="667,346 658,345 648,349 666,352" fill="#1b2339"/>
+<polygon points="629,275 640,289 623,302 612,288" fill="#0d1324"/>
+<polygon points="631,277 638,286 621,300 613,290" fill="#525b79"/>
+<ellipse cx="617" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="608,289 626,301 617,316 599,304" fill="#0d1324"/>
+<polygon points="611,291 623,299 614,314 602,306" fill="#a34843"/>
+<ellipse cx="634" cy="282" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="634" cy="282" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="608" cy="310" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="608" cy="310" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="606" cy="307" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="664,274 631,271 624,286 631,313 653,317 667,296" fill="#0d1324"/>
+<polygon points="661,279 634,277 629,291 635,306 653,309 660,296" fill="#a34843"/>
+<polygon points="661,279 633,274 630,284 640,295 657,289" fill="#ffa465"/>
+<ellipse cx="641" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="641" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="669,256 663,247 643,244 633,251 634,269 644,277 661,274" fill="#0d1324"/>
+<polygon points="663,259 674,241 649,248" fill="#ffa465"/>
+<polygon points="664,257 659,251 643,249 637,253 637,268 658,271" fill="#ffa465"/>
+<polygon points="656,258 634,256 635,265 655,267" fill="#0d1324"/>
+<polygon points="649,259 649,262 637,261 637,258" fill="#fff9eb"/>
+<ellipse cx="661" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="661" cy="263" rx="3" ry="3" fill="#a34843"/>
+<polygon points="652,289 669,282 676,304 660,310" fill="#0d1324"/>
+<polygon points="654,288 666,283 674,305 662,309" fill="#525b79"/>
+<ellipse cx="668" cy="307" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="657,310 679,304 685,324 664,330" fill="#0d1324"/>
+<polygon points="661,309 675,305 681,325 667,329" fill="#ffa465"/>
+<ellipse cx="660" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="660" cy="285" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="674" cy="327" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="674" cy="327" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="673" cy="324" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="556" y="48" width="373" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X  131.6   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0095</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">绑定 +85</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="108" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="0" y="540" width="960" height="540">
+<title>Frame 196</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="538" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="549" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="560" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="570" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="581" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="591" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="602" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="613" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="623" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="634" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="605" cy="299" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="618" cy="283" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="607" cy="279" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="616" cy="303" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="645" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="643" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,307 538,317 551,336 566,326" fill="#0d1324"/>
+<polygon points="550,308 540,315 553,334 563,327" fill="#3c4962"/>
+<ellipse cx="558" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,329 549,333 552,349 570,345" fill="#0d1324"/>
+<polygon points="564,330 552,332 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="331" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,314 523,310 518,329 535,333" fill="#0d1324"/>
+<polygon points="537,313 525,310 520,329 532,332" fill="#3c4962"/>
+<ellipse cx="526" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,336 519,326 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,334 521,327 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="331" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="554,276 548,293 571,301 577,284" fill="#0d1324"/>
+<polygon points="553,279 549,291 572,299 576,287" fill="#525b79"/>
+<ellipse cx="574" cy="293" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="573,282 575,304 600,302 598,280" fill="#0d1324"/>
+<polygon points="574,286 575,300 600,298 599,284" fill="#1f7589"/>
+<ellipse cx="551" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="285" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="599" cy="291" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="599" cy="291" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="601" cy="288" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,273 556,275 561,291 550,317 527,317 517,294" fill="#0d1324"/>
+<polygon points="525,278 552,280 555,295 547,309 529,309 524,295" fill="#1f7589"/>
+<polygon points="525,278 553,278 555,288 543,297 528,289" fill="#55e7d7"/>
+<ellipse cx="544" cy="286" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="286" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,255 528,247 548,247 557,255 553,273 542,279 526,274" fill="#0d1324"/>
+<polygon points="524,259 528,258 523,241 519,242" fill="#55e7d7"/>
+<ellipse cx="521" cy="242" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,256 531,251 547,251 553,256 550,271 529,271" fill="#55e7d7"/>
+<polygon points="533,258 555,260 553,268 533,267" fill="#0d1324"/>
+<polygon points="540,260 540,264 552,265 552,261" fill="#fff9eb"/>
+<ellipse cx="527" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="263" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="528,276 522,293 552,304 558,286" fill="#0d1324"/>
+<polygon points="527,279 523,291 553,301 557,289" fill="#525b79"/>
+<ellipse cx="555" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="551,285 559,305 586,295 578,275" fill="#0d1324"/>
+<polygon points="553,288 558,302 585,292 580,278" fill="#55e7d7"/>
+<ellipse cx="525" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="285" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="582" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="582" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="584" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="629,303 638,319 617,329 609,314" fill="#0d1324"/>
+<polygon points="630,305 636,316 616,327 610,316" fill="#3c4962"/>
+<ellipse cx="613" cy="322" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="606,316 620,327 610,340 596,329" fill="#0d1324"/>
+<polygon points="608,318 618,325 608,338 598,331" fill="#a34843"/>
+<ellipse cx="613" cy="322" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="615,334 602,327 590,328 587,332 609,344" fill="#0d1324"/>
+<polygon points="611,333 603,329 592,330 608,338" fill="#1b2339"/>
+<polygon points="637,315 655,319 650,338 633,334" fill="#0d1324"/>
+<polygon points="640,316 652,318 647,338 636,335" fill="#3c4962"/>
+<ellipse cx="641" cy="336" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="632,337 650,335 653,355 635,357" fill="#0d1324"/>
+<polygon points="635,337 647,336 650,355 638,356" fill="#ffa465"/>
+<ellipse cx="641" cy="336" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="655,355 643,349 630,349 628,353 650,365" fill="#0d1324"/>
+<polygon points="651,354 643,350 633,351 649,359" fill="#1b2339"/>
+<polygon points="638,275 643,293 623,298 618,281" fill="#0d1324"/>
+<polygon points="639,278 642,290 622,295 619,284" fill="#525b79"/>
+<ellipse cx="621" cy="290" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="614,281 628,298 614,309 600,292" fill="#0d1324"/>
+<polygon points="616,284 625,295 611,306 603,295" fill="#a34843"/>
+<ellipse cx="640" cy="284" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="640" cy="284" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="607" cy="301" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="607" cy="301" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="607" cy="297" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="671,286 641,273 629,285 627,313 647,323 666,308" fill="#0d1324"/>
+<polygon points="667,290 642,279 632,291 633,307 649,315 660,305" fill="#a34843"/>
+<polygon points="667,290 642,277 636,285 642,298 659,298" fill="#ffa465"/>
+<ellipse cx="646" cy="288" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="646" cy="288" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="681,271 678,261 661,252 649,255 644,272 651,283 668,286" fill="#0d1324"/>
+<polygon points="675,272 691,258 665,257" fill="#ffa465"/>
+<polygon points="677,270 674,263 660,256 652,257 648,272 666,282" fill="#ffa465"/>
+<polygon points="669,268 648,260 647,268 665,276" fill="#0d1324"/>
+<polygon points="661,267 660,270 649,266 650,262" fill="#fff9eb"/>
+<ellipse cx="672" cy="276" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="672" cy="276" rx="3" ry="3" fill="#a34843"/>
+<polygon points="655,297 673,295 674,317 656,318" fill="#0d1324"/>
+<polygon points="658,296 670,296 671,317 659,318" fill="#525b79"/>
+<ellipse cx="665" cy="317" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="654,317 676,318 675,339 653,338" fill="#0d1324"/>
+<polygon points="658,317 672,317 671,338 657,338" fill="#ffa465"/>
+<ellipse cx="664" cy="296" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="664" cy="296" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="664" cy="338" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="664" cy="338" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="664" cy="335" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="668,283 668,287 697,285" fill="#fff9eb"/>
+<polygon points="666,296 663,300 689,314" fill="#ffdd78"/>
+<polygon points="657,306 652,308 667,333" fill="#fff9eb"/>
+<polygon points="644,309 639,308 637,337" fill="#ffdd78"/>
+<polygon points="631,305 627,301 610,325" fill="#fff9eb"/>
+<polygon points="622,294 621,289 594,300" fill="#ffdd78"/>
+<polygon points="621,281 622,276 594,270" fill="#fff9eb"/>
+<polygon points="627,269 631,265 610,245" fill="#ffdd78"/>
+<polygon points="639,262 644,261 637,233" fill="#fff9eb"/>
+<polygon points="652,262 657,264 667,237" fill="#ffdd78"/>
+<polygon points="663,270 666,274 689,256" fill="#fff9eb"/>
+<text fill="#0d1324" x="645" y="214" font-size="31" text-anchor="middle" font-family="Consolas,monospace">-221</text>
+<text fill="#fff9eb" x="644" y="212" font-size="31" text-anchor="middle" font-family="Consolas,monospace">-221</text>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 102</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 102</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X  131.6   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0196</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">生命结算</text>
+<rect x="307" y="121" width="346" height="35" fill="#0d1324"/>
+<text fill="#fff9eb" x="480" y="138" font-size="16" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">请求 -221     防御 1.000     实扣 -221</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="222" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="960" y="540" width="960" height="540">
+<title>Frame 246</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="658" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="656" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,305 538,316 551,335 566,324" fill="#0d1324"/>
+<polygon points="550,307 540,314 553,333 563,326" fill="#3c4962"/>
+<ellipse cx="558" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,328 549,331 552,349 570,345" fill="#0d1324"/>
+<polygon points="564,328 552,330 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,313 523,308 518,327 535,332" fill="#0d1324"/>
+<polygon points="537,312 525,309 520,328 532,331" fill="#3c4962"/>
+<ellipse cx="526" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,334 519,325 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,333 521,326 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="559,278 544,289 559,310 574,299" fill="#0d1324"/>
+<polygon points="556,280 546,287 561,308 571,301" fill="#525b79"/>
+<ellipse cx="566" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="556,300 576,309 584,290 564,281" fill="#0d1324"/>
+<polygon points="560,302 573,307 581,288 568,283" fill="#1f7589"/>
+<ellipse cx="551" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="574" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="574" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="576" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,271 556,273 561,289 550,315 527,315 517,292" fill="#0d1324"/>
+<polygon points="525,276 552,278 555,293 547,307 529,307 524,293" fill="#1f7589"/>
+<polygon points="525,276 553,276 555,286 543,295 528,287" fill="#55e7d7"/>
+<ellipse cx="544" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,253 528,245 548,245 557,253 553,271 542,277 526,272" fill="#0d1324"/>
+<polygon points="524,258 528,257 523,240 519,241" fill="#55e7d7"/>
+<ellipse cx="521" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,254 531,249 547,249 553,254 550,269 529,269" fill="#55e7d7"/>
+<polygon points="533,256 555,258 553,266 533,265" fill="#0d1324"/>
+<polygon points="540,259 540,262 552,263 552,260" fill="#fff9eb"/>
+<ellipse cx="527" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="534,286 517,281 512,302 529,307" fill="#0d1324"/>
+<polygon points="531,285 519,282 514,303 526,306" fill="#525b79"/>
+<ellipse cx="520" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="515,295 526,314 546,303 535,284" fill="#0d1324"/>
+<polygon points="517,298 524,311 544,300 537,287" fill="#55e7d7"/>
+<ellipse cx="525" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="540" cy="293" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="540" cy="293" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="542" cy="290" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="643,291 655,305 637,320 626,306" fill="#0d1324"/>
+<polygon points="645,294 653,303 635,318 627,309" fill="#3c4962"/>
+<ellipse cx="631" cy="313" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="623,309 639,317 632,334 615,326" fill="#0d1324"/>
+<polygon points="626,311 637,316 629,332 618,327" fill="#a34843"/>
+<ellipse cx="631" cy="313" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="635,327 621,323 609,326 608,331 632,337" fill="#0d1324"/>
+<polygon points="631,327 622,324 612,328 629,332" fill="#1b2339"/>
+<polygon points="653,302 671,302 671,322 653,322" fill="#0d1324"/>
+<polygon points="656,302 668,302 668,322 656,322" fill="#3c4962"/>
+<ellipse cx="662" cy="322" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="653,324 671,319 677,340 659,344" fill="#0d1324"/>
+<polygon points="656,323 668,320 674,340 662,344" fill="#ffa465"/>
+<ellipse cx="662" cy="322" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="679,339 666,335 653,338 652,343 676,350" fill="#0d1324"/>
+<polygon points="675,339 666,336 656,340 673,345" fill="#1b2339"/>
+<polygon points="646,263 655,278 636,290 627,274" fill="#0d1324"/>
+<polygon points="647,266 653,276 635,287 628,277" fill="#525b79"/>
+<ellipse cx="632" cy="282" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="623,275 640,289 629,303 612,289" fill="#0d1324"/>
+<polygon points="626,278 637,287 626,300 615,291" fill="#a34843"/>
+<ellipse cx="650" cy="271" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="650" cy="271" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="621" cy="296" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="621" cy="296" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="619" cy="292" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="681,267 648,260 639,274 643,302 665,308 681,288" fill="#0d1324"/>
+<polygon points="677,271 651,266 644,279 648,295 665,300 674,288" fill="#a34843"/>
+<polygon points="677,271 650,263 646,273 655,284 671,281" fill="#ffa465"/>
+<ellipse cx="657" cy="274" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="657" cy="274" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="687,250 683,240 663,235 653,240 652,259 661,267 677,267" fill="#0d1324"/>
+<polygon points="682,251 694,235 668,239" fill="#ffa465"/>
+<polygon points="683,250 679,243 663,239 656,242 655,258 675,263" fill="#ffa465"/>
+<polygon points="675,250 653,246 653,254 672,258" fill="#0d1324"/>
+<polygon points="667,250 667,253 655,251 656,248" fill="#fff9eb"/>
+<ellipse cx="679" cy="256" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="679" cy="256" rx="3" ry="3" fill="#a34843"/>
+<polygon points="667,280 684,276 689,298 672,302" fill="#0d1324"/>
+<polygon points="670,279 681,276 686,298 675,301" fill="#525b79"/>
+<ellipse cx="681" cy="300" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="670,302 691,298 695,319 673,322" fill="#0d1324"/>
+<polygon points="674,301 688,299 691,319 677,322" fill="#ffa465"/>
+<ellipse cx="675" cy="278" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="675" cy="278" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="684" cy="321" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="684" cy="321" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="683" cy="317" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 152</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1406</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X  142.4   Y   8.4</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0246</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#fff9eb" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">转入受击</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="278" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="0" y="1080" width="960" height="540">
+<title>Frame 248</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="672" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="670" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,306 538,316 551,335 566,325" fill="#0d1324"/>
+<polygon points="550,307 540,314 553,333 563,326" fill="#3c4962"/>
+<ellipse cx="558" cy="330" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,328 549,331 552,349 570,345" fill="#0d1324"/>
+<polygon points="564,329 552,331 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="330" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,313 523,308 518,327 535,332" fill="#0d1324"/>
+<polygon points="537,312 525,309 520,328 532,331" fill="#3c4962"/>
+<ellipse cx="526" cy="330" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,335 519,325 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,333 521,326 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="330" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="559,278 544,289 559,310 574,299" fill="#0d1324"/>
+<polygon points="556,280 546,287 561,308 571,301" fill="#525b79"/>
+<ellipse cx="566" cy="305" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="556,300 576,309 584,290 564,281" fill="#0d1324"/>
+<polygon points="560,302 573,307 581,288 568,283" fill="#1f7589"/>
+<ellipse cx="551" cy="284" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="284" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="574" cy="286" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="574" cy="286" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="576" cy="283" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,272 556,274 561,290 550,316 527,316 517,293" fill="#0d1324"/>
+<polygon points="525,277 552,279 555,294 547,308 529,308 524,294" fill="#1f7589"/>
+<polygon points="525,277 553,277 555,287 543,296 528,288" fill="#55e7d7"/>
+<ellipse cx="544" cy="285" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="285" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,254 528,246 548,246 557,254 553,272 542,278 526,273" fill="#0d1324"/>
+<polygon points="524,258 528,257 523,240 519,241" fill="#55e7d7"/>
+<ellipse cx="521" cy="241" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,255 531,250 547,250 553,255 550,270 529,270" fill="#55e7d7"/>
+<polygon points="533,257 555,259 553,267 533,266" fill="#0d1324"/>
+<polygon points="540,259 540,262 552,263 552,260" fill="#fff9eb"/>
+<ellipse cx="527" cy="262" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="262" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="534,286 517,282 512,303 529,307" fill="#0d1324"/>
+<polygon points="531,285 519,282 514,303 526,306" fill="#525b79"/>
+<ellipse cx="520" cy="305" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="515,295 526,314 546,303 535,284" fill="#0d1324"/>
+<polygon points="517,299 524,311 544,300 537,288" fill="#55e7d7"/>
+<ellipse cx="525" cy="284" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="284" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="540" cy="294" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="540" cy="294" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="542" cy="291" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="657,280 667,295 648,308 638,294" fill="#0d1324"/>
+<polygon points="658,283 665,293 646,306 640,296" fill="#3c4962"/>
+<ellipse cx="643" cy="301" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="635,297 651,306 642,321 626,312" fill="#0d1324"/>
+<polygon points="638,298 648,304 639,320 629,314" fill="#a34843"/>
+<ellipse cx="643" cy="301" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="645,315 632,310 620,312 618,316 641,325" fill="#0d1324"/>
+<polygon points="641,314 633,311 622,314 639,320" fill="#1b2339"/>
+<polygon points="666,292 684,294 682,313 664,311" fill="#0d1324"/>
+<polygon points="669,292 681,293 679,313 667,312" fill="#3c4962"/>
+<ellipse cx="673" cy="312" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="664,314 682,311 686,331 668,335" fill="#0d1324"/>
+<polygon points="667,313 679,311 683,332 671,334" fill="#ffa465"/>
+<ellipse cx="673" cy="312" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="688,331 675,326 663,328 661,332 684,341" fill="#0d1324"/>
+<polygon points="684,330 676,327 665,330 682,336" fill="#1b2339"/>
+<polygon points="662,252 670,269 650,278 642,262" fill="#0d1324"/>
+<polygon points="663,255 668,266 649,276 643,265" fill="#525b79"/>
+<ellipse cx="646" cy="270" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="638,262 654,278 642,290 626,275" fill="#0d1324"/>
+<polygon points="641,265 651,275 639,288 629,278" fill="#a34843"/>
+<ellipse cx="666" cy="260" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="666" cy="260" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="634" cy="283" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="634" cy="283" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="633" cy="279" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="696,259 665,249 654,263 655,291 677,299 694,281" fill="#0d1324"/>
+<polygon points="693,263 667,255 658,268 661,284 678,291 687,279" fill="#a34843"/>
+<polygon points="693,263 666,253 661,262 669,274 686,272" fill="#ffa465"/>
+<ellipse cx="672" cy="264" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="672" cy="264" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="704,243 701,233 682,226 671,230 668,248 676,258 693,259" fill="#0d1324"/>
+<polygon points="699,244 713,229 686,231" fill="#ffa465"/>
+<polygon points="700,242 696,236 681,230 674,233 672,248 691,255" fill="#ffa465"/>
+<polygon points="692,242 671,236 670,244 689,250" fill="#0d1324"/>
+<polygon points="685,241 684,244 672,241 673,238" fill="#fff9eb"/>
+<ellipse cx="696" cy="248" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="696" cy="248" rx="3" ry="3" fill="#a34843"/>
+<polygon points="681,271 699,268 702,291 684,293" fill="#0d1324"/>
+<polygon points="684,270 696,269 699,291 687,293" fill="#525b79"/>
+<ellipse cx="693" cy="292" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="682,293 704,291 706,312 684,314" fill="#0d1324"/>
+<polygon points="686,293 700,292 702,313 688,314" fill="#ffa465"/>
+<ellipse cx="690" cy="270" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="690" cy="270" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="695" cy="313" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="695" cy="313" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="694" cy="310" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 153</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1406</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 002</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X  153.2   Y  16.8</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0248</text>
+<rect x="0" y="78" width="960" height="3" fill="#ffdd78"/>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">暂停 2</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="280" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="960" y="1080" width="960" height="540">
+<title>Frame 292</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="849" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="847" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,305 538,315 551,334 566,324" fill="#0d1324"/>
+<polygon points="550,307 540,313 553,332 563,326" fill="#3c4962"/>
+<ellipse cx="558" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,328 549,331 552,348 570,346" fill="#0d1324"/>
+<polygon points="564,328 552,330 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,312 523,308 518,327 535,331" fill="#0d1324"/>
+<polygon points="537,312 525,309 520,328 532,331" fill="#3c4962"/>
+<ellipse cx="526" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="534,334 519,324 508,342 523,352" fill="#0d1324"/>
+<polygon points="531,332 521,326 510,344 520,350" fill="#55e7d7"/>
+<ellipse cx="526" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="559,278 544,288 559,309 574,299" fill="#0d1324"/>
+<polygon points="556,280 546,287 561,308 571,301" fill="#525b79"/>
+<ellipse cx="566" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="556,300 576,308 584,289 564,281" fill="#0d1324"/>
+<polygon points="560,301 573,307 581,288 568,282" fill="#1f7589"/>
+<ellipse cx="551" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="574" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="574" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="576" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,271 556,273 561,289 550,315 527,315 517,292" fill="#0d1324"/>
+<polygon points="525,276 552,278 555,293 547,307 529,307 524,293" fill="#1f7589"/>
+<polygon points="525,276 553,276 555,286 543,295 528,287" fill="#55e7d7"/>
+<ellipse cx="544" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,253 528,245 548,245 557,253 553,271 542,277 526,272" fill="#0d1324"/>
+<polygon points="524,258 528,256 523,239 519,241" fill="#55e7d7"/>
+<ellipse cx="521" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,254 531,249 547,249 553,254 550,269 529,269" fill="#55e7d7"/>
+<polygon points="533,256 555,258 553,266 533,265" fill="#0d1324"/>
+<polygon points="540,258 540,262 552,263 552,259" fill="#fff9eb"/>
+<ellipse cx="527" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="534,285 517,281 512,302 529,306" fill="#0d1324"/>
+<polygon points="531,284 519,282 514,303 526,305" fill="#525b79"/>
+<ellipse cx="520" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="515,294 526,314 546,303 535,283" fill="#0d1324"/>
+<polygon points="517,298 524,310 544,299 537,287" fill="#55e7d7"/>
+<ellipse cx="525" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="540" cy="293" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="540" cy="293" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="542" cy="290" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="844,313 835,329 815,318 823,302" fill="#0d1324"/>
+<polygon points="842,316 836,326 816,315 822,305" fill="#3c4962"/>
+<ellipse cx="819" cy="310" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="820,301 818,319 800,318 802,300" fill="#0d1324"/>
+<polygon points="819,304 819,316 800,315 801,303" fill="#a34843"/>
+<ellipse cx="819" cy="310" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="808,318 806,304 799,294 795,294 797,319" fill="#0d1324"/>
+<polygon points="806,314 806,305 799,297 800,315" fill="#1b2339"/>
+<polygon points="837,327 843,344 825,350 819,333" fill="#0d1324"/>
+<polygon points="838,330 842,341 824,347 820,336" fill="#3c4962"/>
+<ellipse cx="822" cy="342" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="817,335 827,349 810,362 800,347" fill="#0d1324"/>
+<polygon points="818,337 826,347 809,359 801,350" fill="#ffa465"/>
+<ellipse cx="822" cy="342" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="812,364 811,350 804,340 799,340 801,365" fill="#0d1324"/>
+<polygon points="811,360 810,351 803,343 805,361" fill="#1b2339"/>
+<polygon points="871,306 860,320 843,306 854,292" fill="#0d1324"/>
+<polygon points="869,308 862,318 845,304 852,295" fill="#525b79"/>
+<ellipse cx="848" cy="299" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="852,289 845,310 828,304 835,283" fill="#0d1324"/>
+<polygon points="850,293 846,306 829,300 834,287" fill="#a34843"/>
+<ellipse cx="865" cy="313" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="865" cy="313" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="832" cy="294" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="832" cy="294" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="834" cy="292" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="880,340 875,307 859,303 834,317 836,340 860,347" fill="#0d1324"/>
+<polygon points="875,338 870,311 855,310 842,319 844,337 858,341" fill="#a34843"/>
+<polygon points="875,338 872,310 862,309 854,322 864,336" fill="#ffa465"/>
+<ellipse cx="865" cy="320" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="865" cy="320" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="898,340 905,332 904,312 895,304 877,310 872,321 879,337" fill="#0d1324"/>
+<polygon points="895,335 914,341 901,319" fill="#ffa465"/>
+<polygon points="897,336 901,330 900,314 894,308 880,313 881,333" fill="#ffa465"/>
+<polygon points="894,328 890,307 882,309 885,329" fill="#0d1324"/>
+<polygon points="891,321 888,322 886,310 889,310" fill="#fff9eb"/>
+<ellipse cx="890" cy="335" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="890" cy="335" rx="3" ry="3" fill="#a34843"/>
+<polygon points="863,331 873,346 854,359 844,344" fill="#0d1324"/>
+<polygon points="864,334 871,344 852,356 846,346" fill="#525b79"/>
+<ellipse cx="849" cy="351" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="843,342 855,361 836,372 825,353" fill="#0d1324"/>
+<polygon points="845,345 852,357 834,368 827,356" fill="#ffa465"/>
+<ellipse cx="868" cy="339" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="868" cy="339" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="831" cy="362" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="831" cy="362" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="834" cy="360" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">0</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">5100</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#ffa465" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P2 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    295   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0292</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#fff9eb" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">归还自身库</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="330" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="0" y="1620" width="960" height="540">
+<title>Frame 345</title><use xlink:href="#stage"/>
+<ellipse cx="538" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="536" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="849" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="847" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="553,309 538,319 551,338 566,328" fill="#0d1324"/>
+<polygon points="550,311 540,317 553,336 563,330" fill="#3c4962"/>
+<ellipse cx="558" cy="333" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="567,331 549,335 552,349 570,345" fill="#0d1324"/>
+<polygon points="564,332 552,334 555,348 567,346" fill="#1f7589"/>
+<ellipse cx="558" cy="333" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="551,341 565,341 576,347 576,352 551,352" fill="#0d1324"/>
+<polygon points="555,342 564,342 573,348 555,348" fill="#1b2339"/>
+<polygon points="540,316 523,312 518,331 535,335" fill="#0d1324"/>
+<polygon points="537,315 525,312 520,331 532,334" fill="#3c4962"/>
+<ellipse cx="526" cy="333" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="533,338 519,327 508,341 522,353" fill="#0d1324"/>
+<polygon points="531,337 522,329 511,343 520,351" fill="#55e7d7"/>
+<ellipse cx="526" cy="333" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="505,341 519,341 530,347 530,352 505,352" fill="#0d1324"/>
+<polygon points="509,342 518,342 527,348 509,348" fill="#1b2339"/>
+<polygon points="559,282 544,292 559,313 574,303" fill="#0d1324"/>
+<polygon points="556,283 546,290 561,311 571,304" fill="#525b79"/>
+<ellipse cx="566" cy="308" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="556,304 576,312 584,293 564,285" fill="#0d1324"/>
+<polygon points="560,305 573,311 581,292 568,286" fill="#1f7589"/>
+<ellipse cx="551" cy="287" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="551" cy="287" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="574" cy="289" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="574" cy="289" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="576" cy="286" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="523,275 556,277 561,293 550,319 527,319 517,296" fill="#0d1324"/>
+<polygon points="525,280 552,282 555,297 547,311 529,311 524,297" fill="#1f7589"/>
+<polygon points="525,280 553,280 555,290 543,299 528,291" fill="#55e7d7"/>
+<ellipse cx="544" cy="288" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="544" cy="288" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="521,257 528,249 548,249 557,257 553,275 542,281 526,276" fill="#0d1324"/>
+<polygon points="524,262 528,260 523,243 519,245" fill="#55e7d7"/>
+<ellipse cx="521" cy="244" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="525,258 531,253 547,253 553,258 550,273 529,273" fill="#55e7d7"/>
+<polygon points="533,260 555,262 553,270 533,269" fill="#0d1324"/>
+<polygon points="540,262 540,266 552,267 552,263" fill="#fff9eb"/>
+<ellipse cx="527" cy="265" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="527" cy="265" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="534,289 517,285 512,306 529,310" fill="#0d1324"/>
+<polygon points="531,288 519,286 514,307 526,309" fill="#525b79"/>
+<ellipse cx="520" cy="308" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="515,298 526,318 546,307 535,287" fill="#0d1324"/>
+<polygon points="517,302 524,314 544,303 537,291" fill="#55e7d7"/>
+<ellipse cx="525" cy="287" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="525" cy="287" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="540" cy="297" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="540" cy="297" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="542" cy="294" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="843,312 835,328 814,318 822,302" fill="#0d1324"/>
+<polygon points="841,315 836,325 815,316 821,305" fill="#3c4962"/>
+<ellipse cx="818" cy="310" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="818,301 818,319 800,319 800,301" fill="#0d1324"/>
+<polygon points="818,304 818,316 800,316 800,304" fill="#a34843"/>
+<ellipse cx="818" cy="310" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="807,319 805,305 797,295 792,296 796,321" fill="#0d1324"/>
+<polygon points="806,315 804,306 797,298 800,316" fill="#1b2339"/>
+<polygon points="837,326 845,342 827,350 819,333" fill="#0d1324"/>
+<polygon points="839,328 843,339 825,347 821,336" fill="#3c4962"/>
+<ellipse cx="823" cy="342" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="817,335 829,349 813,362 801,349" fill="#0d1324"/>
+<polygon points="819,337 827,346 811,360 803,351" fill="#ffa465"/>
+<ellipse cx="823" cy="342" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="814,364 812,350 805,341 800,341 804,366" fill="#0d1324"/>
+<polygon points="813,361 811,352 804,344 807,361" fill="#1b2339"/>
+<polygon points="869,302 860,318 837,306 845,290" fill="#0d1324"/>
+<polygon points="867,304 862,315 839,304 844,293" fill="#525b79"/>
+<ellipse cx="841" cy="298" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="847,308 836,289 853,278 865,297" fill="#0d1324"/>
+<polygon points="845,304 838,292 855,281 863,293" fill="#a34843"/>
+<ellipse cx="864" cy="310" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="864" cy="310" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="859" cy="287" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="859" cy="287" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="862" cy="285" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="881,336 874,303 857,301 833,316 837,339 861,345" fill="#0d1324"/>
+<polygon points="875,334 869,308 854,307 841,318 844,335 859,338" fill="#a34843"/>
+<polygon points="875,334 871,307 861,306 854,320 864,333" fill="#ffa465"/>
+<ellipse cx="865" cy="317" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="865" cy="317" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="899,335 906,327 903,307 893,299 876,306 872,318 879,333" fill="#0d1324"/>
+<polygon points="895,330 915,335 900,313" fill="#ffa465"/>
+<polygon points="897,331 901,324 899,308 893,303 878,309 882,329" fill="#ffa465"/>
+<polygon points="894,323 889,302 881,305 885,325" fill="#0d1324"/>
+<polygon points="891,317 887,317 884,306 888,305" fill="#fff9eb"/>
+<ellipse cx="890" cy="330" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="890" cy="330" rx="3" ry="3" fill="#a34843"/>
+<polygon points="865,327 872,344 852,352 845,335" fill="#0d1324"/>
+<polygon points="866,330 871,341 851,349 846,338" fill="#525b79"/>
+<ellipse cx="849" cy="344" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="859,347 838,340 846,319 867,326" fill="#0d1324"/>
+<polygon points="855,346 842,341 850,320 863,325" fill="#ffa465"/>
+<ellipse cx="869" cy="336" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="869" cy="336" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="856" cy="322" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="856" cy="322" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="859" cy="320" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">0</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 054</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X   46.6   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">5120</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#ffa465" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P2 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    295   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0345</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#fff9eb" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">起身</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">—</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="389" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="960" y="1620" width="960" height="540">
+<title>Frame 516</title><use xlink:href="#stage"/>
+<ellipse cx="811" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="809" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="849" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="847" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="826,305 811,315 824,334 839,324" fill="#0d1324"/>
+<polygon points="823,307 813,313 826,332 836,326" fill="#3c4962"/>
+<ellipse cx="831" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="840,328 822,330 825,348 843,346" fill="#0d1324"/>
+<polygon points="837,328 825,330 828,348 840,346" fill="#1f7589"/>
+<ellipse cx="831" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="824,341 838,341 849,347 849,352 824,352" fill="#0d1324"/>
+<polygon points="828,342 837,342 846,348 828,348" fill="#1b2339"/>
+<polygon points="813,312 796,308 791,327 808,331" fill="#0d1324"/>
+<polygon points="810,312 798,308 793,327 805,331" fill="#3c4962"/>
+<ellipse cx="799" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="807,334 792,324 781,342 796,352" fill="#0d1324"/>
+<polygon points="804,332 794,326 783,344 793,350" fill="#55e7d7"/>
+<ellipse cx="799" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="778,341 792,341 803,347 803,352 778,352" fill="#0d1324"/>
+<polygon points="782,342 791,342 800,348 782,348" fill="#1b2339"/>
+<polygon points="832,278 817,288 832,309 847,299" fill="#0d1324"/>
+<polygon points="829,280 819,286 834,307 844,301" fill="#525b79"/>
+<ellipse cx="839" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="829,300 849,308 857,289 837,281" fill="#0d1324"/>
+<polygon points="833,301 846,307 854,288 841,282" fill="#1f7589"/>
+<ellipse cx="824" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="824" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="847" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="847" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="849" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="796,271 829,273 834,289 823,315 800,315 790,292" fill="#0d1324"/>
+<polygon points="798,276 825,278 828,293 820,307 802,307 797,293" fill="#1f7589"/>
+<polygon points="798,276 826,276 828,286 816,295 801,287" fill="#55e7d7"/>
+<ellipse cx="817" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="817" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="794,253 801,245 821,245 830,253 826,271 815,277 799,272" fill="#0d1324"/>
+<polygon points="797,258 801,256 796,239 792,241" fill="#55e7d7"/>
+<ellipse cx="794" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="798,254 804,249 820,249 826,254 823,269 802,269" fill="#55e7d7"/>
+<polygon points="806,256 828,258 826,266 806,265" fill="#0d1324"/>
+<polygon points="813,258 813,262 825,263 825,259" fill="#fff9eb"/>
+<ellipse cx="800" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="800" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="807,285 789,281 784,302 802,306" fill="#0d1324"/>
+<polygon points="804,284 792,282 787,303 799,305" fill="#525b79"/>
+<ellipse cx="793" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="788,294 799,314 819,303 808,283" fill="#0d1324"/>
+<polygon points="790,298 797,310 817,299 810,287" fill="#55e7d7"/>
+<ellipse cx="798" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="798" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="813" cy="293" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="813" cy="293" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="815" cy="290" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="834,303 847,315 831,332 818,320" fill="#0d1324"/>
+<polygon points="836,305 845,313 829,330 820,322" fill="#3c4962"/>
+<ellipse cx="825" cy="326" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="816,323 833,329 828,346 811,341" fill="#0d1324"/>
+<polygon points="819,324 830,328 825,345 813,342" fill="#a34843"/>
+<ellipse cx="825" cy="326" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="830,339 816,337 804,341 804,346 828,350" fill="#0d1324"/>
+<polygon points="826,339 817,338 807,343 825,345" fill="#1b2339"/>
+<polygon points="845,312 863,310 865,330 847,332" fill="#0d1324"/>
+<polygon points="848,312 860,311 862,330 850,331" fill="#3c4962"/>
+<ellipse cx="856" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="848,334 865,327 873,347 856,354" fill="#0d1324"/>
+<polygon points="851,333 862,328 870,348 859,353" fill="#ffa465"/>
+<ellipse cx="856" cy="331" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="875,346 862,344 850,348 849,353 874,357" fill="#0d1324"/>
+<polygon points="871,346 862,345 853,349 870,352" fill="#1b2339"/>
+<polygon points="833,275 844,289 827,302 816,288" fill="#0d1324"/>
+<polygon points="835,277 842,286 825,300 818,290" fill="#525b79"/>
+<ellipse cx="821" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="812,289 831,301 821,316 803,304" fill="#0d1324"/>
+<polygon points="815,291 827,299 818,314 806,306" fill="#a34843"/>
+<ellipse cx="839" cy="282" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="839" cy="282" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="812" cy="310" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="812" cy="310" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="811" cy="307" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="868,274 835,271 828,286 835,313 858,317 871,296" fill="#0d1324"/>
+<polygon points="865,279 838,276 833,291 839,306 857,309 864,296" fill="#a34843"/>
+<polygon points="865,279 838,274 834,284 845,295 861,289" fill="#ffa465"/>
+<ellipse cx="845" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="845" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="873,256 867,247 847,244 837,251 838,269 848,277 865,274" fill="#0d1324"/>
+<polygon points="867,259 878,241 853,248" fill="#ffa465"/>
+<polygon points="869,257 863,251 848,249 841,253 842,268 862,271" fill="#ffa465"/>
+<polygon points="860,258 838,256 839,264 859,266" fill="#0d1324"/>
+<polygon points="853,259 853,262 841,261 841,258" fill="#fff9eb"/>
+<ellipse cx="866" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="866" cy="263" rx="3" ry="3" fill="#a34843"/>
+<polygon points="856,289 873,282 881,304 864,310" fill="#0d1324"/>
+<polygon points="859,288 870,283 878,305 867,309" fill="#525b79"/>
+<ellipse cx="872" cy="307" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="862,310 883,304 889,324 868,330" fill="#0d1324"/>
+<polygon points="865,309 879,305 885,325 872,329" fill="#ffa465"/>
+<ellipse cx="864" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="864" cy="285" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="878" cy="327" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="878" cy="327" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="877" cy="324" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 000</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    265   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 000</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    295   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0516</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">待初始化</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="582" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="0" y="2160" width="960" height="540">
+<title>Frame 517</title><use xlink:href="#stage"/>
+<ellipse cx="736" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="734" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="736" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="747" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="758" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="768" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="779" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="789" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="800" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="811" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="821" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="832" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="817" cy="294" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="802" cy="288" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="808" cy="305" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="811" cy="277" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="842" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="840" y="360" width="4" height="12" fill="#ffa465"/>
+<rect x="736" y="367" width="106" height="3" fill="#ffdd78"/>
+<rect x="840" y="360" width="5" height="14" fill="#ffdd78"/>
+<rect x="734" y="360" width="5" height="14" fill="#ffdd78"/>
+<polygon points="751,305 736,315 749,334 764,324" fill="#0d1324"/>
+<polygon points="748,307 738,313 751,332 761,326" fill="#3c4962"/>
+<ellipse cx="756" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="765,328 747,331 750,348 768,346" fill="#0d1324"/>
+<polygon points="762,328 750,330 753,348 765,346" fill="#1f7589"/>
+<ellipse cx="756" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="749,341 763,341 774,347 774,352 749,352" fill="#0d1324"/>
+<polygon points="753,342 762,342 771,348 753,348" fill="#1b2339"/>
+<polygon points="738,312 721,308 716,327 733,331" fill="#0d1324"/>
+<polygon points="735,312 723,309 718,328 730,331" fill="#3c4962"/>
+<ellipse cx="724" cy="329" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="732,334 717,324 706,342 721,352" fill="#0d1324"/>
+<polygon points="729,332 719,326 708,344 718,350" fill="#55e7d7"/>
+<ellipse cx="724" cy="329" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="703,341 717,341 728,347 728,352 703,352" fill="#0d1324"/>
+<polygon points="707,342 716,342 725,348 707,348" fill="#1b2339"/>
+<polygon points="752,275 746,292 769,300 775,283" fill="#0d1324"/>
+<polygon points="751,277 747,289 770,297 774,285" fill="#525b79"/>
+<ellipse cx="772" cy="291" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="771,280 773,302 798,300 796,278" fill="#0d1324"/>
+<polygon points="772,284 773,298 798,296 797,282" fill="#1f7589"/>
+<ellipse cx="749" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="749" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="797" cy="289" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="797" cy="289" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="799" cy="286" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="721,271 754,273 759,289 748,315 725,315 715,292" fill="#0d1324"/>
+<polygon points="723,276 750,278 753,293 745,307 727,307 722,293" fill="#1f7589"/>
+<polygon points="723,276 751,276 753,286 741,295 726,287" fill="#55e7d7"/>
+<ellipse cx="742" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="742" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="719,253 726,245 746,245 755,253 751,271 740,277 724,272" fill="#0d1324"/>
+<polygon points="722,258 726,256 721,239 717,241" fill="#55e7d7"/>
+<ellipse cx="719" cy="240" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="723,254 729,249 745,249 751,254 748,269 727,269" fill="#55e7d7"/>
+<polygon points="731,256 753,258 751,266 731,265" fill="#0d1324"/>
+<polygon points="738,258 738,262 750,263 750,259" fill="#fff9eb"/>
+<ellipse cx="725" cy="261" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="725" cy="261" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="731,287 715,279 703,300 719,308" fill="#0d1324"/>
+<polygon points="728,286 718,280 706,301 716,307" fill="#525b79"/>
+<ellipse cx="711" cy="304" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="708,294 715,314 736,307 729,287" fill="#0d1324"/>
+<polygon points="709,297 713,311 734,304 730,290" fill="#55e7d7"/>
+<ellipse cx="723" cy="283" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="723" cy="283" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="732" cy="297" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="732" cy="297" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="734" cy="294" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="828,303 841,315 825,332 812,320" fill="#0d1324"/>
+<polygon points="830,305 839,313 823,330 814,322" fill="#3c4962"/>
+<ellipse cx="819" cy="326" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="810,323 827,329 821,346 804,341" fill="#0d1324"/>
+<polygon points="813,324 824,328 819,345 807,342" fill="#a34843"/>
+<ellipse cx="819" cy="326" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="824,339 810,337 798,341 797,346 822,350" fill="#0d1324"/>
+<polygon points="820,339 811,338 801,343 819,345" fill="#1b2339"/>
+<polygon points="839,312 857,310 859,330 841,332" fill="#0d1324"/>
+<polygon points="842,312 854,311 856,330 844,331" fill="#3c4962"/>
+<ellipse cx="850" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="842,334 858,327 867,347 850,354" fill="#0d1324"/>
+<polygon points="845,333 856,329 864,348 853,353" fill="#ffa465"/>
+<ellipse cx="850" cy="331" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="869,346 855,344 844,348 843,353 868,357" fill="#0d1324"/>
+<polygon points="865,346 856,345 846,349 864,352" fill="#1b2339"/>
+<polygon points="827,275 838,289 821,302 810,288" fill="#0d1324"/>
+<polygon points="829,277 836,286 819,300 811,290" fill="#525b79"/>
+<ellipse cx="815" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="806,289 824,301 815,316 796,304" fill="#0d1324"/>
+<polygon points="809,291 821,299 812,314 800,306" fill="#a34843"/>
+<ellipse cx="832" cy="282" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="832" cy="282" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="806" cy="310" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="806" cy="310" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="804" cy="307" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="862,274 829,271 822,286 829,313 851,317 865,296" fill="#0d1324"/>
+<polygon points="859,279 832,277 827,291 833,306 850,309 858,296" fill="#a34843"/>
+<polygon points="859,279 831,274 828,284 838,295 854,289" fill="#ffa465"/>
+<ellipse cx="839" cy="284" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="839" cy="284" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="866,256 861,247 841,244 831,251 832,269 842,277 859,274" fill="#0d1324"/>
+<polygon points="861,259 872,241 846,248" fill="#ffa465"/>
+<polygon points="862,257 857,251 841,249 835,253 835,268 856,271" fill="#ffa465"/>
+<polygon points="854,258 832,256 833,265 853,267" fill="#0d1324"/>
+<polygon points="847,259 847,262 835,261 835,258" fill="#fff9eb"/>
+<ellipse cx="859" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="859" cy="263" rx="3" ry="3" fill="#a34843"/>
+<polygon points="850,289 866,282 874,304 857,310" fill="#0d1324"/>
+<polygon points="852,288 864,283 872,305 860,309" fill="#525b79"/>
+<ellipse cx="866" cy="307" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="855,310 876,304 883,324 861,330" fill="#0d1324"/>
+<polygon points="859,309 873,305 879,325 865,329" fill="#ffa465"/>
+<ellipse cx="858" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="858" cy="285" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="872" cy="327" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="872" cy="327" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="870" cy="324" rx="4" ry="4" fill="#ffa465"/>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    205   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1279 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="611" y="48" width="318" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 001</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    290   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0517</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">绑定 +85</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="583" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+<svg x="960" y="2160" width="960" height="540">
+<title>Frame 618</title><use xlink:href="#stage"/>
+<ellipse cx="736" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="734" y="360" width="4" height="12" fill="#55e7d7"/>
+<ellipse cx="736" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="747" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="758" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="768" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="779" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="789" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="800" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="811" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="821" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="832" cy="290" rx="3" ry="3" fill="#55e7d7"/>
+<ellipse cx="803" cy="299" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="816" cy="283" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="805" cy="279" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="814" cy="303" rx="3" ry="3" fill="#fff9eb"/>
+<ellipse cx="842" cy="355" rx="39" ry="6" fill="#1b2339"/>
+<rect x="840" y="360" width="4" height="12" fill="#ffa465"/>
+<polygon points="751,307 736,317 749,336 764,326" fill="#0d1324"/>
+<polygon points="748,308 738,315 751,334 761,327" fill="#3c4962"/>
+<ellipse cx="756" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="765,329 747,333 750,349 768,345" fill="#0d1324"/>
+<polygon points="762,330 750,332 753,348 765,346" fill="#1f7589"/>
+<ellipse cx="756" cy="331" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="749,341 763,341 774,347 774,352 749,352" fill="#0d1324"/>
+<polygon points="753,342 762,342 771,348 753,348" fill="#1b2339"/>
+<polygon points="738,314 721,310 716,329 733,333" fill="#0d1324"/>
+<polygon points="735,313 723,310 718,329 730,332" fill="#3c4962"/>
+<ellipse cx="724" cy="331" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="732,336 717,326 706,342 721,352" fill="#0d1324"/>
+<polygon points="729,334 719,327 708,344 718,350" fill="#55e7d7"/>
+<ellipse cx="724" cy="331" rx="6" ry="6" fill="#55e7d7"/>
+<polygon points="703,341 717,341 728,347 728,352 703,352" fill="#0d1324"/>
+<polygon points="707,342 716,342 725,348 707,348" fill="#1b2339"/>
+<polygon points="752,276 746,293 769,301 775,284" fill="#0d1324"/>
+<polygon points="751,279 747,291 770,299 774,287" fill="#525b79"/>
+<ellipse cx="772" cy="293" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="771,282 773,304 798,302 796,280" fill="#0d1324"/>
+<polygon points="772,286 773,300 798,298 797,284" fill="#1f7589"/>
+<ellipse cx="749" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="749" cy="285" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="797" cy="291" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="797" cy="291" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="799" cy="288" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="721,273 754,275 759,291 748,317 725,317 715,294" fill="#0d1324"/>
+<polygon points="723,278 750,280 753,295 745,309 727,309 722,295" fill="#1f7589"/>
+<polygon points="723,278 751,278 753,288 741,297 726,289" fill="#55e7d7"/>
+<ellipse cx="742" cy="286" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="742" cy="286" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="719,255 726,247 746,247 755,255 751,273 740,279 724,274" fill="#0d1324"/>
+<polygon points="722,259 726,258 721,241 717,242" fill="#55e7d7"/>
+<ellipse cx="719" cy="242" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="723,256 729,251 745,251 751,256 748,271 727,271" fill="#55e7d7"/>
+<polygon points="731,258 753,260 751,268 731,267" fill="#0d1324"/>
+<polygon points="738,260 738,264 750,265 750,261" fill="#fff9eb"/>
+<ellipse cx="725" cy="263" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="725" cy="263" rx="3" ry="3" fill="#1f7589"/>
+<polygon points="726,276 720,293 750,304 756,286" fill="#0d1324"/>
+<polygon points="725,279 721,291 751,301 755,289" fill="#525b79"/>
+<ellipse cx="753" cy="295" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="749,285 757,305 784,295 776,275" fill="#0d1324"/>
+<polygon points="751,288 756,302 783,292 778,278" fill="#55e7d7"/>
+<ellipse cx="723" cy="285" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="723" cy="285" rx="9" ry="9" fill="#55e7d7"/>
+<ellipse cx="780" cy="285" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="780" cy="285" rx="7" ry="7" fill="#1f7589"/>
+<ellipse cx="782" cy="282" rx="4" ry="4" fill="#55e7d7"/>
+<polygon points="827,303 836,319 815,329 807,314" fill="#0d1324"/>
+<polygon points="828,305 834,316 814,327 808,316" fill="#3c4962"/>
+<ellipse cx="811" cy="322" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="804,316 818,327 808,340 794,329" fill="#0d1324"/>
+<polygon points="806,318 816,325 806,338 796,331" fill="#a34843"/>
+<ellipse cx="811" cy="322" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="812,334 800,327 788,328 785,332 807,344" fill="#0d1324"/>
+<polygon points="808,333 801,329 790,330 806,338" fill="#1b2339"/>
+<polygon points="835,315 852,319 848,338 831,334" fill="#0d1324"/>
+<polygon points="838,316 850,318 845,338 833,335" fill="#3c4962"/>
+<ellipse cx="839" cy="336" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="830,337 848,335 851,355 833,357" fill="#0d1324"/>
+<polygon points="833,337 845,336 848,355 836,356" fill="#ffa465"/>
+<ellipse cx="839" cy="336" rx="6" ry="6" fill="#ffa465"/>
+<polygon points="853,355 841,349 828,349 826,353 848,365" fill="#0d1324"/>
+<polygon points="849,354 841,350 831,351 847,359" fill="#1b2339"/>
+<polygon points="836,275 841,293 821,298 816,281" fill="#0d1324"/>
+<polygon points="837,278 840,290 820,295 817,284" fill="#525b79"/>
+<ellipse cx="819" cy="290" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="812,281 825,298 812,309 798,292" fill="#0d1324"/>
+<polygon points="814,284 823,295 809,306 801,295" fill="#a34843"/>
+<ellipse cx="838" cy="284" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="838" cy="284" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="805" cy="301" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="805" cy="301" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="805" cy="297" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="869,286 839,273 827,285 825,313 845,323 864,308" fill="#0d1324"/>
+<polygon points="865,290 840,279 830,291 831,307 847,315 858,305" fill="#a34843"/>
+<polygon points="865,290 840,277 833,285 840,298 857,298" fill="#ffa465"/>
+<ellipse cx="844" cy="288" rx="6" ry="6" fill="#1b2339"/>
+<ellipse cx="844" cy="288" rx="3" ry="3" fill="#fff9eb"/>
+<polygon points="879,271 876,261 859,252 847,255 842,272 849,283 866,286" fill="#0d1324"/>
+<polygon points="873,272 889,258 863,257" fill="#ffa465"/>
+<polygon points="875,270 872,263 858,256 850,257 846,272 864,282" fill="#ffa465"/>
+<polygon points="867,268 846,260 844,268 863,276" fill="#0d1324"/>
+<polygon points="859,267 858,270 847,266 848,262" fill="#fff9eb"/>
+<ellipse cx="870" cy="276" rx="6" ry="6" fill="#0d1324"/>
+<ellipse cx="870" cy="276" rx="3" ry="3" fill="#a34843"/>
+<polygon points="852,297 870,295 872,317 854,318" fill="#0d1324"/>
+<polygon points="855,296 867,296 869,317 857,318" fill="#525b79"/>
+<ellipse cx="863" cy="317" rx="9" ry="9" fill="#0d1324"/>
+<polygon points="852,317 874,318 873,339 851,338" fill="#0d1324"/>
+<polygon points="856,317 870,317 869,338 855,338" fill="#ffa465"/>
+<ellipse cx="861" cy="296" rx="12" ry="12" fill="#0d1324"/>
+<ellipse cx="861" cy="296" rx="9" ry="9" fill="#ffa465"/>
+<ellipse cx="862" cy="338" rx="10" ry="10" fill="#0d1324"/>
+<ellipse cx="862" cy="338" rx="7" ry="7" fill="#a34843"/>
+<ellipse cx="862" cy="335" rx="4" ry="4" fill="#ffa465"/>
+<polygon points="866,283 866,287 895,285" fill="#fff9eb"/>
+<polygon points="864,296 861,300 887,314" fill="#ffdd78"/>
+<polygon points="855,306 850,308 864,333" fill="#fff9eb"/>
+<polygon points="841,309 837,308 835,337" fill="#ffdd78"/>
+<polygon points="829,305 825,301 808,325" fill="#fff9eb"/>
+<polygon points="820,294 819,289 792,300" fill="#ffdd78"/>
+<polygon points="819,281 820,276 792,270" fill="#fff9eb"/>
+<polygon points="825,269 829,265 808,245" fill="#ffdd78"/>
+<polygon points="837,262 841,261 835,233" fill="#fff9eb"/>
+<polygon points="850,262 855,264 864,237" fill="#ffdd78"/>
+<polygon points="861,270 864,274 887,256" fill="#fff9eb"/>
+<text fill="#0d1324" x="842" y="214" font-size="31" text-anchor="middle" font-family="Consolas,monospace">-221</text>
+<text fill="#fff9eb" x="842" y="212" font-size="31" text-anchor="middle" font-family="Consolas,monospace">-221</text>
+<rect x="0" y="0" width="960" height="78" fill="#0d1324"/>
+<rect x="0" y="76" width="960" height="2" fill="#1b2339"/>
+<rect x="0" y="402" width="960" height="138" fill="#0d1324"/>
+<rect x="30" y="23" width="11" height="12" fill="#55e7d7"/>
+<text fill="#55e7d7" x="50" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1   COBALT</text>
+<text fill="#fff9eb" x="402" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1500 / 1500</text>
+<rect x="30" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="30" y="48" width="373" height="14" fill="#55e7d7"/>
+<rect x="67" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="105" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="142" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="179" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="216" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="254" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="291" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="328" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="366" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#55e7d7" x="30" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P1</text>
+<text fill="#fff9eb" x="76" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1501</text>
+<text fill="#aeb9cf" x="189" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 102</text>
+<text fill="#55e7d7" x="403" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="30" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="30" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    205   Y     0</text>
+<text fill="#fff9eb" x="403" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<rect x="556" y="23" width="11" height="12" fill="#ffa465"/>
+<text fill="#ffa465" x="576" y="28" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2   EMBER</text>
+<text fill="#fff9eb" x="928" y="28" font-size="19" text-anchor="end" font-family="Consolas,monospace">1058 / 1500</text>
+<rect x="556" y="48" width="373" height="14" fill="#1b2339"/>
+<rect x="666" y="48" width="263" height="14" fill="#ffa465"/>
+<rect x="593" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="631" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="668" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="705" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="742" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="780" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="817" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="854" y="48" width="2" height="14" fill="#0d1324"/>
+<rect x="892" y="48" width="2" height="14" fill="#0d1324"/>
+<text fill="#ffa465" x="556" y="439" font-size="20" text-anchor="start" font-family="Consolas,monospace">P2</text>
+<text fill="#fff9eb" x="602" y="439" font-size="31" text-anchor="start" font-family="Consolas,monospace">1502</text>
+<text fill="#aeb9cf" x="715" y="439" font-size="18" text-anchor="start" font-family="Consolas,monospace">T 102</text>
+<text fill="#55e7d7" x="929" y="439" font-size="17" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">P1 库</text>
+<rect x="556" y="465" width="373" height="1" fill="#1b2339"/>
+<text fill="#aeb9cf" x="556" y="493" font-size="16" text-anchor="start" font-family="Consolas,monospace">X    290   Y     0</text>
+<text fill="#fff9eb" x="929" y="493" font-size="16" text-anchor="end" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">–</text>
+<text fill="#aeb9cf" x="480" y="21" font-size="14" text-anchor="middle" font-family="Consolas,monospace">FRAME</text>
+<text fill="#fff9eb" x="480" y="49" font-size="32" text-anchor="middle" font-family="Consolas,monospace">0618</text>
+<polygon points="400,76 560,76 548,116 412,116" fill="#1b2339"/>
+<text fill="#ffdd78" x="480" y="94" font-size="17" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">生命结算</text>
+<rect x="307" y="121" width="346" height="35" fill="#0d1324"/>
+<text fill="#fff9eb" x="480" y="138" font-size="16" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">请求 -221     防御 1.000     实扣 -221</text>
+<text fill="#aeb9cf" x="480" y="437" font-size="15" text-anchor="middle" font-family="Microsoft YaHei,Noto Sans CJK SC,sans-serif">目标</text>
+<text fill="#fff9eb" x="480" y="466" font-size="16" text-anchor="middle" font-family="Consolas,monospace">P1 &gt; P2</text>
+<rect x="30" y="521" width="900" height="4" fill="#1b2339"/>
+<rect x="30" y="521" width="696" height="4" fill="#fff9eb"/>
+<rect width="960" height="540" stroke="#3c4962" fill="none" stroke-width="4"/>
+</svg>
+</svg>

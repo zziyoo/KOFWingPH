@@ -1,0 +1,22 @@
+{
+  "source": "lethal.jsonl",
+  "frames": 307,
+  "first": 0,
+  "last": 306,
+  "sourceSHA256": "3d024181a81ddfae3e1ffdf571baaacff53e16b9b6ff9b89ff175ed669cd792c",
+  "framesVerified": 307,
+  "width": 960,
+  "height": 540,
+  "durationMsPerFrame": 20,
+  "decodedRGBSHA256": "b82f0f13479ebcdf7d868faebc7232f64df6145d7726f6ec52a61efea82b0a52",
+  "gifSHA256": "5250b447109908d474bad5ef338204445c6c1d1f28571bd2bb5511842605f8d8",
+  "keyframes": {
+    "首次取得": 94,
+    "绑定": 95,
+    "扣血": 196,
+    "转态": 246,
+    "归还": 280,
+    "释放目标": 306,
+    "KO": 306
+  }
+}

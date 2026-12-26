@@ -1,0 +1,25 @@
+{
+  "source": "repeat.jsonl",
+  "frames": 800,
+  "first": 0,
+  "last": 799,
+  "sourceSHA256": "eeafd5966e052c467fb67bd7f53430a0a12742642ac433eb6d9073316743b086",
+  "framesVerified": 800,
+  "width": 960,
+  "height": 540,
+  "durationMsPerFrame": 20,
+  "decodedRGBSHA256": "8682b825cdbffda2679684414b2ff048508c9ad0bb226184d523254d41273b78",
+  "gifSHA256": "027ebc40158b729ae5feb2924a5cbb0388676dabd9a554718e3f90793f321cea",
+  "keyframes": {
+    "首次取得": 94,
+    "绑定": 95,
+    "扣血": 196,
+    "转态": 246,
+    "暂停": 248,
+    "归还": 292,
+    "释放目标": 345,
+    "再次取得": 516,
+    "再次绑定": 517,
+    "再次扣血": 618
+  }
+}
