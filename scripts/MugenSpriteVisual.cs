@@ -8,13 +8,20 @@ namespace NewKOF;
 internal sealed class MugenSpriteVisual
 {
     private readonly Sprite2D _sprite;
-    private readonly ShaderMaterial? _flashMaterial;
+    private readonly Material _originalMaterial;
+    private ShaderMaterial? _paintMaterial;
+    private Texture2D? _activeLookup;
+    private bool _flash, _maxBlink;
     private readonly string _directory;
     private readonly float _scale;
     private readonly SpriteBinding _binding;
     private readonly Dictionary<string, (SpriteClipBinding Clip, ActionData Action, SpriteTimeline Timeline)> _clips;
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private readonly JsonElement[] _sprites;
+    // Shared exclusively between a fighter and the companions it spawns.
+    private sealed class PaletteSlot { public SpritePalette? Current; }
+    private readonly PaletteSlot _palette;
+    private readonly bool _effect;
     private readonly Dictionary<int, Texture2D> _textures = new();
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
@@ -34,24 +41,59 @@ internal sealed class MugenSpriteVisual
         new(StringComparer.Ordinal);
     private static readonly Dictionary<string, SpriteBinding> BindingByHash = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Task> PrefetchTasks = new(StringComparer.Ordinal);
-    private static readonly Shader FlashShader = new()
+    private static readonly Shader FlashShader = MakeShader(false);
+    private static readonly Shader PaintShader = MakeShader(true);
+    private static readonly Shader PaintAddShader = MakeShader(true, additive: true);
+
+    // Preserve the original atlas UVs, alpha, blend and vertex tint. Rendering a
+    // cropped sprite in place of the atlas changes nearest-neighbour rounding at
+    // fractional camera zoom. Only its RGB samples are read from the local LUT.
+    private static Shader MakeShader(bool paint, bool additive = false)
     {
-        Code = """
-            shader_type canvas_item;
-            uniform bool flash = false;
-            uniform bool max_blink = false;
-            uniform vec4 silhouette : source_color = vec4(0.0);
-            void fragment() {
-                if (flash) {
-                    COLOR.rgb = vec3(1.0);
-                } else if (silhouette.a > 0.0) {
-                    COLOR.rgb = silhouette.rgb;
-                } else if (max_blink) {
-                    COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
+        const string paintInputs = """
+            uniform sampler2D painted : source_color, filter_nearest, repeat_disable;
+            varying vec3 tint;
+            void vertex() { tint = COLOR.rgb; }
+            """;
+        const string applyPaint = """
+            vec4 source = texture(TEXTURE, UV);
+            int lo = 0;
+            int hi = textureSize(painted, 0).x;
+            for (int i = 0; i < 8 && lo < hi && source.a > 0.0; i++) {
+                int mid = (lo + hi) / 2;
+                vec3 key = texelFetch(painted, ivec2(mid, 0), 0).rgb;
+                if (all(equal(key, source.rgb))) {
+                    COLOR.rgb = texelFetch(painted, ivec2(mid, 1), 0).rgb * tint;
+                    break;
                 }
+                bool less = key.r != source.r ? key.r < source.r :
+                    (key.g != source.g ? key.g < source.g : key.b < source.b);
+                if (less) lo = mid + 1; else hi = mid;
             }
-            """
-    };
+            """;
+        return new Shader
+        {
+            Code = $$"""
+                shader_type canvas_item;
+                {{(additive ? "render_mode blend_add;" : "")}}
+                {{(paint ? paintInputs : "")}}
+                uniform bool flash = false;
+                uniform bool max_blink = false;
+                uniform vec4 silhouette : source_color = vec4(0.0);
+                void fragment() {
+                    {{(paint ? applyPaint : "")}}
+                    if (flash) {
+                        COLOR.rgb = vec3(1.0);
+                    } else if (silhouette.a > 0.0) {
+                        COLOR.rgb = silhouette.rgb;
+                    } else if (max_blink) {
+                        COLOR.rgb = min(COLOR.rgb + vec3(0.22), vec3(1.0));
+                    }
+                }
+                """
+        };
+    }
+
     public bool HasClip(string clip) => _clips.ContainsKey(clip);
 
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
@@ -94,13 +136,14 @@ internal sealed class MugenSpriteVisual
         SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites, Func<string, Texture2D?> loadTexture)
     {
         _directory = directory; _scale = scale * (float)binding.Scale; _binding = binding; _sprites = sprites; _loadTexture = loadTexture;
+        _palette = new PaletteSlot();
         _clips = new(StringComparer.Ordinal);
         foreach (var (name, clip) in binding.Clips)
         {
             if (!actions.TryGetValue(clip.Action, out var action)) continue;
             _clips.Add(name, (clip, action, CreateClipTimeline(clip, action)));
         }
-        (_sprite, _flashMaterial) = CreateSprite(root, additive: false);
+        (_sprite, _originalMaterial) = CreateSprite(root, additive: false);
     }
 
     private static SpriteTimeline CreateClipTimeline(SpriteClipBinding clip, ActionData action)
@@ -117,10 +160,15 @@ internal sealed class MugenSpriteVisual
         _scale = source._scale;
         _binding = source._binding;
         _sprites = source._sprites;
+        _palette = source._palette;
+        _effect = true;
         _loadTexture = source._loadTexture;
         _clips = source._clips;
-        (_sprite, _flashMaterial) = CreateSprite(root, additive);
+        (_sprite, _originalMaterial) = CreateSprite(root, additive);
     }
+
+    internal void SetPalette(SpritePalette? palette) =>
+        _palette.Current = palette?.VisualId == _binding.VisualId ? palette : null;
 
     public MugenSpriteVisual CreateCompanion(Node2D root, bool additive = false) => new(root, this, additive);
 
@@ -141,24 +189,48 @@ internal sealed class MugenSpriteVisual
             FlipV = _sprite.FlipV,
             Visible = true,
         };
+        if (_paintMaterial is not null && _sprite.Material == _paintMaterial)
+        {
+            // A detached afterimage must not inherit later poses or hit flashes.
+            var snapshot = (ShaderMaterial)_paintMaterial.Duplicate();
+            snapshot.SetShaderParameter("flash", false);
+            snapshot.SetShaderParameter("max_blink", false);
+            snapshot.SetShaderParameter("silhouette", Colors.Transparent);
+            ghost.Material = snapshot;
+        }
         parent.AddChild(ghost);
         return true;
     }
 
-    private static (Sprite2D Sprite, ShaderMaterial? Material) CreateSprite(Node2D root, bool additive)
+    private static (Sprite2D Sprite, Material Material) CreateSprite(Node2D root, bool additive)
     {
-        var sprite = new Sprite2D { Centered = false, RegionEnabled = true,
+        Material material = additive
+            ? new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add }
+            : new ShaderMaterial { Shader = FlashShader };
+        var sprite = new Sprite2D { Centered = false, RegionEnabled = true, Material = material,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest, Visible = false };
-        if (additive)
-        {
-            sprite.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-            root.AddChild(sprite);
-            return (sprite, null);
-        }
-        var material = new ShaderMaterial { Shader = FlashShader };
-        sprite.Material = material;
         root.AddChild(sprite);
         return (sprite, material);
+    }
+
+    private void ApplyPaint(Texture2D? lookup)
+    {
+        if (ReferenceEquals(lookup, _activeLookup)) return;
+        _activeLookup = lookup;
+        Material next = _originalMaterial;
+        if (lookup is not null)
+        {
+            _paintMaterial ??= new ShaderMaterial
+            {
+                Shader = _originalMaterial is CanvasItemMaterial ? PaintAddShader : PaintShader
+            };
+            _paintMaterial.SetShaderParameter("painted", lookup);
+            next = _paintMaterial;
+        }
+        if (next == _sprite.Material) return;
+        _sprite.Material = next;
+        SetFlash(_flash);
+        SetMaxBlink(_maxBlink);
     }
 
     public static MugenSpriteVisual? TryLoad(Node2D root, string fighterId, bool required = false,
@@ -215,7 +287,7 @@ internal sealed class MugenSpriteVisual
         }
     }
 
-    private static string? ResolveDirectory(string fighterId,
+    internal static string? ResolveDirectory(string fighterId,
         string baseDirectory = "res://data/imported-characters/")
     {
         // MVP-A packages only data/characters; research profiles still live under
@@ -416,7 +488,11 @@ internal sealed class MugenSpriteVisual
             .Distinct().Order())
         {
             total++;
-            if (TryGetTexture(page, "preload", out _)) loaded++;
+            if (TryGetTexture(page, "preload", out var atlas))
+            {
+                _palette.Current?.VerifyPage(page, atlas);
+                loaded++;
+            }
         }
         PerfProbe.End("sprite-atlas-preload", perfPreload, $"dir={_directory} pages={total} hit={loaded}");
     }
@@ -457,8 +533,17 @@ internal sealed class MugenSpriteVisual
             return new Rect2(a, b-a).Abs();
         }
     }
-    public void SetFlash(bool enabled) => _flashMaterial?.SetShaderParameter("flash", enabled);
-    public void SetMaxBlink(bool enabled) => _flashMaterial?.SetShaderParameter("max_blink", enabled);
+    public void SetFlash(bool enabled)
+    {
+        _flash = enabled;
+        (_sprite.Material as ShaderMaterial)?.SetShaderParameter("flash", enabled);
+    }
+
+    public void SetMaxBlink(bool enabled)
+    {
+        _maxBlink = enabled;
+        (_sprite.Material as ShaderMaterial)?.SetShaderParameter("max_blink", enabled);
+    }
 
     private bool Missing(string message)
     {
@@ -506,6 +591,7 @@ internal sealed class MugenSpriteVisual
                 return Missing($"invalid atlas region in {clip}");
             _sprite.Texture = texture;
             _sprite.RegionRect = new Rect2(rx, ry, rw, rh);
+            ApplyPaint(_palette.Current?.Lookup(_effect, spriteIndex, page, texture));
             _visibleLocalRect = new Rect2(0, 0, rw, rh);
             if (sprite.TryGetProperty("opaqueBounds", out JsonElement bounds))
             {
@@ -534,8 +620,9 @@ internal sealed class MugenSpriteVisual
                 axisY = axisY.Rotated(angle);
             }
             _sprite.Transform = new Transform2D(axisX, axisY, origin);
-            _flashMaterial?.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
-                ? Color.FromHtml(color) : Colors.Transparent);
+            if (_originalMaterial is ShaderMaterial && _sprite.Material is ShaderMaterial material)
+                material.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
+                    ? Color.FromHtml(color) : Colors.Transparent);
             _sprite.Visible = true;
             return true;
         }

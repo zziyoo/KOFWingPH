@@ -26,6 +26,7 @@
     <!-- 表现层源码：仅 scripts 目录。 -->
     <Compile Include="scripts\**\*.cs" />
     <Compile Include="tests\GodotHudAcceptance\DebugBoxToggleProbe.cs" Condition="'$(NewKofDebugBoxAcceptance)'=='true'" />
+    <Compile Include="tests\GodotPaletteAcceptance\PaletteRenderProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>
