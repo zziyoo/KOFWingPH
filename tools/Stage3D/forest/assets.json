@@ -1,0 +1,146 @@
+{
+  "collection": "https://polyhaven.com/collections/verdant_trail",
+  "license": "https://polyhaven.com/license",
+  "assets": [
+    {
+      "asset": "island_tree_01",
+      "url": "https://polyhaven.com/a/island_tree_01",
+      "authors": {
+        "Rob Tuytel": "scanning, processing",
+        "Rico Cilliers": "cleanup, processing"
+      },
+      "license": "CC0-1.0",
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_branches_diff_1k.jpg",
+          "sha256": "bee5ec22196e9e31ad0c95a5a9b4636571cc0124d5bb27a92f1e307d289cc60d"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_01/island_tree_01_leaves_diff_1k.jpg",
+          "sha256": "f56d762a1507754752abf164cc12acbc1e87ce87fa609ac44b98a1b0037c89d8"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/island_tree_01/island_tree_01_leaves_alpha_1k.png",
+          "sha256": "f4341f147988dbe6b58d9ca841a8f0e4bcff25bc40d05f9877da82006d489c39"
+        }
+      ],
+      "materials": [
+        "Bark",
+        "Foliage",
+        "DistantFoliage"
+      ]
+    },
+    {
+      "asset": "boulder_01",
+      "url": "https://polyhaven.com/a/boulder_01",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "license": "CC0-1.0",
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/boulder_01/boulder_01_1k.gltf",
+          "sha256": "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin",
+          "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+        }
+      ],
+      "materials": [
+        "Stone"
+      ]
+    },
+    {
+      "asset": "lichen_rock",
+      "url": "https://polyhaven.com/a/lichen_rock",
+      "authors": {
+        "Rico Cilliers": "All"
+      },
+      "license": "CC0-1.0",
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_diff_1k.jpg",
+          "sha256": "780128a5757920a7e30c50042e8975e8333ef4ae5809b30bb5be6a2f9fec3ec5"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_nor_gl_1k.jpg",
+          "sha256": "a3510a296030a1e312ef589a872ae416f2d23203a7b7c0c9e3646e8109c6a61c"
+        },
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_ao_1k.jpg",
+          "sha256": "35049236b288d4b7be8b4132255c1b293043ff59d25e88737177ab3eabcb98fe"
+        }
+      ],
+      "materials": [
+        "Stone"
+      ]
+    },
+    {
+      "asset": "forest_ground_04",
+      "url": "https://polyhaven.com/a/forest_ground_04",
+      "authors": {
+        "Rob Tuytel": "Photography, Processing",
+        "Rico Cilliers": "Minor adjustment"
+      },
+      "license": "CC0-1.0",
+      "sources": [
+        {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+          "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c"
+        }
+      ],
+      "materials": [
+        "Earth"
+      ]
+    }
+  ],
+  "file": "data/stage3d/forest/scene.glb",
+  "converted": {
+    "sha256": "eb71b08c10b61e4dbc1697382eba40592816c4f1acb78973e8774256f9facfdc",
+    "bytes": 5700344,
+    "batches": [
+      {
+        "material": "Stone",
+        "textureSha256": "b4e766be91ef29e4ae2435f9335295f302ffb8a50f23f0896b4fd45ffab8bfd1",
+        "geometrySha256": "3bbb443a6aee3530909a603b4b783f547db52ff587834eb330c07ba58d88ac88",
+        "vertices": 57998,
+        "triangles": 51190
+      },
+      {
+        "material": "Bark",
+        "textureSha256": "40760073aec33ca04c929a096d6afb0205334e65a058fa81d07d70700e623abb",
+        "geometrySha256": "7aed5c71f39e063281ab3f83a703c07c718bf0b101c006d85559056ae23c03f2",
+        "vertices": 12768,
+        "triangles": 11212
+      },
+      {
+        "material": "Earth",
+        "textureSha256": "f3332c06e5b6fb1107e1622088b1b2cfe256334caeede1a25152c210f34bcfdc",
+        "geometrySha256": "4875c4c3eec9ae42f76cf0ddfc15c0e73b819d7d65f819600b4817409302b579",
+        "vertices": 960,
+        "triangles": 480
+      },
+      {
+        "material": "Foliage",
+        "textureSha256": "664353bbb0cd01d5f24c159f2c91ba484ad2acb4dfbfeaa41eb4fcc14448f903",
+        "geometrySha256": "b254ba5d2a8c7a2b5c3e1d0254015d43c534399d465e68940c1dad862d15f4e6",
+        "vertices": 5796,
+        "triangles": 2898
+      },
+      {
+        "material": "Solid",
+        "geometrySha256": "6224ce1b3be9f9440144f59b97664b973b9dad9301d769de06f18c8303fa5fbd",
+        "vertices": 19980,
+        "triangles": 10860
+      },
+      {
+        "material": "DistantFoliage",
+        "textureSha256": "975ec83047a98e669dc76af0fdc1bb2dfca9aafefaeb51733c4ff784323ab534",
+        "geometrySha256": "480adde4d5df8909aae57539f8b5d4cfd492dbf46e17119c37a0e8294ad20fa5",
+        "vertices": 3320,
+        "triangles": 1660
+      }
+    ]
+  }
+}

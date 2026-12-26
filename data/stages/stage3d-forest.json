@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "stageId": "stage3d-forest",
+  "displayName": "翠径石坪",
+  "category": "competitive",
+  "author": "NewKOF / Poly Haven",
+  "source": "https://polyhaven.com/collections/verdant_trail",
+  "localCoord": [
+    320,
+    240
+  ],
+  "worldScale": 1.0,
+  "zOffset": 155,
+  "camera": {
+    "startX": 0,
+    "startY": 0,
+    "boundLeft": -75,
+    "boundRight": 75,
+    "boundHigh": -76,
+    "boundLow": 0,
+    "verticalFollow": 0.2,
+    "floorTension": 0,
+    "tension": 50
+  },
+  "player": {
+    "p1StartX": -70,
+    "p1StartY": 0,
+    "p1Facing": 1,
+    "p2StartX": 70,
+    "p2StartY": 0,
+    "p2Facing": -1
+  },
+  "playBounds": {
+    "left": -220,
+    "right": 220
+  },
+  "thumbnail": "res://data/stages/thumbs/stage3d-forest.png",
+  "training": true,
+  "layers": [],
+  "stage3d": {
+    "scene": "res://data/stage3d/forest/scene.glb",
+    "unitsPerMeter": 50,
+    "vertexColors": true,
+    "projection": "perspective",
+    "distance": 10,
+    "pitchDegrees": 5,
+    "far": 150,
+    "sky": "#def1dd",
+    "ambient": "#ffffff",
+    "ambientEnergy": 1,
+    "sunEnergy": 0
+  }
+}

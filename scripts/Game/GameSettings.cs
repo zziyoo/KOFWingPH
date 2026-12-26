@@ -19,6 +19,7 @@ public sealed class GameSettings
     public int RoundTimeSeconds { get; set; } = 99;
     public int AiDifficulty { get; set; } = 1;    // matches AiDifficulty enum order
     public int WindowWidth { get; set; } = 1280;
+    public bool LowStageQuality { get; set; }
     public int WindowHeight { get; set; } = 720;
     public string Language { get; set; } = "zh_CN";
 
@@ -46,6 +47,7 @@ public sealed class GameSettings
             aiDifficulty = Math.Clamp(AiDifficulty, 0, 3),
             windowWidth = Math.Clamp(WindowWidth, 640, 3840),
             windowHeight = Math.Clamp(WindowHeight, 360, 2160),
+            lowStageQuality = LowStageQuality,
             language = Language,
             actionBufferFrames = ActionBufferFrames,
         };
@@ -73,6 +75,7 @@ public sealed class GameSettings
             settings.RoundTimeSeconds = ClampInt(root, "roundTimeSeconds", settings.RoundTimeSeconds, 30, 99);
             settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
             settings.WindowWidth = ClampInt(root, "windowWidth", settings.WindowWidth, 640, 3840);
+            settings.LowStageQuality = root.TryGetProperty("lowStageQuality", out var low) && low.ValueKind == JsonValueKind.True;
             settings.WindowHeight = ClampInt(root, "windowHeight", settings.WindowHeight, 360, 2160);
             if (root.TryGetProperty("actionBufferFrames", out var buffer) && buffer.ValueKind == JsonValueKind.Number &&
                 buffer.TryGetInt32(out int bufferFrames))
@@ -104,6 +107,7 @@ public sealed class GameSettings
         AiDifficulty = 1;
         WindowWidth = 1280;
         WindowHeight = 720;
+        LowStageQuality = false;
         Language = "zh_CN";
         ActionBufferFrames = null;
     }
