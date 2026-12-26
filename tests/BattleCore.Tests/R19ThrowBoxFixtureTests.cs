@@ -11,17 +11,8 @@ public class R19ThrowBoxFixtureTests
 {
     private static readonly FixedRect Receptor = new(-7, 20, 10, 50);
 
-    private static BattleSimulation Fixture(FixedRect grab, bool air = false)
-    {
-        // D97 only measures 70 horizontally. Probe whether it can represent these contacts.
-        var bind = air ? new ThrowTimeline(2, 0, [new(0, 1, 18, 44)], [],
-            new ThrowRelease(3, 3, 2, 4, 3), "held", "launch", "hold") : null;
-        FighterDefinition Body(string id) => new(id,
-            [new("close", [], InputBits.HeavyKick)],
-            [new("hook", "close", 2, 1, 4, air ? MoveAllowedStates.Airborne : MoveAllowedStates.GroundIdle,
-                throws: [new("grip", 70, techable:false, timeline:bind)])]);
-        return new BattleSimulation(new FightRoster(Body("Quartz"), Body("Slate")));
-    }
+    private static BattleSimulation Fixture(FixedRect grab, bool air = false) =>
+        BattleSimulation.OpenBoxFixture(new(air ? FixtureGrabKind.Air : FixtureGrabKind.Command, grab, Receptor), true);
 
     private static BattleState Start(int gap = 60) => new(0,
         [FighterState.Create(0, 1000, -30, Facing.Right), FighterState.Create(1, 1000, gap-30, Facing.Left)],
@@ -37,6 +28,13 @@ public class R19ThrowBoxFixtureTests
 
     private static BattleStepResult Grab(BattleSimulation sim, ref BattleState state, int seat)
     {
+        if (!state.Fighter(seat).IsAirborne)
+        {
+            InputBits forward = seat == 0 ? InputBits.Right : InputBits.Left;
+            Step(sim, ref state, seat, InputBits.Down);
+            Step(sim, ref state, seat, InputBits.Down | forward);
+            Step(sim, ref state, seat, forward);
+        }
         Step(sim, ref state, seat, InputBits.HeavyKick);
         Step(sim, ref state, seat);
         return Step(sim, ref state, seat);
@@ -62,14 +60,17 @@ public class R19ThrowBoxFixtureTests
         Assert.All(s.Fighters, f => Assert.True(f.IsAirborne));
         var grab = Grab(sim, ref s, seat);
         Assert.Contains(grab.Events, e=>e.Type == BattleEventType.ThrowHit);
-        Assert.Equal(FighterLogicState.Thrown, s.Fighter(1-seat).LogicState);
-        Step(sim, ref s, seat);
-        var release = Step(sim, ref s, seat);
-        Assert.Contains(release.Events, e=>e.Type == BattleEventType.ThrowRelease);
+        Assert.Contains(grab.Events, e=>e.Type == BattleEventType.ThrowRelease);
         Assert.Equal(FighterLogicState.AirHitstun, s.Fighter(1-seat).LogicState);
         Assert.True(s.Fighter(1-seat).PositionY>0);
         Assert.Null(s.ThrowLock);
+        UntilFree(sim, ref s, seat);
     }
+
+    private static readonly FixedRect Overlap = new(0, 44, 20, 40);
+    private static BattleSimulation Box(FixtureGrabKind kind, bool allowStun = false) =>
+        BattleSimulation.OpenBoxFixture(new(kind, Overlap, Receptor, allowStun), true);
+
     private static void UntilFree(BattleSimulation sim, ref BattleState s, int seat)
     {
         for (int i=0; i<70; i++)
@@ -84,6 +85,136 @@ public class R19ThrowBoxFixtureTests
         Assert.True(s.Fighter(1).PositionX - s.Fighter(0).PositionX >= 60);
     }
 
+    [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void OnlyARealOverlapCommitsThenReleasesAgainstItsOriginalConfiguration(int seat)
+    {
+        var sim = Fixture(Overlap);
+        var s = Start();
+        Assert.Contains(Grab(sim, ref s, seat).Events, e=>e.Type == BattleEventType.ThrowHit);
+        Assert.NotNull(s.ThrowLock);
+        Assert.Equal(FighterLogicState.Thrown, s.Fighter(1-seat).LogicState);
+        var wire = sim.WriteBoxFixture(s);
+        Assert.Throws<System.Text.Json.JsonException>(() => Fixture(new(0,43,20,40)).ReadBoxFixture(wire));
+        Assert.Throws<System.Text.Json.JsonException>(() => Box(FixtureGrabKind.Normal).ReadBoxFixture(wire));
+        var mirror = Fixture(Overlap);
+        var restored = mirror.ReadBoxFixture(wire);
+        var x = s.Fighter(seat).PositionX;
+        for (int j=0; j<2; j++)
+        {
+            var t = Step(sim, ref s, seat);
+            var r = Step(mirror, ref restored, seat);
+            Assert.Equal(t.Events, r.Events);
+            Assert.Equal(sim.WriteBoxFixture(s), mirror.WriteBoxFixture(restored));
+            Assert.Equal(x, s.Fighter(seat).PositionX);
+        }
+        Assert.Equal(FighterLogicState.AirHitstun, s.Fighter(1-seat).LogicState);
+        Assert.True(s.Fighter(1-seat).PositionY > 0);
+        UntilFree(sim, ref s, seat);
+        for (int j=0; j<20; j++) Step(sim,ref s,seat,seat==0 ? InputBits.Right : InputBits.Left);
+        Assert.Equal(60, (s.Fighter(1).PositionX-s.Fighter(0).PositionX).ToDouble());
+        Assert.Contains(Grab(sim, ref s, seat).Events, e=>e.Type == BattleEventType.ThrowHit);
+    }
+
+    [Fact]
+    public void NoReceptorAndVerticalEdgeAreNotHurtboxesOrHorizontalReach()
+    {
+        foreach (var profile in new ThrowBoxFixture[] {
+            new(FixtureGrabKind.Command, Overlap, null),
+            new(FixtureGrabKind.Command, new(0, 44, 50, 54), Receptor) })
+        {
+            var sim = BattleSimulation.OpenBoxFixture(profile, true);
+            var s = Start();
+            var result = Grab(sim, ref s, 0);
+            Assert.Contains(result.Events, e=>e.Type == BattleEventType.ThrowAttempt);
+            Assert.DoesNotContain(result.Events, e=>e.Type == BattleEventType.ThrowHit);
+            Assert.Null(s.ThrowLock);
+        }
+        Assert.Throws<ArgumentException>(()=>BattleSimulation.OpenBoxFixture(
+            new(FixtureGrabKind.Air, Overlap, Receptor), false));
+        Assert.Throws<ArgumentException>(()=>BattleSimulation.OpenBoxFixture(
+            new(FixtureGrabKind.Normal, Overlap, Receptor, true), true));
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void OneGroundedRootCannotCompleteAnAirGrab(int seat)
+    {
+        // The tall receptor still overlaps, so this whiff tests the state gate.
+        var sim = BattleSimulation.OpenBoxFixture(new(FixtureGrabKind.Air,
+            Overlap,new(-7,20,0,180)),true);
+        var s = Start();
+        for (int i=0;i<9;i++) Step(sim,ref s,seat,InputBits.Up);
+        var attempt = Grab(sim, ref s, seat);
+        Assert.Contains(attempt.Events, e=>e.Type==BattleEventType.ThrowAttempt);
+        Assert.DoesNotContain(attempt.Events, e=>e.Type==BattleEventType.ThrowHit);
+        Assert.Null(s.ThrowLock);
+        UntilFree(sim,ref s,seat);
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)]
+    public void NormalUsesExistingTechWindowAndCommandDoesNot(int seat)
+    {
+        const InputBits chord = InputBits.LightPunch | InputBits.LightKick;
+        var normal = Box(FixtureGrabKind.Normal);
+        var s = Start();
+        Step(normal, ref s,seat,InputBits.HeavyKick);
+        Step(normal, ref s,seat);
+        var attempt = Step(normal,ref s,seat);
+        Assert.Contains(attempt.Events,e=>e.Type==BattleEventType.ThrowAttempt);
+        Assert.NotNull(s.PendingThrow);
+        Assert.Contains(Step(normal,ref s,seat,0,chord).Events, e=>e.Type == BattleEventType.ThrowTech);
+        Assert.Null(s.PendingThrow);
+        Assert.All(s.Fighters,f=>Assert.Equal(FighterLogicState.Standing,f.LogicState));
+
+        var command = Box(FixtureGrabKind.Command);
+        s=Start();
+        Assert.Contains(Grab(command,ref s,seat).Events, e=>e.Type == BattleEventType.ThrowHit);
+        Assert.DoesNotContain(Step(command,ref s,seat,0,chord).Events, e=>e.Type == BattleEventType.ThrowTech);
+        Assert.NotNull(s.ThrowLock);
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void CancelCanStartACommandWithoutGuaranteeingAcquisition(bool allowStun)
+    {
+        var sim=Box(FixtureGrabKind.Command, allowStun);
+        var s=Start();
+        Step(sim,ref s,0,InputBits.LightPunch);
+        Step(sim,ref s,0,InputBits.Down);
+        var jab=Step(sim,ref s,0,InputBits.Down | InputBits.Right);
+        Assert.Contains(jab.Events,e=>e.Type==BattleEventType.Hit);
+        var cancel=Step(sim,ref s,0,InputBits.Right | InputBits.HeavyKick);
+        Assert.Contains(cancel.Events,e=>e.Type==BattleEventType.MoveStarted && e.MoveId=="hook");
+        Step(sim,ref s,0);
+        var attempt=Step(sim,ref s,0);
+        Assert.Contains(attempt.Events,e=>e.Type==BattleEventType.ThrowAttempt);
+        Assert.Equal(allowStun,attempt.Events.Any(e=>e.Type==BattleEventType.ThrowHit));
+    }
+
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void PushDisabledDoesNotMakeTheOtherContactChannelsDisappear(bool grab)
+    {
+        var sim=Box(FixtureGrabKind.Normal);
+        var s=Start();
+        Step(sim,ref s,0,0,InputBits.HeavyPunch);
+        Step(sim,ref s,0,InputBits.Right);
+        Assert.True(s.Fighter(1).PositionX-s.Fighter(0).PositionX < 60);
+        Step(sim,ref s,0,grab ? InputBits.HeavyKick : InputBits.LightPunch);
+        Step(sim,ref s,0);
+        var contact=Step(sim,ref s,0);
+        if (grab)
+        {
+            Assert.NotNull(s.PendingThrow);
+            Step(sim,ref s,0);
+            Assert.Contains(Step(sim,ref s,0).Events,e=>e.Type==BattleEventType.ThrowHit);
+        }
+        else
+            Assert.Contains(contact.Events,e=>e.Type==BattleEventType.Hit);
+        UntilFree(sim,ref s,0);
+    }
 
     [Theory]
     [InlineData(false)] [InlineData(true)]
@@ -119,4 +250,59 @@ public class R19ThrowBoxFixtureTests
         UntilFree(sim,ref s,0);
     }
 
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void NormalWillNotAcquireInHitOrBlockStun(bool blocked)
+    {
+        var sim = Box(FixtureGrabKind.Normal);
+        var s = Start();
+        var back = blocked ? InputBits.Right : InputBits.None;
+        Step(sim,ref s,0,InputBits.LightPunch,back);
+        Step(sim,ref s,0,0,back);
+        var impact = Step(sim,ref s,0,0,back);
+        Assert.Contains(impact.Events,e=>e.Type==(blocked?BattleEventType.Blocked:BattleEventType.Hit));
+        // Unlike the command fixture, a buffered button has no normal-throw cancel.
+        var button = Step(sim,ref s,0,InputBits.HeavyKick);
+        Assert.Equal("jab",s.Fighter(0).MoveId);
+        Assert.DoesNotContain(button.Events,e=>e.Type==BattleEventType.ThrowAttempt);
+        while (s.Frame < 12) Step(sim,ref s,0);
+        if (s.Fighter(0).MoveId != "hook") Step(sim,ref s,0,InputBits.HeavyKick);
+        BattleStepResult? active = null;
+        while (s.Frame <= 16 && active==null)
+        {
+            var action = Step(sim,ref s,0);
+            if (action.Events.Any(e=>e.Type == BattleEventType.ThrowAttempt)) active=action;
+        }
+        Assert.NotNull(active);
+        Assert.Equal(blocked?FighterLogicState.Blockstun:FighterLogicState.Hitstun,s.Fighter(1).LogicState);
+        Assert.Null(s.PendingThrow);
+        Assert.DoesNotContain(active.Events,e=>e.Type==BattleEventType.ThrowHit);
+    }
+
+    [Fact]
+    public void OrdinaryButtonCannotStartAnAirCaptureOnTheGround()
+    {
+        var sim = Box(FixtureGrabKind.Air);
+        var s=Start();
+        for (int i=0;i<9;i++) Step(sim,ref s,0,0,InputBits.Up);
+        var result = Step(sim,ref s,0,InputBits.HeavyKick);
+        Assert.False(s.Fighter(0).IsAirborne);
+        Assert.True(s.Fighter(1).IsAirborne);
+        Assert.Null(s.Fighter(0).MoveId);
+        Assert.DoesNotContain(result.Events,e=>e.Type is BattleEventType.ThrowAttempt or BattleEventType.ThrowHit);
+    }
+
+    [Fact]
+    public void ExistingMoveImmunityStillForbidsAnOverlappingThrow()
+    {
+        var sim = Box(FixtureGrabKind.Normal);
+        var s=Start();
+        Step(sim,ref s,0,InputBits.HeavyKick,InputBits.LightKick);
+        Step(sim,ref s,0);
+        var result=Step(sim,ref s,0);
+        Assert.Equal("shield",s.Fighter(1).MoveId);
+        Assert.Contains(result.Events,e=>e.Type==BattleEventType.ThrowAttempt);
+        Assert.Null(s.PendingThrow);
+        Assert.DoesNotContain(result.Events,e=>e.Type==BattleEventType.ThrowHit);
+    }
 }
