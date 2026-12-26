@@ -9,11 +9,11 @@ public enum TrainingKind : byte { Initial = 0, Clone = 1, Reinforce = 2 }
 
 /// <summary>
 /// NKAI allows exactly one compiled network per format. No file-controlled tensor
-/// dimensions, paths, code or optional metadata. Both versions require local rules.
+/// dimensions, paths, code or optional metadata. Every version requires local rules.
 /// </summary>
 public sealed class ModelPackage
 {
-    // V1 constants are retained for legacy inference. V2 uses TemporalPolicy.
+    // V1 constants are retained for legacy inference. V2 and V3 each bring a fixed protocol.
     public const int Hidden = 32, Outputs = 25;
     public const int WeightCount = (Vision.Size + 1) * Hidden + (Hidden + 1) * Outputs;
     private const int LabelSize = 64, DigestSize = 32;
@@ -27,6 +27,9 @@ public sealed class ModelPackage
     private static readonly Layout Temporal = new(2, 296, TemporalPolicy.WeightCount,
         Protocol("TML2", TemporalPolicy.Inputs, TemporalPolicy.Hidden, TemporalPolicy.Outputs,
             TemporalPolicy.ObservationSchema, TemporalPolicy.ActionSchema));
+    private static readonly Layout Sequence = new(3, 296, SequencePolicy.WeightCount,
+        Protocol("SEQ3", SequencePolicy.Inputs, SequencePolicy.Hidden, SequencePolicy.Outputs,
+            SequencePolicy.ObservationSchema, SequencePolicy.ActionSchema));
 
     // Canonical bytes for offsets [12,96). Both read and write use the very same local contract.
     private static byte[] Protocol(string architecture, int inputs, int hidden, int outputs,
@@ -52,6 +55,8 @@ public sealed class ModelPackage
     public TrainingKind Kind { get; }
     public ReadOnlySpan<float> Weights => _weights;
     public string Checksum { get; }
+    public int Version => _layout.Version;
+    public bool IsSequence => _layout == Sequence;
     public bool IsTemporal => _layout == Temporal;
     public bool IsLegacy => _layout == Legacy;
     public int Cadence { get; }
@@ -65,6 +70,10 @@ public sealed class ModelPackage
         int cadence, int reaction, RulesFingerprint rules)
         : this(fighterId, mode, generation, kind, weights, Temporal, cadence, reaction, rules) { }
 
+    public static ModelPackage CreateSequence(string fighterId, string mode, int generation, TrainingKind kind,
+        float[] weights, int cadence, int reaction, RulesFingerprint rules) =>
+        new(fighterId, mode, generation, kind, weights, Sequence, cadence, reaction, rules);
+
     private ModelPackage(string fighterId, string mode, int generation, TrainingKind kind, float[] weights,
         Layout layout, int cadence, int reaction, RulesFingerprint? rules)
     {
@@ -74,7 +83,7 @@ public sealed class ModelPackage
             throw new InvalidDataException("Unsupported NKAI training kind or generation.");
         if ((cadence, reaction) != (0, 0) && (cadence is < 1 or > 24 || reaction is < 4 or > 30))
             throw new InvalidDataException("Invalid NKAI cadence or reaction delay.");
-        if (layout == Temporal && rules?.FighterId != fighterId)
+        if (layout != Legacy && (rules == null || rules.FighterId != fighterId))
             throw new InvalidDataException("Missing or mismatched NKAI local fighter fingerprint.");
         _layout = layout;
         FighterId = fighterId;
@@ -113,7 +122,7 @@ public sealed class ModelPackage
         _layout.Protocol.CopyTo(data[12..96]);
         Label(data[96..160], FighterId);
         Label(data[160..224], Mode);
-        if (IsTemporal)
+        if (!IsLegacy)
         {
             Convert.FromHexString(Rules!.BattleHash).CopyTo(data[224..256]);
             Convert.FromHexString(Rules.FighterHash).CopyTo(data[256..288]);
@@ -141,7 +150,8 @@ public sealed class ModelPackage
         {
             1 => Legacy,
             2 => Temporal,
-            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy or v2.")
+            3 => Sequence,
+            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy, v2 or v3.")
         };
         if (file.Length != layout.Size)
             throw new InvalidDataException($"NKAI v{layout.Version} requires exactly {layout.Size} bytes.");
@@ -160,7 +170,7 @@ public sealed class ModelPackage
             throw new InvalidDataException("NKAI package is for a different fighter or mode.");
 
         int cadence = 0, reaction = 0;
-        if (layout == Temporal)
+        if (layout != Legacy)
         {
             if (!data[224..256].SequenceEqual(Convert.FromHexString(rules.BattleHash)))
                 throw new InvalidDataException("NKAI battle rules or action buffer changed. Retrain under the current rules.");

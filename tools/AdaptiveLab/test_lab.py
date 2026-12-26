@@ -86,6 +86,67 @@ class LabTests(unittest.TestCase):
                 self.assertEqual(result["reaction"], updated["reaction"])
         self.assertEqual(2, identical)
 
+    def test_sequence_budget_reproducibility_and_gate_isolation(self):
+        def train(workers):
+            return self.run_lab("sequence", "--workers", str(workers), "--games", "12", "--epochs", "3")
+
+        first = train(1)
+        self.assertEqual(first, train(3))
+        self.assertEqual([8, 2, 2], first["games"])
+        self.assertEqual(first["visits"], first["train"] * 3)
+        arms = first["results"]
+        self.assertEqual([2, 3, 3, 3], [r["Version"] for r in arms])
+        self.assertEqual(1, len({r["Updates"] for r in arms}))
+        self.assertEqual(1, len({r["test"]["RisingEdges"] for r in arms}))
+        self.assertEqual(1, len({r["test"]["Decisions"] for r in arms}))
+        self.assertNotEqual(arms[1]["Checksum"], arms[2]["Checksum"])
+        for arm in arms:
+            blob = (self.home / arm["output"]).read_bytes()
+            self.assertEqual(arm["Checksum"], blob[-32:].hex().upper())
+        active = self.home / "active.nkai"
+        self.run_lab("gate", fail=True)
+        self.assertFalse(active.exists())
+        saved = (self.home / "control.nkai").read_bytes()
+        active.write_bytes(saved)
+        self.run_lab("gate", "--series", "1", "--check-only", "0", fail=True)
+        self.assertEqual(saved, active.read_bytes())
+        trials = self.run_lab("challenge", "--pairs", "1", "--suite", "2")
+        self.assertEqual(4, len(trials))
+        for trial in trials:
+            self.assertEqual(6, trial["aggregate"]["games"])
+            for report in trial["reports"]:
+                self.assertEqual(2, len(report["outcomes"]))
+        self.run_lab("league", "--pairs", "1", "--replay", "league.nkreplay")
+        self.assertTrue(self.run_lab("replay")["verified"])
+        self.assertEqual(saved, active.read_bytes())
+
+    def test_sequence_capture_uses_whole_segments_and_learns_hold_labels(self):
+        self.run_lab("generate", "--games", "5")
+        records = self.home / "synthetic"
+        for file in records.glob("*.nklog"):
+            lines = file.read_text(encoding="utf-8").splitlines()
+            rows = [json.loads(line) for line in lines[1:]]
+            # Two multi-hit plans separated by a pause. Only the first may be
+            # coalesced. Split the other just before its second button.
+            for i, row in enumerate(rows):
+                row["Bits"] = 0
+                if i in (20, 21, 60, 61):
+                    row["Bits"] = 16
+                elif i in (39, 40, 79, 80):
+                    row["Bits"] = 64
+                elif i == 110 or 120 <= i < 122 or 130 <= i < 135:
+                    row["Bits"] = 128
+                if i == 79:
+                    row["SegmentStart"] = True
+            file.write_text("\n".join([lines[0], *map(json.dumps, rows)]), encoding="utf-8")
+        run = self.run_lab("sequence", "--records", "synthetic", "--epochs", "2")
+        self.assertEqual([3, 1, 1], run["games"])
+        self.assertEqual(1, len(run["results"]))
+        result = run["results"][0]["test"]
+        self.assertEqual(1, result["Support"]["link"])
+        self.assertEqual([1, 2, 1], result["HoldSupport"])
+        self.assertFalse((self.home / "candidate.nkai").exists())
+
     def test_export_and_clear_affect_only_selected_recordings(self):
         self.run_lab("generate", "--games", "5")
         misc = self.home / "synthetic" / "keep.nklog"

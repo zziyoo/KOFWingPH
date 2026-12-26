@@ -12,6 +12,17 @@ namespace NewKOF.BattleCore.Adaptive;
 /// </summary>
 public sealed class CombatMetrics
 {
+    public int OwnJumps { get; private set; }
+    public int ShortHops { get; private set; }
+    public int Cancels { get; private set; }
+    public int GuardCancels { get; private set; }
+    public int Pokes { get; private set; }
+    public int Stops { get; private set; }
+    public int Presses { get; private set; }
+    public int Releases => ShortHolds + LongHolds;
+    public int ShortHolds { get; private set; }
+    public int LongHolds { get; private set; }
+    public int ReleasedHoldFrames { get; private set; }
     public int Blocks { get; private set; }
     public int Hits { get; private set; }
     public int Attacks { get; private set; }
@@ -27,6 +38,8 @@ public sealed class CombatMetrics
     public IReadOnlyDictionary<string, int> AttemptsByCommand => _attempts;
     public IReadOnlyDictionary<string, int> StartsByCommand => _starts;
 
+    private readonly int[] _heldTicks = new int[4];
+    private int _quietTicks = -1;
     private readonly int _seat;
     private readonly FighterDefinition _fighter;
     private readonly int? _buffer;
@@ -78,6 +91,8 @@ public sealed class CombatMetrics
         var rival = before.Fighter(1 - _seat);
         var target = after.Fighter(1 - _seat);
         TrackInput(absolute, self.Facing, before.Frame);
+        TrackButtons(absolute);
+        TrackMovement(before, self, next, absolute);
         if (rival.Combo.Count == 0 || target.Combo.Count < rival.Combo.Count)
         {
             _previousNormal = null;
@@ -92,13 +107,13 @@ public sealed class CombatMetrics
         if (events == null)
         {
             if (next.MoveId != null && next.MoveStartedFrame != self.MoveStartedFrame)
-                Start(next.MoveId, self);
+                Start(next.MoveId, self, rival);
         }
         else
         {
             foreach (var e in events)
                 if (e.SourceFighterId == _seat && e.Type == BattleEventType.MoveStarted && e.MoveId is { } move)
-                    Start(move, self);
+                    Start(move, self, rival);
         }
 
         foreach (var shot in after.Projectiles)
@@ -176,15 +191,81 @@ public sealed class CombatMetrics
     private static bool FreeAir(FighterState f) =>
         f.IsAirborne && (f.LogicState == FighterLogicState.Airborne || f.IsInMove);
 
-    private void Start(string id, FighterState self)
+    // A chord can release one button while another stays down through a direction change.
+    // The round boundary never synthesizes a release for a right-censored hold.
+    private void TrackButtons(InputBits absolute)
+    {
+        for (int button = 0; button < _heldTicks.Length; button++)
+        {
+            ref int held = ref _heldTicks[button];
+            if (((int)absolute & ((int)InputBits.LightPunch << button)) != 0)
+            {
+                if (++held == 1) Presses++;
+            }
+            else if (held != 0)
+            {
+                if (held <= 3) ShortHolds++;
+                else LongHolds++;
+                ReleasedHoldFrames += held;
+                held = 0;
+            }
+        }
+    }
+
+    private static bool GroundNeutral(FighterState fighter) =>
+        fighter.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching;
+
+    private void TrackMovement(BattleState before, FighterState self, FighterState next, InputBits keys)
+    {
+        if (self.LogicState == FighterLogicState.PreJump && next.JumpKind != JumpKind.None && FreeAir(next))
+        {
+            OwnJumps++;
+            if (next.JumpKind is JumpKind.ShortHop or JumpKind.HyperHop) ShortHops++;
+        }
+
+        // One pause per grounded return to control after an attack. Walking and ducking are allowed;
+        // stun, forced downtime and waiting at the start of the round never earn a pause.
+        if (self.IsInMove && _current != null && GroundNeutral(next)) _quietTicks = 0;
+        if (!GroundNeutral(next) || (keys & DirectionResolver.AttackButtons) != 0)
+            _quietTicks = -1;
+        if (_quietTicks < 0 || self.HitstopRemainingFrames != 0 || before.ScriptedPause.IsActive ||
+            before.SuperPause.Frozen(_seat) || before.RoundOutro.IsActive) return;
+        if (++_quietTicks == 6)
+        {
+            Stops++;
+            _quietTicks = -1;
+        }
+    }
+
+    private bool IsAttackCancel(FighterState old, MoveDefinition target)
+    {
+        // A real launch inside an authored route, strictly before the prior move returns control.
+        // The player engine allows a buffered neutral start on the last recovery tick. That is
+        // a link, not an interruption. Follow-up animations can also emit MoveStarted.
+        if (!old.IsInMove || old.MoveId is null || target.IsFollowUp ||
+            old.LogicState == FighterLogicState.Recovery && old.PhaseRemainingFrames <= 1 ||
+            _fighter.FindMoveById(old.MoveId) is not { } source) return false;
+        int elapsed = old.MoveElapsedFrames + 1;
+        if (source.ControlReturnsAt is int unlock && elapsed >= unlock) return false;
+        return source.Cancels.Any(rule => rule.TargetMoveId == target.MoveId && rule.AllowsPhase(old.LogicState)
+                   && elapsed >= rule.WindowFirstFrame && elapsed <= rule.WindowLastFrame)
+            || source.ReservedCancels.Any(rule => rule.CommandId == target.CommandId
+                   && elapsed >= rule.WindowFirstFrame && elapsed <= rule.WindowLastFrame);
+    }
+
+    private void Start(string id, FighterState self, FighterState rival)
     {
         Retire(_current);
         _current = null;
         if (_fighter.FindMoveById(id) is not { } move) return;
         if (!move.IsFollowUp) MatchMotion(move);
+        if (move.GuardCancel != null && self.LogicState == FighterLogicState.Blockstun) GuardCancels++;
+        else if (IsAttackCancel(self, move)) Cancels++;
         if (move.Attacks.Count == 0 && move.Projectiles.Count == 0 && move.Throws.Count == 0) return;
         Attacks++;
         var tier = MoveCancelTiers.Classify(move, _commands[move.CommandId]);
+        // A measurable proxy for a neutral poke. Do not infer intent from a button press.
+        if (tier == MoveCancelTier.LightAttack && GroundNeutral(self) && GroundNeutral(rival)) Pokes++;
         _current = new Attack(move, !self.IsAirborne, tier is MoveCancelTier.LightAttack or MoveCancelTier.HeavyAttack);
     }
 
@@ -235,6 +316,21 @@ public sealed class CombatMetrics
             _countedChain = true;
         }
         _previousNormal = attack is { Normal: true } ? attack : null;
+    }
+
+    /// <summary>Shannon entropy of pooled move starts. Effective kinds is the equivalent uniform count.</summary>
+    public static (double EntropyBits, double EffectiveKinds) MoveDiversity(IReadOnlyCollection<int> counts)
+    {
+        long total = counts.Sum(x => (long)x);
+        if (total == 0) return (0, 0);
+        double entropy = 0;
+        foreach (int count in counts)
+        {
+            if (count == 0) continue;
+            double p = (double)count / total;
+            entropy -= p * Math.Log2(p);
+        }
+        return (entropy, Math.Pow(2, entropy));
     }
 
     private void TrackInput(InputBits absolute, Facing facing, int frame)

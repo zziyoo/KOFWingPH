@@ -6,34 +6,70 @@ namespace AdaptiveLab;
 
 internal sealed record DecisionScore(int Decisions, int AttackEdges, int ExactEdges, double Exact,
     double MacroRecall, double EdgeRecall, double EdgePrecision, int Motions, int ExactMotions,
-    Dictionary<string, double> Recall, int RisingEdges, int PredictedEdges, int MatchedEdges);
+    Dictionary<string, double> Recall, int RisingEdges, int PredictedEdges, int MatchedEdges,
+    Dictionary<string, int> Support, int TruePositivePlans, int PredictedPlans,
+    int PrimitivePresses, int ExactWithDuration, int[] HoldSupport, int[] MatchedHolds);
 
 internal sealed class TemporalTrainer
 {
-    private readonly float[] _w, _grad = new float[WeightCount], _m = new float[WeightCount], _v = new float[WeightCount];
+    private readonly float[] _w, _grad, _m, _v;
+    private readonly int _inputs, _outputs, _hiddenBias, _outputWeights, _outputBias;
     private readonly ModelPackage _parent;
     private readonly bool _factorized, _history;
     public int Updates { get; private set; }
+    public int SelectedEpoch { get; private set; }
+    private float[]? _mean;
+    public int AveragedEpochs { get; private set; }
+
+    public ModelPackage AverageClone()
+    {
+        if (_mean == null) throw new InvalidOperationException("No averaged SEQ3 clone.");
+        return ModelPackage.CreateSequence(_parent.FighterId, _parent.Mode, _parent.Generation + 1,
+            TrainingKind.Clone, _mean, _parent.Cadence, _parent.Reaction, _parent.Rules!);
+    }
 
     public TemporalTrainer(ModelPackage parent, bool factorized = false, bool history = true)
     {
-        if (!parent.IsTemporal) throw new ArgumentException("A v2 policy is required.");
+        if (parent.IsLegacy || parent.IsSequence && (factorized || !history))
+            throw new ArgumentException("Expected TML2 or SEQ3. Ablations require TML2.");
         (_parent, _w, _factorized, _history) = (parent, parent.Weights.ToArray(), factorized, history);
+        _grad = new float[_w.Length];
+        _m = new float[_w.Length];
+        _v = new float[_w.Length];
+        _inputs = parent.IsSequence ? SequencePolicy.Inputs : Inputs;
+        _outputs = parent.IsSequence ? SequencePolicy.Outputs : Outputs;
+        _hiddenBias = Hidden * _inputs;
+        _outputWeights = _hiddenBias + Hidden;
+        _outputBias = _outputWeights + Hidden * _outputs;
         if (!history)
             for (int i = 0; i < Hidden; i++) _w.AsSpan(i * Inputs + Vision.Size, Inputs - Vision.Size).Clear();
     }
 
-    public static ModelPackage Initial(string id, string mode, RulesFingerprint rules, int cadence, int reaction)
+    public static ModelPackage Initial(string id, string mode, RulesFingerprint rules, int cadence, int reaction,
+        bool sequence = false)
     {
         float[] w = new float[WeightCount];
         var rng = new Random(901);
         for (int i = 0; i < HiddenBias; i++) w[i] = (rng.NextSingle() * 2 - 1) * .15f;
         for (int i = OutputWeights; i < OutputBias; i++) w[i] = (rng.NextSingle() * 2 - 1) * .15f;
-        return new(id, mode, 0, TrainingKind.Initial, w, cadence, reaction, rules);
+        if (!sequence) return new(id, mode, 0, TrainingKind.Initial, w, cadence, reaction, rules);
+        // Start with identical shared weights. Only the extra inputs and two new heads differ.
+        var extended = new float[SequencePolicy.WeightCount];
+        for (int i = 0; i < Hidden; i++)
+        {
+            w.AsSpan(i * Inputs, Inputs).CopyTo(extended.AsSpan(i * SequencePolicy.Inputs));
+            for (int j = Inputs; j < SequencePolicy.Inputs; j++)
+                extended[i * SequencePolicy.Inputs + j] = (rng.NextSingle() * 2 - 1) * .15f;
+        }
+        w.AsSpan(OutputWeights, Hidden * Outputs).CopyTo(extended.AsSpan(SequencePolicy.OutputWeights));
+        return ModelPackage.CreateSequence(id, mode, 0, TrainingKind.Initial, extended, cadence, reaction, rules);
     }
 
-    public ModelPackage Snapshot(TrainingKind kind) => new(_parent.FighterId, _parent.Mode,
-        _parent.Generation + 1, kind, _w, _parent.Cadence, _parent.Reaction, _parent.Rules!);
+    public ModelPackage Snapshot(TrainingKind kind) => _parent.IsSequence
+        ? ModelPackage.CreateSequence(_parent.FighterId, _parent.Mode, _parent.Generation + 1, kind,
+            _w, _parent.Cadence, _parent.Reaction, _parent.Rules!)
+        : new(_parent.FighterId, _parent.Mode, _parent.Generation + 1, kind, _w,
+            _parent.Cadence, _parent.Reaction, _parent.Rules!);
 
     // A label is the input plan at the decision boundary. Motion predictions include their attack edge.
     private static bool Attack(int a) => a >= 144 ? a != 153 : a % 16 != 0;
@@ -57,15 +93,33 @@ internal sealed class TemporalTrainer
         int exact = 0, edges = 0, predicted = 0, correct = 0, motions = 0, matched = 0;
         var counts = new Dictionary<string, int>();
         var hits = new Dictionary<string, int>();
-        Span<float> h = stackalloc float[Hidden], p = stackalloc float[Outputs];
+        int positives = 0, presses = 0, durations = 0;
+        var support = new int[3];
+        var holds = new int[3];
+        Span<float> h = stackalloc float[Hidden], p = stackalloc float[_outputs];
         foreach (var row in data)
         {
-            Forward(_w, row.View, h, p, _factorized);
-            int a = _factorized ? Max(p[..10]) * 16 + Max(p[10..26]) : Max(p);
+            int hold = 2;
+            if (_parent.IsSequence)
+            {
+                SequencePolicy.Forward(_w, row.View, h, p, true);
+                SequencePolicy.Joint(p);
+                hold = SequencePolicy.Frames(Max(p[SequencePolicy.Duration..]));
+            }
+            else Forward(_w, row.View.AsSpan(0, Inputs), h, p, _factorized);
+            int a = _factorized ? Max(p[..10]) * 16 + Max(p[10..26]) : Max(p[..Outputs]);
+            if (Attack(row.Action) && Attack(a)) positives++;
+            if (SequencePolicy.PrimitivePress(row.Action))
+            {
+                presses++;
+                int bucket = SequencePolicy.Bucket(row.Hold);
+                support[bucket]++;
+                if (row.Action == a && hold == row.Hold) { durations++; holds[bucket]++; }
+            }
             // Compare the button transitions and full physical chord at equal offsets.
             // A two-hit plan contributes two edges, a held button only one.
-            var target = Execute(row.Action, row.View[6] > 0, 6);
-            InputBits[] guess = a < Outputs ? Execute(a, row.View[6] > 0, 6) : [];
+            var target = SequencePolicy.Execute(row.Action, row.View[6] > 0, 6, row.Hold);
+            InputBits[] guess = a < Outputs ? SequencePolicy.Execute(a, row.View[6] > 0, 6, hold) : [];
             InputBits t0 = InputBits.None;
             for (int k = 0; k < 4; k++)
                 if (row.View[62 + k] > 0) t0 |= (InputBits)(16 << k);
@@ -96,7 +150,8 @@ internal sealed class TemporalTrainer
         }
         var recall = counts.ToDictionary(x => x.Key, x => (double)hits.GetValueOrDefault(x.Key) / x.Value);
         return new(data.Length, edges, correct, (double)exact / data.Length, recall.Values.Average(),
-            (double)correct / Math.Max(1, edges), (double)correct / Math.Max(1, predicted), motions, matched, recall, rising, proposed, equal);
+            (double)correct / Math.Max(1, edges), (double)correct / Math.Max(1, predicted), motions, matched, recall,
+            rising, proposed, equal, counts, positives, predicted, presses, durations, support, holds);
 
         static int Max(ReadOnlySpan<float> p)
         {
@@ -106,7 +161,8 @@ internal sealed class TemporalTrainer
         }
     }
 
-    public void Fit(PolicyDecision[] data, PolicyDecision[] valid, int epochs, int weight)
+    public void Fit(PolicyDecision[] data, PolicyDecision[] valid, int epochs, int weight,
+        IReadOnlyDictionary<PolicyDecision, float>? advantages = null, int batchSize = 128)
     {
         var shuffled = data.ToArray();
         var rng = new Random(465);
@@ -115,16 +171,35 @@ internal sealed class TemporalTrainer
         for (int epoch = 0; epoch < epochs; epoch++)
         {
             rng.Shuffle(shuffled);
-            for (int i = 0; i < shuffled.Length; i += 128)
+            for (int i = 0; i < shuffled.Length; i += batchSize)
             {
-                int count = Math.Min(128, shuffled.Length - i);
+                int count = Math.Min(batchSize, shuffled.Length - i);
                 foreach (var d in shuffled.AsSpan(i, count))
-                    Accumulate(d, Attack(d.Action) ? weight : 1, false);
+                {
+                    float scale = Attack(d.Action) ? weight : 1;
+                    if (_parent.IsSequence)
+                    {
+                        if (d.Action < 144 && (PolicyActions.Decode(d.Action / 16, 0) & InputBits.Up) != 0) scale *= 2;
+                        if (advantages != null && epoch >= epochs / 2) scale *= advantages[d];
+                    }
+                    Accumulate(d, scale, false);
+                }
                 Update(count, .004f);
+            }
+            // A second clone from the same trajectory. No extra visits or selection on rollout results.
+            if (_parent.IsSequence && advantages == null && epoch >= 2 * epochs / 3)
+            {
+                _mean ??= new float[_w.Length];
+                AveragedEpochs++;
+                for (int i = 0; i < _w.Length; i++) _mean[i] += (_w[i] - _mean[i]) / AveragedEpochs;
             }
             var s = Score(valid);
             double metric = s.MacroRecall + 2 * s.EdgeRecall * s.EdgePrecision / Math.Max(.001, s.EdgeRecall + s.EdgePrecision);
-            if (metric > best) { best = metric; selected = _w.ToArray(); }
+            if (_parent.IsSequence)
+                metric = s.MacroRecall + 2d * s.MatchedEdges / Math.Max(1, s.RisingEdges + s.PredictedEdges)
+                    + .2 * s.ExactWithDuration / Math.Max(1, s.PrimitivePresses);
+            if (advantages != null && epoch < epochs / 2) continue;
+            if (metric > best) { best = metric; selected = _w.ToArray(); SelectedEpoch = epoch + 1; }
         }
         selected.CopyTo(_w, 0);
     }
@@ -133,6 +208,7 @@ internal sealed class TemporalTrainer
     // on-policy actions for three epochs. No discount for losing later, reward for meter or action count.
     public void Improve(Round[] batch, bool clipped)
     {
+        if (_parent.IsSequence) throw new ArgumentException("Use sequence for offline SEQ3 training.");
         float total = batch.Sum(e => e.Reward);
         int count = batch.Sum(e => e.Decisions.Count);
         for (int epoch = 0; epoch < (clipped ? 3 : 1); epoch++)
@@ -153,8 +229,21 @@ internal sealed class TemporalTrainer
 
     private void Accumulate(PolicyDecision row, float factor, bool clipped)
     {
-        Span<float> h = stackalloc float[Hidden], p = stackalloc float[Outputs], delta = stackalloc float[Hidden];
-        Forward(_w, row.View, h, p, _factorized);
+        Span<float> h = stackalloc float[Hidden], p = stackalloc float[_outputs], delta = stackalloc float[Hidden];
+        if (_parent.IsSequence)
+        {
+            SequencePolicy.Forward(_w, row.View, h, p);
+            bool press = Attack(row.Action);
+            // Cross-entropy of the chosen branch only. Balance plan identity without
+            // rewarding false positives in the binary attack classifier.
+            for (int i = 0; i < Outputs; i++)
+                if (Attack(i) != press) p[i] = 0;
+            p[SequencePolicy.Edge + (press ? 1 : 0)]--;
+            if (SequencePolicy.PrimitivePress(row.Action))
+                p[SequencePolicy.Duration + SequencePolicy.Bucket(row.Hold)]--;
+            else p[SequencePolicy.Duration..].Clear();
+        }
+        else Forward(_w, row.View.AsSpan(0, Inputs), h, p, _factorized);
         if (clipped)
         {
             float ratio = p[row.Action] / Math.Max(1e-12f, row.Probability);
@@ -164,11 +253,12 @@ internal sealed class TemporalTrainer
         if (_factorized) { p[row.Action / 16]--; p[10 + row.Action % 16]--; }
         else p[row.Action]--;
         delta.Clear();
-        for (int i = 0; i < (_factorized ? 26 : Outputs); i++)
+        for (int i = 0; i < (_factorized ? 26 : _outputs); i++)
         {
             float error = factor * p[i];
-            _grad[OutputBias + i] += error;
-            int start = OutputWeights + i * Hidden;
+            if (_parent.IsSequence && i < Outputs && Attack(row.Action)) error *= 2;
+            _grad[_outputBias + i] += error;
+            int start = _outputWeights + i * Hidden;
             for (int j = 0; j < Hidden; j++)
             {
                 _grad[start + j] += error * h[j];
@@ -178,9 +268,9 @@ internal sealed class TemporalTrainer
         for (int i = 0; i < Hidden; i++)
         {
             float error = delta[i] * (1 - h[i] * h[i]);
-            _grad[HiddenBias + i] += error;
-            for (int j = 0; j < (_history ? Inputs : Vision.Size); j++)
-                _grad[i * Inputs + j] += error * row.View[j];
+            _grad[_hiddenBias + i] += error;
+            for (int j = 0; j < (_history ? _inputs : Vision.Size); j++)
+                _grad[i * _inputs + j] += error * row.View[j];
         }
     }
 
@@ -189,7 +279,7 @@ internal sealed class TemporalTrainer
         if (count == 0) throw new InvalidOperationException("No decision samples.");
         Updates++;
         float a = 1 - MathF.Pow(.9f, Updates), b = 1 - MathF.Pow(.999f, Updates);
-        for (int i = 0; i < WeightCount; i++)
+        for (int i = 0; i < _w.Length; i++)
         {
             float g = _grad[i] / count;
             _m[i] = .9f * _m[i] + .1f * g;

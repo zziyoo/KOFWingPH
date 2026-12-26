@@ -8,7 +8,7 @@ namespace AdaptiveLab;
 
 internal sealed record Bot(string Name, ModelPackage? Network = null,
     AiDifficulty Difficulty = AiDifficulty.Normal, AiTactic Tactic = AiTactic.Balanced,
-    int Drill = -1, bool HistoricalClock = false)
+    int Drill = -1, bool RetimedLegacy = false)
 {
     public static readonly Bot Teacher = new("teacher", Drill: 0);
     public static Bot Exercise(int drill) => new($"drill{drill}", Drill: drill);
@@ -33,7 +33,7 @@ internal sealed class Pilot
     public Pilot(Bot bot, int seat, uint seed, FightRoster roster)
     {
         (_bot, _seat, _random) = (bot, seat, seed);
-        if (bot.Drill >= 0 || bot.Network != null && !bot.HistoricalClock)
+        if (bot.Drill >= 0 || bot.Network != null && (!bot.Network.IsLegacy || bot.RetimedLegacy))
             _policy = new TemporalController(bot.Network, bot.Difficulty, seed, bot.Drill);
         else if (bot.Network == null)
         {
@@ -56,7 +56,7 @@ internal sealed class Pilot
         var seen = Seen;
         _delay.Commit(view);
         if (seen == null) return InputBits.None;
-        // Explicit offline M1 reproduction only. Live imports always use the difficulty clock.
+        // The original M1 clock is also the live v1 clock.
         var action = PolicyActions.Sample(_bot.Network!, seen, ref _random);
         return Vision.Mirror(action, _seat);
     }
@@ -150,8 +150,21 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         double frames = rounds.Sum(r => r.Frames);
         int commands = rounds.Sum(r => r.Metrics.CommandAttempts);
         int starts = rounds.Sum(r => r.Metrics.CommandStarts);
+        int releases = rounds.Sum(r => r.Metrics.Releases);
+        var moves = rounds.SelectMany(r => r.Moves).GroupBy(m => m.Key)
+            .Select(g => (Id: g.Key, Count: g.Sum(m => m.Value)))
+            .OrderByDescending(m => m.Count).ThenBy(m => m.Id, StringComparer.Ordinal).ToArray();
+        var diversity = CombatMetrics.MoveDiversity(moves.Select(m => m.Count).ToArray());
         return new
         {
+            ownJumps = rounds.Sum(r => r.Metrics.OwnJumps), shortHops = rounds.Sum(r => r.Metrics.ShortHops),
+            cancels = rounds.Sum(r => r.Metrics.Cancels), guardCancels = rounds.Sum(r => r.Metrics.GuardCancels),
+            stops = rounds.Sum(r => r.Metrics.Stops), pokes = rounds.Sum(r => r.Metrics.Pokes),
+            presses = rounds.Sum(r => r.Metrics.Presses), releases,
+            shortHolds = rounds.Sum(r => r.Metrics.ShortHolds), longHolds = rounds.Sum(r => r.Metrics.LongHolds),
+            meanHoldFrames = releases == 0 ? (double?)null : rounds.Sum(r => r.Metrics.ReleasedHoldFrames) / (double)releases,
+            moveKinds = moves.Length, moveEntropyBits = diversity.EntropyBits, effectiveMoveKinds = diversity.EffectiveKinds,
+            topMoveShare = moves.Length == 0 ? (double?)null : (double)moves[0].Count / moves.Sum(m => m.Count),
             commands, starts, completion = commands == 0 ? (double?)null : (double)starts / commands,
             blocks = rounds.Sum(r => r.Metrics.Blocks), hits = rounds.Sum(r => r.Metrics.Hits),
             normalCombos = rounds.Sum(r => r.Metrics.NormalCombos), combos = rounds.Sum(r => r.Metrics.Combos),
@@ -165,8 +178,7 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             heldRate = rounds.Sum(r => r.HeldFrames) / frames, buttonRate = rounds.Sum(r => r.ButtonFrames) / frames,
             multiButtonRate = rounds.Sum(r => r.MultiButton) / frames,
             attackRate = rounds.Sum(r => r.Attacking) / frames, guardRate = rounds.Sum(r => r.Defending) / frames,
-            movesPer1000 = rounds.SelectMany(r => r.Moves).GroupBy(m => m.Key)
-                .OrderByDescending(g => g.Sum(m => m.Value)).ToDictionary(g => g.Key, g => g.Sum(m => m.Value) * 1000 / frames)
+            movesPer1000 = moves.ToDictionary(m => m.Id, m => m.Count * 1000d / frames)
         };
     }
 }

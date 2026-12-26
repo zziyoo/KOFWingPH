@@ -9,7 +9,8 @@ internal static class PlayerTiming
 {
     private sealed record Frame(float[] View, InputBits Keys);
 
-    public static (PolicyDecision[][] Games, int Cadence, int Reaction) Extract(string directory, string fighter, string mode)
+    public static (PolicyDecision[][] Games, int Cadence, int Reaction) Extract(string directory, string fighter,
+        string mode, bool sequence = false)
     {
         var matches = new Dictionary<string, List<List<Frame>>>(StringComparer.OrdinalIgnoreCase);
         foreach (string file in Dataset.Files(directory))
@@ -66,18 +67,28 @@ internal static class PlayerTiming
             foreach (var segment in segments)
             {
                 var memory = new TemporalMemory(profile, reaction);
+                var history = sequence ? new SequenceMemory() : null;
                 int next = memory.ObservationDelay + memory.ReactionDelay;
                 for (int i = 0; i < segment.Count; i++)
                 {
                     var f = segment[i];
                     var seen = memory.Observe(f.View);
+                    history?.Advance(f.View);
                     if (seen == null || i < next) continue;
                     bool change = i == 0 || segment[i - 1].Keys != f.Keys;
                     if (!change && (i != next || (int)f.Keys >= 16)) continue;
                     if (i > 0 && (int)f.Keys >= 16 && ((int)(f.Keys & ~segment[i - 1].Keys) & 0xf0) == 0)
                         continue;
-                    var (action, length) = Recognize(segment, i);
-                    result.Add(new(seen, action, 1));
+                    var (action, length) = Recognize(segment, i, sequence);
+                    int hold = 2;
+                    if (sequence && SequencePolicy.PrimitivePress(action))
+                    {
+                        int frames = 1;
+                        while (frames < 4 && i + frames < segment.Count &&
+                            ((int)(segment[i + frames].Keys ^ f.Keys) & 0xf0) == 0) frames++;
+                        hold = SequencePolicy.Frames(SequencePolicy.Bucket(frames));
+                    }
+                    result.Add(new(history?.Extend(seen) ?? seen, action, 1, hold));
                     // A new edge may pre-empt a long hold. Never duplicate a held attack as a fresh press.
                     next = i + length;
                     if (length == 1)
@@ -97,9 +108,22 @@ internal static class PlayerTiming
     }
 
     // Labels may look ahead within the same segment. Features always stop at the first key.
-    private static (int Action, int Length) Recognize(List<Frame> frames, int start)
+    private static (int Action, int Length) Recognize(List<Frame> frames, int start, bool sequence)
     {
         var first = frames[start];
+        if (sequence)
+        {
+            // Recognize a complete physical link only when every intervening key agrees,
+            // including the release. Never join across a gap or an opt-out segment.
+            for (int action = 154; action >= 150; action--)
+            {
+                var plan = DrillTeacher.Sequence(action, first.View[6] > 0);
+                if (start + plan.Length > frames.Count) continue;
+                int k = 0;
+                while (k < plan.Length && frames[start + k].Keys == plan[k]) k++;
+                if (k == plan.Length) return (action, k);
+            }
+        }
         if (first.Keys is InputBits.Down or InputBits.Right or InputBits.Left)
         {
             for (int a = 149; a >= 144; a--)

@@ -11,8 +11,12 @@ public sealed class AdaptivePackageTests : IDisposable
     private const string Fighter = "TerryStrongRisingTackle";
     private const string Mode = "Default";
     private const int Header = 224, Header2 = 296;
-    private static readonly string FighterJson = File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
-        "../../../../../data/characters/terry98-mvp-d-default/default.fighter.json"));
+    // Locate this checked-in fixture independently of --artifacts-path.
+    private static string ReadFighter([System.Runtime.CompilerServices.CallerFilePath] string testSource = "") =>
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(testSource)!,
+            "../../data/characters/terry98-mvp-d-default/default.fighter.json"));
+
+    private static readonly string FighterJson = ReadFighter();
     private static readonly RulesFingerprint Rules = RulesFingerprint.FromJson(FighterJson, 22);
     private readonly string _path = Path.Combine(AppContext.BaseDirectory, $"{Guid.NewGuid():N}.nkai");
 
@@ -46,6 +50,8 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(Convert.ToHexString(SHA256.HashData(bytes.AsSpan(0, bytes.Length - 32))), original.Checksum);
 
         var loaded = Load();
+        Assert.Equal(1, loaded.Version);
+        Assert.False(loaded.IsSequence);
         Assert.True(loaded.IsLegacy);
         Assert.False(loaded.IsTemporal);
         Assert.Same(Rules, loaded.Rules);
@@ -125,6 +131,10 @@ public sealed class AdaptivePackageTests : IDisposable
             Assert.Throws<InvalidDataException>(() => new ModelPackage(Fighter, label, 0, TrainingKind.Initial, weights));
     }
 
+    private static ModelPackage Sequence(int cadence, int reaction) =>
+        ModelPackage.CreateSequence(Fighter, Mode, 7, TrainingKind.Clone, new float[SequencePolicy.WeightCount],
+            cadence, reaction, Rules);
+
     private static ModelPackage Temporal(int cadence, int reaction) =>
         new(Fighter, Mode, 7, TrainingKind.Clone, new float[TemporalPolicy.WeightCount], cadence, reaction, Rules);
 
@@ -145,6 +155,8 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(Rules.BattleHash, Convert.ToHexString(bytes[224..256]));
         Assert.Equal(Rules.FighterHash, Convert.ToHexString(bytes[256..288]));
         var imported = Load();
+        Assert.Equal(2, imported.Version);
+        Assert.False(imported.IsSequence);
         Assert.True(imported.IsTemporal);
         Assert.False(imported.IsLegacy);
         Assert.Equal(cadence, imported.Cadence);
@@ -154,10 +166,13 @@ public sealed class AdaptivePackageTests : IDisposable
         Assert.Equal(bytes, File.ReadAllBytes(_path));
     }
 
-    [Fact]
-    public void V2RejectsChangedSchemasTimingsAndWeightsEvenWithRecomputedChecksum()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void RejectsChangedSchemasTimingsAndWeightsEvenWithRecomputedChecksum(int version)
     {
-        Temporal(1, 4).Save(_path);
+        var policy = version == 2 ? Temporal(1, 4) : Sequence(1, 4);
+        policy.Save(_path);
         byte[] bytes = File.ReadAllBytes(_path);
         foreach (int offset in new[] { 4, 12, 16, 20, 24, 28, 32, 64, 96, 160, 224, 256, 288, 292, Header2, bytes.Length - 36 })
         {
@@ -166,15 +181,18 @@ public sealed class AdaptivePackageTests : IDisposable
             RejectEvenWithValidChecksum(copy);
         }
         foreach (var (cadence, reaction) in new[] { (0, 4), (1, 0), (25, 4), (1, 3), (24, 31), (-1, 4) })
-            Assert.Throws<InvalidDataException>(() => Temporal(cadence, reaction));
+            Assert.Throws<InvalidDataException>(() =>
+                version == 2 ? Temporal(cadence, reaction) : Sequence(cadence, reaction));
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void NeitherVersionCanSilentlyCrossRulesOrConfigurationChanges(bool legacy)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void NoVersionCanSilentlyCrossRulesOrConfigurationChanges(int version)
     {
-        if (legacy) Export();
+        if (version == 1) Export();
+        else if (version == 3) Sequence(0, 0).Save(_path);
         else Temporal(0, 0).Save(_path);
         byte[] bytes = File.ReadAllBytes(_path);
         // A future balance field must be covered even if this branch has no dedicated multiplier property.
@@ -192,6 +210,68 @@ public sealed class AdaptivePackageTests : IDisposable
         var same = RulesFingerprint.FromJson("  " + FighterJson.Replace("\r\n", "\n") + "\n", 22, 11);
         Assert.Equal(Rules.BattleHash, same.BattleHash);
         Assert.Equal(Rules.FighterHash, same.FighterHash);
-        Assert.Equal(legacy, ModelPackage.Load(_path, Fighter, Mode, same).IsLegacy);
+        Assert.Equal(version, ModelPackage.Load(_path, Fighter, Mode, same).Version);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 4)]
+    [InlineData(24, 30)]
+    public void V3RetainsBothLocalFingerprintsAndUsesOnlyTheSequenceContract(int cadence, int reaction)
+    {
+        float[] weights = new float[SequencePolicy.WeightCount];
+        weights[0] = -32f;
+        weights[^1] = 32f;
+        var model = ModelPackage.CreateSequence(Fighter, Mode, 9, TrainingKind.Reinforce,
+            weights, cadence, reaction, Rules);
+        Array.Clear(weights);
+        model.Save(_path);
+        byte[] bytes = File.ReadAllBytes(_path);
+        Assert.Equal(Header2 + 4 * SequencePolicy.WeightCount + 32, bytes.Length);
+        Assert.Equal(3, BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4)));
+        Assert.Equal("SEQ3", Encoding.ASCII.GetString(bytes, 12, 4));
+        Assert.Equal(SequencePolicy.Inputs, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(16)));
+        Assert.Equal(SequencePolicy.Hidden, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(20)));
+        Assert.Equal(SequencePolicy.Outputs, BinaryPrimitives.ReadInt32LittleEndian(bytes.AsSpan(24)));
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(SequencePolicy.ObservationSchema)), bytes[32..64]);
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(SequencePolicy.ActionSchema)), bytes[64..96]);
+        Assert.Equal(Rules.BattleHash, Convert.ToHexString(bytes[224..256]));
+        Assert.Equal(Rules.FighterHash, Convert.ToHexString(bytes[256..288]));
+        Assert.Equal(-32f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(Header2)));
+        Assert.Equal(32f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(bytes.Length - 36)));
+        var imported = Load();
+        Assert.Equal(3, imported.Version);
+        Assert.True(imported.IsSequence);
+        Assert.False(imported.IsLegacy);
+        Assert.False(imported.IsTemporal);
+        Assert.Equal(9, imported.Generation);
+        Assert.Equal(TrainingKind.Reinforce, imported.Kind);
+        Assert.Equal(cadence, imported.Cadence);
+        Assert.Equal(reaction, imported.Reaction);
+        Assert.Equal(model.Checksum, imported.Checksum);
+        Assert.True(model.Weights.SequenceEqual(imported.Weights));
+        imported.Save(_path);
+        Assert.Equal(bytes, File.ReadAllBytes(_path));
+    }
+
+    [Fact]
+    public void V3RejectsV2ProtocolSubstitutionAndExtraPayload()
+    {
+        Temporal(0, 0).Save(_path);
+        byte[] v2 = File.ReadAllBytes(_path);
+        Sequence(0, 0).Save(_path);
+        byte[] v3 = File.ReadAllBytes(_path);
+        foreach (var (offset, count) in new[] { (4, 2), (12, 4), (32, 32), (64, 32) })
+        {
+            byte[] mixed = (byte[])v3.Clone();
+            Array.Copy(v2, offset, mixed, offset, count);
+            RejectEvenWithValidChecksum(mixed);
+        }
+        RejectEvenWithValidChecksum([.. v3, 0]);
+        RejectEvenWithValidChecksum(v3[..^1]);
+        Assert.Throws<InvalidDataException>(() =>
+            ModelPackage.CreateSequence(Fighter, Mode, 1, TrainingKind.Clone, [], 0, 0, Rules));
+        Assert.Throws<InvalidDataException>(() => ModelPackage.CreateSequence(
+            Fighter, Mode, 1, TrainingKind.Clone, new float[SequencePolicy.WeightCount], 0, 0, null!));
     }
 }

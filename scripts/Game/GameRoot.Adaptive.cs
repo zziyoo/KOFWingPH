@@ -164,7 +164,7 @@ public sealed partial class GameRoot
         LocalDuel duel = _localDuel!;
         string Seat(int seat, ModelPackage? model)
         {
-            string label = model != null ? $"AI {model.Kind} v{model.Generation} · {model.Checksum[..8]}"
+            string label = model != null ? $"AI {model.Kind} v{model.Version} g{model.Generation} · {model.Checksum[..8]}"
                 : seat == 1 && _mode == MatchMode.Cpu ? L10n.T("nkai.rule") : L10n.T("nkai.player");
             if (duel.RecordSeat == seat)
                 label += "   " + L10n.T(_recordingFailed ? "nkai.failed"

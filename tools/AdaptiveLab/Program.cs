@@ -21,7 +21,7 @@ internal sealed partial class Program
         try
         {
             if (args.Length == 0) throw new ArgumentException(
-                "Use imitate, curriculum, benchmark, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
+                "Use sequence, challenge, imitate, curriculum, benchmark, league, replay, gate, rollback, export, clear or gym. See docs/ADAPTIVE_AI.md.");
             new Program(args).Run(args[0]);
             return 0;
         }
@@ -42,12 +42,14 @@ internal sealed partial class Program
         string perCommand = args[0] switch
         {
             "imitate" => "games records epochs compare",
+            "sequence" => "games records epochs",
+            "challenge" => "pairs previous suite",
             "curriculum" => "from history batches batch-size algorithm",
             "benchmark" => "pairs previous historical candidate",
             "generate" => "games", "clone" => "records epochs attack-weight",
             "rl" => "from history opponent batches batch-size", "eval" => "pairs",
             "league" => "a b pairs replay", "replay" => "file", "gym" => "seat",
-            "gate" => "candidate", "export" => "records out", "clear" => "records confirm", _ => ""
+            "gate" => "candidate check-only", "export" => "records out", "clear" => "records confirm", _ => ""
         };
         var allowed = ("lab fighter series seconds workers " + perCommand).Split(' ');
         foreach (string name in _options.Keys)
@@ -100,6 +102,8 @@ internal sealed partial class Program
         object data = command switch
         {
             "imitate" => Imitate(),
+            "sequence" => Sequence(),
+            "challenge" => Challenge(),
             "curriculum" => Curriculum(),
             "benchmark" => Benchmark(),
             "generate" => Generate(),

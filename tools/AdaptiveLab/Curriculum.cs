@@ -8,7 +8,8 @@ internal sealed partial class Program
     private object Curriculum()
     {
         var parent = Load(Option("from", "clone.nkai"));
-        var historical = AsModel(Option("history", "clone.nkai"));
+        // Preserve the M2 curriculum experiment, including its retimed v1 sparring partner.
+        var historical = AsModel(Option("history", "clone.nkai")) with { RetimedLegacy = true };
         string algorithm = Option("algorithm", "clip");
         if (algorithm is not ("clip" or "reinforce")) throw new ArgumentException("Use clip or reinforce.");
         int batches = Number("batches", 18, 6, 100);
@@ -64,11 +65,11 @@ internal sealed partial class Program
     private object Benchmark()
     {
         int pairs = Number("pairs", 16, 1, 100);
-        var previous = AsModel(Option("previous", "previous.nkai"));
+        var previous = AsModel(Option("previous", "previous.nkai")) with { RetimedLegacy = true };
         bool reproduce = Number("historical", 1, 0, 1) == 1;
         var subjects = new List<Bot> { previous, Bot.Rule, AsModel("clone.nkai"), AsModel(Option("candidate", "candidate.nkai")) };
         if (previous.Network!.IsLegacy && reproduce)
-            subjects.Insert(0, previous with { Name = "M1-original-clock", HistoricalClock = true });
+            subjects.Insert(0, previous with { Name = "M1-original-clock", RetimedLegacy = false });
         var results = new List<object>();
         foreach (var subject in subjects)
         {

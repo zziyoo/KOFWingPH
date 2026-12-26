@@ -23,7 +23,7 @@ internal sealed partial class Program
         var tune = Stage("01-wing-gears");
         Round[] Batch(ModelPackage frozen, int batch)
         {
-            var policy = new Bot("learner", frozen, HistoricalClock: true);
+            var policy = new Bot("learner", frozen);
             var rivals = pool switch
             {
                 "mixed" => new[] { Bot.Rule, historical!, policy },
@@ -40,7 +40,7 @@ internal sealed partial class Program
         var future = new Trainer(parent);
         warmup.Reinforce(first, false);
         future.Reinforce(first, true);
-        Round[] Tune(Trainer trainer) => _arena.Play(Pairs(new Bot("pilot", trainer.Snapshot(TrainingKind.Reinforce), HistoricalClock: true),
+        Round[] Tune(Trainer trainer) => _arena.Play(Pairs(new Bot("pilot", trainer.Snapshot(TrainingKind.Reinforce)),
             Bot.Rule, tune, _offset + 70000, 4));
         var whole = Tune(warmup);
         var suffix = Tune(future);
@@ -109,26 +109,29 @@ internal sealed partial class Program
     private object Gate()
     {
         var candidate = Load(Option("candidate", "candidate.nkai"));
+        bool checkOnly = Number("check-only", candidate.IsSequence ? 1 : 0, 0, 1) == 1;
+        if (candidate.IsSequence && (_offset != 200000 || _seconds != 30 || !File.Exists(PathOf("active.nkai"))))
+            throw new ArgumentException("SEQ3 gate requires --series 1 --seconds 30 and an existing active.nkai.");
         var current = Load(File.Exists(PathOf("active.nkai")) ? "active.nkai" :
             File.Exists(PathOf("previous.nkai")) ? "previous.nkai" : "initial.nkai");
         var stage = Stage("wing-twin-dragon-tower");
-        Round[] Test(ModelPackage policy) => _arena.Play(Pairs(new Bot("subject", policy), Bot.Gate, stage, _offset + 80000, 10));
-        var before = Test(current);
+        Round[] Test(ModelPackage policy, bool retimed = false) => _arena.Play(Pairs(
+            new Bot("subject", policy, RetimedLegacy: retimed), Bot.Gate, stage, _offset + 80000, 10));
+        var before = Test(current, !candidate.IsLegacy);
         var after = Test(candidate);
         // Twenty games. A win is two half-points and a draw is one. Require one additional win equivalent.
         bool Beats(Round[] baseline) => after.Sum(x => x.Outcome) >= baseline.Sum(x => x.Outcome) + 2 &&
             after.Sum(x => x.Damage - x.Taken) >= baseline.Sum(x => x.Damage - x.Taken);
         // In a migration, the old champion must be beaten under both its original and the new clock.
-        var original = current.IsLegacy && candidate.IsTemporal
-            ? _arena.Play(Pairs(new Bot("M1", current, HistoricalClock: true), Bot.Gate, stage, _offset + 80000, 10))
-            : null;
+        var original = current.IsLegacy && !candidate.IsLegacy ? Test(current) : null;
         bool passed = Beats(before) && (original == null || Beats(original));
         // Archive only validated packages. Never point the game at an untested export.
         Directory.CreateDirectory(Archive);
         foreach (var model in new[] { current, candidate })
             model.Save(Path.Combine(Archive, model.Checksum + ".nkai"));
-        if (passed) Activate(candidate, current);
-        return new { passed, before = Matches.Summary(before), after = Matches.Summary(after),
+        bool activated = passed && !checkOnly;
+        if (activated) Activate(candidate, current);
+        return new { passed, activated, before = Matches.Summary(before), after = Matches.Summary(after),
             original = original == null ? null : Matches.Summary(original),
             previous = current.Checksum, candidate = candidate.Checksum };
     }

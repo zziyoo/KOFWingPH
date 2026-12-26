@@ -14,6 +14,8 @@ public sealed class AdaptiveSource : IInputSource
     private readonly LocalRecorder? _recorder;
     private readonly string? _rival;
     private readonly TemporalController?[] _controllers = new TemporalController?[2];
+    private readonly ReactionWindow[] _legacy = [new(), new()];
+    private readonly uint[] _random;
     private readonly Queue<BattleState> _history = new();
     private readonly float[][] _views = new float[2][];
     private FrameInput? _prepared, _last;
@@ -27,10 +29,11 @@ public sealed class AdaptiveSource : IInputSource
         _state = state;
         _original = original;
         _models = [p1, p2];
+        _random = [seed, seed ^ 0xA511E9B3u];
         for (int i = 0; i < 2; i++)
             if (_models[i] is { } m && m.FighterId != roster.Fighter(i).FighterId)
                 throw new ArgumentException("Incompatible model seat.");
-            else if (_models[i] is { } policy)
+            else if (_models[i] is { IsLegacy: false } policy)
                 _controllers[i] = new TemporalController(policy, difficulty, AiRandom.DeriveSeed(seed, i, 0, 0));
         if (recorder != null)
         {
@@ -55,6 +58,10 @@ public sealed class AdaptiveSource : IInputSource
             _views[seat] = Vision.Read(_before, seat, _last?.ForPlayer(seat) ?? InputBits.None,
                 _history.Count == 4 ? _history.Peek() : null);
             // Prepared input is cached through retries. No further tick can occur before Commit.
+            if (_models[seat] is { IsLegacy: true } m1)
+                return _legacy[seat].Seen is { } seen
+                    ? Vision.Mirror(PolicyActions.Sample(m1, seen, ref _random[seat]), seat)
+                    : InputBits.None;
             return _controllers[seat] is { } controller
                 ? Vision.Mirror(controller.Tick(_views[seat]), seat) : _human.ForPlayer(seat);
         }
@@ -65,6 +72,8 @@ public sealed class AdaptiveSource : IInputSource
     {
         if (_prepared != input) throw new InvalidOperationException("Mismatched committed frame.");
         _original.Commit(_human);
+        for (int seat = 0; seat < 2; seat++)
+            if (_models[seat]?.IsLegacy == true) _legacy[seat].Commit(_views[seat]);
         if (_history.Count == 4) _history.Dequeue();
         _history.Enqueue(_before!);
         _recorder?.Record(input.Frame, _views[_recorder.Seat], input.ForPlayer(_recorder.Seat), _rival!);

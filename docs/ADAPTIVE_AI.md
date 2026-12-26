@@ -1,7 +1,8 @@
 # 本地 AI 挑战与离线训练
 
-M2 从 `f1fb980a37d017025efac493dc7f9d8862e3f591` 继续。本分支没有改 BattleCore、角色文件、正式导出包或联机代码。仅使用 `--nkai` 系列启动参数进入本地挑战。普通启动保持原来的标题页、输入和对战流程。
+M3 从 `43adc3151960403666159aea931ab61105656a34` 继续。本分支没有改 BattleCore、角色文件、正式导出包或联机代码。仅使用 `--nkai` 系列启动参数进入本地挑战。普通启动保持原来的标题页、输入和对战流程。
 
+- [M3 实测与复现](ADAPTIVE_M3.md) 包含长短按、攻击序列、多个训练种子、独立对手与门禁结果。
 - [M2 实测与复现](ADAPTIVE_M2.md) 记录训练对比、独立替换评估、模型互打和 Godot 实拍。
 - [M1 历史报告](ADAPTIVE_EXPERIMENT.md) 对应 `f1fb980` 的双头基线。
 - [模型协议](ADAPTIVE_NKAI.md) 说明如何交换、验证、解析和拒绝模型。
@@ -20,6 +21,7 @@ $env:NUGET_HTTP_CACHE_PATH = "$base\http"
 $env:APPDATA = "$base\appdata"
 $env:LOCALAPPDATA = "$base\local"
 $env:PIP_CACHE_DIR = "$base\pip"
+$env:PYTHONPYCACHEPREFIX = "$base\pycache"
 $env:PYTHONDONTWRITEBYTECODE = '1'
 New-Item -ItemType Directory -Force $env:TEMP,"$base\logs" | Out-Null
 $gd = "$HOME\Desktop\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64_console.exe"
@@ -40,11 +42,16 @@ dotnet build NewKOF.sln
 ```powershell
 & $gd --path . -- --nkai-p2=rule --nkai-record=p1
 $mine = 'D:\KOF-M\personal'
-dotnet $lab imitate --lab $mine --records D:\KOF-M\lab\records --epochs 8
+dotnet $lab sequence --lab $mine --records D:\KOF-M\lab\records --epochs 18
 & $gd --path . -- "--nkai-p2=$mine\clone.nkai"
+```
+
+`sequence --records` 仅输出 v3 克隆。玩家日志不含权威终局奖励，因此这一路径不会生成强化候选。要复现 M2 的 v2 玩家训练和在线课程，请另开实验目录，使用以下命令。
+
+```powershell
+$mine = 'D:\KOF-M\personal-v2'
+dotnet $lab imitate --lab $mine --records D:\KOF-M\lab\records --epochs 8
 dotnet $lab curriculum --lab $mine --from clone.nkai --history clone.nkai --algorithm clip --batches 18 --batch-size 20
-dotnet $lab gate --lab $mine --candidate clone.nkai
-dotnet $lab gate --lab $mine --candidate clip-18x20.nkai
 & $gd --path . -- "--nkai-p1=$mine\clone.nkai" "--nkai-p2=$mine\clip-18x20.nkai"
 ```
 
@@ -57,7 +64,7 @@ dotnet $lab clear --records records --confirm DELETE-RECORDINGS
 
 **只交换自己选定的 `.nkai`。** `.nklog`、ZIP、回放和日志保留在本地。训练器和游戏没有上传路径。脚本样本存入 `synthetic`，默认不会与玩家记录混合。
 
-## M2 时序策略
+## M2 和 M3 时序策略
 
 训练、评估和 Godot 共用 `TemporalController`。角色文件仅决定指令能否生效，模型只能输出方向、单键、组合键或有限的按键序列。用游戏 AI 难度设置切换，验收也可在 `--` 后追加 `--ui-ai=0` 到 `--ui-ai=3`。同一席的一次 Prepare 只消费一次确定性随机数序列，重试返回同一份输入。
 
@@ -70,10 +77,14 @@ dotnet $lab clear --records records --confirm DELETE-RECORDINGS
 
 1. 感知队列先等观察延迟，再等反应延迟。首次获得对手信息之前保持空输入。用当前自身位置和历史对手位置重算距离，敌方动作、飞行物和血气走同一延迟。自身可见状态和按键历史即时更新。
 2. 在原有四帧速度特征上，额外保留 6 和 12 帧前的距离、双方受压与出招、敌方跳跃、飞行物及自身部分输入，共 90 维。不读取敌方键位、待执行命令或未来帧。每回合重建记忆。
-3. 决策节拍抖动为正负一帧。按难度给距离增加至多 14、8、4、1 个单位的误差。失误时短暂停顿或左右走位。按键序列执行完才能开始下一个决策，普通攻击按住两帧后放开。连段可能打空、被防住、被打断或搓出其他招式。V1 的旧权重在实战也走新时钟，原四帧时钟仅供离线历史对照。
+3. 决策节拍抖动为正负一帧。按难度给距离增加至多 14、8、4、1 个单位的误差。失误时短暂停顿或左右走位。按键序列执行完才能开始下一个决策。普通攻击 v2 按住两帧，v3 学习按住 1、2 或 5 帧，至少释放一帧。连段可能打空、被防住、被打断或搓出其他招式。M3 恢复 v1 的原四帧观察队列和逐帧采样，只有复现 M2 及迁移门禁时额外测试重定时的 v1。
 4. 玩家模仿先按整场切分。仅在训练场次统计新增按键间隔和敌方可见起招到首次新增按键的时间。节拍取 3–48 帧有效间隔中位数并限至 24 帧。反应估计扣除 Normal 的观察延迟，保留 4–30 帧样本，取中位数，实战不低于当前档位下限。样本不足时回落为 Normal 参数。它是操作节奏的估计，无法确认操作动机。停录、换局和断帧重建上下文。236/214/623 拆分和合并只用于同段标签，特征截止于首个按键。
 
-复现 M2 请按[新实验说明](ADAPTIVE_M2.md)运行。下方为保留的 M1 研究接口，旧版包限于固定规则，原始教师和评估时钟需用 M1 提交复现。
+5. v3 另保留最近两次己方攻击上升沿的组合、距今时间和实际已按住时长，最多回看 48 帧。额外的距离和速度特征只来自延迟后的视野。对真人片段只在标签提取时读取后续按键，按 1 帧、2–3 帧、4 帧以上分档。完整衔接需匹配按下、间隔和释放，无法匹配时保留单次按键。
+
+复现 M2 请按[历史实验说明](ADAPTIVE_M2.md)运行。下方为保留的 M1 研究接口，旧版包限于固定规则，原始教师和训练请用 M1 提交复现。
+
+M3 的 `gate` 要求已有 `active.nkai`，并指定 `--series 1 --seconds 30`。v3 默认仅评估、归档，不激活。迁移旧版还要同时超过原时钟与重定时对照。在另一个独立目录中显式加 `--check-only 0` 才允许通过门禁后替换并备份。M3 复验脚本使用只检查模式。
 
 ## M1 研究接口
 

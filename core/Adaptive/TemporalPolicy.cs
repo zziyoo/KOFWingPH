@@ -37,7 +37,7 @@ public static class TemporalPolicy
         else Normalize(probabilities);
     }
 
-    private static void Normalize(Span<float> p)
+    internal static void Normalize(Span<float> p)
     {
         float peak = float.NegativeInfinity, sum = 0;
         foreach (float v in p) peak = Math.Max(peak, v);
@@ -45,7 +45,7 @@ public static class TemporalPolicy
         for (int i = 0; i < p.Length; i++) p[i] /= sum;
     }
 
-    private static float Dot(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
+    internal static float Dot(ReadOnlySpan<float> x, ReadOnlySpan<float> y)
     {
         int i = 0;
         var v = Vector<float>.Zero;
@@ -127,7 +127,7 @@ public sealed class TemporalMemory
     }
 }
 
-public sealed record PolicyDecision(float[] View, int Action, float Probability);
+public sealed record PolicyDecision(float[] View, int Action, float Probability, int Hold = 2);
 
 /// <summary>Shared by live, training and evaluation. Samples only at a decision boundary; finishes the keys in order.</summary>
 public sealed class TemporalController
@@ -136,6 +136,7 @@ public sealed class TemporalController
     private readonly int _drill;
     private readonly AiDifficultyProfile _profile;
     private readonly TemporalMemory _memory;
+    private readonly SequenceMemory? _sequence;
     private uint _random;
     private InputBits[] _plan = [];
     private int _next;
@@ -147,6 +148,7 @@ public sealed class TemporalController
         _drill = drill;
         _profile = AiDifficultyProfile.For(difficulty);
         _memory = new TemporalMemory(_profile, model?.Reaction ?? 0);
+        if (model?.IsSequence == true || model == null && drill >= 6) _sequence = new();
         _random = seed;
     }
 
@@ -156,6 +158,7 @@ public sealed class TemporalController
     {
         Decision = null;
         var seen = _memory.Observe(view);
+        _sequence?.Advance(view);
         if (seen == null) return InputBits.None;
         if (_next < _plan.Length) return _plan[_next++];
 
@@ -167,7 +170,7 @@ public sealed class TemporalController
         seen[1] = MathF.Abs(seen[0]);
         seen[21] = Math.Clamp(seen[21] + offset / 2, -1, 1);
 
-        int action;
+        int action, hold = 2;
         if (Roll(1000) < _profile.MistakeChance)
         {
             // Hesitate or misjudge spacing. Do not attribute an injected mistake to the policy gradient.
@@ -176,7 +179,27 @@ public sealed class TemporalController
         else
         {
             float probability = 1;
-            if (_model == null) action = DrillTeacher.Decide(seen, _drill, ref _random);
+            if (_sequence != null)
+            {
+                if (_model == null) action = PracticeTeacher.Decide(seen, _drill, ref _random, out hold);
+                else action = 0;
+                seen = _sequence.Extend(seen);
+                if (_model != null)
+                {
+                    Span<float> p = stackalloc float[SequencePolicy.Outputs];
+                    SequencePolicy.Forward(_model.Weights, seen, stackalloc float[SequencePolicy.Hidden], p, true);
+                    SequencePolicy.Joint(p);
+                    action = SequencePolicy.Sample(p[..SequencePolicy.Edge], ref _random);
+                    probability = p[action];
+                    if (SequencePolicy.PrimitivePress(action))
+                    {
+                        int bucket = SequencePolicy.Sample(p[SequencePolicy.Duration..], ref _random);
+                        hold = SequencePolicy.Frames(bucket);
+                        probability *= p[SequencePolicy.Duration + bucket];
+                    }
+                }
+            }
+            else if (_model == null) action = DrillTeacher.Decide(seen, _drill, ref _random);
             else if (_model.IsLegacy)
                 action = TemporalPolicy.Encode(PolicyActions.Sample(_model, seen.AsSpan(0, Vision.Size), ref _random));
             else
@@ -188,9 +211,9 @@ public sealed class TemporalController
                 while (action + 1 < p.Length && (draw -= p[action]) >= 0) action++;
                 probability = p[action];
             }
-            Decision = new PolicyDecision(seen, action, probability);
+            Decision = new PolicyDecision(seen, action, probability, hold);
         }
-        _plan = TemporalPolicy.Execute(action, seen[6] >= 0, interval);
+        _plan = SequencePolicy.Execute(action, seen[6] >= 0, interval, hold);
         _next = 1;
         return _plan[0];
     }

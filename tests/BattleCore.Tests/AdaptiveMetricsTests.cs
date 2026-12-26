@@ -163,4 +163,96 @@ public sealed class AdaptiveMetricsTests
         Assert.Equal(0, jab.CommandStarts);
         Assert.Equal(0, jab.AntiAirs);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void OwnTakeoffsAreCountedSeparatelyFromAntiAirOpportunities(int seat)
+    {
+        var (hop, rival) = Fight(f => f == 0 ? Up : None, _ => None, seat);
+        Assert.Equal(1, hop.OwnJumps);
+        Assert.Equal(1, hop.ShortHops);
+        Assert.Equal(0, hop.AntiAirOpportunities);
+        Assert.Equal(0, rival.OwnJumps);
+        Assert.Equal(1, rival.AntiAirOpportunities);
+        var (jump, _) = Fight(f => f < 12 ? Up : None, _ => None, seat);
+        Assert.Equal(1, jump.OwnJumps);
+        Assert.Equal(0, jump.ShortHops);
+        var (uppercut, _) = Fight(f => f switch
+        {
+            0 => Right, 1 => Down, 2 => Down | Right | HeavyPunch, _ => None
+        }, _ => None, seat);
+        Assert.Equal(1, uppercut.CommandStarts);
+        Assert.Equal(0, uppercut.OwnJumps);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ActualCancelsExcludeBufferedStartsAtNaturalRecovery(int seat)
+    {
+        var (cancel, _) = Fight(f => f switch
+        {
+            0 or 2 => Right, 1 or 5 => Right | LightPunch,
+            3 => Down, 4 => Down | Right, _ => None
+        }, _ => None, seat);
+        Assert.Equal(2, cancel.Attacks);
+        Assert.Equal(1, cancel.Cancels);
+        Assert.Equal(0, cancel.GuardCancels);
+        Assert.Equal(1, cancel.StartsByCommand["236A"]);
+
+        // This second attack starts on the tick the first one's recovery expires.
+        var (buffered, _) = Fight(f => f switch
+        {
+            0 => LightPunch, 7 => HeavyKick, _ => None
+        }, _ => None, seat);
+        Assert.Equal(2, buffered.Attacks);
+        Assert.Equal(0, buffered.Cancels);
+    }
+
+    [Fact]
+    public void HoldsUsePerKeyEdgesAndDoNotInventRoundEndReleases()
+    {
+        var (keys, _) = Fight(f => f switch
+        {
+            0 => LightPunch,
+            1 => Right | LightPunch,
+            2 => Right | LightPunch | HeavyPunch,
+            3 => Right | HeavyPunch,
+            4 or 5 => HeavyPunch,
+            >= 117 => HeavyKick,
+            _ => None
+        }, _ => None);
+        Assert.Equal(3, keys.Presses);
+        Assert.Equal(2, keys.Releases);
+        Assert.Equal(1, keys.ShortHolds);
+        Assert.Equal(1, keys.LongHolds);
+        Assert.Equal(7, keys.ReleasedHoldFrames);
+    }
+
+    [Fact]
+    public void PausesAreMeasuredOnceAfterAttackingAndPokesUseActualLightMoves()
+    {
+        var (jab, idle) = Fight(f => f == 0 ? LightPunch : None, _ => None);
+        Assert.Equal(1, jab.Pokes);
+        Assert.Equal(1, jab.Stops);
+        Assert.Equal(0, idle.Stops);
+        var (held, _) = Fight(_ => LightPunch, _ => None);
+        Assert.Equal(0, held.Stops);
+        Assert.Equal(1, held.Pokes);
+        Assert.Equal(0, held.Releases);
+        var (heavy, _) = Fight(f => f == 0 ? HeavyPunch : None, _ => None);
+        Assert.Equal(0, heavy.Pokes);
+    }
+
+    [Fact]
+    public void MoveDiversityAccountsForConcentrationAndAnEmptyRound()
+    {
+        Assert.Equal((0d, 0d), CombatMetrics.MoveDiversity([]));
+        Assert.Equal((0d, 1d), CombatMetrics.MoveDiversity([15]));
+        Assert.Equal((2d, 4d), CombatMetrics.MoveDiversity([2, 2, 2, 2]));
+        var skewed = CombatMetrics.MoveDiversity([3, 1]);
+        Assert.Equal(.811278, skewed.EntropyBits, 6);
+        Assert.Equal(1.754765, skewed.EffectiveKinds, 6);
+    }
 }

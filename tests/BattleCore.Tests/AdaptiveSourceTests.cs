@@ -100,7 +100,7 @@ public sealed class AdaptiveSourceTests : IDisposable
     }
 
     [Fact]
-    public void ReactionIsTimedFromTheVisibleOpponentPose()
+    public void LegacyReactionKeepsTheFourFrameM1Window()
     {
         // The active neuron reads only the opponent's visible crouch flag.
         float[] weights = new float[ModelPackage.WeightCount];
@@ -122,7 +122,60 @@ public sealed class AdaptiveSourceTests : IDisposable
             session.StepExact(1, inputSource: source);
         }
         Assert.True(firstCrouch > 7);
-        Assert.InRange(firstRetreat!.Value - firstCrouch!.Value, 15, 29);
+        Assert.Equal(PolicyActions.Delay, firstRetreat!.Value - firstCrouch!.Value);
+    }
+
+    [Fact]
+    public void LegacyBothSeatsMatchOriginalSamplerAndClockEveryFrame()
+    {
+        const uint seed = 234567;
+        var legacy = Model(new float[ModelPackage.WeightCount]);
+        var session = Session();
+        var source = new AdaptiveSource(() => session.CurrentState, Terry.Value, new InputBuffer(),
+            legacy, legacy, null, seed, AiDifficulty.Easy);
+        uint[] random = [seed, seed ^ 0xA511E9B3u];
+        for (int t = 0; t < 120; t++)
+        {
+            var actual = source.Prepare(t);
+            for (int seat = 0; seat < 2; seat++)
+            {
+                var expected = t < 4 ? None : Vision.Mirror(
+                    PolicyActions.Sample(legacy, new float[Vision.Size], ref random[seat]), seat);
+                Assert.Equal(expected, actual.ForPlayer(seat));
+            }
+            session.StepExact(1, inputSource: source);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LearnedReactionIsTimedFromTheVisibleOpponentPose(bool sequence)
+    {
+        // A direction controlled by only the delayed opponent crouch flag.
+        int bias = sequence ? SequencePolicy.HiddenBias : TemporalPolicy.HiddenBias;
+        int output = sequence ? SequencePolicy.OutputWeights : TemporalPolicy.OutputWeights;
+        var weights = new float[sequence ? SequencePolicy.WeightCount : TemporalPolicy.WeightCount];
+        weights[27] = 16;
+        weights[bias] = -8;
+        weights[output + 48 * TemporalPolicy.Hidden] = 32;
+        weights[output + 96 * TemporalPolicy.Hidden] = -32;
+        if (sequence) weights[SequencePolicy.OutputBias + SequencePolicy.Edge] = 32;
+        var rules = RulesFingerprint.FromJson("{\"fighterId\":\"TerryStrongRisingTackle\"}", 22);
+        var model = sequence
+            ? ModelPackage.CreateSequence(Fighter, "Default", 1, TrainingKind.Clone, weights, 0, 0, rules)
+            : new ModelPackage(Fighter, "Default", 1, TrainingKind.Clone, weights, 0, 0, rules);
+        var policy = new TemporalController(model, AiDifficulty.Normal, 101);
+        int? first = null;
+        for (int t = 0; t < 65; t++)
+        {
+            var view = new float[Vision.Size];
+            if (t >= 17) view[27] = 1;
+            var keys = policy.Tick(view);
+            if (t < 15) Assert.Equal(None, keys);
+            if (policy.Decision != null && keys == Left) first ??= t;
+        }
+        Assert.InRange(first!.Value - 17, 15, 29);
     }
 
     [Fact]
