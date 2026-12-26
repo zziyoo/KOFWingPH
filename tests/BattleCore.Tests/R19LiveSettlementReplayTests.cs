@@ -11,6 +11,19 @@ namespace NewKOF.BattleCore.Tests;
 
 public class R19LiveSettlementReplayTests
 {
+    [Fact]
+    public void DefenseBandsArePaymentProbesOnly()
+    {
+        int[] life=[9,10,110,111,115,116,221,222,333,444,555,666,777,888,999,1000];
+        int[] damage=[9,10,106,111,115,115,115,141,150,177,186,194,203,212,212,221];
+        var payments=life.Select(hp=>RootLifePayment.Resolve(196,hp)).ToArray();
+        Assert.Equal(damage,payments.Select(p=>p.Damage));
+        Assert.All(payments,p=>Assert.Equal(-221,p.Request));
+        var dir=Environment.GetEnvironmentVariable("R19_LIVE_OUTPUT");
+        if (!string.IsNullOrEmpty(dir))
+            File.WriteAllBytes(Path.Combine(dir,"payments.json"),JsonSerializer.SerializeToUtf8Bytes(payments));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -185,6 +198,7 @@ public class R19LiveSettlementReplayTests
             .Select(s=>JsonSerializer.Deserialize<JsonElement[]>(s)!)
             .Where(r=>r[1].GetString()=="end").ToArray();
         var replay=Start();
+        var digests=new List<string>();
         var recordedInputs=JsonSerializer.Deserialize<FrameInput[]>(JsonSerializer.SerializeToUtf8Bytes(
             steps.Select(step=>step.Input)))!;
         for (int t=0;t<length;t++)
@@ -194,7 +208,9 @@ public class R19LiveSettlementReplayTests
             replay=Start(BattleCheckpoint.Read(before));
             replay.StepExact(1,frame=>recordedInputs[frame]);
             Assert.Equal(steps[t].Events.ToArray(),replay.LastCommittedStep!.Events.ToArray());
-            Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(replay.CurrentState));
+            var checkpoint=BattleCheckpoint.Write(state);
+            Assert.Equal(checkpoint,BattleCheckpoint.Write(replay.CurrentState));
+            digests.Add(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(checkpoint)));
             if (state.RootThrow!.Execution is not {} e || 2*t+1>=records.Length) continue;
             var a=records[2*t+seat];
             var b=records[2*t+1-seat];
@@ -215,5 +231,7 @@ public class R19LiveSettlementReplayTests
             Assert.InRange(Math.Abs(state.Fighter(1-seat).PositionX.ToDouble()-b[11].GetDouble()),0,.0001);
             Assert.InRange(Math.Abs(e.Y-b[12].GetSingle()),0,.0001f);
         }
+        if (!string.IsNullOrEmpty(output))
+            File.WriteAllLines(Path.Combine(output,key+".sha256"),digests,new UTF8Encoding(false));
     }
 }

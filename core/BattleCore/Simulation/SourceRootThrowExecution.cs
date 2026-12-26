@@ -22,8 +22,8 @@ public sealed record RootLifePayment(int Frame, int Before, int Request, float D
             _ => throw new ArgumentOutOfRangeException(nameof(life))
         };
         float defense = 100f * (1f / multiplier) / 100f;
-        float amount = Math.Clamp(-request / defense, 1f, life);
-        return new(frame, life, request, defense, (int)MathF.Round(amount, MidpointRounding.AwayFromZero));
+        double amount = Math.Clamp(-(double)request / defense, 1d, life);
+        return new(frame, life, request, defense, (int)Math.Round(amount, MidpointRounding.AwayFromZero));
     }
 }
 

@@ -53,6 +53,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             s.SuperPause.IsActive || s.ScriptedPause.IsActive || s.RoundOutro.IsActive ||
             s.Fighter(0).Id!=0 || s.Fighter(1).Id!=1 || s.Fighter(0).Facing!=Facing.Right ||
             s.Fighter(1).Facing!=Facing.Left || s.Fighters.Any(f=>f.MaxHealth!=1500) ||
+            s.Fighters.Any(f=>f.RecognitionState.LastObservedFrame!=s.Frame-1) ||
             s.Fighter(0).PositionX < -295 || s.Fighter(1).PositionX > 295 ||
             s.Fighter(0).PositionX >= s.Fighter(1).PositionX ||
             Captures is <0 or >2 || (Captures==0 ? Issuer!=null : Issuer is not (0 or 1)))
@@ -150,22 +151,21 @@ public sealed partial class BattleSimulation
             var e=SourceRootThrowExecution.Start(new(s.Frame,a,targets[0].HitId!.Value,(int)source.Facing,
                 source.PositionX,target.PositionX,target.Health));
             round=round with { Issuer=a, Captures=round.Captures+1, Execution=e };
-            next=Project(next,round,e,next.Round);
+            next=Project(next.Frame,next.Fighters.ToArray(),next,round,e,next.Round);
         }
         next=next with { RootThrow=round, SourceGameTimeBase=s.SourceGameTimeBase };
         return new(s.Frame,next.Frame,input,next,step.Contacts,step.Events,step.EventAnchors,
             step.ContactBoxes,step.ObjectContacts,step.TargetAcquisitions);
     }
 
-    private static BattleState Project(BattleState incoming, RootThrowRound round,
+    private static BattleState Project(int frame,FighterState[] fighters,BattleState incoming,RootThrowRound round,
         SourceRootThrowExecution e, RoundState outcome)
     {
         int a=e.Grab.Issuer;
-        var fighters=incoming.Fighters.ToArray();
         fighters[a]=e.ProjectIssuer(fighters[a]);
         fighters[1-a]=e.ProjectReceiver(fighters[1-a]);
         bool done=e.StateNumber==0;
-        return new BattleState(incoming.Frame,fighters,incoming.StateVersion,outcome) {
+        return new BattleState(frame,fighters,incoming.StateVersion,outcome) {
             RootThrow=round with { Execution=done ? null : e },
             SourceGameTimeBase=SourceRootThrowExecution.ClockOrigin,
             SourceTargets=done ? null : e.Released ? Array.Empty<SourceTargetRelation>() : incoming.SourceTargets,
@@ -205,10 +205,7 @@ public sealed partial class BattleSimulation
                 definition.Commands,definition.UseCommandPriority,globalPaused:e.Pause>0,actionInputLocked:true);
             fighters[i]=f with { Recognition=recognition };
         }
-        var next=new BattleState(s.Frame+1,fighters,s.StateVersion) {
-            SourceTargets=s.SourceTargets, SourceTargetedBy=s.SourceTargetedBy
-        };
-        next=Project(next,round,e,outcome);
+        var next=Project(s.Frame+1,fighters,s,round,e,outcome);
         return new(s.Frame,next.Frame,input,next,events:events.AsReadOnly());
     }
 }
