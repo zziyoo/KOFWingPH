@@ -28,11 +28,14 @@ internal sealed record RootRead(int Slot, bool DuringStop = true, RootQuery Quer
 internal sealed record RootSelf(int Slot, int Palette, int Standing, int Crouching, int Air)
     : RootRule(Slot, true);
 internal sealed record RootOverride(int Slot, InputBits Button, int Number) : RootRule(Slot, false);
+internal sealed record RootBufferedRoute(int Slot,int Number) : RootRule(Slot,false);
 internal sealed record RootFreeze(int Slot, InputBits Button, int Duration, bool Super) : RootRule(Slot, true);
 
 internal sealed class RootBank
 {
     internal int Palette { get; }
+    internal RootCommandHelperPlan? CommandHelpers { get; }
+    internal bool HasFreeze => _lists.Any(l => l.Any(r => r is RootFreeze));
     private readonly Dictionary<string, RootMove> _moves;
     private readonly Dictionary<int, RootHeader> _headers;
     private readonly RootRule[][] _lists;
@@ -44,9 +47,10 @@ internal sealed class RootBank
     internal ReadOnlySpan<RootRule> List(int number) => _lists[number + 3];
 
     internal RootBank(int palette, RootMove[] moves, RootHeader[] headers, RootRule[]? minus3 = null,
-        RootRule[]? minus2 = null, RootRule[]? minus1 = null, int[]? singleHolds = null)
+        RootRule[]? minus2 = null, RootRule[]? minus1 = null, int[]? singleHolds = null,
+        RootCommandHelperPlan? commandHelpers = null)
     {
-        Palette = palette;
+        Palette = palette;CommandHelpers = commandHelpers;
         _singleHolds = (singleHolds ?? []).ToHashSet();
         _moves = moves.ToDictionary(m => m.Id);
         _headers = headers.ToDictionary(h => h.Number);
@@ -75,6 +79,7 @@ internal sealed class RootBank
                     RootSelf s => list == -2 && s.Palette is >= 1 and <= 12 &&
                         new[] { s.Standing, s.Crouching, s.Air }.All(_headers.ContainsKey),
                     RootOverride c => list == -1 && SingleButton(c.Button) && _headers.ContainsKey(c.Number),
+                    RootBufferedRoute b => list == -1 && CommandHelpers!=null && _headers.ContainsKey(b.Number),
                     RootFreeze p => list == -2 && SingleButton(p.Button) &&
                         p.Duration is >= 1 and <= ScriptedPauseState.ResetCounter,
                     _ => false
@@ -106,10 +111,14 @@ internal sealed class RootBank
                 binding.OwnOnGuard is int guard && !peer._headers.ContainsKey(guard))
                 throw new NotSupportedException("Only bound root melee actions and validated hit transfers are supported.");
         }
-        return new {
+        if (CommandHelpers is {} helper && (!fighter.Commands.Any(c=>c.CommandId==helper.CommandId)||
+            fighter.Moves.Any(m=>m.CommandId==helper.CommandId)))
+            throw new NotSupportedException("The root buffer command must have a distinct recognized input.");
+        var ordinary = new {
             Fighter = fighter, Palette, Holds = _singleHolds.Order(), Moves = _moves.Values, Headers = _headers.Values,
             Lists = _lists.Select(list => list.Select(r => new { Kind = r.GetType().Name, Rule = (object)r }))
         };
+        return CommandHelpers is null ? ordinary : new { Root = ordinary, CommandHelpers };
     }
 
     internal void Validate(RootReversalState s, FighterState f, bool finished)
@@ -151,7 +160,8 @@ internal sealed class RootReversalPlan
     {
         Roster = roster;
         _banks = [first, second];
-        if (roster.UsePlayerRecoveryRules || roster.ActionBufferFramesOverride != null)
+        if (roster.UsePlayerRecoveryRules || roster.ActionBufferFramesOverride != null ||
+            (_banks.Any(b => b.CommandHelpers is not null) && _banks.Any(b => b.HasFreeze)))
             throw new NotSupportedException("Only ordinary two-root rounds.");
         // Compatibility check, never a whitelist or a source of controller results.
         var bound = new {
@@ -177,11 +187,17 @@ internal sealed class RootReversalPlan
             return;
         }
         RootReversalState.Validate(state);
+        if (_banks.Any(b => b.CommandHelpers is not null) &&
+            (state.ScriptedPause.IsActive || state.SuperPause.IsActive))
+            throw new NotSupportedException("Global freezes are not proved for command helpers.");
         foreach (var f in state.Fighters)
         {
             var root = f.RootReversal!;
             if (root.Program != Key) throw new ArgumentException("Root checkpoint belongs to a different program.");
             Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
+            var helper=Bank(root.Seat).CommandHelpers;
+            if((helper is null)!=(root.CommandHelpers is null))throw new ArgumentException("Missing or unexpected root command-helper state.");
+            if(helper is not null)helper.Validate(root.CommandHelpers!,state.Frame,state.Round.IsFinished);
         }
     }
 }

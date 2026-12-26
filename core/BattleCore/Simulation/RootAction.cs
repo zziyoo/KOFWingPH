@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
@@ -9,7 +10,8 @@ internal readonly record struct RootEntry(int Owner, int Number, int Animation, 
 
 // Diagnostics are outputs of the transaction, never replay inputs.
 internal sealed record RootTrace(IReadOnlyList<string> Path, IReadOnlyList<RootGate> Gates,
-    IReadOnlyList<RootEntry> Headers, IReadOnlyList<string> Clocks);
+    IReadOnlyList<RootEntry> Headers, IReadOnlyList<string> Clocks,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RootParentWrite>? ParentWrites=null);
 
 // One invocation per actor per Step. Nothing on this object survives a commit.
 internal sealed class RootAction
@@ -24,11 +26,13 @@ internal sealed class RootAction
     private readonly List<RootEntry> _headers = [];
     private readonly List<string> _clocks = [];
     private RootReversalState _s;
+    private readonly List<RootParentWrite> _parentWrites=[];
+    private bool _commandSelected;
     internal RootFreeze? Freeze { get; private set; }
-    internal RootTrace Trace => new(_path.AsReadOnly(), _gates.AsReadOnly(), _headers.AsReadOnly(), _clocks.AsReadOnly());
+    internal RootTrace Trace => new(_path.AsReadOnly(), _gates.AsReadOnly(), _headers.AsReadOnly(), _clocks.AsReadOnly(),Own.CommandHelpers is null?null:_parentWrites.AsReadOnly());
     private RootBank Own => _plan.Bank(_seat);
     private bool Owned => _s.CodeOwner == _seat;
-    internal bool Interrupt => _s.Pending && Owned && _s.Contact.MoveReversed > 0;
+    internal bool Interrupt => _commandSelected || _s.Pending && Owned && _s.Contact.MoveReversed > 0;
     internal bool LocksAction => Interrupt || !Owned || !_s.Ctrl && _s.Number > 0 && !_s.Pending;
 
     internal RootAction(RootReversalPlan plan, BattleState state, FrameInput input, int seat)
@@ -42,6 +46,14 @@ internal sealed class RootAction
         _paused = state.SuperPause.Frozen(seat);
         if (_paused) return;
         var bits = input.ForPlayer(seat);
+        if(Own.CommandHelpers is {} helper)
+        {
+            var definition=plan.Roster.Fighter(seat);
+            var sampled=actor.RecognitionState.Advance(bits,actor.Facing,state.Frame,seat,definition.Commands,
+                useCommandPriority:definition.UseCommandPriority,inHitPause:_hitPause);
+            bool recognized=sampled.Buffer.Any(b=>b.Match.CommandId==helper.CommandId&&b.Match.RecognizedFrame==_frame);
+            _s=_s with {CommandHelpers=helper.Sample(_s.CommandHelpers??RootCommandHelperState.Fresh,_frame,recognized,_hitPause)};
+        }
         if (Owned) Run(-3, bits);
         Run(-2, bits);
         if (Owned) Run(-1, bits);
@@ -76,6 +88,16 @@ internal sealed class RootAction
                     if (_s.Pending && _s.Contact.MoveReversed > 0 && (bits & command.Button) != 0)
                     {
                         Select(_seat, command.Number, list, command.Index);
+                        return;
+                    }
+                    break;
+                case RootBufferedRoute route:
+                    var buffer=_s.CommandHelpers!;
+                    _gates.Add(new(list,rule.Index,buffer.CommandRemaining>0?"command-live":"command-expired",buffer.ParentValue));
+                    if(_s.Ctrl && _s.Pose!=RootPose.Air && (buffer.CommandRemaining>0 || buffer.ParentValue==Own.CommandHelpers!.Value))
+                    {
+                        Select(_seat,route.Number,list,route.Index);
+                        _commandSelected=true;
                         return;
                     }
                     break;
@@ -126,6 +148,7 @@ internal sealed class RootAction
         {
             BodyCall();
             if (_s.Pending) BodyCall();
+            ExecuteCommandHelpers();
             return;
         }
 
@@ -181,6 +204,13 @@ internal sealed class RootAction
             }
         }
         _s = _s with { Time = checked(_s.Time + 1) };
+        ExecuteCommandHelpers();
+    }
+
+    private void ExecuteCommandHelpers()
+    {
+        if(Own.CommandHelpers is {} helper)
+            _s=_s with {CommandHelpers=helper.Execute(_s.CommandHelpers!,_frame,_s.Ctrl,_parentWrites)};
     }
 
     internal void Settle(FighterState[] fighters, RootContactKind? contact, string? incoming, bool guarded)
