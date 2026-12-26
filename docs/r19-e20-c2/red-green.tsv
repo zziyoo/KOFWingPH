@@ -1,0 +1,22 @@
+run	testName	before	integration
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.DistinctAirCannotUseNegativeActionBesideRestart(seat: 0, destination: False)	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.DistinctAirCannotUseNegativeActionBesideRestart(seat: 1, destination: True)	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 0, fault: "lost-after-retirement")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 0, fault: "lost-before-retirement")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 0, fault: "lost-e18-pair")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 0, fault: "motion")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 0, fault: "unstarted")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 1, fault: "lost-after-retirement")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 1, fault: "lost-before-retirement")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 1, fault: "lost-e18-pair")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 1, fault: "motion")	Expected ArgumentException, accepted instead	Passed
+all-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.MixedRestartRejectsImpossibleRestores(seat: 1, fault: "unstarted")	Expected ArgumentException, accepted instead	Passed
+clock-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.SameActionRestartsBesideInheritedOrDistinctAir(seat: 0, inherit: False)	Expected AIR tick 0, observed 4	Passed
+clock-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.SameActionRestartsBesideInheritedOrDistinctAir(seat: 0, inherit: True)	Expected AIR tick 0, observed 4	Passed
+clock-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.SameActionRestartsBesideInheritedOrDistinctAir(seat: 1, inherit: False)	Expected AIR tick 0, observed 4	Passed
+clock-red	NewKOF.BattleCore.Tests.R19ExplicitAnimationRestartTests.SameActionRestartsBesideInheritedOrDistinctAir(seat: 1, inherit: True)	Expected AIR tick 0, observed 4	Passed
+red	NewKOF.BattleCore.Tests.R19E20InheritedAnimationTests.RejectWireOutsideOneExactOwnedEdge(fault: "invalid-inherited-air")	Expected ArgumentException, accepted instead	Passed
+red	NewKOF.BattleCore.Tests.R19E20InheritedAnimationTests.RestoredRetainedHelperCannotDisappearOrOverspendPauseTicks(seat: 0, remove: False)	Expected ArgumentException, accepted instead	Passed
+red	NewKOF.BattleCore.Tests.R19E20InheritedAnimationTests.RestoredRetainedHelperCannotDisappearOrOverspendPauseTicks(seat: 0, remove: True)	Expected ArgumentException, accepted instead	Passed
+red	NewKOF.BattleCore.Tests.R19E20InheritedAnimationTests.RestoredRetainedHelperCannotDisappearOrOverspendPauseTicks(seat: 1, remove: False)	Expected ArgumentException, accepted instead	Passed
+red	NewKOF.BattleCore.Tests.R19E20InheritedAnimationTests.RestoredRetainedHelperCannotDisappearOrOverspendPauseTicks(seat: 1, remove: True)	Expected ArgumentException, accepted instead	Passed

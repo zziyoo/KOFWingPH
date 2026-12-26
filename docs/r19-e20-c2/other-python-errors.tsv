@@ -1,0 +1,9 @@
+suite	testOrClass	clean	reason	rerunWithInputs
+tools/R18A	setUpClass (test_strong_waves.StrongWaveImportTests)	setUpClass	terry.zip	Passed
+tools/R18B	setUpClass (test_specials.SpecialImportTests)	setUpClass	terry.zip	Passed
+tools/R18C	setUpClass (test_charges.Charges)	setUpClass	terry.zip	Passed
+tools/R18C	setUpClass (test_mow_build.MowBuild)	setUpClass	terry.zip	Passed
+tools/R18C	setUpClass (test_mow_source.MowSource)	setUpClass	terry.zip	Passed
+tools/R18D	setUpClass (test_dunk.PowerDunk)	setUpClass	terry.zip	Passed
+tools/Stage31Validation	test_mirror_regressions.MirrorTests.test_headless_replay_keeps_every_non_output_argument	error	duel.args.txt	Passed
+tools/Stage31Validation	test_mirror_regressions.MirrorTests.test_nonzero_exit_is_recorded_and_rejected	error	duel.args.txt	Passed
