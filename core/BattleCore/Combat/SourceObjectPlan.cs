@@ -803,14 +803,37 @@ public sealed partial class SourceObjectPlan
             args[0].GetProperty("value").GetString()=="time" && args[0].GetProperty("args").GetArrayLength()==0 &&
             ExactParentLiteral(args[1],out int tick) && tick>=0 && tick<total;
     }
+    private static bool ExactOwnedParentPredicate(JsonElement node,SourceControllerProgram program)
+    {
+        if(ExactParentLiteral(node,out int literal))return literal is 0 or 1;
+        bool Local(JsonElement n){
+            if(n.GetProperty("kind").GetString()!="symbol" || n.GetProperty("args").GetArrayLength()!=0)return false;
+            var v=n.GetProperty("value").GetString();
+            return v is not null && program.InitialVariables.ContainsKey(v) &&
+                Enumerable.Range(0,60).Any(i=>v==SourceRootIntegerBank.Key(i));
+        }
+        if(Local(node))return true;
+        var kind=node.GetProperty("kind").GetString();
+        var op=node.GetProperty("value").GetString();
+        var args=node.GetProperty("args");
+        if(kind=="unary" && op=="!" && args.GetArrayLength()==1)
+            return ExactOwnedParentPredicate(args[0],program);
+        if(kind is "group" or "binary" && op is "&&" or "||" && args.GetArrayLength()==2)
+            return args.EnumerateArray().All(n=>ExactOwnedParentPredicate(n,program));
+        if(kind=="binary" && op is "=" or "!=" && args.GetArrayLength()==2)
+            return ExactParentWriteClock(node,program.TotalFrames) ||
+                Local(args[0]) && ExactParentLiteral(args[1],out _) ||
+                Local(args[1]) && ExactParentLiteral(args[0],out _);
+        return false;
+    }
     private void ValidateRepeatParentWrites(SourceRootScope scope,SourceControllerProgram program,JsonElement creatorGuard)
     {
         bool terminalSeen=false;
         foreach(var controller in program.Controllers){
             if(controller.Kind=="terminal")terminalSeen=true;
             if(controller.Kind!="parentvarset")continue;
-            if(terminalSeen || controller.Persistent is not (0 or 1) || !ExactParentWriteClock(controller.Condition,program.TotalFrames))
-                throw new ArgumentException("Repeat ParentVarSet needs a proved clock before retirement.");
+            if(terminalSeen || controller.Persistent is not (0 or 1) || !(scope.RepeatOwnedRootParentPredicate?ExactOwnedParentPredicate(controller.Condition,program):ExactParentWriteClock(controller.Condition,program.TotalFrames)))
+                throw new ArgumentException("Repeat ParentVarSet needs a proved local predicate or clock before retirement.");
             var (slot,expr)=controller.Values.Single();
             var rootWriters=scope.Writes.Where(w=>w.Slot==slot).ToArray();
             if(scope.NativeIntegers?.Keys.Contains(slot)!=true || rootWriters.Length==0 ||

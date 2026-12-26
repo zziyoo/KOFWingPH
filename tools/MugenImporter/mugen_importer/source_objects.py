@@ -53,6 +53,38 @@ def clock(row, symbol):
     return literal(expr.args[1].value,row,"trigger")
 
 
+def owned_parent_predicate(expr,total,initial):
+    """Check the unlowered tree; a dead branch must not hide an unproved read."""
+    def integer(n):
+        if n.kind=='number' and not n.args and re.fullmatch(r'-?[0-9]+',n.value):
+            v=int(n.value)
+            return v if -2147483648<=v<=2147483647 else None
+        if n.kind=='unary' and n.value in ('+','-') and len(n.args)==1 and n.args[0].kind=='number':
+            v=integer(n.args[0])
+            return (-v if n.value=='-' else v) if v is not None and v>=0 else None
+        return None
+    def local(n):
+        if n.kind!='call' or n.value!='var' or len(n.args)!=1:return False
+        a=n.args[0]
+        if a.kind!='number' or a.args or not re.fullmatch(r'0|[1-9][0-9]?',a.value):return False
+        k='var('+a.value+')'
+        return int(a.value)<60 and k in initial
+    def allowed(n):
+        if n.kind=='number':return integer(n) in (0,1)
+        if local(n):return True
+        if n.kind=='unary' and n.value=='!' and len(n.args)==1:return allowed(n.args[0])
+        if n.kind in ('group','binary') and n.value in ('&&','||') and len(n.args)==2:
+            return all(allowed(a) for a in n.args)
+        if n.kind=='binary' and n.value in ('=','!=') and len(n.args)==2:
+            a,b=n.args
+            if a==Expr('symbol','time'):
+                t=integer(b)
+                return n.value=='=' and b.kind=='number' and t is not None and 0<=t<total
+            return local(a) and integer(b) is not None or local(b) and integer(a) is not None
+        return False
+    return allowed(expr)
+
+
 def variable(row, values):
     expect(("v" in values) != ("fv" in values) or len(
         [k for k in values if re.fullmatch(r"var\([0-9]+\)",k)]) == 1,
@@ -142,6 +174,7 @@ class ObjectLink:
     repeat_owned_root_creator: bool = False
     repeat_owned_root_creator_clock: bool = False
     repeat_owned_root_parent_write: bool = False
+    repeat_owned_root_parent_predicate: bool = False
     isolated_phase_source_id: int | None = None
     isolated_phase_body: int | None = None
     global_phases: dict = field(default_factory=dict)
@@ -444,6 +477,7 @@ class ObjectLink:
             if self.repeat_owned_root_creator:report["sourceObjectPlan"]["repeatOwnedRootCreator"]=True
             if self.repeat_owned_root_creator_clock:report["sourceObjectPlan"]["repeatOwnedRootCreatorClock"]=True
             if self.repeat_owned_root_parent_write:report["sourceObjectPlan"]["repeatOwnedRootParentWrite"]=True
+            if self.repeat_owned_root_parent_predicate:report["sourceObjectPlan"]["repeatOwnedRootParentPredicate"]=True
             if self.transfer_runtime:
                 air=sorted(self.receiver_air.items())
                 report['sourceObjectPlan']['targetStateDomain']={'localCoord':list(dims),
@@ -545,6 +579,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
     link.repeat_owned_root_creator=domain.get("repeatOwnedRootCreator") is True
     link.repeat_owned_root_creator_clock=domain.get("repeatOwnedRootCreatorClock") is True
     link.repeat_owned_root_parent_write=domain.get("repeatOwnedRootParentWrite") is True
+    link.repeat_owned_root_parent_predicate=domain.get("repeatOwnedRootParentPredicate") is True
     link.own_minus_three=(link.root_only and domain.get("ownMinusThree") is True) or link.own_minus_three_with_root_creators
     if link.own_minus_three_with_root_creators:
         with link.checking("own-phase-creator"):
@@ -1383,7 +1418,11 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
             else:
                 value=literal(raw,c,"value","dynamic parent write needs a proved arithmetic interval")
                 expr=cond(c)
-                if target!=link.palette_source_target and (link.schema_version!=2 or expr!=constant(1)):
+                if (link.repeat_owned_root_parent_predicate and target==link.isolated_phase_body and kind=="parentvarset"):
+                    # All owned slot declarations are known only after parsing the body.
+                    # Validate before lowering in the output pass below.
+                    pass
+                elif target!=link.palette_source_target and (link.schema_version!=2 or expr!=constant(1)):
                     t=clock(c,"time")
                     expect(0<=t<total,c,"trigger","parent write is outside authored lifetime")
                 parsed.append((c,kind,expr,slot,value))
@@ -1407,6 +1446,9 @@ def lower_neutral(sid,obj,creator,input_enabled,action_rows,commands,policy,link
     explicit_input=authored_timeline or len(bindings)>1 or (input_enabled and target==link.palette_source_target)
     expect(link.schema_version==2 or not explicit_input,creator,'keyctrl','multiple input slots require v2')
     for c,kind,expr,slot,value in parsed:
+        if link.repeat_owned_root_parent_predicate and target==link.isolated_phase_body and kind=="parentvarset":
+            expect(owned_parent_predicate(expr,total,initial),c,"trigger",
+                   "repeat parent predicate requires only declared owned integer reads and exact local boolean terms")
         if kind=='varset' and slot in bindings:
             edge=expr.kind=='group' and expr.value=='&&' and expr.args[0].kind=='command' and expr.args[0].value.startswith('press')
             expect(edge,c,'variable','non-input writer could overwrite a physical latch')
