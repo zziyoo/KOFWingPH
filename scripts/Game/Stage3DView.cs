@@ -127,6 +127,14 @@ internal sealed class Stage3DView
         }
     }
 
+    // TIME in the H2 water shader would otherwise keep changing the last
+    // confirmed pose. Only hold explicit player pauses, never the intro.
+    public void HoldFrame(bool hold)
+    {
+        var mode = hold ? SubViewport.UpdateMode.Disabled : SubViewport.UpdateMode.WhenVisible;
+        if (_viewport.RenderTargetUpdateMode != mode) _viewport.RenderTargetUpdateMode = mode;
+    }
+
     public void SetContact(int seat, float x, float height)
     {
         if (_settings.ContactOpacity == 0) return;

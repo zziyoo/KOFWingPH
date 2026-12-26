@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "previewOnly": [
+    {
+      "fighter": "KyoOrochiType",
+      "state": 1105,
+      "controller": "HitDef",
+      "time": 50,
+      "add": [
+        80,
+        -40,
+        -140
+      ],
+      "mul": [
+        256,
+        256,
+        256
+      ],
+      "sinadd": [
+        100,
+        100,
+        100,
+        15
+      ],
+      "color": 0,
+      "invertall": true
+    },
+    {
+      "fighter": "Krizalid",
+      "state": 3510,
+      "controller": "HitDef",
+      "time": 100,
+      "add": [
+        160,
+        40,
+        20
+      ],
+      "mul": [
+        240,
+        210,
+        130
+      ],
+      "sinadd": [
+        60,
+        30,
+        0,
+        20
+      ],
+      "color": 256,
+      "invertall": true
+    }
+  ]
+}

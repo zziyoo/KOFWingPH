@@ -34,7 +34,7 @@ public sealed class FighterVisual
         _combatSurface.Restore();
         CanvasItem? target = _body.Visible ? _body : _sprite?.CanvasSprite;
         if (target is not { Visible: true }) return null;
-        if (sample is { } s) _combatSurface.Show(target, s, ReduceFlashes);
+        if (sample is { } s) _combatSurface.Show(target, s, ReduceFlashes, _body.Visible ? null : _sprite?.ActiveLookup);
         return _body.Visible ? _body.GetGlobalRect() : _sprite?.VisibleWorldRect;
     }
 
@@ -84,6 +84,7 @@ public sealed class FighterVisual
         if (ReferenceEquals(_set, set))
             return;
 
+        RestoreBody();
         _set = set;
         _sprite?.Dispose();
         _sprite = MugenSpriteVisual.TryLoad(_root, VisualId(set), OverrideApplies(set));

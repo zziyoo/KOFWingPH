@@ -7,24 +7,25 @@
       "event": "ProjectileHit",
       "time": 24,
       "add": [
-        26,
-        5,
-        0
+        94,
+        44,
+        -6
       ],
       "mul": [
-        332,
-        182,
-        74
+        342,
+        231,
+        193
       ],
       "sinadd": [
-        22,
-        12,
-        5,
+        28,
+        25,
+        14,
         12
       ],
-      "color": 42,
+      "color": 32,
       "invertall": false,
-      "flame": "ember"
+      "flame": "ember",
+      "previewFadeTicks": 5
     },
     {
       "fighter": "TerryStrongRisingTackle",
@@ -32,24 +33,25 @@
       "event": "Hit",
       "time": 24,
       "add": [
-        26,
-        5,
-        0
+        94,
+        44,
+        -6
       ],
       "mul": [
-        332,
-        182,
-        74
+        342,
+        231,
+        193
       ],
       "sinadd": [
-        22,
-        12,
-        5,
+        28,
+        25,
+        14,
         12
       ],
-      "color": 42,
+      "color": 32,
       "invertall": false,
-      "flame": "ember"
+      "flame": "ember",
+      "previewFadeTicks": 5
     },
     {
       "fighter": "TerryStrongRisingTackle",
@@ -57,24 +59,25 @@
       "event": "Hit",
       "time": 24,
       "add": [
-        26,
-        5,
-        0
+        94,
+        44,
+        -6
       ],
       "mul": [
-        332,
-        182,
-        74
+        342,
+        231,
+        193
       ],
       "sinadd": [
-        22,
-        12,
-        5,
+        28,
+        25,
+        14,
         12
       ],
-      "color": 42,
+      "color": 32,
       "invertall": false,
-      "flame": "ember"
+      "flame": "ember",
+      "previewFadeTicks": 5
     }
   ],
   "blends": [

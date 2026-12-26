@@ -77,7 +77,8 @@ public partial class BattleScene
                 $"pose={_combatClock.Pose?.Frame} seat={seat} hp={frame.StateAfter.Fighter(seat).Health} " +
                 $"hitpause={state.Fighter(seat).HitstopRemainingFrames} super={state.SuperPause.Frozen(seat)} " +
                 $"system={state.ScriptedPause.IsActive} ko={frame.StateAfter.RoundOutro.IsActive} " +
-                $"move={sample?.Rule.Move ?? "-"} age={sample?.Age ?? -1}");
+                $"move={sample?.Rule.Move ?? "-"} age={sample?.Age ?? -1} " +
+                $"reset={_combatClock.RecoveryController(seat)} ghosts={_afterimageLayer?.ActiveGhostCount ?? 0}");
         }
     }
 
@@ -103,7 +104,8 @@ public partial class BattleScene
                 _accents[seat]?.Hide();
                 continue;
             }
-            (_accents[seat] ??= new CombatAccent(this, _fx)).Draw(bounds.Value, sample, style, ticks);
+            (_accents[seat] ??= new CombatAccent(this, _fx)).Draw(bounds.Value, sample, style, ticks,
+                TargetVisual(seat)?.SpriteSource?.CanvasSprite);
         }
     }
 

@@ -145,6 +145,8 @@ public sealed partial class StageVisualLayer : Node2D
         }
     }
 
+    internal void HoldFrame(bool hold) => _view3D?.HoldFrame(hold);
+
     public void Advance(double delta, bool paused)
     {
         if (!paused)

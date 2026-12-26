@@ -100,6 +100,7 @@ internal sealed class MugenSpriteVisual
         ? value.Clip.FirstPassFrames(value.Timeline) : 0;
 
     internal Sprite2D CanvasSprite => _sprite;
+    internal Texture2D? ActiveLookup => _activeLookup;
     private CompanionBlend? _blend;
     internal bool UsesBlend(CombatVisualPlan? plan, string clip) =>
         plan?.Blend(_binding.VisualId, clip) is { } config && BlendEffect.Parse(config.Mode) != BlendMode.Legacy;
@@ -200,7 +201,7 @@ internal sealed class MugenSpriteVisual
             FlipV = _sprite.FlipV,
             Visible = true,
         };
-        if (_paintMaterial is not null && _sprite.Material == _paintMaterial)
+        if (_activeLookup is not null && _paintMaterial is not null)
         {
             // A detached afterimage must not inherit later poses or hit flashes.
             var snapshot = (ShaderMaterial)_paintMaterial.Duplicate();
@@ -568,7 +569,7 @@ internal sealed class MugenSpriteVisual
     {
         _blend?.Before();
         bool visible = ApplyFrame(clip, visualFrame, moveFrame, inMove, facingLeft, moveId, phase, rotationDegrees);
-        if (visible) _blend?.After();
+        if (visible) _blend?.After(_activeLookup);
         return visible;
     }
 

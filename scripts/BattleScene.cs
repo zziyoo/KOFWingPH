@@ -1689,6 +1689,8 @@ public partial class BattleScene : Node2D
                 ? _team.Advance(delta, _tracedSource)
                 : _match.Advance(delta, _tracedSource);
         }
+        if (_afterimageLayer != null)
+            _afterimageLayer.StepSeconds = _paused ? 0 : FramePaused ? delta : null;
         PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
@@ -1742,6 +1744,7 @@ public partial class BattleScene : Node2D
             bool frozen = FramePaused && steps == 0;
             if (!maxPaused && !frozen)
                 UpdateManagedCamera(delta, snap: false, travel: SampleManagedGroundTravel());
+            _stageVisual?.HoldFrame(frozen || _paused && _inputMap.TrackingMenuInput);
             _stageVisual?.Advance(delta, _paused || maxPaused || frozen);
             if (_trainingMode && !_paused) TrainingPresented?.Invoke();
         }

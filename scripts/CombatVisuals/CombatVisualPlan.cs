@@ -38,6 +38,7 @@ internal sealed class CombatVisualPlan
                 || rule.Sinadd is not { Length: 4 } || rule.Sinadd.Contains(int.MinValue)
                 || Enumerable.Range(0, 3).Any(c => (long)rule.Add[c] + Math.Abs(rule.Sinadd[c]) > int.MaxValue
                     || (long)rule.Add[c] - Math.Abs(rule.Sinadd[c]) < int.MinValue)
+                || rule.PreviewFadeTicks < 0 || rule.PreviewFadeTicks > Math.Max(0, rule.Time)
                 || !float.IsFinite(rule.Color) || rule.Flame is not (null or "ember" or "violet")
                 || !plan._rules.TryAdd((rule.Fighter, rule.Move, Enum.Parse<BattleEventType>(rule.Event)), rule))
                 throw new InvalidDataException("Invalid or ambiguous combat palette rule.");
@@ -59,7 +60,7 @@ internal sealed record Direction(bool Focus = false, bool Dim = false, bool Halo
 
 internal sealed record PaletteRule(string Fighter, string Move, string Event, [property: JsonRequired] int Time,
     int[] Add, int[] Mul, int[] Sinadd, [property: JsonRequired] float Color,
-    [property: JsonRequired] bool Invertall, string? Flame = null)
+    [property: JsonRequired] bool Invertall, string? Flame = null, int PreviewFadeTicks = 0)
 {
     // R19D: signed period, two-tick offset, truncate each wave component toward zero.
     internal long Offset(int channel, int age)

@@ -1,5 +1,7 @@
 # N 与 I/J 的表现接口
 
+> 本文记录 N 基线 ab36d7a。N2 已集成 I2 和 H2，调整了预览色阶、轮廓与暂停处理。当前参数和实机结果见 [N2 集成验收](N2.md)。
+
 N 从 main 28363a1 独立开发。对照只读 I/J 联调版本 cc5f578。此分支不引入选人、编辑器、存档或 UI 资源。
 
 - I 的换人、回合重绑仍由 BattleScene.BindPalette 管理。J 的 SpritePalette.Lookup(false, spriteIndex, page, atlas) 负责 atlas 摘要和每席的 bank 选择。它给当前本体 ShaderMaterial 绑定 painted，按宽度至多 255、两行、最近邻、首行原 RGB 升序、次行替换 RGB 精确查表。没有匹配的帧或色值沿用原样。N 不自行选 bank。

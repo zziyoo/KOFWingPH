@@ -7,24 +7,25 @@
       "event": "ProjectileHit",
       "time": 18,
       "add": [
-        18,
-        1,
-        36
+        52,
+        16,
+        100
       ],
       "mul": [
-        196,
-        108,
-        337
+        273,
+        201,
+        353
       ],
       "sinadd": [
-        14,
-        8,
-        28,
+        20,
+        20,
+        25,
         9
       ],
-      "color": 32,
+      "color": 35,
       "invertall": false,
-      "flame": "violet"
+      "flame": "violet",
+      "previewFadeTicks": 4
     },
     {
       "fighter": "TerryStrongRisingTackle",
@@ -32,24 +33,25 @@
       "event": "Hit",
       "time": 18,
       "add": [
-        18,
-        1,
-        36
+        52,
+        16,
+        100
       ],
       "mul": [
-        196,
-        108,
-        337
+        273,
+        201,
+        353
       ],
       "sinadd": [
-        14,
-        8,
-        28,
+        20,
+        20,
+        25,
         9
       ],
-      "color": 32,
+      "color": 35,
       "invertall": false,
-      "flame": "violet"
+      "flame": "violet",
+      "previewFadeTicks": 4
     },
     {
       "fighter": "TerryStrongRisingTackle",
@@ -57,24 +59,25 @@
       "event": "Hit",
       "time": 18,
       "add": [
-        18,
-        1,
-        36
+        52,
+        16,
+        100
       ],
       "mul": [
-        196,
-        108,
-        337
+        273,
+        201,
+        353
       ],
       "sinadd": [
-        14,
-        8,
-        28,
+        20,
+        20,
+        25,
         9
       ],
-      "color": 32,
+      "color": 35,
       "invertall": false,
-      "flame": "violet"
+      "flame": "violet",
+      "previewFadeTicks": 4
     }
   ],
   "blends": [

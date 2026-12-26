@@ -18,20 +18,19 @@ internal sealed class CombatSurface
         _previous = null;
     }
 
-    internal static void BindTable(Material? original, ShaderMaterial output)
+    internal static void BindTable(Texture2D? table, ShaderMaterial output)
     {
-        var table = (original as ShaderMaterial)?.GetShaderParameter("painted").AsGodotObject() as Texture2D;
         output.SetShaderParameter("use_table", table != null);
         output.SetShaderParameter("painted", table == null ? default(Variant) : table);
     }
 
-    internal void Show(CanvasItem target, PaletteSample sample, bool reduced)
+    internal void Show(CanvasItem target, PaletteSample sample, bool reduced, Texture2D? table = null)
     {
         Restore();
         _body ??= new ShaderMaterial { Shader = BodyShader.Value };
         _previous = target.Material;
         _target = target;
-        BindTable(_previous, _body);
+        BindTable(table, _body);
         _body.SetShaderParameter("geometry", target is ColorRect);
         var (rule, t) = sample;
         float Offset(int c) => (reduced ? rule.Add[c] : rule.Offset(c, t)) / 255f;
@@ -39,7 +38,11 @@ internal sealed class CombatSurface
         _body.SetShaderParameter("gain", new Vector3(rule.Mul[0], rule.Mul[1], rule.Mul[2]) / 256f);
         _body.SetShaderParameter("saturation", rule.Color / 256f);
         _body.SetShaderParameter("invert_all", rule.Invertall && !reduced);
-        _body.SetShaderParameter("strength", reduced ? .35f : 1f);
+        // Only authored previews request a tail. A sourced PalFX retains full
+        // strength through its last tick. Fade toward this seat's painted RGB.
+        float fade = rule.PreviewFadeTicks == 0 ? 1f
+            : Math.Min(1f, (rule.Time - t) / (rule.PreviewFadeTicks + 1f));
+        _body.SetShaderParameter("strength", fade * (reduced ? .35f : 1f));
         target.Material = _body;
     }
 
@@ -87,10 +90,10 @@ internal sealed class CompanionBlend
     }
 
     internal void Before() => _sprite.Material = _source;
-    internal void After()
+    internal void After(Texture2D? table)
     {
         _source = _sprite.Material;
-        CombatSurface.BindTable(_source, _blend);
+        CombatSurface.BindTable(table, _blend);
         _sprite.Material = _blend;
     }
 }

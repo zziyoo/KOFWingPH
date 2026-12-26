@@ -41,6 +41,8 @@ internal sealed class CombatVisualClock(CombatVisualPlan plan)
     private readonly PaletteClock[] _body = [new(), new()];
     private readonly PaletteSample?[] _preview = new PaletteSample?[2];
     private readonly Queue<PresentationFrame> _poses = new();
+    private readonly int[] _recovery = new int[2];
+    internal int RecoveryController(int seat) => _recovery[seat];
     private int _scope, _last = -1;
     internal BattleState? Pose { get; private set; }
     internal PaletteSample? Sample(int seat) => _preview[seat] ?? _body[seat].Shown;
@@ -66,6 +68,7 @@ internal sealed class CombatVisualClock(CombatVisualPlan plan)
     {
         foreach (var body in _body) body.Clear();
         Array.Clear(_preview);
+        Array.Clear(_recovery);
         _poses.Clear();
         Pose = null;
         FocusTicks = 0;
@@ -100,6 +103,23 @@ internal sealed class CombatVisualClock(CombatVisualPlan plan)
         return true;
     }
 
+    // Terry common_kof.cns: both Time=0 controllers write time=1 with identity
+    // parameters. Discard the old cursor and render I2 directly for that tick.
+    // AirTech uses a different action here and never implies source state 5210.
+    private static int RecoveryEdge(string fighter, FighterState old, FighterState current)
+    {
+        if (fighter is not ("TerryStrongRisingTackle" or "TerryStrongRisingTackleMode1" or "TerryStrongRisingTackleMode2") ||
+            current.Health <= 0 || current.LaunchReaction is not { Ticks: 1 } next ||
+            old.LaunchReaction is not { } prior) return 0;
+        return (prior.Phase, next.Phase) switch
+        {
+            (LaunchReactionPhase.Lying, LaunchReactionPhase.Wakeup) => 5120,
+            (LaunchReactionPhase.Rise or LaunchReactionPhase.Fall, LaunchReactionPhase.Tech)
+                when prior.GroundCrossed && next.Profile.GroundTech != null => 5201,
+            _ => 0
+        };
+    }
+
     internal void Project(in PresentationFrame frame, string p1, string p2, bool maxPaused)
     {
         if (frame.StateAfter.Round.IsFinished)
@@ -117,6 +137,9 @@ internal sealed class CombatVisualClock(CombatVisualPlan plan)
                 if (e.Type == BattleEventType.MoveStarted && e.SourceFighterId == seat &&
                     plan.Find(seat == 0 ? p1 : p2, e) is { } self)
                     _body[seat].Write(self);
+            _recovery[seat] = Frozen(seat) ? 0 : RecoveryEdge(seat == 0 ? p1 : p2,
+                before.Fighter(seat), frame.StateAfter.Fighter(seat));
+            if (_recovery[seat] != 0) _body[seat].Clear();
             if (!Frozen(seat)) _body[seat].Step(); // ordinary HitPause deliberately still steps
         }
         int previous = -1;

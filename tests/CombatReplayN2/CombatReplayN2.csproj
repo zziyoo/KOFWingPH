@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DefineConstants Condition="'$(Confirmations)'=='true'">$(DefineConstants);L2_CONFIRM</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
+    <Compile Include="../../scripts/CombatVisuals/CombatVisualClock.cs" Link="CombatVisualClock.cs" />
+    <Compile Include="../../scripts/CombatVisuals/CombatVisualPlan.cs" Link="CombatVisualPlan.cs" />
+  </ItemGroup>
+  <!-- The offline test borrows only a deterministic input tape and a state checksum.
+       The confirmation test links the separate L2 Core in place of the offline Core. -->
+  <ItemGroup Condition="'$(Confirmations)'!='true'">
+    <Compile Include="$(L2Root)/core/BattleCore/Netplay/TerryDemo.cs" Link="TerryDemo.cs" />
+    <Compile Include="$(L2Root)/core/BattleCore/State/BattleCheckpoint.cs" Link="BattleCheckpoint.cs" />
+  </ItemGroup>
+</Project>
