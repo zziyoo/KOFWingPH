@@ -1,0 +1,202 @@
+{
+  "360": {
+    "logic": 31,
+    "meterFrame": 30,
+    "framePaused": true,
+    "slot": 0,
+    "recordFrames": 0,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "390": {
+    "logic": 32,
+    "meterFrame": 31,
+    "framePaused": true,
+    "slot": 0,
+    "recordFrames": 1,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "450": {
+    "logic": 34,
+    "meterFrame": 33,
+    "framePaused": true,
+    "slot": 1,
+    "recordFrames": 2,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "510": {
+    "logic": 37,
+    "meterFrame": 36,
+    "framePaused": true,
+    "slot": 2,
+    "recordFrames": 3,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "600": {
+    "logic": 41,
+    "meterFrame": 40,
+    "framePaused": true,
+    "slot": 3,
+    "recordFrames": 4,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "690": {
+    "logic": 46,
+    "meterFrame": 45,
+    "framePaused": true,
+    "slot": 4,
+    "recordFrames": 5,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "780": {
+    "logic": 52,
+    "meterFrame": 51,
+    "framePaused": true,
+    "slot": 5,
+    "recordFrames": 6,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "870": {
+    "logic": 59,
+    "meterFrame": 58,
+    "framePaused": true,
+    "slot": 6,
+    "recordFrames": 7,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "960": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 7,
+    "recordFrames": 8,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "990": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 7,
+    "recordFrames": 8,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1020": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 0,
+    "recordFrames": 1,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1050": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 1,
+    "recordFrames": 2,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1080": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 2,
+    "recordFrames": 3,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1110": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 3,
+    "recordFrames": 4,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1140": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 4,
+    "recordFrames": 5,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1170": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 5,
+    "recordFrames": 6,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1200": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 6,
+    "recordFrames": 7,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1230": {
+    "logic": 67,
+    "meterFrame": 66,
+    "framePaused": true,
+    "slot": 7,
+    "recordFrames": 8,
+    "loops": 0,
+    "preview": 0,
+    "debugBoxes": true
+  },
+  "1290": {
+    "logic": 76,
+    "meterFrame": 75,
+    "framePaused": true,
+    "slot": 7,
+    "recordFrames": 8,
+    "loops": 1,
+    "preview": 1,
+    "debugBoxes": true
+  },
+  "1350": {
+    "logic": 130,
+    "meterFrame": 129,
+    "framePaused": false,
+    "slot": 7,
+    "recordFrames": 8,
+    "loops": 7,
+    "preview": 7,
+    "debugBoxes": true
+  }
+}
