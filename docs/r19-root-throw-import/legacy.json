@@ -1,0 +1,50 @@
+{
+  "baseline": "80c3fa843285ab4f9c6552115d23309b18775e8e",
+  "sameGeneratedTerryProfiles": 24,
+  "profileSetSha256": "273aa6f181d93bdde019cd3f7335b47a0360bc56e8838dd5e845f2f0cfc0c249",
+  "oldLogs": {
+    "count": 52,
+    "sha256OfNamedDigests": "fad2bc2c38cbbc5c5dad317c80c4055269582fe518678817b997b19007ec6718"
+  },
+  "native": {
+    "publishedOnly": true,
+    "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "matches": 38,
+    "plainTicks": 24114,
+    "restoredProjectionTicks": 24114,
+    "receiptSha256": "7ed7185625893e25ee8a44c4642bf77504994409a824c8f3dd57027682f4f0e0"
+  },
+  "f4": {
+    "matches": 38,
+    "ticks": 24068,
+    "inExecution": 15734,
+    "postKoNativeOnly": 46,
+    "acquisitions": 58,
+    "payments": 58,
+    "releases": 58,
+    "bothVerifySavedCheckpointsAndEvents": true,
+    "sameSessionDigestsSha256": "3c09df1336cf9f0971bd2e37d7b115f4d42d8bfe08cb47fd11c37d970ac13291"
+  },
+  "f3": {
+    "matches": 14,
+    "ticks": 5584,
+    "ticksByMatch": {
+      "repeat0": 800,
+      "repeat1": 800,
+      "lethal0": 307,
+      "lethal1": 307,
+      "ko0": 385,
+      "ko1": 385,
+      "hit0": 385,
+      "hit1": 385,
+      "shift0": 385,
+      "shift1": 385,
+      "guard0": 385,
+      "guard1": 385,
+      "whiff0": 145,
+      "whiff1": 145
+    },
+    "bothVerifySavedCheckpointsAndEvents": true,
+    "bothMatchLegacyProjection": true
+  }
+}
