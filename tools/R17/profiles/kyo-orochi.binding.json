@@ -48,8 +48,16 @@
       "action": 150,
       "loop": false
     },
-    "crouch_guard": {
+    "guard_crouch": {
       "action": 151,
+      "loop": false
+    },
+    "air_guard": {
+      "action": 152,
+      "loop": false
+    },
+    "landing": {
+      "action": 47,
       "loop": false
     },
     "hurt": {

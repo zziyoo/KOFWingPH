@@ -29,7 +29,7 @@ def member(archive, suffix, required=True):
     return archive.read(info)
 
 def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATLAS_SIZE,
-        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None, proved_air_selection=None, proved_sff_selection=None):
+        sff_suffix='.sff', air_suffix='.air', def_suffix='.def', palette_policy='legacy',selected_act=None, *, verified_width=None, proved_air_selection=None, proved_sff_selection=None, reaction_bindings=False):
     if not re.fullmatch(r'[a-z0-9_-]+', character):
         raise ValueError('character ID must contain only lowercase ASCII letters, digits, _ or -')
     if verified_width is not None and (type(verified_width) is not int or not 1 <= verified_width <= 8192):
@@ -145,6 +145,13 @@ def run(zip_path, output, character, act='act/act01.act', atlas_size=DEFAULT_ATL
         manifest['importer'] = '0.3'
         manifest['options']['palette_policy'] = palette_policy
     (output / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=True, indent=2) + '\n', encoding='utf8', newline='\n')
+    if reaction_bindings:
+        from .reaction_bindings import from_archive
+        report = from_archive(zip_path, manifest, def_suffix)
+        binding = dict(schemaVersion=2, visualId=character, scale=1,
+                       clips=report['clips'], states=report['states'])
+        for name, value in [('reaction-report.json', report), ('binding.json', binding)]:
+            (output / name).write_text(json.dumps(value, indent=2) + '\n', encoding='utf8', newline='\n')
     print(f'{len(sprites)} sprites, {sum(s.linked_to is not None for s in sprites)} links, '
           f'{len(actions)} actions, {sum(len(a["frames"]) for a in actions)} frames; '
           f'{len(diagnostics)} diagnostics, {atlas.page+1} atlas pages')
@@ -160,9 +167,11 @@ def main():
     parser.add_argument('--def-file', default='.def', help='unique ZIP member suffix')
     parser.add_argument('--atlas-size', type=int, default=DEFAULT_ATLAS_SIZE)
     parser.add_argument('--palette-policy', choices=['legacy', 'character'], default='legacy')
+    parser.add_argument('--reaction-bindings', action='store_true',
+                        help='emit proven preview reaction clips and a separate source gap report')
     args = parser.parse_args()
     run(args.zip_path, args.output, args.character, args.act, args.atlas_size,
-        args.sff, args.air, args.def_file, args.palette_policy)
+        args.sff, args.air, args.def_file, args.palette_policy, reaction_bindings=args.reaction_bindings)
 
 if __name__ == '__main__':
     main()

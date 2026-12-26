@@ -169,7 +169,22 @@
       ]
     },
     {
-      "name": "crouch_guard",
+      "name": "guard_crouch",
+      "loop": false,
+      "framesPerStep": 1,
+      "frames": [
+        {
+          "width": 40,
+          "height": 110,
+          "offsetX": 0,
+          "offsetY": 0,
+          "rotation": 0,
+          "color": "#ff00ff"
+        }
+      ]
+    },
+    {
+      "name": "landing",
       "loop": false,
       "framesPerStep": 1,
       "frames": [
@@ -439,7 +454,8 @@
     "Wakeup": "wakeup",
     "Startup": "idle",
     "Active": "idle",
-    "Recovery": "idle"
+    "Recovery": "idle",
+    "Landing": "landing"
   },
   "moves": {
     "Rugal2002Normal200": {

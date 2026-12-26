@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)R19BindingProbe.cs" />
+  </ItemGroup>
+</Project>
