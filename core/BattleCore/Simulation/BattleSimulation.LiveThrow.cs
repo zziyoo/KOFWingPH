@@ -42,8 +42,8 @@ public sealed partial class SourceRootThrowPair
             new FightRoster(Fighter("audit-"+contract.Left),Fighter("audit-"+contract.Right));
         var pair = new SourceRootThrowPair(roster,"capture",route.Hit,1,hidden:true);
         var state = restore ?? new BattleState(0, [
-            FighterState.Create(0,health,-70,Facing.Right) with { Health=leftLife },
-            FighterState.Create(1,health,70,Facing.Left) with { Health=rightLife }
+            FighterState.Create(0,health,-RootThrowRound.Spawn,Facing.Right) with { Health=leftLife },
+            FighterState.Create(1,health, RootThrowRound.Spawn,Facing.Left) with { Health=rightLife }
         ], BattleState.CurrentStateVersion) {
             RootThrow=new(leftLife,rightLife,0,null,null) {
                 Ledger=contract==null ? null : new(contract)
@@ -60,6 +60,7 @@ public sealed partial class SourceRootThrowPair
 public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, int? Issuer,
     SourceRootThrowExecution? Execution)
 {
+    internal const int Spawn=70; // Fixed duel stage, not part of the character image.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public RootThrowLedger? Ledger {get;init;}
 
@@ -70,6 +71,11 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
     {
         var route=Ledger?.Contract.Route ?? RootThrowRoute.Mirror;
         int envelope=Ledger?.Contract?.Envelope ?? 295;
+        if (route.Source!=null && s.Frame==0 &&
+            (s.Fighter(0).PositionX!=-Spawn || s.Fighter(1).PositionX!=Spawn ||
+            s.Fighters.Any(f=>f.PositionY!=0 || f.VelocityX!=0 || f.VelocityY!=0 ||
+                f.LogicState!=FighterLogicState.Standing || f.MoveId!=null)))
+            throw new ArgumentException("Invalid opening for the linked duel stage.");
         if (Ledger==null && (!Allowed(LeftLife,RightLife) || s.SourceGameTimeBase!=SourceRootThrowExecution.ClockOrigin) ||
             s.ImportedThrow!=null || s.StateVersion!=BattleState.CurrentStateVersion || s.Frame>BattleEvent.MaxFrameForEventIds ||
             s.SourceOpening!=null || s.SourceRandom!=null || s.TargetAcquisitions!=null ||
