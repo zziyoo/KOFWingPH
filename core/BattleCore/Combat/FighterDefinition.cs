@@ -160,6 +160,8 @@ public sealed class FighterDefinition
     public SourceRootNeutralProgram? SourceNeutral {get;}
     // The internal native probes do not grant a public fighter document or
     // copied move list permission to participate in this isolated duel.
+    internal bool HasReflectionSensor { get; }
+    internal bool RequiresHiddenLink { get; }
     internal bool ReflectionProbe { get; init; }
     internal bool SequenceProbeOpponent { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -406,6 +408,9 @@ public sealed class FighterDefinition
         Commands = Array.AsReadOnly(commandCopy);
         HasUpReleaseCharge = commandCopy.Any(c => c.ChargeDownDiagonals && c.DirectionSequence[^1] == CommandDirection.Up);
         Moves = Array.AsReadOnly(moveCopy);
+        HasReflectionSensor = moveCopy.Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null));
+        RequiresHiddenLink = HasReflectionSensor || damageRules?.CeilHitDef == true ||
+            moveCopy.Any(m => m.Cancels.Any(c => c.RequiresWhiff));
 
         // 运动配置（D64）：null → 默认配置；非 null 直接持有（MovementDefinition 自身构造期不可变）。
         Movement = movement ?? MovementDefinition.CreateDefault();

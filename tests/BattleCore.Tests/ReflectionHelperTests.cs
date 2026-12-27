@@ -61,8 +61,9 @@ public sealed class ReflectionHelperTests
             interaction: new(reflectable: true, clashesWithProjectiles: false));
         // Keep the exact incoming trials here, outside both the importer and the
         // public fighter API. An externally supplied replacement has no admission.
-        bool measured = inputShot == null && (name is "joint_p1" or "joint_p2" || Cases.TryGetProperty(name,out _));
-        if (inputShot == null && name is "joint_p1" or "joint_p2")
+        bool joint = name is "joint_p1" or "joint_p2";
+        bool measured = inputShot == null && (joint || Cases.TryGetProperty(name, out _));
+        if (inputShot == null && joint)
             inputShot = new ProjectileDefinition("8100",
                 new AttackDefinition(-155,125,5,5,damage:43,hitstopFrames:2,hitstunFrames:10),
                 10,lifetimeFrames:48,interaction:new(reflectable:true,clashesWithProjectiles:false));

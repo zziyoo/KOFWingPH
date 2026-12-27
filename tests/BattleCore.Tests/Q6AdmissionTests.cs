@@ -1,4 +1,5 @@
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using Xunit;
 
@@ -23,6 +24,21 @@ public sealed class Q6AdmissionTests
             damageRules: zero.DamageRules, useCommandPriority: zero.UseCommandPriority);
         var stage = new StageDefinition(-160, 160, 0, 30);
         Assert.Throws<NotSupportedException>(() => new BattleSimulation(new FightRoster(copy, copy), stage));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CannotDetachWhiffOrRoundingFromTheHiddenLink(bool whiff)
+    {
+        var zero = HiddenRuntime.Zero;
+        var cancel = zero.Moves.SelectMany(m => m.Cancels).First(c => c.RequiresWhiff);
+        var source = new MoveDefinition("normal", "p", 1, 1, 60, cancels: whiff ? [cancel] : []);
+        var target = new MoveDefinition(cancel.TargetMoveId, "k", 1, 1, 2);
+        var copy = new FighterDefinition("ordinary",
+            [new("p", [], InputBits.LightPunch), new("k", [], InputBits.LightKick)], [source, target],
+            damageRules: whiff ? null : zero.DamageRules);
+        Assert.Throws<NotSupportedException>(() => new BattleSimulation(new FightRoster(copy, copy)));
     }
 
     [Theory]

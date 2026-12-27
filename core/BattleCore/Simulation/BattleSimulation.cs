@@ -250,8 +250,18 @@ public sealed partial class BattleSimulation
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
-        _hasReflection = _roster.Player1.Moves.Concat(_roster.Player2.Moves)
-            .Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null));
+        for (int i = 0; i < 2; i++)
+        {
+            var owner = _roster.Fighter(i);
+            var peer = _roster.Fighter(1 - i);
+            // Check the whole definition even when a caller copies just a cancel
+            // window or a damage rule and never installs a sensor.
+            if (owner.RequiresHiddenLink && owner.Sequence == null && !owner.ReflectionProbe)
+                throw new NotSupportedException("Detached hidden controllers lack a verified definition.");
+            if (owner.Sequence != null && peer.Sequence == null && !peer.SequenceProbeOpponent)
+                throw new NotSupportedException("Only the verified mirror or its native trial may enter.");
+        }
+        _hasReflection = _roster.Player1.HasReflectionSensor || _roster.Player2.HasReflectionSensor;
         if (_hasReflection && (recordTargetAcquisitions || manageSourceTargets == true || manageSourceTargetSelection ||
             sourceObjects != null || training != null || experimentalLiteralRoot ||
             sourceMatch is { NativeOpeningPlan: not null } or { SourceGameTimeBase: not null } ||
@@ -260,19 +270,6 @@ public sealed partial class BattleSimulation
                 f.Moves.Any(m => m.SourceProgram != null || m.Throws.Count != 0 || m.StrikeCapture != null ||
                     m.Reversals.Count != 0))))
             throw new NotSupportedException("Unverified joint controller for a reflection duel.");
-        if (_hasReflection)
-        {
-            for (int i = 0; i < 2; i++)
-            {
-                var owner = _roster.Fighter(i);
-                var peer = _roster.Fighter(1-i);
-                if (owner.Sequence == null && !owner.ReflectionProbe &&
-                    owner.Moves.Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null)))
-                    throw new NotSupportedException("A copied sensor lacks its verified hidden definition.");
-                if (owner.Sequence != null && peer.Sequence == null && !peer.SequenceProbeOpponent)
-                    throw new NotSupportedException("Only the verified mirror or its native trial may enter.");
-            }
-        }
         if (_roster.Player1.LiteralRoot != null || _roster.Player2.LiteralRoot != null)
         {
             int seat = _roster.Player1.LiteralRoot != null ? 0 : 1;

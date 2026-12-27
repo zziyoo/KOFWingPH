@@ -1,0 +1,452 @@
+{
+  "base": "a876eab8638d16964e4a7f890c9c767c53eb2171",
+  "matrixSha256": "8da38c3128185c9f8ade281eefb70007cbb92ec4268b7f87f409a93bf33df346",
+  "sitesSha256": "c35402871e3a1bf6ba44659b763c015869896b01dcef2541500b5c67f05a57c4",
+  "rows": 14,
+  "globalSites": 13,
+  "packages": {
+    "Terry98": {
+      "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "members": 41,
+      "state0": 1,
+      "gaps": {
+        "standard": 1084,
+        "ordered": 1455,
+        "neutral": 1082
+      },
+      "phases": {
+        "parsed": {
+          "root": 228,
+          "object": 30
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 1
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        }
+      },
+      "graphs": 23,
+      "localPrograms": [
+        {
+          "state": 187,
+          "incoming": [
+            185,
+            186
+          ],
+          "controllers": 1,
+          "programSha256": "1c1723ebf957dd65945a219a745fe6c260d0a702cc15729abb7b2a5c145a2f67"
+        }
+      ],
+      "addedVsQ5": {
+        "root": [],
+        "object": []
+      },
+      "winnerControllerLines": [
+        185,
+        317,
+        458,
+        580
+      ],
+      "rangeControllerLines": [
+        4000,
+        4005
+      ],
+      "install": {
+        "moves": 0,
+        "commands": 0,
+        "installedStates": 0,
+        "convertedStates": 0,
+        "neutral": false,
+        "objectPlan": false,
+        "boundMoves": 0,
+        "effects": 0,
+        "sounds": 0,
+        "linkedTransfers": 0,
+        "closedGraphs": 0,
+        "linkedGraphs": 0,
+        "graphRuntimeVerified": false,
+        "wholeSourceLinked": false,
+        "releaseAccepted": false
+      },
+      "archiveMissing": "none",
+      "standardBlockers": {
+        "firstDependency": {
+          "owner": 181,
+          "line": 170,
+          "reason": "creator-185"
+        },
+        "component": [
+          185,
+          186,
+          187
+        ],
+        "unloweredCreators": [
+          {
+            "owner": 181,
+            "target": 185,
+            "line": 170,
+            "reason": "palette-at-birth"
+          },
+          {
+            "owner": 183,
+            "target": 186,
+            "line": 443,
+            "reason": "palette-at-birth"
+          }
+        ],
+        "incompletePrograms": [
+          185,
+          186,
+          187
+        ],
+        "incompleteSpriteReferences": []
+      }
+    },
+    "CloneZero2000": {
+      "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "members": 45,
+      "state0": 1,
+      "gaps": {
+        "standard": 451,
+        "ordered": 671,
+        "neutral": 451
+      },
+      "phases": {
+        "parsed": {
+          "root": 121,
+          "object": 7
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        }
+      },
+      "graphs": 7,
+      "localPrograms": [],
+      "addedVsQ5": {
+        "root": [],
+        "object": []
+      },
+      "winnerControllerLines": [],
+      "rangeControllerLines": [
+        2474,
+        2479
+      ],
+      "install": {
+        "moves": 0,
+        "commands": 0,
+        "installedStates": 0,
+        "convertedStates": 0,
+        "neutral": false,
+        "objectPlan": false,
+        "boundMoves": 0,
+        "effects": 0,
+        "sounds": 0,
+        "linkedTransfers": 0,
+        "closedGraphs": 0,
+        "linkedGraphs": 0,
+        "graphRuntimeVerified": false,
+        "wholeSourceLinked": false,
+        "releaseAccepted": false
+      },
+      "archiveMissing": "none",
+      "standardBlockers": {
+        "firstDependency": {
+          "owner": 800,
+          "line": 2728,
+          "reason": "dynamic-ChangeState"
+        },
+        "component": [
+          9000
+        ],
+        "unloweredCreators": [
+          {
+            "owner": 1000,
+            "target": 9000,
+            "line": 3525,
+            "reason": "palette-at-birth"
+          }
+        ],
+        "incompletePrograms": [
+          9000
+        ],
+        "incompleteSpriteReferences": [
+          9000
+        ],
+        "targetStateFrom1000": [
+          {
+            "target": 1005,
+            "line": 3496,
+            "status": "unresolved",
+            "pairLinked": false,
+            "receiverRequirements": [
+              5100
+            ],
+            "issues": 5
+          },
+          {
+            "target": 1006,
+            "line": 3505,
+            "status": "unresolved",
+            "pairLinked": false,
+            "receiverRequirements": [],
+            "issues": 5
+          },
+          {
+            "target": 1007,
+            "line": 3515,
+            "status": "unresolved",
+            "pairLinked": false,
+            "receiverRequirements": [],
+            "issues": 5
+          }
+        ],
+        "routeGaps": [
+          {
+            "state": 1005,
+            "line": 3550,
+            "reason": "inherited-clock"
+          },
+          {
+            "state": 1006,
+            "line": 3590,
+            "reason": "inherited-clock"
+          },
+          {
+            "state": 1007,
+            "line": 3625,
+            "reason": "inherited-clock"
+          },
+          {
+            "state": 9001,
+            "line": 1189,
+            "reason": "no-literal-CMD"
+          }
+        ]
+      }
+    },
+    "KyoOrochiType": {
+      "archiveSha256": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+      "members": 43,
+      "state0": 0,
+      "gaps": {
+        "standard": 379,
+        "ordered": 535
+      },
+      "phases": {
+        "parsed": {
+          "root": 107,
+          "object": 9
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        }
+      },
+      "graphs": 9,
+      "localPrograms": [],
+      "addedVsQ5": {
+        "root": [],
+        "object": []
+      },
+      "winnerControllerLines": [],
+      "rangeControllerLines": [],
+      "install": {
+        "moves": 0,
+        "commands": 0,
+        "installedStates": 0,
+        "convertedStates": 0,
+        "neutral": false,
+        "objectPlan": false,
+        "boundMoves": 0,
+        "effects": 0,
+        "sounds": 0,
+        "linkedTransfers": 0,
+        "closedGraphs": 0,
+        "linkedGraphs": 0,
+        "graphRuntimeVerified": false,
+        "wholeSourceLinked": false,
+        "releaseAccepted": false
+      },
+      "archiveMissing": "stcommon",
+      "standardBlockers": {
+        "firstDependency": {
+          "owner": 52,
+          "line": 712,
+          "reason": "missing-state-0"
+        }
+      }
+    },
+    "Rugal2002": {
+      "archiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "members": 61,
+      "state0": 1,
+      "gaps": {
+        "standard": 861,
+        "ordered": 1238,
+        "neutral": 861
+      },
+      "phases": {
+        "parsed": {
+          "root": 196,
+          "object": 16
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        }
+      },
+      "graphs": 14,
+      "localPrograms": [],
+      "addedVsQ5": {
+        "root": [],
+        "object": []
+      },
+      "winnerControllerLines": [],
+      "rangeControllerLines": [
+        2493,
+        2498
+      ],
+      "install": {
+        "moves": 0,
+        "commands": 0,
+        "installedStates": 0,
+        "convertedStates": 0,
+        "neutral": false,
+        "objectPlan": false,
+        "boundMoves": 0,
+        "effects": 0,
+        "sounds": 0,
+        "linkedTransfers": 0,
+        "closedGraphs": 0,
+        "linkedGraphs": 0,
+        "graphRuntimeVerified": false,
+        "wholeSourceLinked": false,
+        "releaseAccepted": false
+      },
+      "archiveMissing": "none",
+      "standardBlockers": {
+        "firstDependency": {
+          "owner": 191,
+          "line": 1297,
+          "reason": "creator-20000"
+        },
+        "component": [
+          20000
+        ],
+        "unloweredCreators": [
+          {
+            "owner": 191,
+            "target": 20000,
+            "line": 1297,
+            "reason": "dynamic-id"
+          },
+          {
+            "owner": 192,
+            "target": 20000,
+            "line": 1347,
+            "reason": "dynamic-id"
+          }
+        ],
+        "incompletePrograms": [
+          20000
+        ],
+        "incompleteSpriteReferences": [
+          9999
+        ]
+      }
+    },
+    "Krizalid": {
+      "archiveSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "members": 41,
+      "state0": 1,
+      "gaps": {
+        "standard": 334,
+        "ordered": 594,
+        "neutral": 334
+      },
+      "phases": {
+        "parsed": {
+          "root": 142,
+          "object": 8
+        },
+        "locallyGenerated": {
+          "root": 0,
+          "object": 0
+        },
+        "dependencyClosed": {
+          "root": 0,
+          "object": 0
+        },
+        "finalLinked": {
+          "root": 0,
+          "object": 0
+        }
+      },
+      "graphs": 6,
+      "localPrograms": [],
+      "addedVsQ5": {
+        "root": [],
+        "object": []
+      },
+      "winnerControllerLines": [],
+      "rangeControllerLines": [],
+      "install": {
+        "moves": 0,
+        "commands": 0,
+        "installedStates": 0,
+        "convertedStates": 0,
+        "neutral": false,
+        "objectPlan": false,
+        "boundMoves": 0,
+        "effects": 0,
+        "sounds": 0,
+        "linkedTransfers": 0,
+        "closedGraphs": 0,
+        "linkedGraphs": 0,
+        "graphRuntimeVerified": false,
+        "wholeSourceLinked": false,
+        "releaseAccepted": false
+      },
+      "archiveMissing": "stcommon",
+      "standardBlockers": {
+        "firstDependency": {
+          "owner": 40,
+          "line": 917,
+          "reason": "missing-state-50"
+        }
+      }
+    }
+  }
+}
