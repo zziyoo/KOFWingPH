@@ -25,7 +25,10 @@ public sealed partial class BattleSimulation
             var children = birth.Execute(cmd, seat, state.Frame, root.Ctrl, false, writes, reason);
             if (writes.Count != 0) throw new NotSupportedException("Parent write during unproved stop.");
             var hold = new CommandLaunchHold(super, (cmd.LaunchHold?.Spent ?? 0) + 1);
-            fighters[seat] = f with { RootReversal = root with { SourceCommands = children with { LaunchHold = hold } } };
+            fighters[seat] = f with { RootReversal = root with { SourceCommands = children with {
+                LaunchHold = hold,
+                Impact = children.Impact is {} live ? live with { Passive = 0 } : null
+            } } };
             var frozen = new BattleState(next.Frame, fighters, next.StateVersion, next.Round, next.Projectiles,
                 next.NextProjectileId, next.RoundTimerRemainingFrames, scriptedPause: next.ScriptedPause,
                 superPause: next.SuperPause);

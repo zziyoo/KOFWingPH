@@ -73,6 +73,7 @@ public static class BattleCheckpoint
     private const int SourceOpeningFormatOffset=2560000, GlobalBarsFormatOffset=5120000, HeldExplodFormatOffset=10240000, ScreenExplodFormatOffset=20480000;
     private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000, LocalPaletteFormatOffset=655360000;
     private const long SourceGameTimeFormatOffset=1310720000L, NativeOpeningHostFormatOffset=2621440000L, DistinctOpeningStateFormatOffset=5242880000L, AuthoredOpeningExitFormatOffset=10485760000L, AnimationEndExitFormatOffset=20971520000L, PositiveOpeningSuccessorFormatOffset=41943040000L, OpeningBranchFormatOffset=83886080000L, OpeningBranchReturnFormatOffset=167772160000L;
+    private const long CommandBranchFormatOffset = 42949672960000L;
     private const long CommandImpactFormatOffset = 21474836480000L;
     private const long CommandLaunchFormatOffset = 10737418240000L;
     private const long SourceCommandFormatOffset = 5368709120000L;
@@ -81,6 +82,7 @@ public static class BattleCheckpoint
     private const long HitContextFormatOffset=671088640000L;
     private const long LiteralRootFormatOffset=335544320000L;
     private static long FormatFor(BattleState state) => BaseFormat(state)+
+        (state.Fighters.Any(f => f.RootReversal?.SourceCommands?.Impact?.Branch != null) ? CommandBranchFormatOffset : 0)+
         (state.Fighters.Any(f => f.RootReversal?.SourceCommands?.Impact != null) ? CommandImpactFormatOffset : 0)+
         (state.Fighters.Any(f => f.RootReversal?.SourceCommands is { Launch: not null } or { LaunchHold: not null }) ? CommandLaunchFormatOffset : 0)+
         (state.Fighters.Any(f=>f.RootReversal?.SourceCommands!=null)?SourceCommandFormatOffset:0)+
@@ -181,6 +183,9 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format == CommandBranchFormatOffset + CommandImpactFormatOffset + SourceCommandFormatOffset + RootReversalFormatOffset + Format ||
+            format == CommandBranchFormatOffset + CommandImpactFormatOffset + CommandLaunchFormatOffset + SourceCommandFormatOffset + RootReversalFormatOffset + Format)
+            format -= CommandBranchFormatOffset;
         if (format == CommandImpactFormatOffset + SourceCommandFormatOffset + RootReversalFormatOffset + Format ||
             format == CommandImpactFormatOffset + CommandLaunchFormatOffset + SourceCommandFormatOffset + RootReversalFormatOffset + Format)
             format -= CommandImpactFormatOffset;

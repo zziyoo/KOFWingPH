@@ -9,7 +9,7 @@ namespace NewKOF.BattleCore.Combat;
 
 // One reviewed, grounded human exchange, not an importer or selectable move.
 // Admission, arithmetic and queueing never read a native capture.
-internal sealed class CommandImpactPlan
+internal sealed partial class CommandImpactPlan
 {
     private sealed record Operands(int SchemaVersion, string ShotSha256, string CommonSha256, int State,
         int ActorLife, int PeerLife, int PowerCap, int PassiveGain, int JabBase, int[] JabBox, int JabMeterGain,
@@ -21,7 +21,7 @@ internal sealed class CommandImpactPlan
 
     internal string Program { get; }
 
-    internal CommandImpactPlan(byte[] json, byte[] launch)
+    internal CommandImpactPlan(byte[] json, byte[] launch, CommandBranch? branch)
     {
         var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
         var tree = JsonNode.Parse(json) as JsonObject ?? throw new JsonException();
@@ -39,18 +39,25 @@ internal sealed class CommandImpactPlan
                 HitAnimTicks: [1,2,2,3,3,7,10], DependencyClosed: false, FinalLinked: false,
                 CommonSha256: "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0" })
             throw new ArgumentException("Unreviewed launch, hit expression, receiver or common.");
+        if (branch.HasValue && !Enum.IsDefined(branch.Value)) throw new ArgumentException("Unknown contact branch.");
+        Branch = branch;
         Program = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(op, options)));
+        if (branch.HasValue) Program += "/" + branch.Value;
     }
 
     internal void Bind(FighterDefinition fighter, int palette)
     {
-        if (palette != 1 || fighter.Moves is not [{ StartupFrames: 6, ActiveFrames: 1, RecoveryFrames: 13,
+        if (palette != 1 || (Branch == CommandBranch.Near
+            ? fighter.Moves is not [{ StartupFrames: 3, ActiveFrames: 1, RecoveryFrames: 11 }]
+            : fighter.Moves is not [{ StartupFrames: 6, ActiveFrames: 1, RecoveryFrames: 13 }]) ||
+            fighter.Moves is not [{
                 Attacks: [{ Damage: 78, HitstopFrames: 10 }] }])
             throw new NotSupportedException("Unproved opponent or ordinary strike.");
     }
 
     internal void RequireRound(BattleState state, int seat)
     {
+        if (Branch is {} branch) { RequireBranch(state, seat, branch); return; }
         if (state.Round.IsFinished || state.SuperPause != default || state.ScriptedPause != default ||
             state.Frame > CommandImpactState.Opening + 61)
             throw new NotSupportedException("Outside first settlement or frozen human duel.");
@@ -72,7 +79,9 @@ internal sealed class CommandImpactPlan
             8 or 18 => InputBits.LightPunch, 15 => InputBits.Down,
             16 => InputBits.Down | forward, 17 => forward, _ => InputBits.None
         };
-        if (input.ForPlayer(seat) != expected || input.ForPlayer(1-seat) != (t == 15 ? InputBits.HeavyKick : 0))
+        if (input.ForPlayer(seat) != expected) throw new NotSupportedException("Unproved human motion.");
+        if (Branch is {} branch) return BeginBranch(state, input, seat, phase, branch);
+        if (input.ForPlayer(1-seat) != (t == 15 ? InputBits.HeavyKick : 0))
             throw new NotSupportedException("Unproved AI edge, guard, jump or command continuation.");
         var owner = state.Fighter(seat);
         var prior = owner.RootReversal?.SourceCommands?.Impact;

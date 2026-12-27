@@ -1,9 +1,10 @@
+using System.Collections.Concurrent;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
-// The one human 12p opening against the checked neutral opponent. The shared
+// Human 12p openings against either of the two reviewed peers. The shared
 // cursor belongs to this isolated pair, never to either command helper. V50
 // and V35 are the values written in -2 (even on the opening 5900 reset tick).
 // PeerState/Time are the clock after its body, BEFORE the next collision.
@@ -12,13 +13,14 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
 {
     private const int Origin = 191702;
     private const int Unborn = -1, Retired = -2;
-    private const int PeerIntroLength = 191, JabLength = 20, JabActive = 6;
+    private const int PeerIntroLength = 191, JabLength = 20, JabActive = 6, CloseActive = 3;
     private const int Shake = 11, HitTime = 9;
     private static readonly CommandImpactRandom Initial = new(Origin, 0, 0, 0, 5900, 0, Unborn, 0);
 
     // Kept only between the two calls within an uncommitted Step.
     private readonly record struct Tick(int Frame, int Phase, int Seat, int Number, int Time,
-        bool HitPause, bool PeerFrozen, bool NewHit, bool X, bool Ctrl, bool HasSelector)
+        bool HitPause, bool PeerFrozen, bool NewHit, bool X, bool Ctrl, bool HasSelector,
+        CommandBranch? Branch = null, bool Back = false, bool Up = false, bool Guarded = false)
     {
         // An existing attacking root takes priority. Entering an attack
         // later in -1 cannot retroactively change the order this tick.
@@ -28,15 +30,21 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
     private Tick? Pending { get; init; }
     private SourceRandomFrame Cursor() => new(new(Origin, Seed, Draws));
 
+    internal static CommandImpactRandom BeginBranch(BattleState state, FrameInput input, int seat, int phase,
+        CommandImpactRandom? prior, CommandBranch branch) =>
+        Begin(state, input, seat, phase, prior,
+            state.Fighter(seat).RootReversal?.SourceCommands?.Impact?.Reaction is { Pending: true, Shot: true }, branch);
+
     internal static CommandImpactRandom Begin(BattleState state, FrameInput input, int seat, int phase,
-        CommandImpactRandom? prior, bool projectileHitLastTick)
+        CommandImpactRandom? prior, bool projectileHitLastTick, CommandBranch? branch = null)
     {
         var actor = state.Fighter(seat);
         var root = actor.RootReversal;
         var cmd = root?.SourceCommands;
         var bank = cmd?.Objects.RootVariables?[seat];
         int selector = bank?.GetValueOrDefault("var(27)") ?? 0;
-        if ((state.Frame == 0) != (prior == null) || state.Frame > Last || actor.Health <= 0 ||
+        int limit = branch == null ? Last : LastBranch(branch.Value, cmd?.LaunchHold != null);
+        if ((state.Frame == 0) != (prior == null) || state.Frame > limit || actor.Health <= 0 ||
             state.SuperPause.IsActive || state.ScriptedPause.IsActive ||
             bank?.ContainsKey("var(59)") == true || selector is not (0 or 21250))
             throw new NotSupportedException("Unproved random origin, AI, life or pause context.");
@@ -56,26 +64,30 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
         // The peer's opening is a restricted intro clock. From the first
         // real jab onward the receiving root itself must own that clock.
         var receiver = state.Fighter(1 - seat).RootReversal;
+        bool guarded = branch == CommandBranch.Near && projectileHitLastTick && receiver?.Number == 150;
         if (root?.Contact.Frame >= 0 || projectileHitLastTick)
         {
             if (receiver == null || receiver.Pending != (jab || projectileHitLastTick) ||
                 (receiver.Pending
-                    ? receiver.Number != 5000 || receiver.Time != 0
+                    ? receiver.Number != (guarded ? 150 : 5000) || receiver.Time != 0
                     : receiver.Number != last.PeerState || receiver.Time != last.PeerTime))
                 throw new NotSupportedException("Shared stream disagrees with the live reaction clock.");
         }
+        var peerKey = input.ForPlayer(1 - seat);
         return last.Prefix(new(state.Frame, phase, seat, root?.Number ?? 0, root?.Time ?? 0,
             actor.HitstopRemainingFrames > 0, cmd?.OpeningPauseRemaining > 0,
-            receiver?.Pending == true, key == InputBits.LightPunch, root?.Ctrl ?? true, selector != 0));
+            receiver?.Pending == true, key == InputBits.LightPunch, root?.Ctrl ?? true, selector != 0, branch,
+            branch == CommandBranch.Near && peerKey == (seat == 0 ? InputBits.Right : InputBits.Left),
+            branch == CommandBranch.Jump && peerKey == InputBits.Up, guarded));
     }
 
     private CommandImpactRandom Prefix(Tick tick)
     {
-        if (tick.NewHit && PeerState != 0)
-            throw new NotSupportedException("Unproved repeated or non-standing hit.");
-        var next = tick.NewHit ? this with { PeerState = 5000, PeerTime = 0 } : this;
+        if (tick.NewHit && PeerState != (tick.Guarded ? 130 : 0))
+            throw new NotSupportedException("Unproved repeated hit or receiving posture.");
+        var next = tick.NewHit ? this with { PeerState = tick.Guarded ? 150 : 5000, PeerTime = 0 } : this;
         var stream = Cursor();
-        if (tick.PeerFirst) next = next.PeerAction(stream, tick.PeerFrozen);
+        if (tick.PeerFirst) next = next.PeerAction(stream, tick);
 
         // Human-only -3. The 51 AI commands each require 19 keys. Neither
         // their commands nor a redirected v59 can activate on this input.
@@ -105,14 +117,17 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
     {
         var tick = Pending ?? throw new InvalidOperationException("No in-flight random prefix.");
         var stream = Cursor();
-        if (!tick.HitPause && (tick.Number == 200 || number == 200))
+        bool close = tick.Branch == CommandBranch.Near;
+        int jab = close ? 205 : 200;
+        // #1 checks random before Time. A body exit to neutral still ran
+        // that test. The -1 cancel into 1100 skips the entire 205 body.
+        if (!tick.HitPause && (number == jab || tick.Number == jab && number == 0))
         {
-            // #1 checks random before Time, including the final body that
-            // exits to neutral. #3 reads a random hitsound on AIR 4+1.
             stream.Next();
-            if (tick.Number == 200 && tick.Time == JabActive) stream.Next();
+            // #3 evaluates its hitsound at AIR 2+1 (205) or 4+1 (200).
+            if (tick.Number == jab && tick.Time == (close ? CloseActive : JabActive)) stream.Next();
         }
-        var next = tick.PeerFirst ? this : PeerAction(stream, tick.PeerFrozen);
+        var next = tick.PeerFirst ? this : PeerAction(stream, tick);
 
         // 192 #1 can fire once. Before #21 the first command helper makes
         // NumHelper(0) nonzero. The new selector has no instance until now.
@@ -130,9 +145,15 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
             AiAge = age, Pending = null };
     }
 
-    private CommandImpactRandom PeerAction(SourceRandomFrame stream, bool frozen)
+    private CommandImpactRandom PeerAction(SourceRandomFrame stream, Tick tick)
     {
-        if (frozen) return this;
+        if (tick.PeerFrozen) return this;
+        // The authored stop issuer has neither a randomized voice nor
+        // common 5001. Its own 5000 stays in place until HitOver.
+        if (tick.Branch == CommandBranch.Training)
+            return AdvancePeer(PeerState == 5900 || PeerState == 5000 && PeerTime > Shake + HitTime
+                ? 0 : PeerState);
+
         // Peer -3 #18 and #19 check Time before Random, #20 reverses
         // the order. Only a successful hit-voice gate evaluates its value.
         if (PeerTime == 1)
@@ -148,11 +169,17 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
             5900 => 194,
             194 when PeerTime == PeerIntroLength => 0,
             5000 when PeerTime == Shake => 5001,
-            5001 when PeerTime > HitTime => 0,
+            5001 when PeerTime > HitTime => tick.Back ? 120 : 0,
+            120 when PeerTime == 2 => 130,
+            0 when tick.Up => 40,
+            40 when PeerTime == 3 => 50,
             _ => PeerState
         };
-        return this with { PeerState = next, PeerTime = next == PeerState ? PeerTime + 1 : 1 };
+        return AdvancePeer(next);
     }
+
+    private CommandImpactRandom AdvancePeer(int next) =>
+        this with { PeerState = next, PeerTime = next == PeerState ? PeerTime + 1 : 1 };
 
     // Validation only. Re-derive the restricted profile from the opening,
     // authored input edge and source durations. No draw, variable, clock or
@@ -161,6 +188,67 @@ internal sealed record CommandImpactRandom(int Seed, int Draws, int V50, int V35
     private const int First = Start + JabActive, Stop = SourceCommandState.Hitstop;
     private const int Select = Start + JabLength + Stop + 1;
     private const int Last = Opening + 60;
+
+    private const int LaunchTime = 13, Hold = 7;
+    private static int LastBranch(CommandBranch branch, bool stopped) => branch switch
+    {
+        CommandBranch.Near => Start + CloseActive + Stop + 1 + LaunchTime + 1,
+        CommandBranch.Training => Select + LaunchTime + (stopped ? Hold : 0) + 2,
+        CommandBranch.Jump => Last,
+        _ => throw new ArgumentException("Unproved branch for shared random.")
+    };
+
+    // At most ten immutable validation histories. These are computed from
+    // the opening seed only, never written by Step or used for live draws.
+    private static readonly ConcurrentDictionary<(CommandBranch Branch, int Seat, bool Guard, bool Stopped),
+        IReadOnlyList<CommandImpactRandom>> Histories = new();
+
+    internal static CommandImpactRandom RebuildBranch(CommandBranch branch, int seat, int frame, bool guard, bool stopped)
+    {
+        if (seat is not (0 or 1) || frame < 0 || frame > LastBranch(branch, stopped) ||
+            guard && branch != CommandBranch.Near || stopped && branch != CommandBranch.Training)
+            throw new ArgumentException("Random receipt outside the verified branch.");
+        return Histories.GetOrAdd((branch, seat, guard, stopped),
+            static k => RebuildOpening(k.Branch, k.Seat, k.Guard, k.Stopped))[frame];
+    }
+
+    private static IReadOnlyList<CommandImpactRandom> RebuildOpening(CommandBranch branch, int seat, bool guard, bool stopped)
+    {
+        var rows = new CommandImpactRandom[LastBranch(branch, stopped) + 1];
+        bool close = branch == CommandBranch.Near;
+        int jab = close ? 205 : 200;
+        int first = close ? Start + CloseActive : First;
+        int enter = close ? first + Stop + 1 : Select;
+        int launch = enter + LaunchTime;
+        int returning = first + Shake + HitTime + 2;
+        var value = Initial;
+        int number = 0, time = 0;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            // Both roots skip actionRun for the entire stop. Only command
+            // children use their pause/super grants and none consume RNG.
+            if (stopped && i >= launch && i < launch + Hold)
+            {
+                rows[i] = value;
+                continue;
+            }
+            bool hitPause = i > first && i <= first + Stop;
+            bool payment = branch != CommandBranch.Jump && i == rows.Length - 1;
+            int phase = i < Transition ? 0 : i < Opening ? 1 : 2;
+            value = value.Prefix(new(i, phase, seat, number, time, hitPause,
+                i > 0 && i <= SourceCommandState.IntroPause, i == first + 1 || payment,
+                i == Start, number == 0, i > Transition, branch, guard && i >= returning,
+                branch == CommandBranch.Jump && i >= Opening + 40 && i <= Opening + 47, guard && payment));
+            if (!hitPause)
+            {
+                int body = i == Start ? jab : i == enter ? 1100 : number == jab && time == JabLength ? 0 : number;
+                time = body == number ? time + 1 : 1;
+                number = body;
+            }
+            rows[i] = value = value.Finish(number, phase == 0 ? 0 : 21250);
+        }
+        return Array.AsReadOnly(rows);
+    }
 
     private static CommandImpactRandom Rebuild(int seat, int frame)
     {

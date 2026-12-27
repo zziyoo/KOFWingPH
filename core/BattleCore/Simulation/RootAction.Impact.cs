@@ -14,11 +14,26 @@ internal sealed partial class RootAction
     private void ReceiveBody(CommandReaction reaction)
     {
         if (_paused || _hitPause || !Owned) throw new NotSupportedException("Unproved stopped receiver.");
+        if (_opponent == CommandBranch.Training)
+        {
+            if (_s.Pending) Initialize(false, 0, false);
+            BodyCall();
+            if (reaction.HitTime < 0) SwitchPeer(0, 0, true);
+            _s = _s with { Time = _s.Time + 1 };
+            return;
+        }
+        if (_s.Number == 150 && reaction is { Shot: true, Pending: true } && SourceGuard)
+        {
+            Initialize(false, 150, false);
+            BodyCall();
+            _s = _s with { Time = 1 };
+            return;
+        }
         if (_s.Number == 5000)
         {
             if (_s.Pending) Initialize(false, null, false);
             BodyCall();
-            _s = _s with { Animation = reaction.Animation, AnimationTime = 0 };
+            _s = _s with { Animation = _opponent == CommandBranch.Near && !reaction.Shot ? 5000 : reaction.Animation, AnimationTime = 0 };
             if (reaction.Shake == 0)
             {
                 Select(_seat, 5001, null);
@@ -28,11 +43,12 @@ internal sealed partial class RootAction
         if (_s.Number == 5001)
         {
             BodyCall();
+            if (_opponent == CommandBranch.Near && _s.Animation == 5000 && _s.AnimationTime == 8)
+                _s = _s with { Animation = 5005, AnimationTime = 0 };
             if (reaction.HitTime < 0)
             {
-                Select(_seat, 0, null);
-                Initialize(true, 0, false);
-                BodyCall();
+                SwitchPeer(0, 0, true);
+                if (SourceGuard) SwitchPeer(120, 120, true);
             }
         }
         _s = _s with { Time = _s.Time + 1 };
@@ -50,6 +66,19 @@ internal sealed partial class RootAction
 
     internal void AfterAction(FighterState[] fighters, RootAction other)
     {
+        if (!_hitPause && !_paused && _s.SourceCommands is { Impact: { Branch: { Wall: true } lane } push } source &&
+            lane.CornerSpeed > 0)
+        {
+            var shooter = fighters[_seat];
+            int sign = (int)shooter.Facing;
+            if (push.Reaction is not { Shot: false } || fighters[1-_seat].PositionX != 145 * sign)
+                throw new NotSupportedException("Unproved corner target or displacement.");
+            fighters[_seat] = shooter with { PositionX = shooter.PositionX - lane.CornerSpeed * sign };
+            _s = _s with { SourceCommands = source with { Impact = push with {
+                Branch = lane with { CornerSpeed = CommandBranchState.Dampen(lane.CornerSpeed) }
+            } } };
+            _path.Add("corner:205");
+        }
         if (_s.SourceCommands?.Impact?.Reaction is { Pending: true } credit)
         {
             var actor = fighters[_seat];
@@ -67,15 +96,21 @@ internal sealed partial class RootAction
             target = target with { Health = target.Health - reaction.Damage };
             _path.Add("damage:peer");
         }
-        var next = reaction.Tick(out var distance);
+        var next = reaction.Tick(out var distance, _opponent == CommandBranch.Training);
         if (reaction.Shake > 0) _path.Add("shake:peer");
         if (reaction.Pending)
         {
             target = target with { Power = checked(target.Power + reaction.Give) };
             _path.Add("power:peer");
-            if (reaction.Shot) other.PaidShot = reaction;
+            if (reaction.Shot)
+            {
+                other.PaidShot = reaction;
+                other.PaidGuard = live.Receipt!.Type == 1;
+            }
         }
-        fighters[_seat] = target with { PositionX = target.PositionX - distance * (int)target.Facing };
+        var x = target.PositionX - distance * (int)target.Facing;
+        if (live.Branch is { Wall: true }) x = x > 145 ? 145 : x < -145 ? -145 : x;
+        fighters[_seat] = target with { PositionX = x };
         other._s = other._s with { SourceCommands = cmd with { Impact = live with { Reaction = next } } };
     }
 
@@ -100,8 +135,12 @@ internal sealed partial class RootAction
         var target = fighters[1-_seat];
         bool shot = _launchCheck is { Overlap: true };
         if (!melee && !shot) return;
+        bool guarding = shot && other.SourceGuard && target.RootReversal is { Number: 130, Animation: 130 };
+        if (shot && (live.Branch?.Guard ?? false) != guarding)
+            throw new NotSupportedException("Guard did not reach the active header.");
         if (melee && shot || live.Reaction != null || live.Receipt != null ||
-            target.RootReversal is not { Number: 0, Pending: false, Pose: RootPose.Standing } ||
+            target.RootReversal is not { Pending: false, Pose: RootPose.Standing } ||
+            target.RootReversal.Number != (guarding ? 130 : 0) ||
             target.HitstopRemainingFrames != 0 || target.IsAirborne || target.IsInMove)
             throw new NotSupportedException("Competing contact or ineligible receiver.");
         CommandReaction reaction;
@@ -110,22 +149,28 @@ internal sealed partial class RootAction
             if (cmd.Launch?.Projectile is not { RemainingHits: 0 } p || p.Owner != _seat || live.Payload == null ||
                 target.LogicState != FighterLogicState.Standing || !target.RootReversal.Ctrl)
                 throw new NotSupportedException("No eligible neutral overlap.");
-            reaction = CommandImpactPlan.Shot(_frame, live.Payload);
+            reaction = guarding ? CommandImpactPlan.Block(_frame, live.Payload) : CommandImpactPlan.Shot(_frame, live.Payload);
+            int spark = guarding ? 8052 : 8003;
             _path.Add("projectile:queue");
-            _path.Add("spark:8003");
-            live = live with { Receipt = new(_seat, target.Id, p.Id, _frame, 0, 0, 8003, p.Animation, 4) };
-            target = target with { LogicState = FighterLogicState.Hitstun, StunRemainingFrames = reaction.Stun,
-                LogicStateTicks = 0, ComboRecord = ComboState.AfterHit(target.Combo, _seat, false) };
+            _path.Add($"spark:{spark}");
+            live = live with { Receipt = new(_seat, target.Id, p.Id, _frame, 0, guarding ? 1 : 0, spark, p.Animation, 4) };
+            target = target with { LogicState = guarding ? FighterLogicState.Blockstun : FighterLogicState.Hitstun,
+                StunRemainingFrames = reaction.Stun, LogicStateTicks = 0,
+                ComboRecord = guarding ? ComboState.None : ComboState.AfterHit(target.Combo, _seat, false) };
         }
         else
         {
-            if (!Own.SourceBirth!.Launch!.JabOverlaps(owner, target) || root.Number != 200 || root.Time != 7 || root.Contact.MoveHit != 1 ||
+            bool close = live.Branch?.Kind == CommandBranch.Near;
+            if (!Own.SourceBirth!.Launch!.JabOverlaps(owner, target, live.Branch?.Kind) ||
+                root.Number != (close ? 205 : 200) || root.Time != (close ? 4 : 7) || root.Contact.MoveHit != 1 ||
                 target.LogicState != FighterLogicState.Hitstun || owner.HitstopRemainingFrames != 10)
                 throw new NotSupportedException("Unproved jab timing, outcome or stop.");
             reaction = CommandImpactPlan.Jab(_frame, live.Random.V50);
+            if (live.Branch is { Wall: true } wall)
+                live = live with { Branch = wall with { CornerSpeed = CommandBranchState.Impulse } };
         }
         other._s = target.RootReversal;
-        other.Select(target.Id, 5000, null);
+        other.Select(target.Id, guarding ? 150 : 5000, null);
         fighters[target.Id] = target with { RootReversal = other._s };
         fighters[_seat] = owner with { RootReversal = root with {
             SourceCommands = cmd with { Impact = live with { Reaction = reaction } }

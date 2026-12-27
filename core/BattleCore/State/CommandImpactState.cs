@@ -22,13 +22,13 @@ internal sealed record CommandReaction(int Frame, bool Shot, int Damage, int Get
     // The incoming impulse belongs to common 5001, after the shaking body.
     // Use Q16 for world motion. The original's multiplicative damping differs
     // from the ordinary Core jab's constant deceleration.
-    internal CommandReaction? Tick(out FixedPoint distance)
+    internal CommandReaction? Tick(out FixedPoint distance, bool stationary = false)
     {
         distance = default;
         if (HitTime < 0) return null;
         int shake = Math.Max(0, Shake - 1);
         FixedPoint speed = Speed;
-        if (Shake == 0)
+        if (Shake == 0 && !stationary)
         {
             if (Shot) throw new NotSupportedException("Unproved projectile recoil.");
             distance = Speed == 0 ? FixedPoint.FromFraction(500, 85) : Speed;
@@ -44,6 +44,9 @@ internal sealed record CommandReaction(int Frame, bool Shot, int Damage, int Get
 internal sealed record CommandImpactState(CommandImpactRandom Random, int Passive,
     CommandPayload? Payload, CommandReaction? Reaction, CommandReceipt? Receipt)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CommandBranchState? Branch { get; init; }
+
     internal const int Opening = 29 + 356;
     private const int Jab = Opening + 8 + 6;
     private const int Enter = Opening + 8 + 20 + SourceCommandState.Hitstop + 1;
@@ -54,6 +57,7 @@ internal sealed record CommandImpactState(CommandImpactRandom Random, int Passiv
     // contact arbitration, signed box motion and the live shared cursor.
     internal void Validate(BattleState battle, RootReversalState root)
     {
+        if (Branch != null) { Branch.Validate(battle, root, this); return; }
         var cmd = root.SourceCommands!;
         int seat = root.Seat, frame = battle.Frame - 1;
         var owner = battle.Fighter(seat);

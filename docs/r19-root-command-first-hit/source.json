@@ -1,0 +1,159 @@
+{
+  "closeStrike": {
+    "actionTicks": [
+      2,
+      2,
+      3,
+      4,
+      4
+    ],
+    "activeTime": 3,
+    "attackBox": [
+      28,
+      -108,
+      59,
+      -61
+    ],
+    "bodyDistanceBelow": 23,
+    "cancelGroup": 2,
+    "cancelOrdinal": 19,
+    "commandOrdinal": 38,
+    "endAction": 5005,
+    "frontWidths": [
+      15,
+      18
+    ],
+    "jabBase": 78,
+    "moveContact": [
+      1,
+      5
+    ],
+    "shakeAction": 5000,
+    "state": 205
+  },
+  "control": {
+    "bufferEnd": 2,
+    "frontWidth": 12,
+    "hitAction": 0,
+    "hitState": 5000,
+    "hurtBox": [
+      -13,
+      -85,
+      13,
+      0
+    ],
+    "life": 1800,
+    "moveTime": 0,
+    "pause": 7,
+    "sourceSha256": "9aa6459f0ff76a54362e633143cf5a5ee25795f2da8d190876de80bab8d531d2",
+    "superPause": 7
+  },
+  "dependencyClosed": false,
+  "engine": {
+    "edgeBound": 50,
+    "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "releaseClock": "draw",
+    "removalAction": 8111,
+    "stageBound": 50,
+    "stageGaps": [
+      50,
+      80
+    ]
+  },
+  "finalLinked": false,
+  "impactSha256": "a0de3ec4796a2d6d6a4347804990095c1361ea4c2fc29d3a26caaba1653a8fc6",
+  "peer": {
+    "actionTicks": {
+      "120": [
+        1,
+        1
+      ],
+      "130": [
+        -1
+      ],
+      "150": [
+        -1
+      ],
+      "21": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "40": [
+        3
+      ],
+      "41": [
+        5,
+        7,
+        10,
+        7,
+        -1
+      ],
+      "47": [
+        4
+      ],
+      "5000": [
+        2,
+        6
+      ],
+      "5005": [
+        3,
+        -1
+      ]
+    },
+    "gravity": 0.46,
+    "guardHurtBoxes": [
+      [
+        -4,
+        -106,
+        8,
+        -92
+      ],
+      [
+        -21,
+        -93,
+        24,
+        0
+      ]
+    ],
+    "landingHurtBoxes": [
+      [
+        -11,
+        -87,
+        14,
+        -48
+      ],
+      [
+        -22,
+        -29,
+        26,
+        0
+      ],
+      [
+        -14,
+        -48,
+        21,
+        -29
+      ],
+      [
+        -6,
+        -103,
+        7,
+        -87
+      ]
+    ],
+    "neutralJump": [
+      0,
+      -8.3
+    ],
+    "walkBack": -2.4
+  },
+  "schemaVersion": 1,
+  "stagedSourceCount": 15,
+  "state": 1100
+}

@@ -1200,7 +1200,7 @@ public sealed partial class BattleSimulation
             else if (tick.State == FighterLogicState.Standing && !automaticReturn)
             {
                 // 地面步行（D65）：仅站立待机响应前后输入。
-                bool guardThreat = resolved.Back && HasForwardGuardThreat(state, i);
+                bool guardThreat = resolved.Back && (roots?[i].SourceGuard == true || HasForwardGuardThreat(state, i));
                 bool enteringGuardRecovery = fighter.LogicState == FighterLogicState.Blockstun &&
                     (definition.HoldGroundBlockstunExitPosition || definition.ProjectileGuardRecoveryFrames > 0);
                 if (!guardThreat && !enteringGuardRecovery && !orderedGroundHitstunExit && !tick.DeferredCrouch)
@@ -1515,7 +1515,7 @@ public sealed partial class BattleSimulation
             // The already-attacking root has priority, including when it
             // occupies P2. A newly selected command cannot change this order.
             bool secondFirst = state.Fighter(1).RootReversal is
-                { Number: 200 or 1100, SourceCommands.Impact: not null };
+                { Number: 200 or 205 or 1100, SourceCommands.Impact: not null };
             for (int order = 0; order < 2; order++)
             {
                 int i = secondFirst ? 1 - order : order;
@@ -1525,13 +1525,13 @@ public sealed partial class BattleSimulation
                 if (roots[i].Freeze is not {} request) continue;
                 if (rootPause.HasValue || superPauseRequest.HasValue)
                     throw new NotSupportedException("Overlapping root pause requests.");
-                if (request.Super) superPauseRequest = new(i, request.Duration, 0);
+                if (request.Super) superPauseRequest = new(i, request.Duration, 0) { EndCommandBufferFrames = roots[i].StopBuffer };
                 else rootPause = new(i == 0 ? request.Duration : 0, i == 1 ? request.Duration : 0, true);
             }
             // Direct idle command helpers (including births) run after both
             // root bodies and before this tick's collision and hitstop.
             foreach (var root in roots) root.ExecuteCommandHelpers();
-            foreach (var root in roots) root.CheckCommandLaunch(nextFighters);
+            for (int i = 0; i < 2; ++i) roots[i].CheckCommandLaunch(nextFighters, roots[1-i]);
         }
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
@@ -1694,7 +1694,7 @@ public sealed partial class BattleSimulation
         if (roots != null)
             for (int i = 0; i < 2; i++)
                 if (roots[i].PaidShot is {} paid)
-                    projectileStep.Events.Add(new(BattleEventType.ProjectileHit, i, 1-i, "1100",
+                    projectileStep.Events.Add(new(roots[i].PaidGuard ? BattleEventType.ProjectileBlocked : BattleEventType.ProjectileHit, i, 1-i, "1100",
                         paid.Damage, ProjectileId: 1100));
 
         // Independent projectiles remain active. A hit to either participant cancels the unresolved grab.
