@@ -19,6 +19,15 @@ RECEIPT = ROOT / 'docs/integration-q6/matrix.json'
 
 def frozen(path):
     pinned = subprocess.check_output(['git', 'show', f'{Q5}:{path}'], cwd=ROOT).replace(b'\r\n', b'\n')
+    if path == 'tools/R19E/batch_blocker_matrix.py':
+        # Only the compiler allowlist has evolved. Keep both the original
+        # Q5 script and the reviewed Q7 pin change immutable.
+        require(d.sha(pinned) == 'c37e0cbb4bb0c0100cf346189e6cf45951cbe949ffcb4f3886e0ecd40258a535',
+                'unrecognized Q5 compiler verifier')
+        current = (ROOT / path).read_bytes().replace(b'\r\n', b'\n')
+        require(d.sha(current) == 'bedb68bac6aa089032946039481df4c3bf5d6d9ff4e6a22ea6a742af71e57186',
+                'unrecognized Q7 compiler verifier')
+        return current
     require((ROOT / path).read_bytes().replace(b'\r\n', b'\n') == pinned, 'Q5 file drift')
     return pinned
 

@@ -86,8 +86,18 @@ def verify_throw_delta(package, audits, current):
     require(before[cli].count(old) == expected[cli].count(old) == 1 and
             before[cli].replace(old, new) == after[cli], 'unreviewed F9 CLI delta')
     expected[cli] = expected[cli].replace(old, new)
-    require({k: v.replace(b'\r\n', b'\n') for k, v in current.items()} == expected,
-            'compiler differs from Q integration plus F9')
+    # Validate the Q7 revision against the entire independently reconstructed
+    # F9 baseline. No local file or mutable branch is used as the new pin.
+    reviewed = sources('70cee31d66861a1834546eff1b65ac664b129b55')
+    allowed = {package + '/' + name + '.py' for name in (
+        'act_selection', 'combat', 'common_states', 'component_assets',
+        'palette_birth', 'source_objects', 'whole_registry')}
+    changed = {p for p in expected.keys() | reviewed.keys() if expected.get(p) != reviewed.get(p)}
+    require(changed == allowed and compiler_sha(reviewed) ==
+            '8304c5fdb8232f6e8c8d54955e251e2de487f4bfe5593c9bc63be4ea0959b803', 'unexpected Q7 compiler delta')
+    require({k: v.replace(b'\r\n', b'\n') for k, v in current.items()} == reviewed,
+            'compiler differs from Q integration plus F9 and Q7')
+    return expected
 
 
 def verify_compilers():
@@ -95,7 +105,7 @@ def verify_compilers():
     audits = ['tools/R19E/batch_import_audit.py', 'tools/R19E/coverage_report.py']
     files = list((ROOT / package).glob('*.py')) + [ROOT / name for name in audits]
     current = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files}
-    verify_throw_delta(package, audits, current)
+    baseline = verify_throw_delta(package, audits, current)
     # Recompute the original A2 pin independently. Match all common files byte
     # for byte after LF normalization, including the actual lowering code.
     data = subprocess.check_output(['git', 'archive', '--format=zip', C2, package, *audits], cwd=ROOT)
@@ -105,7 +115,7 @@ def verify_compilers():
     require(compiler_sha(original) == 'c58717ff2bc55ebf638226c838d23486a62669a3e217a6d4bbc69e584b25a6a8',
             'compiler differs from integrated A2')
     changed = {name for name in original
-               if name not in current or original[name].replace(b'\r\n', b'\n') != current[name].replace(b'\r\n', b'\n')}
+               if name not in baseline or original[name].replace(b'\r\n', b'\n') != baseline[name]}
     require(changed == {package + '/__main__.py', package + '/component_assets.py'},
             'unreviewed change to A2 sources')
 
