@@ -3,6 +3,7 @@ param(
     [ValidateSet('Baseline','Grid','Soak','Audit','Cold','Parity')][string]$Suite = 'Grid',
     [switch]$RequireIdle,
     [switch]$L4,
+    [string]$Candidate,
     [ValidateRange(1,50)][int]$Matches = 10,
     [ValidateRange(1024,65534)][int]$Port = 29731,
     [string]$Tag = (Get-Date -Format yyyyMMdd-HHmmss-fff)
@@ -22,7 +23,7 @@ function Invoke-FriendTrial([string]$Network,[int]$Delay,[int]$Count=1,[string]$
     if ((Test-Path $evidence) -or (Test-Path "$evidence.log")) { throw "Tag already used for $name" }
     $trace = $Suite -notin 'Baseline','Parity'
     $params = @{
-        Godot = "$root\out\$build\NewKOF.exe"
+        Godot = if ($L4 -and $Candidate) { $Candidate } else { "$root\out\$build\NewKOF.exe" }
         Exported = $true
         Evidence = $evidence
         Port = $Port

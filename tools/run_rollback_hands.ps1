@@ -4,13 +4,14 @@ param(
     [ValidateRange(0,8)][int]$Delay = 2,
     [ValidateRange(1024,65535)][int]$Port = 29864,
     [string]$Tag = "hands-$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
+    [string]$Candidate,
     [switch]$RequireIdle
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\rollback_l4_env.ps1"
 . "$PSScriptRoot\rollback_l3_load.ps1"
 if ($Tag -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Invalid tag' }
-$exe = "$root\out\candidate\NewKOF.exe"
+$exe = if ($Candidate) { (Resolve-Path -LiteralPath $Candidate).Path } else { "$root\out\candidate\NewKOF.exe" }
 $proof = "$root\proof\$Tag"
 New-Item -ItemType Directory -Path $proof | Out-Null
 Start-RollbackSampling $proof

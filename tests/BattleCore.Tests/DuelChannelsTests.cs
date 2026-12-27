@@ -133,6 +133,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         {
             sender.Sent.Clear();
             long ms = frame * 1000L / 60;
+            receiver.Sample(frame, 0, ms); // both peers keep sampling until the window fills
             sender.Sample(frame, (ulong)(frame % 64), ms);
             sender.Link.Repair(ms, 120);
             if (frame < missing) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
@@ -152,26 +153,57 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void BackToBackSixAndFourStepFlushesDoNotSkipTheOldestUnacknowledgedBlock()
+    {
+        var link = new Endpoint(delay: 4);
+        for (int i = 4; i <= 246; i++)
+        {
+            link.Sample(i, (ulong)i, 0);
+            link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, i));
+            link.Link.Repair(0, 120);
+        }
+        // R1 P2 of the first jitter D4 trial. Simulate the 152 ms draw gap
+        // and lose the burst carrying F248; neither flush ends on an odd frame.
+        for (int i = 247; i <= 252; i++) link.Sample(i, (ulong)i, 152);
+        link.Link.Repair(152, 120);
+        for (int i = 253; i <= 256; i++) link.Sample(i, (ulong)i, 163);
+        link.Link.Repair(163, 120);
+        link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 247));
+        link.Sent.Clear();
+        for (int i = 257; i <= 260; i++)
+        {
+            int now = 185 + 17 * (i - 257);
+            link.Sample(i, (ulong)i, now);
+            link.Link.Repair(now, 120);
+        }
+        var copies = link.Sent.Where(p => p.Channel == Inputs && p.Packet.Frame is >= 248 and <= 251).ToArray();
+        Assert.Equal(new[] { 249, 251 }, copies.Select(p => p.Packet.Frame));
+        foreach (var (_, packet) in copies)
+            Assert.Equal(248, (ushort)(packet.Value >> ((packet.Frame - 248) * 16)));
+        Assert.Equal(0, link.Link.RepairsSent);
+    }
+
+    [Fact]
     public void PausedSweepIsBoundedAndReliableHandoffDoesNotStopCopies()
     {
         var link = new Endpoint(delay: 2);
         for (int f = 2; f <= 11; f++)
         {
-            link.Sample(f, (ulong)f, f);
-            link.Link.Repair(f, 0);
+            link.Sample(f, (ulong)f, f * 16);
+            link.Link.Repair(f * 16, 120);
         }
         link.Sent.Clear();
-        link.Link.Repair(12, 0);
+        link.Link.Repair(177, 120);
         Assert.Empty(link.Sent);
-        foreach (long time in new long[] { 200, 201, 225, 226, 250 })
+        foreach (long time in new long[] { 400, 401, 425, 426, 450 })
             link.Link.Repair(time, 0);
         Assert.Equal(new[] { 11, 7, 3 }, link.Sent.Where(p => p.Channel == Inputs).Select(p => p.Packet.Frame));
         Assert.Equal(10, link.Link.RepairsSent);
         link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 11));
         link.Sent.Clear();
-        link.Link.Repair(400, 0);
+        link.Link.Repair(500, 0);
         Assert.Empty(link.Sent);
-        link.Link.Send(new DuelPacket(DuelOp.Seal, 1, Digest: Digest), 401);
+        link.Link.Send(new DuelPacket(DuelOp.Seal, 1, Digest: Digest), 501);
         link.Link.Repair(1000, 0);
         Assert.Single(link.Sent);
     }

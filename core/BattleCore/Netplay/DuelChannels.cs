@@ -114,7 +114,7 @@ public sealed class DuelChannels
     private readonly SortedDictionary<int, DuelPacket> _early = new();
     private int _round, _delay, _nextInput, _nextRepair;
     private bool _opened, _sealed;
-    private int _unacknowledged, _lastRefresh, _sweep;
+    private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
     private long _refreshAt;
     public int RefreshSent { get; private set; }
 
@@ -149,6 +149,7 @@ public sealed class DuelChannels
                 _round = message.Round;
                 _nextInput = _nextRepair = _unacknowledged = _delay;
                 _lastRefresh = _sweep = -1;
+                _copyEnd = _delay + 1;
                 _refreshAt = 0;
                 _opened = _sealed = false;
                 _early.Clear();
@@ -205,29 +206,37 @@ public sealed class DuelChannels
     {
         int newest = _nextInput - 1;
         if (newest < _unacknowledged) return;
-        int end;
-        if (newest != _lastRefresh)
+        // A reliable repair may already have left the ring. Never read an
+        // overwritten slot, including the oldest of the four bundled values.
+        int oldestEnd = Math.Max(_unacknowledged,
+            _nextInput - _samples.Length + DuelPacket.BundleSize - 1);
+        bool advanced = newest != _lastRefresh;
+        if (advanced)
         {
             _lastRefresh = newest;
             _refreshAt = nowMs + 25;
             _sweep = newest;
-            if ((newest - _delay) % 2 == 0) return;
-            end = newest - DuelPacket.BundleSize;
+        }
+
+        // A slow draw can put six inputs in one flush, followed immediately by
+        // four more. Advance a cursor over the actual history, never over the
+        // parity of the last sampled frame. Skip ACKed or overwritten blocks.
+        if (_copyEnd < oldestEnd) _copyEnd += (oldestEnd - _copyEnd + 1) / 2 * 2;
+        if (_copyEnd <= newest - DuelPacket.BundleSize &&
+            nowMs - _samples[_copyEnd % _samples.Length].SentAt >= 32)
+        {
+            SendHistory(_copyEnd);
+            _copyEnd += 2;
+            _refreshAt = nowMs + 25;
         }
         else
         {
-            if (nowMs < _refreshAt) return;
+            if (advanced || nowMs < _refreshAt) return;
             _refreshAt = nowMs + 25;
-            // A reliable repair may already have left the ring. Never read an
-            // overwritten slot, including the oldest of the four bundled values.
-            int oldestEnd = Math.Max(_unacknowledged,
-                _nextInput - _samples.Length + DuelPacket.BundleSize - 1);
             if (_sweep < oldestEnd) _sweep = newest;
-            end = _sweep;
+            SendHistory(_sweep);
             _sweep -= DuelPacket.BundleSize;
         }
-        if (end < _unacknowledged) return;
-        SendHistory(end);
         RefreshSent++;
     }
 
