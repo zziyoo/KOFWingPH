@@ -37,13 +37,16 @@ public sealed partial class RealThrowProgram
         if (seat is not (0 or 1)) throw new ArgumentOutOfRangeException(nameof(seat));
         var e=Body(state);
         var s=_image.Sequence;
+        if (state.RootThrow!.Ledger!.Contract.DashIssuer==seat &&
+            RootDash.Cursor(state.Fighter(seat)) is {} motion)
+            return motion;
         if (e==null || seat==e.Grab.Issuer && e.IssuerState==Route.Idle)
         {
             var f=state.Fighter(seat);
             return f.IsInMove ? Cursor(seat,s.Entry,f.MoveElapsedFrames+1) : null;
         }
         if (seat==e.Grab.Issuer)
-            return e.Pending ? Cursor(seat,s.Entry,Route.Startup+1) : Cursor(seat,s.Issuer,e.IssuerTime);
+            return e.Pending ? Cursor(seat,s.Entry,Route.Startup+1+e.Grab.ActiveOffset) : Cursor(seat,s.Issuer,e.IssuerTime);
         if (e.Pending) return null;
         var b=Route.RecoveryBody;
         int time=e.Time;

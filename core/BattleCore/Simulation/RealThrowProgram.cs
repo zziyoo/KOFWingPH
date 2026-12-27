@@ -127,17 +127,22 @@ public sealed partial class RealThrowProgram
         if (receiver.LogicState!=FighterLogicState.Standing || receiver.IsAirborne || receiver.PositionY!=0 ||
             actor.IsAirborne || actor.PositionY!=0 || actor.Facing==receiver.Facing)
             throw new NotSupportedException("Only a stationary, facing root has a linked receiver action.");
-        // First-active contact is a validated invariant of this linked route.
-        // The solver has advanced the active cursor before it asks for contact.
+        // Prior acquisition is always first-active on these inputs. A late
+        // second capture is terminal for dispatch. Its own recovery reads
+        // the actual contact ledger through Wakeup, never start + startup.
         if (receiver.LastThrowStartFrame>=0 && RootWakeupMask.At(Route,
             receiver.LastThrowStartFrame+Route.Startup,
             actor.MoveStartedFrame+actor.MoveElapsedFrames).BlocksThrow)
             return false;
-        static FixedRect Box(FighterState root,int[] rect) => new(
-            root.PositionX+(root.Facing==Facing.Right ? rect[0] : -rect[2]),
-            root.PositionX+(root.Facing==Facing.Right ? rect[2] : -rect[0]),rect[1],rect[3]);
-        var attack=Box(actor,_image.Entry.Attack);
-        return _image.Entry.Standing.Any(r=>attack.IntersectsOrTouches(Box(receiver,r)));
+        return StandingOverlap(actor.PositionX,receiver.PositionX,actor.Facing);
+    }
+
+    internal bool StandingOverlap(FixedPoint actor,FixedPoint receiver,Facing facing)
+    {
+        static FixedRect Box(FixedPoint x,bool right,int[] rect) => new(
+            x+(right ? rect[0] : -rect[2]),x+(right ? rect[2] : -rect[0]),rect[1],rect[3]);
+        var attack=Box(actor,facing==Facing.Right,_image.Entry.Attack);
+        return _image.Entry.Standing.Any(r=>attack.IntersectsOrTouches(Box(receiver,facing==Facing.Left,r)));
     }
 
     internal RootLifePayment Pay(int frame,int life)

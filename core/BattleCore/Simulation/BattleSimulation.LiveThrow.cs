@@ -37,7 +37,7 @@ public sealed partial class SourceRootThrowPair
             [new("capture", "orbit", route.Startup, route.Active, contract==null ? 5 : route.Recovery, throws: [
                 new("touch", contract==null ? 48 : route.Range, techable:false, targetStates:ThrowTargetStates.Standing)])],
             movement:new MovementDefinition(route.WalkStep, program?.WalkBack ?? route.WalkStep,
-                3, 6, 9, 1, 2));
+                3, 6, 9, 1, 2, advancedMovement:contract?.DashIssuer!=null ? RootDash.Movement : null));
         var roster = contract==null ? new FightRoster(Fighter("Cobalt"),Fighter("Ember")) :
             new FightRoster(Fighter("audit-"+contract.Left),Fighter("audit-"+contract.Right));
         var pair = new SourceRootThrowPair(roster,"capture",route.Hit,1,hidden:true);
@@ -126,7 +126,7 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             s.SourceTargetSelection!=true || s.SourceTargets is not {} links || links.Count!=(e.Released ? 0 : 1) ||
             !e.Released && (links[0].HitId!=g.HitId || links[0].AcquiredFrame!=g.Frame ||
                 links[0].AttackerSeat!=a || links[0].TargetSeat!=b) ||
-            s.Fighter(b).LastThrowStartFrame!=g.Frame-route.Startup || g.Frame>=s.Frame ||
+            s.Fighter(b).LastThrowStartFrame!=g.Frame-route.Startup-g.ActiveOffset || g.Frame>=s.Frame ||
             s.Frame-g.Frame>route.MaxFrames ||
             s.Round!=(e.StateNumber==route.RecoveryBody.Knockout ?
                 RoundState.ForOutcome(a==0 ? RoundOutcome.P1Win : RoundOutcome.P2Win) : RoundState.InProgress))
@@ -142,14 +142,18 @@ public sealed record RootThrowRound(int LeftLife, int RightLife, int Captures, i
             if (Ledger!=null && expected.IssuerState==route.Idle && !expected.Lethal)
             {
                 if (e.Travel==null || travel>=e.Travel.Length) throw new ArgumentException("Missing free actor motion.");
-                expected=expected.Follow(e.Travel[travel++]=='1');
+                bool moved=e.Travel[travel++]=='1';
+                if (Ledger.Contract.DashIssuer!=null && moved!=(Ledger.Dash?.Moves(frame)==true && Captures==1))
+                    throw new ArgumentException("Unreachable pursuit travel.");
+                expected=expected.Follow(moved,Ledger.Dash?.Running(frame)==true);
             }
         }
         var actor=s.Fighter(a);
         bool invalidActor=travel==0 ? e.ProjectIssuer(actor)!=actor :
             actor.PositionX!=expected.IssuerX || actor.PositionY!=0 || actor.VelocityY!=0 ||
             actor.LogicState is not (FighterLogicState.Standing or FighterLogicState.Crouching or
-                FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery) ||
+                FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery) &&
+                !(Ledger?.Contract.DashIssuer==a && actor.LogicState.IsRunningState()) ||
             actor.MoveId!=(actor.IsInMove ? "capture" : null) ||
             actor.IsInMove && (actor.MoveStartedFrame<s.Frame-travel || actor.MoveStartedFrame>=s.Frame);
         if (e!=expected || e.StateNumber==e.Route.Idle || e.ProjectReceiver(s.Fighter(b))!=s.Fighter(b) || invalidActor)
@@ -173,6 +177,8 @@ public sealed partial class BattleSimulation
             round.Ledger?.Contract!=_contract || round.LeftLife!=_leftLife || round.RightLife!=_rightLife)
             throw new ArgumentException("Wrong session, frame or finished round.");
         round.Validate(s);
+        if (_contract?.DashIssuer is int runner)
+            round=round with { Ledger=round.Ledger!.AdvanceDash(input,runner) };
         if (_contract?.Route.Source!=null)
         {
             const InputBits supported=InputBits.Down|InputBits.Left|InputBits.Right|InputBits.LightPunch;
@@ -198,6 +204,12 @@ public sealed partial class BattleSimulation
         // through the ordinary solver. Only a successful event can open a body.
         var step=_livePair!.Settle(StepOrdinary(s with { RootThrow=null, SourceGameTimeBase=null },input));
         var next=step.State;
+        if (_contract?.DashIssuer!=null && next.SourceTargets==null)
+        {
+            var roots=next.Fighters.ToArray();
+            UpdateScriptedStateClocks(s,roots);
+            next=new BattleState(next.Frame,roots,next.StateVersion);
+        }
         // Crouch release consumes the first back direction without walking.
         // The recognizer has already sampled the unmodified pad.
         for (int i=0;i<2;i++)
@@ -218,14 +230,16 @@ public sealed partial class BattleSimulation
             int b=1-a;
             var source=next.Fighter(a);
             var target=next.Fighter(b);
+            int late=s.Frame-source.MoveStartedFrame-(_contract?.Route ?? RootThrowRoute.Mirror).Startup;
             if (s.Fighter(b).LogicState!=FighterLogicState.Standing ||
-                target.LogicState!=FighterLogicState.Knockdown || target.LastThrowStartFrame!=s.Frame-(_contract?.Route ?? RootThrowRoute.Mirror).Startup ||
+                target.LogicState!=FighterLogicState.Knockdown || target.LastThrowStartFrame!=source.MoveStartedFrame ||
+                late!=0 && round.Ledger?.AllowsLate(a,source.MoveStartedFrame,s.Frame)!=true ||
                 _contract==null && (source.Health!=1500 || round.Captures>=2 || round.Issuer!=null && round.Issuer!=a ||
                 round.Captures==1 && target.Health!=1279))
                 throw new NotSupportedException("Unobserved receiver, issuer or repeated contact.");
 
             var e=SourceRootThrowExecution.Start(new(s.Frame,a,targets[0].HitId!.Value,(int)source.Facing,
-                source.PositionX,target.PositionX,target.Health),_contract);
+                source.PositionX,target.PositionX,target.Health) {ActiveOffset=late},_contract);
             round=round with { Issuer=a, Captures=round.Captures+1, Execution=e, Ledger=round.Ledger?.Acquire(e.Grab) };
             next=Project(next.Frame,next.Fighters.ToArray(),next,round,e,next.Round);
         }
@@ -302,7 +316,8 @@ public sealed partial class BattleSimulation
         var forward=a==0 ? InputBits.Right : InputBits.Left;
         if (input.ForPlayer(b)!=0 || keys!=0 && keys!=forward && keys!=InputBits.Down &&
             keys!=(InputBits.Down|back) && keys!=InputBits.LightPunch &&
-            !(keys==back && s.Fighter(a).LogicState==FighterLogicState.Crouching))
+            !(keys==back && (s.Fighter(a).LogicState==FighterLogicState.Crouching ||
+                _contract?.DashIssuer==a && s.Fighter(a).LogicState==FighterLogicState.RunStop)))
             throw new NotSupportedException("No proved interruption during own-state recovery.");
         var roots=s.Fighters.ToArray();
         if (old.IssuerState!=old.Route.Idle) roots[a]=e.ProjectIssuer(roots[a]);
@@ -313,13 +328,14 @@ public sealed partial class BattleSimulation
             (body.LogicState==FighterLogicState.Standing ? 0 : 1) };
         var step=StepOrdinary(new BattleState(s.Frame,roots,s.StateVersion),input);
         var next=step.State.Fighters.ToArray();
+        if (_contract?.DashIssuer!=null) UpdateScriptedStateClocks(s,next);
         if (_contract?.Route.Source!=null && next[a].IsInMove &&
             round.Ledger!.UnprovedOverlap(e.Grab.Frame,next[a],e.Travel))
             throw new NotSupportedException("Unproved cast across receiver wake-up protection.");
         if (keys==back) next[a]=next[a] with { PositionX=roots[a].PositionX };
         if (next[b].PositionX!=body.PositionX || step.Events.Any(x=>x.Type==BattleEventType.ThrowHit))
             throw new NotSupportedException("Unproved contact or displaced getup target.");
-        e=e.Follow(next[a].PositionX!=roots[a].PositionX);
+        e=e.Follow(next[a].PositionX!=roots[a].PositionX,next[a].LogicState==FighterLogicState.Running);
         if (e.IssuerX!=next[a].PositionX) throw new NotSupportedException("Unsupported pursuit geometry.");
         var events=step.Events.ToList();
         if (e.Released && !old.Released)

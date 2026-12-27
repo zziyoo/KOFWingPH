@@ -32,6 +32,9 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
         static bool Measured(int life) => life is 1 or 115 or 116 or 200 or 1500;
         if (ProgramId!=(Route.Source==null ? null : RealThrowProgram.ImageSha256))
             throw new ArgumentException("Supply the exact source program to read a linked session.");
+        if (DashIssuer!=null && (DashIssuer is not (0 or 1) || Route.Source==null ||
+            Opening!=RootThrowOpening.Short || View!=RootThrowView.Standard || LeftLife!=1500 || RightLife!=1500))
+            throw new ArgumentException("Dash pursuit requires the measured linked opening.");
         if (!Alias(Left) || !Alias(Right) || !Measured(LeftLife) || !Measured(RightLife) ||
             LeftLife!=1500 && RightLife!=1500 || !Enum.IsDefined(Opening) || !Enum.IsDefined(View) ||
             View==RootThrowView.Wide && (LeftLife!=1500 || RightLife!=1500 || Opening!=RootThrowOpening.Short))
@@ -103,7 +106,7 @@ internal sealed record RootRecovery(int FloorTicks,int Bounce,int BounceTicks,fl
     float BounceSpeed,float BounceGravity,float BounceEnd,int Knockdown,float SlideScale,float Friction,
     int DownTicks,int DeadTicks,int Rise,int RiseTicks,int Knockout);
 
-public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceived=0, int RightReceived=0,
+public sealed partial record RootThrowLedger(RootThrowContract Contract, int LeftReceived=0, int RightReceived=0,
     int LastLeft=-1, int LastRight=-1, int CenterQuarters=0)
 {
     // Effective camera after free movement. Once a throw settles, retain its
@@ -172,6 +175,9 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         int stand=contact+route.MaxFrames-1;
         int start=actor.MoveStartedFrame, active=start+route.Startup;
         if (!SpansWakeup(actor)) return false;
+        if (Contract.DashIssuer is int seat)
+            return seat!=actor.Id || Dash is not { Stop:>=0 } dash || start!=dash.Cast ||
+                actor.PositionX*(int)actor.Facing!=dash.CastX(route);
         if (Contract is not { Opening:RootThrowOpening.Short, View:RootThrowView.Standard,
                 LeftLife:1500, RightLife:1500 } || LeftReceived+RightReceived!=1 ||
             contact!=94 || active>stand+16 || route.Source is not {} source) return true;
@@ -198,6 +204,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
     {
         if (Contract==null) throw new ArgumentException("Missing contract.");
         Contract.Validate();
+        ValidateDash(s,round);
         if (CenterQuarters is < -600 or > 600 || s.Frame==0 && CenterQuarters!=0 ||
             Contract.View==RootThrowView.Standard && round.Execution==null &&
                 s.Fighter(1).PositionX-s.Fighter(0).PositionX>290 ||
@@ -218,7 +225,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
             bool current=round.Execution!=null && round.Issuer==1-seat;
             int startup=Contract.Route.Startup;
             if (received==0 ? last!=-1 || f.LastThrowStartFrame!=-1 :
-                last<startup || last>=s.Frame || f.LastThrowStartFrame!=last-startup ||
+                last<startup || last>=s.Frame || f.LastThrowStartFrame!=last-startup-LateFor(seat,received,last) ||
                 !current && s.Frame-last<Contract.Route.MaxFrames)
                 throw new ArgumentException("Invalid contact history.");
             for (int i=0;i<received-(current ? 1 : 0);i++)

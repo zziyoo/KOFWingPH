@@ -112,4 +112,60 @@ public sealed class R19DashThrowTests
         Assert.Null(run.CurrentState.RootThrow!.Execution);
         Assert.Null(run.CurrentState.SourceTargets);
     }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void CannotForgeActiveAgeRunReceiptOrDebit(int a)
+    {
+        var program=Program();
+        var run=program.Open(true,Profile(a));
+        void Reject(Action<JsonNode> edit)
+        {
+            var root=JsonNode.Parse(BattleCheckpoint.Write(run.CurrentState))!;
+            edit(root["RootThrow"]!);
+            var changed=Encoding.UTF8.GetBytes(root.ToJsonString());
+            Assert.Throws<ArgumentException>(()=>program.Restore(changed));
+        }
+        void Through(int t) => run.StepExact(t+1-run.CurrentState.Frame,k=>Input(k,a,373,true));
+        Through(318);
+        Reject(r=>r["Ledger"]!["Dash"]!["Tap"]=302);
+        Reject(r=>r["Ledger"]!["Contract"]!["DashIssuer"]=1-a);
+        Through(374);
+        Reject(r=>r["Ledger"]!["Dash"]!["Stop"]=331);
+        Through(375);
+        Reject(r=>r["Execution"]!["Grab"]!["ActiveOffset"]=0);
+        Reject(r=>r["Execution"]!["Grab"]!["HitId"]=0);
+        Reject(r=>r["Execution"]!["LibrarySeat"]=1-a);
+        Reject(r=>r["Ledger"]![a==0 ? "LastRight" : "LastLeft"]=94);
+        Through(477);
+        Reject(r=>r["Execution"]!["Payment"]=null);
+        Reject(r=>r["Execution"]!["Payment"]!["Frame"]=196);
+        Through(654);
+        Reject(r=>r["Ledger"]!["Dash"]!["Tap"]=302);
+        Reject(r=>r["Ledger"]!["Dash"]=null);
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DashOptInDoesNotOpenFurtherInputs(int a)
+    {
+        var program=Program();
+        var p=Profile(a);
+        Assert.Throws<ArgumentException>(()=>program.Open(false,p));
+        Assert.Throws<ArgumentException>(()=>program.Open(true,p with { View=RootThrowView.Wide }));
+        Assert.Throws<ArgumentException>(()=>program.Open(true,p with { LeftLife=200 }));
+        Assert.Throws<ArgumentException>(()=>SourceRootThrowPair.OpenContract(true,p));
+        var run=program.Open(true,p);
+        foreach (var t in new[]{300,304,331,374,375,526,653,654})
+        {
+            run.StepExact(t-run.CurrentState.Frame,k=>Input(k,a,374,true));
+            var bytes=BattleCheckpoint.Write(run.CurrentState);
+            run=program.Open(true,p,program.Restore(bytes));
+            Assert.Throws<NotSupportedException>(()=>run.StepExact(1,k=>Input(4,a,374,true) with { Frame=k }));
+            Assert.Equal(bytes,BattleCheckpoint.Write(run.CurrentState));
+            Assert.Throws<ArgumentException>(()=>program.Open(true,p with { DashIssuer=null },run.CurrentState));
+        }
+    }
 }
