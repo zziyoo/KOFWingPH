@@ -32,6 +32,7 @@ public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int E
 public sealed partial class SourceActualNeutralProgram
 {
     private string _owner;
+    private readonly string _archiveSha256;
     private readonly SourceCommonWalkProgram _walk;
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly HashSet<string> _commands;
@@ -79,6 +80,7 @@ public sealed partial class SourceActualNeutralProgram
             !d.GetProperty("localcoord").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{320,240}))
             throw new ArgumentException("Unproved actual neutral source scope.");
         _owner=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(d)));
+        _archiveSha256=d.GetProperty("archiveSha256").GetString()!;
         _walk=SourceCommonWalkProgram.Parse(d.GetProperty("walk"));
         _commands=d.GetProperty("commands").EnumerateArray().Select(x=>x.GetString()!).ToHashSet(StringComparer.Ordinal);
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
@@ -301,241 +303,248 @@ public sealed partial class SourceActualNeutralProgram
         if(F(f2.PositionX)-F(f1.PositionX)<MinimumActualGap||f1.Facing!=1||f2.Facing!=-1)throw new ArgumentException("Source geometry outside no-contact domain.");
         // Native actionPrepare runs before global -3/-2/-1. Control
         // and movement state are already selected when these triggers read them.
-        var random=new SourceRandomFrame(pair.Random);
-        int sites=0,reads=0,writes=0,draws=0,animWrites=0,lastSite=0,transfers=0;var requests=new List<SourceActualRequest>();
-        SourceActualNeutralFrame Act(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat)
-        {
-            var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
-            object Eval(JsonElement e)
-            {
-                reads++;
-                var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
-                object E(int i)=>Eval(a[i]);
-                if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
-                if(kind=="string")return key!;
-                if(kind=="opaque")throw new ArgumentException("Reached an unproved native trigger at "+lastSite);
-                if(kind=="symbol")return key switch
-                {
-                    "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
-                    "anim"=>(float)f.Animation,"animtime"=>(float)(f.Hit!=null&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
-                    "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State==AttackState||f.State is 5000 or 5001?0f:1f,
-                    "statetype" or "p2statetype"=>"S","movetype"=>f.State==AttackState?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==AttackState?"A":enemy.State is 5000 or 5001?"H":"I",
-                    "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-2*SourceFront),
-                    "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==AttackState?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
-                    "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
-                    "life" when HasQuietSettlement=>(float)(SourceLife-PriorDamage(f)-(f.Hit is {Paid:true} paidHit?paidHit.Damage:0)),
-                    "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
-                    "powermax" when HasQuietSource=>(float)_quietPowerLimit,
-                    "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
-                    "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
-                    "roundno" or "palno" when HasQuietSource=>1f,
-                    "gametime" when HasQuietSource=>(float)pair.Frame,
-                    "teamside" when HasQuietSource=>(float)(seat+1),
-                    "gamewidth" when HasQuietSource=>320f,"gameheight" when HasQuietSource=>240f,
-                    "teammode" when HasQuietSource=>"single","turns" when HasQuietSource=>"turns",
-                    "random"=>Draw(),_=>throw new ArgumentException("Reached unsupported source symbol.")
-                };
-                float Draw(){draws++;return random.Next();}
-                float Num(object v)=>v is float x?x:throw new ArgumentException("Expected numeric source value.");
-                bool Bool(object v)=>Num(v)!=0;
-                float Flag(bool v)=>v?1f:0f;
-                if(kind=="redirect"&&a.GetArrayLength()==2&&a[0].GetProperty("kind").GetString()=="symbol"&&
-                    a[0].GetProperty("value").GetString()=="enemynear"&&a[1].GetProperty("kind").GetString()=="symbol"&&
-                    a[1].GetProperty("value").GetString()=="facing")
-                    return (float)enemy.Facing;
-                if(HasQuietSource&&kind=="redirect"&&a.GetArrayLength()==2&&a[0].GetProperty("value").GetString() is "enemy" or "enemynear")
-                    return a[1].GetProperty("value").GetString() switch{"stateno"=>(float)enemy.State,"vel x"=>F(enemy.VelocityX),_=>throw new ArgumentException("Unproved quiet enemy redirect.")};
-                if(kind=="call")
-                {
-                    if(HasQuietRecovery&&key=="ishelper"){if(a.GetArrayLength()>1)throw new ArgumentException("Unproved helper query.");if(a.GetArrayLength()==1)_=Num(E(0));return 0f;}
-                    if(key=="var"){float s=Num(E(0));if(s!=MathF.Truncate(s)||s<0||s>=60)throw new ArgumentException("Unowned variable.");return (float)f.Variables[(int)s];}
-                    if(key=="numexplod"){float id=Num(E(0));if(HasQuietSource&&id is not(6002 or 9910))throw new ArgumentException("Unproved quiet effect consumer.");return 0f;}
-                    if(HasQuietSource&&key=="projhittime"){_=Num(E(0));return -1f;}
-                    if(HasQuietSource&&key=="fvar"&&Num(E(0))==1)return 0f;
-                    if(HasQuietSource&&key=="const"&&a[0].GetProperty("value").GetString()=="data.life")return (float)SourceLife;
-                    if(HasQuietSource&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
-                    if(key=="abs")return MathF.Abs(Num(E(0)));
-                    throw new ArgumentException($"Reached unsupported source call {key} at {lastSite}.");
-                }
-                if(kind=="unary")return key switch{"!"=>Flag(!Bool(E(0))),"-"=>-Num(E(0)),"+"=>Num(E(0)),_=>throw new ArgumentException("Unproved source unary.")};
-                if(kind is "binary" or "group")
-                {
-                    if(a[0].GetProperty("kind").GetString()=="symbol"&&a[0].GetProperty("value").GetString()=="command"&&
-                        key is "=" or "!="&&a[1].GetProperty("kind").GetString()=="string")
-                        return Flag(input.Contains(a[1].GetProperty("value").GetString()!)==(key=="="));
-                    // Native CNS c.block uses eager boolean operators. Only
-                    // separate trigger fields and groups short-circuit.
-                    var x=E(0);var y=E(1);
-                    if(key=="&&")return Flag(Bool(x)&Bool(y));if(key=="||")return Flag(Bool(x)|Bool(y));
-                    if(key=="="||key=="!=")return Flag(Equals(x,y)==(key=="="));
-                    float l=Num(x),r=Num(y);
-                    return key switch{"<"=>Flag(l<r),">"=>Flag(l>r),"<="=>Flag(l<=r),">="=>Flag(l>=r),
-                        "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
-                        "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
-                }
-                if(kind=="legacy-animelem"&&f.Animation==AttackState&&HasNormalAttack)
-                {
-                    int elem=(int)Num(E(0)),offset=(int)Num(E(1));
-                    if(elem<1||elem>_attackDurations.Length||key!="=")throw new ArgumentException("Unproved attack AnimElem.");
-                    return Flag(f.AirTime-_attackDurations.Take(elem-1).Sum()==offset);
-                }
-                if(kind=="interval")
-                {
-                    float v=Num(E(0)),lo=Num(E(1)),hi=Num(E(2));
-                    if(key is not("=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()"))throw new ArgumentException("Unproved interval.");
-                    bool within=(key!.Contains('[')?v>=lo:v>lo)&&(key.Contains(']')?v<=hi:v<hi);
-                    return Flag(key.StartsWith('!')?!within:within);
-                }
-                throw new ArgumentException($"Reached unsupported source expression {kind}/{key} site {lastSite}.");
-            }
-            bool All(JsonElement es){foreach(var e in es.EnumerateArray()){if(Eval(e) is not float v)throw new ArgumentException("Nonboolean source trigger.");if(v==0)return false;}return true;}
-            void Run(int state)
-            {
-                foreach(var c in _states[state].EnumerateArray())
-                {
-                    sites++;lastSite=c.GetProperty("line").GetInt32();
-                    if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
-                    if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
-                    if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
-                    var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
-                    if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller at "+lastSite);
-                    if(HasQuietSource&&!(HasQuietAttack&&kind is ("changestate" or "hitdef" or "playsnd")))
-                    {
-                        int Int(JsonElement expression)=>Eval(expression) is float val&&float.IsFinite(val)?(int)val:throw new ArgumentException("Unproved quiet effect operand.");
-                        void Aux(string cue,int x=0,int y=0,int z=0,int w=0)=>requests.Add(new(seat,0,lastSite,"aux")
-                            {Aux=new(cue,lastSite,x,y,z,w)});
-                        switch(kind)
-                        {
-                            case "varset":case "varadd":
-                                int index=effect.GetProperty("slot").GetInt32(),value=Int(effect.GetProperty("expression"));
-                                if(index==-1&&kind=="varset"&&value==0){writes++;continue;}
-                                if(index is <0 or >=60)throw new ArgumentException("Unproved quiet bank write.");
-                                bank[index]=kind=="varadd"?checked(bank[index]+value):value;writes++;
-                                if(bank[59]!=0||bank[5]!=0||bank[7]!=0||bank[33]!=0)throw new ArgumentException("Quiet source mode drift.");
-                                continue;
-                            case "displaytoclipboard":
-                                var parms=effect.GetProperty("params");if(parms.GetArrayLength()!=3||!Hash(effect.GetProperty("textSha256").GetString()))throw new ArgumentException("Unproved quiet debug request.");
-                                Aux("debug",Int(parms[0]),Int(parms[1]),Int(parms[2]));continue;
-                            case "explod":
-                                int id=effect.GetProperty("id").GetInt32(),anim=Int(effect.GetProperty("animation"));
-                                if(id!=6000||anim!=6000)throw new ArgumentException("Unproved quiet effect ownership.");
-                                Aux("explod",id,anim,Int(effect.GetProperty("x")),Int(effect.GetProperty("y")));continue;
-                            case "stopsnd":Aux("stopsnd",effect.GetProperty("channel").GetInt32());continue;
-                            case "assertspecial":
-                                if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
-                                Aux("noshadow");continue;
-                            case "varrandom":
-                                if(!HasQuietRecovery||f.State!=5000||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
-                                    throw new ArgumentException("Unproved receiver voice roll.");
-                                bank[4]=random.NextRange(0,30);if(HasQuietSession)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};draws++;writes++;continue;
-                            case "afterimage":
-                                if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
-                                Aux("afterimage",1);continue;
-                            case "attackmulset":
-                                if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
-                                writes++;continue;
-                            default:throw new ArgumentException("Reached unlinked quiet controller "+kind+" at "+lastSite);
-                        }
-                    }
-                    switch(kind)
-                    {
-                        case "varset":
-                            int slot=effect.GetProperty("slot").GetInt32();if(slot is <0 or >=60)throw new ArgumentException("Invalid source var slot.");
-                            bank[slot]=effect.GetProperty("value").GetInt32();writes++;
-                            if(f.Variables[20]!=0)throw new ArgumentException("AI entry outside actual human neutral scope.");break;
-                        case "changeanim":
-                            int a=effect.GetProperty("value").GetInt32();_= Duration(a);
-                            f=f with{Animation=a,AirTime=0};animWrites++;break;
-                        case "velset":
-                            foreach(var v in effect.EnumerateObject())
-                            {if(v.Value.GetInt32()!=0||v.Name is not("x" or "y"))throw new ArgumentException("Unproved authored velocity.");
-                             if(v.Name=="x")f=f with{VelocityX=0};}
-                            break;
-                        case "changestate":
-                            int target=effect.GetProperty("value").GetInt32();
-                            if(HasNormalAttack&&state==-1&&f.State==0&&target==AttackState&&input.Contains(AttackEdge))
-                            {
-                                f=f with{State=AttackState,PreviousState=0,Time=0,Animation=AttackState,AirTime=0,VelocityX=0,
-                                    Attack=new(pair.Frame,_juggle,_priority,_hitSite)};
-                                transfers++;animWrites++;requests.Add(new(seat,AttackState,lastSite,"start"));return;
-                            }
-                            if(HasNormalAttack&&state==AttackState&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==Duration(AttackState))
-                            {
-                                f=f with{State=0,PreviousState=AttackState,Time=0,Attack=null};transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
-                            }
-                            throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
-                        case "playsnd":
-                            if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
-                            int sample=effect.GetProperty("sample").GetInt32();
-                            if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
-                            if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
-                            if(effect.TryGetProperty("randomModulo",out var mod))
-                            {
-                                if(f.State is not(5000 or 5001)||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
-                                draws++;sample+=random.Next()%mod.GetInt32();
-                            }
-                            requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
-                        case "hitdef":
-                            if(!HasNormalAttack||state!=AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
-                                throw new ArgumentException("Unproved ordinary HitDef activation.");
-                            f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=pair.Frame}};requests.Add(new(seat,AttackState,lastSite,"hitdef"));break;
-                        default:throw new ArgumentException("Reached unlinked source controller at "+lastSite);
-                    }
-                }
-            }
-            Run(-3);Run(-2);Run(-1);
-            if(f.ContactFreeze>0)
-                return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
-            if(f.Hit is {} hit)
-            {
-                var step=BindActualHit(f.Facing).Step(hit.Clock,false);
-                if(!HasContactRecovery&&(step.After.ActiveTicks!=1||step.After.Reaction.State!=5000||step.Reaction.LocalDisplacementX!=0||step.After.Reaction.VelocityX!=0))
-                    throw new ArgumentException("Unproved first source hit initialization.");
-                var r=step.After.Reaction;
-                var worldDx=f.Facing==1?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
-                if(step.Reaction.ReturnState==0)
-                {
-                    if(!HasContactRecovery||r.VelocityX!=0||step.Reaction.LocalDisplacementX!=0)
-                        throw new ArgumentException("Unproved actual terminal motion.");
-                    f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
-                    if(HasQuietRecovery)ApplyQuietStand();else Run(0);
-                    if(f.Animation!=0||f.AirTime!=0||f.VelocityX!=0)throw new ArgumentException("Unproved actual owned state 0 return.");
-                    return f with{Time=1,AirTime=1};
-                }
-                if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
-                return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
-                    Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
-                    PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
-            }
-            void ApplyQuietStand()
-            {
-                var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
-                if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
-                    throw new ArgumentException("Unproved quiet positive state.");
-                if(f.Animation!=tick.After.Animation)animWrites++;
-                f=f with{Animation=tick.After.Animation,AirTime=tick.After.AnimTime+Duration(0),VelocityX=tick.After.VelocityX};
-            }
-            if(HasQuietSource&&f.State==0)ApplyQuietStand();
-            else if(f.State==0)Run(0);
-            else if(f.State==AttackState)Run(AttackState);
-            else
-            {
-                var w=_walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
-                    input.Contains("holdback"),input.Contains("holdfwd"));
-                if(w.Animation!=f.Animation)animWrites++;
-                f=f with{Animation=w.Animation,AirTime=w.AnimTime+_walk.Duration(w.Animation),VelocityX=w.VelocityX};
-            }
-            var motion=f.State==AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,true),Bits(1));
-            int clock=f.AirTime>=Duration(f.Animation)?(f.Animation==AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
-            var world=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
-            f=f with{Time=checked(f.Time+1),AirTime=clock+1,PositionX=SourceFloat32.Add(f.PositionX,world),VelocityX=motion.VelocityAfterX};
-            Validate(f);return f;
-        }
-        var a=Act(f1,f2,input1,0);var b=Act(f2,a,input2,1);
+        var random=new SourceRandomFrame(pair.Random);var trace=new ActualRunTrace();
+        var a=ActRoot(f1,f2,input1,0,pair.Frame,pending,SourceFront,random,trace);
+        var b=ActRoot(f2,a,input2,1,pair.Frame,pending,SourceFront,random,trace);
         if(F(b.PositionX)-F(a.PositionX)<MinimumActualGap)throw new ArgumentException("Source movement reaches unlinked contact domain.");
         if(pending is null&&FindContactBoundary(a,b,pair.Frame) is {} boundary)CommitActualHit(ref a,ref b,boundary);
         Validate(a);Validate(b);
-        return new(new(a,b,random.State,pair.Frame+1),sites,reads,writes,draws,
-            (f1.State!=pair.P1.State?1:0)+(f2.State!=pair.P2.State?1:0)+transfers,animWrites){Requests=requests.AsReadOnly()};
+        return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,trace.draws,
+            (f1.State!=pair.P1.State?1:0)+(f2.State!=pair.P2.State?1:0)+trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly()};
+    }
+    private sealed class ActualRunTrace
+    {
+        internal int sites,reads,writes,draws,animWrites,transfers;
+        internal readonly List<SourceActualRequest> requests=[];
+    }
+    private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
+        SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace)
+    {
+        int lastSite=0;
+        var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
+        object Eval(JsonElement e)
+        {
+            trace.reads++;
+            var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
+            object E(int i)=>Eval(a[i]);
+            if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
+            if(kind=="string")return key!;
+            if(kind=="opaque")throw new ArgumentException("Reached an unproved native trigger at "+lastSite);
+            if(kind=="symbol")return key switch
+            {
+                "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
+                "anim"=>(float)f.Animation,"animtime"=>(float)(f.Hit!=null&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
+                "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State==AttackState||f.State is 5000 or 5001?0f:1f,
+                "statetype" or "p2statetype"=>"S","movetype"=>f.State==AttackState?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==AttackState?"A":enemy.State is 5000 or 5001?"H":"I",
+                "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-(SourceFront+enemyFront)),
+                "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==AttackState?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
+                "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
+                "life" when HasQuietSettlement=>(float)(SourceLife-PriorDamage(f)-(f.Hit is {Paid:true} paidHit?paidHit.Damage:0)),
+                "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
+                "powermax" when HasQuietSource=>(float)_quietPowerLimit,
+                "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
+                "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
+                "roundno" or "palno" when HasQuietSource=>1f,
+                "gametime" when HasQuietSource=>(float)frame,
+                "teamside" when HasQuietSource=>(float)(seat+1),
+                "gamewidth" when HasQuietSource=>320f,"gameheight" when HasQuietSource=>240f,
+                "teammode" when HasQuietSource=>"single","turns" when HasQuietSource=>"turns",
+                "random"=>Draw(),_=>throw new ArgumentException("Reached unsupported source symbol.")
+            };
+            float Draw(){trace.draws++;return random.Next();}
+            float Num(object v)=>v is float x?x:throw new ArgumentException("Expected numeric source value.");
+            bool Bool(object v)=>Num(v)!=0;
+            float Flag(bool v)=>v?1f:0f;
+            if(kind=="redirect"&&a.GetArrayLength()==2&&a[0].GetProperty("kind").GetString()=="symbol"&&
+                a[0].GetProperty("value").GetString()=="enemynear"&&a[1].GetProperty("kind").GetString()=="symbol"&&
+                a[1].GetProperty("value").GetString()=="facing")
+                return (float)enemy.Facing;
+            if(HasQuietSource&&kind=="redirect"&&a.GetArrayLength()==2&&a[0].GetProperty("value").GetString() is "enemy" or "enemynear")
+                return a[1].GetProperty("value").GetString() switch{"stateno"=>(float)enemy.State,"vel x"=>F(enemy.VelocityX),_=>throw new ArgumentException("Unproved quiet enemy redirect.")};
+            if(kind=="call")
+            {
+                if(HasQuietRecovery&&key=="ishelper"){if(a.GetArrayLength()>1)throw new ArgumentException("Unproved helper query.");if(a.GetArrayLength()==1)_=Num(E(0));return 0f;}
+                if(key=="var"){float s=Num(E(0));if(s!=MathF.Truncate(s)||s<0||s>=60)throw new ArgumentException("Unowned variable.");return (float)f.Variables[(int)s];}
+                if(key=="numexplod"){float id=Num(E(0));if(HasQuietSource&&id is not(6002 or 9910))throw new ArgumentException("Unproved quiet effect consumer.");return 0f;}
+                if(HasQuietSource&&key=="projhittime"){_=Num(E(0));return -1f;}
+                if(HasQuietSource&&key=="fvar"&&Num(E(0))==1)return 0f;
+                if(HasQuietSource&&key=="const"&&a[0].GetProperty("value").GetString()=="data.life")return (float)SourceLife;
+                if(HasQuietSource&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
+                if(key=="abs")return MathF.Abs(Num(E(0)));
+                throw new ArgumentException($"Reached unsupported source call {key} at {lastSite}.");
+            }
+            if(kind=="unary")return key switch{"!"=>Flag(!Bool(E(0))),"-"=>-Num(E(0)),"+"=>Num(E(0)),_=>throw new ArgumentException("Unproved source unary.")};
+            if(kind is "binary" or "group")
+            {
+                if(a[0].GetProperty("kind").GetString()=="symbol"&&a[0].GetProperty("value").GetString()=="command"&&
+                    key is "=" or "!="&&a[1].GetProperty("kind").GetString()=="string")
+                    return Flag(input.Contains(a[1].GetProperty("value").GetString()!)==(key=="="));
+                // Native CNS c.block uses eager boolean operators. Only
+                // separate trigger fields and groups short-circuit.
+                var x=E(0);var y=E(1);
+                if(key=="&&")return Flag(Bool(x)&Bool(y));if(key=="||")return Flag(Bool(x)|Bool(y));
+                if(key=="="||key=="!=")return Flag(Equals(x,y)==(key=="="));
+                float l=Num(x),r=Num(y);
+                return key switch{"<"=>Flag(l<r),">"=>Flag(l>r),"<="=>Flag(l<=r),">="=>Flag(l>=r),
+                    "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
+                    "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
+            }
+            if(kind=="legacy-animelem"&&f.Animation==AttackState&&HasNormalAttack)
+            {
+                int elem=(int)Num(E(0)),offset=(int)Num(E(1));
+                if(elem<1||elem>_attackDurations.Length||key!="=")throw new ArgumentException("Unproved attack AnimElem.");
+                return Flag(f.AirTime-_attackDurations.Take(elem-1).Sum()==offset);
+            }
+            if(kind=="interval")
+            {
+                float v=Num(E(0)),lo=Num(E(1)),hi=Num(E(2));
+                if(key is not("=[]" or "=[)" or "=(]" or "=()" or "!=[]" or "!=[)" or "!=(]" or "!=()"))throw new ArgumentException("Unproved interval.");
+                bool within=(key!.Contains('[')?v>=lo:v>lo)&&(key.Contains(']')?v<=hi:v<hi);
+                return Flag(key.StartsWith('!')?!within:within);
+            }
+            throw new ArgumentException($"Reached unsupported source expression {kind}/{key} site {lastSite}.");
+        }
+        bool All(JsonElement es){foreach(var e in es.EnumerateArray()){if(Eval(e) is not float v)throw new ArgumentException("Nonboolean source trigger.");if(v==0)return false;}return true;}
+        void Run(int state)
+        {
+            foreach(var c in _states[state].EnumerateArray())
+            {
+                trace.sites++;lastSite=c.GetProperty("line").GetInt32();
+                if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
+                if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
+                if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
+                var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
+                if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller at "+lastSite);
+                if(HasQuietSource&&!(HasQuietAttack&&kind is ("changestate" or "hitdef" or "playsnd")))
+                {
+                    int Int(JsonElement expression)=>Eval(expression) is float val&&float.IsFinite(val)?(int)val:throw new ArgumentException("Unproved quiet effect operand.");
+                    void Aux(string cue,int x=0,int y=0,int z=0,int w=0)=>trace.requests.Add(new(seat,0,lastSite,"aux")
+                        {Aux=new(cue,lastSite,x,y,z,w)});
+                    switch(kind)
+                    {
+                        case "varset":case "varadd":
+                            int index=effect.GetProperty("slot").GetInt32(),value=Int(effect.GetProperty("expression"));
+                            if(index==-1&&kind=="varset"&&value==0){trace.writes++;continue;}
+                            if(index is <0 or >=60)throw new ArgumentException("Unproved quiet bank write.");
+                            bank[index]=kind=="varadd"?checked(bank[index]+value):value;trace.writes++;
+                            if(bank[59]!=0||bank[5]!=0||bank[7]!=0||bank[33]!=0)throw new ArgumentException("Quiet source mode drift.");
+                            continue;
+                        case "displaytoclipboard":
+                            var parms=effect.GetProperty("params");if(parms.GetArrayLength()!=3||!Hash(effect.GetProperty("textSha256").GetString()))throw new ArgumentException("Unproved quiet debug request.");
+                            Aux("debug",Int(parms[0]),Int(parms[1]),Int(parms[2]));continue;
+                        case "explod":
+                            int id=effect.GetProperty("id").GetInt32(),anim=Int(effect.GetProperty("animation"));
+                            if(id!=6000||anim!=6000)throw new ArgumentException("Unproved quiet effect ownership.");
+                            Aux("explod",id,anim,Int(effect.GetProperty("x")),Int(effect.GetProperty("y")));continue;
+                        case "stopsnd":Aux("stopsnd",effect.GetProperty("channel").GetInt32());continue;
+                        case "assertspecial":
+                            if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
+                            Aux("noshadow");continue;
+                        case "varrandom":
+                            if(!HasQuietRecovery||f.State!=5000||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
+                                throw new ArgumentException("Unproved receiver voice roll.");
+                            bank[4]=random.NextRange(0,30);if(HasQuietSession)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};trace.draws++;trace.writes++;continue;
+                        case "afterimage":
+                            if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
+                            Aux("afterimage",1);continue;
+                        case "attackmulset":
+                            if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
+                            trace.writes++;continue;
+                        default:throw new ArgumentException("Reached unlinked quiet controller "+kind+" at "+lastSite);
+                    }
+                }
+                switch(kind)
+                {
+                    case "varset":
+                        int slot=effect.GetProperty("slot").GetInt32();if(slot is <0 or >=60)throw new ArgumentException("Invalid source var slot.");
+                        bank[slot]=effect.GetProperty("value").GetInt32();trace.writes++;
+                        if(f.Variables[20]!=0)throw new ArgumentException("AI entry outside actual human neutral scope.");break;
+                    case "changeanim":
+                        int a=effect.GetProperty("value").GetInt32();_= Duration(a);
+                        f=f with{Animation=a,AirTime=0};trace.animWrites++;break;
+                    case "velset":
+                        foreach(var v in effect.EnumerateObject())
+                        {if(v.Value.GetInt32()!=0||v.Name is not("x" or "y"))throw new ArgumentException("Unproved authored velocity.");
+                         if(v.Name=="x")f=f with{VelocityX=0};}
+                        break;
+                    case "changestate":
+                        int target=effect.GetProperty("value").GetInt32();
+                        if(HasNormalAttack&&state==-1&&f.State==0&&target==AttackState&&input.Contains(AttackEdge))
+                        {
+                            f=f with{State=AttackState,PreviousState=0,Time=0,Animation=AttackState,AirTime=0,VelocityX=0,
+                                Attack=new(frame,_juggle,_priority,_hitSite)};
+                            trace.transfers++;trace.animWrites++;trace.requests.Add(new(seat,AttackState,lastSite,"start"));return;
+                        }
+                        if(HasNormalAttack&&state==AttackState&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==Duration(AttackState))
+                        {
+                            f=f with{State=0,PreviousState=AttackState,Time=0,Attack=null};trace.transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
+                        }
+                        throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
+                    case "playsnd":
+                        if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
+                        int sample=effect.GetProperty("sample").GetInt32();
+                        if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
+                        if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
+                        if(effect.TryGetProperty("randomModulo",out var mod))
+                        {
+                            if(f.State is not(5000 or 5001)||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
+                            trace.draws++;sample+=random.Next()%mod.GetInt32();
+                        }
+                        trace.requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
+                    case "hitdef":
+                        if(!HasNormalAttack||state!=AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
+                            throw new ArgumentException("Unproved ordinary HitDef activation.");
+                        f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=frame}};trace.requests.Add(new(seat,AttackState,lastSite,"hitdef"));break;
+                    default:throw new ArgumentException("Reached unlinked source controller at "+lastSite);
+                }
+            }
+        }
+        Run(-3);Run(-2);Run(-1);
+        if(f.ContactFreeze>0)
+            return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
+        if(f.Hit is {} hit)
+        {
+            var step=BindActualHit(f.Facing).Step(hit.Clock,false);
+            if(!HasContactRecovery&&(step.After.ActiveTicks!=1||step.After.Reaction.State!=5000||step.Reaction.LocalDisplacementX!=0||step.After.Reaction.VelocityX!=0))
+                throw new ArgumentException("Unproved first source hit initialization.");
+            var r=step.After.Reaction;
+            var worldDx=f.Facing==1?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
+            if(step.Reaction.ReturnState==0)
+            {
+                if(!HasContactRecovery||r.VelocityX!=0||step.Reaction.LocalDisplacementX!=0)
+                    throw new ArgumentException("Unproved actual terminal motion.");
+                f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
+                if(HasQuietRecovery)ApplyQuietStand();else Run(0);
+                if(f.Animation!=0||f.AirTime!=0||f.VelocityX!=0)throw new ArgumentException("Unproved actual owned state 0 return.");
+                return f with{Time=1,AirTime=1};
+            }
+            if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
+            return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
+                Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
+                PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
+        }
+        void ApplyQuietStand()
+        {
+            var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
+            if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
+                throw new ArgumentException("Unproved quiet positive state.");
+            if(f.Animation!=tick.After.Animation)trace.animWrites++;
+            f=f with{Animation=tick.After.Animation,AirTime=tick.After.AnimTime+Duration(0),VelocityX=tick.After.VelocityX};
+        }
+        if(HasQuietSource&&f.State==0)ApplyQuietStand();
+        else if(f.State==0)Run(0);
+        else if(f.State==AttackState)Run(AttackState);
+        else
+        {
+            var w=_walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
+                input.Contains("holdback"),input.Contains("holdfwd"));
+            if(w.Animation!=f.Animation)trace.animWrites++;
+            f=f with{Animation=w.Animation,AirTime=w.AnimTime+_walk.Duration(w.Animation),VelocityX=w.VelocityX};
+        }
+        var motion=f.State==AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,true),Bits(1));
+        int clock=f.AirTime>=Duration(f.Animation)?(f.Animation==AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
+        var world=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
+        f=f with{Time=checked(f.Time+1),AirTime=clock+1,PositionX=SourceFloat32.Add(f.PositionX,world),VelocityX=motion.VelocityAfterX};
+        Validate(f);return f;
     }
 }
