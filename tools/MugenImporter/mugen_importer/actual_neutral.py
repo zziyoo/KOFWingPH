@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False):
+    require(not contact200 or normal200,'contact requires normal source proof')
     ir=build_ir(sources,air);info=ir['sourceInfo']
     lib=compile_library(sources,air,ir,standing_only=True)
     require(lib is not None and 20 in lib['selected'] and 0 not in lib['selected'],'actual authored standing and public walk')
@@ -182,4 +183,18 @@ def compile_neutral(sources,air,provenance,*,normal200=False):
             quietFrames=max([c['time'] or 15 for c in command_rows])+1,commands=normal_commands,
             animationSourceSha256=sources.native_common.held_animation_source,versionSourceSha256=sources.native_common.mugen_version_source)
         require(result['normalAttack']['animationSourceSha256'] is not None and result['normalAttack']['versionSourceSha256'] is not None,'native animation/version clock proof')
+    if contact200:
+        require(sources.native_common.collision_system_source is not None,'native collision system proof')
+        require(info['mugenversion'].lower()=='06,14,2003b','unproved legacy contact version')
+        size=next(x for x in ir['otherSections'] if x['title']=='size' and x['file']==owner)
+        require(dict(size['entries']).get('draw.offset','0,0').replace(' ','')=='0,0','unproved collision origin')
+        actions=[]
+        for n in (0,200):
+            a=next(a for a in ir['actions'] if a['action']==n)
+            require(all(f['x']==f['y']==0 and not f['flip'] for f in a['frames']),'unproved displayed source frame transform')
+            actions.append(dict(action=n,durations=[f['time'] for f in a['frames']],
+                attack=collision_boxes(a,1,normalize_edges=True),hurt=collision_boxes(a,2,normalize_edges=True)))
+        require(not any(actions[0]['attack']) and all(actions[0]['hurt']) and all(actions[1]['hurt']),'unproved stationary collision ownership')
+        geometry=dict(systemSha256=sources.native_common.collision_system_source,actions=actions)
+        result['normalAttack']['contactGeometry']=geometry
     return result

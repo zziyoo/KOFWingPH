@@ -34,6 +34,7 @@ class CommonSource:
     held_animation_source: str | None = None
     horizontal_input_source: str | None = None
     mugen_version_source: str | None = None
+    collision_system_source: str | None = None
 
 
 def require(ok, message):
@@ -97,8 +98,12 @@ def resolve(directory, source, air, members, dependencies, missing):
     version_sha='1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b'
     if version_source.resolve().is_relative_to(root) and version_source.is_file() and version_source.stat().st_size<4*1024**2:
         if sha256(version_source.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==version_sha:version_proof=version_sha
+    system_source=root/'src/system.go';collision_proof=None
+    system_sha='cf7331b9aacde0bed8c939b2be61b70c251a6e5cbab7bd8efc7fa20451198fc1'
+    if system_source.resolve().is_relative_to(root) and system_source.is_file() and system_source.stat().st_size<4*1024**2:
+        if sha256(system_source.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==system_sha:collision_proof=system_sha
     return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
-                        tuple(info.items()),guard_bytecode,held_proof,input_proof,version_proof)
+                        tuple(info.items()),guard_bytecode,held_proof,input_proof,version_proof,collision_proof)
 
 
 def parse_blocks(lines):

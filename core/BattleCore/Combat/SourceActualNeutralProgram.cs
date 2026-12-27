@@ -21,7 +21,7 @@ public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int E
 {
     public IReadOnlyList<SourceActualRequest> Requests {get;init;}=[];
 }
-public sealed class SourceActualNeutralProgram
+public sealed partial class SourceActualNeutralProgram
 {
     private readonly string _owner;
     private readonly SourceCommonWalkProgram _walk;
@@ -148,6 +148,11 @@ public sealed class SourceActualNeutralProgram
             if(!payloadHash.Equals(effect.GetProperty("sourcePayloadSha256").GetString(),StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Actual normal HitDef literal receipt drift.");
             _activationTick=_attackDurations.Take(elem-1).Sum();_hitSite=h.GetProperty("line").GetInt32();
+            if(d.GetProperty("normalAttack").TryGetProperty("contactGeometry",out var contact))
+            {
+                _contactPayloadSha=payloadHash;
+                ParseContactGeometry(contact);
+            }
         }
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
@@ -177,14 +182,15 @@ public sealed class SourceActualNeutralProgram
     {
         if(pair.Frame<0||pair.Frame>=1000000)throw new ArgumentException("Unproved source frame.");
         var input1=p1Commands.ToHashSet(StringComparer.Ordinal);var input2=p2Commands.ToHashSet(StringComparer.Ordinal);
+        RequireStationaryContact(pair.P1,pair.P2,input1,input2);
         var f1=Prepare(pair.P1,input1);var f2=Prepare(pair.P2,input2);
         foreach(var f in new[]{f1,f2})if(f.Attack is {} attackFrame&&pair.Frame!=attackFrame.EntryFrame+f.Time)
             throw new ArgumentException("Actual attack frame drift.");
         bool actionRequested=f1.Attack!=null||f2.Attack!=null||input1.Contains("x")||input2.Contains("x");
-        if(actionRequested&&(!HasNormalAttack||F(f2.PositionX)-F(f1.PositionX)<240||
+        if(actionRequested&&(!HasNormalAttack||!HasContactGeometry&&F(f2.PositionX)-F(f1.PositionX)<240||
             input1.Contains("holdfwd")||input1.Contains("holdback")||input2.Contains("holdfwd")||input2.Contains("holdback")||f1.State==20||f2.State==20))
             throw new ArgumentException("Unproved far whiff source scope.");
-        if(F(f2.PositionX)-F(f1.PositionX)<80||f1.Facing!=1||f2.Facing!=-1)throw new ArgumentException("Source geometry outside no-contact domain.");
+        if(F(f2.PositionX)-F(f1.PositionX)<MinimumActualGap||f1.Facing!=1||f2.Facing!=-1)throw new ArgumentException("Source geometry outside no-contact domain.");
         // Native actionPrepare runs before global -3/-2/-1. Control
         // and movement state are already selected when these triggers read them.
         var random=new SourceRandomFrame(pair.Random);
@@ -322,7 +328,8 @@ public sealed class SourceActualNeutralProgram
             Validate(f);return f;
         }
         var a=Act(f1,f2,input1,0);var b=Act(f2,a,input2,1);
-        if(F(b.PositionX)-F(a.PositionX)<80)throw new ArgumentException("Source movement reaches unlinked contact domain.");
+        if(F(b.PositionX)-F(a.PositionX)<MinimumActualGap)throw new ArgumentException("Source movement reaches unlinked contact domain.");
+        RequireContactBoundary(a,b,pair.Frame);
         return new(new(a,b,random.State,pair.Frame+1),sites,reads,writes,draws,
             (f1.State!=pair.P1.State?1:0)+(f2.State!=pair.P2.State?1:0)+transfers,animWrites){Requests=requests.AsReadOnly()};
     }

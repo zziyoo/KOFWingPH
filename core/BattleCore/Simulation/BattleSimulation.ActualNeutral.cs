@@ -13,7 +13,7 @@ public sealed partial class BattleSimulation
     public static BattleSimulation ForActualNeutral(SourceActualNeutralProgram source,StageDefinition stage)
     {
         ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
-        if(!source.HasHorizontalInputProof||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(80)||
+        if(!source.HasHorizontalInputProof||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(source.MinimumActualGap)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
             throw new ArgumentException("Unproved actual neutral input/geometry host.");
         var carrier=new FighterDefinition("HiddenActualNeutralCarrier",[],[],groundBodyWidths:new GroundBodyWidths(source.SourceFront,source.SourceBack));
@@ -25,8 +25,8 @@ public sealed partial class BattleSimulation
         if(_actualNeutral is not {} source)throw new ArgumentException("No actual neutral source host.");
         // An explicitly supplied already-controlled root entry, not an intro
         // or native birth simulation. Start without historical button edges.
-        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){Punch=source.HasNormalAttack?new():null};
-        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0){Punch=source.HasNormalAttack?new():null};
+        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry};
+        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry};
         var state=new BattleState(0,[a.Project(0,source.SourceLife),b.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=SourceRandomState.Begin(randomSeed)};
         state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
@@ -40,7 +40,7 @@ public sealed partial class BattleSimulation
         int margin=Math.Max(source.SourceFront,source.SourceBack);
         // Conservative source-body margin; actual stage/camera/pushing are
         // not yet linked. Reject rather than clamp either native position.
-        if(x<min+margin||y>max-margin||y-x<80)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
+        if(x<min+margin||y>max-margin||y-x<source.MinimumActualGap)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
         SourceActualNeutralHostState prior,InputBits raw,int frame)
@@ -76,7 +76,7 @@ public sealed partial class BattleSimulation
             state.Fighter(0).SourceActualNeutralHost is not {} a||state.Fighter(1).SourceActualNeutralHost is not {} b)
             throw new ArgumentException("Actual neutral host requires matching root snapshot and input frame.");
         state.ValidateActualNeutralHost();
-        if(state.Fighters.Any(f=>f.MaxHealth!=source.SourceLife))throw new ArgumentException("Actual carrier life drift.");
+        if(a.ContactGeometry!=source.HasContactGeometry||b.ContactGeometry!=source.HasContactGeometry||state.Fighters.Any(f=>f.MaxHealth!=source.SourceLife))throw new ArgumentException("Actual carrier life drift.");
         source.Validate(a.Root);source.Validate(b.Root);
         RequireActualGeometry(a.Root,b.Root);
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(source,b,input.Player2,state.Frame);
