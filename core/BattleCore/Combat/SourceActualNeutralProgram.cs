@@ -318,7 +318,7 @@ public sealed partial class SourceActualNeutralProgram
         internal readonly List<SourceActualRequest> requests=[];
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
-        SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace)
+        SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null)
     {
         int lastSite=0;
         var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
@@ -504,7 +504,7 @@ public sealed partial class SourceActualNeutralProgram
             return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
         if(f.Hit is {} hit)
         {
-            var step=BindActualHit(f.Facing).Step(hit.Clock,false);
+            var step=(foreignAttacker==null?BindActualHit(f.Facing):foreignAttacker.BindActualHit(f.Facing,this)).Step(hit.Clock,false);
             if(!HasContactRecovery&&(step.After.ActiveTicks!=1||step.After.Reaction.State!=5000||step.Reaction.LocalDisplacementX!=0||step.After.Reaction.VelocityX!=0))
                 throw new ArgumentException("Unproved first source hit initialization.");
             var r=step.After.Reaction;

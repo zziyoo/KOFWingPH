@@ -74,10 +74,12 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(_sessionWalk||HasQuietSession)throw new ArgumentException("Walk contact proof without session ownership.");
     }
-    private SourceGroundHitClock BindActualHit(int facing)
+    private SourceGroundHitClock BindActualHit(int facing,SourceActualNeutralProgram? receiver=null)
     {
-        if(_hitBody is null)throw new ArgumentException("Actual hit settlement disabled.");
-        return new(_hitBody,new(_groundType,_animType,Bits(_hitVelocity*facing),facing,_slide,_stand,_crouch),_shake,_hitTime,_pause-1,_owner);
+        var target=receiver??this;
+        if(_hitBody is null||target._hitBody is null)throw new ArgumentException("Actual hit settlement disabled.");
+        string owner=receiver==null?_owner:Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(_owner+":"+target._owner)));
+        return new(target._hitBody,new(_groundType,_animType,Bits(_hitVelocity*facing),facing,_slide,target._stand,target._crouch),_shake,_hitTime,_pause-1,owner);
     }
     private bool ActualActivationAtContact(SourceActualNeutralFrame attacker,SourceActualContactBoundary boundary)
     {
@@ -103,10 +105,10 @@ public sealed partial class SourceActualNeutralProgram
             {Origin=HasContactRecovery?new(attacker.PositionX,to.PositionX,to.AirTime,_pause-1):null}};
         if(boundary.Attacker==0){a=attacker;b=to;}else{a=to;b=attacker;}
     }
-    private void ValidateActualHit(SourceActualNeutralFrame f)
+    private void ValidateActualHit(SourceActualNeutralFrame f,SourceActualNeutralProgram? receiver=null)
     {
         var h=f.Hit??throw new ArgumentException("Missing actual source reaction.");
-        var bound=BindActualHit(f.Facing);
+        var bound=BindActualHit(f.Facing,receiver);
         var expected=bound.Enter(false);
         uint? pos=h.Origin?.ReceiverX;
         int n=h.Clock.ActiveTicks;
@@ -114,7 +116,7 @@ public sealed partial class SourceActualNeutralProgram
         if(HasContactRecovery!=(h.Origin!=null)||n<0||n>600||!HasContactRecovery&&n>1||h.Paid!=(n>0))
             throw new ArgumentException("Actual reaction extent drift.");
         if(h.Origin is {} origin&&(!SourceFloat32.Finite(origin.ReceiverX)||!SourceFloat32.Finite(origin.AttackerX)||
-            origin.InitialFreeze!=_pause-1||origin.IdleAirTime<1||origin.IdleAirTime>Duration(0)))throw new ArgumentException("Invalid actual origin.");
+            origin.InitialFreeze!=_pause-1||origin.IdleAirTime<1||origin.IdleAirTime>(receiver??this).Duration(0)))throw new ArgumentException("Invalid actual origin.");
         for(int i=0;i<n;i++)
         {
             var tick=bound.Step(expected,false);
@@ -134,7 +136,7 @@ public sealed partial class SourceActualNeutralProgram
         int time=terminal?1:rx.Time;
         int animation=terminal?0:h.Paid?rx.Animation:0;
         int? air=terminal?1:h.Paid?rx.ControlTick:h.Origin?.IdleAirTime;
-        if(h.Boundary.SourceOwner!=_owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
+        if(h.Boundary.SourceOwner!=_owner||h.Boundary.ReceiverOwner!=receiver?.Owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||h.Clock!=expected||
             f.State!=state||f.PreviousState!=previous||f.Time!=time||f.Power!=Math.Min(3000,PriorPower(f)+(h.Paid?_receivePower:0))||
             f.Animation!=animation||air.HasValue&&f.AirTime!=air.Value||f.ContactFreeze!=0||f.Attack!=null||

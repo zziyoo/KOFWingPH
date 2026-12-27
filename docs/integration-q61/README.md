@@ -1,0 +1,11 @@
+# Q61 — distinct actual attacker and receiver first payment
+
+Independent hidden candidate on Q60 14ce078d126660289432e2c697dfc32c7c709c2d. The mixed contact host now commits the attacking owner's actual HitDef damage, power, pause/shake/hit clocks, velocity and slide parameters against the receiving owner's actual public ground-hit program, owned AIR, stand/crouch friction. A combined owner digest binds the two distinct source programs. Restored pending contact receipts are independently reconstructed from both owners' geometry. Source-owned body execution and shared RNG remain ordered.
+
+Both directions and seat orders, four seeds, two hit and two whiff gaps per pairing. 32 actual pending contacts and 32 first payments (16 each direction), 32 whiffs, 704 successful BattleSimulation steps and byte-identical checkpoint replays, 160 negative checks (motion during pending, forged receiver owner, source site, overlap and paid continuation). Kyo -> Krizalid: 23 damage, 16/13 power, attacker pause 8→7, receiver hit clock11. Krizalid -> Kyo: 30 damage, 21/18 power, pause9→8, receiver hit clock15. Both receiver shake10→9. No payment occurs at contact; following tick exactly one payment event. Direct receiver program independently verifies initial reaction and first step, including receiver's fingerprint versus the attacker's own receiver program. First debit only; subsequent paid continuation is rejected.
+
+Private source products match Q54 (4511be3724255ed9d4e500f4c5715afc06735dbfc413bd3bb806d4c0395d9af0) and Q44 (6c3dffaedbe335933d68939264f5fdc655bd6d69b28cd2263442074c2e02a188).
+Reproduce with authorized original archives and pinned Ikemen source revision 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0: generate tools/Q50/product.py --settle and tools/Q40/product.py --settle200, then dotnet run -c Release --project tools/Q61/ActualMixedPaymentCheck -- KYO_PRODUCT KRIZ_PRODUCT.
+
+Q61/C/ActualMixedPayment is distinct from previous mixed domains. Focused Core build retained existing CS8602. No full Core/Godot/native binary run. Cross-owner recovery and whole original role closure remain unproved (0/5). No production changes or private originals/assets/binaries committed.
+Historical regression: Q60 1,120/1,176 steps/restore receipts, Q54 and Q44 each 528/528 steps/restores, Q8 Python82/82 passed.
