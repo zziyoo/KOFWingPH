@@ -53,6 +53,13 @@ public class R19NormalPursuitTests
         if(t==215)
         {
             Assert.Equal(800,r.Actor.State);
+            var active=now.Fighter(a);
+            Assert.Equal(FighterLogicState.Active,active.LogicState);
+            Assert.Equal(t,active.MoveStartedFrame);
+            Assert.Equal(-1,active.HitConfirmFrame);
+            Assert.Equal(0,active.StunRemainingFrames);
+            Assert.Equal(FighterLogicState.Standing,now.Fighter(1-a).LogicState);
+            Assert.Equal(active,p.Restore(BattleCheckpoint.Write(now)).Fighter(a));
             Assert.Equal(1,r.Mask.Slot1Ticks);
             Assert.False(r.Pending);
             Assert.Null(now.SourceTargets);

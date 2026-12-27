@@ -140,6 +140,14 @@ internal static class RepeatComparison
             bool payment=operations.TryGetValue((i,"paid"),out var paid);
             bool returned=operations.TryGetValue((i,"self"),out var self);
             bool release=before.SourceTargets!=null && !linked;
+            if(r.Actor.State==800)
+            {
+                var blocked=state.Fighter(issuer);
+                Check(blocked.LogicState==FighterLogicState.Active && blocked.MoveStartedFrame==tick &&
+                    blocked.MoveElapsedFrames==1 && blocked.StunRemainingFrames==0 &&
+                    blocked.HitConfirmFrame==-1 && !linked &&
+                    state.Fighter(receiver).LogicState==FighterLogicState.Standing,"denied public state");
+            }
             Check(hit==r.Pending && hit==(r.Contact==tick) && payment==(r.Payment?.Frame==tick) &&
                 operations.ContainsKey((i,"bind"))==r.BindOrdinal.HasValue &&
                 operations.ContainsKey((i,"immune"))==(r.Actor.State==800),"edge");
