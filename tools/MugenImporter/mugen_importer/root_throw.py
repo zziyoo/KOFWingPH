@@ -110,12 +110,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--root-throw-1500", action="store_true", help="compile the isolated, verified ZIP route")
+    routes = parser.add_mutually_exclusive_group()
+    routes.add_argument("--root-throw-1500", action="store_true", help="compile the isolated, verified ZIP route")
+    routes.add_argument("--root-throw-800", action="store_true", help="compile the isolated normal throw")
     parser.add_argument("--hidden", action="store_true", help="required for the ZIP route")
     args = parser.parse_args()
-    if args.root_throw_1500 != args.hidden:
-        parser.error("ZIP conversion requires both --root-throw-1500 and --hidden")
-    if args.root_throw_1500:
+    if (args.root_throw_1500 or args.root_throw_800) != args.hidden:
+        parser.error("ZIP conversion requires one root throw route and --hidden")
+    if args.root_throw_800:
+        from .root_throw_normal import compile_throw
+        pair = compile_throw(args.source, hidden=args.hidden, root_throw_800=args.root_throw_800)
+    elif args.root_throw_1500:
         from .root_throw_real import compile_real
         pair = compile_real(args.source, hidden=args.hidden, root_throw_1500=args.root_throw_1500)
     else:
