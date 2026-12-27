@@ -452,7 +452,9 @@ public static class FighterDataLoader
                 ? BuildArray(timeline, source, path + ".hurtboxTimeline", BuildMoveHurtboxSpan) : null,
             maximumStartBodyDistance: dto.MaximumStartBodyDistance is { } bodyDistance
                 ? Fraction(bodyDistance, source, path + ".maximumStartBodyDistance") : null,
-            guardThreatFrames: dto.GuardThreatFrames, returnsToCrouch: dto.ReturnsToCrouch,
+            guardThreatFrames: dto.GuardThreatFrames,
+            guardThreatBox: dto.GuardThreatBox is { } guardBox ? BuildHurtbox(guardBox, source, path + ".guardThreatBox") : null,
+            returnsToCrouch: dto.ReturnsToCrouch,
             reservedCancels: dto.ReservedCancels is { } reserved
                 ? BuildArray(reserved, source, path + ".reservedCancels", BuildReservedCancel) : null,
             walkOnCrouchRecovery: dto.WalkOnCrouchRecovery,
@@ -779,7 +781,8 @@ public static class FighterDataLoader
                 BuildArray(timeline.HitSpans, source, path + ".timeline.hitSpans", BuildProjectileHitSpan),
                 timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction,
                 timeline.ContactOnSpawnFrame, timeline.RemoveAfterFirstContact,
-                timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn) : null,
+                timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn,
+                timeline.GuardThreatBox is { } guardBox ? BuildHurtbox(guardBox, source, path + ".timeline.guardThreatBox") : null) : null,
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,

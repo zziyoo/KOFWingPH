@@ -191,6 +191,7 @@
   "train.resetState": "RESET STATE",
   "train.data": "TRAINING DATA",
   "train.hitbox": "HITBOX DISPLAY",
+  "train.guardThreat": "GUARD TRIGGER",
   "train.moveList": "MOVE LIST",
   "train.resume": "RESUME",
   "train.groupDummy": "DUMMY",

@@ -816,7 +816,7 @@ public sealed class BattleSimulation
             else if (tick.State == FighterLogicState.Standing)
             {
                 // 地面步行（D65）：仅站立待机响应前后输入。
-                bool guardThreat = resolved.Back && HasForwardGuardThreat(state, i);
+                bool guardThreat = resolved.Back && HasGuardThreat(state, i);
                 bool enteringGuardRecovery = fighter.LogicState == FighterLogicState.Blockstun &&
                     (definition.HoldGroundBlockstunExitPosition || definition.ProjectileGuardRecoveryFrames > 0);
                 if (!guardThreat && !enteringGuardRecovery && !orderedGroundHitstunExit && !tick.DeferredCrouch)
@@ -1606,28 +1606,13 @@ public sealed class BattleSimulation
         }
     }
 
-    private bool HasForwardGuardThreat(BattleState state, int defendingSeat)
+    private bool HasGuardThreat(BattleState state, int defendingSeat)
     {
         int attackingSeat = 1 - defendingSeat;
-        FighterDefinition attackerDefinition = _roster.Fighter(attackingSeat);
-        if (attackerDefinition.ForwardGuardDistance is not { } range)
-            return false;
-
-        FighterState attacker = state.Fighter(attackingSeat);
-        FighterState defender = state.Fighter(defendingSeat);
-        if (GuardThreat.FromMove(defender.PositionX, attacker, attackerDefinition))
-            return true;
-
-        foreach (ProjectileState entity in state.Projectiles)
-        {
-            if (entity.OwnerFighterId != attackingSeat || entity.SpawnFacing is not { } facing)
-                continue;
-            ProjectileDefinition definition = ResolveProjectile(entity);
-            if (GuardThreat.FromProjectile(defender.PositionX, entity, definition, range))
-                return true;
-        }
-        return false;
-
+        FighterDefinition attacker = _roster.Fighter(attackingSeat);
+        return GuardThreat.IsThreatened(state.Fighter(defendingSeat), _roster.Fighter(defendingSeat),
+            state.Fighter(attackingSeat), attacker, attacker.ForwardGuardDistance, state.Projectiles,
+            state.Projectiles.Count == 0 ? null : ResolveProjectile);
     }
 
     /// <summary>The committed cut-in uses the same action window as the activation effect and immunity.</summary>
@@ -3193,15 +3178,8 @@ public sealed class BattleSimulation
     private static FixedRect EntityHitbox(ProjectileState projectile, ProjectileHitSpan span) =>
         EntityHitbox(projectile, span.LocalHitbox);
 
-    private static FixedRect EntityHitbox(ProjectileState projectile, FixedRect local)
-    {
-        bool left = projectile.SpawnFacing == Facing.Left;
-        return new FixedRect(
-            projectile.PositionX + (left ? -local.MaxX : local.MinX),
-            projectile.PositionX + (left ? -local.MinX : local.MaxX),
-            projectile.PositionY + local.MinY,
-            projectile.PositionY + local.MaxY);
-    }
+    private static FixedRect EntityHitbox(ProjectileState projectile, FixedRect local) =>
+        local.ToWorld(projectile.PositionX, projectile.PositionY, projectile.SpawnFacing ?? Facing.Right);
 
     /// <summary>按来源身份解析投掷物定义（配置缺失立即失败，不静默跳过）。</summary>
     private ProjectileDefinition ResolveProjectile(ProjectileState projectile)

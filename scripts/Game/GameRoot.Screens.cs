@@ -1949,7 +1949,7 @@ public sealed partial class GameRoot
     {
         Stance, Guard, AiDifficulty, AiTactic,
         HealthRegen, PowerRegen, PowerP1, PowerP2, InfinitePower, RestorePower, ResetPower,
-        Scenario, ResetPosition, Data, Hitboxes,
+        Scenario, ResetPosition, Data, Hitboxes, GuardThreat,
         Record, PlayOnce, PlayLoop, RecordDirection, ClearRecording, Back,
     }
 
@@ -1976,6 +1976,7 @@ public sealed partial class GameRoot
         new(TrainingSetting.ResetPosition, "train.resetPos", "train.groupBattle", true),
         new(TrainingSetting.Data, "train.data", "train.groupBattle"),
         new(TrainingSetting.Hitboxes, "train.hitbox", "train.groupBattle"),
+        new(TrainingSetting.GuardThreat, "train.guardThreat", "train.groupBattle"),
 
         new(TrainingSetting.Record, "train.record", "train.groupRecord"),
         new(TrainingSetting.PlayOnce, "train.playOnce", "train.groupRecord"),
@@ -2004,6 +2005,7 @@ public sealed partial class GameRoot
             TrainingSetting.ResetPosition => SpotName(_trainingSpot),
             TrainingSetting.Data => L10n.T(_trainingInfoVisible ? "on" : "off"),
             TrainingSetting.Hitboxes => L10n.T(_trainingHitboxes ? "on" : "off"),
+            TrainingSetting.GuardThreat => L10n.T(_battle?.GuardThreatBoxesVisible == true ? "on" : "off"),
             TrainingSetting.Record => L10n.T(recorder?.Recording == true ? "train.recordStop" : "train.recordStart")
                 + " · " + (recorder is not null && (recorder.Recording || recorder.HasRecording)
                     ? string.Format(L10n.T("train.recordFrames"), recorder.FrameCount)
@@ -2337,6 +2339,12 @@ public sealed partial class GameRoot
             case TrainingSetting.Hitboxes:
                 _trainingHitboxes = !_trainingHitboxes;
                 _battle?.SetDebugBoxes(_trainingHitboxes);
+                _audio.Confirm();
+                RefreshTrainingMenu();
+                break;
+            case TrainingSetting.GuardThreat:
+                if (_battle is { } battle)
+                    battle.SetGuardThreatBoxes(!battle.GuardThreatBoxesVisible);
                 _audio.Confirm();
                 RefreshTrainingMenu();
                 break;

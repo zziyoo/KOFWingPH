@@ -191,6 +191,7 @@
   "train.resetState": "重置状态",
   "train.data": "训练数据",
   "train.hitbox": "碰撞框显示",
+  "train.guardThreat": "格挡触发框",
   "train.moveList": "出招表",
   "train.resume": "继续训练",
   "train.groupDummy": "假人",

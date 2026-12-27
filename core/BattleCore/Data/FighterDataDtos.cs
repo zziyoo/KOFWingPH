@@ -625,6 +625,9 @@ public sealed class MoveDto
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
 
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
+
     [JsonPropertyName("hurtboxTimeline")]
     public List<MoveHurtboxSpanDto>? HurtboxTimeline { get; set; }
 
@@ -1312,6 +1315,9 @@ public sealed class ProjectileTimelineDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
 
     [JsonPropertyName("contactOnSpawnFrame")]
     public bool ContactOnSpawnFrame { get; set; }

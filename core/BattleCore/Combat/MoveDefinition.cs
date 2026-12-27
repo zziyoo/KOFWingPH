@@ -99,7 +99,8 @@ public MoveDefinition(
     bool excludeFromActionBuffer = false,
     string? displayName = null,
     int? actionBufferFrames = null,
-    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null, int? controlReturnsAt = null)
+    int powerGainOnStart = 0, MoveFollowUp? inputFollowUp = null, StrikeCaptureProfile? strikeCapture = null,
+    int? controlReturnsAt = null, FixedRect? guardThreatBox = null)
     {
         if (string.IsNullOrWhiteSpace(moveId))
             throw new ArgumentException("招式 ID 不能为空。", nameof(moveId));
@@ -153,6 +154,7 @@ public MoveDefinition(
         MinimumStartDistance = minimumStartDistance;
         MaximumStartBodyDistance = maximumStartBodyDistance;
         GuardThreatFrames = guardThreatFrames;
+        GuardThreatBox = GuardThreat.ValidateBox(guardThreatBox, guardThreatFrames);
         RequiresNoActiveProjectiles = requiresNoActiveProjectiles;
         long moveLength = (long)startupFrames + activeFrames + recoveryFrames;
         if (airMotion is not null && airMotion.LandingFrame >= moveLength)
@@ -483,6 +485,8 @@ public MoveDefinition(
 
     /// <summary>Optional exclusive end of the action's forward proximity-guard threat.</summary>
     public int? GuardThreatFrames { get; }
+    /// <summary>Optional local guard-entry area, replacing the horizontal distance during the same window.</summary>
+    public FixedRect? GuardThreatBox { get; }
 
     /// <summary>
     /// Native CMD `!NumProj`: the move may not start (or be cancel-entered) while the fighter

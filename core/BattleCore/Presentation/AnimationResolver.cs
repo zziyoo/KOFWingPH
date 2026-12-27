@@ -204,7 +204,8 @@ public static class AnimationResolver
     public static bool ResolveGuardStance(FighterState before, FighterState after, FighterState attacker,
         FighterDefinition attackerDefinition, FixedPoint? guardDistance,
         IReadOnlyList<ProjectileState> projectiles,
-        Func<ProjectileState, ProjectileDefinition?>? resolveProjectile = null)
+        Func<ProjectileState, ProjectileDefinition?>? resolveProjectile = null,
+        FighterDefinition? defenderDefinition = null)
     {
         ArgumentNullException.ThrowIfNull(attackerDefinition);
         ArgumentNullException.ThrowIfNull(projectiles);
@@ -215,22 +216,8 @@ public static class AnimationResolver
             !after.Movement.BackHeld || before.PositionX != after.PositionX)
             return false;
 
-        if (GuardThreat.FromMove(after.PositionX, attacker, attackerDefinition))
-            return true;
-
-        if (guardDistance is not { } range)
-            return false;
-        foreach (ProjectileState entity in projectiles)
-        {
-            if (entity.OwnerFighterId != attacker.Id)
-                continue;
-            var projectile = resolveProjectile is not null ? resolveProjectile(entity)
-                : attackerDefinition.FindMoveById(entity.SourceMoveId)?.Projectiles
-                    .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
-            if (projectile is not null && GuardThreat.FromProjectile(after.PositionX, entity, projectile, range))
-                return true;
-        }
-        return false;
+        return GuardThreat.IsThreatened(before, defenderDefinition, attacker, attackerDefinition,
+            guardDistance, projectiles, resolveProjectile);
     }
 
     /// <summary>普通拳脚（含 CD/空中攻击）；其余指令（特殊技、必杀、超必杀、投技、回避、MAX）都不是。</summary>
