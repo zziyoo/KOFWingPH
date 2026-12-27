@@ -1,0 +1,1523 @@
+{
+  "revisions": {
+    "Q2": "e45d74d6ea9ecec22373f71546d50af9dbc39eda",
+    "D12": "c2da00f763cdfc2e9eaaa07abccf0972b6a0c456",
+    "F9": "bfd8748047c4a2cccf6a96d1eb0b02ae4a6514af",
+    "E5": "2e9e83406b8bd69fa7ef22ecfd5eac4c9868ed8e",
+    "G2": "6f874f15f597fa29faf2531cf6574aa18a3082ec"
+  },
+  "referenceEngine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "priorEvidence": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "nativeTables": {
+    "sources": {
+      "rows": 6,
+      "sha256": "63d221b7622c7d9c26877a4486ba1f5daa1eb1dc0e0dfa4a1c07d3ffa20fb469"
+    },
+    "order": {
+      "rows": 1442,
+      "sha256": "5262db6d4c4d3ba1c9126743fe2b4b267bf7914c098faeecf047f4d2a714dc74"
+    },
+    "candidates": {
+      "rows": 34,
+      "sha256": "ba0e5d4c7a9ffe7002c0a17e8d474e99353f114851ba5d5f48c3e57dda969cd2"
+    },
+    "runs": {
+      "rows": 135,
+      "sha256": "ae0907c4906fcfeee90a4632d681d213b30beb8f512613620316fc4f5cf9c539"
+    },
+    "access": {
+      "rows": 2155,
+      "sha256": "9177d0f6f922066d663d3f8fae19c8d9d89d77881dc812d060c72e81ef839da9"
+    },
+    "changes": {
+      "rows": 945,
+      "sha256": "aa77526b45cced5f9e615b7ffda6b7c1e3baa15ef5a171bf0cb2658c1656f1a4"
+    },
+    "frames-T": {
+      "rows": 3725,
+      "sha256": "9a6aa85f82ff7220367a88b35ac6c7441a09642be9e39b8f9ff3f3a021d5fcfb"
+    },
+    "intro-T": {
+      "rows": 1690,
+      "sha256": "712f879efb33f8729cfd29b13e835c90aca93e846d2f238476b4dc3c5677be82"
+    },
+    "frames-Z": {
+      "rows": 3006,
+      "sha256": "63157224493c6d8bac806aaa71f8cef9289cfaa2f41982d66d8eea639a42ae54"
+    },
+    "intro-Z": {
+      "rows": 492,
+      "sha256": "54ba1ebfcf406de975a6ac3bd0825043343606ddad3eac483f292ef69ca32e51"
+    },
+    "frames-K": {
+      "rows": 3561,
+      "sha256": "169c4affdd9cddd3f43e78d22bedc4f2640515e020f3eafa0742256ae46d734e"
+    },
+    "intro-K": {
+      "rows": 615,
+      "sha256": "2dcb79df54dc9e7a4ef942e242ba1728ad76857b2de8e0f3c76154f2387cca72"
+    },
+    "frames-R": {
+      "rows": 2241,
+      "sha256": "7e49a89aac101c2b67bba933bb4efd2b087f078a0d9bb422412d6dcb5827112a"
+    },
+    "intro-R": {
+      "rows": 1540,
+      "sha256": "bb37ef5f6b2c93f37c5480706a67b70cdbf7f75893df9177a301bde6ce0aaf28"
+    },
+    "frames-D": {
+      "rows": 2436,
+      "sha256": "fc1a7ef2c69f78caa2cc1dcc37f8d20b9db6adc42b1b1e81475b47dea5925573"
+    },
+    "intro-D": {
+      "rows": 732,
+      "sha256": "4d8847c7a9c70553f2fda4ce218efd3ba2bf47eff86a6a8dee0086b452e9631d"
+    }
+  },
+  "commonFallbackSha256": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+  "matrix": {
+    "file": "docs/r19-batch-blocker-matrix/matrix.csv",
+    "sha256GitBytes": "8da38c3128185c9f8ade281eefb70007cbb92ec4268b7f87f409a93bf33df346",
+    "rows": [
+      {
+        "line": 2,
+        "caseId": "Terry98",
+        "mode": "standard",
+        "gaps": 1084,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "inherited-clock",
+        "firstDependency": "creator-185",
+        "localObjects": "187",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 3,
+        "caseId": "CloneZero2000",
+        "mode": "standard",
+        "gaps": 451,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "inherited-clock",
+        "firstDependency": "dynamic-ChangeState",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 4,
+        "caseId": "KyoOrochiType",
+        "mode": "standard",
+        "gaps": 379,
+        "status": "incomplete",
+        "firstRoot": 10,
+        "rootReason": "no-literal-CMD",
+        "firstDependency": "missing-state-0",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 5,
+        "caseId": "Rugal2002",
+        "mode": "standard",
+        "gaps": 861,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "inherited-clock",
+        "firstDependency": "creator-20000",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 6,
+        "caseId": "Krizalid",
+        "mode": "standard",
+        "gaps": 334,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "inherited-clock",
+        "firstDependency": "missing-state-50",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 7,
+        "caseId": "Terry98",
+        "mode": "ordered",
+        "gaps": 1455,
+        "status": "incomplete",
+        "firstRoot": 3050,
+        "rootReason": "object-trigger",
+        "firstDependency": "creator-185",
+        "localObjects": "187",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 8,
+        "caseId": "CloneZero2000",
+        "mode": "ordered",
+        "gaps": 671,
+        "status": "incomplete",
+        "firstRoot": 2100,
+        "rootReason": "trigger-group-limit",
+        "firstDependency": "dynamic-ChangeState",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 9,
+        "caseId": "KyoOrochiType",
+        "mode": "ordered",
+        "gaps": 535,
+        "status": "incomplete",
+        "firstRoot": 3000,
+        "rootReason": "ordered-var",
+        "firstDependency": "missing-state-0",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 10,
+        "caseId": "Rugal2002",
+        "mode": "ordered",
+        "gaps": 1238,
+        "status": "incomplete",
+        "firstRoot": 3000,
+        "rootReason": "trigger-group-limit",
+        "firstDependency": "creator-20000",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 11,
+        "caseId": "Krizalid",
+        "mode": "ordered",
+        "gaps": 594,
+        "status": "incomplete",
+        "firstRoot": 800,
+        "rootReason": "ordered-var",
+        "firstDependency": "missing-state-50",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 12,
+        "caseId": "Terry98",
+        "mode": "neutral",
+        "gaps": 1082,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "minus2-var10-init",
+        "firstDependency": "native-shadow-0",
+        "localObjects": "187",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 13,
+        "caseId": "CloneZero2000",
+        "mode": "neutral",
+        "gaps": 451,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "version-proof",
+        "firstDependency": "native-shadow-0",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 14,
+        "caseId": "Rugal2002",
+        "mode": "neutral",
+        "gaps": 861,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "version-proof",
+        "firstDependency": "native-shadow-0",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      },
+      {
+        "line": 15,
+        "caseId": "Krizalid",
+        "mode": "neutral",
+        "gaps": 334,
+        "status": "incomplete",
+        "firstRoot": 0,
+        "rootReason": "version-proof",
+        "firstDependency": "missing-state-50",
+        "localObjects": "",
+        "closed": 0,
+        "linked": 0,
+        "installed": 0,
+        "runtime": "unverified"
+      }
+    ]
+  },
+  "q2RosterBlob": "49a5b5ca13d2b3e3937dccc01491139af8d3f1c5",
+  "q2OrderedOnly": "3e3558e16868b6b997923bae1f3d7519738c6e8567227b7067cae64443a17ba9",
+  "cases": {
+    "T": {
+      "caseId": "Terry98",
+      "zip": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "slots": {
+        "ANIM": {
+          "defLine": 23,
+          "sha256": "252646cc2940f776e94df0b7b7fd3772e098d75fda6e9b781135eaa36e0fd851"
+        },
+        "CMD": {
+          "defLine": 11,
+          "sha256": "ee57ffe1d6d4a2770b47590ab69177de79b24ccfc0153702dd3602f633507b59"
+        },
+        "CNS": {
+          "defLine": 12,
+          "sha256": "f2dec82cca8857f78a702ee03149642c632a2efa2a70f01ac2129ca82fa98c55"
+        },
+        "DEF": {
+          "defLine": null,
+          "sha256": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+        },
+        "ST": {
+          "defLine": 13,
+          "sha256": "d1c25e17949ce0322742dd41cc4aa5a5490bf123a85803dfb5c2576460eb7fc1"
+        },
+        "ST1": {
+          "defLine": 14,
+          "sha256": "dcbee6b2378faf00c7b7912a393e3c640ff3b9179b113b14b7c2ce9a5ecbab75"
+        },
+        "ST2": {
+          "defLine": 15,
+          "sha256": "60171bf640c7e8316d34e2b0ab001f663472bfd14dc66d174dcf5a8eebd8dc21"
+        },
+        "ST3": {
+          "defLine": 16,
+          "sha256": "ddba420dfe66339b83370f69e9b2e0c7a8558dba6618a94353774b32c6afed7e"
+        },
+        "ST4": {
+          "defLine": 17,
+          "sha256": "90b83cdacd33a3800a825ee42bdbd6502b7989f4dec358126587edeb4495fdc4"
+        },
+        "ST5": {
+          "defLine": 18,
+          "sha256": "b2d683f70a3c6dd76587edee1a54f0638f9c6e006d5c70af598ff9b0163dd62a"
+        },
+        "ST6": {
+          "defLine": 19,
+          "sha256": "331cfd1ee377f4649dc49b94d0fc0759f448206086ffc7bfe12e2c3073c5645c"
+        },
+        "ST7": {
+          "defLine": 20,
+          "sha256": "ede81972bdebd227faf4ca2d78e0bd15980f1b250f949a4d00d5dd4844e717b3"
+        },
+        "STCOMMON": {
+          "defLine": 21,
+          "sha256": "3b934b5390e0b805df549db35601b4882d6c28b9165b56e3dcff72d3bd86c65b"
+        }
+      },
+      "stcommonLine": 21,
+      "stcommonInPack": true,
+      "commands": 88,
+      "cachedStateHeaders": 0,
+      "rawHeaders": 263,
+      "definitionCollisions": {
+        "190": 2,
+        "191": 2
+      },
+      "irTriggerIssues": [],
+      "nativeRuns": 36,
+      "airBlocks": 856,
+      "airBlanks": 4,
+      "missingSpriteRefs": 126,
+      "inheritedNonnegativeHeaders": 92,
+      "orderedPolicySha256": "809c117b45f153abf4992cf5fef1b11ce0d290a28f1d7644e8c5748023dc3430",
+      "orderedGapFields": {
+        "ordered-route": 408,
+        "dependency": 246,
+        "trigger": 235,
+        "global": 230,
+        "adapter": 113,
+        "anim": 91,
+        "variable": 61,
+        "ownpal": 25,
+        "value": 13,
+        "controller": 12,
+        "helper": 7,
+        "targetStateTransfer": 6,
+        "capability": 3,
+        "entry": 2,
+        "keyctrl": 1,
+        "flag": 1,
+        "stateno": 1
+      },
+      "orderedLocalObjects": [
+        187
+      ],
+      "controllersAtRawHeaders": {
+        "changeanim2": 21,
+        "destroyself": 20,
+        "helper": 51,
+        "hitdef": 131,
+        "parentvaradd": 8,
+        "parentvarset": 57,
+        "pause": 1,
+        "projectile": 2,
+        "reversaldef": 2,
+        "selfstate": 25,
+        "superpause": 13,
+        "targetbind": 12,
+        "targetlifeadd": 2,
+        "targetstate": 12
+      },
+      "unknownEndpoints": {
+        "180": [
+          "ST@141"
+        ]
+      },
+      "helperAccessStates": [
+        7500,
+        7510,
+        7530,
+        7600,
+        9900,
+        9901,
+        9902,
+        30000,
+        40000,
+        99999
+      ],
+      "prefix": {
+        "-3": {
+          "sites": 15,
+          "changeState": 4,
+          "literal": 4,
+          "selectedSites": 1,
+          "groupsMax": 5
+        },
+        "-2": {
+          "sites": 193,
+          "changeState": 4,
+          "literal": 4,
+          "selectedSites": 0,
+          "groupsMax": 9
+        },
+        "-1": {
+          "sites": 236,
+          "changeState": 203,
+          "literal": 192,
+          "selectedSites": 16,
+          "groupsMax": 9
+        }
+      },
+      "notReachedByScan": [
+        19,
+        30,
+        33,
+        35,
+        51,
+        99,
+        175,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        189,
+        5070,
+        5071,
+        5080,
+        5081,
+        5210,
+        5500,
+        5600,
+        5601,
+        5602,
+        5603,
+        5605,
+        5606,
+        5607,
+        5608,
+        5630,
+        5631,
+        5632,
+        5650,
+        5651,
+        5655,
+        5656,
+        5660,
+        5661
+      ],
+      "absentTargetsOrObserved": [],
+      "negativeSiteCount": 444,
+      "commandChangeTargets": [
+        0,
+        10,
+        12,
+        20,
+        21,
+        22,
+        31,
+        32,
+        34,
+        36,
+        37,
+        38,
+        39,
+        40,
+        100,
+        101,
+        105,
+        110,
+        120,
+        160,
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245,
+        250,
+        255,
+        300,
+        310,
+        400,
+        410,
+        430,
+        440,
+        600,
+        610,
+        630,
+        640,
+        650,
+        700,
+        710,
+        720,
+        750,
+        760,
+        800,
+        805,
+        1000,
+        1010,
+        1050,
+        1060,
+        1100,
+        1110,
+        1200,
+        1210,
+        1300,
+        1310,
+        1400,
+        1410,
+        1450,
+        1460,
+        1500,
+        1510,
+        1550,
+        1560,
+        1600,
+        1610,
+        1700,
+        3000,
+        3010,
+        3050,
+        3100,
+        3110,
+        3150,
+        3200,
+        3250,
+        3300,
+        3350,
+        30000,
+        30100
+      ],
+      "negativeOnlyOrEngine": [
+        19,
+        30,
+        33,
+        35,
+        51,
+        99,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        170,
+        175,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        187,
+        189,
+        290,
+        291,
+        292,
+        293,
+        5010,
+        5011,
+        5020,
+        5070,
+        5071,
+        5080,
+        5081,
+        5200,
+        5210,
+        5500,
+        5600,
+        5601,
+        5602,
+        5603,
+        5605,
+        5606,
+        5607,
+        5608,
+        5630,
+        5631,
+        5632,
+        5650,
+        5651,
+        5655,
+        5656,
+        5660,
+        5661,
+        5901,
+        5902,
+        5903,
+        6500,
+        7540,
+        8100,
+        8101
+      ]
+    },
+    "Z": {
+      "caseId": "CloneZero2000",
+      "zip": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "slots": {
+        "ANIM": {
+          "defLine": 17,
+          "sha256": "c68cfc8dddbdd80b98b53a4d490479f7110d4c1d0039833a5896e0937fb4a369"
+        },
+        "CMD": {
+          "defLine": 9,
+          "sha256": "b7e96dd3a238b38b9af3ddfe0174b894f38209e72328968339b8636a3154a0b1"
+        },
+        "CNS": {
+          "defLine": 10,
+          "sha256": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588"
+        },
+        "DEF": {
+          "defLine": null,
+          "sha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490"
+        },
+        "ST": {
+          "defLine": 11,
+          "sha256": "186ecf660db993fec52ff0a89fbc57b87f5da1c3df70cc995f9c7bcaf2509588"
+        },
+        "ST0": {
+          "defLine": 12,
+          "sha256": "1d9a290e079482c47c2e9a60fe3c6db9f3efbeaec9138aa63e9e44f75e424838"
+        },
+        "ST1": {
+          "defLine": 13,
+          "sha256": "e745b7133d60541d85a63aee7f093f6c12046b690342c5b90e473e1bacfae684"
+        },
+        "ST2": {
+          "defLine": 14,
+          "sha256": "8186439c45c12c5357ffeba92e8055def313c668b419e6a754a2f1d28b0aee63"
+        },
+        "STCOMMON": {
+          "defLine": 15,
+          "sha256": "6158b9322d70e5947ae367837113800fe5c2700810e2d7089250f654e59e9619"
+        }
+      },
+      "stcommonLine": 15,
+      "stcommonInPack": true,
+      "commands": 98,
+      "cachedStateHeaders": 132,
+      "rawHeaders": 133,
+      "definitionCollisions": {
+        "190": 2,
+        "191": 2
+      },
+      "irTriggerIssues": [],
+      "nativeRuns": 28,
+      "airBlocks": 200,
+      "airBlanks": 7,
+      "missingSpriteRefs": 17,
+      "inheritedNonnegativeHeaders": 53,
+      "orderedPolicySha256": "4ad448667ee87f0289f0b3720f2eda797ffcd03cf9ec7e82f13193889417a546",
+      "orderedGapFields": {
+        "global": 199,
+        "ordered-route": 143,
+        "dependency": 122,
+        "trigger": 78,
+        "adapter": 58,
+        "anim": 50,
+        "targetStateTransfer": 6,
+        "helper": 4,
+        "ownpal": 2,
+        "variable": 2,
+        "capability": 2,
+        "statedef": 2,
+        "targetBind": 2,
+        "value": 1
+      },
+      "orderedLocalObjects": [],
+      "controllersAtRawHeaders": {
+        "changeanim2": 15,
+        "destroyself": 32,
+        "helper": 7,
+        "hitdef": 86,
+        "hitoverride": 2,
+        "parentvarset": 13,
+        "pause": 5,
+        "projectile": 19,
+        "selfstate": 14,
+        "superpause": 4,
+        "targetbind": 8,
+        "targetlifeadd": 6,
+        "targetstate": 18
+      },
+      "unknownEndpoints": {
+        "180": [
+          "ST@93"
+        ]
+      },
+      "helperAccessStates": [
+        8000,
+        20000
+      ],
+      "prefix": {
+        "-3": {
+          "sites": 117,
+          "changeState": 115,
+          "literal": 115,
+          "selectedSites": 0,
+          "groupsMax": 19
+        },
+        "-2": {
+          "sites": 88,
+          "changeState": 2,
+          "literal": 2,
+          "selectedSites": 0,
+          "groupsMax": 18
+        },
+        "-1": {
+          "sites": 42,
+          "changeState": 42,
+          "literal": 42,
+          "selectedSites": 7,
+          "groupsMax": 17
+        }
+      },
+      "notReachedByScan": [
+        43,
+        51,
+        175,
+        181,
+        182,
+        821,
+        1405,
+        5070,
+        5071,
+        5080,
+        5081,
+        5120,
+        5210,
+        5500,
+        15000
+      ],
+      "absentTargetsOrObserved": [],
+      "negativeSiteCount": 247,
+      "commandChangeTargets": [
+        40,
+        100,
+        105,
+        195,
+        200,
+        205,
+        210,
+        215,
+        220,
+        225,
+        230,
+        235,
+        250,
+        255,
+        260,
+        265,
+        400,
+        410,
+        420,
+        430,
+        600,
+        605,
+        610,
+        615,
+        620,
+        625,
+        630,
+        635,
+        640,
+        700,
+        750,
+        800,
+        900,
+        950,
+        1000,
+        1100,
+        1200,
+        1300,
+        1400,
+        1500,
+        2000,
+        2100
+      ],
+      "negativeOnlyOrEngine": [
+        21,
+        22,
+        41,
+        42,
+        43,
+        51,
+        120,
+        130,
+        131,
+        140,
+        150,
+        151,
+        152,
+        153,
+        154,
+        170,
+        175,
+        180,
+        181,
+        182,
+        821,
+        1405,
+        5010,
+        5011,
+        5020,
+        5070,
+        5071,
+        5080,
+        5081,
+        5120,
+        5210,
+        5500,
+        8800,
+        12000,
+        15000,
+        30000
+      ]
+    },
+    "K": {
+      "caseId": "KyoOrochiType",
+      "zip": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+      "slots": {
+        "ANIM": {
+          "defLine": 14,
+          "sha256": "d422668c6a12abdd0a0272f0459f5683f11adc9ea82814f32e129fde88517f9e"
+        },
+        "CMD": {
+          "defLine": 9,
+          "sha256": "5a87681767c68ca281811abbebfc5beca21da9030725397ae18689b91fd8ee66"
+        },
+        "CNS": {
+          "defLine": 10,
+          "sha256": "81966ce45f7f09d8514a735c11bcc14deeec11484947cf5509ba898888064c4d"
+        },
+        "DEF": {
+          "defLine": null,
+          "sha256": "f0c91f5ef7a72122ff91af59f36c21ab92a3596f758073ddb1527e7593027b3c"
+        },
+        "ST": {
+          "defLine": 11,
+          "sha256": "81966ce45f7f09d8514a735c11bcc14deeec11484947cf5509ba898888064c4d"
+        },
+        "ST1": {
+          "defLine": 28,
+          "sha256": "60c97cca09ecda6fe1f4c1031666b3cb9122df3e5ec7b8322375e7315f2f235c"
+        },
+        "ST2": {
+          "defLine": 29,
+          "sha256": "23932858420f2b9068254e207c6fb313a33c6a79268ee20ba9f34f823a080c38"
+        },
+        "ST3": {
+          "defLine": 30,
+          "sha256": "891b871f4cb1272f4db0ac23fbc9ca79b30e8cbf48a1daa143b184961a4ce81c"
+        },
+        "ST4": {
+          "defLine": 31,
+          "sha256": "cc109b5ab304f3d44347d1d275c8b3da0fc92a8fd6bdb0debdced84ceba86e9a"
+        }
+      },
+      "stcommonLine": 12,
+      "stcommonInPack": false,
+      "commands": 98,
+      "cachedStateHeaders": 119,
+      "rawHeaders": 119,
+      "definitionCollisions": {},
+      "irTriggerIssues": [],
+      "nativeRuns": 25,
+      "airBlocks": 235,
+      "airBlanks": 5,
+      "missingSpriteRefs": 29,
+      "inheritedNonnegativeHeaders": 9,
+      "orderedPolicySha256": "e23f8a10f8be4828ff0958e1ff74192538f25b642cebb7783d111323ad6bb97b",
+      "orderedGapFields": {
+        "dependency": 160,
+        "ordered-route": 151,
+        "global": 90,
+        "trigger": 63,
+        "adapter": 41,
+        "ownpal": 9,
+        "anim": 9,
+        "variable": 3,
+        "targetBind": 3,
+        "value": 2,
+        "pause": 1,
+        "sourceObjects": 1,
+        "capability": 1,
+        "stcommon": 1
+      },
+      "orderedLocalObjects": [],
+      "controllersAtRawHeaders": {
+        "changeanim2": 6,
+        "destroyself": 10,
+        "helper": 9,
+        "hitdef": 79,
+        "hitoverride": 5,
+        "pause": 2,
+        "projectile": 4,
+        "reversaldef": 8,
+        "selfstate": 5,
+        "superpause": 9,
+        "targetbind": 10,
+        "targetlifeadd": 2,
+        "targetstate": 1
+      },
+      "unknownEndpoints": {},
+      "helperAccessStates": [],
+      "prefix": {
+        "-3": {
+          "sites": 40,
+          "changeState": 32,
+          "literal": 27,
+          "selectedSites": 0,
+          "groupsMax": 5
+        },
+        "-2": {
+          "sites": 50,
+          "changeState": 2,
+          "literal": 2,
+          "selectedSites": 0,
+          "groupsMax": 20
+        },
+        "-1": {
+          "sites": 56,
+          "changeState": 55,
+          "literal": 55,
+          "selectedSites": 7,
+          "groupsMax": 51
+        }
+      },
+      "notReachedByScan": [
+        5201
+      ],
+      "absentTargetsOrObserved": [
+        0,
+        12,
+        130,
+        131,
+        132,
+        5000,
+        5001,
+        5030,
+        5035,
+        5050,
+        5100,
+        5101,
+        5110,
+        5900
+      ],
+      "negativeSiteCount": 146,
+      "commandChangeTargets": [
+        100,
+        105,
+        195,
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245,
+        300,
+        310,
+        320,
+        330,
+        400,
+        410,
+        430,
+        440,
+        600,
+        610,
+        630,
+        635,
+        640,
+        645,
+        650,
+        700,
+        710,
+        720,
+        721,
+        800,
+        900,
+        910,
+        1000,
+        1050,
+        1100,
+        1150,
+        1200,
+        1250,
+        1300,
+        1350,
+        1400,
+        1450,
+        1500,
+        1550,
+        1600,
+        1700,
+        1800,
+        1850,
+        2000,
+        2200,
+        2210,
+        2500,
+        3000
+      ],
+      "negativeOnlyOrEngine": [
+        170,
+        180,
+        181,
+        182,
+        183,
+        184,
+        5201,
+        6010
+      ]
+    },
+    "R": {
+      "caseId": "Rugal2002",
+      "zip": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "slots": {
+        "ANIM": {
+          "defLine": 19,
+          "sha256": "026c3f0a92df7393264610144f75c1908e1e6bebf8713ef0112b1e8d1fe1d9eb"
+        },
+        "CMD": {
+          "defLine": 11,
+          "sha256": "254ca04adff06315577b8b380c684d3ad8192f14ebcd982225b81be126ecadfe"
+        },
+        "CNS": {
+          "defLine": 12,
+          "sha256": "4ee8b305837291b072ed37dd17bacd529da83f6310e8156931b90cf2a9d2c0a8"
+        },
+        "DEF": {
+          "defLine": null,
+          "sha256": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb"
+        },
+        "ST": {
+          "defLine": 13,
+          "sha256": "4ee8b305837291b072ed37dd17bacd529da83f6310e8156931b90cf2a9d2c0a8"
+        },
+        "ST0": {
+          "defLine": 14,
+          "sha256": "f4bedd763c27f6f77300dec0b0100455808980572ee247c5b9458baec4182629"
+        },
+        "ST1": {
+          "defLine": 15,
+          "sha256": "6a5a4f58907496ce26875aabf1dc6534f94e0983f754eb7d1f00fcf47d35f770"
+        },
+        "ST2": {
+          "defLine": 16,
+          "sha256": "6615dad3578f47ab20875202b9f738410edb679c6055247b38f7084db9e6d225"
+        },
+        "STCOMMON": {
+          "defLine": 17,
+          "sha256": "fed96d32f15814e25a997dffe5cb8e3394918c26f93307a92f573df75522370b"
+        }
+      },
+      "stcommonLine": 17,
+      "stcommonInPack": true,
+      "commands": 105,
+      "cachedStateHeaders": 215,
+      "rawHeaders": 216,
+      "definitionCollisions": {
+        "1501": 2
+      },
+      "irTriggerIssues": [
+        "ST@11823",
+        "ST@11828",
+        "ST@11986",
+        "ST@11991"
+      ],
+      "nativeRuns": 18,
+      "airBlocks": 301,
+      "airBlanks": 0,
+      "missingSpriteRefs": 13,
+      "inheritedNonnegativeHeaders": 77,
+      "orderedPolicySha256": "7569c39082fbc37c18ffef55655b2e7e5bae7dc9539e5e0d4d3a1938f5fb4f86",
+      "orderedGapFields": {
+        "global": 406,
+        "ordered-route": 250,
+        "dependency": 204,
+        "trigger": 106,
+        "anim": 77,
+        "adapter": 75,
+        "variable": 48,
+        "targetBind": 17,
+        "targetStateTransfer": 15,
+        "value": 10,
+        "helper": 8,
+        "ownpal": 5,
+        "condition": 4,
+        "capability": 3,
+        "controller": 2,
+        "id": 2,
+        "pause": 2,
+        "ignorehitpause": 2,
+        "sourceObjects": 1,
+        "statedef": 1
+      },
+      "orderedLocalObjects": [],
+      "controllersAtRawHeaders": {
+        "changeanim2": 41,
+        "destroyself": 18,
+        "helper": 17,
+        "hitdef": 78,
+        "hitoverride": 2,
+        "parentvaradd": 2,
+        "parentvarset": 34,
+        "pause": 12,
+        "projectile": 29,
+        "selfstate": 25,
+        "targetbind": 72,
+        "targetlifeadd": 24,
+        "targetstate": 44
+      },
+      "unknownEndpoints": {},
+      "helperAccessStates": [
+        10000,
+        12000,
+        20000
+      ],
+      "prefix": {
+        "-3": {
+          "sites": 166,
+          "changeState": 158,
+          "literal": 158,
+          "selectedSites": 0,
+          "groupsMax": 18
+        },
+        "-2": {
+          "sites": 249,
+          "changeState": 1,
+          "literal": 1,
+          "selectedSites": 0,
+          "groupsMax": 18
+        },
+        "-1": {
+          "sites": 57,
+          "changeState": 57,
+          "literal": 57,
+          "selectedSites": 4,
+          "groupsMax": 11
+        }
+      },
+      "notReachedByScan": [
+        51,
+        175,
+        5070,
+        5071,
+        5080,
+        5081,
+        5120,
+        5500
+      ],
+      "absentTargetsOrObserved": [
+        2550
+      ],
+      "negativeSiteCount": 472,
+      "commandChangeTargets": [
+        44,
+        100,
+        105,
+        195,
+        200,
+        205,
+        210,
+        215,
+        220,
+        225,
+        230,
+        235,
+        240,
+        250,
+        400,
+        410,
+        420,
+        430,
+        600,
+        605,
+        610,
+        615,
+        620,
+        625,
+        630,
+        635,
+        640,
+        800,
+        850,
+        900,
+        905,
+        910,
+        915,
+        930,
+        950,
+        951,
+        980,
+        1000,
+        1100,
+        1150,
+        1200,
+        1250,
+        1300,
+        1350,
+        1400,
+        1450,
+        1500,
+        1550,
+        1800,
+        2000,
+        2050,
+        2100,
+        2500,
+        2600,
+        2800,
+        3000,
+        3500
+      ],
+      "negativeOnlyOrEngine": [
+        1,
+        21,
+        22,
+        41,
+        42,
+        43,
+        51,
+        120,
+        130,
+        131,
+        140,
+        150,
+        151,
+        152,
+        153,
+        154,
+        170,
+        175,
+        180,
+        5010,
+        5011,
+        5020,
+        5070,
+        5071,
+        5080,
+        5081,
+        5120,
+        5500,
+        10100,
+        30000,
+        30001,
+        30002,
+        30003,
+        30004
+      ]
+    },
+    "D": {
+      "caseId": "Krizalid",
+      "zip": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "slots": {
+        "ANIM": {
+          "defLine": 19,
+          "sha256": "6446440044baf068a31b8320e61813ad64a42634dbaba48c14fcdaf94646208f"
+        },
+        "CMD": {
+          "defLine": 10,
+          "sha256": "1d49b8864f9e5f44a1eddf48bc452420016f1d2389192fa82401732649603abd"
+        },
+        "CNS": {
+          "defLine": 11,
+          "sha256": "b5e529e853e5b01e479a92e070e4fe3aec2fa11c39ea78c0a6db8f5040adc0c2"
+        },
+        "DEF": {
+          "defLine": null,
+          "sha256": "a2da0b4195f728ed6925145929bcb610d865153ba63f1530f7ac046c978490cd"
+        },
+        "ST": {
+          "defLine": 12,
+          "sha256": "b5e529e853e5b01e479a92e070e4fe3aec2fa11c39ea78c0a6db8f5040adc0c2"
+        },
+        "ST1": {
+          "defLine": 13,
+          "sha256": "b5e529e853e5b01e479a92e070e4fe3aec2fa11c39ea78c0a6db8f5040adc0c2"
+        },
+        "ST2": {
+          "defLine": 14,
+          "sha256": "c44ec58e2f4bee458ccb3a8640105d5b5f8a7e8575ebc6ab64b254944992c18f"
+        },
+        "ST3": {
+          "defLine": 15,
+          "sha256": "7e6a11dfbfbdf2a00cec0508377ef04e4da4d4bebd78ce9c5a5fc1f7633f67a9"
+        },
+        "ST4": {
+          "defLine": 16,
+          "sha256": "0a8b676d89a07f53809823fbfb0adb4af23a0531048d659a8e9f74f6b169a5bc"
+        }
+      },
+      "stcommonLine": 17,
+      "stcommonInPack": false,
+      "commands": 84,
+      "cachedStateHeaders": 153,
+      "rawHeaders": 153,
+      "definitionCollisions": {},
+      "irTriggerIssues": [
+        "CMD@752",
+        "CMD@776",
+        "CMD@800",
+        "CMD@821",
+        "CMD@875",
+        "CMD@901",
+        "ST3@1234",
+        "ST3@1851"
+      ],
+      "nativeRuns": 21,
+      "airBlocks": 260,
+      "airBlanks": 22,
+      "missingSpriteRefs": 121,
+      "inheritedNonnegativeHeaders": 35,
+      "orderedPolicySha256": "80f790e9e2cc015e9770349bd64b196b12d46c3b2575e2b79631022b84ef00bc",
+      "orderedGapFields": {
+        "ordered-route": 217,
+        "dependency": 152,
+        "adapter": 85,
+        "anim": 36,
+        "trigger": 35,
+        "global": 31,
+        "targetBind": 9,
+        "condition": 8,
+        "controller": 6,
+        "value": 5,
+        "entry": 4,
+        "capability": 2,
+        "ownpal": 1,
+        "sourceObjects": 1,
+        "AIR": 1,
+        "stcommon": 1
+      },
+      "orderedLocalObjects": [],
+      "controllersAtRawHeaders": {
+        "bindtotarget": 1,
+        "changeanim2": 28,
+        "destroyself": 11,
+        "helper": 7,
+        "hitdef": 90,
+        "parentvaradd": 1,
+        "parentvarset": 6,
+        "pause": 13,
+        "projectile": 5,
+        "reversaldef": 3,
+        "selfstate": 26,
+        "superpause": 10,
+        "targetbind": 47,
+        "targetlifeadd": 7,
+        "targetstate": 5
+      },
+      "unknownEndpoints": {},
+      "helperAccessStates": [],
+      "prefix": {
+        "-3": {
+          "sites": 20,
+          "changeState": 0,
+          "literal": 0,
+          "selectedSites": 0,
+          "groupsMax": 17
+        },
+        "-2": {
+          "sites": 5,
+          "changeState": 4,
+          "literal": 4,
+          "selectedSites": 0,
+          "groupsMax": 1
+        },
+        "-1": {
+          "sites": 95,
+          "changeState": 94,
+          "literal": 89,
+          "selectedSites": 5,
+          "groupsMax": 20
+        }
+      },
+      "notReachedByScan": [
+        511,
+        512,
+        513,
+        2103,
+        5201,
+        5210
+      ],
+      "absentTargetsOrObserved": [
+        10,
+        11,
+        12,
+        20,
+        50,
+        120,
+        121,
+        130,
+        131,
+        5000,
+        5001,
+        5030,
+        5050,
+        5100,
+        5101,
+        5110,
+        5150,
+        5900
+      ],
+      "negativeSiteCount": 120,
+      "commandChangeTargets": [
+        100,
+        105,
+        195,
+        196,
+        200,
+        201,
+        202,
+        210,
+        211,
+        230,
+        231,
+        240,
+        241,
+        250,
+        400,
+        410,
+        430,
+        440,
+        600,
+        610,
+        630,
+        631,
+        640,
+        650,
+        800,
+        830,
+        835,
+        840,
+        850,
+        851,
+        860,
+        1000,
+        1005,
+        1010,
+        1017,
+        1020,
+        1023,
+        1030,
+        1035,
+        1040,
+        1041,
+        1045,
+        1050,
+        1053,
+        1055,
+        1057,
+        2100,
+        3000,
+        3001,
+        3100,
+        3200,
+        3300,
+        3400,
+        3405,
+        3410,
+        3500
+      ],
+      "negativeOnlyOrEngine": [
+        170,
+        180,
+        181,
+        182,
+        183,
+        184,
+        511,
+        512,
+        513,
+        2103,
+        5201,
+        5210
+      ]
+    }
+  }
+}
