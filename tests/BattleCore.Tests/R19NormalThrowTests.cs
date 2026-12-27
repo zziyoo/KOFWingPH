@@ -139,6 +139,36 @@ public class R19NormalThrowTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
+    public void RejectUnfinishableContactBeforeItCreatesAnyRelation(int a)
+    {
+        if(Image() is not {} p) return;
+        foreach(int t in new[]{434,435,599})
+        {
+            var run=p.Open(true,new(a));
+            run.StepExact(t,i=>i<51 ? Pad(i,a) : FrameInput.Empty(i));
+            var pad=Pad(51,a) with {Frame=t};
+            if(t==434)
+            {
+                run.StepExact(1,_=>pad);
+                run.StepExact(165,FrameInput.Empty);
+                var end=p.Restore(BattleCheckpoint.Write(run.CurrentState));
+                Assert.True(end.NormalThrow!.Target.Control);
+                Assert.False(end.NormalThrow.Mask.BlocksThrow);
+                Assert.Null(end.SourceTargets);
+            }
+            else
+            {
+                var before=BattleCheckpoint.Write(run.CurrentState);
+                Assert.Throws<NotSupportedException>(()=>run.StepExact(1,_=>pad));
+                Assert.Equal(before,BattleCheckpoint.Write(run.CurrentState));
+                Assert.Null(run.CurrentState.SourceTargets);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
     public void NoAirOrCompetingThrowFallback(int a)
     {
         if(Image() is not {} p) return;
