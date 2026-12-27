@@ -36,6 +36,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             int seat=Seat(f);
             int expected=PriorPower(f)+(active is {Paid:true} h?(seat==h.Boundary.Attacker?h.AttackPower:h.ReceivePower):0);
+            if(HasQuietSession){int roll=f.Hit?.VoiceRoll??ledger.LastOrDefault(h=>h.Boundary.Defender==seat)?.VoiceRoll??0;if(f.Variables[4]!=roll)throw new ArgumentException("Actual accumulated voice bank drift.");}
             if(f.Power!=Math.Min(3000,expected)||PriorDamage(f)+(f.Hit is {Paid:true} current?current.Damage:0)>=SourceLife)
                 throw new ArgumentException("Actual accumulated payment drift.");
         }
@@ -44,7 +45,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var a=pair.P1;var b=pair.P2;
         var c=h.Boundary;
-        if(c.SourceOwner!=_owner||c.HitDefPayloadSha256!=_contactPayloadSha||c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||
+        if((HasQuietSession?h.VoiceRoll is null or <0 or >30:h.VoiceRoll!=null)||c.SourceOwner!=_owner||c.HitDefPayloadSha256!=_contactPayloadSha||c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||
             c.Frame<=end||c.Frame>=pair.Frame||h.Origin is not {} origin||origin.InitialFreeze!=_pause-1||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||!h.Paid||
             !h.Clock.Reaction.TerminalRequested||h.Clock.ActiveTicks is <1 or >600||
@@ -61,10 +62,11 @@ public sealed partial class SourceActualNeutralProgram
         }
         var terminal=bound.Step(clock,false);
         if(terminal.Reaction.ReturnState!=0||terminal.After!=h.Clock)throw new ArgumentException("Completed recovery clock drift.");
-        var contactA=attacker with{State=AttackState,Animation=AttackState,AirTime=_activationTick+1,PositionX=origin.AttackerX,
-            Attack=new(c.Frame-_activationTick,_juggle,_priority,_hitSite,true,c.Frame)};
+        int contactTick=HasQuietSession?_contactAir[AttackState].Durations.Take(c.AttackElement-1).Sum():_activationTick;
+        var contactA=attacker with{State=AttackState,Animation=AttackState,AirTime=contactTick+1,PositionX=origin.AttackerX,
+            Attack=new(c.Frame-contactTick,_juggle,_priority,_hitSite,true,c.Frame-contactTick+_activationTick)};
         var contactD=receiver with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Attack=null};
-        if(FindContactBoundary(c.Attacker==0?contactA:contactD,c.Attacker==0?contactD:contactA,c.Frame)!=c)
+        if(HasQuietSession&&!ActualActivationAtContact(contactA,c)||FindContactBoundary(c.Attacker==0?contactA:contactD,c.Attacker==0?contactD:contactA,c.Frame)!=c)
             throw new ArgumentException("Ledger original collision drift.");
     }
     private SourceActualNeutralPair RetireIfComplete(SourceActualNeutralPair pair)

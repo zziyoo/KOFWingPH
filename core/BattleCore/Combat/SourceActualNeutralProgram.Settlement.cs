@@ -9,6 +9,8 @@ public sealed record SourceActualHit(SourceActualContactBoundary Boundary,Source
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceActualHitOrigin? Origin {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? VoiceRoll {get;init;}
 }
 public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int IdleAirTime,int InitialFreeze);
 
@@ -66,11 +68,11 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(proof.TryGetProperty("sessionScope",out var session))
         {
-            if(HasQuietRecovery||!HasContactRecovery||!_sessionWalk||session.GetString()!="bounded-four-contacts-v1")
+            if(HasQuietRecovery&&!HasQuietSession||!HasContactRecovery||!_sessionWalk||session.GetString()!="bounded-four-contacts-v1")
                 throw new ArgumentException("Unproved actual session scope.");
             HasContactSession=true;
         }
-        else if(_sessionWalk)throw new ArgumentException("Walk contact proof without session ownership.");
+        else if(_sessionWalk||HasQuietSession)throw new ArgumentException("Walk contact proof without session ownership.");
     }
     private SourceGroundHitClock BindActualHit(int facing)
     {
@@ -108,6 +110,7 @@ public sealed partial class SourceActualNeutralProgram
         var expected=bound.Enter(false);
         uint? pos=h.Origin?.ReceiverX;
         int n=h.Clock.ActiveTicks;
+        if(HasQuietSession?(n>=2?h.VoiceRoll is null or <0 or >30:h.VoiceRoll!=null):h.VoiceRoll!=null)throw new ArgumentException("Unproved voice roll receipt.");
         if(HasContactRecovery!=(h.Origin!=null)||n<0||n>600||!HasContactRecovery&&n>1||h.Paid!=(n>0))
             throw new ArgumentException("Actual reaction extent drift.");
         if(h.Origin is {} origin&&(!SourceFloat32.Finite(origin.ReceiverX)||!SourceFloat32.Finite(origin.AttackerX)||

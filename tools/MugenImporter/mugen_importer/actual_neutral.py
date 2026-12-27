@@ -12,7 +12,7 @@ from .state200 import collision_boxes,read_sections
 
 def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,quiet_near205=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
-    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not session200,'quiet attack scope')
+    require(not quiet_attack or quiet_source and quiet_walk and normal200,'quiet attack scope')
     require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
     require(not quiet_near205 or quiet_attack and recover200 and not(attack230 or attack201),'quiet near normal requires recovery proof')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
@@ -256,7 +256,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-stationary-near-normal-recovery-v1' if quiet_near205 else 'human-stationary-normal-recovery-v1' if quiet_attack and recover200 else 'human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-near-normal-session-v1' if quiet_near205 and session200 else 'human-normal-session-v1' if quiet_attack and session200 else 'human-stationary-near-normal-recovery-v1' if quiet_near205 else 'human-stationary-normal-recovery-v1' if quiet_attack and recover200 else 'human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
@@ -307,7 +307,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 line=line.split(';',1)[0].strip()
                 if line.startswith('['):
                     m=re.fullmatch(r'\[\s*begin\s+action\s+(-?\d+)\s*\]',line,re.I)
-                    selected=bool(m and int(m[1]) in (0,attack_state))
+                    selected=bool(m and int(m[1]) in ((0,20,21,attack_state) if session200 else (0,attack_state)))
                 elif selected and line:
                     require(re.fullmatch(r'loopstart|clsn[12](?:default)?\s*:\s*\d+|clsn[12]\s*\[\s*\d+\s*\]\s*=\s*-?\d+\s*,\s*-?\d+\s*,\s*-?\d+\s*,\s*-?\d+|(?:-?\d+\s*,\s*){4}-?\d+',line,re.I) is not None,'unproved contact AIR row')
             payload=rows[-1]['controllers'][0]['effect']['payload']

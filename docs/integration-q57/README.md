@@ -1,0 +1,9 @@
+# Q57 — original near/far four-contact source session
+
+Independent hidden candidate on Q56 746c78c5a4f23405b0ce61ea0c31d7d2e1b276ea. The second original's two owned normal bodies share one four-contact ledger, including actual source walking between contacts, quiet input windows, per-seat damage and power, and the persistent receiver voice-roll variable. Completed receipts reconstruct the source geometry and reaction clock, while the voice receipt is checked against the receiver bank. A fifth contact in the other profile is rejected atomically by the same cap. No native binary, rendering/audio playback, guard or full role claim.
+
+Acceptance: 16 sessions across four seeds, both initial seats and both initial profiles; 64 actual paid contacts (32 near and 32 far), 64 full returns, 384 source walking steps, 5,384 BattleSimulation steps and matching byte-identical checkpoint replays including the fifth-contact prefixes. Each session's total damage is 92 and total power gain 116. 48 refusals (16 fifth contacts, 16 altered source sites, 16 out-of-range voice receipts). Old Q56 set regenerated exact and 1,704 steps/restores plus 295 negative checks passed; Q8 Python 82/82. Focused Core build retains existing CS8602; full Core/Godot not run.
+
+Private generated product SHA-256: 82d7c36c12ee3a18c21b4770924763e7e235277d26e8bacee9721d7c490dfc65. Reproduce with authorized private original archives and pinned Ikemen source revision 5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0: python3 tools/Q50/product.py --archives PRIVATE --engine ENGINE --out /tmp/q57-set.json --near-session; dotnet run -c Release --project tools/Q57/ActualKyoSessionCheck -- /tmp/q57-set.json.
+
+Q57/C/ActualQuietNearFarSession remains bounded to the demonstrated four-contact session in a flat stationary/walking domain. Original whole-package closure remains 0/5. No production or private asset changes; no original archive, generated product or binaries committed.

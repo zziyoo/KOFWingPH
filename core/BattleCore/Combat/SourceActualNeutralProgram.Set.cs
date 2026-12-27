@@ -28,7 +28,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private static SourceActualNeutralProgram ParseSet(JsonElement doc)
     {
-        if(doc.GetProperty("actualNormalSet").GetString()=="quiet-near-far-recovery-v1")return ParseQuietSet(doc);
+        if(doc.GetProperty("actualNormalSet").GetString() is "quiet-near-far-recovery-v1" or "quiet-near-far-session-v1")return ParseQuietSet(doc);
         bool near=doc.GetProperty("actualNormalSet").GetString()=="two-far-one-near-session-v1";
         if(doc.EnumerateObject().Count()!=2||!near&&doc.GetProperty("actualNormalSet").GetString()!="two-far-normal-session-v1")
             throw new ArgumentException("Unknown actual normal set.");
@@ -81,7 +81,7 @@ public sealed partial class SourceActualNeutralProgram
         var programs=variants.Select(x=>new SourceActualNeutralProgram(x)).ToArray();
         var far=programs[0];var near=programs[1];
         if(far.AttackState!=200||near.AttackState!=205||far.HasQuietNear||!near.HasQuietNear||
-            programs.Any(p=>!p.HasQuietRecovery||!p.HasContactRecovery||p.HasContactSession||!p._sizeDisjoint)||
+            programs.Any(p=>!p.HasQuietRecovery||!p.HasContactRecovery||p.HasContactSession!=(doc.GetProperty("actualNormalSet").GetString()=="quiet-near-far-session-v1")||!p._sizeDisjoint)||
             far._hitSite==near._hitSite)
             throw new ArgumentException("Unproved quiet set profile.");
         bool Equal(JsonElement a,JsonElement b)=>JsonSerializer.SerializeToUtf8Bytes(a).AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(b));
@@ -102,8 +102,8 @@ public sealed partial class SourceActualNeutralProgram
         var fg=fa.GetProperty("contactGeometry");var ng=na.GetProperty("contactGeometry");
         foreach(string field in new[]{"systemSha256","sizeDisjoint"})
             if(!Equal(fg.GetProperty(field),ng.GetProperty(field)))throw new ArgumentException("Quiet set size proof mismatch.");
-        if(!Equal(fg.GetProperty("actions").EnumerateArray().Single(x=>x.GetProperty("action").GetInt32()==0),
-                  ng.GetProperty("actions").EnumerateArray().Single(x=>x.GetProperty("action").GetInt32()==0)))
+        foreach(int id in far.HasQuietSession?new[]{0,20,21}:new[]{0})if(!Equal(fg.GetProperty("actions").EnumerateArray().Single(x=>x.GetProperty("action").GetInt32()==id),
+                  ng.GetProperty("actions").EnumerateArray().Single(x=>x.GetProperty("action").GetInt32()==id)))
             throw new ArgumentException("Quiet set common AIR mismatch.");
         // The selected near predicate is taken from the actual ordered
         // source. Other trigger gates still run in the source interpreter.
