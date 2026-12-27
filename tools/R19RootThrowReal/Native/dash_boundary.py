@@ -1,5 +1,6 @@
 """F8 physical run-stop ST boundaries. Capture into fresh private rooms or audit them."""
 import argparse
+from published_throw import published
 from collections import Counter
 import hashlib
 import json
@@ -12,8 +13,8 @@ import zipfile
 from audit_wakeup import audit, read_room, require
 from wakeup_probe import ROOT, compare, matrix, plan, private_room, replay, summary
 
-F7 = json.loads((ROOT / "docs/r19-root-throw-recovery-bind-schedule/windows.json").read_bytes())
-F6 = json.loads((ROOT / "docs/r19-root-throw-real/native.json").read_bytes())
+F7 = published("windows.json")
+F6 = published("native.json")
 OBSERVER = "f8aa25bd8b41b09c9ab009f1ceed4eaf255b3b365ccdf4e5f71d9fbba7afc7bd"
 
 

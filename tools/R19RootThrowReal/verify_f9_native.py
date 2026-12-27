@@ -1,5 +1,6 @@
 """Recheck F7/F8 first, then the private F9 captures, without launching a match or writing to the checkout."""
 import argparse
+from Native.published_throw import published
 from pathlib import Path
 import json
 import subprocess
@@ -9,7 +10,6 @@ import tempfile
 
 NATIVE = Path(__file__).resolve().parent / "Native"
 ROOT = NATIVE.parents[2]
-DOCS = ROOT / "docs/r19-root-throw-real"
 
 
 def audit(name, reference, *args):
@@ -21,7 +21,7 @@ def audit(name, reference, *args):
 
 
 def read(name):
-    return json.loads((DOCS/name).read_bytes())
+    return published(name)
 
 
 def main():
@@ -37,7 +37,7 @@ def main():
     zip_file = archive / "private/site/input.zip"
     bindings = f7 / "normal.json"
     wake = f7 / "wake"
-    original = read("../r19-root-throw-recovery-bind-schedule/windows.json")
+    original = read("windows.json")
     if original["firstUnprotectedTick"] != 375:
         raise ValueError("changed F7 slot boundary")
     facts = audit("audit_wakeup.py", original["native"], wake, "--normal-image", bindings)

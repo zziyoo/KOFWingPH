@@ -1,5 +1,6 @@
 """Audit F9 input-only NT repeat pairs against F8 AIR and the F7 observer."""
 import argparse
+from published_throw import published
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
@@ -13,8 +14,7 @@ from repeat_probe import trials
 from wakeup_probe import ROOT
 
 
-DOC = ROOT / "docs/r19-root-throw-real"
-IMAGE = json.loads((DOC / "normal-replay.json").read_bytes())["image"]
+IMAGE = published("normal-replay.json")["image"]
 
 
 def load_image(path):
@@ -208,7 +208,7 @@ def audit(name, rows, spec, image):
 
 def project(work, archive, image):
     observer = check_exe(work)
-    f8 = json.loads((DOC / "normal-native.json").read_bytes())["standalone"]["cases"]
+    f8 = published("normal-native.json")["standalone"]["cases"]
     totals, cases = Counter(), {}
     for name, _ in trials(0):
         results, hashes = [], []

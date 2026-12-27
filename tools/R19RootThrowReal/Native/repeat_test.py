@@ -1,12 +1,13 @@
 """Run with the private work directory, archive and generated F8 image."""
 import argparse
+from published_throw import published
 import json
 from pathlib import Path
 import unittest
 
 from audit_wakeup import pad_tape, read_room
 from probe800 import pair
-from repeat_audit import DOC, audit, load_image, project
+from repeat_audit import audit, load_image, project
 from repeat_probe import trials
 from wakeup_probe import compare
 
@@ -31,7 +32,7 @@ class RepeatEvidence(unittest.TestCase):
 
     def test_native_receipt(self):
         self.assertEqual(project(args.work, args.archive, image),
-                         json.loads((DOC / "repeat-native.json").read_bytes()))
+                         published("repeat-native.json"))
 
     def test_damage_clocks_ownership_and_masks(self):
         # Tamper only with in-memory observations. No state injection into Ikemen.

@@ -1,5 +1,6 @@
 """Validate privately retained F8 native throw observations and emit numeric receipts."""
 import argparse
+from published_throw import published
 from collections import defaultdict
 from hashlib import sha256
 import json
@@ -47,9 +48,7 @@ def scan(archive):
 
 def schedule(image):
     raw = image.read_bytes()
-    root = Path(__file__).resolve().parents[3]
-    contract = root / "docs/r19-root-throw-recovery-bind-schedule/receipt.json"
-    require(sha256(raw).hexdigest() == json.loads(contract.read_bytes())["imageSha256"],
+    require(sha256(raw).hexdigest() == published("receipt.json")["imageSha256"],
             "expected the generated F7 normal bind image")
     return {t: (w["X"], w["Y"]) for w in json.loads(raw)["Windows"]
             for t in range(w["Start"], w["End"])}

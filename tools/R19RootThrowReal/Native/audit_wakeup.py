@@ -7,6 +7,7 @@ active ticks before the attribute gate. Of checks, geometryMiss includes the
 nonoverlapDenied subset. afterDenial is a subset of acquired.
 """
 import argparse
+from published_throw import published
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
@@ -238,8 +239,7 @@ def main():
     expected = None
     if args.normal_image:
         private = args.normal_image.read_bytes()
-        receipt = Path(__file__).resolve().parents[3] / "docs/r19-root-throw-recovery-bind-schedule/receipt.json"
-        require(sha256(private).hexdigest() == json.loads(receipt.read_bytes())["imageSha256"],
+        require(sha256(private).hexdigest() == published("receipt.json")["imageSha256"],
                 "unexpected normal binding image")
         expected = {tick: (w["X"], w["Y"]) for w in json.loads(private)["Windows"]
                     for tick in range(w["Start"], w["End"])}
