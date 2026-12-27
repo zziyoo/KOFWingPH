@@ -1,0 +1,6021 @@
+{
+  "image": "16AF1097DC69F81DE44A98F2D54F1FCBAB113C5BDBCC92B502DD5933321F492D",
+  "rows": [
+    {
+      "name": "triple",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 551,
+      "binds": 105,
+      "hits": 3,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "debit": {
+            "Frame": 431,
+            "Before": 1126,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 431,
+            "Before": 1126,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 381,
+          "round": 1,
+          "tick": 381,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 431,
+          "round": 1,
+          "tick": 431,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 463,
+          "round": 1,
+          "tick": 463,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 516,
+          "round": 1,
+          "tick": 516,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 543,
+          "round": 1,
+          "tick": 543,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "5F21C4B598D68B24FA77442D6E6D2EDFCFDFB1455B822026406615BF5DD3FEC7"
+    },
+    {
+      "name": "triple",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 551,
+      "binds": 105,
+      "hits": 3,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "debit": {
+            "Frame": 431,
+            "Before": 1126,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 431,
+            "Before": 1126,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 381,
+          "round": 1,
+          "tick": 381,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 431,
+          "round": 1,
+          "tick": 431,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 463,
+          "round": 1,
+          "tick": 463,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 516,
+          "round": 1,
+          "tick": 516,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 543,
+          "round": 1,
+          "tick": 543,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "1FE3042E395EADDDA72C49994E17C5EBCC5D46D0D2984465D7C3C4E80686ED0D"
+    },
+    {
+      "name": "late",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 387,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 217,
+          "hitId": 0,
+          "debit": {
+            "Frame": 267,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 267,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 217,
+          "round": 1,
+          "tick": 217,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 2,
+            "Age": 0
+          }
+        },
+        {
+          "i": 267,
+          "round": 1,
+          "tick": 267,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 299,
+          "round": 1,
+          "tick": 299,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 352,
+          "round": 1,
+          "tick": 352,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 379,
+          "round": 1,
+          "tick": 379,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "C0BF7AC08877261832DFD48E2561CE34B404B2011235C35430762794960D7DB0"
+    },
+    {
+      "name": "late",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 387,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 217,
+          "hitId": 0,
+          "debit": {
+            "Frame": 267,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 267,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 217,
+          "round": 1,
+          "tick": 217,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 2,
+            "Age": 0
+          }
+        },
+        {
+          "i": 267,
+          "round": 1,
+          "tick": 267,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 299,
+          "round": 1,
+          "tick": 299,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 352,
+          "round": 1,
+          "tick": 352,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 379,
+          "round": 1,
+          "tick": 379,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "2FA9404F27258B307C7C6C5949E95922817D15AA7DF522B01C8A61DB3F8C1596"
+    },
+    {
+      "name": "exact",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 325,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 324,
+          "round": 1,
+          "tick": 324,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        }
+      ],
+      "digest": "6C9099AD052BD496E8C86A44B8ACF7792402BCCAA3395C99F4FC6563275F7DD1"
+    },
+    {
+      "name": "exact",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 325,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 324,
+          "round": 1,
+          "tick": 324,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        }
+      ],
+      "digest": "CBC0B06EDF857189A212B481AEB4D59D06E1F4545A1B8BF4F452E283FF97B56F"
+    },
+    {
+      "name": "spare",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 188,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 188,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 91,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 91,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "18151BA60A5FAA1D197EDC28260AFDC1D23C0E2558EDD820796566D576EC81CC"
+    },
+    {
+      "name": "spare",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 188,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 188,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 91,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 91,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "47E0ABD0484C3F7F5003E2195A4F26B10A24E737E985E60CA2D5DE2364F2993E"
+    },
+    {
+      "name": "low",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "512000FAB9947182D63485B65B49988B036BBFB55C8D57ECFE037103494CF3AA"
+    },
+    {
+      "name": "low",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "8B2F46CC5F4C519F0EE097D4559C04295C951D57739BF349CB04F3860A8BF5BD"
+    },
+    {
+      "name": "lowko",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 490,
+      "binds": 105,
+      "hits": 3,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "debit": {
+            "Frame": 431,
+            "Before": 13,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 13
+          },
+          "restored": {
+            "Frame": 431,
+            "Before": 13,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 13
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 381,
+          "round": 1,
+          "tick": 381,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 431,
+          "round": 1,
+          "tick": 431,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 463,
+          "round": 1,
+          "tick": 463,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 489,
+          "round": 1,
+          "tick": 489,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        }
+      ],
+      "digest": "A96E1317C7E28D554CE668C2324B4EC8A16293D5EF20EC4625B7C4A8E774B456"
+    },
+    {
+      "name": "lowko",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 490,
+      "binds": 105,
+      "hits": 3,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 200,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 103,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "debit": {
+            "Frame": 431,
+            "Before": 13,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 13
+          },
+          "restored": {
+            "Frame": 431,
+            "Before": 13,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 13
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 381,
+          "round": 1,
+          "tick": 381,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 431,
+          "round": 1,
+          "tick": 431,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 463,
+          "round": 1,
+          "tick": 463,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 489,
+          "round": 1,
+          "tick": 489,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        }
+      ],
+      "digest": "7654AEEDC130CA13AD2A912CCE10429C9AE61F6FEFDD09F0784EF9D9C5736F99"
+    },
+    {
+      "name": "early",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 216,
+      "binds": 35,
+      "hits": 1,
+      "refused": 216,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 215,
+          "round": 1,
+          "tick": 215,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": true,
+          "owner": 1,
+          "body": 0,
+          "time": 3,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 3
+          }
+        }
+      ],
+      "digest": "8BBD039DF70A85EA591F84CB03880C2A2C2B946A7235E74FBDDD664AB8424940"
+    },
+    {
+      "name": "early",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 216,
+      "binds": 35,
+      "hits": 1,
+      "refused": 216,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 215,
+          "round": 1,
+          "tick": 215,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": true,
+          "owner": 0,
+          "body": 0,
+          "time": 3,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 3
+          }
+        }
+      ],
+      "digest": "885D8322C4607ABF256268DC6C690CF429CA1A07567815E97E798A339E7556F2"
+    },
+    {
+      "name": "earlyhold",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 216,
+      "binds": 35,
+      "hits": 1,
+      "refused": 216,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 215,
+          "round": 1,
+          "tick": 215,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": true,
+          "owner": 1,
+          "body": 0,
+          "time": 3,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 3
+          }
+        }
+      ],
+      "digest": "8BBD039DF70A85EA591F84CB03880C2A2C2B946A7235E74FBDDD664AB8424940"
+    },
+    {
+      "name": "earlyhold",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 216,
+      "binds": 35,
+      "hits": 1,
+      "refused": 216,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 215,
+          "round": 1,
+          "tick": 215,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": true,
+          "owner": 0,
+          "body": 0,
+          "time": 3,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 3
+          }
+        }
+      ],
+      "digest": "885D8322C4607ABF256268DC6C690CF429CA1A07567815E97E798A339E7556F2"
+    },
+    {
+      "name": "pursue",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "06FB43627A8F52AF6D7D2427E31BC25E8A8831A953130FE5C1A91948A40A3FA7"
+    },
+    {
+      "name": "pursue",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "AFDC00D5A40733F54F88C515FD64CEF315FAEB250A617BE33F9E9783F5BC4BD1"
+    },
+    {
+      "name": "hold",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "1474415A2127E751EF7D1CF1A63366FA4433C1378AC67CF5F656A5BD376B43AC"
+    },
+    {
+      "name": "hold",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "B90D56002F31D515AC6F1327100DD4F7729CD8933A9F0322AE25E08446231A0A"
+    },
+    {
+      "name": "repress",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "509F8168876BFC134C13AAB5616EC8FDEAEF20D4CDEA6761E0B8421B6966A30A"
+    },
+    {
+      "name": "repress",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 1,
+      "frames": 386,
+      "binds": 70,
+      "hits": 2,
+      "refused": 0,
+      "knockouts": 0,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 351,
+          "round": 1,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 378,
+          "round": 1,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "4763B933C2E61F465430C14D490E713E25E5E038462C9D25ED74D445AB84CFE9"
+    },
+    {
+      "name": "rematch",
+      "issuer": 0,
+      "receiver": 1,
+      "rounds": 2,
+      "frames": 711,
+      "binds": 140,
+      "hits": 4,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        },
+        {
+          "round": 2,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 2,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 324,
+          "round": 1,
+          "tick": 324,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        },
+        {
+          "i": 760,
+          "round": 2,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 13,
+            "Age": 0
+          }
+        },
+        {
+          "i": 810,
+          "round": 2,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 842,
+          "round": 2,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 895,
+          "round": 2,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 922,
+          "round": 2,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 925,
+          "round": 2,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 975,
+          "round": 2,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 1007,
+          "round": 2,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 1060,
+          "round": 2,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 1,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 1087,
+          "round": 2,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "9F842DA7BB80D16FED0B6E9022218A8A99847499E708A2DEFF38C4BBFCDBF65F"
+    },
+    {
+      "name": "rematch",
+      "issuer": 1,
+      "receiver": 0,
+      "rounds": 2,
+      "frames": 711,
+      "binds": 140,
+      "hits": 4,
+      "refused": 0,
+      "knockouts": 1,
+      "settlements": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 187,
+            "Request": -187,
+            "Defense": 1.923077,
+            "Damage": 97
+          }
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 90,
+            "Request": -187,
+            "Defense": 2.0833335,
+            "Damage": 90
+          }
+        },
+        {
+          "round": 2,
+          "contact": 51,
+          "hitId": 0,
+          "debit": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 101,
+            "Before": 1500,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        },
+        {
+          "round": 2,
+          "contact": 216,
+          "hitId": 0,
+          "debit": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          },
+          "restored": {
+            "Frame": 266,
+            "Before": 1313,
+            "Request": -187,
+            "Defense": 1,
+            "Damage": 187
+          }
+        }
+      ],
+      "edges": [
+        {
+          "i": 51,
+          "round": 1,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 12,
+            "Age": 4
+          }
+        },
+        {
+          "i": 101,
+          "round": 1,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 133,
+          "round": 1,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 186,
+          "round": 1,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 213,
+          "round": 1,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 216,
+          "round": 1,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 266,
+          "round": 1,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 298,
+          "round": 1,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 324,
+          "round": 1,
+          "tick": 324,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5150,
+          "time": 1,
+          "air": {
+            "Number": 5110,
+            "Element": 1,
+            "Age": 0
+          }
+        },
+        {
+          "i": 760,
+          "round": 2,
+          "tick": 51,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 13,
+            "Age": 0
+          }
+        },
+        {
+          "i": 810,
+          "round": 2,
+          "tick": 101,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 842,
+          "round": 2,
+          "tick": 133,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 895,
+          "round": 2,
+          "tick": 186,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 922,
+          "round": 2,
+          "tick": 213,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 925,
+          "round": 2,
+          "tick": 216,
+          "hit": true,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 0,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 4
+          }
+        },
+        {
+          "i": 975,
+          "round": 2,
+          "tick": 266,
+          "hit": false,
+          "payment": true,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 1,
+          "body": 820,
+          "time": 50,
+          "air": {
+            "Number": 820,
+            "Element": 10,
+            "Age": 0
+          }
+        },
+        {
+          "i": 1007,
+          "round": 2,
+          "tick": 298,
+          "hit": false,
+          "payment": false,
+          "returned": true,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 5100,
+          "time": 1,
+          "air": {
+            "Number": 5100,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 1060,
+          "round": 2,
+          "tick": 351,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": true,
+          "blocked": false,
+          "owner": 0,
+          "body": 5120,
+          "time": 1,
+          "air": {
+            "Number": 5120,
+            "Element": 1,
+            "Age": 1
+          }
+        },
+        {
+          "i": 1087,
+          "round": 2,
+          "tick": 378,
+          "hit": false,
+          "payment": false,
+          "returned": false,
+          "release": false,
+          "blocked": false,
+          "owner": 0,
+          "body": 0,
+          "time": 1,
+          "air": {
+            "Number": 0,
+            "Element": 1,
+            "Age": 1
+          }
+        }
+      ],
+      "digest": "BF999C3CB12B22BBD3AC85D2336334F3DB3DD12B59BED47588AE7D04C0D1A0B6"
+    }
+  ]
+}
