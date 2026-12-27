@@ -30,7 +30,7 @@ public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int E
 }
 public sealed partial class SourceActualNeutralProgram
 {
-    private readonly string _owner;
+    private string _owner;
     private readonly SourceCommonWalkProgram _walk;
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly HashSet<string> _commands;
@@ -44,7 +44,7 @@ public sealed partial class SourceActualNeutralProgram
     internal int AttackState {get;private set;}=200;
     internal string AttackEdge=>AttackState==230?"a":"x";
     internal string AttackHold=>"hold_"+AttackEdge;
-    internal int AttackProfile=>AttackState==230?230:0;
+    internal int AttackProfile=>HasNormalSet?48:AttackState==230?230:0;
     internal int QuietFrames {get;}
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
@@ -54,7 +54,7 @@ public sealed partial class SourceActualNeutralProgram
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float F(uint x)=>BitConverter.UInt32BitsToSingle(x);
     static bool Hash(string? x)=>x is {Length:64}&&x.All(Uri.IsHexDigit);
-    public static SourceActualNeutralProgram Parse(JsonElement doc)=>new(doc);
+    public static SourceActualNeutralProgram Parse(JsonElement doc)=>doc.TryGetProperty("actualNormalSet",out _)?ParseSet(doc):new(doc);
     private SourceActualNeutralProgram(JsonElement d)
     {
         if(d.GetProperty("format").GetInt32()!=1||d.GetProperty("dependencyClosed").GetBoolean()||d.GetProperty("finalLinked").GetBoolean()||
@@ -175,7 +175,8 @@ public sealed partial class SourceActualNeutralProgram
     {
         var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));Validate(f);return f;
     }
-    internal void Validate(SourceActualNeutralFrame f)
+    internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
+    private void ValidateSingle(SourceActualNeutralFrame f)
     {
         if(f.Hit!=null)
         {
@@ -199,7 +200,7 @@ public sealed partial class SourceActualNeutralProgram
         if(back==forward&&f.State==20)return f with{State=0,PreviousState=20,Time=0};
         return f;
     }
-    public SourceActualNeutralStep Step(SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands)
+    private SourceActualNeutralStep StepSingle(SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands)
     {
         if(pair.Frame<0||pair.Frame>=1000000)throw new ArgumentException("Unproved source frame.");
         var input1=p1Commands.ToHashSet(StringComparer.Ordinal);var input2=p2Commands.ToHashSet(StringComparer.Ordinal);

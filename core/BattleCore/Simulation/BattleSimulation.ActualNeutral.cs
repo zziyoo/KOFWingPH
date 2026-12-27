@@ -46,14 +46,21 @@ public sealed partial class BattleSimulation
         SourceActualNeutralHostState prior,InputBits raw,int frame)
     {
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
-        bool x=raw==(source.AttackProfile==230?InputBits.LightKick:InputBits.LightPunch);
+        bool x=source.HasNormalSet?raw is InputBits.LightPunch or InputBits.LightKick:raw==(source.AttackProfile==230?InputBits.LightKick:InputBits.LightPunch);
+        int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
             if(!source.HasNormalAttack||prior.Punch is not {} punch||prior.LastForwardFrame>=0&&frame-prior.LastForwardFrame<=source.QuietFrames||
-                prior.LastBackFrame>=0&&frame-prior.LastBackFrame<=source.QuietFrames||prior.Root.State==20||!punch.Held&&prior.Root.State==source.AttackState)
+                prior.LastBackFrame>=0&&frame-prior.LastBackFrame<=source.QuietFrames||prior.Root.State==20||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
-            string[] cmd=punch.Held?[source.AttackHold]:[source.AttackEdge,source.AttackHold];
-            return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)});
+            if(source.HasNormalSet&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
+                (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
+                throw new ArgumentException("Unproved cross-profile command history.");
+            string edge=source.HasNormalSet?(profile==230?"a":"x"):source.AttackEdge;
+            string hold="hold_"+edge;
+            string[] cmd=punch.Held?[hold]:[edge,hold];
+            return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)
+                {LastProfile=source.HasNormalSet?profile:0}});
         }
         if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");
         int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*prior.Root.Facing;
@@ -91,7 +98,7 @@ public sealed partial class BattleSimulation
                 _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)
             {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null}).ToList();
         if((a.Root.Hit??b.Root.Hit) is {Paid:false} pending&&(nextA.Root.Hit??nextB.Root.Hit) is {Paid:true})
-            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+source.AttackState,pending.Damage));
+            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+source.AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
         return new(state.Frame,next.Frame,input,next,events:events);
     }

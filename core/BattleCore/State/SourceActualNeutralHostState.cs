@@ -29,9 +29,11 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     internal void ValidateProjection(FighterState fighter)
     {
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
-            AttackProfile is not(0 or 230)||AttackProfile!=0&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile==230?230:200)||
-            (Root.State is 5000 or 5001)!=(Root.Hit is {Clock.Reaction.TerminalRequested:false})||Root.Hit is {Clock.Reaction.TerminalRequested:true}&&(!ContactRecovery||Root.State!=0)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||Root.State==(AttackProfile==230?230:200)&&Punch is null||
-            Punch is {} punch&&(punch.LastPressFrame< -1||punch.LastPressFrame>=Frame||punch.Held&&punch.LastPressFrame<0)||Root.Facing is not(-1 or 1)||Root.Time<0||Root.Time>Frame||
+            AttackProfile is not(0 or 230 or 48)||AttackProfile!=0&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile==230?230:200)&&!(AttackProfile==48&&Root.State==230)||
+            (Root.State is 5000 or 5001)!=(Root.Hit is {Clock.Reaction.TerminalRequested:false})||Root.Hit is {Clock.Reaction.TerminalRequested:true}&&(!ContactRecovery||Root.State!=0)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||(Root.State==(AttackProfile==230?230:200)||AttackProfile==48&&Root.State==230)&&Punch is null||
+            Punch is {} punch&&(AttackProfile==48?(punch.LastPressFrame>=0?punch.LastProfile is not(200 or 230):punch.LastProfile!=0):punch.LastProfile!=0)||
+            AttackProfile==48&&Root.Attack is {} active&&(Punch?.LastProfile!=Root.State||Punch?.LastPressFrame!=active.EntryFrame)||
+            Punch is {} history&&(history.LastPressFrame< -1||history.LastPressFrame>=Frame||history.Held&&history.LastPressFrame<0)||Root.Facing is not(-1 or 1)||Root.Time<0||Root.Time>Frame||
             Root.Variables is not {Count:60}||!SourceFloat32.Finite(Root.PositionX)||!SourceFloat32.Finite(Root.VelocityX)||
             LastDirection is <-1 or >1||LastForwardFrame< -1||LastBackFrame< -1||LastForwardFrame>=Frame||LastBackFrame>=Frame||
             LastDirection==1&&LastForwardFrame!=Frame-1||LastDirection==-1&&LastBackFrame!=Frame-1||
@@ -40,4 +42,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     }
 }
 
-public sealed record SourceActualPunchHistory(bool Held=false,int LastPressFrame=-1);
+public sealed record SourceActualPunchHistory(bool Held=false,int LastPressFrame=-1)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int LastProfile {get;init;}
+}
