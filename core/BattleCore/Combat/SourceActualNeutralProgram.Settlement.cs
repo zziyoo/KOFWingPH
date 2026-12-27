@@ -1,10 +1,16 @@
+using NewKOF.BattleCore.Numerics;
 using System.Globalization;
 using System.Text.Json;
 
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceActualHit(SourceActualContactBoundary Boundary,SourceGroundHitClockFrame Clock,
-    int Damage,int AttackPower,int ReceivePower,bool Paid=false);
+    int Damage,int AttackPower,int ReceivePower,bool Paid=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceActualHitOrigin? Origin {get;init;}
+}
+public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int IdleAirTime,int InitialFreeze);
 
 public sealed partial class SourceActualNeutralProgram
 {
@@ -13,6 +19,7 @@ public sealed partial class SourceActualNeutralProgram
     private uint _stand,_crouch;
     private float _hitVelocity;
     internal bool HasContactSettlement=>_hitBody is not null;
+    internal bool HasContactRecovery {get;private set;}
 
     private void ParseSettlement(JsonElement proof,Dictionary<string,string?> payload,JsonElement document)
     {
@@ -40,6 +47,11 @@ public sealed partial class SourceActualNeutralProgram
             owner.GetProperty("ownerSha256").GetString()!=document.GetProperty("horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())
             throw new ArgumentException("Unproved actual receiver product owner.");
         _hitBody=SourceCommonGroundHitProgram.Parse(body);
+        if(proof.TryGetProperty("recoveryScope",out var recovery))
+        {
+            if(recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
+            HasContactRecovery=true;
+        }
     }
     private SourceGroundHitClock BindActualHit(int facing)
     {
@@ -54,7 +66,8 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unproved first isolated actual hit.");
         var clock=BindActualHit(to.Facing).Enter(false);
         attacker=attacker with{ContactFreeze=_pause-1};
-        to=to with{State=5000,PreviousState=0,Time=0,Hit=new(boundary,clock,_damage,_attackPower,_receivePower)};
+        to=to with{State=5000,PreviousState=0,Time=0,Hit=new(boundary,clock,_damage,_attackPower,_receivePower)
+            {Origin=HasContactRecovery?new(attacker.PositionX,to.PositionX,to.AirTime,_pause-1):null}};
         if(boundary.Attacker==0){a=attacker;b=to;}else{a=to;b=attacker;}
     }
     private void ValidateActualHit(SourceActualNeutralFrame f)
@@ -62,11 +75,36 @@ public sealed partial class SourceActualNeutralProgram
         var h=f.Hit??throw new ArgumentException("Missing actual source reaction.");
         var bound=BindActualHit(f.Facing);
         var expected=bound.Enter(false);
-        if(h.Paid)expected=bound.Step(expected,false).After;
+        uint? pos=h.Origin?.ReceiverX;
+        int n=h.Clock.ActiveTicks;
+        if(HasContactRecovery!=(h.Origin!=null)||n<0||n>600||!HasContactRecovery&&n>1||h.Paid!=(n>0))
+            throw new ArgumentException("Actual reaction extent drift.");
+        if(h.Origin is {} origin&&(!SourceFloat32.Finite(origin.ReceiverX)||!SourceFloat32.Finite(origin.AttackerX)||
+            origin.InitialFreeze!=_pause-1||origin.IdleAirTime<1||origin.IdleAirTime>Duration(0)))throw new ArgumentException("Invalid actual origin.");
+        for(int i=0;i<n;i++)
+        {
+            var tick=bound.Step(expected,false);
+            if(tick.Reaction.ReturnState!=null)throw new ArgumentException("Actual active cursor beyond return.");
+            expected=tick.After;
+            if(pos is uint x)pos=SourceFloat32.Add(x,f.Facing==1?tick.Reaction.LocalDisplacementX:SourceFloat32.Negate(tick.Reaction.LocalDisplacementX));
+        }
+        bool terminal=h.Clock.Reaction.TerminalRequested;
+        if(terminal)
+        {
+            if(!HasContactRecovery||bound.Step(expected,false) is not {Reaction.ReturnState:0} end)throw new ArgumentException("Unproved actual return.");
+            expected=end.After;
+        }
+        var rx=expected.Reaction;
+        int state=terminal?0:rx.State;
+        int previous=terminal?5001:rx.State==5001?5000:0;
+        int time=terminal?1:rx.Time;
+        int animation=terminal?0:h.Paid?rx.Animation:0;
+        int? air=terminal?1:h.Paid?rx.ControlTick:h.Origin?.IdleAirTime;
         if(h.Boundary.SourceOwner!=_owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||h.Clock!=expected||
-            f.State!=5000||f.PreviousState!=0||f.Time!=expected.Reaction.Time||f.Power!=(h.Paid?_receivePower:0)||
-            f.Animation!=(h.Paid?expected.Reaction.Animation:0)||h.Paid&&f.AirTime!=expected.Reaction.ControlTick||f.ContactFreeze!=0||f.Attack!=null)
+            f.State!=state||f.PreviousState!=previous||f.Time!=time||f.Power!=(h.Paid?_receivePower:0)||
+            f.Animation!=animation||air.HasValue&&f.AirTime!=air.Value||f.ContactFreeze!=0||f.Attack!=null||
+            f.VelocityX!=(terminal?0:rx.VelocityX)||pos.HasValue&&f.PositionX!=pos.Value)
             throw new ArgumentException("Actual hit receipt drift.");
     }
     private SourceActualHit? ValidateHitPair(SourceActualNeutralPair pair,HashSet<string> a,HashSet<string> b)
@@ -78,6 +116,28 @@ public sealed partial class SourceActualNeutralProgram
             return null;
         }
         var attacker=hit.Boundary.Attacker==0?pair.P1:pair.P2;var to=hit.Boundary.Attacker==0?pair.P2:pair.P1;
+        if(HasContactRecovery)
+        {
+            if(a.Count!=0||b.Count!=0||to.Hit!=hit||attacker.Hit!=null||hit.Boundary.Attacker is <0 or >1||
+                hit.Boundary.Defender!=1-hit.Boundary.Attacker||hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin)
+                throw new ArgumentException("Unproved actual recovery continuation.");
+            int ticks=hit.Clock.ActiveTicks;
+            int elapsed=Math.Min(ticks,_pause-1),active=ticks-elapsed;
+            int bodyTime=_activationTick+1+active;
+            bool done=bodyTime>Duration(200);
+            if(pair.Frame!=hit.Boundary.Frame+1+ticks||attacker.ContactFreeze!=_pause-1-elapsed||
+                attacker.Power!=(hit.Paid?_attackPower:0)||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
+                attacker.State!=(done?0:200)||attacker.Time!=(done?bodyTime-Duration(200):bodyTime)||
+                (!done&&(attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||attacker.AirTime!=bodyTime))||
+                (done&&attacker.PreviousState!=200))
+                throw new ArgumentException("Actual recovery attacker clock drift.");
+            var contactAttacker=attacker with{State=200,Animation=200,AirTime=_activationTick+1,
+                Attack=new(hit.Boundary.Frame-_activationTick,_juggle,_priority,_hitSite,true,hit.Boundary.Frame)};
+            var contactReceiver=to with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Hit=null};
+            if(FindContactBoundary(hit.Boundary.Attacker==0?contactAttacker:contactReceiver,hit.Boundary.Attacker==0?contactReceiver:contactAttacker,hit.Boundary.Frame)!=hit.Boundary)
+                throw new ArgumentException("Actual recovered contact geometry drift.");
+            return hit;
+        }
         if(hit.Paid||a.Count!=0||b.Count!=0||to.Hit!=hit||attacker.Hit!=null||
             hit.Boundary.Attacker is <0 or >1||hit.Boundary.Defender!=1-hit.Boundary.Attacker||
             attacker.ContactFreeze!=_pause-1||attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||

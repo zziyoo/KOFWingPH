@@ -157,6 +157,7 @@ public sealed class SourceCommonGroundHitProgram
         if(e[0].GetString()=="unary"&&e[1].GetString()=="-")return SourceFloat32.Negate(FloatConstant(e[2]));
         throw new ArgumentException("Unproved literal normal hit float.");
     }
+    internal int SourceAnimTime(int animation,int tick)=>_held.Contains(animation)?checked(tick+1):tick-_air[animation];
     public SourceGroundHitStep Step(SourceGroundHitFrame input,SourceGroundHitObservation observation)
     {
         Validate(input);

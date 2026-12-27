@@ -13,18 +13,20 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public bool ContactGeometry {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ContactSettlement {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ContactRecovery {get;init;}
     internal FighterState Project(int id,int life)=>FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
         Health=life-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        LogicState=Root.Hit is null?FighterLogicState.Standing:FighterLogicState.Hitstun,
-        StunRemainingFrames=Root.Hit is {} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
+        LogicState=Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
+        StunRemainingFrames=Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
     };
     internal void ValidateProjection(FighterState fighter)
     {
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
-            ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 200 or 5000)||
-            (Root.State==5000)!=(Root.Hit!=null)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||Root.State==200&&Punch is null||
+            ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 200 or 5000 or 5001)||
+            (Root.State is 5000 or 5001)!=(Root.Hit is {Clock.Reaction.TerminalRequested:false})||Root.Hit is {Clock.Reaction.TerminalRequested:true}&&(!ContactRecovery||Root.State!=0)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||Root.State==200&&Punch is null||
             Punch is {} punch&&(punch.LastPressFrame< -1||punch.LastPressFrame>=Frame||punch.Held&&punch.LastPressFrame<0)||Root.Facing is not(-1 or 1)||Root.Time<0||Root.Time>Frame||
             Root.Variables is not {Count:60}||!SourceFloat32.Finite(Root.PositionX)||!SourceFloat32.Finite(Root.VelocityX)||
             LastDirection is <-1 or >1||LastForwardFrame< -1||LastBackFrame< -1||LastForwardFrame>=Frame||LastBackFrame>=Frame||

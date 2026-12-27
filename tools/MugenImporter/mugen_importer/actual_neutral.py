@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,ikemen_root=None):
+    require(not recover200 or settle200,'recovery requires actual payment proof')
     require(not settle200 or contact200,'settlement requires contact proof')
     require(not contact200 or normal200,'contact requires normal source proof')
     ir=build_ir(sources,air);info=ir['sourceInfo']
@@ -226,4 +227,6 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         result['normalAttack']['settlement']=dict(constantsSha256=sha256(raw).hexdigest(),multipliers=pay,
             defence=100,attack=100,crouchFriction=bits(dict(movement['entries'])['crouch.friction'],movement,'crouch.friction'),
             standFriction=walk['constants']['movement.stand.friction'],groundHit=compile_ground_hit(sources,air,root))
+    if recover200:
+        result['normalAttack']['settlement']['recoveryScope']='single-ground-return-v1'
     return result
