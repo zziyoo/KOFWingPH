@@ -1,0 +1,11 @@
+<Project>
+  <!-- CoreRoot is the selected replay target. Historical offline snapshots have
+       no checkpoint codec. The L2 confirmation lane uses its own Core directly. -->
+  <PropertyGroup Condition="'$(Confirmations)' != 'true' and Exists('$(CoreRoot)/core/BattleCore/State/BattleCheckpoint.cs')">
+    <_O2QState>true</_O2QState>
+    <DefineConstants>$(DefineConstants);O2_Q_STATE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_O2QState)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)ReplayV29.cs" Link="ReplayV29.cs" />
+  </ItemGroup>
+</Project>

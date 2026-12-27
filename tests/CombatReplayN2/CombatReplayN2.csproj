@@ -4,8 +4,10 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <CoreRoot Condition="'$(CoreRoot)'==''">$(MSBuildThisFileDirectory)../..</CoreRoot>
     <DefineConstants Condition="'$(Confirmations)'=='true'">$(DefineConstants);L2_CONFIRM</DefineConstants>
   </PropertyGroup>
+  <Import Project="../../tools/O2Replay/O2Replay.props" />
   <ItemGroup>
     <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
     <Compile Include="../../scripts/CombatVisuals/CombatVisualClock.cs" Link="CombatVisualClock.cs" />
@@ -15,7 +17,7 @@
        The confirmation test links the separate L2 Core in place of the offline Core. -->
   <ItemGroup Condition="'$(Confirmations)'!='true'">
     <Compile Include="$(L2Root)/core/BattleCore/Netplay/TerryDemo.cs" Link="TerryDemo.cs" />
-    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
-    <ProjectReference Include="../../tools/O2Replay/Protocol/Protocol.csproj" Aliases="o2" />
+    <Compile Condition="'$(_O2QState)' != 'true'" Include="$(L2Root)/core/BattleCore/State/BattleCheckpoint.cs" Link="BattleCheckpoint.cs" />
+    <ProjectReference Condition="'$(_O2QState)' == 'true'" Include="../../tools/O2Replay/Protocol/Protocol.csproj" Aliases="o2" />
   </ItemGroup>
 </Project>

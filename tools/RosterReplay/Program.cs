@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.AI;
 using NewKOF.BattleCore.Combat;
@@ -19,8 +21,24 @@ var fighters = roster.RootElement.GetProperty("characters").EnumerateArray()
     .Select(path => FighterDataLoader.LoadDocument(File.ReadAllText(path), path).Definition).ToArray();
 if (fighters.Length == 0) throw new InvalidDataException("Empty roster");
 
-// The historical tape includes every v29 private field. Reject active Q
-// extensions before writing a version-29 step, also in recording mode.
+#if !O2_Q_STATE
+// Include stored state, including private command clocks and provenance. Exclude
+// derived getters. This same-runtime comparison is not a portable save format.
+var resolver = new DefaultJsonTypeInfoResolver();
+resolver.Modifiers.Add(info =>
+{
+    if (info.Kind != JsonTypeInfoKind.Object || info.Type.Assembly != typeof(BattleState).Assembly) return;
+    info.Properties.Clear();
+    const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    foreach (var field in info.Type.GetFields(flags).OrderBy(f => f.Name, StringComparer.Ordinal))
+    {
+        var property = info.CreateJsonPropertyInfo(field.FieldType, field.Name);
+        property.Get = field.GetValue;
+        info.Properties.Add(property);
+    }
+});
+var options = new JsonSerializerOptions { TypeInfoResolver = resolver };
+#endif
 using var baseline = args.Length == 3 ? new BinaryReader(File.OpenRead(args[2])) : null;
 using var output = new BinaryWriter(File.Open(args[1], FileMode.CreateNew, FileAccess.Write));
 int rounds = 0, frames = 0;
@@ -34,7 +52,10 @@ foreach (var second in fighters)
     if (baseline != null && baseline.ReadString() != label) throw new InvalidDataException(label);
     output.Write(label);
     var pair = new FightRoster(first, second, usePlayerRecoveryRules: playerRules);
+#if O2_Q_STATE
+    // Reject active extensions even when recording a fresh v29 tape.
     var options = NewKOF.O2.ReplayV29.ForRoster(pair);
+#endif
     var simulation = new BattleSimulation(pair, playRoundEndOutro: playerRules);
     var initial = BattleState.CreateDefault();
     var state = new BattleState(0, initial.Fighters, initial.StateVersion,

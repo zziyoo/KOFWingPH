@@ -4,10 +4,10 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <CoreRoot Condition="'$(CoreRoot)' == ''">../..</CoreRoot>
+    <CoreRoot Condition="'$(CoreRoot)' == ''">$(MSBuildThisFileDirectory)../..</CoreRoot>
   </PropertyGroup>
+  <Import Project="../../tools/O2Replay/O2Replay.props" />
   <ItemGroup>
     <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
-    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
   </ItemGroup>
 </Project>
