@@ -1074,6 +1074,8 @@ public sealed class HitstopPairDto
 
 public sealed class CancelDto
 {
+    [JsonPropertyName("requiresWhiff")]
+    public bool RequiresWhiff { get; set; }
     [JsonPropertyName("targetMoveId")]
     public string? TargetMoveId { get; set; }
 
@@ -1277,8 +1279,22 @@ public sealed class ThrowReleaseDto
     public int? WakeupFrames { get; set; }
 }
 
+public sealed class ReflectionHelperDto
+{
+    [JsonPropertyName("sensor")]
+    public HurtboxDto? Sensor { get; set; }
+    [JsonPropertyName("sensorTimeline")]
+    public List<MoveHurtboxSpanDto>? SensorTimeline { get; set; }
+    [JsonPropertyName("listeningFrames")]
+    public int? ListeningFrames { get; set; }
+    [JsonPropertyName("returnFrames")]
+    public int? ReturnFrames { get; set; }
+}
+
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("reflectionHelper")]
+    public ReflectionHelperDto? ReflectionHelper { get; set; }
     [JsonPropertyName("interaction")]
     public ProjectileInteractionDto? Interaction { get; set; }
     [JsonPropertyName("projectileTypeId")]

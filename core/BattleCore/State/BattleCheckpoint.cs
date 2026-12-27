@@ -96,7 +96,8 @@ public static partial class BattleCheckpoint
         (state.SourceOpening?.HasPositiveSuccessor==true?PositiveOpeningSuccessorFormatOffset:0)+
         (state.SourceOpening?.HasNativeBranches==true?OpeningBranchFormatOffset:0)+
         (state.SourceOpening?.HasNativeBranchReturns==true?OpeningBranchReturnFormatOffset:0);
-    private static int BaseFormat(BattleState state) => state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
+    private static int BaseFormat(BattleState state) =>
+        state.StateVersion == BattleState.StrikeSequenceVersion ? 14 : state.SourceObjects?.PhaseModel==true ? 13 : state.SourceObjects?.Explods is not null ? 12 : state.RoundOutro.SelectorDomain? WinnerSelectorFormat :
         state.RoundOutro.WinnerTick.HasValue ? WinnerOutroFormat : state.SourceObjects switch {
         {FloatMotionModel:true}=>SourceFloatFormat,{MachineModel:true}=>ObjectMachineFormat,{SpaceModel:true}=>ObjectSpaceFormat,{PauseClockModel:true}=>ObjectClockFormat,{RootVariables:not null}=>ObjectGlobalsFormat,{CombatModel:true}=>ObjectCombatFormat,{InputModel:true}=>ObjectInputFormat,
         not null=>ObjectFormat,_=>Format };
@@ -107,6 +108,7 @@ public static partial class BattleCheckpoint
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.RequireExclusiveSequence();
         state.NormalThrow?.Validate(state);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
@@ -136,7 +138,7 @@ public static partial class BattleCheckpoint
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
         if (c.Fighters is not { Length: 2 } || c.Fighters.Any(f => f?.State == null))
             throw new JsonException("Missing checkpoint fighters.");
-        var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow, c.NormalThrow);
+        var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow, c.NormalThrow, c.StateVersion);
         if (tagged && (schema is null || schema != c.RootSchema))
             throw new JsonException("Missing, unknown or inconsistent Q root schema.");
         if (!tagged && schema != null && c.Format < LegacyUnit)
@@ -151,6 +153,7 @@ public static partial class BattleCheckpoint
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
                 SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase,RootThrow=c.RootThrow,ImportedThrow=c.ImportedThrow };
+        state.RequireExclusiveSequence();
         if (normal != null) state = normal.Attach(state, c.NormalThrow!, tree);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
@@ -203,6 +206,7 @@ public static partial class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format == 14 && stateVersion == BattleState.StrikeSequenceVersion) return;
         if(format is >=167772160001L and <=335544313313L)format-=OpeningBranchReturnFormatOffset;
         if(format is >=83886080001L and <=167772153313L)format-=OpeningBranchFormatOffset;
         if(format is >=41943040001L and <=83886073313L)format-=PositiveOpeningSuccessorFormatOffset;

@@ -97,6 +97,20 @@ public readonly record struct FighterState(
     FixedPoint SourceVelocityY = default,
     bool SourceVelocitySet = false)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ReflectionHelperState? ReflectionHelper { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public PendingReturnDamage? PendingReturn { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public StrikeSequenceState? StrikeSequence { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public SequenceReaction? SequenceReaction { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Var9Latch { get; init; }
+    internal bool HasSequenceState => StrikeSequence != null || SequenceReaction != null ||
+        ReflectionHelper != null || PendingReturn != null || Var9Latch;
+    internal int LastReceivedHitDefId => SequenceReaction?.HitId ?? 0;
+
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLiteralState? SourceLiteral {get;init;}
@@ -361,7 +375,8 @@ public readonly record struct FighterState(
             }
             else
             {
-                if (PositionY < FixedPoint.Zero)
+                if (PositionY < FixedPoint.Zero &&
+                    LaunchReaction is not { Phase: LaunchReactionPhase.Bounce, Profile.GroundSlam: not null })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
                 // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
@@ -446,7 +461,9 @@ public readonly record struct FighterState(
             else
             {
                 if (VelocityX != FixedPoint.Zero && LaunchReaction?.Phase != LaunchReactionPhase.Tech &&
-                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null })
+                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying, Profile.Slide: not null } &&
+                    LaunchReaction is not { Phase: LaunchReactionPhase.Lying or LaunchReactionPhase.LyingImpact,
+                        Profile.GroundSlam: not null })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于地面状态 {LogicState} 但携带水平速度 {VelocityX}（必须为 0）。");
                 if (KnockbackFriction != FixedPoint.Zero)
@@ -488,9 +505,37 @@ public readonly record struct FighterState(
             (reaction.Phase == LaunchReactionPhase.Shake) != (reaction.Ticks == 0) ||
             HitLaunchGravity is null && reaction.Phase is (LaunchReactionPhase.Shake or LaunchReactionPhase.Lift or
                 LaunchReactionPhase.Rise or LaunchReactionPhase.Fall) ||
-            reaction.GroundCrossed && (PositionY != FixedPoint.Zero || VelocityY >= FixedPoint.Zero ||
+            reaction.GroundCrossed && (PositionY != FixedPoint.Zero && reaction.Profile.GroundSlam is null || VelocityY >= FixedPoint.Zero ||
                 reaction.Phase is not (LaunchReactionPhase.Fall or LaunchReactionPhase.Rise or LaunchReactionPhase.Bounce))))
             throw new InvalidOperationException($"角色 {Id} 的击飞恢复快照与当前状态不符。");
+
+        if (LaunchReaction is { } landing && landing.Profile.GroundSlam is { } slam)
+        {
+            if (!landing.IsLying || landing.AirElapsedTicks != 0 || landing.TechInputTicks != 0 ||
+                landing.Profile != StrikeSequenceProfile.Landing)
+                throw new InvalidOperationException("Unverified landing profile.");
+            int length = landing.Phase switch
+            {
+                LaunchReactionPhase.Impact => landing.Profile.ImpactFrames,
+                LaunchReactionPhase.LyingImpact => landing.Profile.LieDownFrames,
+                LaunchReactionPhase.Lying => landing.Profile.LieDownFrames - landing.Profile.LieImpactFrames,
+                LaunchReactionPhase.Wakeup => landing.Profile.WakeupFrames,
+                _ => 0
+            };
+            if (length != 0 && (StunRemainingFrames != length - landing.Ticks + 1 ||
+                landing.Phase == LaunchReactionPhase.LyingImpact && landing.Ticks > landing.Profile.LieImpactFrames ||
+                landing.Phase != LaunchReactionPhase.Impact && landing.ImpactHorizontalVelocity != FixedPoint.Zero))
+                throw new InvalidOperationException("Invalid borrowed landing clock.");
+            if (landing.Phase == LaunchReactionPhase.Bounce)
+            {
+                var (y, vy, limit) = slam.BounceAtTick(landing.Ticks, landing.Profile.BounceVerticalVelocity,
+                    landing.Profile.BounceGravity);
+                if (landing.Ticks > limit || PositionY != y || VelocityY != vy ||
+                    VelocityX != (landing.Ticks == 1 ? FixedPoint.Zero : landing.ImpactHorizontalVelocity) ||
+                    landing.GroundCrossed != (landing.Ticks == limit))
+                    throw new InvalidOperationException("Invalid borrowed landing rebound.");
+            }
+        }
 
         // 落地计划（阶段 07C，D93）：AirHitstun 携带「倒地/起身帧数」计划；
         // 落地后倒地帧数转为 StunRemaining，起身帧数继续携带到倒地结束。

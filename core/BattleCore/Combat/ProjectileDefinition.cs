@@ -41,7 +41,8 @@ public sealed class ProjectileDefinition
         int spawnAtActiveFrame = 0,
         ProjectileTimeline? timeline = null,
         FixedPoint? edgeBound = null,
-        ProjectileInteractionProfile? interaction = null)
+        ProjectileInteractionProfile? interaction = null,
+        ReflectionHelperProfile? reflectionHelper = null)
     {
         ArgumentNullException.ThrowIfNull(hit);
         if (hit.HitPriority.HasValue)
@@ -103,6 +104,23 @@ public sealed class ProjectileDefinition
         Timeline = timeline;
         EdgeBound = edgeBound;
         Interaction = interaction;
+        ReflectionHelper = reflectionHelper;
+        if (reflectionHelper is not null)
+        {
+            // This is a replacement shot with one uninterrupted flight, never a generic reflector.
+            if (speedX <= FixedPoint.Zero || speedY != FixedPoint.Zero || maxAlive != 1 ||
+                timeline?.GuardThreatFrames is not null ||
+                interaction is not { Reflectable: false, DestructibleByStrikes: false,
+                    ClashesWithProjectiles: false, Priority: 0, ClashHits: 1, FreezeDuringSuperPause: true } ||
+                timeline is not { RemoveAfterFirstContact: true, ContactOnSpawnFrame: false,
+                    ProjectileClash: false, RequestPauseOnHit: false, HitSpans.Count: 1,
+                    RespectsAirFollowupRestriction: false } ||
+                timeline.MovementFrames != lifetimeFrames ||
+                timeline.HitSpans[0] is not { FirstFrame: 1, RequiresTargetAheadOfOwner: false,
+                    ClashHitbox: null } span || span.LastFrame != lifetimeFrames - 1 ||
+                span.DynamicDamage is not null && !timeline.LatchesDynamicDamageAtSpawn)
+                throw new ArgumentException("Reflection requires a single, horizontal, non-interacting return shot.", nameof(reflectionHelper));
+        }
     }
 
     /// <summary>投掷物类型 ID（同一招式内唯一；事件 MoveId 用它）。</summary>
@@ -136,6 +154,9 @@ public sealed class ProjectileDefinition
     public FixedPoint? EdgeBound { get; }
 
     public ProjectileInteractionProfile? Interaction { get; }
+
+    /// <summary>When set, the spawn slot creates a sensor. Only its first contact fires this definition.</summary>
+    public ReflectionHelperProfile? ReflectionHelper { get; }
 
     /// <summary>单帧速度上限（健全性边界）。</summary>
     public const int MaxSpeedUnits = 64;

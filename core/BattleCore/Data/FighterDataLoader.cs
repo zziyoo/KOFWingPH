@@ -39,7 +39,7 @@ public readonly record struct FighterDataResult(
 ///       两个版本均可显式覆盖 activationEffectFrames；不按文件路径或角色名猜测。</item>
 /// </list>
 /// </summary>
-public static class FighterDataLoader
+public static partial class FighterDataLoader
 {
     /// <summary>当前支持的 JSON 格式版本。</summary>
     public const int SupportedSchemaVersion = 2;
@@ -105,7 +105,8 @@ public static class FighterDataLoader
         }
     }
 
-    private static FighterDataResult LoadDocumentCore(string json, string sourceName, SourceLiteralProgram? program)
+    private static FighterDataResult LoadDocumentCore(string json, string sourceName, SourceLiteralProgram? program,
+        StrikeSequenceProfile? sequence = null, LaunchReactionProfile? landing = null, bool reflectionProbe = false)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw Fail(sourceName, "<json>", "内容为空或 null。");
@@ -126,6 +127,8 @@ public static class FighterDataLoader
                 $"JSON 格式错误（含未知字段、类型不符或多余逗号）：{ex.Message}", ex);
         }
 
+        if (!reflectionProbe && sequence == null && dto.Moves?.Any(m => m.Cancels?.Any(c => c.RequiresWhiff) == true) == true)
+            throw Fail(sourceName, "requiresWhiff", "Only measured hidden cancel windows are supported.");
         int schema = RequiredInt(dto.SchemaVersion, sourceName, "schemaVersion");
         if (schema != LegacySchemaVersion && schema != SupportedSchemaVersion)
             throw Fail(sourceName, "schemaVersion",
@@ -182,7 +185,7 @@ public static class FighterDataLoader
         IReadOnlyList<FixedRect>? directionalAirHurtboxes = dto.DirectionalAirHurtboxes is { } directionalBoxes
             ? BuildArray(directionalBoxes, sourceName, "directionalAirHurtboxes", BuildHurtbox) : null;
         DynamicDamageRules? damageRules = dto.DamageRules is { } rules
-            ? BuildDamageRules(rules, sourceName) : null;
+            ? BuildDamageRules(rules, sourceName, sequence != null || reflectionProbe) : null;
         OriginalPushDefinition? originalPush = dto.OriginalPush is { } push
             ? Guard(() => new OriginalPushDefinition(
                 Fraction(push.Height, sourceName, "originalPush.height"),
@@ -208,8 +211,16 @@ public static class FighterDataLoader
                     ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
                 winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
                 hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
-                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program },
+                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program, Sequence = sequence, SequenceLanding = landing },
             sourceName, "<definition>");
+        var reflectors = moves.Where(m => m.Projectiles.Any(p => p.ReflectionHelper != null)).ToArray();
+        if (reflectors.Length != 0 && sequence is null && !reflectionProbe)
+            throw Fail(sourceName, "reflectionHelper", "Reflection requires the verified hidden envelope.");
+        if (sequence != null && (reflectors.Length != 1 || reflectors[0].MoveId != sequence.MoveId ||
+            reflectors[0].Projectiles.Count != 1 || !reflectors[0].RequiresNoActiveProjectiles ||
+            reflectors[0].Attacks.Count != 0 || reflectors[0].Throws.Count != 0 ||
+            reflectors[0].TotalFrames != sequence.Action.Durations.Sum() || landing == null))
+            throw Fail(sourceName, "sequence", "Missing verified sequence action.");
         return new FighterDataResult(fighterId, displayName, definition);
     }
 
@@ -306,7 +317,7 @@ public static class FighterDataLoader
         Guard(() => new GroundBodyWidths(Fraction(dto.Front, source, path + ".front"),
             Fraction(dto.Back, source, path + ".back")), source, path);
 
-    private static DynamicDamageRules BuildDamageRules(DamageRulesDto dto, string source)
+    private static DynamicDamageRules BuildDamageRules(DamageRulesDto dto, string source, bool ceil)
     {
         const string path = "damageRules";
         return Guard(() => new DynamicDamageRules(
@@ -315,7 +326,7 @@ public static class FighterDataLoader
             DamageFraction(dto.DefenseMultiplier, source, path + ".defenseMultiplier"),
             DamageFraction(dto.HitstunDefenseMultiplier, source, path + ".hitstunDefenseMultiplier"),
             RequiredInt(dto.VarianceMaximum, source, path + ".varianceMaximum"),
-            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks), source, path);
+            RequiredInt(dto.CounterGraceTicks, source, path + ".counterGraceTicks"), dto.CounterAirAttacks) { CeilHitDef = ceil }, source, path);
     }
 
     private static DamageRatio DamageFraction(FractionDto? dto, string source, string path)
@@ -717,7 +728,7 @@ public static class FighterDataLoader
                 path + ".requiresHitConfirm"),
             requiresBlockConfirm: RequiredBool(dto.RequiresBlockConfirm, source,
                 path + ".requiresBlockConfirm"),
-            allowWhiff: RequiredBool(dto.AllowWhiff, source, path + ".allowWhiff"),
+            allowWhiff: RequiredBool(dto.AllowWhiff, source, path + ".allowWhiff") || dto.RequiresWhiff,
             allowSameMove: dto.AllowSameMove,
             standingInputOnly: dto.StandingInputOnly,
             maximumInputAge: dto.MaximumInputAge,
@@ -726,7 +737,7 @@ public static class FighterDataLoader
             requiresReversalConfirm: dto.RequiresReversalConfirm,
             requireFreshMotion: dto.RequireFreshMotion,
             maximumBodyDistance: dto.MaximumBodyDistance is {} max ? Fraction(max,source,path+".maximumBodyDistance") : null,
-            orderedSourceRoute: dto.OrderedSourceRoute),
+            orderedSourceRoute: dto.OrderedSourceRoute) { RequiresWhiff = dto.RequiresWhiff },
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(
@@ -825,7 +836,14 @@ public static class FighterDataLoader
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,
-                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null),
+                interaction.ClashHits, interaction.Priority, interaction.FreezeDuringSuperPause) : null,
+            reflectionHelper: dto.ReflectionHelper is { } helper ? new ReflectionHelperProfile(
+                BuildHurtbox(helper.Sensor ?? throw Fail(source, path + ".reflectionHelper.sensor", "Missing sensor."),
+                    source, path + ".reflectionHelper.sensor"),
+                RequiredInt(helper.ListeningFrames, source, path + ".reflectionHelper.listeningFrames"),
+                RequiredInt(helper.ReturnFrames, source, path + ".reflectionHelper.returnFrames"),
+                helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
+                    path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null),
         source, path);
 
     private static ProjectileHitSpan BuildProjectileHitSpan(ProjectileHitSpanDto dto, string source, string path) => Guard(

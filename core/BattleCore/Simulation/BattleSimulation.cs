@@ -250,6 +250,18 @@ public sealed partial class BattleSimulation
     {
         _recordTargetAcquisitions=recordTargetAcquisitions;
         _roster = roster ?? FightRoster.CreateEmpty();
+        _hasReflection = _roster.Player1.Moves.Concat(_roster.Player2.Moves)
+            .Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null));
+        if (_hasReflection && (recordTargetAcquisitions || manageSourceTargets == true || manageSourceTargetSelection ||
+            sourceObjects != null || training != null || experimentalLiteralRoot ||
+            sourceMatch is { NativeOpeningPlan: not null } or { SourceGameTimeBase: not null } ||
+            sourceRandomSeed != null || _roster.UsePlayerRecoveryRules || _roster.ActionBufferFramesOverride != null ||
+            new[] { _roster.Player1, _roster.Player2 }.Any(f => f.SourceNeutral != null ||
+                f.Moves.Any(m => m.SourceProgram != null || m.Throws.Count != 0 || m.StrikeCapture != null ||
+                    m.Reversals.Count != 0))))
+            throw new NotSupportedException("Unverified joint controller for a reflection duel.");
+        if (_roster.Player1.Sequence != null || _roster.Player2.Sequence != null)
+            RequireSequenceRoster(_roster);
         if (_roster.Player1.LiteralRoot != null || _roster.Player2.LiteralRoot != null)
         {
             int seat = _roster.Player1.LiteralRoot != null ? 0 : 1;
@@ -313,6 +325,8 @@ public sealed partial class BattleSimulation
             _sourceObjects.ValidateAutomaticRoster(_roster.Fighter(seat),seat);
         }
     }
+
+    private readonly bool _hasReflection;
 
     /// <summary>对局双方的角色配置。</summary>
     public FightRoster Roster => _roster;
@@ -422,6 +436,15 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        // Check before any D/F host can consume, advance or replace a root.
+        if (_hasReflection || state.StateVersion == BattleState.StrikeSequenceVersion)
+        {
+            state.RequireExclusiveSequence(entering: _hasReflection);
+            if (state.StateVersion == BattleState.StrikeSequenceVersion && !_hasReflection)
+                throw new InvalidOperationException("A sequence checkpoint needs its verified roster.");
+            if (state.StateVersion is not (BattleState.CurrentStateVersion or BattleState.StrikeSequenceVersion))
+                throw new NotSupportedException("Unverified competing root during reflection.");
+        }
         if (ReversalPlan != null) ReversalPlan.Require(state);
         else if (state.Fighter(0).RootReversal != null || state.Fighter(1).RootReversal != null)
             throw new ArgumentException("Root reversal history requires its opt-in plan.");
@@ -573,6 +596,19 @@ public sealed partial class BattleSimulation
             if (_hasSourcePrograms && fighter.SourceAction is {MoveId:not null} source && source.MoveId==fighter.MoveId &&
                 source.StartedFrame==fighter.MoveStartedFrame)
                 _roster.Fighter(seat).FindMoveById(fighter.MoveId)?.SourceProgram?.ValidateCapture(source,fighter.MoveElapsedFrames);
+            if (_hasReflection)
+            {
+                CheckSequence(state, seat);
+                if (fighter.PendingReturn is { } debit && _roster.Fighter(debit.Owner).Sequence is { } origin &&
+                    (debit.MoveId != origin.MoveId || debit.Damage != Math.Min(fighter.Health, MeasuredReturnPayload(debit.Owner, origin))))
+                    throw new InvalidOperationException("Unexpected measured return debit.");
+            }
+            if (fighter.ReflectionHelper is { } sensor)
+            {
+                var profile = ReturnDefinition(seat, sensor.SourceMoveId).ReflectionHelper!;
+                if (sensor.Time > (sensor.Returning ? profile.ReturnFrames : profile.ListeningFrames))
+                    throw new InvalidOperationException("Reflection clock exceeds the configured duration.");
+            }
             if (fighter.HitDefPayloads is not { } retained)
                 continue;
             MoveDefinition? move = _roster.Fighter(seat).FindMoveById(fighter.MoveId!);
@@ -699,13 +735,16 @@ public sealed partial class BattleSimulation
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
             //    继续采样输入，只在恢复后按原规则消费，不推进招式、移动或 Hitstop。
-            if (state.SuperPause.Frozen(i))
+            bool superFrozen = state.SuperPause.Frozen(i);
+            // A script-controlled body also skips free movement and consumption,
+            // but retains ordinary recognition clocks outside SuperPause.
+            if (superFrozen || fighter.SequenceReaction is { Landing:<0 } || SequenceGuard(state,i,bits))
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
-                    useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true,
-                    inSuperPause: true, keepMaxActivationInputs: true,
+                    useCommandPriority: definition.UseCommandPriority, inHitPause: superFrozen, globalPaused: superFrozen,
+                    inSuperPause: superFrozen, keepMaxActivationInputs: true,
                     actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
                     sourceHistory: UsesSourceHistory);
@@ -918,6 +957,12 @@ public sealed partial class BattleSimulation
             bool orderedGroundHitstunExit = UsesOrderedGroundHitstunExit(fighter, i);
             FixedPoint opponentX = orderedGroundHitstunExit && turn > 0 && CanMoveBeforeGroundHitstunExit(opponent)
                 ? candidates[opponentSeat].PositionX : opponent.PositionX;
+            // During the observed near/far normal selection P1 has already
+            // retreated when P2 measures the body gap. Do not move P1 twice.
+            if (definition.Sequence != null && i == 1 && turn == 1 && bits == InputBits.HeavyPunch &&
+                fighter.LogicState == FighterLogicState.Standing && opponent.LogicState == FighterLogicState.Standing &&
+                candidates[opponentSeat].BackHeld)
+                opponentX = candidates[opponentSeat].PositionX;
             bool airAttackUsed = fighter.AirAttackUsed;
 
             var objectChoices=!roundOutroPending ? _sourceObjects?.CommandCandidates(state,i,definition) : null;
@@ -1751,6 +1796,11 @@ public sealed partial class BattleSimulation
         //    放在近战与投技之后：近战优先占用目标本帧的受击资格（相杀/投技同理），
         //    投掷物作为独立实体仍然可以结算（不同来源互不取消），但每名目标每帧至多被
         //    一枚投掷物命中（按 ID 升序取第一枚）。
+        if (!roundOutroPending && (_roster.Player1.Sequence != null || _roster.Player2.Sequence != null))
+            StepSequence(state, input, nextFighters, outcomes, attackActive, ref contacts);
+        if (!state.SuperPause.IsActive && !roundOutroPending &&
+            (nextFighters[0].PendingReturn is not null || nextFighters[1].PendingReturn is not null))
+            SettleReturnHits(nextFighters);
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
         ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates, hitDefense,
             new[] { throwImmune, throwImmune }, resolveFighterContacts: !roundOutroPending);
@@ -1773,6 +1823,10 @@ public sealed partial class BattleSimulation
         {
             FighterState fighter = NormalizeLandingPlan(NormalizeSpawnMask(
                 nextFighters[i], state.Fighters[i].MoveStartedFrame));
+            // An independent second shot may interrupt a whiff after the
+            // projectile pass. The existing Helper has its own lifetime.
+            if (fighter.StrikeSequence is { Close:false } whiff && fighter.MoveId != whiff.MoveId)
+                fighter = fighter with { StrikeSequence = null };
             if (!fighter.IsInMove && (fighter.InputFollowUpLatched || fighter.FollowUpCarryTicks != 0))
                 fighter = fighter with { InputFollowUpLatched = false, FollowUpCarryX = default,
                     FollowUpCarryTicks = 0, FollowUpCarryRetention = default };
@@ -1881,6 +1935,8 @@ public sealed partial class BattleSimulation
                 _sourceObjects.WinnerDuration(won,decided.Reason)>0)
                 nextOutro=nextOutro.WithSelectorRound(_winnerRoundNumber).WithKnockoutWait(_sourceObjects.KnockoutWaitSourceId(won));
         }
+        if (koDetected && projectileStep.Projectiles.Any(p => p.IsHelperReturn))
+            projectileStep = projectileStep with { Projectiles = projectileStep.Projectiles.Where(p => !p.IsHelperReturn).ToArray() };
         if(nextOutro.IsActive && nextOutro.SourceExit is null && _training is null && _sourceObjects?.RoundExit is not null)
             nextOutro=nextOutro.WithSourceExit(SourceRoundExitClock.Begin(nextOutro.StartFrame,_sourceMatch.WillEnd(nextOutro.Outcome)));
         bool sourceProgress=!state.ScriptedPause.IsActive && !state.SuperPause.IsActive && !IsMaxActivationScreenFrozen(_roster,state);
@@ -2180,6 +2236,16 @@ public sealed partial class BattleSimulation
             if(_sourceObjects.HasRootPalette(seat) && !state.SuperPause.Frozen(seat))
                 nextFighters[seat]=nextFighters[seat] with {SourceLocalPaletteFx=SourceLocalPaletteFx.Advance(
                     state.Fighter(seat).SourceLocalPaletteFx,globalFrame?.PaletteUpdates?[seat])};
+        if (nextRound.IsFinished || koDetected || openedTimeoutOutro)
+            for (int i = 0; i < nextFighters.Length; i++)
+                if (nextFighters[i].HasSequenceState)
+                    nextFighters[i] = nextFighters[i] with
+                    {
+                        Var9Latch = false, ReflectionHelper = null, PendingReturn = null,
+                        StrikeSequence = null, SequenceReaction = null,
+                    };
+        if (_hasReflection)
+            snapshotVersion = BattleState.StrikeSequenceVersion;
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => p.SpawnFacing is null).ToArray()
                 : projectileStep.Projectiles,
@@ -3531,6 +3597,13 @@ public sealed partial class BattleSimulation
         {
             ProjectileState projectile = incoming[i];
             ProjectileDefinition incomingDefinition = ResolveProjectile(projectile);
+            if (projectile.IsHelperReturn != (incomingDefinition.ReflectionHelper is not null) ||
+                projectile.IsHelperReturn && (projectile.VelocityX != (projectile.SpawnFacing == Facing.Right
+                    ? incomingDefinition.SpeedX : -incomingDefinition.SpeedX) ||
+                    projectile.DynamicDamagePayload.HasValue != (incomingDefinition.Timeline!.HitSpans[0].DynamicDamage is not null) ||
+                    _roster.Fighter(projectile.OwnerFighterId).Sequence is { } linked &&
+                    projectile.DynamicDamagePayload != MeasuredReturnPayload(projectile.OwnerFighterId, linked)))
+                throw new InvalidOperationException("Invalid reflection projectile snapshot.");
             if (incomingDefinition.Interaction?.FreezeDuringSuperPause == true && before.SuperPause.IsActive)
             {
                 frozenInteractionEntities.Add(projectile.ProjectileId);
@@ -3552,7 +3625,9 @@ public sealed partial class BattleSimulation
             int life = projectile.RemainingLifetime - 1;
             if (life <= 0)
                 continue;
-            if (projectile.SpawnFacing is not null)
+            // A verified sensor also needs the incoming ordinary shot's facing.
+            // Only timelines use the timeline movement and retirement clock.
+            if (projectile.SpawnFacing is not null && (!_hasReflection || incomingDefinition.Timeline != null))
             {
                 ProjectileDefinition definition = ResolveProjectile(projectile);
                 ProjectileTimeline timeline = definition.Timeline ??
@@ -3602,6 +3677,10 @@ public sealed partial class BattleSimulation
         var redirected = new HashSet<int>();
         bool InteractionLive(int index) => !frozenInteractionEntities.Contains(alive[index].ProjectileId) &&
             HasInteractionHitbox(alive[index], definitions[index]);
+        bool canReflect = resolveFighterContacts && fighters[0].Health > 0 && fighters[1].Health > 0;
+        if (canReflect && (fighters[0].ReflectionHelper is not null || fighters[1].ReflectionHelper is not null))
+            StepReflectionHelpers(before, fighters, alive, definitions, destroyed, frozenInteractionEntities, events);
+
         // Explicit response windows operate on live projectiles before fighter contact.
         if (resolveFighterContacts && definitions.Any(d => d.Interaction is not null))
         {
@@ -3735,7 +3814,7 @@ public sealed partial class BattleSimulation
 
                 ProjectileDefinition definition = definitions[i];
                 // This controller targets Helper HitDefs. Ordinary engine projectiles have no Helper state.
-                if (entity.SpawnFacing is null || entity.HasContact ||
+                if (entity.IsHelperReturn || entity.SpawnFacing is null || entity.HasContact ||
                     definition.Timeline?.HitAt(definition.LifetimeFrames - entity.RemainingLifetime) is not { } span)
                     continue;
                 candidatesForReversal.Add(new ProjectileReversalCandidate(entity.ProjectileId, EntityHitbox(entity, span)));
@@ -3829,11 +3908,16 @@ public sealed partial class BattleSimulation
             ApplyProjectileHit(
                 fighters, projectile, definition, candidates[target].BackHeld, candidates[target].DownHeld,
                 events, span, waveInputs,hitDefense.For(target));
-            if (span is not null)
+            if (span is not null && !projectile.IsHelperReturn)
                 survivors.Add(projectile with { HasContact = true });
         }
 
         // ④ 本帧新生成的实体：时间线可在出生帧推进位置，碰撞从下一帧开始。
+        if (canReflect && !before.SuperPause.IsActive && fighters[0].Health > 0 && fighters[1].Health > 0)
+            for (int seat = 0; seat < fighters.Length; seat++)
+                if (before.Fighter(seat).ReflectionHelper is { Returning: true, Time: 0 } helper)
+                    SpawnReturn(fighters[seat], helper, survivors, ref nextProjectileId);
+
         int spawnedStart = survivors.Count;
         for (int i = 0; i < fighters.Length; i++)
         {
@@ -3872,6 +3956,16 @@ public sealed partial class BattleSimulation
 
                 // 无论是否因数量上限被拒绝，都要标记「本次发动已经处理过这一条」——
                 // 命中停顿会冻结动作时间，否则同一帧会反复尝试生成。
+                if (definition.ReflectionHelper is not null)
+                {
+                    if (!canReflect || before.SuperPause.IsActive)
+                        continue;
+                    mask |= 1 << k;
+                    if (fighter.ReflectionHelper is null)
+                        fighter = fighter with { ReflectionHelper = new ReflectionHelperState(i, fighter.MoveId,
+                            fighter.MoveStartedFrame, fighter.PositionX, fighter.PositionY, fighter.Facing, Time: 1) };
+                    continue;
+                }
                 mask |= 1 << k;
 
                 if (CountAlive(survivors, i, definition.ProjectileTypeId) >= definition.MaxAlive)
@@ -3929,7 +4023,8 @@ public sealed partial class BattleSimulation
                     VelocityX: velocityX,
                     VelocityY: definition.SpeedY,
                     RemainingLifetime: definition.LifetimeFrames,
-                    SpawnFacing: usesTimeline ? fighter.Facing : null,
+                    SpawnFacing: usesTimeline || _hasReflection
+                        ? fighter.Facing : null,
                     DynamicDamagePayload: dynamicPayload,
                     DynamicCounterHit: dynamicCounter));
             }
@@ -4196,6 +4291,12 @@ public sealed partial class BattleSimulation
         // 反射保留原始脚本定义，最终输出倍率取命中时的实际归属。
         var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
             projectile.OwnerFighterId, target, defender.Health, bonus?.ApplyDamage(damage) ?? damage);
+        if (projectile.IsHelperReturn)
+        {
+            defender = defender with { PendingReturn = new PendingReturnDamage(projectile.OwnerFighterId,
+                projectile.ProjectileId, projectile.SourceMoveId, appliedDamage) };
+            healthAfter = defender.Health;
+        }
 
         ComboState comboAfter = ComboState.AfterHit(
             defender.Combo, projectile.OwnerFighterId, defender.LogicState.IsHitReaction());
@@ -4287,9 +4388,12 @@ public sealed partial class BattleSimulation
             };
         }
 
-        fighters[projectile.OwnerFighterId] = GrantPower(
-            fighters[projectile.OwnerFighterId], hit.GetPowerHit);
-        fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
+        if (!projectile.IsHelperReturn)
+        {
+            fighters[projectile.OwnerFighterId] = GrantPower(
+                fighters[projectile.OwnerFighterId], hit.GetPowerHit);
+            fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
+        }
 
         // 远程停顿只作用于被击者（D96 同一套字段；不冻结发射者）。
         ApplyRemoteHitstop(fighters, target, (stop?.Hit.DefenderFrames ?? hit.HitstopFrames) +
@@ -4298,7 +4402,7 @@ public sealed partial class BattleSimulation
         events.Add(new ProjectileEvent(BattleEventType.ProjectileHit,
             projectile.OwnerFighterId, target, projectile.TypeId, appliedDamage,
             RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true, ContactBox: contactBox,
-            CounterPhase: phase));
+            ProjectileId: projectile.IsHelperReturn ? projectile.ProjectileId : null, CounterPhase: phase));
     }
 
     /// <summary>

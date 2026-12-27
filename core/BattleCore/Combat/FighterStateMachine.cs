@@ -1019,7 +1019,7 @@ public static class FighterStateMachine
     {
         // IsFollowUp still blocks ordinary neutral command selection. Only a
         // proved, explicit ordered input edge may address a route-only body.
-        if (cancel.OrderedSourceRoute && target.IsFollowUp)
+        if (target.IsFollowUp && (cancel.OrderedSourceRoute || definition.Sequence != null))
             return commandId==target.CommandId ||
                 definition.Commands.Any(c=>c.CommandId==commandId && c.AliasOf==target.CommandId);
         return MoveCandidates(definition,commandId,maxModeRemainingFrames).Any(m=>m.MoveId==target.MoveId);

@@ -137,6 +137,7 @@ public sealed class CancelDefinition
 
     /// <summary>是否允许空挥取消（无需确认）。</summary>
     public bool AllowWhiff { get; }
+    internal bool RequiresWhiff { get; init; }
     public bool AllowSameMove { get; }
     public bool StandingInputOnly { get; }
     public int? MaximumInputAge { get; }
@@ -161,7 +162,9 @@ public sealed class CancelDefinition
     /// <param name="frame">当前逻辑帧号。</param>
     /// <param name="attackStartFrame">当前攻击实例的发动帧（确认必须属于同一实例）。</param>
     public bool ConfirmSatisfied(int frame, int hitConfirmFrame, int blockConfirmFrame, int attackStartFrame,
-        int elapsed = 0, int? lastContactMoveTick = null, ReversalConfirmation? reversed = null) => AllowWhiff ||
+        int elapsed = 0, int? lastContactMoveTick = null, ReversalConfirmation? reversed = null) =>
+        RequiresWhiff ? hitConfirmFrame < attackStartFrame && blockConfirmFrame < attackStartFrame &&
+            reversed is null && lastContactMoveTick is null : AllowWhiff ||
         ContactConfirmation.Allows(RequiresHitConfirm, RequiresBlockConfirm, RequiresReversalConfirm, MaximumContactAge,
             frame, hitConfirmFrame, blockConfirmFrame, attackStartFrame, elapsed, lastContactMoveTick, reversed);
 }

@@ -8,11 +8,12 @@ public static partial class BattleCheckpoint
     // Format describes just the common C checkpoint. RootSchema is a separate,
     // versioned discriminator. Neither branch owns the other's numeric space.
     private static string? SchemaFor(BattleState state) =>
-        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow, state.NormalThrow);
+        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow, state.NormalThrow, state.StateVersion);
 
     private static string? SchemaFor(IEnumerable<FighterState> fighters,
-        RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal)
+        RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
+        bool sequence = version == BattleState.StrikeSequenceVersion;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
         foreach (var fighter in fighters)
@@ -31,10 +32,11 @@ public static partial class BattleCheckpoint
 
         // Each of these hosts owns the same two roots. Guessing precedence
         // would silently lose one host's state on the next Step.
-        int owners = (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
+        int owners = (sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if (sequence) return "Q6/E/GroundReflection";
         if (literal) return "Q1/D/LiteralRoot";
         if (hit) return "Q1/D/HitContext";
         // D13 sets the historical launch bit during a hold, even before birth.

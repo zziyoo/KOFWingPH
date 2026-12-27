@@ -76,12 +76,17 @@ public sealed class DynamicDamageRules
         return ApplyPayload(EvaluatePayload(attack, script), defenderRules, defenderInHitReaction, sourceHitDefense);
     }
 
+    // Only the pinned hidden definition uses Ceil. Its attack multiplier is one.
+    internal bool CeilHitDef { get; init; }
+
     internal long EvaluatePayload(DynamicAttackDamage attack, DamageScriptState script)
     {
         int basis = script.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
         int divisor = attack.UseContactDivisor ? script.ContactDivisor : 1;
         int quotient = (basis - (attack.UseVariance ? script.Variance : 0)) / divisor;
-        return (long)((Int128)quotient * BaseScale.Numerator / BaseScale.Denominator);
+        Int128 raw = (Int128)quotient * BaseScale.Numerator;
+        return CeilHitDef ? (long)((Int128.Max(0, raw) + BaseScale.Denominator - 1) / BaseScale.Denominator)
+            : (long)(raw / BaseScale.Denominator);
     }
 
     internal int ApplyPayload(long raw, DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null) =>

@@ -34,6 +34,24 @@ public sealed record BattleState
     /// <summary>Explicit source pre-fight schedule; a native schedule also remains as the completed host receipt during gameplay.</summary>
     public SourceOpeningTimeline? SourceOpening {get;init;}
     public const int CurrentStateVersion = 30;
+    // V32 is the existing source input domain. V43 keeps the entire verified
+    // sequence, including independently flying returns and the recovery tail.
+    public const int StrikeSequenceVersion = 43;
+
+    internal void RequireExclusiveSequence(bool entering = false)
+    {
+        if (!entering && StateVersion != StrikeSequenceVersion) return;
+        if (RootThrow != null || NormalThrow != null || ImportedThrow != null || SourceObjects != null ||
+            TargetAcquisitions != null || SourceTargets != null || SourceTargetedBy != null ||
+            SourceTargetRoundSerial != null || SourceTargetSelection != null || SourceOpening != null ||
+            SourceRandom != null || SourceGameTimeBase != null || ThrowLock != null || PendingThrow != null ||
+            Fighters.Any(f => f.RootReversal != null || f.HitContext != null || f.SourceLiteral != null ||
+                f.SourceNeutral != null || f.SourceAction != null || f.SourceCommandClock != null ||
+                f.SourceAttackSamples != null || f.SourceEntryLife != null || f.PendingNativeRoundAir != null ||
+                f.SourceLocalPaletteFx != null))
+            throw new NotSupportedException("An E sequence cannot share the two roots with another controller.");
+    }
+
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;
     public const int SourceObjectsStateVersion = 31;
@@ -196,6 +214,8 @@ public sealed record BattleState
         foreach (ProjectileState projectile in projectileCopy)
         {
             projectile.Validate();
+            if (projectile.IsHelperReturn && (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive))
+                throw new ArgumentException("A live helper return requires an active version 43 snapshot.", nameof(projectiles));
             if (stateVersion < 28 && (projectile.DefinitionOwnerFighterId is not null ||
                 projectile.RemainingClashHits is not null || projectile.ReflectionCount != 0))
                 throw new ArgumentException("Projectile interaction state requires snapshot version 28.", nameof(stateVersion));
@@ -223,9 +243,36 @@ public sealed record BattleState
         }
         RoundTimerRemainingFrames = roundTimerRemainingFrames;
 
-        foreach (FighterState fighter in Fighters)
+        for (int seat = 0; seat < Fighters.Count; seat++)
         {
+            FighterState fighter = Fighters[seat];
             fighter.Validate();
+            if ((fighter.Var9Latch || fighter.LaunchReaction?.Profile.GroundSlam != null) &&
+                stateVersion != StrikeSequenceVersion)
+                throw new ArgumentException("Borrowed state requires the sequence version.");
+            if (fighter.StrikeSequence != null || fighter.SequenceReaction != null)
+            {
+                var opponent = Fighters[1-seat];
+                if (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive ||
+                    throwLock != null || pendingThrow != null || fighter.Id != seat ||
+                    fighter.StrikeSequence is { } chain && (chain.Source != seat || chain.StartFrame < 0 ||
+                        chain.StartFrame >= frame || chain.Contact < 0 || chain.Count < 0 ||
+                        opponent.StrikeSequence != null || chain.Pending && opponent.SequenceReaction == null) ||
+                    fighter.SequenceReaction is { } receiver && (receiver.Source != 1-seat ||
+                        opponent.StrikeSequence == null || receiver.Age < 0 || receiver.Landing < -1 ||
+                        receiver.Guard != opponent.StrikeSequence.Guard || fighter.PendingReturn != null))
+                    throw new ArgumentException("Inconsistent strike sequence snapshot.", nameof(fighters));
+            }
+            if (fighter.ReflectionHelper is not null || fighter.PendingReturn is not null)
+            {
+                if (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive)
+                    throw new ArgumentException("Reflection state requires an active version 43 snapshot.", nameof(fighters));
+                if (fighter.Id != seat ||
+                    fighter.PendingReturn is { } pending && (pending.Damage > fighter.Health || !fighter.LogicState.IsHitReaction()))
+                    throw new ArgumentException("Invalid reflection participant or pending hit.", nameof(fighters));
+                fighter.ReflectionHelper?.Validate(fighter.Id, frame, nextProjectileId, seenIds);
+                fighter.PendingReturn?.Validate(fighter.Id, nextProjectileId, seenIds);
+            }
             if (stateVersion < 29 && fighter.RecoveryAfterHit != default)
                 throw new ArgumentException("Player hit recovery requires snapshot version 29.", nameof(stateVersion));
             if (fighter.HitDefPayloads is not null && stateVersion < 18)
@@ -239,6 +286,17 @@ public sealed record BattleState
                 fighter.LaunchReaction is { } reaction &&
                 (reaction.AirElapsedTicks != 0 || reaction.Phase == LaunchReactionPhase.AirTech)))
                 throw new ArgumentException("Air tech state requires snapshot version 28.", nameof(stateVersion));
+        }
+        if (stateVersion == StrikeSequenceVersion)
+        {
+            var returns = projectileCopy.Where(p => p.IsHelperReturn).ToArray();
+            if (returns.Length > 1 || Fighters.Count(f => f.ReflectionHelper != null) > 1 ||
+                Fighters.Count(f => f.PendingReturn != null) > 1 ||
+                returns.Length != 0 && Fighters.Any(f => f.PendingReturn != null) ||
+                Fighters.Any(f => f.ReflectionHelper is { } helper && returns.Any(p =>
+                    !helper.Returning || helper.Time == 0 || p.ProjectileId <= helper.ConsumedProjectileId ||
+                    p.OwnerFighterId != helper.Owner || p.SourceMoveId != helper.SourceMoveId)))
+                throw new ArgumentException("Contradictory reflection identities.");
         }
         if (PendingThrow is { } grab &&
             (!Fighters[grab.Thrower].IsInMove ||
