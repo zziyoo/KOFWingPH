@@ -52,6 +52,13 @@ public sealed partial class SourceActualNeutralProgram
             if(recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
             HasContactRecovery=true;
         }
+        if(proof.TryGetProperty("sessionScope",out var session))
+        {
+            if(!HasContactRecovery||!_sessionWalk||session.GetString()!="bounded-four-contacts-v1")
+                throw new ArgumentException("Unproved actual session scope.");
+            HasContactSession=true;
+        }
+        else if(_sessionWalk)throw new ArgumentException("Walk contact proof without session ownership.");
     }
     private SourceGroundHitClock BindActualHit(int facing)
     {
@@ -62,7 +69,9 @@ public sealed partial class SourceActualNeutralProgram
     {
         if(!HasContactSettlement)throw new SourceActualContactBoundaryException(boundary);
         var attacker=boundary.Attacker==0?a:b;var to=boundary.Attacker==0?b:a;
-        if(attacker.Power!=0||to.Power!=0||attacker.Attack?.ActivatedFrame!=boundary.Frame||to.State!=0||attacker.ContactFreeze!=0||to.Hit!=null)
+        if(HasContactSession&&(attacker.Session?.Count??0)>=SessionLimit)throw new ArgumentException("Actual contact session limit reached.");
+        if(attacker.Power!=PriorPower(attacker)||to.Power!=PriorPower(to)||PriorDamage(to)+_damage>=SourceLife||
+            attacker.Attack?.ActivatedFrame!=boundary.Frame||to.State!=0||attacker.ContactFreeze!=0||to.Hit!=null)
             throw new ArgumentException("Unproved first isolated actual hit.");
         var clock=BindActualHit(to.Facing).Enter(false);
         attacker=attacker with{ContactFreeze=_pause-1};
@@ -102,7 +111,7 @@ public sealed partial class SourceActualNeutralProgram
         int? air=terminal?1:h.Paid?rx.ControlTick:h.Origin?.IdleAirTime;
         if(h.Boundary.SourceOwner!=_owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||h.Clock!=expected||
-            f.State!=state||f.PreviousState!=previous||f.Time!=time||f.Power!=(h.Paid?_receivePower:0)||
+            f.State!=state||f.PreviousState!=previous||f.Time!=time||f.Power!=Math.Min(3000,PriorPower(f)+(h.Paid?_receivePower:0))||
             f.Animation!=animation||air.HasValue&&f.AirTime!=air.Value||f.ContactFreeze!=0||f.Attack!=null||
             f.VelocityX!=(terminal?0:rx.VelocityX)||pos.HasValue&&f.PositionX!=pos.Value)
             throw new ArgumentException("Actual hit receipt drift.");
@@ -119,14 +128,14 @@ public sealed partial class SourceActualNeutralProgram
         if(HasContactRecovery)
         {
             if(a.Count!=0||b.Count!=0||to.Hit!=hit||attacker.Hit!=null||hit.Boundary.Attacker is <0 or >1||
-                hit.Boundary.Defender!=1-hit.Boundary.Attacker||hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin)
+                hit.Boundary.Defender!=1-hit.Boundary.Attacker||hit.Clock.Reaction.TerminalRequested&&!HasContactSession||hit.Origin is not {} origin)
                 throw new ArgumentException("Unproved actual recovery continuation.");
             int ticks=hit.Clock.ActiveTicks;
-            int elapsed=Math.Min(ticks,_pause-1),active=ticks-elapsed;
+            int elapsed=Math.Min(ticks,_pause-1),active=ticks-elapsed+(hit.Clock.Reaction.TerminalRequested?1:0);
             int bodyTime=_activationTick+1+active;
             bool done=bodyTime>Duration(200);
-            if(pair.Frame!=hit.Boundary.Frame+1+ticks||attacker.ContactFreeze!=_pause-1-elapsed||
-                attacker.Power!=(hit.Paid?_attackPower:0)||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
+            if(pair.Frame!=hit.Boundary.Frame+1+ticks+(hit.Clock.Reaction.TerminalRequested?1:0)||attacker.ContactFreeze!=_pause-1-elapsed||
+                attacker.Power!=Math.Min(3000,PriorPower(attacker)+(hit.Paid?_attackPower:0))||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
                 attacker.State!=(done?0:200)||attacker.Time!=(done?bodyTime-Duration(200):bodyTime)||
                 (!done&&(attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||attacker.AirTime!=bodyTime))||
                 (done&&attacker.PreviousState!=200))

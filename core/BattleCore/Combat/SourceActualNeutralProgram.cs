@@ -17,6 +17,9 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public SourceActualHit? Hit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int ContactFreeze {get;init;}
+    private IReadOnlyList<SourceActualHit>? _session;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
 }
 public sealed record SourceActualAttackFrame(int EntryFrame,int Juggle,int SpritePriority,int HitDefSite,bool HitDefActive=false,int? ActivatedFrame=null);
 public sealed record SourceActualRequest(int Seat,int State,int Site,string Kind,int Group=0,int Sample=0,int Channel=0);
@@ -192,6 +195,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         if(pair.Frame<0||pair.Frame>=1000000)throw new ArgumentException("Unproved source frame.");
         var input1=p1Commands.ToHashSet(StringComparer.Ordinal);var input2=p2Commands.ToHashSet(StringComparer.Ordinal);
+        pair=RetireIfComplete(pair);
         var pending=ValidateHitPair(pair,input1,input2);
         if(pending is null)RequireStationaryContact(pair.P1,pair.P2,input1,input2);
         var f1=pending is null?Prepare(pair.P1,input1):pair.P1;var f2=pending is null?Prepare(pair.P2,input2):pair.P2;
@@ -332,7 +336,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             Run(-3);Run(-2);Run(-1);
             if(f.ContactFreeze>0)
-                return f with{ContactFreeze=f.ContactFreeze-1,Power=pending!.AttackPower};
+                return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
             if(f.Hit is {} hit)
             {
                 var step=BindActualHit(f.Facing).Step(hit.Clock,false);
@@ -344,7 +348,7 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     if(!HasContactRecovery||r.VelocityX!=0||step.Reaction.LocalDisplacementX!=0)
                         throw new ArgumentException("Unproved actual terminal motion.");
-                    f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=hit.ReceivePower,Hit=hit with{Clock=step.After,Paid=true}};
+                    f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
                     Run(0);
                     if(f.Animation!=0||f.AirTime!=0||f.VelocityX!=0)throw new ArgumentException("Unproved actual owned state 0 return.");
                     return f with{Time=1,AirTime=1};
@@ -352,7 +356,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
                 return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
                     Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
-                    PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=hit.ReceivePower,Hit=hit with{Clock=step.After,Paid=true}};
+                    PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
             }
             if(f.State==0)Run(0);
             else if(f.State==200)Run(200);

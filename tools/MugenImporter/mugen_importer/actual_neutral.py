@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,ikemen_root=None):
+    require(not session200 or recover200,'session requires recovery proof')
     require(not recover200 or settle200,'recovery requires actual payment proof')
     require(not settle200 or contact200,'settlement requires contact proof')
     require(not contact200 or normal200,'contact requires normal source proof')
@@ -195,13 +196,14 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         size=next(x for x in ir['otherSections'] if x['title']=='size' and x['file']==owner)
         require(dict(size['entries']).get('draw.offset','0,0').replace(' ','')=='0,0','unproved collision origin')
         actions=[]
-        for n in (0,200):
+        for n in ((0,20,21,200) if session200 else (0,200)):
             a=next(a for a in ir['actions'] if a['action']==n)
             require(all(f['x']==f['y']==0 and not f['flip'] for f in a['frames']),'unproved displayed source frame transform')
             actions.append(dict(action=n,durations=[f['time'] for f in a['frames']],
                 attack=collision_boxes(a,1,normalize_edges=True),hurt=collision_boxes(a,2,normalize_edges=True)))
         require(not any(actions[0]['attack']) and all(actions[0]['hurt']) and all(actions[1]['hurt']),'unproved stationary collision ownership')
         geometry=dict(systemSha256=sources.native_common.collision_system_source,actions=actions)
+        if session200:geometry['sessionWalk']=True
         result['normalAttack']['contactGeometry']=geometry
     if settle200:
         from pathlib import Path
@@ -229,4 +231,5 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
             standFriction=walk['constants']['movement.stand.friction'],groundHit=compile_ground_hit(sources,air,root))
     if recover200:
         result['normalAttack']['settlement']['recoveryScope']='single-ground-return-v1'
+    if session200:result['normalAttack']['settlement']['sessionScope']='bounded-four-contacts-v1'
     return result
