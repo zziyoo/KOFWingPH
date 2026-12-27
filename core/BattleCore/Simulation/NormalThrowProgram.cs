@@ -56,7 +56,9 @@ public sealed partial class NormalThrowProgram
     private readonly Image _image;
     private readonly RootBindSchedule _bind;
     private const int MaxTicks=600; // one round, one acquisition, short fixed opening
-    private const int StageEdge=295;
+    // Initial 320-wide view minus the 15-unit screen margin. This only
+    // constrains a straight approach and the fixed standing Width body.
+    private const int OpeningEdge=145;
 
     public static NormalThrowProgram Link(ReadOnlySpan<byte> image)
     {
@@ -130,6 +132,11 @@ public sealed partial class NormalThrowProgram
     private static FrameInput Decode(int frame,int a,char code)
     {
         var forward=a==0 ? InputBits.Right : InputBits.Left;
+        if(code=='T')
+        {
+            var attempt=(a==0 ? InputBits.Left : InputBits.Right)|InputBits.HeavyPunch;
+            return new(frame,a==0 ? 0 : attempt,a==1 ? 0 : attempt);
+        }
         var key=code switch {
             '.'=>InputBits.None, '>'=>forward, 'Y'=>forward|InputBits.HeavyPunch,
             _=>throw new ArgumentException("Unknown normal throw input.")

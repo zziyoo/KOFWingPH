@@ -51,9 +51,13 @@ public sealed partial class NormalThrowProgram
             float overlap=x+2*_image.Motion.Front-y;
             if(overlap>0)
             {
-                float push=Math.Min(overlap*.5f,StageEdge-y);
-                y+=push;
-                x-=overlap-push;
+                // Equal-priority root push: try half on each root. When
+                // the receiver clips, Ikemen applies the FULL overlap to
+                // the issuer, including the tick with partial target travel.
+                float half=overlap*.5f;
+                float clipped=Math.Min(y+half,OpeningEdge);
+                x-=clipped-y+.0001f<half ? overlap : half;
+                y=clipped;
             }
         }
         return r with {
@@ -83,7 +87,7 @@ public sealed partial class NormalThrowProgram
         if(a.State==_bind.Issuer && t<_bind.Duration)
         {
             a=a with { Time=t+1,Control=t+1==_bind.Duration && !r.Dead,
-                X=Math.Clamp(a.X,-StageEdge+h.Width,StageEdge-h.Width) };
+                X=Math.Clamp(a.X,-OpeningEdge+h.Width,OpeningEdge-h.Width) };
             if(_bind.At(a.State,b.State,t) is {} window)
             {
                 var pos=RootBindSchedule.Position(window,Grid(a.X),FixedPoint.Zero,a.Direction);
@@ -198,8 +202,13 @@ public sealed partial class NormalThrowProgram
         old.Validate(s);
         int a=old.Settings.Issuer,b=1-a;
         char pad=input==Decode(s.Frame,a,'.') ? '.' : input==Decode(s.Frame,a,'>') ? '>' :
-            input==Decode(s.Frame,a,'Y') ? 'Y' : throw new NotSupportedException("Unproved normal throw input.");
-        if(old.Contact!=null && pad!='.') throw new NotSupportedException("Unproved pursuit or escape.");
+            input==Decode(s.Frame,a,'Y') ? 'Y' :
+            old.Pending && input==Decode(s.Frame,a,'T') ? 'T' :
+            throw new NotSupportedException("Unproved normal throw input.");
+        // A one-tick receiver forward+y on the first 820 body call was
+        // observed to leave the bind intact. No general tech rule follows.
+        if(old.Contact!=null && pad is not ('.' or 'T'))
+            throw new NotSupportedException("Unproved pursuit or escape.");
         var r=old.Contact==null ? Approach(old,s.Frame,pad) : Execute(old,s.Frame);
         r=r with { Inputs=old.Inputs+pad };
         var events=new List<BattleEvent>();
