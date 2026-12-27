@@ -1,0 +1,126 @@
+{
+  "parent": "bbbf99c7ed5ed12c4f9386678c8accdd21a1a580",
+  "previous": "8253e9df3b61dbcacfc7bb99f0315866e704de8b",
+  "evidence": {
+    "nativeSha256": "3e9b0323fdd66ce30107a1c67a4d2f7fc4f1add5600393c7665d03678cb3f51f",
+    "sliceSha256": "9bf2410e30694b1958efe1b666bc7529983a7a36bcb7c9249f83e9a0149f4922",
+    "nativeTrials": 16,
+    "nativeTicks": 9584,
+    "coreProjectionTicks": 2622,
+    "d8Prefix": {
+      "sha256": "f689f3f823a203090d43ccedaebd35f10c0ffdc79435f25e0d533a01a1b45279",
+      "frames": 6132,
+      "draws": 23550
+    },
+    "d9Rows": [
+      27,
+      27
+    ],
+    "d9Writes": [
+      6,
+      6
+    ]
+  },
+  "core": {
+    "archivedD8": {
+      "Passed": 6122,
+      "Failed": 100
+    },
+    "publishedD9": {
+      "Passed": 6126,
+      "Failed": 100
+    },
+    "freshD10": {
+      "Passed": 6139,
+      "Failed": 100
+    },
+    "failureNamesSha256": "66d50920d40a341f2d62ba23b72e1437cc06dc90e2ff7222576d94deb8f0e23a",
+    "archivedD8NormalizedFailureDifferences": 0,
+    "extraPassingSinceD8": {
+      "R19CommandBirthTests": 13,
+      "R19RootCommandHelperTests": 4
+    },
+    "withPrivateProjections": 158,
+    "withoutPrivateProjections": 17,
+    "separateFixtureRun": 183,
+    "failedNamesCovered": 100
+  },
+  "snapshots": {
+    "e20Rows": 64,
+    "ac2Rows": 111,
+    "tests": 3,
+    "sha256": {
+      "c2": "93511bff5ea520fa94d9bb1075bab97c65b6c196baebaee1b9104ce0891887dd",
+      "e20": "05316d8ff6bc6c4aaf80a4b78443ddd7beb62f35defa82b385b0db111e5673dc"
+    }
+  },
+  "matrix": {
+    "rows": [
+      5,
+      5,
+      4
+    ],
+    "coverageSha256": "e1ed567116826a119a893f9ae662a1174af3dd98925c18e55d7271386d1ec86e",
+    "sitesSha256": "c35402871e3a1bf6ba44659b763c015869896b01dcef2541500b5c67f05a57c4",
+    "parsedRoot": 2275,
+    "parsedObject": 201,
+    "locallyGeneratedRoot": 0,
+    "locallyGeneratedObject": 3,
+    "dependencyClosedRoot": 0,
+    "dependencyClosedObject": 0,
+    "finalLinkedRoot": 0,
+    "finalLinkedObject": 0
+  },
+  "python": {
+    "importer": {
+      "processed": 159,
+      "remaining": 0,
+      "discovered": 704,
+      "run": 704,
+      "passed": 657,
+      "skips": 47,
+      "errors": 0,
+      "setupErrors": 0,
+      "differences": [],
+      "idDigest": "1fb10770ee04c984d4ab4a3b32edd6b90bb8f102e2e7061a1916d0acb667107e",
+      "skipDigest": "b6435f403d2dddaa2bb8da88a572d429517575e9475e1977ba9e3fe124d4ab6b"
+    },
+    "other": {
+      "processed": 22,
+      "remaining": 0,
+      "discovered": 204,
+      "run": 183,
+      "passed": 154,
+      "skips": 27,
+      "errors": 2,
+      "setupErrors": 6,
+      "differences": [],
+      "idDigest": "d79b42f137cfe2f5678547fd8a3c6b239f883fe146ab36f396507d1c12067ff7",
+      "skipDigest": "ab1c1bad0b12cdf8b7f583b883994afa691e8bbb2ef4e31afcfaf2e546775776"
+    },
+    "r19eWithArchivesPassed": 48,
+    "d10WithoutArchives": {
+      "passed": 8,
+      "skipped": 5
+    },
+    "historicalIssues": {
+      "total": 704,
+      "idDigest": "1fb10770ee04c984d4ab4a3b32edd6b90bb8f102e2e7061a1916d0acb667107e",
+      "historicalSkipReasonsMatched": 74,
+      "historicalErrorsMatched": 8
+    },
+    "separateMissingInputRunPassed": 35,
+    "separateSkipRunPassed": 56,
+    "historicalSkipsNotRetested": 18
+  },
+  "godot": {
+    "debugBuild": true,
+    "warnings": [
+      "BattleSimulation.SourceObjects.cs:152 CS8602"
+    ],
+    "scenesRun": false
+  },
+  "firstUnimplementedBodyTime": 13,
+  "dependencyClosed": false,
+  "finalLinked": false
+}

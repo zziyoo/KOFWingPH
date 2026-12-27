@@ -1,0 +1,113 @@
+[Data]
+life = 1000
+
+[Size]
+ground.back = 12
+ground.front = 12
+
+[Statedef -3]
+[State -3, both clocks]
+type = VarAdd
+trigger1 = RoundState = 2
+var(10) = 1
+ignorehitpause = 1
+
+[State -3, moving clock]
+type = VarAdd
+trigger1 = RoundState = 2
+var(11) = 1
+
+[Statedef -2]
+[State -2, before]
+type = VarSet
+trigger1 = StateNo = 410 && Time = 1 && Alive
+var(20) = 41
+ignorehitpause = 1
+
+[State -2, first]
+type = ChangeState
+trigger1 = StateNo = 410 && Time = 1 && Alive && Var(20) = 41
+value = 17
+ctrl = 1
+ignorehitpause = 0
+
+[State -2, second]
+type = ChangeState
+trigger1 = StateNo = 410 && Time = 1 && Alive && Var(20) = 41
+value = 18
+ctrl = 1
+ignorehitpause = 0
+
+[State -2, tail]
+type = VarSet
+trigger1 = Var(20) = 41 && Var(21) = 0
+var(20) = 99
+
+[Statedef 5900]
+type = S
+anim = 0
+[State 5900, ready]
+type = ChangeState
+trigger1 = 1
+value = 0
+
+[Statedef 0]
+type = S
+movetype = I
+physics = N
+anim = 0
+ctrl = 1
+
+[Statedef 410]
+type = S
+movetype = A
+physics = N
+anim = 701
+ctrl = 0
+[State 410, attack]
+type = HitDef
+trigger1 = Time = 0
+attr = S, NA
+hitflag = MAF
+guardflag = M
+damage = 12
+pausetime = 6,4
+ground.type = High
+ground.hittime = 9
+ground.velocity = 0,0
+hitonce = 1
+
+[State 410, outgoing]
+type = VarAdd
+trigger1 = Time = 1
+var(27) = 1
+
+[Statedef 17]
+type = S
+movetype = I
+physics = N
+anim = 0
+[State 17, read prefix once]
+type = VarAdd
+trigger1 = Time = 0
+var(23) = Var(21)
+
+[Statedef 18]
+type = S
+movetype = I
+physics = N
+anim = 0
+[State 18, read prefix once]
+type = VarAdd
+trigger1 = Time = 0
+var(24) = Var(21)
+
+[Statedef 19]
+type = S
+movetype = I
+physics = N
+anim = 0
+[State 19, read prefix once]
+type = VarAdd
+trigger1 = Time = 0
+var(25) = Var(21)

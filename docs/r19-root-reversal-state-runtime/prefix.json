@@ -1,0 +1,278 @@
+{
+  "admitted": false,
+  "audit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "go": "go version go1.27.4 windows/amd64",
+  "observer": {
+    "bytecode.go": "fc5bf25f275d99706fe6b2ddf7726240f910c520792238e8c63603b188d0a428",
+    "char.go": "7d24ccef0d44edff44ed5c46176bcdce934475e81e80cc74a9f533da567a9c00",
+    "common.go": "9577204502aa810456df0b2f125f1dde563e468e40ac6848ecc50f12fcedec1c",
+    "compiler.go": "94ad9282092d9bcc6e4bb592a435eaf3fbb5fc29d8eea9b9f2fef94a084913d1",
+    "input.go": "8c553ac1c31fccc5a6a7a417ff28a646c1a7f6f1b29271e87f45a92d6b52b153",
+    "root_probe.go": "8dbbb93947dcdde1a66fbb203550825a3aa864312772df15b8259e8d24866948",
+    "system.go": "eec28daf3bc111e024004e42406741615ec8e99232fafd1be6d5782ab4f48df4",
+    "system_sdl.go": "892f376c96693149ae33de4cc67108bfed37f37e7d5727851f7d3138492d2e43",
+    "util_desktop.go": "538a54e001ae303ffeff8d1092ca1f96e5ecc688e21ac68fa003ad44c02be102"
+  },
+  "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "prior": "d19a371170fec4146a57e1f12425840a1dbb019143182256ece0a43e06dc1994",
+  "results": [
+    {
+      "bufferedChoice": [
+        39,
+        19,
+        1100
+      ],
+      "case": "parent",
+      "draws": {
+        "peer": 332,
+        "watched": 1345
+      },
+      "frames": 441,
+      "parentWrites": [
+        [
+          18,
+          0,
+          20,
+          30
+        ],
+        [
+          28,
+          0,
+          26,
+          0
+        ],
+        [
+          28,
+          1,
+          20,
+          30
+        ],
+        [
+          28,
+          1,
+          26,
+          0
+        ],
+        [
+          29,
+          0,
+          20,
+          30
+        ],
+        [
+          39,
+          0,
+          26,
+          0
+        ]
+      ],
+      "side": 1,
+      "stream": "d9ad5a208f54185ea38d8a47bee86d2311fbe2844a15198794676ea013d28eea",
+      "targetWindow": [
+        15,
+        36
+      ]
+    },
+    {
+      "bufferedChoice": [
+        39,
+        19,
+        1100
+      ],
+      "case": "parent",
+      "draws": {
+        "peer": 332,
+        "watched": 1345
+      },
+      "frames": 441,
+      "parentWrites": [
+        [
+          18,
+          0,
+          20,
+          30
+        ],
+        [
+          28,
+          0,
+          26,
+          0
+        ],
+        [
+          28,
+          1,
+          20,
+          30
+        ],
+        [
+          28,
+          1,
+          26,
+          0
+        ],
+        [
+          29,
+          0,
+          20,
+          30
+        ],
+        [
+          39,
+          0,
+          26,
+          0
+        ]
+      ],
+      "side": 2,
+      "stream": "d65ffd6a045e89089cb443df15b4eadf2eb0dcf90c2c9534027402a14fe19767",
+      "targetWindow": [
+        15,
+        36
+      ]
+    },
+    {
+      "case": "chain",
+      "draws": {
+        "peer": 839,
+        "watched": 2822
+      },
+      "frames": 959,
+      "hitWindow": "70354d532bd3de4d42adc486c19be74043cd5fde3a7e7aaae2626e1a32ccf82c",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 81,
+        "effect": 4131,
+        "effectNonZero": 566,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 78,
+        "rng": 185,
+        "soundDraws53": 23,
+        "target": 891
+      },
+      "side": 1,
+      "stream": "08628262503bc65573c80d953d178fed8ae1357ddef868426a6fdfd6b2099940"
+    },
+    {
+      "case": "chain",
+      "draws": {
+        "peer": 839,
+        "watched": 2822
+      },
+      "frames": 959,
+      "hitWindow": "b6147a5b426b0dc9f497a1b2e16842ce2383bd25088ef1d8b5ecf28963977453",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 81,
+        "effect": 4131,
+        "effectNonZero": 566,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 78,
+        "rng": 185,
+        "soundDraws53": 23,
+        "target": 891
+      },
+      "side": 2,
+      "stream": "9ec35548314fe7932a1dc89435c6f0885fb5b9ac1dd0cf3d4f8b1f69199c19df"
+    },
+    {
+      "case": "palette11",
+      "draws": {
+        "peer": 707,
+        "watched": 2070
+      },
+      "frames": 707,
+      "hitWindow": "d4e39d908002174da407f30fdbb5350e9dac15fdff433db3dfb77ecd95620b47",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 81,
+        "effect": 4131,
+        "effectNonZero": 567,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 81,
+        "rng": 186,
+        "soundDraws53": 24,
+        "target": 891
+      },
+      "side": 1,
+      "stream": "b7c59bdc0003c1fcf1c478dec01235ea2393bbe3bcf3e96b907bd63b1bbb6c49"
+    },
+    {
+      "case": "palette11",
+      "draws": {
+        "peer": 707,
+        "watched": 2070
+      },
+      "frames": 707,
+      "hitWindow": "e7cc434233b8344dbb7e91c547b9b6766af9ab573abd8af487894a6bec672de0",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 81,
+        "effect": 4131,
+        "effectNonZero": 567,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 81,
+        "rng": 186,
+        "soundDraws53": 24,
+        "target": 891
+      },
+      "side": 2,
+      "stream": "23c61cefc8c9019dfd097c2c698983df61726fce122f22e02090ca837147e227"
+    },
+    {
+      "case": "recover",
+      "draws": {
+        "peer": 839,
+        "watched": 2821
+      },
+      "frames": 959,
+      "hitWindow": "3a79495d93a39e6fc962677b7ed81e06acdbb52a3d0c498e952b28335903a474",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 59,
+        "effect": 4131,
+        "effectNonZero": 566,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 77,
+        "rng": 185,
+        "soundDraws53": 23,
+        "target": 891
+      },
+      "side": 1,
+      "stream": "1a1fa81938e909f872dae819a1a5fd289f7d1dd34cafbf7ea8c0aba78017d001"
+    },
+    {
+      "case": "recover",
+      "draws": {
+        "peer": 839,
+        "watched": 2821
+      },
+      "frames": 959,
+      "hitWindow": "dcf42fae289ec1c35447976974834c6f3b94afbcae5de29b85053bce3e3e589c",
+      "parentWrites": [],
+      "reads": {
+        "aiHelperPresent": 59,
+        "effect": 4131,
+        "effectNonZero": 566,
+        "helper": 81,
+        "outsideRng": 81,
+        "peerTargetsRoot": 79,
+        "postCutDraws200": 77,
+        "rng": 185,
+        "soundDraws53": 23,
+        "target": 891
+      },
+      "side": 2,
+      "stream": "2f89141814055187721a4d4bc75b06d99d385ddb59990fa28556de6af4c365e8"
+    }
+  ]
+}

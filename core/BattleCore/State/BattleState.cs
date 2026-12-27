@@ -140,6 +140,13 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        for (int seat=0;seat<2;seat++)
+            if (Fighters[seat].SourceLiteral is {} literal)
+            {
+                if (stateVersion != CurrentStateVersion || Fighters[1-seat].SourceLiteral != null)
+                    throw new ArgumentException("Literal checkpoint requires exactly one linked player root.");
+                literal.Validate(Fighters[seat],seat,frame);
+            }
         foreach(var fighter in Fighters)if(fighter.SourceNeutral is {} neutral) {
             if(stateVersion<30 || round?.IsFinished==true || roundOutro?.IsActive==true)
                 throw new ArgumentException("Source root-neutral clock requires regular battle state.");
