@@ -6,11 +6,11 @@ from mugen_importer.combat import archive_inputs
 from mugen_importer.actual_neutral import compile_neutral
 PIN='f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb'
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--archives',type=Path,required=True);p.add_argument('--engine',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--walk',action='store_true');p.add_argument('--attack',action='store_true');p.add_argument('--contact',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--archives',type=Path,required=True);p.add_argument('--engine',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--walk',action='store_true');p.add_argument('--attack',action='store_true');p.add_argument('--contact',action='store_true');p.add_argument('--settle',action='store_true');a=p.parse_args()
     source=next(f for f in a.archives.glob('*.zip') if sha256(f.read_bytes()).hexdigest()==PIN)
     s,air,gaps,prov=archive_inputs(source,ikemen_root=a.engine)
     if gaps:raise ValueError('Unresolved quiet source')
-    result=compile_neutral(s,air,prov,quiet_source=True,quiet_walk=a.walk or a.attack or a.contact,quiet_attack=a.attack or a.contact,normal200=a.attack or a.contact,contact200=a.contact,ikemen_root=a.engine)
+    result=compile_neutral(s,air,prov,quiet_source=True,quiet_walk=a.walk or a.attack or a.contact or a.settle,quiet_attack=a.attack or a.contact or a.settle,normal200=a.attack or a.contact or a.settle,contact200=a.contact or a.settle,settle200=a.settle,ikemen_root=a.engine)
     with a.out.open('x',encoding='utf8') as f:json.dump(result,f,ensure_ascii=False,separators=(',',':'))
     print([(r['state'],len(r['controllers'])) for r in result['states']])
 if __name__=='__main__':main()

@@ -12,7 +12,7 @@ from .state200 import collision_boxes,read_sections
 
 def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
-    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not settle200,'quiet attack scope')
+    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not recover200,'quiet attack scope')
     require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
@@ -94,6 +94,8 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 effect=dict(channel=int(fields['channel']))
             elif quiet_source and kind=='assertspecial' and set(fields)-common=={'flag'} and fields['flag']=='noshadow':
                 effect=dict(flag='noshadow')
+            elif quiet_attack and settle200 and kind=='afterimage' and set(fields)-common=={'time'} and fields['time']=='1':
+                effect=dict(time=1)
             elif quiet_source and kind=='attackmulset' and set(fields)-common=={'value'} and fields['value']=='1':
                 effect=dict(value=1)
             elif kind=='varset':
@@ -248,7 +250,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
@@ -337,7 +339,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         else:
             require(payload['hitflag'].upper()=='MAF' and payload['ground.type'].lower()=='high' and
                 payload['animtype'].lower()=='light' and re.fullmatch(r'[0-9]+\s*,\s*hit',payload['priority'],re.I),'unproved normal eligibility')
-        require(sum(c['effect'] is not None and 'randomModulo' in c['effect'] for s in rows for c in s['controllers'])==1,'source receiver voice proof')
+        require(quiet_attack or sum(c['effect'] is not None and 'randomModulo' in c['effect'] for s in rows for c in s['controllers'])==1,'source receiver voice proof')
         result['normalAttack']['settlement']=dict(constantsSha256=sha256(raw).hexdigest(),multipliers=pay,
             defence=100,attack=100,crouchFriction=bits(dict(movement['entries'])['crouch.friction'],movement,'crouch.friction'),
             standFriction=walk['constants']['movement.stand.friction'],groundHit=compile_ground_hit(sources,air,root))

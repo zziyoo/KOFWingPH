@@ -23,7 +23,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private void ParseSettlement(JsonElement proof,Dictionary<string,string?> payload,JsonElement document)
     {
-        if(!HasContactGeometry||document.GetProperty("version").GetString()?.ToLowerInvariant()!="06,14,2003b"||
+        if(!HasContactGeometry||!HasQuietSettlement&&document.GetProperty("version").GetString()?.ToLowerInvariant()!="06,14,2003b"||
             proof.GetProperty("constantsSha256").GetString()!="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081"||
             proof.GetProperty("attack").GetInt32()!=100||proof.GetProperty("defence").GetInt32()!=100||
             payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||(AttackState==200?(payload["hitflag"]!.ToUpperInvariant()!="MAF"||
@@ -43,7 +43,9 @@ public sealed partial class SourceActualNeutralProgram
         _groundType=AttackState==230?2:1;_animType=AttackState==230?1:0;
         var dmg=AttackState!=200?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
         _damage=dmg[0];_pause=pause[0];_shake=pause[1];_hitTime=checked(Scalar("ground.hittime")+1);_slide=Scalar("ground.slidetime");
-        _hitVelocity=float.Parse(payload["ground.velocity"]!,CultureInfo.InvariantCulture);
+        var velocity=payload["ground.velocity"]!.Split(',');
+        if(HasQuietSettlement&&(velocity.Length!=2||float.Parse(velocity[1],CultureInfo.InvariantCulture)!=0))throw new ArgumentException("Unproved quiet ground vertical velocity.");
+        _hitVelocity=float.Parse(HasQuietSettlement?velocity[0]:payload["ground.velocity"]!,CultureInfo.InvariantCulture);
         var power=proof.GetProperty("multipliers");
         float attack=power.GetProperty("default.attack.lifetopowermul").GetSingle(),receive=power.GetProperty("default.gethit.lifetopowermul").GetSingle();
         if(attack!=0.7f||receive!=0.6f||dmg.Length!=2||dmg[1]!=0||pause.Length!=2||_damage<1||_damage>=SourceLife||
@@ -53,12 +55,12 @@ public sealed partial class SourceActualNeutralProgram
         _stand=proof.GetProperty("standFriction").GetUInt32();_crouch=proof.GetProperty("crouchFriction").GetUInt32();
         var body=proof.GetProperty("groundHit");var owner=body.GetProperty("program");
         if(owner.GetProperty("airSha256").GetString()!=document.GetProperty("airSha256").GetString()||
-            owner.GetProperty("ownerSha256").GetString()!=document.GetProperty("horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())
+            owner.GetProperty("ownerSha256").GetString()!=document.GetProperty(HasQuietSettlement?"quietInput":"horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())
             throw new ArgumentException("Unproved actual receiver product owner.");
         _hitBody=SourceCommonGroundHitProgram.Parse(body);
         if(proof.TryGetProperty("recoveryScope",out var recovery))
         {
-            if(recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
+            if(HasQuietSettlement||recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
             HasContactRecovery=true;
         }
         if(proof.TryGetProperty("sessionScope",out var session))
@@ -74,13 +76,23 @@ public sealed partial class SourceActualNeutralProgram
         if(_hitBody is null)throw new ArgumentException("Actual hit settlement disabled.");
         return new(_hitBody,new(_groundType,_animType,Bits(_hitVelocity*facing),facing,_slide,_stand,_crouch),_shake,_hitTime,_pause-1,_owner);
     }
+    private bool ActualActivationAtContact(SourceActualNeutralFrame attacker,SourceActualContactBoundary boundary)
+    {
+        if(!HasQuietSettlement)return attacker.Attack?.ActivatedFrame==boundary.Frame;
+        if(attacker.Attack is not {HitDefActive:true,ActivatedFrame:int activation} a)return false;
+        var air=_contactAir[AttackState];
+        int first=Array.FindIndex(air.Attack,boxes=>boxes.Length>0);
+        if(first<0)return false;
+        var start=air.Durations.Take(first).Sum();
+        return activation==a.EntryFrame+_activationTick&&boundary.Frame==a.EntryFrame+start&&attacker.AirTime==start+1&&boundary.AttackElement==first+1;
+    }
     private void CommitActualHit(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame b,SourceActualContactBoundary boundary)
     {
         if(!HasContactSettlement)throw new SourceActualContactBoundaryException(boundary);
         var attacker=boundary.Attacker==0?a:b;var to=boundary.Attacker==0?b:a;
         if(HasContactSession&&(attacker.Session?.Count??0)>=SessionLimit)throw new ArgumentException("Actual contact session limit reached.");
         if(attacker.Power!=PriorPower(attacker)||to.Power!=PriorPower(to)||PriorDamage(to)+_damage>=SourceLife||
-            attacker.Attack?.ActivatedFrame!=boundary.Frame||to.State!=0||attacker.ContactFreeze!=0||to.Hit!=null)
+            !ActualActivationAtContact(attacker,boundary)||to.State!=0||attacker.ContactFreeze!=0||to.Hit!=null)
             throw new ArgumentException("Unproved first isolated actual hit.");
         var clock=BindActualHit(to.Facing).Enter(false);
         attacker=attacker with{ContactFreeze=_pause-1};
@@ -158,7 +170,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(hit.Paid||a.Count!=0||b.Count!=0||to.Hit!=hit||attacker.Hit!=null||
             hit.Boundary.Attacker is <0 or >1||hit.Boundary.Defender!=1-hit.Boundary.Attacker||
-            attacker.ContactFreeze!=_pause-1||attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||
+            attacker.ContactFreeze!=_pause-1||!ActualActivationAtContact(attacker,hit.Boundary)||
             pair.Frame!=hit.Boundary.Frame+1||attacker.Power!=0)
             throw new ArgumentException("Unproved actual hit continuation.");
         // Reconstruct the pre-collision displayed cursor and verify the

@@ -45,6 +45,7 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasQuietWalk {get;private set;}
     internal bool HasQuietAttack {get;private set;}
     internal bool HasQuietContact {get;private set;}
+    internal bool HasQuietSettlement {get;private set;}
     private int QuietTickLimit=>HasQuietWalk?112:30;
     private SourceCommonStateProgram? _quietStand;
     private int _quietPowerLimit;
@@ -80,7 +81,8 @@ public sealed partial class SourceActualNeutralProgram
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
         {
-            HasQuietContact=quiet.GetProperty("scope").GetString()=="human-stationary-normal-contact-v1";
+            HasQuietSettlement=quiet.GetProperty("scope").GetString()=="human-stationary-normal-settlement-v1";
+            HasQuietContact=HasQuietSettlement||quiet.GetProperty("scope").GetString()=="human-stationary-normal-contact-v1";
             HasQuietAttack=HasQuietContact||quiet.GetProperty("scope").GetString()=="human-horizontal-normal-public-stand-walk-v1";
             HasQuietWalk=HasQuietAttack||quiet.GetProperty("scope").GetString()=="human-horizontal-public-stand-walk-v1";
             if(!HasQuietWalk&&quiet.GetProperty("scope").GetString()!="human-empty-input-public-stand-v1"||
@@ -180,7 +182,7 @@ public sealed partial class SourceActualNeutralProgram
             if(HasQuietAttack)
             {
                 var proof=normal.GetProperty("ownSoundProof");
-                if(normal.TryGetProperty("contactGeometry",out _)!=HasQuietContact||normal.TryGetProperty("settlement",out _)||QuietFrames!=36||AttackState!=200||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
+                if(normal.TryGetProperty("contactGeometry",out _)!=HasQuietContact||normal.TryGetProperty("settlement",out _)!=HasQuietSettlement||QuietFrames!=36||AttackState!=200||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
             }
             HasNormalAttack=true;
         }
@@ -241,8 +243,8 @@ public sealed partial class SourceActualNeutralProgram
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
-        if(HasQuietSource&&(f.Power!=0||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||
-            (HasQuietWalk?(f.State==200?(!HasQuietAttack||f.Animation!=200||f.Variables[22]!=SourceLife):
+        if(HasQuietSource&&((HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||
+            (HasQuietWalk?(HasQuietSettlement&&f.State==5000?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==200?(!HasQuietAttack||f.Animation!=200||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
                 (f.State!=0||f.Animation!=0||f.VelocityX!=0||f.Variables[22]!=(f.Time>=2?SourceLife:0)))))
@@ -280,6 +282,7 @@ public sealed partial class SourceActualNeutralProgram
                 (input1.Count!=0||input2.Count!=0||pair.P1.Time!=pair.Frame||pair.P2.Time!=pair.Frame))))throw new ArgumentException("Unproved quiet source continuation.");
         pair=RetireIfComplete(pair);
         var pending=ValidateHitPair(pair,input1,input2);
+        if(HasQuietSettlement&&pending==null&&(pair.P1.Power!=0||pair.P2.Power!=0))throw new ArgumentException("Unproved power before quiet settlement.");
         if(pending is null)RequireStationaryContact(pair.P1,pair.P2,input1,input2);
         var f1=pending is null?Prepare(pair.P1,input1):pair.P1;var f2=pending is null?Prepare(pair.P2,input2):pair.P2;
         Validate(f1);Validate(f2);
@@ -314,6 +317,7 @@ public sealed partial class SourceActualNeutralProgram
                     "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-2*SourceFront),
                     "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==AttackState?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
                     "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
+                    "life" when HasQuietSettlement=>(float)(SourceLife-(f.Hit is {Paid:true} paidHit?paidHit.Damage:0)),
                     "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
                     "powermax" when HasQuietSource=>(float)_quietPowerLimit,
                     "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
@@ -413,6 +417,9 @@ public sealed partial class SourceActualNeutralProgram
                             case "assertspecial":
                                 if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
                                 Aux("noshadow");continue;
+                            case "afterimage":
+                                if(!HasQuietSettlement||f.State!=5000||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
+                                Aux("afterimage",1);continue;
                             case "attackmulset":
                                 if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
                                 writes++;continue;
