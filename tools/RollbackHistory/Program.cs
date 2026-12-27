@@ -9,6 +9,18 @@ using NewKOF.BattleCore.State;
 
 // Offline replay of retained LAN traces. Use the exact exported Core and the
 // default playable Terry duel settings of RollbackMatrixTests. No network code.
+if (args is ["--probe-frame-writes", var sourceFolder, var outputFolder])
+{
+    FrameWriteProbe.Run(sourceFolder, outputFolder);
+    return;
+}
+int traceRound = 0, from = 0, to = 0;
+if (args is ["--inspect", var roundArg, var firstArg, var lastArg, var pair])
+{
+    (traceRound, from, to) = (int.Parse(roundArg), int.Parse(firstArg), int.Parse(lastArg));
+    if (traceRound <= 0 || from < 0 || to < from) throw new ArgumentException("Invalid inspection range.");
+    args = [pair];
+}
 if (args.Length == 0)
     throw new ArgumentException("From project root pass one or more completed pair folders.");
 string Digest(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
@@ -61,6 +73,16 @@ foreach (var folder in args)
         string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
         if (r[4] != hash || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
             throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event.");
+        if (rd == traceRound && from <= f && f <= to)
+        {
+            foreach (var seat in new[] { 0, 1 })
+            {
+                var player = state.Fighter(seat);
+                Console.WriteLine($"R{rd} F{f} P{seat+1} {player.LogicState} y={player.PositionYUnits} " +
+                    $"move={player.MoveId ?? "-"} start={player.MoveStartedFrame} tick={player.MoveElapsedFrames} " +
+                    $"hitstop={player.HitstopRemainingFrames} events={emitted}");
+            }
+        }
         frames++;
         events += step.Events.Count;
         roundEvents += step.Events.Count;

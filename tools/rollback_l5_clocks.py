@@ -37,7 +37,7 @@ def intersect(a, b):
 
 def read_ticks(path, hz, series):
     previous = None
-    gaps = []
+    gaps, slow = [], []
     for row in rows(path / "ticks.csv"):
         require(int(row["qpcHz"]) == hz and row["postMs"] and row["renderMs"], "Missing clocks")
         start = int(row["qpc"]) * 1000 / hz
@@ -49,6 +49,12 @@ def read_ticks(path, hz, series):
         series["entryPostMs"].append(post)
         series["prePostMs"].append(render)
         series["updateThreadCpuMs"].append(float(row["threadCpuMs"]))
+        if update >= 16.67:
+            slow.append(dict(start=start, end=start+update, ms=update,
+                             round=int(row["round"]), entryNext=int(row["entryNext"]),
+                             confirmed=int(row["confirmed"]), blocked=row["blocked"],
+                             **{k: float(row[k]) for k in ("pollApplyMs", "confirmMs", "hashMs",
+                                 "confirmedViewMs", "batchMs", "jitMs", "gcMs", "threadCpuMs")}))
         if previous and previous[0] == row["round"]:
             period = start - previous[1]
             after = start - previous[2]
@@ -60,7 +66,7 @@ def read_ticks(path, hz, series):
                              blocked=row["blocked"], betweenGcMs=float(row["betweenGcMs"]),
                              betweenJitMs=float(row["betweenJitMs"])))
         previous = row["round"], start, start + post
-    return gaps
+    return gaps, slow
 
 
 def arrivals(folder, hz, delay, series):
@@ -73,6 +79,7 @@ def arrivals(folder, hz, delay, series):
              for r in rows(folder / "p1/frames.csv") if int(r["frame"]) >= delay}
     paths = Counter()
     clocks = {}
+    worst = None
     for seat in (1, 2):
         samples = []
         for w in rows(folder / f"p{seat}/wire.csv"):
@@ -88,17 +95,20 @@ def arrivals(folder, hz, delay, series):
                     continue
                 require(((value >> (16*slot)) & 65535) == truth[key][sender-1], f"Wire bits {key}")
                 kind = "repair" if w["op"] == "Input" else ("copy" if slot else "head")
-                clocks.setdefault((sender, key, w["dir"]), (at, kind))
+                clocks.setdefault((sender, key, w["dir"]), (at, kind, int(w["seq"]), slot))
         offset = median(samples)
         series["clockResidualMs"].extend(abs(s-offset) for s in samples)
     for seat in (1, 2):
         for key in truth:
-            tx = clocks[seat, key, "tx"][0]
-            rx, kind = clocks[seat, key, "rx"]
+            tx, _, tx_seq, _ = clocks[seat, key, "tx"]
+            rx, kind, rx_seq, slot = clocks[seat, key, "rx"]
+            if worst is None or rx-tx > worst["ms"]:
+                worst = dict(sender=seat, round=key[0], frame=key[1], ms=rx-tx, tx=tx, rx=rx,
+                             txSeq=tx_seq, rxSeq=rx_seq, kind=kind, slot=slot)
             require(rx >= tx, f"Noncausal input {seat} {key}")
             paths[kind] += 1
             series["firstTxToFirstDecodeMs"].append(rx-tx)
-    return dict(paths)
+    return dict(paths), worst
 
 
 def windows(path, hz, span, series, shared):
@@ -116,6 +126,7 @@ def windows(path, hz, span, series, shared):
         for gap in shared:
             part = [r for r in valid if int(r[seat+"Begin"])*1000/hz >= gap["start"]
                     and int(r[seat+"End"])*1000/hz <= gap["end"]]
+            # Each query has a duration. Do not count a query straddling an endpoint.
             info = gap[seat]
             info["windowSamples"] = len(part)
             info["states"] = dict(Counter(r[seat+"State"] for r in part))
@@ -146,14 +157,19 @@ def analyse(folder):
     report = json.loads((folder / "p1/report.json").read_text(encoding="utf-8-sig"))
     require(report["transport"] == "Redundant", "Expected redundant input")
     series = defaultdict(list)
-    a, b = [read_ticks(folder / f"p{seat}", hz, series) for seat in (1, 2)]
+    (a, slow1), (b, slow2) = [read_ticks(folder / f"p{seat}", hz, series) for seat in (1, 2)]
     both = list(intersect(a, b))
     series["postGapOverlapMs"] = [g["ms"] for g in both]
     shared = sorted((g for g in both if g["ms"] >= 33.333), key=lambda g: -g["ms"])
     span = min(a[0]["start"], b[0]["start"]), max(a[-1]["end"], b[-1]["end"])
-    sampler = windows(folder / "windows.csv", hz, span, series, shared)
-    inputs = arrivals(folder, hz, report["Delay"], series)
+    # Keep the two kinds of overlap separate. Long updates can by themselves
+    # lengthen the next entry period without lengthening the post-draw gap.
+    paired = [dict(g, p1=g["p1"].copy(), p2=g["p2"].copy())
+              for g in intersect(slow1, slow2) if g["ms"] >= 16.67]
+    sampler = windows(folder / "windows.csv", hz, span, series, shared + paired)
+    inputs, worst = arrivals(folder, hz, report["Delay"], series)
     return dict(name=folder.name, qpcHz=hz, load=gate(folder), firstDecode=inputs,
+                slowestInput=worst, slowUpdates=dict(p1=slow1, p2=slow2), sharedUpdates=paired,
                 sampler=sampler, longest=[max(stream, key=lambda g: g["ms"]) for stream in (a,b)],
                 shared=shared, stats={k: distribution(v) for k, v in series.items()})
 
@@ -172,4 +188,5 @@ if __name__ == "__main__":
             require(d["sampler"] and all(d["sampler"][seat]["observed"] for seat in ("p1", "p2")),
                     f"Missing window telemetry: {d['name']}")
         print(d["name"], "idle", all(p["passed"] for p in d["load"].values()), "first decode",
-              d["firstDecode"], "paired gaps >=33.333 ms", len(d["shared"]))
+              d["firstDecode"], "paired gaps >=33.333 ms", len(d["shared"]),
+              "paired updates >=16.67 ms", len(d["sharedUpdates"]))
