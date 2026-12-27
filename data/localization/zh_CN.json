@@ -240,6 +240,7 @@
   "hud.round": "第 {0} 回合",
   "hud.bout": "第 {0} 场交锋",
   "hud.combo": "{0} 连击",
+  "hud.counter": "打康！",
   "hud.act": "出场",
   "hud.wait": "待机",
   "hud.ko": "击倒！",

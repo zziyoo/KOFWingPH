@@ -1887,7 +1887,7 @@ public sealed class BattleSimulation
                     var rules = _roster.Fighter(seat).DamageRules;
                     payloads.RemoveAll(p => p.Identity == execution.Identity);
                     bool counter = attack.DynamicDamage is not null
-                        ? fighter.DamageScript.CounterAge > 0 : IsAttacking(target, _roster.Fighter(1-seat));
+                        ? fighter.DamageScript.CounterAge > 0 : CounterHitRules.LegacyAttack(target, _roster.Fighter(1-seat));
                     payloads.Add(new HitDefPayload(execution.Identity, fighter.MoveElapsedFrames,
                         attack.DynamicDamage is { } damage ? rules!.EvaluatePayload(damage, fighter.DamageScript)
                             : counter ? attack.CounterDamage ?? attack.Damage : attack.Damage,
@@ -1912,10 +1912,10 @@ public sealed class BattleSimulation
             FighterState targetBefore = state.Fighters[1 - i];
             FighterState target = nextFighters[1 - i];
             // Both sides read the same frame-start attack activity; simultaneous entries are visible to both.
-            bool targetAttacking = IsAttacking(targetBefore, _roster.Fighter(1-i)) ||
+            bool targetAttacking = CounterHitRules.LegacyAttack(targetBefore, _roster.Fighter(1-i)) ||
                 target.MoveStartedFrame == state.Frame &&
                 (target.LogicState == FighterLogicState.Startup || target.LogicState == FighterLogicState.AirAttack &&
-                 IsAttacking(target, _roster.Fighter(1-i)));
+                 CounterHitRules.LegacyAttack(target, _roster.Fighter(1-i)));
             bool sameMove = fighter.IsInMove && (fighter.MoveStartedFrame == before.MoveStartedFrame ||
                 fighter.MoveStartedFrame == state.Frame &&
                 _roster.Fighter(i).FindMoveByIdOrNull(before.MoveId)?.ContactTransition is { RetainContactDivisor: true } continuation &&
@@ -1929,13 +1929,6 @@ public sealed class BattleSimulation
             };
         }
     }
-
-    private static bool IsAttacking(FighterState fighter, FighterDefinition definition) =>
-        fighter.LogicState is FighterLogicState.Startup or FighterLogicState.Active ||
-        definition.DamageRules?.CounterAirAttacks == true &&
-        fighter.LogicState == FighterLogicState.AirAttack && fighter.MoveId is { } moveId &&
-        definition.FindMoveById(moveId) is { } move &&
-        fighter.MoveElapsedFrames < move.StartupFrames+move.ActiveFrames;
 
     private static bool HasHitMoveType(FighterLogicState state) =>
         state.IsHitReaction() || state is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun;
@@ -2053,7 +2046,7 @@ public sealed class BattleSimulation
                     HitLaunchGravity = settled.LaunchGravity,
                     LaunchReaction = PlayerHitRecovery.ApplyGroundTechPermission(settled.LaunchReaction,
                         _roster.UsePlayerRecoveryRules, settled.ForceKnockdown) is { } profile
-                            ? LaunchReactionState.Begin(profile, attacker, settled.CounterHit) : null,
+                            ? LaunchReactionState.Begin(profile, attacker, settled.NativeCounter) : null,
                     RecoveryAfterHit = _roster.UsePlayerRecoveryRules && settled.LaunchReaction is null &&
                         settled.ForceKnockdown ? new HitRecoveryState(ForcedKnockdown: true) : default,
                     LastHitAttackStartFrame = settled.AttackStartFrame,
@@ -3324,7 +3317,10 @@ public sealed class BattleSimulation
         }
 
         int damage = hit.Damage;
-        bool counterHit = IsAttacking(defender, _roster.Fighter(target));
+        CounterHitPhase phase = CounterHitRules.Sample(defender, _roster.Fighter(target));
+        CounterHitBonus? bonus = phase == CounterHitPhase.None ? null : hit.CounterHitBonus;
+        CounterLaunch? launch = bonus?.Launch;
+        bool counterHit = CounterHitRules.LegacyAttack(defender, _roster.Fighter(target));
         if (span?.DynamicDamage is { } dynamic)
         {
             int owner = projectile.DefinitionOwner;
@@ -3345,14 +3341,14 @@ public sealed class BattleSimulation
         }
         // 反射保留原始脚本定义，最终输出倍率取命中时的实际归属。
         var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
-            projectile.OwnerFighterId, target, defender.Health, damage);
+            projectile.OwnerFighterId, target, defender.Health, bonus?.ApplyDamage(damage) ?? damage);
 
         ComboState comboAfter = ComboState.AfterHit(
             defender.Combo, projectile.OwnerFighterId, defender.LogicState.IsHitReaction());
 
-        if (hit.LaunchesAgainst(defenderAirborne))
+        if (launch is not null || hit.LaunchesAgainst(defenderAirborne))
         {
-            LaunchReactionProfile? profile = PlayerHitRecovery.ApplyGroundTechPermission(
+            LaunchReactionProfile? profile = launch is not null ? null : PlayerHitRecovery.ApplyGroundTechPermission(
                 defenderAirborne ? span?.AirLaunchReaction ?? span?.LaunchReaction : span?.LaunchReaction,
                 _roster.UsePlayerRecoveryRules, hit.ForceKnockdown);
             fighters[target] = defender with
@@ -3362,15 +3358,13 @@ public sealed class BattleSimulation
                 PhaseRemainingFrames = 0,
                 StunRemainingFrames = 0,
                 Health = healthAfter,
-                VelocityX = direction > 0
-                    ? hit.LaunchVelocityX
-                    : -hit.LaunchVelocityX,
-                VelocityY = hit.LaunchVelocityY,
+                VelocityX = (launch?.VelocityX ?? hit.LaunchVelocityX) * direction,
+                VelocityY = launch?.VelocityY ?? hit.LaunchVelocityY,
                 JumpKind = JumpKind.None,
                 KnockbackFriction = FixedPoint.Zero,
-                LandingKnockdownFrames = hit.KnockdownFrames,
-                LandingWakeupFrames = hit.WakeupFrames,
-                HitLaunchGravity = span?.LaunchGravity,
+                LandingKnockdownFrames = launch?.KnockdownFrames ?? hit.KnockdownFrames,
+                LandingWakeupFrames = launch?.WakeupFrames ?? hit.WakeupFrames,
+                HitLaunchGravity = launch is not null ? null : span?.LaunchGravity,
                 LaunchReaction = profile is not null
                     ? LaunchReactionState.Begin(profile, projectile.OwnerFighterId, counterHit) : null,
                 RecoveryAfterHit = _roster.UsePlayerRecoveryRules && profile is null && hit.ForceKnockdown
@@ -3425,7 +3419,7 @@ public sealed class BattleSimulation
                 GroundReaction = ResolveGroundReaction(defender, _roster.Fighter(target), hit.GroundReaction),
                 MoveId = null,
                 PhaseRemainingFrames = 0,
-                StunRemainingFrames = hit.HitstunFrames,
+                StunRemainingFrames = hit.HitstunFrames + (bonus?.ExtraHitstunFrames ?? 0),
                 Health = healthAfter,
                 VelocityX = knockbackX,
                 VelocityY = FixedPoint.Zero,
@@ -3444,11 +3438,13 @@ public sealed class BattleSimulation
         fighters[target] = GrantPower(fighters[target], hit.GivePowerHit);
 
         // 远程停顿只作用于被击者（D96 同一套字段；不冻结发射者）。
-        ApplyRemoteHitstop(fighters, target, stop?.Hit.DefenderFrames ?? hit.HitstopFrames);
+        ApplyRemoteHitstop(fighters, target, (stop?.Hit.DefenderFrames ?? hit.HitstopFrames) +
+            (bonus?.ExtraHitstopFrames ?? 0));
 
         events.Add(new ProjectileEvent(BattleEventType.ProjectileHit,
             projectile.OwnerFighterId, target, projectile.TypeId, appliedDamage,
-            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true, ContactBox: contactBox));
+            RequestPauseOnHit: definition.Timeline?.RequestPauseOnHit == true, ContactBox: contactBox,
+            CounterPhase: phase));
     }
 
     /// <summary>
@@ -3577,12 +3573,12 @@ public sealed class BattleSimulation
             FighterDefinition attackerDefinition = _roster.Fighter(1 - defender);
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
                 backHeld, downHeld, priorGroups, group, attackerDefinition.DamageRules,
-                _roster.Fighter(defender),
-                IsAttacking(defenderState, _roster.Fighter(defender)));
+                _roster.Fighter(defender));
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
                 CanAutoAirTech = _roster.UsePlayerRecoveryRules && settlement.AirHit &&
+                    !(settlement.CounterPhase != CounterHitPhase.None && attack.CounterHitBonus?.Launch is not null) &&
                     !(settlement.Launch && attack.ForceKnockdown) &&
                     !defenderState.IsInAirTech && PlayerHitRecovery.IsOrdinaryNormal(attackerDefinition, move),
             };
@@ -3599,7 +3595,7 @@ public sealed class BattleSimulation
 
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint priorGroups, uint group,
-        DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition, bool defenderAttacking)
+        DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition)
     {
         DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
         // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
@@ -3648,37 +3644,48 @@ public sealed class BattleSimulation
         }
 
         bool airborne = defenderState.IsAirborne;
-        bool launches = attack.LaunchesAgainst(airborne);
-        bool counterHit = attack.DynamicDamage is not null ? payload?.Counter ?? (attackerState.DamageScript.CounterAge > 0)
-            : payload?.Counter ?? defenderAttacking;
+        CounterHitPhase phase = CounterHitRules.Sample(defenderState, defenderDefinition);
+        CounterHitBonus? bonus = phase == CounterHitPhase.None ? null : attack.CounterHitBonus;
+        CounterLaunch? launch = bonus?.Launch;
+        bool launches = launch is not null || attack.LaunchesAgainst(airborne);
+        bool nativeCounter = payload?.Counter ?? (attack.DynamicDamage is not null
+            ? attackerState.DamageScript.CounterAge > 0 : CounterHitRules.LegacyAttack(defenderState, defenderDefinition));
         int damage = attack.DynamicDamage is { } dynamic
             ? payload?.Damage is { } rawDamage
                 ? attackerRules!.ApplyPayload(rawDamage, defenderRules, HasHitMoveType(defenderState.LogicState))
                 : attackerRules!.Compute(dynamic, attackerState.DamageScript, defenderRules, HasHitMoveType(defenderState.LogicState))
             : payload?.Damage is { } fixedPayload ? checked((int)fixedPayload)
             : priorGroups != 0 && attack.DamageAfterPriorContact is { } afterContact ? afterContact
-            : counterHit ? attack.CounterDamage ?? attack.Damage : attack.Damage;
+            : nativeCounter ? attack.CounterDamage ?? attack.Damage : attack.Damage;
+        HitstopPair stop = attack.ResolveMeleeHitstop(blocked: false);
+        if (bonus is { ExtraHitstopFrames: > 0 })
+            stop = new HitstopPair(stop.AttackerFrames + bonus.ExtraHitstopFrames,
+                stop.DefenderFrames + bonus.ExtraHitstopFrames);
         return new CombatSettlement(
-            Blocked: false, Damage: damage, StunFrames: attack.HitstunFrames,
+            Blocked: false, Damage: bonus?.ApplyDamage(damage) ?? damage,
+            StunFrames: attack.HitstunFrames + (airborne || launches ? 0 : bonus?.ExtraHitstunFrames ?? 0),
             MoveId: moveId, AttackStartFrame: attackerState.MoveStartedFrame,
             ContactGroups: priorGroups | group,
             UsesContactDivisor: attack.DynamicDamage?.UseContactDivisor == true,
             AirHit: airborne, Launch: launches,
             KnockbackX: launches ? FixedPoint.Zero : knockbackX,
             KnockbackFriction: launches ? FixedPoint.Zero : friction,
-            LaunchVelocityX: launches ? (attack.LaunchReaction is { Slide: not null } or { DiveSlam: not null }
+            LaunchVelocityX: launch is not null ? launch.VelocityX * direction :
+                launches ? (attack.LaunchReaction is { Slide: not null } or { DiveSlam: not null }
                 ? attack.LaunchVelocityX : Impact(attack.LaunchVelocityX)) * direction : FixedPoint.Zero,
-            LaunchVelocityY: !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ? -attack.LaunchVelocityY
+            LaunchVelocityY: launch is not null ? launch.VelocityY :
+                !launches ? FixedPoint.Zero : attack.LaunchReaction?.DiveSlam is not null ? -attack.LaunchVelocityY
                 : attack.LaunchReaction?.Slide is not null ? attack.LaunchVelocityY
                 : Impact(!airborne && attack.GroundLaunchSpeedY is { } lift ? lift : attack.LaunchVelocityY),
-            KnockdownFrames: launches ? attack.KnockdownFrames : 0,
-            WakeupFrames: launches ? attack.WakeupFrames : 0,
-            Hitstop: attack.ResolveMeleeHitstop(blocked: false),
+            KnockdownFrames: launch?.KnockdownFrames ?? (launches ? attack.KnockdownFrames : 0),
+            WakeupFrames: launch?.WakeupFrames ?? (launches ? attack.WakeupFrames : 0),
+            Hitstop: stop,
             GroundReaction: attack.GroundReaction,
-            LaunchGravity: launches ? attack.LaunchGravity : null,
-            LaunchReaction: launches ? attack.LaunchReaction : null,
+            LaunchGravity: launches && launch is null ? attack.LaunchGravity : null,
+            LaunchReaction: launches && launch is null ? attack.LaunchReaction : null,
             FollowupGuardCrouching: followupGuardCrouching,
-            CounterHit: counterHit,
+            NativeCounter: nativeCounter,
+            CounterPhase: phase,
             AttackerPower: attack.GetPowerHit,
             DefenderPower: attack.GivePowerHit);
     }
@@ -3753,7 +3760,8 @@ public sealed class BattleSimulation
         bool RequestPauseOnHit = false,
         int? ProjectileId = null,
         AttackContactBox? ContactBox = null,
-        int? OtherProjectileId = null);
+        int? OtherProjectileId = null,
+        CounterHitPhase CounterPhase = CounterHitPhase.None);
 
     /// <summary>本帧飞行道具阶段的输出（D99）：存活实体、事件、下一个可分配 ID。</summary>
     private readonly record struct ProjectileStep(
@@ -3928,6 +3936,7 @@ public sealed class BattleSimulation
             else
             {
                 Add(BattleEventType.Hit, attacker, defender, settled.MoveId, settled.Damage);
+                events![^1] = events[^1] with { CounterPhase = settled.CounterPhase };
                 Add(BattleEventType.HitstunStarted, attacker, defender, settled.MoveId, settled.StunFrames);
             }
         }
@@ -3959,6 +3968,8 @@ public sealed class BattleSimulation
         {
             ProjectileEvent e = projectileEvents[i];
             Add(e.Type, e.Source, e.Target, e.MoveId, e.Amount);
+            if (e.CounterPhase != CounterHitPhase.None)
+                events![^1] = events[^1] with { CounterPhase = e.CounterPhase };
             if (e.ProjectileId is { } projectileId && e.Type != BattleEventType.ProjectileClash)
                 events![^1] = events[^1] with { ProjectileId = projectileId };
         }
@@ -4029,7 +4040,8 @@ public sealed class BattleSimulation
         FixedPoint? LaunchGravity = null,
         LaunchReactionProfile? LaunchReaction = null,
         bool? FollowupGuardCrouching = null,
-        bool CounterHit = false,
+        bool NativeCounter = false,
+        CounterHitPhase CounterPhase = CounterHitPhase.None,
         int AttackerPower = 0,
         int DefenderPower = 0,
         AttackContactBox? ContactBox = null,

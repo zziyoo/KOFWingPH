@@ -240,6 +240,7 @@
   "hud.round": "ROUND {0}",
   "hud.bout": "BOUT {0}",
   "hud.combo": "{0} HIT COMBO",
+  "hud.counter": "COUNTER!",
   "hud.act": "ACT",
   "hud.wait": "WAIT",
   "hud.ko": "K.O.",

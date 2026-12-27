@@ -309,6 +309,7 @@ public MoveDefinition(
                 !a.RetainedHitDef!.Ticks.SequenceEqual(execution.Ticks) || a.ContactGroup != first.ContactGroup ||
                 a.RetainedHitDef.OnlyWhileUnconfirmed != execution.OnlyWhileUnconfirmed ||
                 a.Damage != first.Damage || a.CounterDamage != first.CounterDamage || a.GuardDamage != first.GuardDamage ||
+                a.CounterHitBonus != first.CounterHitBonus ||
                 a.DamageAfterPriorContact.HasValue ||
                 !Equals(Expression(a.DynamicDamage), Expression(first.DynamicDamage)) ||
                 !Equals(Expression(a.DynamicGuardDamage), Expression(first.DynamicGuardDamage))))

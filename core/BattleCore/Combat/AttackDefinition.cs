@@ -123,7 +123,8 @@ public sealed class AttackDefinition
         int givePowerGuard = 0,
         bool universalFollowUp = false,
         bool forceKnockdown = false,
-        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null)
+        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null,
+        CounterHitBonus? counterHitBonus = null)
     {
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
@@ -260,6 +261,8 @@ public sealed class AttackDefinition
         GivePowerGuard = givePowerGuard;
         UniversalFollowUp = universalFollowUp;
         ForceKnockdown = forceKnockdown;
+        counterHitBonus?.Validate(this);
+        CounterHitBonus = counterHitBonus;
     }
 
     /// <summary>攻击框中心沿面向的前向偏移（世界单位；朝向镜像在查询时按权威 Facing 施加）。</summary>
@@ -336,6 +339,7 @@ public sealed class AttackDefinition
     public bool ContactOnEdge { get; }
 
     public int? CounterDamage { get; }
+    public CounterHitBonus? CounterHitBonus { get; }
     /// <summary>同一招式中共享结算资格的判定框组；0 表示整招一次结算。</summary>
     public int ContactGroup { get; }
     public int? DamageAfterPriorContact { get; }

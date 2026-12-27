@@ -208,6 +208,8 @@ public partial class BattleScene : Node2D
     }
 
     internal Action<PresentationFrame, FightRoster>? TrainingFrame;
+    internal Action<PresentationFrame>? HudFrame;
+    internal Action? HudReset;
     internal Action? TrainingReset;
     internal Action? TrainingPresented;
     internal Func<FrameInput, FrameInput>? LessonInput
@@ -2374,6 +2376,7 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            HudFrame?.Invoke(frame);
             if (_trainingMode && _trainingStats is not null)
             {
                 _trainingStats.Observe(frame);
@@ -2740,6 +2743,7 @@ public partial class BattleScene
         _projectileVisuals.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
+        HudReset?.Invoke();
         _groundTravelBefore = _groundTravelAfter = null;
         _fx.Clear();
         _shake.Reset();

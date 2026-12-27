@@ -1,5 +1,6 @@
 using Godot;
 using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Team;
 
@@ -116,6 +117,9 @@ public sealed partial class GameHud : Control
     private Label _p2Max = null!;
     private Label _p1Combo = null!;
     private Label _p2Combo = null!;
+    private readonly Label[] _counter = new Label[2];
+    private readonly int[] _counterTicks = new int[2];
+    private int _counterScope, _counterFrame = -1;
     private Label _banner = null!;
     private Label _subBanner = null!;
     private Label _reversal = null!;
@@ -204,6 +208,14 @@ public sealed partial class GameHud : Control
         _p2Combo = Text(new Rect2(860, 150, 320, 44), 30, _extra, HorizontalAlignment.Right, Color.FromHtml("#FFD45C"));
         _p1Combo.Visible = false;
         _p2Combo.Visible = false;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counter[seat] = Text(new Rect2(0, 0, 212, 36), 25, _extra,
+                seat == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, Color.FromHtml("#FFAC52"));
+            _counter[seat].Text = L10n.T("hud.counter");
+            _counter[seat].Visible = false;
+        }
+        PlaceCounters();
 
         _banner = Text(new Rect2(140, 268, 1000, 110), 74, _extra, HorizontalAlignment.Center, Colors.White);
         _subBanner = Text(new Rect2(140, 372, 1000, 48), 28, _bold, HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
@@ -383,6 +395,7 @@ public sealed partial class GameHud : Control
         float y = lesson ? 317 : top ? 302 : 218;
         _p1Combo.Position = lesson ? new Vector2(40, y) : new Vector2(404, y);
         _p2Combo.Position = lesson ? new Vector2(920, y) : new Vector2(556, y);
+        PlaceCounters();
     }
 
     public void SetTrainingVisible(bool visible) => _trainingPanel.Visible = visible;
@@ -534,6 +547,46 @@ public sealed partial class GameHud : Control
         _maxFlash.Color = new Color(1f, 0.55f, 0.15f, 0f);
     }
 
+    private void PlaceCounters()
+    {
+        _counter[0].Position = _p1Combo.Position + new Vector2(0, 42);
+        _counter[1].Position = _p2Combo.Position + new Vector2(108, 42);
+    }
+
+    internal void ResetCounters()
+    {
+        _counterScope = 0;
+        _counterFrame = -1;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counterTicks[seat] = 0;
+            _counter[seat].Visible = false;
+        }
+    }
+
+    // Consume every committed step, including hits in the middle of a render batch.
+    // No wall clock, speculative poses or post-hit reconstruction.
+    internal void ObserveCounters(PresentationFrame frame)
+    {
+        if (frame.Scope < _counterScope || frame.Scope == _counterScope && frame.LogicFrame <= _counterFrame)
+            return;
+        if (frame.Scope != _counterScope)
+            ResetCounters();
+        _counterScope = frame.Scope;
+        _counterFrame = frame.LogicFrame;
+        for (int seat = 0; seat < 2; seat++)
+            if (_counterTicks[seat] > 0 && frame.StateBefore.Fighter(1 - seat).HitstopRemainingFrames == 0)
+                _counterTicks[seat]--;
+        foreach (var hit in frame.Events)
+            if (hit.CounterHit)
+                _counterTicks[hit.SourceFighterId] = 42;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counter[seat].Visible = _counterTicks[seat] > 0;
+            _counter[seat].Modulate = new Color(1, 1, 1, Math.Min(1f, _counterTicks[seat] / 10f));
+        }
+    }
+
     private void Combo(ComboState defender1, ComboState defender2)
     {
         // defender.Combo.AttackerId identifies the attacker of the incoming combo.
@@ -541,6 +594,7 @@ public sealed partial class GameHud : Control
         {
             _p1Combo.Position = new Vector2(100, 150);
             _p2Combo.Position = new Vector2(860, 150);
+            PlaceCounters();
         }
         bool p1 = defender2.Count >= 2 && defender2.AttackerId == 0;
         bool p2 = defender1.Count >= 2 && defender1.AttackerId == 1;

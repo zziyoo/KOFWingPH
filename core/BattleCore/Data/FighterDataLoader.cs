@@ -601,6 +601,8 @@ public static class FighterDataLoader
                 : null,
             contactOnEdge: dto.ContactOnEdge,
             counterDamage: dto.CounterDamage,
+            counterHitBonus: dto.CounterHitBonus is { } counter
+                ? BuildCounterHitBonus(counter, source, path + ".counterHitBonus") : null,
             contactGroup: dto.ContactGroup,
             damageAfterPriorContact: dto.DamageAfterPriorContact,
             dynamicDamage: BuildDynamicDamage(dto.DynamicDamage, source, path + ".dynamicDamage"),
@@ -631,6 +633,14 @@ public static class FighterDataLoader
             maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
                 ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero),
         source, path);
+
+    private static CounterHitBonus BuildCounterHitBonus(CounterHitBonusDto dto, string source, string path) => Guard(
+        () => new CounterHitBonus(dto.ExtraDamage, dto.ExtraHitstunFrames, dto.ExtraHitstopFrames,
+            dto.Launch is { } launch ? new CounterLaunch(
+                Fraction(launch.VelocityX, source, path + ".launch.velocityX"),
+                Fraction(launch.VelocityY, source, path + ".launch.velocityY"),
+                RequiredInt(launch.KnockdownFrames, source, path + ".launch.knockdownFrames"),
+                launch.WakeupFrames) : null), source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>
         damage is null ? null : new DynamicAttackDamage(

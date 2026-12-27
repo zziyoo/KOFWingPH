@@ -1167,6 +1167,9 @@ public sealed partial class GameRoot : Control
         var packed = GD.Load<PackedScene>("res://scenes/Battle.tscn");
         PerfProbe.End("battle-scene-load", perfStep);
         var scene = packed.Instantiate<BattleScene>();
+        _hud.ResetCounters();
+        scene.HudFrame = _hud.ObserveCounters;
+        scene.HudReset = _hud.ResetCounters;
         scene.Name = "Battle";
         PerfProbe.End("battle-scene-load-instantiate", perfStep);
         perfStep = PerfProbe.Begin();
