@@ -43,6 +43,9 @@ public sealed class QAirCheckpointTests
         Assert.Equal(live,fork);
         Assert.Equal(tolerance == 0, fork.Presses.Count == 0);
         var result = Assert.Single(fork.Buffer, r => !r.Consumed);
+        // v29 preserves a sampled denial, including after its button is gone.
+        Assert.Equal(!locked, result.Match.AirInputUnlocked);
+        Assert.Equal(!locked, fork.Last!.AirInputUnlocked);
         Assert.Equal(locked, fork.IsDelayedAction(result.Match,1,air:true));
         var tick = FighterStateMachine.Tick(FighterLogicState.Airborne,null,0,
             DirectionResolver.Resolve(InputBits.None,Facing.Right),fork,fighter,1,actionBufferFrames:11);

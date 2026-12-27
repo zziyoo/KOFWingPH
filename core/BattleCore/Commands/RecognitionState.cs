@@ -387,7 +387,8 @@ public sealed partial class RecognitionState
         bool keepMaxActivationInputs = false,
         int? actionBufferFrames = null,
         bool actionInputLocked = false,
-        bool airActionInputLocked = false)
+        bool airActionInputLocked = false,
+        bool sourceObjectHistory = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
@@ -517,15 +518,20 @@ public sealed partial class RecognitionState
                 buffer.RemoveAt(i);
         }
 
-        // After a locked edge has left the history, IsDelayedAction(air)
-        // still rejects the older gesture by construction. Canonicalize only
-        // that redundant denial. A positive permission must survive pruning.
-        bool RedundantDenial(CommandMatch command) => command.AirInputUnlocked == false &&
-            command.RecognizedFrame < frame && !presses.Any(p => p.Frame == command.ButtonFrame);
-        for (int i = 0; i < buffer.Count; i++)
-            if (RedundantDenial(buffer[i].Match))
-                buffer[i] = buffer[i].WithAirInputUnlocked(null);
-        var lastObserved = Last != null && RedundantDenial(Last) ? Last.WithAirInputUnlocked(null) : Last;
+        // Source object clocks predate explicit air provenance. Their historical
+        // snapshots compact a redundant denial after pruning. Ordinary command
+        // history must retain the sampled false value, including in Last.
+        var lastObserved = Last;
+        if (sourceObjectHistory)
+        {
+            bool RedundantDenial(CommandMatch command) => command.AirInputUnlocked == false &&
+                command.RecognizedFrame < frame && !presses.Any(p => p.Frame == command.ButtonFrame);
+            for (int i = 0; i < buffer.Count; i++)
+                if (RedundantDenial(buffer[i].Match))
+                    buffer[i] = buffer[i].WithAirInputUnlocked(null);
+            if (Last != null && RedundantDenial(Last))
+                lastObserved = Last.WithAirInputUnlocked(null);
+        }
 
         bool HoldCutInEdge(CommandMatch match) => inMaxActivationPause ||
             keepMaxActivationInputs && presses.Any(press => press.Frame == match.ButtonFrame && press.PressedDuringMaxActivation);
