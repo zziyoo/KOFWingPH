@@ -1,0 +1,36 @@
+{
+  "p1": {
+    "overlay": [
+      493,
+      354,
+      915,
+      644
+    ],
+    "deltaPixels": 123093,
+    "pauseArenaIdentical": true
+  },
+  "p2": {
+    "overlay": [
+      364,
+      354,
+      786,
+      644
+    ],
+    "deltaPixels": 123093,
+    "pauseArenaIdentical": true
+  },
+  "sha256": {
+    "p1-apex.png": "2d7c3d34ebf731a1e0d1d8fbe45fa23ae281f42a29636683dc0d56233f9b64e2",
+    "p1-counter.png": "044e03faf7b203441a31db0ac04e764c6140ad3913e92115def549e40b095b9f",
+    "p1-guard.png": "e8d41d732ca6950a4a31890f2e6bb6440f795777586565a961bdcd161f0f5fe0",
+    "p1-hidden.png": "a50d3a3595905022f8e9e8bed1cae9f0a502bd58e94cfa7e14fb5cdd0a40ae83",
+    "p1-landed.png": "a413595ad64b569ffc0894b6df9943610698f94c0707a977bc9e0d168279cd54",
+    "p1-pause.png": "044e03faf7b203441a31db0ac04e764c6140ad3913e92115def549e40b095b9f",
+    "p2-apex.png": "515959d6aa59085740401a235ab9a0a99f768f8eb043b3f8bcfb02e7e2599c38",
+    "p2-counter.png": "2cfdaf8a16fc406f3e64bcaec930152846166232108503973e457a85496722b6",
+    "p2-guard.png": "04d6722c612fadafcf3318716e3907d7394a477b996090d9faa9052ad985fb7b",
+    "p2-hidden.png": "ae37b8a12e96cbb66f8f3b47becc3930638bfd0e6750edc8eb531bae2e0c76cf",
+    "p2-landed.png": "6629a261f97c6a57ccc6fb06c4474aafd9ff269f9df572367584f0a82c180355",
+    "p2-pause.png": "2cfdaf8a16fc406f3e64bcaec930152846166232108503973e457a85496722b6"
+  }
+}
