@@ -370,3 +370,14 @@ def compile_backdash(sources,raw_air):
     deps=[dict(source=a,target=b,kind='changestate',line=line,file=FILE,provider='ikemen-common-zss',
                dependencyClosed=False,finalLinked=False) for a,b,line in ((105,106,198),(106,0,214))]
     return dict(program=p,standingProgram=standing[0],dependencies=deps,dependencyClosed=False,finalLinked=False)
+
+
+def compile_guard(sources, raw_air, ikemen_root):
+    """Generate actual ground guard body and functions; no live host."""
+    from .common_guard import program as guard_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'guard requires verified external library')
+    p=guard_program(sources.native_common,library,ir,sources,ikemen_root,require,PIN[FILE])
+    return dict(program=p,dependencyClosed=False,finalLinked=False)

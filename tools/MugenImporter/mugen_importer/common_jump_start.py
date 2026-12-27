@@ -5,7 +5,7 @@ from .source_float import bits
 from .state200 import collision_boxes
 
 
-def instructions(lines, require, *, run_flags=False, backdash=False):
+def instructions(lines, require, *, run_flags=False, backdash=False, guard=False):
     """Preserve source order and nested if/else; reject every unknown statement."""
     rows=[(n,code.partition('#')[0].strip()) for n,code in lines]
     rows=[r for r in rows if r[1]]
@@ -44,6 +44,16 @@ def instructions(lines, require, *, run_flags=False, backdash=False):
                 else:fields.append([name,expr(value)])
             require(len({k for k,_ in fields})==len(fields),'duplicated backdash operand')
             return [line,m[1].lower(),fields],i+1
+        if guard and (m:=re.fullmatch(r'call (IkSys_HiToLoAndLoToHi|IkSys_StopGuarding)\(\);',code)):
+            return [line,'call',m[1]],i+1
+        if guard and (m:=re.fullmatch(r'stateTypeSet\{(.+)\}',code)):
+            fields=[]
+            for field in m[1].split(';'):
+                name,sep,value=field.strip().partition(':')
+                require(sep and name in ('statetype','physics') and value.strip() in ('S','C','A'),'unproved guard posture operand')
+                fields.append([name,value.strip()])
+            require(len({k for k,_ in fields})==len(fields),'duplicated guard posture operand')
+            return [line,'statetypeset',fields],i+1
         if m:=re.fullmatch(r'(velSet|velMul|changeState|changeAnim)\{(.+)\}',code):
             fields=[]
             for field in m[2].split(';'):
