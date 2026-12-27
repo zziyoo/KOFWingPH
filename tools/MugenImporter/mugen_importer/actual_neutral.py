@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,ikemen_root=None):
+    require(not quiet_source or not normal200,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
     attack_state=201 if attack201 else 230 if attack230 else 200
@@ -22,14 +23,14 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
     require(not contact200 or normal200,'contact requires normal source proof')
     ir=build_ir(sources,air);info=ir['sourceInfo']
     lib=compile_library(sources,air,ir,standing_only=True)
-    require(lib is not None and 20 in lib['selected'] and 0 not in lib['selected'],'actual authored standing and public walk')
+    require(lib is not None and 20 in lib['selected'] and (0 in lib['selected'])==quiet_source,'actual authored standing and public walk')
     require(not info.get('coordinateScopeError') and 'localcoord' not in info and 'ikemenversion' not in info and
-            re.fullmatch(r'\d{2},\d{2},\d{4}[a-z]?',info.get('mugenversion',''),re.I) is not None,
+            (quiet_source and 'mugenversion' not in info or re.fullmatch(r'\d{2},\d{2},\d{4}[a-z]?',info.get('mugenversion',''),re.I) is not None),
             'explicit legacy date and default 320x240 scope')
     require(not any(s['number']==-4 for s in ir['states']),'unproved earlier global state')
     require(sources.native_common.guard_bytecode is not None,'native trigger bytecode proof')
     rows=[]
-    for n in ((-3,-2,-1,0,attack_state) if normal200 else (-3,-2,-1,0)):
+    for n in ((-3,-2,-1) if quiet_source else (-3,-2,-1,0,attack_state) if normal200 else (-3,-2,-1,0)):
         found=[s for s in ir['states'] if s['number']==n]
         require(len(found)==1,'unique source neutral/global body')
         row=found[0];head=dict(row['entries'])
@@ -67,7 +68,33 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 require(re.fullmatch(r'-?\d{1,7}',v) is not None,'expected literal effect')
                 return int(v)
             common={'type','persistent','ignorehitpause'}
-            if kind=='varset':
+            if quiet_source and kind in ('varset','varadd'):
+                keys=set(fields)-common
+                try:
+                    if keys=={'v','value'}:slot,val=number(fields['v']),fields['value']
+                    elif len(keys)==1 and re.fullmatch(r'var\([0-9]{1,2}\)',next(iter(keys))):
+                        k=next(iter(keys));slot,val=int(k[4:-1]),fields[k]
+                    elif keys=={'fvar(1)'} and fields['fvar(1)']=='0':
+                        slot,val=-1,'0'
+                    else:raise ValueError('unproved quiet write')
+                    require(-1<=slot<60,'quiet variable slot')
+                    effect=dict(slot=slot,expression=parse_expression(val).document())
+                except (ValueError,ExpressionError):effect=None
+            elif quiet_source and kind=='displaytoclipboard':
+                if set(fields)-common=={'text','params'} and fields['params'].replace(' ','').lower()=='p2bodydistx,p2bodydisty,enemynear,velx*20':
+                    effect=dict(params=[parse_expression(e).document() for e in ('P2BodyDist X','P2BodyDist Y','enemynear,vel X*20')],
+                        textSha256=sha256(fields['text'].encode()).hexdigest())
+            elif quiet_source and kind=='explod' and fields.get('id')=='6000':
+                literal={'postype':'left','bindtime':'-1','ownpal':'1','ontop':'1','supermovetime':'999','pausemovetime':'999'}
+                if set(fields)-common==set(literal)|{'id','anim','pos'} and all(fields[k]==v for k,v in literal.items()) and fields['pos'].replace(' ','').lower()=='ifelse(teamside=1,10,gamewidth-43),gameheight-20':
+                    effect=dict(id=6000,animation=parse_expression(fields['anim']).document(),x=parse_expression('ifelse(TeamSide=1,10,GameWidth-43)').document(),y=parse_expression('GameHeight-20').document())
+            elif quiet_source and kind=='stopsnd' and set(fields)-common=={'channel'} and re.fullmatch(r'[0-9]{1,2}',fields['channel']):
+                effect=dict(channel=int(fields['channel']))
+            elif quiet_source and kind=='assertspecial' and set(fields)-common=={'flag'} and fields['flag']=='noshadow':
+                effect=dict(flag='noshadow')
+            elif quiet_source and kind=='attackmulset' and set(fields)-common=={'value'} and fields['value']=='1':
+                effect=dict(value=1)
+            elif kind=='varset':
                 keys=set(fields)-common
                 if keys=={'v','value'}:slot,val=number(fields['v']),number(fields['value'])
                 elif len(keys)==1 and re.fullmatch(r'var\([0-9]{1,2}\)',next(iter(keys))):
@@ -125,13 +152,21 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
     # rejected by the host; they are not silently omitted.
     require(sources.native_common.horizontal_input_source=='8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37',
             'missing pinned native horizontal input clock')
-    require(not any(x.title in ('defaults','remap') for x in read_sections(sources[info['commandMember']])),
+    require(quiet_source or not any(x.title in ('defaults','remap') for x in read_sections(sources[info['commandMember']])),
             'unproved command remap/default parameters')
+    if quiet_source:
+        for section in read_sections(sources[info['commandMember']]):
+            if section.title=='remap':require(all(k==v and k in 'abcxyzs' for k,v in section.entries),'unproved quiet remap')
+            if section.title=='defaults':require(dict(section.entries)=={'command.time':'15','command.buffer.time':'1'},'unproved quiet defaults')
     command_rows=[];normal_commands=[]
     for c in ir['commands']:
         d=dict(c['entries'])
-        require(len(d)==len(c['entries']) and set(d)<={'name','command','time'},'unproved CMD settings')
+        require(len(d)==len(c['entries']) and set(d)<=({'name','command','time','buffer.time'} if quiet_source else {'name','command','time'}),'unproved CMD settings')
         name=d['name'].strip('"');terms=[x.strip() for x in d['command'].split(',')]
+        if quiet_source:
+            require(terms and all(t and re.search(r'[FBUDabcxyzs]',t) for t in terms),'unproved empty input command')
+            command_rows.append(dict(name=name,file=c['file'],line=c['line'],sha256=ir['sourceFiles'][c['file']]))
+            continue
         require(terms and all(re.fullmatch(r'[/~$]*[FBUD]{1,2}|[/~$]*[abcxyzs](?:\+[abcxyzs])*',t) for t in terms),'unproved CMD token')
         if any(re.search(r'[abcxyzs]',t) for t in terms):kind='button'
         elif any(re.search(r'[UD]',t) for t in terms):kind='vertical'
@@ -169,14 +204,26 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         return int(value)
     carrier=dict(life=field('data','life'),power=field('data','power',3000),front=field('size','ground.front'),back=field('size','ground.back'),
         file=owner,sha256=ir['sourceFiles'][owner])
-    require(1<=carrier['life']<=10000 and carrier['power']==3000 and 1<=carrier['front']<=40 and 1<=carrier['back']<=40,'carrier scope')
+    require(1<=carrier['life']<=10000 and (carrier['power']==3000 or quiet_source and carrier['power']<=10000) and 1<=carrier['front']<=40 and 1<=carrier['back']<=40,'carrier scope')
     walk=walk_program(sources.native_common,lib,ir,require,PIN[FILE])
     require(set(walk['constants'])=={'velocity.walk.back.x','velocity.walk.fwd.x','movement.stand.friction'},'walk constants')
     result=dict(format=1,archiveSha256=provenance['zipSha256'],definitionSha256=provenance['definitionSha256'],
         charSha256=PIN['src/char.go'],compilerSha256=PIN['src/compiler.go'],bytecodeSha256=sources.native_common.guard_bytecode,
-        version=info['mugenversion'],localcoord=[320,240],airSha256=sources.native_common.air,commands=sorted(set(names)),
+        version=info.get('mugenversion','absent'),localcoord=[320,240],airSha256=sources.native_common.air,commands=sorted(set(names)),
         states=rows,walk=walk,horizontalInput=dict(inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier),dependencyClosed=False,finalLinked=False)
 
+    if quiet_source:
+        require(sources.native_common.mugen_version_source is not None,'missing version source')
+        result.pop('horizontalInput')
+        standing=[x['program'] for x in lib['products'] if x['program']['state']==0]
+        require(len(standing)==1,'unproved quiet source public 0')
+        require(sum(c['kind']=='explod' and c['effect'] is not None for s in rows for c in s['controllers'])==1,'quiet effect inventory')
+        require(all(not re.search(r'numexplod\s*\(\s*6000\s*\)',v,re.I) for s in ir['states'] if s['number'] in (-3,-2,-1) for c in s['controllers'] for k,v in c['entries'] if k.startswith('trigger')),'unproved effect consumer')
+        for n in (6000,6001):
+            aa=[x for x in ir['actions'] if x['action']==n]
+            require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
+        result['quietInput']=dict(scope='human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+            inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
         found=[x for x in ir['actions'] if x['action']==attack_state];require(len(found)==1,'unique actual attack AIR')

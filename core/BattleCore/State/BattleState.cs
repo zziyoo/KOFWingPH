@@ -37,7 +37,7 @@ public sealed record BattleState
     {
         if(Fighters.All(f=>f.SourceActualNeutralHost is null))return;
         if(StateVersion!=CurrentStateVersion||Round.IsFinished||RoundOutro.IsActive||ScriptedPause.IsActive||SuperPause.IsActive||
-            SourceRandom is not {} rng||rng.Draws<2L*Frame-(Fighters[0].SourceActualNeutralHost?.Root.Session??[]).Sum(h=>Math.Clamp(h.Origin?.InitialFreeze??0,0,90))-Fighters.Sum(f=>f.SourceActualNeutralHost is {ContactRecovery:true,Root.Hit:{Origin:not null} h}?Math.Min(Math.Max(0,h.Clock.ActiveTicks),Math.Clamp(h.Origin!.InitialFreeze,0,90)):0)||rng.Draws>6L*Frame||SourceObjects is not null||Projectiles.Count!=0||
+            SourceRandom is not {} rng||rng.Draws<2L*Frame-(Fighters[0].SourceActualNeutralHost?.Root.Session??[]).Sum(h=>Math.Clamp(h.Origin?.InitialFreeze??0,0,90))-Fighters.Sum(f=>f.SourceActualNeutralHost is {ContactRecovery:true,Root.Hit:{Origin:not null} h}?Math.Min(Math.Max(0,h.Clock.ActiveTicks),Math.Clamp(h.Origin!.InitialFreeze,0,90)):0)||rng.Draws>(Fighters[0].SourceActualNeutralHost?.QuietSource==true?128L:6L)*Frame||SourceObjects is not null||Projectiles.Count!=0||
             NextProjectileId!=1||PendingThrow is not null||ThrowLock is not null||RootThrow is not null||ImportedThrow is not null||NormalThrow is not null||
             TargetAcquisitions is not null||SourceTargets is not null||SourceTargetedBy is not null||SourceTargetRoundSerial is not null||
             SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
@@ -47,7 +47,8 @@ public sealed record BattleState
             Fighters[0].SourceActualNeutralHost!.ContactSettlement!=Fighters[1].SourceActualNeutralHost!.ContactSettlement||
             Fighters[0].SourceActualNeutralHost!.ContactRecovery!=Fighters[1].SourceActualNeutralHost!.ContactRecovery||
             Fighters[0].SourceActualNeutralHost!.ContactSession!=Fighters[1].SourceActualNeutralHost!.ContactSession||
-            Fighters[0].SourceActualNeutralHost!.AttackProfile!=Fighters[1].SourceActualNeutralHost!.AttackProfile)
+            Fighters[0].SourceActualNeutralHost!.AttackProfile!=Fighters[1].SourceActualNeutralHost!.AttackProfile||
+            Fighters[0].SourceActualNeutralHost!.QuietSource!=Fighters[1].SourceActualNeutralHost!.QuietSource)
             throw new ArgumentException("Mixed actual contact host ownership.");
         foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
         rng.Validate();

@@ -13,7 +13,7 @@ public sealed partial class BattleSimulation
     public static BattleSimulation ForActualNeutral(SourceActualNeutralProgram source,StageDefinition stage)
     {
         ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
-        if(!source.HasHorizontalInputProof||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(source.MinimumActualGap)||
+        if(!source.HasHorizontalInputProof&&!source.HasQuietSource||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(source.MinimumActualGap)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
             throw new ArgumentException("Unproved actual neutral input/geometry host.");
         var carrier=new FighterDefinition("HiddenActualNeutralCarrier",[],[],groundBodyWidths:new GroundBodyWidths(source.SourceFront,source.SourceBack));
@@ -25,8 +25,8 @@ public sealed partial class BattleSimulation
         if(_actualNeutral is not {} source)throw new ArgumentException("No actual neutral source host.");
         // An explicitly supplied already-controlled root entry, not an intro
         // or native birth simulation. Start without historical button edges.
-        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile};
-        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile};
+        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile,QuietSource=source.HasQuietSource};
+        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0){Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile,QuietSource=source.HasQuietSource};
         var state=new BattleState(0,[a.Project(0,source.SourceLife),b.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=SourceRandomState.Begin(randomSeed)};
         state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
@@ -45,6 +45,7 @@ public sealed partial class BattleSimulation
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
         SourceActualNeutralHostState prior,InputBits raw,int frame)
     {
+        if(source.HasQuietSource){if(raw!=InputBits.None)throw new ArgumentException("Quiet input scope.");return([],prior with{Frame=frame+1});}
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
         bool x=source.HasNormalSet?raw is InputBits.LightPunch or InputBits.LightKick:raw==(source.AttackProfile==230?InputBits.LightKick:InputBits.LightPunch);
         int profile=raw==InputBits.LightKick?230:200;
@@ -83,7 +84,7 @@ public sealed partial class BattleSimulation
             state.Fighter(0).SourceActualNeutralHost is not {} a||state.Fighter(1).SourceActualNeutralHost is not {} b)
             throw new ArgumentException("Actual neutral host requires matching root snapshot and input frame.");
         state.ValidateActualNeutralHost();
-        if(a.AttackProfile!=source.AttackProfile||b.AttackProfile!=source.AttackProfile||a.ContactSession!=source.HasContactSession||b.ContactSession!=source.HasContactSession||a.ContactRecovery!=source.HasContactRecovery||b.ContactRecovery!=source.HasContactRecovery||a.ContactSettlement!=source.HasContactSettlement||b.ContactSettlement!=source.HasContactSettlement||a.ContactGeometry!=source.HasContactGeometry||b.ContactGeometry!=source.HasContactGeometry||state.Fighters.Any(f=>f.MaxHealth!=source.SourceLife))throw new ArgumentException("Actual carrier life drift.");
+        if(a.QuietSource!=source.HasQuietSource||b.QuietSource!=source.HasQuietSource||a.AttackProfile!=source.AttackProfile||b.AttackProfile!=source.AttackProfile||a.ContactSession!=source.HasContactSession||b.ContactSession!=source.HasContactSession||a.ContactRecovery!=source.HasContactRecovery||b.ContactRecovery!=source.HasContactRecovery||a.ContactSettlement!=source.HasContactSettlement||b.ContactSettlement!=source.HasContactSettlement||a.ContactGeometry!=source.HasContactGeometry||b.ContactGeometry!=source.HasContactGeometry||state.Fighters.Any(f=>f.MaxHealth!=source.SourceLife))throw new ArgumentException("Actual carrier life drift.");
         source.Validate(a.Root);source.Validate(b.Root);
         RequireActualGeometry(a.Root,b.Root);
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(source,b,input.Player2,state.Frame);
@@ -94,9 +95,9 @@ public sealed partial class BattleSimulation
             {SourceRandom=stepped.After.Random};
         next.ValidateActualNeutralHost();
         var events=stepped.Requests.Select((req,i)=>new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+i),
-            req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,
+            req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
                 _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)
-            {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null}).ToList();
+            {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null,ActualAux=req.Aux}).ToList();
         if((a.Root.Hit??b.Root.Hit) is {Paid:false} pending&&(nextA.Root.Hit??nextB.Root.Hit) is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+source.AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");

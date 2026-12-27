@@ -1,0 +1,16 @@
+import argparse,json,sys
+from pathlib import Path
+from hashlib import sha256
+ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'tools/MugenImporter'))
+from mugen_importer.combat import archive_inputs
+from mugen_importer.actual_neutral import compile_neutral
+PIN='f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb'
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--archives',type=Path,required=True);p.add_argument('--engine',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+    source=next(f for f in a.archives.glob('*.zip') if sha256(f.read_bytes()).hexdigest()==PIN)
+    s,air,gaps,prov=archive_inputs(source,ikemen_root=a.engine)
+    if gaps:raise ValueError('Unresolved quiet source')
+    result=compile_neutral(s,air,prov,quiet_source=True)
+    with a.out.open('x',encoding='utf8') as f:json.dump(result,f,ensure_ascii=False,separators=(',',':'))
+    print([(r['state'],len(r['controllers'])) for r in result['states']])
+if __name__=='__main__':main()

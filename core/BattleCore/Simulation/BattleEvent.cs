@@ -123,6 +123,7 @@ public enum BattleEventType
     /// <summary>Deferred ordinary source damage actually debited.</summary>
     SourceGroundHitDamage = 25,
     SourceActualSoundRequested = 26,
+    SourceActualAuxRequested = 27,
 }
 
 /// <summary>
@@ -158,6 +159,8 @@ public readonly record struct BattleEvent(
     public int? SourceObjectId { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ActualSourceSoundCue? ActualSound {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ActualSourceAuxCue? ActualAux {get;init;}
 
     /// <summary>Only Hit and ProjectileHit can interrupt a live startup or active phase.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -191,3 +194,5 @@ public readonly record struct BattleEvent(
 }
 
 public readonly record struct ActualSourceSoundCue(int Group,int Sample,int Channel,int ControllerLine);
+
+public readonly record struct ActualSourceAuxCue(string Kind,int ControllerLine,int A,int B,int C,int D);

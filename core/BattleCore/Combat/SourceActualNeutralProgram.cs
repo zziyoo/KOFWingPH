@@ -22,7 +22,8 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
 }
 public sealed record SourceActualAttackFrame(int EntryFrame,int Juggle,int SpritePriority,int HitDefSite,bool HitDefActive=false,int? ActivatedFrame=null);
-public sealed record SourceActualRequest(int Seat,int State,int Site,string Kind,int Group=0,int Sample=0,int Channel=0);
+public sealed record SourceActualRequest(int Seat,int State,int Site,string Kind,int Group=0,int Sample=0,int Channel=0)
+{ public NewKOF.BattleCore.Simulation.ActualSourceAuxCue? Aux {get;init;} }
 public sealed record SourceActualNeutralPair(SourceActualNeutralFrame P1,SourceActualNeutralFrame P2,SourceRandomState Random,int Frame);
 public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int EvaluatedSites,int TriggerReads,int VariableWrites,int RandomReads,int StateChanges,int AnimationWrites)
 {
@@ -40,6 +41,9 @@ public sealed partial class SourceActualNeutralProgram
     internal int ForwardTapWindow {get;}
     internal int BackTapWindow {get;}
     internal bool HasHorizontalInputProof {get;}
+    internal bool HasQuietSource {get;private set;}
+    private SourceCommonStateProgram? _quietStand;
+    private int _quietPowerLimit;
     internal bool HasNormalAttack {get;}
     internal int AttackState {get;private set;}=200;
     internal string AttackEdge=>AttackState==230?"a":"x";
@@ -57,18 +61,38 @@ public sealed partial class SourceActualNeutralProgram
     public static SourceActualNeutralProgram Parse(JsonElement doc)=>doc.TryGetProperty("actualNormalSet",out _)?ParseSet(doc):new(doc);
     private SourceActualNeutralProgram(JsonElement d)
     {
+        HasQuietSource=d.TryGetProperty("quietInput",out var quiet);
         if(d.GetProperty("format").GetInt32()!=1||d.GetProperty("dependencyClosed").GetBoolean()||d.GetProperty("finalLinked").GetBoolean()||
             d.GetProperty("charSha256").GetString()!="57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed"||
             d.GetProperty("compilerSha256").GetString()!="34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb"||
             d.GetProperty("bytecodeSha256").GetString()!="919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"||
             !new[]{"archiveSha256","definitionSha256","airSha256"}.All(k=>Hash(d.GetProperty(k).GetString()))||
-            !System.Text.RegularExpressions.Regex.IsMatch(d.GetProperty("version").GetString()??"",@"^\d{2},\d{2},\d{4}[a-z]?$",System.Text.RegularExpressions.RegexOptions.IgnoreCase)||
+            !(HasQuietSource?d.GetProperty("version").GetString()=="absent":System.Text.RegularExpressions.Regex.IsMatch(d.GetProperty("version").GetString()??"",@"^\d{2},\d{2},\d{4}[a-z]?$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))||
             !d.GetProperty("localcoord").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{320,240}))
             throw new ArgumentException("Unproved actual neutral source scope.");
         _owner=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(d)));
         _walk=SourceCommonWalkProgram.Parse(d.GetProperty("walk"));
         _commands=d.GetProperty("commands").EnumerateArray().Select(x=>x.GetString()!).ToHashSet(StringComparer.Ordinal);
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
+        if(HasQuietSource)
+        {
+            if(quiet.GetProperty("scope").GetString()!="human-empty-input-public-stand-v1"||
+                quiet.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
+                quiet.GetProperty("inputSha256").GetString()!="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37"||
+                d.TryGetProperty("horizontalInput",out _)||d.TryGetProperty("normalAttack",out _)||
+                !quiet.GetProperty("effectAir").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{6000,6001}))
+                throw new ArgumentException("Unproved quiet owner manifest.");
+            var carrier=quiet.GetProperty("carrier");
+            SourceLife=carrier.GetProperty("life").GetInt32();SourceFront=carrier.GetProperty("front").GetInt32();SourceBack=carrier.GetProperty("back").GetInt32();
+            _quietPowerLimit=carrier.GetProperty("power").GetInt32();
+            if(SourceLife is <1 or >10000||SourceFront is <1 or >40||SourceBack is <1 or >40||_quietPowerLimit is <1 or >10000||
+                !Hash(carrier.GetProperty("sha256").GetString()))throw new ArgumentException("Unproved quiet carrier.");
+            var rows=quiet.GetProperty("commands").EnumerateArray().ToArray();
+            if(!rows.Select(x=>x.GetProperty("name").GetString()!).ToHashSet(StringComparer.Ordinal).SetEquals(_commands)||
+                rows.Any(x=>!Hash(x.GetProperty("sha256").GetString())||x.GetProperty("line").GetInt32()<1))
+                throw new ArgumentException("Unproved quiet command inventory.");
+            _quietStand=SourceCommonStateProgram.Parse(quiet.GetProperty("standing"));
+        }
         if(d.TryGetProperty("horizontalInput",out var horizontal))
         {
             if(horizontal.GetProperty("inputSha256").GetString()!="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37")throw new ArgumentException("Unproved native horizontal input source.");
@@ -143,7 +167,7 @@ public sealed partial class SourceActualNeutralProgram
                 last=c.GetProperty("line").GetInt32();
             }
         }
-        if(_states.Count!=(HasNormalAttack?5:4))throw new ArgumentException("Missing earlier root phase.");
+        if(_states.Count!=(HasQuietSource?3:HasNormalAttack?5:4)||HasQuietSource&&_states.ContainsKey(0))throw new ArgumentException("Missing earlier root phase.");
         if(HasNormalAttack)
         {
             var a=_states[AttackState];if(a.GetArrayLength()!=2||a[0].GetProperty("kind").GetString()!="hitdef"||a[1].GetProperty("kind").GetString()!="changestate")
@@ -174,11 +198,15 @@ public sealed partial class SourceActualNeutralProgram
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
+        if(HasQuietSource&&(power!=0||previous!=0||bank.Any(x=>x!=0)))throw new ArgumentException("Unproved quiet initial source bank.");
         var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));Validate(f);return f;
     }
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
+        if(HasQuietSource&&(f.State!=0||f.Animation!=0||f.Power!=0||f.VelocityX!=0||f.Time>30||f.Variables.Count!=60||
+            f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||f.Variables[22]!=(f.Time>=2?SourceLife:0)))
+            throw new ArgumentException("Unproved quiet source cursor.");
         if(f.Hit!=null)
         {
             if(f.Owner!=_owner||f.Facing is not(-1 or 1)||f.Variables is not {Count:60}||f.Variables[20]!=0||!SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600)throw new ArgumentException("Invalid actual hit root.");
@@ -205,6 +233,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         if(pair.Frame<0||pair.Frame>=1000000)throw new ArgumentException("Unproved source frame.");
         var input1=p1Commands.ToHashSet(StringComparer.Ordinal);var input2=p2Commands.ToHashSet(StringComparer.Ordinal);
+        if(HasQuietSource&&(pair.Frame>=30||input1.Count!=0||input2.Count!=0||pair.P1.Time!=pair.Frame||pair.P2.Time!=pair.Frame))throw new ArgumentException("Unproved quiet source continuation.");
         pair=RetireIfComplete(pair);
         var pending=ValidateHitPair(pair,input1,input2);
         if(pending is null)RequireStationaryContact(pair.P1,pair.P2,input1,input2);
@@ -231,7 +260,7 @@ public sealed partial class SourceActualNeutralProgram
                 object E(int i)=>Eval(a[i]);
                 if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
                 if(kind=="string")return key!;
-                if(kind=="opaque")throw new ArgumentException("Reached an unproved native trigger.");
+                if(kind=="opaque")throw new ArgumentException("Reached an unproved native trigger at "+lastSite);
                 if(kind=="symbol")return key switch
                 {
                     "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
@@ -241,6 +270,14 @@ public sealed partial class SourceActualNeutralProgram
                     "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-2*SourceFront),
                     "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==AttackState?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
                     "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
+                    "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
+                    "powermax" when HasQuietSource=>(float)_quietPowerLimit,
+                    "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
+                    "roundno" or "palno" when HasQuietSource=>1f,
+                    "gametime" when HasQuietSource=>(float)pair.Frame,
+                    "teamside" when HasQuietSource=>(float)(seat+1),
+                    "gamewidth" when HasQuietSource=>320f,"gameheight" when HasQuietSource=>240f,
+                    "teammode" when HasQuietSource=>"single","turns" when HasQuietSource=>"turns",
                     "random"=>Draw(),_=>throw new ArgumentException("Reached unsupported source symbol.")
                 };
                 float Draw(){draws++;return random.Next();}
@@ -251,10 +288,16 @@ public sealed partial class SourceActualNeutralProgram
                     a[0].GetProperty("value").GetString()=="enemynear"&&a[1].GetProperty("kind").GetString()=="symbol"&&
                     a[1].GetProperty("value").GetString()=="facing")
                     return (float)enemy.Facing;
+                if(HasQuietSource&&kind=="redirect"&&a.GetArrayLength()==2&&a[0].GetProperty("value").GetString() is "enemy" or "enemynear")
+                    return a[1].GetProperty("value").GetString() switch{"stateno"=>(float)enemy.State,"vel x"=>F(enemy.VelocityX),_=>throw new ArgumentException("Unproved quiet enemy redirect.")};
                 if(kind=="call")
                 {
                     if(key=="var"){float s=Num(E(0));if(s!=MathF.Truncate(s)||s<0||s>=60)throw new ArgumentException("Unowned variable.");return (float)f.Variables[(int)s];}
-                    if(key=="numexplod"){_=Num(E(0));return 0f;}
+                    if(key=="numexplod"){float id=Num(E(0));if(HasQuietSource&&id is not(6002 or 9910))throw new ArgumentException("Unproved quiet effect consumer.");return 0f;}
+                    if(HasQuietSource&&key=="projhittime"){_=Num(E(0));return -1f;}
+                    if(HasQuietSource&&key=="fvar"&&Num(E(0))==1)return 0f;
+                    if(HasQuietSource&&key=="const"&&a[0].GetProperty("value").GetString()=="data.life")return (float)SourceLife;
+                    if(HasQuietSource&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
                     if(key=="abs")return MathF.Abs(Num(E(0)));
                     throw new ArgumentException("Reached unsupported source call.");
                 }
@@ -297,9 +340,40 @@ public sealed partial class SourceActualNeutralProgram
                     sites++;lastSite=c.GetProperty("line").GetInt32();
                     if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
                     if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
-                    if(c.GetProperty("persistent").GetInt32()!=1||c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
+                    if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
                     var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
-                    if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller.");
+                    if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller at "+lastSite);
+                    if(HasQuietSource)
+                    {
+                        int Int(JsonElement expression)=>Eval(expression) is float val&&float.IsFinite(val)?(int)val:throw new ArgumentException("Unproved quiet effect operand.");
+                        void Aux(string cue,int x=0,int y=0,int z=0,int w=0)=>requests.Add(new(seat,0,lastSite,"aux")
+                            {Aux=new(cue,lastSite,x,y,z,w)});
+                        switch(kind)
+                        {
+                            case "varset":case "varadd":
+                                int index=effect.GetProperty("slot").GetInt32(),value=Int(effect.GetProperty("expression"));
+                                if(index==-1&&kind=="varset"&&value==0){writes++;continue;}
+                                if(index is <0 or >=60)throw new ArgumentException("Unproved quiet bank write.");
+                                bank[index]=kind=="varadd"?checked(bank[index]+value):value;writes++;
+                                if(bank[59]!=0||bank[5]!=0||bank[7]!=0||bank[33]!=0)throw new ArgumentException("Quiet source mode drift.");
+                                continue;
+                            case "displaytoclipboard":
+                                var parms=effect.GetProperty("params");if(parms.GetArrayLength()!=3||!Hash(effect.GetProperty("textSha256").GetString()))throw new ArgumentException("Unproved quiet debug request.");
+                                Aux("debug",Int(parms[0]),Int(parms[1]),Int(parms[2]));continue;
+                            case "explod":
+                                int id=effect.GetProperty("id").GetInt32(),anim=Int(effect.GetProperty("animation"));
+                                if(id!=6000||anim!=6000)throw new ArgumentException("Unproved quiet effect ownership.");
+                                Aux("explod",id,anim,Int(effect.GetProperty("x")),Int(effect.GetProperty("y")));continue;
+                            case "stopsnd":Aux("stopsnd",effect.GetProperty("channel").GetInt32());continue;
+                            case "assertspecial":
+                                if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
+                                Aux("noshadow");continue;
+                            case "attackmulset":
+                                if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
+                                writes++;continue;
+                            default:throw new ArgumentException("Reached unlinked quiet controller "+kind+" at "+lastSite);
+                        }
+                    }
                     switch(kind)
                     {
                         case "varset":
@@ -340,7 +414,7 @@ public sealed partial class SourceActualNeutralProgram
                             if(!HasNormalAttack||state!=AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
                                 throw new ArgumentException("Unproved ordinary HitDef activation.");
                             f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=pair.Frame}};requests.Add(new(seat,AttackState,lastSite,"hitdef"));break;
-                        default:throw new ArgumentException("Reached unlinked source controller.");
+                        default:throw new ArgumentException("Reached unlinked source controller at "+lastSite);
                     }
                 }
             }
@@ -368,7 +442,14 @@ public sealed partial class SourceActualNeutralProgram
                     Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
                     PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
             }
-            if(f.State==0)Run(0);
+            if(HasQuietSource)
+            {
+                var tick=_quietStand!.Execute(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
+                if(tick.RequestedState!=null||tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
+                    throw new ArgumentException("Unproved quiet positive state.");
+                f=f with{AirTime=tick.After.AnimTime+Duration(0)};
+            }
+            else if(f.State==0)Run(0);
             else if(f.State==AttackState)Run(AttackState);
             else
             {
