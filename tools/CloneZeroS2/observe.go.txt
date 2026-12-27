@@ -1,0 +1,238 @@
+package main
+
+import (
+	"math"
+	"sort"
+)
+
+// All data returned from an observation is detached from mutable engine storage.
+// In particular, a query taken on entry to -1 must outlive the rest of the tick.
+func s2ObsBits(x float32) int32 { return int32(math.Float32bits(x)) }
+
+func s2ObsVec(v [3]float32) [3]int32 {
+	return [3]int32{s2ObsBits(v[0]), s2ObsBits(v[1]), s2ObsBits(v[2])}
+}
+
+func s2ObsVars(src map[int32]int32) map[int32]int32 {
+	out := make(map[int32]int32, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
+func s2ObsFloats(src map[int32]float32) map[int32]int32 {
+	out := make(map[int32]int32, len(src))
+	for k, v := range src {
+		out[k] = s2ObsBits(v)
+	}
+	return out
+}
+
+func s2ObsPhase() int32 {
+	if sys.fightScreen.round == nil {
+		return 0
+	}
+	return sys.roundState()
+}
+
+// c.p2() would populate the live P2 cache. This match has one opposing root.
+// bodyDistX also reuses collision scratch space, so give it private scratch.
+func s2ObsDistance(c *Char) float32 {
+	if c == nil || c.ss.sb == nil || c.localscl == 0 || c.playerNo < 0 || c.playerNo > 1 {
+		return 0
+	}
+	side := sys.chars[1-c.playerNo]
+	if len(side) == 0 || side[0] == nil || side[0].scf(SCF_standby) || side[0].scf(SCF_over_ko) {
+		return 0
+	}
+	here, peer := *c, *side[0]
+	here.clsnBuffers[2], peer.clsnBuffers[2] = nil, nil
+	d := here.facing * here.bodyDistX(&peer, &here)
+	if math.IsNaN(float64(d)) {
+		return 0
+	}
+	if here.stWgi().mugenver[0] != 1 {
+		d = float32(int32(d))
+	}
+	return d
+}
+
+// Preserve the original single-byte spelling, including non-UTF-8 command names.
+func s2ObsName(s string) string {
+	chars := make([]rune, len(s))
+	for i := 0; i < len(s); i++ {
+		chars[i] = rune(s[i])
+	}
+	return string(chars)
+}
+
+func s2ObsInput(c *Char, detail bool) ([]string, map[string]any) {
+	names := []string{}
+	buf := map[string]any{}
+	if !c.keyctrl[0] || c.playerNo < 0 || c.playerNo >= len(c.cmd) {
+		return names, buf
+	}
+	cl := &c.cmd[c.playerNo]
+	b := cl.Buffer
+	if b == nil {
+		return names, buf
+	}
+	active := [][]any{}
+	for i, group := range cl.Commands {
+		found := false
+		for j := range group {
+			cm := &group[j]
+			if !found && cm.curbuftime > 0 {
+				names = append(names, s2ObsName(cm.name))
+				found = true
+			}
+			if !detail {
+				continue
+			}
+			keep := cm.curbuftime != 0 || cm.curtime != 0 || cm.cursteptime != 0 || cm.completeframe
+			for _, flag := range cm.completed {
+				if flag {
+					keep = true
+					break
+				}
+			}
+			for _, n := range cm.stepTimers {
+				if n != 0 {
+					keep = true
+					break
+				}
+			}
+			if keep {
+				active = append(active, []any{i, j, cm.curbuftime, cm.curtime, cm.cursteptime,
+					cm.completeframe, append([]bool{}, cm.completed...), append([]int32{}, cm.stepTimers...)})
+			}
+		}
+	}
+	sort.Strings(names)
+	if detail {
+		buf["Ages"] = []int32{b.Ub, b.Db, b.Lb, b.Rb, b.Fb, b.Bb, b.Nb, b.ab, b.bb, b.cb, b.xb, b.yb, b.zb, b.sb, b.db, b.wb, b.mb}
+		buf["Previous"] = []int32{b.Up, b.Dp, b.Lp, b.Rp, b.Fp, b.Bp, b.Np, b.ap, b.bp, b.cp, b.xp, b.yp, b.zp, b.sp, b.dp, b.wp, b.mp}
+		buf["Active"] = active
+		if b.InputReader != nil {
+			buf["Reader"] = *b.InputReader
+		}
+	}
+	return names, buf
+}
+
+func s2Query(c *Char) any {
+	if c == nil {
+		return nil
+	}
+	var times [20]int32
+	for i := 1; i < len(times); i++ {
+		value := c.animElemTime(int32(i))
+		if value.IsUndefined() {
+			times[i] = math.MinInt32
+		} else {
+			times[i] = value.ToI()
+		}
+	}
+	names, _ := s2ObsInput(c, false)
+	return map[string]any{
+		"Seat": c.playerNo, "State": c.ss.no, "Kind": c.ss.stateType.TriggerValue(), "Ctrl": c.ctrl(),
+		"RoundState": s2ObsPhase(), "Power": c.getPower(), "Contact": c.moveContact(),
+		"Dist": s2ObsDistance(c), "Vx": c.vel[0], "NumProj": c.numProj(), "HitPause": c.hitPause(),
+		"Vars": s2ObsVars(c.cnsvar), "Commands": names, "ElemTimes": times,
+	}
+}
+
+func s2ObsActor(c *Char) map[string]any {
+	owner := -1
+	if c.ss.sb != nil {
+		owner = c.ss.sb.playerNo
+	}
+	var elem, age, draw, clock, loops int32
+	if a := c.anim; a != nil {
+		elem, age, draw, clock, loops = a.curelem+1, a.curelemtime, a.drawidx+1, a.curtime, a.loopcount
+	}
+	names, buffer := s2ObsInput(c, true)
+	gh, hd := &c.ghv, &c.hitdef
+	return map[string]any{
+		"Seat": c.playerNo, "Id": c.id, "Helper": c.helperId, "Parent": c.parentId, "Index": c.helperIndex,
+		"State": c.ss.no, "Time": c.ss.time, "Prev": c.ss.prevno, "Pending": c.stchtmp, "Owner": owner,
+		"Ctrl": c.ctrl(), "Kind": c.ss.stateType.TriggerValue(), "Move": c.ss.moveType.TriggerValue(),
+		"Physics": c.ss.physics.TriggerValue(), "Life": c.life, "LifeMax": c.lifeMax, "RedLife": c.redLife,
+		"Power": c.getPower(), "Facing": c.facing, "X": c.pos[0], "Y": c.pos[1],
+		"PosBits": s2ObsVec(c.pos), "VelBits": s2ObsVec(c.vel), "ScaleBits": s2ObsBits(c.localscl),
+		"Anim": c.animNo, "AnimOwner": c.animPN, "Elem": elem, "Age": age, "Draw": draw,
+		"AnimTime": c.animTime(), "AnimClock": clock, "Loops": loops,
+		"Vars": s2ObsVars(c.cnsvar), "FloatBits": s2ObsFloats(c.cnsfvar),
+		"SysVars": s2ObsVars(c.cnssysvar), "SysFloatBits": s2ObsFloats(c.cnssysfvar),
+		"Commands": names, "Buffer": buffer, "KeyCtrl": c.keyctrl, "Flip": c.fbFlip,
+		"Targets": append([]int32{}, c.targets...), "Children": append([]int32{}, c.children...),
+		"Bind": [2]int32{c.bindToId, c.bindTime}, "BindBits": s2ObsVec(c.bindPos),
+		"Contact": c.moveContact(), "MoveHit": c.moveHit(), "MoveGuarded": c.moveGuarded(),
+		"ContactType": c.mctype, "ContactTime": c.mctime, "ContactFrame": c.mhv.frame, "Counter": c.counterHit,
+		"HitCount": c.hitCount, "GuardCount": c.guardCount, "Attack": c.atktmp, "Hit": c.hittmp,
+		"HitDef": map[string]any{
+			"Attr": hd.attr, "Id": hd.id, "HitFlag": hd.hitflag, "GuardFlag": hd.guardflag,
+			"Damage": hd.hitdamage, "Chip": hd.guarddamage, "Priority": hd.priority,
+			"HitPause": hd.pausetime, "GuardPause": hd.guard_pausetime,
+			"P1State": hd.p1stateno, "P2State": hd.p2stateno, "P2GetP1State": hd.p2getp1state,
+			"Contact": c.hitdefContact, "Targets": append([]int32{}, c.hitdefTargets...),
+		},
+		"PendingDamage": gh.damage, "Guarded": gh.guarded, "Guard": c.scf(SCF_guard),
+		"GivenPower": gh.power, "EarnedPower": c.mhv.power, "DownTime": gh.down_recovertime,
+		"InGuardDist": c.inguarddist, "KO": c.scf(SCF_ko), "Pause": c.hitPauseTime,
+		"HitPause": c.hitPause(), "PauseMove": c.pauseMovetime, "SuperMove": c.superMovetime,
+		"GetHit": map[string]any{
+			"Frame": gh.frame, "Id": gh.hitid, "Source": gh.playerid, "Attr": gh.attr,
+			"HitTime": gh.hittime, "Shake": gh.hitshaketime, "Slide": gh.slidetime, "CtrlTime": gh.ctrltime,
+			"VelocityBits": [2]int32{s2ObsBits(gh.xvel), s2ObsBits(gh.yvel)},
+			"Fall":         gh.fallflag, "Hits": gh.hitcount, "Guards": gh.guardcount, "Kill": gh.kill,
+			"Damage": gh.hitdamage, "Chip": gh.guarddamage, "Received": c.receivedDmg,
+			"TargetedBy": append([][2]int32{}, gh.targetedBy...),
+		},
+		"NumProj": c.numProj(),
+	}
+}
+
+func s2Snapshot() any {
+	var roots [2]any
+	helpers, projs, effects := []any{}, []any{}, []any{}
+	for i := range roots {
+		for j, c := range sys.chars[i] {
+			if c == nil {
+				continue
+			}
+			if j == 0 {
+				roots[i] = s2ObsActor(c)
+			} else if c.helperIndex > 0 && !c.csf(CSF_destroy) {
+				helpers = append(helpers, s2ObsActor(c))
+			}
+		}
+		for _, p := range sys.projs[i] {
+			if p == nil || p.id < 0 {
+				continue
+			}
+			projs = append(projs, map[string]any{
+				"Seat": i, "Owner": p.ownerId, "Id": p.id, "Anim": p.animNo, "Time": p.time,
+				"Hits": p.hits, "Status": p.status, "Pause": p.hitpause, "Contact": p.contactflag,
+				"PosBits": s2ObsVec(p.pos), "VelBits": s2ObsVec(p.velocity), "RemoveTime": p.removetime,
+			})
+		}
+		for _, e := range sys.explods[i] {
+			if e == nil || e.id == IErr {
+				continue
+			}
+			effects = append(effects, []any{i, e.ownerId, e.id, e.time, e.animNo, e.animPN, s2ObsVec(e.pos),
+				s2ObsBits(e.scale[0]), s2ObsBits(e.scale[1])})
+		}
+	}
+	return map[string]any{
+		"Round": sys.roundNo, "Phase": s2ObsPhase(), "Wins": sys.wins, "Finish": sys.finishType,
+		"Winner": sys.winTeam, "Timer": sys.curRoundTime, "Seed": sys.randseed,
+		"MatchTime": sys.matchTime, "Intro": sys.intro, "Tick": sys.tickCount,
+		"TickBits": s2ObsBits(sys.tickCountF), "NextBits": s2ObsBits(sys.nextAddTime),
+		"Pause": sys.pausetime, "SuperPause": sys.supertime, "Slow": sys.slowtime,
+		"LastId": sys.lastCharId, "Combo": sys.comboCount, "Draws": sys.draws,
+		"Roots": roots, "Helpers": helpers, "Projectiles": projs, "Explods": effects,
+	}
+}

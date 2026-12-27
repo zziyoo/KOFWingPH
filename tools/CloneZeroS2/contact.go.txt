@@ -1,0 +1,65 @@
+package main
+
+import "fmt"
+
+// Only the private candidate calls these from hitResultCheck and tick.
+// The reference uses the pinned host implementations throughout.
+func s2Contact(c, g *Char, hd *HitDef, attack float32) (result, amount int32) {
+	if c.helperIndex != 0 || g.helperIndex != 0 || hd != &c.hitdef || hd.reversal_attr > 0 || g.asf(ASF_autoguard) {
+		panic("unsupported contact")
+	}
+	bounded := true
+	for _, ho := range g.hover {
+		if ho.time != 0 {
+			bounded = false
+			break
+		}
+	}
+	s2Send(map[string]any{"Contact": map[string]any{
+		"Kind": g.ss.stateType.TriggerValue(), "Guard": g.scf(SCF_guard), "Unguardable": c.asf(ASF_unguardable),
+		"AlreadyHit": g.csf(CSF_gethit), "AlreadyGuarded": g.ghv.guarded,
+		"High": hd.guardflag&int32(HF_H) != 0, "Low": hd.guardflag&int32(HF_L) != 0, "Air": hd.guardflag&int32(HF_A) != 0,
+		"Life": g.life, "Damage": hd.hitdamage, "Chip": hd.guarddamage, "Kill": hd.kill, "GuardKill": hd.guard_kill,
+		"NoKO": sys.gsf(GSF_globalnoko) || g.asf(ASF_noko), "NoGuardKO": g.asf(ASF_noguardko),
+		"Attack": attack, "Defence": g.finalDefense, "Bounded": bounded,
+	}})
+	var matched, blocked bool
+	if _, err := fmt.Fscanln(duel.in, &matched, &blocked, &amount); err != nil {
+		panic(err)
+	}
+	g.ghv.kill = hd.kill
+	if matched {
+		g.ghv.kill = hd.guard_kill
+		if blocked {
+			return 2, amount
+		}
+		g.ghv.guardko = true
+	}
+	return 1, amount
+}
+
+func s2React(c *Char, pn int) {
+	protected := sys.gsf(GSF_globalnoko) || c.asf(ASF_noko)
+	guarded := c.ghv.guarded && (c.ghv.damage < c.life || protected || c.asf(ASF_noguardko))
+	s2Send(map[string]any{"Reaction": map[string]any{
+		"Kind": c.ss.stateType.TriggerValue(), "Grounded": c.pos[1] == 0, "Trip": c.ghv._type == HT_Trip,
+		"Guarded": guarded, "Lethal": c.ghv.damage >= c.life && !protected,
+		"ForceStand": c.ghv.forcestand, "ForceCrouch": c.ghv.forcecrouch,
+	}})
+	var state int32
+	if _, err := fmt.Fscanln(duel.in, &state); err != nil {
+		panic(err)
+	}
+	if guarded {
+		c.selfState(state, -1, -1, 0, "")
+		return
+	}
+	if state != 5080 && state != 5070 {
+		if c.ghv.forcestand && c.ss.stateType == ST_C {
+			c.ss.changeStateType(ST_S)
+		} else if c.ghv.forcecrouch && c.ss.stateType == ST_S {
+			c.ss.changeStateType(ST_C)
+		}
+	}
+	c.changeStateEx(state, pn, -1, 0, "")
+}

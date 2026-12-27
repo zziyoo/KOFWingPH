@@ -1,0 +1,285 @@
+package main
+
+import (
+	"bufio"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	"github.com/veandco/go-sdl2/sdl"
+)
+
+// Only the control protocol uses the original standard streams. The engine
+// normally has its own scanner feeding a Lua console.
+type s2Save struct {
+	state *GameState
+	round RoundStartBackup
+	frame int
+}
+
+var duel struct {
+	in          *bufio.Reader
+	out         *json.Encoder
+	lock        sync.Mutex
+	loads       [2][][]any
+	slots       [MaxSaveStates]s2Save
+	masks       [2]int
+	frame       int
+	active      bool
+	events      [][]any
+	visible     bool
+	testingKeys bool
+	taps        [512]bool
+}
+
+func s0Start() {
+	duel.in = bufio.NewReader(os.Stdin)
+	duel.out = json.NewEncoder(os.Stdout)
+	os.Stdout = os.Stderr
+	var err error
+	os.Stdin, err = os.Open(os.DevNull)
+	if err != nil {
+		panic(err)
+	}
+	duel.visible = os.Getenv("ZERO_PLAY") == "1"
+}
+
+func s2Send(record any) {
+	if err := duel.out.Encode(record); err != nil {
+		os.Exit(1)
+	}
+}
+
+func s0Load(pn int, kind, path string) {
+	if pn < 0 || pn > 1 {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	duel.lock.Lock()
+	defer duel.lock.Unlock()
+	duel.loads[pn] = append(duel.loads[pn], []any{"load", kind, filepath.Base(path), fmt.Sprintf("%x", sha256.Sum256(data))})
+}
+func s0Def(pn int, path string, n int32, line int, taken bool) {
+	if pn < 0 || pn > 1 {
+		return
+	}
+	duel.lock.Lock()
+	defer duel.lock.Unlock()
+	duel.loads[pn] = append(duel.loads[pn], []any{"def", filepath.Base(path), n, line, taken})
+}
+
+func s0Reset() {}
+func s0End()   {}
+func s0Begin() {
+	if duel.frame == 1 {
+		Srand(191702)
+		for pn := 0; pn < 2; pn++ {
+			c := sys.chars[pn][0]
+			if c.controller != pn || c.gi().palno != 1 || !sys.ignoreMostErrors {
+				panic("unexpected seat")
+			}
+		}
+	}
+}
+func s0Keys(c *Char, _ [14]bool) (keys [14]bool) {
+	if c != nil && c.playerNo >= 0 && c.playerNo < 2 && duel.active {
+		for i := range keys {
+			keys[i] = duel.masks[c.playerNo]&(1<<i) != 0
+		}
+	}
+	return
+}
+func s2Button() bool { return InputBits(duel.masks[0]|duel.masks[1])&IB_anybutton != 0 }
+
+func s0Event(c *Char, kind string) {
+	if !duel.active {
+		return
+	}
+	duel.events = append(duel.events, []any{kind, c.playerNo, c.helperId, c.ss.no, c.ss.time, c.animNo, c.animPN})
+}
+func s2Site(c *Char, name string) {
+	duel.events = append(duel.events, []any{"site", c.playerNo, c.helperId, name, c.ss.no, c.ss.time})
+}
+func s0Site(c *Char, b *StateBlock, i int, sc StateController) {
+	if !duel.active {
+		return
+	}
+	if _, wrapper := sc.(*StateBlock); wrapper {
+		return
+	}
+	key := b.s0Site
+	if i < len(b.s0Sites) {
+		key = b.s0Sites[i]
+	}
+	if key != "" {
+		name := filepath.Base(key)
+		if p := strings.LastIndex(name, "@"); p > 0 && strings.HasSuffix(strings.ToLower(name[:p]), ".cmd") {
+			name = "CMD" + name[p:]
+		}
+		s2Site(c, name)
+	}
+}
+
+// Only linked at the candidate's root -1 call site. The reference and
+// all helpers run their own compiled StateBytecode.
+func s2Decide(c *Char) {
+	s2Send(map[string]any{"Query": s2Query(c)})
+	var state, line int32
+	var allowed bool
+	if _, err := fmt.Fscanln(duel.in, &state, &line, &allowed); err != nil {
+		panic(err)
+	}
+	if !allowed {
+		duel.events = append(duel.events, []any{"denied", c.playerNo, state, line})
+		return
+	}
+	if state < 0 {
+		return
+	}
+	switch state {
+	case 40, 100, 105, 195, 200, 205, 210, 215, 220, 225, 230, 235, 260, 265, 400, 410, 420, 430, 600, 605, 610, 615, 620, 625, 630, 635:
+	default:
+		panic("unadmitted command")
+	}
+	s2Site(c, fmt.Sprintf("CMD@%d", line))
+	c.changeState(state, -1, -1, "")
+}
+
+func s2Tap(t sdl.KeyboardEvent) {
+	if !(duel.visible || duel.testingKeys) || t.State != sdl.PRESSED || t.Repeat != 0 {
+		return
+	}
+	code := t.Keysym.Scancode
+	if code == sdl.SCANCODE_UNKNOWN {
+		code = sdl.GetScancodeFromKey(t.Keysym.Sym)
+	}
+	if int(code) < len(duel.taps) {
+		duel.taps[code] = true
+	}
+}
+
+// Exercise SDL's own event queue, including a key released before the
+// next poll. The window remains hidden. No OS input or global key hooks.
+func s2TestKeys() (masks [18][2]int) {
+	if duel.visible || duel.frame != 130 {
+		panic("test boundary")
+	}
+	duel.testingKeys = true
+	defer func() { duel.testingKeys = false }()
+	for i, name := range []string{"W", "S", "A", "D", "J", "K", "U", "I", "O",
+		"Up", "Down", "Left", "Right", "Keypad 1", "Keypad 2", "Keypad 4", "Keypad 5", "Keypad 6"} {
+		code := sdl.GetScancodeFromName(name)
+		if code == sdl.SCANCODE_UNKNOWN {
+			panic(name)
+		}
+		// This SDL binding takes a pointer and copies an entire SDL_Event union.
+		e := new(struct {
+			sdl.KeyboardEvent
+			padding [64]byte
+		})
+		e.KeyboardEvent = sdl.KeyboardEvent{Type: sdl.KEYDOWN, State: sdl.PRESSED, Keysym: sdl.Keysym{Scancode: code, Sym: sdl.GetKeyFromScancode(code)}}
+		if filtered, err := sdl.PushEvent(e); err != nil || filtered {
+			panic("keydown")
+		}
+		e.Type, e.State = sdl.KEYUP, sdl.RELEASED
+		if filtered, err := sdl.PushEvent(e); err != nil || filtered {
+			panic("keyup")
+		}
+		sys.window.pollEvents()
+		masks[i] = s2Keyboard()
+		if s2Keyboard() != [2]int{} {
+			panic("sticky tap")
+		}
+	}
+	return
+}
+
+func s2Keyboard() (keys [2]int) {
+	if !duel.visible && !duel.testingKeys {
+		panic("keyboard only for play")
+	}
+	a, b := sys.chars[0][0], sys.chars[1][0]
+	sys.window.SetTitle(fmt.Sprintf("Zero  |  R%d   %d : %d   |   P1   %d HP   %d POW    /    P2   %d HP   %d POW", sys.roundNo, sys.wins[0], sys.wins[1], a.life, a.power, b.life, b.power))
+	// A tap can begin and end between polls. Its keydown belongs to the
+	// next simulated tick, even in a slow-motion interval.
+	defer clear(duel.taps[:])
+	var held []uint8
+	if duel.visible && sdl.GetKeyboardFocus() != nil {
+		held = sdl.GetKeyboardState()
+	}
+	for pn, layout := range [2][9]sdl.Scancode{
+		{sdl.SCANCODE_W, sdl.SCANCODE_S, sdl.SCANCODE_A, sdl.SCANCODE_D, sdl.SCANCODE_J, sdl.SCANCODE_K, sdl.SCANCODE_U, sdl.SCANCODE_I, sdl.SCANCODE_O},
+		{sdl.SCANCODE_UP, sdl.SCANCODE_DOWN, sdl.SCANCODE_LEFT, sdl.SCANCODE_RIGHT, sdl.SCANCODE_KP_1, sdl.SCANCODE_KP_2, sdl.SCANCODE_KP_4, sdl.SCANCODE_KP_5, sdl.SCANCODE_KP_6},
+	} {
+		for i, code := range layout {
+			if duel.taps[code] || held != nil && held[code] != 0 {
+				keys[pn] |= [9]int{1, 2, 4, 8, 16, 32, 128, 256, 1024}[i]
+			}
+		}
+	}
+	return
+}
+
+func s2Done() bool { return sys.roundOver() && sys.matchOver() }
+
+// Enter only on tickFrame, before runNextRound. An entire KO slow-motion
+// interval (including collision on tickNextFrame) is one logical step.
+func s2Boundary() {
+	if !duel.active {
+		duel.active = true
+		Srand(191702)
+		s2Send(map[string]any{"Loaded": duel.loads})
+	} else {
+		s2Send(map[string]any{"Frame": duel.frame, "Input": duel.masks, "Events": duel.events, "Done": s2Done(), "End": s2Snapshot()})
+	}
+	for {
+		var op string
+		var i, j int
+		if _, err := fmt.Fscanln(duel.in, &op, &i, &j); err != nil {
+			os.Exit(0)
+		}
+		switch op {
+		case "quit":
+			os.Exit(0)
+		case "keys":
+			s2Send(s2Keyboard())
+		case "testkeys":
+			s2Send(s2TestKeys())
+		case "step":
+			if s2Done() || i&^1471 != 0 || j&^1471 != 0 {
+				panic("bad step")
+			}
+			duel.frame++
+			duel.masks = [2]int{i, j}
+			duel.events = [][]any{}
+			return
+		case "save":
+			sys.savePool.curStateID = i
+			sys.savePool.Free(i)
+			state := NewGameState()
+			state.SaveState(i)
+			duel.slots[i] = s2Save{state, sys.roundBackup, duel.frame}
+			s2Send(map[string]any{"Frame": duel.frame, "Done": s2Done(), "End": s2Snapshot()})
+		case "load":
+			cut := duel.slots[i]
+			if cut.state == nil {
+				panic("empty slot")
+			}
+			sys.loadPool.curStateID = i
+			sys.loadPool.Free(i)
+			cut.state.LoadState(i)
+			duel.frame = cut.frame
+			sys.roundBackup = cut.round
+			s2Send(map[string]any{"Frame": duel.frame, "Done": s2Done(), "End": s2Snapshot()})
+		default:
+			panic("unknown operation")
+		}
+	}
+}

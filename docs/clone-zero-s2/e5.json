@@ -1,0 +1,28 @@
+{
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "cancelWindows": 14,
+  "e5": "2e9e83406b8bd69fa7ef22ecfd5eac4c9868ed8e",
+  "e5BlobSha256": {
+    "controls": "f9333444eee34fa05f0d066f8505ed57ead9a62acca1409d1f5e41863ca1f722",
+    "fighter": "c832da83a3a8d895e4099ea143cc4dc1b90900d7960125added2c21a426dee49",
+    "joint": "5bb0a89ec1a73fa08cb942ec2a7628e5247304f5509bdf3cc97650601ccae183",
+    "loader": "cb9472690bb1093b61bafae3d39dd5ef89810fa3c9ff9396698d9e0961c3c494",
+    "reflection": "a4cb51cc2f1293f365c390e63d4a28a0096166b8c7884e364c2fca9ea94e69f3",
+    "returns": "d7bb8ce6a282d7d502df1fff844194d3fcc70c23dddb7a23308fa1ca2dcd2d53",
+    "route": "8871b6a188691d4c81a37c9980308cce9bd1a45ad7dbe65646381594699b8884",
+    "samples": "30a103acec986ef30398f59c82dd1dcede21d19006040bb5d1ff4051acfb5eed",
+    "settlement": "0ff69610369a3b7eccb997afd79ddc02593ee5f4cca9913b0311939545dc401b",
+    "strikes": "3ec4edd78a22c5ef389fdbf1f4f92db8c0a467a71f090d3ea1ddbf89931e9589"
+  },
+  "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "envelopeSha256": "3c6c44d1cc34edede33fe962924353fd21656554ef15ecf7aaca31c2a5fa9502",
+  "hidden": true,
+  "historicalCases": {
+    "joint": 2,
+    "reflection": 12,
+    "route": 24,
+    "strikes": 16
+  },
+  "membersSha256": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
+  "runtimeAdmitted": false
+}
