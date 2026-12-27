@@ -4,9 +4,26 @@
 
 ## 入口和依赖
 
-[SourceDuelProgram](../../core/BattleCore/Simulation/SourceDuelProgram.cs) 在 BattleCore 内提供 `Link`、`Open`、`Step(p1, p2)`、`Save` 和 `Restore`。正式入口只读取三个固定 SHA-256 的私有转换结果。S0 与 S1 提供既有的来源约束和 S2 命令、接触与反应逻辑。S3 从授权原包重新提取 71 个状态体、601 个控制器、94 个 AIR 动作、47 条人类指令变体。转换过程不读采证记录。
+[统一入口](../../core/BattleCore/Simulation/BattleSimulation.SourceDuel.cs)只在显式创建隐藏宿主时接入。每次推进都调用同一个 `BattleSimulation.Step(BattleState, FrameInput)`。命令行使用的 [Session](../../core/BattleCore/Simulation/SourceDuelProgram.Snapshot.cs) 负责物理按键转换、保存和取回这个入口返回的状态。
+
+正式入口只读取三个固定 SHA-256 的私有转换结果。S0 与 S1 提供既有的来源约束和 S2 命令、接触与反应逻辑。S3 从授权原包重新提取 71 个状态体、601 个控制器、94 个 AIR 动作、47 条人类指令变体。转换过程不读采证记录。
 
 [命令行进程](../../tools/CloneZeroS3/Run/Program.cs) 只引用 BattleCore。它不启动 Ikemen，不接受对手事实、目标状态、判定结果或预录帧。外面可以送入两席世界坐标按键和本局存档槽号。比较器[检查 .NET 清单并以硬链接临时装配](../../tools/CloneZeroS3/pipe.py)两个程序集、运行配置和三个私有程序，使用空工作目录与仅含 .NET 路径的 PATH。此项验证的是实际依赖，不构成操作系统安全沙箱。执行期间没有 Standing 适配器，也没有 S2 Live 或 Go 回退。
+
+在已有三个转换文件的内存字节时可以直接使用以下接口。
+
+```csharp
+var intro = SourceIntroProgram.Link(s0Bytes, hidden: true);
+var motion = SourceMotionProgram.Link(s1Bytes, intro, hidden: true);
+var program = SourceDuelProgram.Link(s3Bytes, motion, hidden: true);
+var sim = BattleSimulation.CreateSourceDuel(program, hidden: true);
+BattleState state = sim.BeginSourceDuel();
+BattleStepResult first = sim.Step(state, FrameInput.Empty(state.Frame));
+var root = first.State.Fighter(0).SourceDuel;
+var scene = first.State.SourceDuel!.Scene;
+```
+
+状态版本 43 保留两席的实际状态号、未初始化请求、状态和动画归属、元素时钟、生命与判碰上下文。两席均为 `SourceControlled`。只读的定点视图使用 Y 轴向上和世界速度，源状态按原方向和单精度继续积分。接触时的框、命中或格挡、KO 及局终事件通过 `BattleStepResult` 提供，源程序事件保留单独的有序列表。KO 后仍执行胜利姿态，最后一拍才提交局终。每个切点可以重新分叉，跨宿主、篡改状态、错帧输入、普通模拟器和旧序列化入口一律拒绝。
 
 | 路径 | 正式执行 | 验证范围 |
 | --- | --- | --- |
@@ -31,7 +48,11 @@
 - [新增 22 组](../../tools/CloneZeroS3/edges.py)左右各一，共 4,200 拍、140 个切点、10,042 拍恢复后缀。包括远近阈值相邻两个走位时长、攻击框可达与后退一步挥空、轻重攻击同拍相交、上下段防御、临界松防与迟防、停顿末拍取消、十拍双击临界值、后跃、挑衅、反向同按和持续推挤。
 - 初版红例包含助手出生少一次动画事件、首个可控拍倒计时少扣一拍、旧版纵向距离触发提前、反击标记未过期、固定镜头的四分之一单位取整和跟随速度。局部测试另验证短跳未换边、长跳越界拒绝、外部改写返回值不污染会话和存档。
 
-首轮完整回归 6,974 项通过，失败和跳过均为零。旧 6,943 项按显示名、结果、重复次数计算的摘要与 S2 一致，S3 新增 31 项。另有 S2 的 13 项与 S3 的 12 项 Python 测试。S3 使用 BattleCore 内独立的 `SourceDuelProgram.Session.Step`，未将这套私有规则注册到通用 `BattleSimulation.Step(BattleState, …)` 或选人流程。
+统一入口接入前，反射红测缺少两处宿主调用、战斗状态、角色状态和事件列表。接入后五项均可用。双席直接入口测试覆盖同一帧分支出拳与出脚、命中确认前后的状态头、站防、非法输入与宿主、按当前状态决策的完整比赛、事件编号和换局恢复。统一入口与首版 S3 的整场、专项和补充边界输出摘要一致。
+
+首轮接入发现旧版 v29 回放布局的九个失败和既有非法状态号 20 的一个失败。把三项属性按既有规则登记为必须为空的历史扩展，保留原布局摘要，活动的 S3 字段两种编码都拒绝。导入动作占用独立枚举区间 `0x100`。未更新任何旧测试预期。对照首轮失败列表，十项均在 186 项兼容复验中通过。
+
+本轮完整回归 6,984 项通过，失败和跳过均为零。旧 6,943 项按显示名、结果、重复次数计算的摘要与 S2 一致，S3 新增 41 项。另有 S2 的 13 项与 S3 的 12 项 Python 测试。
 
 ## 本地复核
 

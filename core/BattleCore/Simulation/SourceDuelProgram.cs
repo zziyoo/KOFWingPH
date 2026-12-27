@@ -78,56 +78,6 @@ public sealed partial class SourceDuelProgram
 
     public Session Open() => new(this);
 
-    // Worlds are detached before writing. A cut only holds one immutable-by-ownership world.
-    // The diagnostic digest covers command progress, pending effects and internal clocks too.
-    public sealed class Checkpoint
-    {
-        private static readonly JsonSerializerOptions FingerprintOptions = new() { IncludeFields = true };
-        internal object Owner { get; }
-        internal object Data { get; }
-        internal Checkpoint(object owner, object data) => (Owner, Data) = (owner, data);
-        public string Fingerprint => Convert.ToHexString(SHA256.HashData(
-            JsonSerializer.SerializeToUtf8Bytes(Data, Data.GetType(), FingerprintOptions)));
-    }
-
-    public sealed class Session
-    {
-        private readonly SourceDuelProgram _program;
-        private readonly object _identity = new();
-        private World _world;
-
-        internal Session(SourceDuelProgram program)
-        {
-            _program = program;
-            _world = new World();
-            new Stepper(program, _world).StartRound();
-        }
-
-        public Checkpoint Save() => new(_identity, _world);
-        public void Restore(Checkpoint cut)
-        {
-            ArgumentNullException.ThrowIfNull(cut);
-            if (cut.Owner != _identity || cut.Data is not World world)
-                throw new ArgumentException("Foreign duel checkpoint.", nameof(cut));
-            _world = world;
-        }
-
-        public int Frame => _world.Frame;
-        public bool Done => _world.Done;
-        public DuelScene Current => new Stepper(_program, _world).Scene();
-
-        public DuelFrame Step(int p1, int p2)
-        {
-            if ((p1 & ~1471) != 0) throw new ArgumentOutOfRangeException(nameof(p1));
-            if ((p2 & ~1471) != 0) throw new ArgumentOutOfRangeException(nameof(p2));
-            if (Done) throw new InvalidOperationException("The match has ended.");
-            var next = _world.Copy();
-            var result = new Stepper(_program, next).Run(p1, p2);
-            _world = next;
-            return result;
-        }
-    }
-
     private sealed class World
     {
         public int Frame, Round, Intro, Timer, Finish, Winner, Slow;

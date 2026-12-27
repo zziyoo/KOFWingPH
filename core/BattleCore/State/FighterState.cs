@@ -97,6 +97,9 @@ public readonly record struct FighterState(
     FixedPoint SourceVelocityY = default,
     bool SourceVelocitySet = false)
 {
+    /// <summary>Exact live source action for a hidden two-root duel, including a deferred header.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Simulation.SourceDuelRoot? SourceDuel { get; internal init; }
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLiteralState? SourceLiteral {get;init;}
@@ -210,7 +213,7 @@ public readonly record struct FighterState(
     public int ProjectileSpawnMask { get; init; } = ProjectileSpawnMask;
 
     /// <summary>是否处于招式阶段（Startup/Active/Recovery）或空中攻击。</summary>
-    public bool IsInMove =>
+    public bool IsInMove => SourceDuel is { Move: "A" } ||
         LogicState is FighterLogicState.Startup
             or FighterLogicState.Active
             or FighterLogicState.Recovery
@@ -225,13 +228,19 @@ public readonly record struct FighterState(
     /// 需要逻辑空中资格的调用点（身体宽度、受击/防御反应、投技资格、地面推挤排除等）一律读取
     /// 本属性；只有真正需要几何高度的计算才读 <see cref="PositionY"/>。</para>
     /// </summary>
-    public bool IsAirborne => LogicState.IsAirborneLike() ||
+    public bool IsAirborne => SourceDuel != null ? SourceDuel.Kind == "A" : LogicState.IsAirborneLike() ||
         (LogicState == FighterLogicState.BackDash && PositionY > FixedPoint.Zero) ||
         (IsInMove && (PositionY > FixedPoint.Zero || AuthoredAirMotion));
 
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
     {
+        if (SourceDuel != null) {
+            SourceDuel.Validate(this);
+            return;
+        }
+        if (LogicState == FighterLogicState.SourceControlled)
+            throw new ArgumentException("Missing source action for a source-controlled fighter.");
         SourceAction?.Validate();
         SourceNeutral?.Validate();
         SourceLocalPaletteFx?.Validate();

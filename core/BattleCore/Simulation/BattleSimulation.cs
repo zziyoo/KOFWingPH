@@ -422,6 +422,8 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (_sourceDuel != null || state.SourceDuel != null || state.StateVersion == BattleState.SourceDuelVersion)
+            return StepSourceDuel(state, input);
         if (ReversalPlan != null) ReversalPlan.Require(state);
         else if (state.Fighter(0).RootReversal != null || state.Fighter(1).RootReversal != null)
             throw new ArgumentException("Root reversal history requires its opt-in plan.");

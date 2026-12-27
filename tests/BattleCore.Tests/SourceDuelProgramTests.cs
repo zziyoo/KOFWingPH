@@ -1,5 +1,8 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
 using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
@@ -308,5 +311,206 @@ public sealed class SourceDuelProgramTests
             }
         }
         Assert.True(refused);
+    }
+
+    [DuelTheory]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void FormalStepOwnsBothBodiesAndPhysicalContacts(int seat, bool block)
+    {
+        var sim = BattleSimulation.CreateSourceDuel(Program.Value, hidden: true);
+        var state = sim.BeginSourceDuel();
+        Assert.Equal(BattleState.SourceDuelVersion, state.StateVersion);
+        Assert.All(state.Fighters, f => {
+            Assert.Equal(FighterLogicState.SourceControlled, f.LogicState);
+            Assert.Equal(5900, f.SourceDuel!.Number);
+            Assert.Equal(1500, f.Health);
+        });
+        var advance = seat == 0 ? InputBits.Right : InputBits.Left;
+        FrameInput Keys(int frame, InputBits a, InputBits b = 0) =>
+            seat == 0 ? new(frame, a, b) : new(frame, b, a);
+        for (int f = 0; f < 158; ++f) {
+            var input = Keys(f, f is >= 130 and < 157 ? advance : 0, block && f == 157 ? advance : 0);
+            BattleStepResult step = sim.Step(state, input);
+            Assert.True(step.AdvancedExactlyOneFrame);
+            Assert.NotSame(state, step.State);
+            Assert.Equal(input, step.Input);
+            Assert.Equal(f, state.Frame);
+            Assert.Equal(f + 1, step.State.Frame);
+            Assert.Equal(step.State.SourceDuel!.Scene.Timer, step.State.RoundTimerRemainingFrames);
+            state = step.State;
+        }
+        string before = state.SourceDuel!.Fingerprint;
+        var def = block ? advance : InputBits.None;
+        var start = sim.Step(state, Keys(158, InputBits.LightPunch, def));
+        Assert.Contains(start.Events, e => e.Type == BattleEventType.MoveStarted && e.SourceFighterId == seat);
+        Assert.Contains(start.SourceDuelEvents!, e => e.Kind == "init" && e.Seat == seat && e.State == 205);
+        Assert.Equal(205, start.State.Fighter(seat).SourceDuel!.Number);
+        Assert.Equal(200, start.State.Fighter(seat).SourceDuel!.Animation);
+        var kick = sim.Step(state, Keys(158, InputBits.LightKick, def));
+        Assert.Equal(225, kick.State.Fighter(seat).SourceDuel!.Number);
+        Assert.Equal(before, state.SourceDuel.Fingerprint);
+        Assert.Equal(start.State.SourceDuel!.Fingerprint,
+            sim.Step(state, start.Input).State.SourceDuel!.Fingerprint);
+
+        BattleStepResult hit = start;
+        for (int f = 159; f <= 161; ++f)
+            hit = sim.Step(hit.State, Keys(f, 0, def));
+        Assert.Equal(1500, hit.State.Fighter(1 - seat).Health);
+        var target = hit.State.Fighter(1 - seat).SourceDuel!;
+        Assert.Equal(block ? 150 : 5000, target.Number);
+        Assert.True(target.Pending);
+        Assert.Equal(block ? 0 : 56, target.PendingDamage);
+        var contact = Assert.Single(hit.Contacts);
+        Assert.Equal(seat, contact.AttackerId);
+        Assert.Equal(1 - seat, contact.TargetId);
+        var box = Assert.Single(hit.ContactBoxes);
+        Assert.Equal(block, box.Blocked);
+        Assert.Equal(contact.MoveId, box.MoveId);
+        var ev = Assert.Single(hit.Events, e => e.Type == (block ? BattleEventType.Blocked : BattleEventType.Hit));
+        Assert.Equal(contact.MoveId, ev.MoveId);
+        Assert.Equal(target.PendingDamage, ev.Amount);
+        Assert.Equal(161, ev.Frame);
+        Assert.Contains(hit.EventAnchors, a => a.EventId == ev.EventId);
+        var settled = sim.Step(hit.State, Keys(162, 0, def));
+        Assert.Equal(block ? 1500 : 1444, settled.State.Fighter(1 - seat).Health);
+        Assert.True(settled.State.Fighter(seat).Power > 0);
+        Assert.Empty(settled.Contacts);
+        Assert.DoesNotContain(settled.Events, e => e.Type is BattleEventType.Hit or BattleEventType.Blocked);
+    }
+
+    [DuelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void HiddenDispatchRejectsForeignOrModifiedStateAndWrongClock(int seat)
+    {
+        Assert.Throws<ArgumentException>(() => BattleSimulation.CreateSourceDuel(Program.Value, false));
+        var sim = BattleSimulation.CreateSourceDuel(Program.Value, true);
+        var other = BattleSimulation.CreateSourceDuel(Program.Value, true);
+        var ordinary = new BattleSimulation();
+        var state = sim.BeginSourceDuel();
+        var input = FrameInput.Empty(0);
+        string fingerprint = state.SourceDuel!.Fingerprint;
+        Assert.Throws<NotSupportedException>(() => ordinary.Step(state, input));
+        Assert.Throws<InvalidOperationException>(() => ordinary.BeginSourceDuel());
+        Assert.Throws<ArgumentException>(() => other.Step(state, input));
+        Assert.Throws<ArgumentException>(() => sim.Step(BattleState.CreateDefault(), input));
+        Assert.Throws<ArgumentException>(() => sim.Step(state with { SourceGameTimeBase = 5 }, input));
+        Assert.Throws<ArgumentException>(() => new BattleState(0, state.Fighters, BattleState.CurrentStateVersion));
+        Assert.Throws<ArgumentException>(() => BattleState.CreateDefault(BattleState.SourceDuelVersion));
+        Assert.Throws<InvalidOperationException>(() => sim.Step(state, FrameInput.Empty(1)));
+        foreach (InputBits bad in new[] { InputBits.SourceC, InputBits.SourceZ, InputBits.Taunt, (InputBits)32768 })
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                sim.Step(state, seat == 0 ? new(0, bad, 0) : new(0, 0, bad)));
+        var view = state.SourceDuel.Scene;
+        view.Roots[seat].Vars.Clear();
+        view.Wins[seat] = 2;
+        Assert.Equal(fingerprint, state.SourceDuel.Fingerprint);
+        var first = sim.Step(state, input);
+        Assert.Equal(190, first.State.Fighter(seat).SourceDuel!.Number);
+        Assert.Equal(5900, state.Fighter(seat).SourceDuel!.Number);
+    }
+
+    [DuelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void FormalHostRunsFeedbackDrivenRoundsAndReplaysTheTransition(int seat)
+    {
+        var sim = BattleSimulation.CreateSourceDuel(Program.Value, true);
+        var state = sim.BeginSourceDuel();
+        int verdicts = 0, knockouts = 0, rounds = 0, hits = 0;
+        var seen = new HashSet<int>();
+        while (!state.SourceDuel!.Done && state.Frame < 5000) {
+            var a = state.Fighter(seat);
+            var b = state.Fighter(1 - seat);
+            var root = a.SourceDuel!;
+            var other = b.SourceDuel!;
+            var key = InputBits.None;
+            if (state.SourceDuel.Phase == 2 && root.Control && other.Life > 0)
+                key = Math.Abs(other.X - root.X) > 40
+                    ? (other.X > root.X ? InputBits.Right : InputBits.Left)
+                    : other.Control ? InputBits.HeavyPunch : InputBits.None;
+            var input = seat == 0 ? new FrameInput(state.Frame, key, 0) : new FrameInput(state.Frame, 0, key);
+            var step = sim.Step(state, input);
+            var next = step.State;
+            Assert.Equal(state.Frame + 1, next.Frame);
+            Assert.Equal(next.SourceDuel!.RoundNumber, state.SourceDuel.RoundNumber + (state.Round.IsFinished ? 1 : 0));
+            Assert.All(next.Fighters, f => {
+                Assert.Equal(FighterLogicState.SourceControlled, f.LogicState);
+                var source = f.SourceDuel!;
+                Assert.Equal(source.Life, f.Health);
+                Assert.Equal(source.Power, f.Power);
+                Assert.Equal((long)(source.X * 65536), f.PositionX.RawValue);
+                Assert.Equal((long)(-source.Y * 65536), f.PositionY.RawValue);
+                Assert.Equal((long)(source.Vx * source.FacingSign * 65536), f.VelocityX.RawValue);
+                Assert.Equal((long)(-source.Vy * 65536), f.VelocityY.RawValue);
+                Assert.Equal(source.Kind == "A", f.IsAirborne);
+                Assert.Equal(source.Move == "A", f.IsInMove);
+            });
+            if (state.Round.IsFinished) {
+                ++rounds;
+                Assert.Equal(1, rounds);
+                Assert.False(next.Round.IsFinished);
+                Assert.All(next.Fighters, f => Assert.Equal(1500, f.Health));
+                Assert.Equal(a.Power, next.Fighter(seat).Power);
+                Assert.Equal(b.Power, next.Fighter(1 - seat).Power);
+                var replay = sim.Step(state, input);
+                Assert.Equal(next.SourceDuel.Fingerprint, replay.State.SourceDuel!.Fingerprint);
+                Assert.Equal(step.SourceDuelEvents, replay.SourceDuelEvents);
+            } else {
+                Assert.Equal(b.Health - other.PendingDamage, next.Fighter(1 - seat).Health);
+            }
+            foreach (var e in step.Events) {
+                Assert.True(seen.Add(e.EventId));
+                Assert.Equal(state.Frame, e.Frame);
+                Assert.Equal(seat, e.SourceFighterId);
+                if (e.Type == BattleEventType.Hit) {
+                    ++hits;
+                    Assert.Equal(next.Fighter(1 - seat).SourceDuel!.PendingDamage, e.Amount);
+                } else if (e.Type == BattleEventType.Knockout) {
+                    Assert.False(next.Round.IsFinished);
+                    Assert.Equal(0, next.Fighter(1 - seat).Health);
+                    ++knockouts;
+                } else if (e.Type == BattleEventType.RoundEnded) {
+                    ++verdicts;
+                    Assert.Equal(knockouts, verdicts);
+                    Assert.Equal(seat, next.Round.WinnerFighterId);
+                    Assert.Equal((int)next.Round.Outcome, e.Amount);
+                }
+            }
+            state = next;
+        }
+        Assert.True(state.SourceDuel!.Done);
+        Assert.Equal(2, verdicts);
+        Assert.Equal(2, knockouts);
+        Assert.Equal(1, rounds);
+        Assert.True(hits > 2);
+        Assert.Throws<InvalidOperationException>(() => sim.Step(state, FrameInput.Empty(state.Frame)));
+        Assert.Throws<NotSupportedException>(() => BattleCheckpoint.Write(state));
+    }
+
+    [DuelTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HistoricalCodecsRejectEveryLiveDuelDomain(bool fields)
+    {
+        var options = fields ? O2.ReplayV29.Fields : O2.ReplayV29.Trace;
+        var host = BattleSimulation.CreateSourceDuel(Program.Value, true);
+        var result = host.Step(host.BeginSourceDuel(), FrameInput.Empty(0));
+        var original = BattleState.CreateDefault();
+        var ordinary = new BattleStepResult(0, 1, FrameInput.Empty(0), original);
+        _ = JsonSerializer.SerializeToUtf8Bytes(ordinary, options);
+        Assert.DoesNotContain("SourceDuel", JsonSerializer.Serialize(ordinary, options));
+        Assert.DoesNotContain("SourceDuel", JsonSerializer.Serialize(ordinary));
+        void Reject(object value) => Assert.Throws<NotSupportedException>(() =>
+            JsonSerializer.SerializeToUtf8Bytes(value, options));
+        Reject(result);
+        Reject(result.State);
+        Reject(result.State.Fighter(0));
+        Reject(result.State.Fighter(1));
+        Reject(original with { SourceDuel = result.State.SourceDuel });
+        Reject(ordinary with { SourceDuelEvents = result.SourceDuelEvents });
     }
 }

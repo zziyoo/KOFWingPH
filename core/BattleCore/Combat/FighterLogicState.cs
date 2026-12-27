@@ -122,6 +122,10 @@ public enum FighterLogicState
 
     /// <summary>急退落地恢复（原版 State 106）：贴地固定帧数后恢复待机。</summary>
     BackDashLanding = 19,
+
+    /// <summary>Both roots execute imported state bodies. See FighterState.SourceDuel for the action.</summary>
+    // Imported state machines use a separate range. Legacy numeric states 0..19 retain their wire meanings.
+    SourceControlled = 0x100,
 }
 
 /// <summary>

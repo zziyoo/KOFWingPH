@@ -23,11 +23,11 @@ internal static class ReplayV29
     private static readonly Dictionary<Type, string[]> Extensions = new()
     {
         [typeof(BattleState)] = [
-            "RootThrow", "ImportedThrow", "NormalThrow", "SourceObjects", "SourceOpening", "SourceRandom",
+            "SourceDuel", "RootThrow", "ImportedThrow", "NormalThrow", "SourceObjects", "SourceOpening", "SourceRandom",
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
             "SourceTargetRoundSerial", "SourceTargetSelection"],
         [typeof(FighterState)] = [
-            "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
+            "SourceDuel", "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
             "SourceCommandClock", "SourceEntryLife", "SourceLocalPaletteFx", "SourceNeutral",
             "PendingNativeRoundAir", "PendingNativeRoundContext", "LastHitContactEpoch",
             "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet"],
@@ -36,7 +36,7 @@ internal static class ReplayV29
             "WinnerTick", "WinnerBranch", "SelectorRound", "KnockoutWaitSourceId", "SourceExit"],
         [typeof(ScriptedPauseState)] = ["BufferSourceCommandsThisTick"],
         [typeof(SuperPauseState)] = ["EndCommandBufferFrames"],
-        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
+        [typeof(BattleStepResult)] = ["SourceDuelEvents", "RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
         [typeof(BattleEvent)] = ["SourceObjectId"],
         [typeof(AttackContactBox)] = ["SourceObjectId"],
         [typeof(EventAnchor)] = ["SourceObjectId"]

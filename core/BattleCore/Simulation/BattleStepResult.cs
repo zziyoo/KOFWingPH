@@ -13,6 +13,9 @@ public sealed record BattleStepResult
     /// <summary>推进前的逻辑帧号。</summary>
     public int FrameBefore { get; }
     internal IReadOnlyList<RootTrace>? RootTraces { get; init; }
+    /// <summary>Source requests, headers, AIR changes and controller sites in execution order.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<DuelEvent>? SourceDuelEvents { get; internal init; }
     internal Combat.HitDecision? ReceiverObservation { get; init; }
 
     /// <summary>推进后的逻辑帧号。</summary>

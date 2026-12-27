@@ -36,6 +36,9 @@ public sealed record BattleState
     public const int CurrentStateVersion = 30;
     public const int SourceExplodsVersion = 41;
     public const int SourceObjectPhasesVersion = 42;
+    public const int SourceDuelVersion = 43;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Simulation.SourceDuelProgram.Snapshot? SourceDuel { get; internal init; }
     public const int SourceObjectsStateVersion = 31;
     public const int SourceObjectInputStateVersion = 32;
     public const int SourceGlobalsStateVersion = 34;
@@ -143,6 +146,11 @@ public sealed record BattleState
         PendingThrow = pendingThrow;
         Frame = frame;
         Fighters = Array.AsReadOnly(fighters.ToArray());
+        foreach (var root in Fighters) {
+            bool duel = stateVersion == SourceDuelVersion;
+            if (duel != (root.LogicState == FighterLogicState.SourceControlled) || duel != (root.SourceDuel != null))
+                throw new ArgumentException("Source duel roots require a dedicated two-root battle snapshot.");
+        }
         for (int seat=0;seat<2;seat++)
             if (Fighters[seat].SourceLiteral is {} literal)
             {

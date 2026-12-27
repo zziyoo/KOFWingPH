@@ -46,6 +46,8 @@ public sealed partial class SourceDuelProgram
             if (body.Anim.HasValue) ChangeAnim(a, body.Anim.Value, a.Seat);
             if (body.Ctrl.HasValue) a.Ctrl = body.Ctrl != 0;
             a.Pending = false;
+            if (a.Helper == 0 && a.Move == "A")
+                Emit(BattleEventType.MoveStarted, a.Seat, a.Seat, Action(a));
             Event(a, "init");
         }
 

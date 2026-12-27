@@ -13,7 +13,7 @@ from edges import probes
 GROUP = "NewKOF.BattleCore.Tests.SourceDuelProgramTests."
 S2 = ROOT / "docs/clone-zero-s2/receipt.json"
 DOC = ROOT / "docs/clone-zero-s3/receipt.json"
-S3_TESTS = 31
+S3_TESTS = 41
 
 
 def load(path):

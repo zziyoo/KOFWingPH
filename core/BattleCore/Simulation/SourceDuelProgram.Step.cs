@@ -9,8 +9,9 @@ public sealed partial class SourceDuelProgram
         // S2 blank stage, round.def and legacy fight-screen defaults.
         private const int StartWait = 30, Control = 4, OverWait = 45, HitTime = 10;
         private const int WinTime = 45, OverTime = 120, FadeOut = 30;
-        private int Phase => _w.Intro > Control + 1 ? 0 : _w.Intro > 0 ? 1 :
-            _w.Finish == 0 ? 2 : _w.Intro < -OverWait ? 4 : 3;
+        private int Phase => PhaseOf(_w);
+        public static int PhaseOf(World w) => w.Intro > Control + 1 ? 0 : w.Intro > 0 ? 1 :
+            w.Finish == 0 ? 2 : w.Intro < -OverWait ? 4 : 3;
 
         public void StartRound()
         {
@@ -61,6 +62,7 @@ public sealed partial class SourceDuelProgram
                 if (_w.Roots[0].KO || _w.Roots[1].KO) {
                     _w.Winner = _w.Roots[0].KO ? 1 : 0;
                     _w.Finish = 1;
+                    Emit(BattleEventType.Knockout, _w.Winner, 1 - _w.Winner, null);
                 }
             }
             if (_w.Finish != 0) {
@@ -79,6 +81,8 @@ public sealed partial class SourceDuelProgram
                 if (_w.HoldWin && _w.Intro == -OverWait - 2 - OverTime + FadeOut) ++_w.Intro;
                 if (_w.Intro < -OverWait - OverTime) {
                     _w.RoundOver = true;
+                    var outcome = _w.Winner == 0 ? RoundOutcome.P1Win : RoundOutcome.P2Win;
+                    Emit(BattleEventType.RoundEnded, _w.Winner, -1, null, (int)outcome);
                     _w.Done = _w.Wins[_w.Winner] == 2;
                 }
                 if (_w.Slow > 0) --_w.Slow;
@@ -225,7 +229,7 @@ public sealed partial class SourceDuelProgram
 
         private static int Priority(Actor a) => a.Move switch { "A" => 2, "I" => 1, _ => 0 };
 
-        public DuelFrame Run(int p1, int p2)
+        public void Run(int p1, int p2)
         {
             Round(p1, p2);
             var (first, second) = (_w.Roots[0], _w.Roots[1]);
@@ -251,7 +255,6 @@ public sealed partial class SourceDuelProgram
             UpdateCamera(tracking);
             ++_w.Frame;
             _w.Random = _random.State;
-            return new(_w.Frame, [p1, p2], _w.Done, [.. _events], Scene());
         }
     }
 }

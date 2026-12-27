@@ -107,6 +107,8 @@ public static partial class BattleCheckpoint
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if (state.SourceDuel != null || state.StateVersion == BattleState.SourceDuelVersion)
+            throw new NotSupportedException("A hidden duel requires a complete linked snapshot.");
         state.NormalThrow?.Validate(state);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);

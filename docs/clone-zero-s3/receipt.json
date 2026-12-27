@@ -17,14 +17,14 @@
     "s1": "29f8dbade6d26a379cdeacbb0bce3de6d98d4e79a33185ac1136e943314f241a"
   },
   "regression": {
-    "passed": 6974,
+    "passed": 6984,
     "failed": 0,
     "skipped": 0,
     "s2": 6943,
-    "added": 31,
-    "trxSha256": "5b8e422b662f86463ee9dafa15bc3f6c35777426a01f1f4201fb5bfc04a98288",
+    "added": 41,
+    "trxSha256": "b18f33406252bb36f15a500e8b85307cfb1c0adb343037466b022e6e74c152bd",
     "s2Sha256": "1d6fe086df18ff109ace12e52b0a0bded4855332f99b51448d6b9b604d9b6a6f",
-    "outcomesSha256": "748b73c4cf83ff4b115c0ca6fb5b40a2864e2525ba8f7bae63570d134c4efef2"
+    "outcomesSha256": "490365799241f0ee31aeccde624d30e2f9224caa3971a4f11d55f691c49d763c"
   },
   "frozen": {
     "matches": [

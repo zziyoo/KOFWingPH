@@ -88,7 +88,7 @@ public sealed partial class SourceDuelProgram
             float overlap = Math.Min(left.X + Front(left), right.X + Back(right)) -
                 Math.Max(left.X - Back(left), right.X - Front(right));
             if (Phase is not (1 or 2 or 3) || overlap <= 0 ||
-                Math.Abs(left.Y - right.Y) > Const("height") || !Intersects(left, right, false)) return;
+                Math.Abs(left.Y - right.Y) > Const("height") || Intersection(left, right, false) == null) return;
             float x = left.X, y = right.X;
             left.X = ClampX(left, x - overlap * .5f);
             right.X = ClampX(right, y + overlap * .5f);
@@ -96,20 +96,25 @@ public sealed partial class SourceDuelProgram
             else if (right.X - y + .0001f < overlap * .5f) left.X = ClampX(left, x - overlap);
         }
 
-        private bool Intersects(Actor actor, Actor other, bool attack)
+        private Overlap? Intersection(Actor actor, Actor other, bool attack)
         {
             var a = _data.Air[actor.Anim];
             var b = _data.Air[other.Anim];
             int af = a.Flip[actor.Draw] ? -actor.Facing : actor.Facing;
             int bf = b.Flip[other.Draw] ? -other.Facing : other.Facing;
-            foreach (int[] x in (attack ? a.Attack : a.Hurt)[actor.Draw])
+            var boxes = (attack ? a.Attack : a.Hurt)[actor.Draw];
+            for (int i = 0; i < boxes.Length; ++i) {
+                int[] x = boxes[i];
                 foreach (int[] y in b.Hurt[other.Draw]) {
                     if (actor.Y + x[1] > other.Y + y[3] || actor.Y + x[3] < other.Y + y[1]) continue;
                     float l = actor.X + (af > 0 ? x[0] : -x[2]), r = actor.X + (af > 0 ? x[2] : -x[0]);
                     float ol = other.X + (bf > 0 ? y[0] : -y[2]), right = other.X + (bf > 0 ? y[2] : -y[0]);
-                    if (l <= right && ol <= r) return true; // source accepts a shared edge
+                    if (l > right || ol > r) continue; // source accepts a shared edge
+                    return new Overlap(i, new(SourceDuelRoot.Units(l), SourceDuelRoot.Units(r),
+                        SourceDuelRoot.Units(-(actor.Y + x[3])), SourceDuelRoot.Units(-(actor.Y + x[1]))));
                 }
-            return false;
+            }
+            return null;
         }
 
         private static bool WithinGuardRange(Actor a, Actor b)
@@ -118,12 +123,14 @@ public sealed partial class SourceDuelProgram
             return a.Move == "A" && dx > 0 && dx < a.AttackDist;
         }
 
-        private bool Eligible(Actor a, Actor b)
+        private Overlap? Eligible(Actor a, Actor b)
         {
-            if (a.Move != "A") return false;
+            if (a.Move != "A") return null;
             b.InGuardDist = WithinGuardRange(a, b);
-            return a.Strike != null && !a.Used && b.Immunity == 0 && b.Kind != "L" &&
-                !b.KO && Intersects(a, b, true);
+            if (a.Strike == null || a.Used || b.Immunity != 0 || b.Kind == "L" || b.KO) return null;
+            var overlap = Intersection(a, b, true);
+            if (overlap is {} box) _contacts.Add(new(a.Seat, b.Seat, Action(a), box.Index));
+            return overlap;
         }
 
         private void Collide(Actor first, Actor second)
@@ -134,19 +141,22 @@ public sealed partial class SourceDuelProgram
                 helper.InGuardDist = WithinGuardRange(Other(helper), helper);
             // Sample both directions before changing either move type. Two
             // equal-priority Hit attacks trade even if one seat runs first.
-            bool l = Eligible(p, q), r = Eligible(q, p);
-            if (l && r) {
+            Active(p);
+            Active(q);
+            var l = Eligible(p, q);
+            var r = Eligible(q, p);
+            if (l.HasValue && r.HasValue) {
                 int priority = p.Strike!.Priority.CompareTo(q.Strike!.Priority);
-                l = priority >= 0;
-                r = priority <= 0;
+                if (priority < 0) l = null;
+                if (priority > 0) r = null;
             }
-            if (l) Connect(p, q);
-            if (r) Connect(q, p);
+            if (l.HasValue) Connect(p, q, l.Value);
+            if (r.HasValue) Connect(q, p, r.Value);
             foreach (var a in new[] { first, second })
-                if (a.Seat == 0 ? r : l) React(a, Other(a));
+                if (a.Seat == 0 ? r.HasValue : l.HasValue) React(a, Other(a));
         }
 
-        private void Connect(Actor a, Actor b)
+        private void Connect(Actor a, Actor b, Overlap overlap)
         {
             var d = a.Strike!;
             float defence = Const("defence") * (b.Move == "H" ? b.Defence : 1f) * b.FallDefence / 100f;
@@ -189,6 +199,7 @@ public sealed partial class SourceDuelProgram
             else ++a.HitCount;
             a.EarnedPower = guard ? d.GuardEarn : d.Earn;
             b.Hit = hit;
+            Contact(a, b, overlap, hit);
         }
 
         private void React(Actor b, Actor a)
