@@ -2318,6 +2318,7 @@ public sealed partial class BattleSimulation
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
         if(nextObjects?.PhaseModel==true)snapshotVersion=BattleState.SourceObjectPhasesVersion;
+        RejectUnlinkedGroundHit(state,candidates,outcomes,nextFighters);
         for(int i=0;i<nextFighters.Length;i++)
             if(outcomes[i] is not null&&(state.Fighter(i).SourceNeutral?.CommonGuardCursor is not null||
                 candidates[i].PublicWalkCursor?.CommonGuardCursor is not null))

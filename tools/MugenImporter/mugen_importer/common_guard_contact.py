@@ -34,7 +34,7 @@ def literal_guard_values(row):
     return gp,gh,slide,ctrl,v
 
 
-def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
+def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root,normal=False):
     a=build_ir(attacker,attacker_air);b=build_ir(receiver,receiver_air)
     al=compile_library(attacker,attacker_air,a,standing_only=True)
     require(al is not None,'missing attacker library')
@@ -51,6 +51,7 @@ def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
     i,c=sites[0];row=unique(c['entries'])
     # No transfer/redirect/override/fall/acceleration/team or unknown fields.
     allowed={'type','trigger1','attr','damage','guardflag','hitflag','pausetime','guard.pausetime','ground.hittime','ground.slidetime','guard.hittime','guard.slidetime','guard.ctrltime','ground.velocity','guard.velocity','ground.cornerpush.veloff','guard.cornerpush.veloff','getpower','givepower','stand.friction','crouch.friction'}
+    if normal:allowed.update(("animtype","ground.type"))
     require(set(row)<=allowed and re.fullmatch(r'time\s*=\s*[0-9]{1,3}',row.get('trigger1',''),re.I) is not None,'unproved HitDef guard scope')
     require(row.get('attr','').replace(' ','').upper() in ('S,NA','C,NA','S,SA','C,SA') and row.get('guardflag','').upper() in ('MA','HA','LA','M','H','L'),'unproved ground block flags')
     gp,gh,slide,ctrl,v=literal_guard_values(row)
@@ -81,14 +82,14 @@ def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
         guardHit=hit,dependencyClosed=False,finalLinked=False)
 
 
-def compile_owner(sources, air, states):
+def compile_owner(sources, air, states, normal=False):
     """Emit independent attacker receipts and receiver material from one actual
     source archive. No policy-provided operands and no opponent assumptions."""
     ir=build_ir(sources,air)
     records=[]
     owner=None
     for n in states:
-        p=compile_contact(sources,air,sources,air,n,None)
+        p=compile_contact(sources,air,sources,air,n,None,normal=normal)
         r=p['receipt']
         hit=next(c for s in ir['states'] if s['number']==n for c in s['controllers'] if c['type']=='hitdef')
         fields=unique(hit['entries'])

@@ -551,7 +551,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             attack_kind=attr[1].upper();guard=row['guardflag'].upper()
             height={'MA':'Mid','HA':'High','LA':'Low','M':'Mid','H':'High','L':'Low'}.get(guard)
             if height is None or row.get('hitflag','MAF').upper()!='MAF':raise ValueError('unmapped hit/guard eligibility')
-            if row.get('animtype','Light').lower() not in ('light','hard'):raise ValueError('unmapped ground reaction')
+            if row.get('animtype','Light').lower() not in (('light','medium','hard') if profile.get('sourceGroundHitContact') is True else ('light','hard')):raise ValueError('unmapped ground reaction')
             def capture_tuple(raw, source_field, destinations):
                 c=state['controllers'][index]
                 expressions=split_values(raw)
@@ -596,7 +596,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             else:
                 block=integer(row.get('guard.hittime',str(hit)))
             if min(hit,block)<1:raise ValueError('native stun must be positive')
-            if 'ground.slidetime' in row and integer(row['ground.slidetime'])!=hit:raise ValueError('independent slide duration requires explicit motion lowering')
+            if not profile.get('sourceGroundHitContact') and 'ground.slidetime' in row and integer(row['ground.slidetime'])!=hit:raise ValueError('independent slide duration requires explicit motion lowering')
             velocities=[number(v) for v in split_values(row.get('ground.velocity','0'))]
             if len(velocities)!=1 or velocities[0]>0:raise ValueError('ground launch/pull needs another motion lowering')
             back=native_guard_velocity if profile.get('sourceGuardContact') is True else number(row.get('guard.velocity','0'))
