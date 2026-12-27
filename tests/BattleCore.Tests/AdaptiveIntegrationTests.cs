@@ -47,11 +47,13 @@ public sealed class AdaptiveIntegrationTests : IDisposable
                 a => a.Name is "AdaptiveLab" or "NewKOF" || a.Name!.StartsWith("Godot", StringComparison.Ordinal));
     }
 
-    private static ModelPackage Wave()
+    private static ModelPackage Wave(bool follow = false)
     {
-        var weights = new float[TimingPolicy.WeightCount];
-        weights[TimingPolicy.OutputBias + 144] = 32; // 236A relative to current facing
-        weights[TimingPolicy.OutputBias + SequencePolicy.Edge + 1] = 32;
+        var weights = new float[follow ? FollowPolicy.WeightCount : TimingPolicy.WeightCount];
+        int bias = follow ? FollowPolicy.OutputBias : TimingPolicy.OutputBias;
+        weights[bias + 144] = 32; // 236A relative to current facing
+        weights[bias + SequencePolicy.Edge + 1] = 32;
+        if (follow) return ModelPackage.CreateFollow(Fighter, Mode, 1, TrainingKind.Clone, weights, Fixture.Value.Rules);
         return ModelPackage.CreateTiming(Fighter, Mode, 1, TrainingKind.Clone, weights, 0, 0, Fixture.Value.Rules);
     }
 
@@ -68,10 +70,12 @@ public sealed class AdaptiveIntegrationTests : IDisposable
         return (session, keyboard);
     }
 
-    [Fact]
-    public void FailedImportDuringDuelLeavesBothPoliciesPinnedAndCommittedInputsReplayExactly()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FailedImportDuringDuelLeavesBothPoliciesPinnedAndCommittedInputsReplayExactly(bool follow)
     {
-        var original = Wave();
+        var original = Wave(follow);
         original.Save(ModelFile);
         ModelPackage Load() => ModelPackage.Load(ModelFile, Fighter, Mode, Fixture.Value.Rules);
         var loaded = Load();

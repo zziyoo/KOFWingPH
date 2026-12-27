@@ -36,6 +36,9 @@ public sealed class ModelPackage
     private static readonly Layout Timing = new(5, 296, TimingPolicy.WeightCount,
         Protocol("TIM5", TimingPolicy.Inputs, TimingPolicy.Hidden, TimingPolicy.Outputs,
             TimingPolicy.ObservationSchema, TimingPolicy.ActionSchema));
+    private static readonly Layout Follow = new(6, 296, FollowPolicy.WeightCount,
+        Protocol("FLW6", FollowPolicy.Inputs, FollowPolicy.Hidden, FollowPolicy.Outputs,
+            FollowPolicy.ObservationSchema, FollowPolicy.ActionSchema));
 
     // Canonical bytes for offsets [12,96). Both read and write use the very same local contract.
     private static byte[] Protocol(string architecture, int inputs, int hidden, int outputs,
@@ -64,6 +67,8 @@ public sealed class ModelPackage
     public int Version => _layout.Version;
     public bool IsSpacing => _layout == Spacing;
     public bool IsTiming => _layout == Timing;
+    public bool IsFollow => _layout == Follow;
+    public bool EvaluationOnly => IsSpacing || IsTiming || IsFollow;
     public bool IsSequence => _layout == Sequence;
     public bool IsTemporal => _layout == Temporal;
     public bool IsLegacy => _layout == Legacy;
@@ -90,6 +95,10 @@ public sealed class ModelPackage
         float[] weights, int cadence, int reaction, RulesFingerprint rules) =>
         new(fighterId, mode, generation, kind, weights, Timing, cadence, reaction, rules);
 
+    public static ModelPackage CreateFollow(string fighterId, string mode, int generation, TrainingKind kind,
+        float[] weights, RulesFingerprint rules) =>
+        new(fighterId, mode, generation, kind, weights, Follow, 0, 0, rules);
+
     private ModelPackage(string fighterId, string mode, int generation, TrainingKind kind, float[] weights,
         Layout layout, int cadence, int reaction, RulesFingerprint? rules)
     {
@@ -97,7 +106,7 @@ public sealed class ModelPackage
             throw new InvalidDataException($"NKAI v{layout.Version} requires exactly {layout.Count} weights.");
         if (generation is < 0 or > 1_000_000 || !Enum.IsDefined(kind))
             throw new InvalidDataException("Unsupported NKAI training kind or generation.");
-        if ((cadence, reaction) != (0, 0) && (cadence is < 1 or > 24 || reaction is < 4 or > 30))
+        if ((cadence, reaction) != (0, 0) && (layout == Follow || cadence is < 1 or > 24 || reaction is < 4 or > 30))
             throw new InvalidDataException("Invalid NKAI cadence or reaction delay.");
         if (layout != Legacy && (rules == null || rules.FighterId != fighterId))
             throw new InvalidDataException("Missing or mismatched NKAI local fighter fingerprint.");
@@ -169,7 +178,8 @@ public sealed class ModelPackage
             3 => Sequence,
             4 => Spacing,
             5 => Timing,
-            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy through v5.")
+            6 => Follow,
+            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy through v6.")
         };
         if (file.Length != layout.Size)
             throw new InvalidDataException($"NKAI v{layout.Version} requires exactly {layout.Size} bytes.");

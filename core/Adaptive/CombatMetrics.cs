@@ -70,6 +70,35 @@ public sealed class CombatMetrics
     public IReadOnlyDictionary<string, int> WhiffsByCommand => _whiffsByCommand;
     public int AntiAirOpportunities { get; private set; }
     public int AntiAirs { get; private set; }
+
+    // Evaluation only. A follow-up is the next non-automatic attack within 45 ticks
+    // of a resolved grounded normal, before we enter a hit reaction. This includes
+    // preplanned cancels and links. It does not imply a reaction to the contact.
+    public const int FollowWindow = 45;
+    public enum ProbeResult { Hit, Block, Whiff }
+    public sealed class FollowCounts
+    {
+        public int Opportunities { get; internal set; }
+        public int Starts { get; internal set; }
+        public int Hits { get; internal set; }
+        public int CommandStarts { get; internal set; }
+        public int CommandHits { get; internal set; }
+    }
+    public FollowCounts AfterHit { get; } = new();
+    public FollowCounts AfterBlock { get; } = new();
+    public FollowCounts AfterWhiff { get; } = new();
+    private readonly List<(int Frame, ProbeResult Result)>? _probes;
+    public IReadOnlyList<(int Frame, ProbeResult Result)> Probes => _probes is null ? [] : _probes;
+
+    public sealed class AirCounts
+    {
+        public int Opportunities { get; internal set; }
+        public int Hits { get; internal set; }
+    }
+    public AirCounts AirEarly { get; } = new();
+    public AirCounts AirOnTime { get; } = new();
+    public AirCounts AirLate { get; } = new();
+    public AirCounts AirNoPress { get; } = new();
     public int Combos { get; private set; }
     public int NormalCombos { get; private set; }
     public int MaxCombo { get; private set; }
@@ -117,6 +146,8 @@ public sealed class CombatMetrics
         public readonly MoveDefinition Move = move;
         public readonly bool Ground = ground, Normal = normal;
         public readonly TakeoffCounts? Takeoff = takeoff;
+        public FollowCounts? Follow;
+        public bool RecognizedMotion;
         public bool Active, Contact, Hit, Blocked, Damaged;
         public int Shots;
     }
@@ -124,10 +155,16 @@ public sealed class CombatMetrics
     private Gesture? _lastGesture;
     private Attack? _current, _previousNormal, _grab;
     private readonly Dictionary<int, Attack> _shots = new();
-    private bool _airOpportunity, _countedChain;
+    private bool _countedChain;
+    private AirCounts? _airOpportunity;
+    private FollowCounts? _pendingFollow;
+    private int _frame, _takeoffFrame, _probeFrame;
 
-    public CombatMetrics(FightRoster roster, int seat)
+    public CombatMetrics(FightRoster roster, int seat) : this(roster, seat, false) { }
+
+    public CombatMetrics(FightRoster roster, int seat, bool traceProbes)
     {
+        if (traceProbes) _probes = new();
         _seat = seat;
         _fighter = roster.Fighter(seat);
         _buffer = roster.ActionBufferFramesFor(seat);
@@ -143,6 +180,7 @@ public sealed class CombatMetrics
     {
         if (before.Round.IsFinished || after.Frame != before.Frame + 1)
             throw new ArgumentException("Metrics require a single committed battle tick.");
+        _frame = before.Frame;
         var self = before.Fighter(_seat);
         var next = after.Fighter(_seat);
         var rival = before.Fighter(1 - _seat);
@@ -163,8 +201,21 @@ public sealed class CombatMetrics
         }
         if (rival.LogicState == FighterLogicState.PreJump && FreeAir(target) && !self.IsAirborne)
         {
-            _airOpportunity = true;
+            _airOpportunity = AirNoPress;
+            _takeoffFrame = _frame;
+            AirNoPress.Opportunities++;
             AntiAirOpportunities++;
+        }
+        // Use the first attack edge while grounded, even if it fails to launch.
+        // Pre-emptive hits (e.g. an existing projectile) may have no such edge.
+        if (_airOpportunity == AirNoPress && Presses != priorPresses && !self.IsAirborne)
+        {
+            AirNoPress.Opportunities--;
+            _airOpportunity = (_frame - _takeoffFrame) switch
+            {
+                < 15 => AirEarly, < 25 => AirOnTime, _ => AirLate
+            };
+            _airOpportunity.Opportunities++;
         }
 
         int loss = Math.Max(0, rival.Health - target.Health);
@@ -267,7 +318,7 @@ public sealed class CombatMetrics
             MaxCombo = Math.Max(MaxCombo, target.Combo.Count);
             if (rival.Combo.Count < 2 && target.Combo.Count >= 2) Combos++;
         }
-        if (!FreeAir(target)) _airOpportunity = false;
+        if (!FreeAir(target)) _airOpportunity = null;
         foreach (var old in before.Projectiles)
         {
             if (!_shots.ContainsKey(old.ProjectileId) ||
@@ -281,6 +332,7 @@ public sealed class CombatMetrics
             Retire(_current);
             _current = null;
         }
+        if (next.LogicState.IsHitReaction()) _pendingFollow = null;
     }
 
     private void CountBlock(FighterState next)
@@ -435,6 +487,7 @@ public sealed class CombatMetrics
         Retire(_current);
         _current = null;
         if (_fighter.FindMoveById(id) is not { } move) return;
+        int priorMotions = CommandStarts;
         if (!move.IsFollowUp)
         {
             _pendingPressEdges.Clear();
@@ -451,12 +504,41 @@ public sealed class CombatMetrics
         var takeoff = self.IsAirborne ? _jump : null;
         if (takeoff != null) takeoff.Attacks++;
         _current = new Attack(move, !self.IsAirborne, tier is MoveCancelTier.LightAttack or MoveCancelTier.HeavyAttack, takeoff);
+        if (!move.IsFollowUp && _pendingFollow != null)
+        {
+            if (_frame - _probeFrame <= FollowWindow)
+            {
+                _pendingFollow.Starts++;
+                if (CommandStarts != priorMotions)
+                {
+                    _current.RecognizedMotion = true;
+                    _pendingFollow.CommandStarts++;
+                }
+                _current.Follow = _pendingFollow;
+            }
+            _pendingFollow = null;
+        }
+    }
+
+    private void ResolveProbe(Attack attack, ProbeResult result)
+    {
+        // Only grounded melee normals. One opportunity per attack instance at
+        // first contact, or on retirement for an active strike with no contact.
+        if (!attack.Ground || !attack.Normal || attack.Move.Projectiles.Count != 0) return;
+        _probes?.Add((_frame, result));
+        _probeFrame = _frame;
+        _pendingFollow = result switch
+        {
+            ProbeResult.Hit => AfterHit, ProbeResult.Block => AfterBlock, _ => AfterWhiff
+        };
+        _pendingFollow.Opportunities++;
     }
 
     private void Retire(Attack? attack)
     {
         // Interrupted startup and unresolved shots at time-over are not measured as misses.
         if (attack is not { Active: true, Contact: false, Shots: 0 }) return;
+        ResolveProbe(attack, ProbeResult.Whiff);
         Whiffs++;
         if (attack.Ground) GroundWhiffs++;
         string command = attack.Move.CommandId;
@@ -496,6 +578,7 @@ public sealed class CombatMetrics
     {
         if (attack is { Contact: false })
         {
+            ResolveProbe(attack, guard ? ProbeResult.Block : ProbeResult.Hit);
             attack.Contact = true;
             Connected++;
         }
@@ -511,10 +594,16 @@ public sealed class CombatMetrics
         {
             attack.Hit = true;
             EffectiveAttacks++;
-            if (attack.Ground && _airOpportunity && FreeAir(before))
+            if (attack.Follow != null)
+            {
+                attack.Follow.Hits++;
+                if (attack.RecognizedMotion) attack.Follow.CommandHits++;
+            }
+            if (attack.Ground && _airOpportunity != null && FreeAir(before))
             {
                 AntiAirs++;
-                _airOpportunity = false;
+                _airOpportunity.Hits++;
+                _airOpportunity = null;
             }
         }
         // Count two ordinary attack instances in a true combo once. A multi-hit heavy

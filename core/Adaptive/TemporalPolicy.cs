@@ -138,6 +138,7 @@ public sealed class TemporalController
     private readonly TemporalMemory _memory;
     private readonly SequenceMemory? _sequence;
     private readonly SpacingMemory? _spacing;
+    private readonly FollowMemory? _follow;
     private uint _random;
     private InputBits[] _plan = [];
     private int _next;
@@ -149,7 +150,9 @@ public sealed class TemporalController
         _drill = drill;
         _profile = AiDifficultyProfile.For(difficulty);
         _memory = new TemporalMemory(_profile, model?.Reaction ?? 0);
-        if (model is { IsSpacing: true } or { IsTiming: true } || model == null && drill >= SpacingTeacher.Teacher)
+        if (model?.IsFollow == true || model == null && drill == FollowTeacher.Teacher)
+            _follow = new(_memory.ObservationDelay + _memory.ReactionDelay);
+        if (_follow != null || model is { IsSpacing: true } or { IsTiming: true } || model == null && drill >= SpacingTeacher.Teacher)
             _spacing = new();
         if (_spacing != null || model?.IsSequence == true || model == null && drill >= 6) _sequence = new();
         _random = seed;
@@ -164,6 +167,7 @@ public sealed class TemporalController
         _sequence?.Advance(view);
         if (seen == null) return InputBits.None;
         _spacing?.Advance(seen);
+        _follow?.Advance(seen);
         if (_next < _plan.Length) return _plan[_next++];
 
         int cadence = _model is { Cadence: > 0 } ? _model.Cadence : _profile.DecisionIntervalFrames;
@@ -187,13 +191,16 @@ public sealed class TemporalController
             {
                 seen = _sequence.Extend(seen);
                 if (_spacing != null) seen = _spacing.Extend(seen);
-                if (_model?.IsTiming == true || _model == null && _drill == TimingTeacher.Teacher)
+                if (_follow != null || _model?.IsTiming == true || _model == null && _drill == TimingTeacher.Teacher)
                     seen = TimingPolicy.Extend(seen);
+                if (_follow != null) seen = _follow.Extend(seen);
                 if (_model == null)
                     action = _drill switch
                     {
                         TimingTeacher.Teacher => TimingTeacher.Decide(seen, ref _random, out hold),
-                        HoldoutTeacher.GuardBreakout or HoldoutTeacher.FeintJump =>
+                        FollowTeacher.Teacher => FollowTeacher.Decide(seen, ref _random, out hold),
+                        HoldoutTeacher.GuardBreakout or HoldoutTeacher.FeintJump or
+                            HoldoutTeacher.LowReversal or HoldoutTeacher.StaggerJump =>
                             HoldoutTeacher.Decide(seen, _drill, ref _random, out hold),
                         >= SpacingTeacher.Teacher => SpacingTeacher.Decide(seen, _drill, ref _random, out hold),
                         _ => PracticeTeacher.Decide(seen, _drill, ref _random, out hold)
@@ -202,7 +209,8 @@ public sealed class TemporalController
                 {
                     Span<float> p = stackalloc float[SequencePolicy.Outputs];
                     Span<float> hidden = stackalloc float[SequencePolicy.Hidden];
-                    if (_model.IsTiming) TimingPolicy.Forward(_model.Weights, seen, hidden, p, true);
+                    if (_model.IsFollow) FollowPolicy.Forward(_model.Weights, seen, hidden, p, true);
+                    else if (_model.IsTiming) TimingPolicy.Forward(_model.Weights, seen, hidden, p, true);
                     else if (_model.IsSpacing) SpacingPolicy.Forward(_model.Weights, seen, hidden, p, true);
                     else SequencePolicy.Forward(_model.Weights, seen, hidden, p, true);
                     SequencePolicy.Joint(p);

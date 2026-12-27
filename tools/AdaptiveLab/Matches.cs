@@ -70,6 +70,7 @@ internal sealed class Round
     public CombatMetrics? OpponentMetrics;
     public int CloseFrames;
     public readonly List<PolicyDecision> Decisions = new();
+    public readonly List<int> DecisionFrames = new();
     public readonly List<float> Returns = new();
     public readonly List<float> ContactReturns = new();
     public int Frames, Damage, Taken, Attacking, Defending, Outcome, HeldFrames, MultiButton, ButtonFrames;
@@ -82,7 +83,7 @@ internal sealed class Round
 
 internal sealed record Trial(Bot Subject, Bot Opponent, int Seat, uint Seed,
     ArenaStage Stage, bool Learn = false, LocalRecorder? Capture = null, bool RecordReplay = false,
-    bool Diagnose = false);
+    bool Diagnose = false, bool TraceDecisions = false);
 
 internal sealed class Matches(FightRoster roster, int workers, int seconds)
 {
@@ -107,7 +108,8 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         arena.Reset(trial.Seed);
         var subject = new Pilot(trial.Subject, seat, trial.Seed ^ 0xBAC5397Du, roster);
         var rival = new Pilot(trial.Opponent, 1 - seat, trial.Seed ^ 0xA511E9B3u, roster);
-        var round = new Round { Metrics = new CombatMetrics(roster, seat) };
+        bool trace = trial.Learn && trial.TraceDecisions;
+        var round = new Round { Metrics = new CombatMetrics(roster, seat, trace) };
         if (trial.Diagnose) round.OpponentMetrics = new CombatMetrics(roster, 1 - seat);
         // Pair every shared decision with the legacy four-frame FIFO and the
         // actual first chord. Never charge M1 extra visits for long sequences.
@@ -128,7 +130,9 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             if (trial.Learn && subject.Decision is { } decision)
             {
                 round.Decisions.Add(decision);
+                if (trace) round.DecisionFrames.Add(before.Frame);
                 round.Returns.Add(0);
+                if (trial.Subject.Drill == FollowTeacher.Teacher) round.ContactReturns.Add(0);
                 if (legacy != null)
                 {
                     round.Steps.Add(new Sample(legacy.Seen!, Vision.Mirror(a, seat)));
@@ -193,6 +197,19 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         Dictionary<string, int> Breakdown(Func<CombatMetrics, IReadOnlyDictionary<string, int>> read) =>
             rounds.SelectMany(r => read(r.Metrics)).GroupBy(p => p.Key)
                 .OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(p => p.Value));
+        object Follow(Func<CombatMetrics, CombatMetrics.FollowCounts> read) => new
+        {
+            Opportunities = rounds.Sum(r => read(r.Metrics).Opportunities),
+            Starts = rounds.Sum(r => read(r.Metrics).Starts),
+            CommandStarts = rounds.Sum(r => read(r.Metrics).CommandStarts),
+            CommandHits = rounds.Sum(r => read(r.Metrics).CommandHits),
+            Hits = rounds.Sum(r => read(r.Metrics).Hits)
+        };
+        object Air(Func<CombatMetrics, CombatMetrics.AirCounts> read) => new
+        {
+            Opportunities = rounds.Sum(r => read(r.Metrics).Opportunities),
+            Hits = rounds.Sum(r => read(r.Metrics).Hits)
+        };
         return new
         {
             ownJumps = rounds.Sum(r => r.Metrics.OwnJumps), shortHops = rounds.Sum(r => r.Metrics.ShortHops),
@@ -227,6 +244,9 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             blocks = rounds.Sum(r => r.Metrics.Blocks), hits = rounds.Sum(r => r.Metrics.Hits),
             normalCombos = rounds.Sum(r => r.Metrics.NormalCombos), combos = rounds.Sum(r => r.Metrics.Combos),
             antiAirs = rounds.Sum(r => r.Metrics.AntiAirs), jumps = rounds.Sum(r => r.Metrics.AntiAirOpportunities),
+            afterHit = Follow(m => m.AfterHit), afterBlock = Follow(m => m.AfterBlock),
+            afterWhiff = Follow(m => m.AfterWhiff), airEarly = Air(m => m.AirEarly),
+            airOnTime = Air(m => m.AirOnTime), airLate = Air(m => m.AirLate), airNoPress = Air(m => m.AirNoPress),
             effective = rounds.Sum(r => r.Metrics.EffectiveAttacks), attacks = rounds.Sum(r => r.Metrics.Attacks),
             whiffs = rounds.Sum(r => r.Metrics.Whiffs), closeRate = rounds.Sum(r => r.CloseFrames) / frames,
             net = rounds.Average(r => r.Damage - r.Taken), timeoutRate = rounds.Average(r => r.Timeout ? 1d : 0d),

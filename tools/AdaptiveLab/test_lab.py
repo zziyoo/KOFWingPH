@@ -89,6 +89,57 @@ class LabTests(unittest.TestCase):
         self.assertTrue(self.run_lab("replay")["verified"])
         self.assertEqual(saved, active.read_bytes())
 
+    def test_follow_controls_same_fights_replay_and_refusal(self):
+        import hashlib
+        import struct
+
+        self.run_lab("follow", "--records", "anything", fail=True)
+        def fit(workers, seed):
+            return self.run_lab("follow", "--games", "20", "--epochs", "3", "--init", str(seed),
+                                "--workers", str(workers))
+        first = fit(1, 901)
+        self.assertEqual(first, fit(3, 901))
+        other = fit(2, 2901)
+        self.assertEqual(first["corpus"], other["corpus"])
+        self.assertEqual(first["samples"], other["samples"])
+        self.assertEqual(first["teacher"], other["teacher"])
+        self.assertEqual([12, 4, 4], first["games"])
+        self.assertEqual(5, len(first["rows"]))
+        for a, b in zip(first["rows"], other["rows"]):
+            self.assertNotEqual(a["Checksum"], b["Checksum"])
+            self.assertEqual(3 * ((first["train"] + 127) // 128), a["Updates"])
+            self.assertEqual(first["test"], a["test"]["Decisions"])
+        trials = self.run_lab("pressure", "--series", "45", "--pairs", "1")
+        self.assertEqual(25, len(trials))
+        for row in trials:
+            a, b = row["games"]
+            self.assertEqual((0, 1, a["seed"]), (a["seat"], b["seat"], b["seed"]))
+            for g in (a, b):
+                self.assertEqual(g["CommandStarts"], sum(g["StartsByCommand"].values()))
+                self.assertEqual(g["CommandAttempts"], sum(g["AttemptsByCommand"].values()))
+                self.assertEqual(g["AntiAirOpportunities"], sum(g[k]["Opportunities"]
+                                 for k in ("AirEarly", "AirOnTime", "AirLate", "AirNoPress")))
+        package = (self.home / "follow.nkai").read_bytes()
+        self.assertEqual((59528, b"FLW6"), (len(package), package[12:16]))
+        active = self.home / "active.nkai"
+        frozen = (self.home / "spacing-fit.nkai").read_bytes()
+        active.write_bytes(frozen)
+        for offset, value in [(16, 145), (32, 0), (224, 0), (256, 0), (288, 1), (296, 0x7fc00000)]:
+            bad = bytearray(package)
+            struct.pack_into("<I", bad, offset, value)
+            if offset == 288:
+                struct.pack_into("<I", bad, 292, 12)
+            bad[-32:] = hashlib.sha256(bad[:-32]).digest()
+            (self.home / "invalid.nkai").write_bytes(bad)
+            self.run_lab("league", "--a", "invalid.nkai", "--b", "follow-old.nkai", fail=True)
+        self.run_lab("gate", "--candidate", "follow.nkai", "--check-only", "0", fail=True)
+        (self.home / "previous.nkai").write_bytes(package)
+        self.run_lab("rollback", fail=True)
+        self.assertEqual(frozen, active.read_bytes())
+        self.run_lab("league", "--a", "follow.nkai", "--b", "follow-new.nkai",
+                     "--pairs", "1", "--replay", "league.nkreplay")
+        self.assertTrue(self.run_lab("replay")["verified"])
+
     def test_reaction_calibration_cannot_use_validation_or_test(self):
         self.run_lab("generate", "--games", "5")
         records = self.home / "synthetic"

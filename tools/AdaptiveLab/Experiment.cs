@@ -109,12 +109,12 @@ internal sealed partial class Program
     private object Gate()
     {
         var candidate = Load(Option("candidate", "candidate.nkai"));
-        bool fixedGate = candidate.IsSequence || candidate.IsSpacing || candidate.IsTiming;
+        bool fixedGate = candidate.IsSequence || candidate.EvaluationOnly;
         bool checkOnly = Number("check-only", fixedGate ? 1 : 0, 0, 1) == 1;
-        if ((candidate.IsSpacing || candidate.IsTiming) && !checkOnly)
-            throw new ArgumentException("SPC4/TIM5 are evaluation-only candidates. Activation is disabled.");
+        if (candidate.EvaluationOnly && !checkOnly)
+            throw new ArgumentException("SPC4/TIM5/FLW6 are evaluation-only candidates. Activation is disabled.");
         if (fixedGate && (_offset != 200000 || _seconds != 30 || !File.Exists(PathOf("active.nkai"))))
-            throw new ArgumentException("SEQ3/SPC4/TIM5 gate requires --series 1 --seconds 30 and an existing active.nkai.");
+            throw new ArgumentException("SEQ3/SPC4/TIM5/FLW6 gate requires --series 1 --seconds 30 and an existing active.nkai.");
         var current = Load(File.Exists(PathOf("active.nkai")) ? "active.nkai" :
             File.Exists(PathOf("previous.nkai")) ? "previous.nkai" : "initial.nkai");
         var stage = Stage("wing-twin-dragon-tower");
@@ -141,8 +141,8 @@ internal sealed partial class Program
 
     private void Activate(ModelPackage model, ModelPackage previous)
     {
-        if (model.IsSpacing || model.IsTiming)
-            throw new ArgumentException("SPC4/TIM5 cannot become active, including through rollback.");
+        if (model.EvaluationOnly)
+            throw new ArgumentException("SPC4/TIM5/FLW6 cannot become active, including through rollback.");
         previous.Save(PathOf("previous.nkai"));
         model.Save(PathOf("active.nkai"));
     }

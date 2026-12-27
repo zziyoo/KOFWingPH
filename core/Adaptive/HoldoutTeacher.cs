@@ -6,19 +6,20 @@ using static NewKOF.BattleCore.Input.InputBits;
 namespace NewKOF.BattleCore.Adaptive;
 
 /// <summary>
-/// Evaluation partners only. Both receive the same delayed, seat-relative spacing
+/// Evaluation partners only. All receive the same delayed, seat-relative spacing
 /// view, cadence, input jitter and physical plan executor as the learner.
 /// </summary>
 public static class HoldoutTeacher
 {
-    public const int GuardBreakout = 20, FeintJump = 21;
+    public const int GuardBreakout = 20, FeintJump = 21, LowReversal = 22, StaggerJump = 23;
     public const int Inputs = SpacingPolicy.Inputs;
-    private const int HeavyWave = 145, LightUpper = 148, Dash = 153;
+    private const int HeavyWave = 145, ShortRush = 146, LightUpper = 148, Dash = 153;
 
     public static int Decide(ReadOnlySpan<float> view, int drill, ref uint random, out int hold)
     {
         if (view.Length < Inputs) throw new ArgumentException("Missing spacing history.", nameof(view));
-        if (drill is not (GuardBreakout or FeintJump)) throw new ArgumentOutOfRangeException(nameof(drill));
+        if (drill is not (GuardBreakout or FeintJump or LowReversal or StaggerJump))
+            throw new ArgumentOutOfRangeException(nameof(drill));
 
         hold = 2;
         InputBits forward = view[6] >= 0 ? Right : Left;
@@ -37,6 +38,19 @@ public static class HoldoutTeacher
         int roll = (int)((random = AiRandom.Next(random)) % 100);
         if (view[12] > 0)
         {
+            if (drill == LowReversal) return high;
+            if (drill == StaggerJump)
+            {
+                // A short rising check, a late heavy button, or an empty landing.
+                // Skip a repeat when a committed button was seen in the last 30 ticks.
+                if (gap > 78 || view[5] * 240 < 22 || view[94] * 48 is > 0 and <= 30) return 0;
+                if (view[19] > 0)
+                {
+                    hold = 1;
+                    return roll < 32 ? Encode(LightPunch) : 0;
+                }
+                return roll < 38 ? 0 : Encode(HeavyPunch);
+            }
             // Outside range, keep the jump empty. Skip recent buttons and landing.
             if (drill == GuardBreakout || view[19] >= 0 || view[5] * 240 < 24 ||
                 gap > 90 || view[20] + view[67] + view[79] > 0) return 0;
@@ -50,6 +64,39 @@ public static class HoldoutTeacher
             if (drill == GuardBreakout && view[118] * 160 < 49 && view[36] > -.4f)
                 return LightUpper;
             return high;
+        }
+
+        if (drill == LowReversal)
+        {
+            // Prefer low guard. A previous visible self block, not an enemy key
+            // or a remaining stun timer, prompts an attempted 623A or 214A.
+            if (shot || fresh && gap < 119) return low;
+            if (recovering) return gap > 58 ? walk : low;
+            if (view[69] + view[81] > 0 && gap < 109)
+                return gap < 51 ? LightUpper : ShortRush;
+            if (gap < 40) return Encode(forward | HeavyKick);
+            if (gap > 156 || view[112] >= .3f) return walk;
+            if (view[110] > .2f && gap < 82) return Encode(Down | LightKick);
+            if (!inMove && view[71] > 0 && gap < 93) return Encode(Down | HeavyPunch);
+            return roll < 12 ? walk : low;
+        }
+
+        if (drill == StaggerJump)
+        {
+            // Vary takeoff after a visible self crouch or an advancing step.
+            // A recent lift (including being launched) delays the next attempt.
+            if (recovering) return gap > 60 ? walk : low;
+            if (fresh && gap < 95) return low;
+            if (gap > 178) return walk;
+            if (view[113] <= .65f && gap >= 57)
+            {
+                if (shot || view[10] > 0 || view[115] >= .75f || roll < 29)
+                    return Encode(Up | forward);
+                return roll < 65 ? low : walk;
+            }
+            if (shot) return low;
+            if (gap < 42) return Encode(forward | HeavyPunch);
+            return gap < 70 ? Encode(Down | LightPunch) : walk;
         }
 
         if (drill == GuardBreakout)
