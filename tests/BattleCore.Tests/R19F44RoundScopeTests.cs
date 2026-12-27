@@ -16,7 +16,7 @@ public sealed class R19F44RoundScopeTests
     public void SourceCommandSamplingCannotDropHeldTargetsOrRoundGeneration(int seat)
     {
         var scope=new SourceRootScope(seat,["var(0)"],[new(0,false,"var(0)",JsonSerializer.SerializeToElement(E("rootedge","A",N(3))),JsonSerializer.SerializeToElement(N(1)))],[]);
-        var sim=Game(Plan(1-seat,exit:false,scopes:[scope]));var s=Start(seat) with {SourceTargetRoundSerial=7};
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat,exit:false,scopes:[scope]));var s=Start(seat) with {SourceTargetRoundSerial=7};
         for(int t=0;t<60;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0)).State;
         var obj=Assert.Single(s.SourceObjects!.Instances);Assert.Equal(69,obj.Combat!.Value.Health);Assert.Equal("H",obj.Execution.MoveType);
         Assert.Single(Rows(s));Assert.Equal(7,s.SourceTargetRoundSerial);Assert.Equal(7,SourceTargetRelations.Identity(s,1-seat,1).RoundSerial);
@@ -25,7 +25,7 @@ public sealed class R19F44RoundScopeTests
     [Theory] [InlineData(0)] [InlineData(1)]
     public void OpeningSamplesKeepCompleteEmptyDomainBeforeRealFight(int seat)
     {
-        var sim=Game();var initial=Start(seat) with {SourceTargetRoundSerial=9};
+        var sim=R19F44C1ObjectHitStatesTests.Game();var initial=Start(seat) with {SourceTargetRoundSerial=9};
         var battle=new BattleSession(initialState:initial,simulation:sim);var input=new InputBuffer();
         battle.Scheduler.Pause();battle.PrimeOpeningInputs([new(0,0,0),new(1,0,0)],input);
         battle.StepExact(4,inputProvider:t=>new(t,seat==0&&t==2?InputBits.LightPunch:0,seat==1&&t==2?InputBits.LightPunch:0));

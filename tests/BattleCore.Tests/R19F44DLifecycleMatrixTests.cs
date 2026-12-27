@@ -145,7 +145,7 @@ public sealed class R19F44DLifecycleMatrixTests
         match.StartMatch();match.StepExact(8,t=>new(t,seat==0&&t==2?InputBits.LightPunch:0,seat==1&&t==2?InputBits.LightPunch:0));
         Assert.NotNull(terminal);Assert.True(terminal.Round.IsFinished);Assert.Equal(0,terminal.Fighter(1-seat).Health);
         Assert.Empty(terminal.SourceObjects!.Instances);Assert.Equal(0,V(Assert.Single(Rows(terminal)),"TargetInstanceId"));BothDirections(terminal);
-        var old=SourceTargetRelations.Identity(terminal,1-seat);var sim=Game(plan);var frozen=terminal;
+        var old=SourceTargetRelations.Identity(terminal,1-seat);var sim=R19F44C1ObjectHitStatesTests.Game(plan);var frozen=terminal;
         for(int t=0;t<20;t++){
             var input=R19F44C1ObjectHitStatesTests.Input(frozen,seat);var a=sim.Step(frozen,input);var b=sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(frozen)),input);Same(a,b);frozen=a.State;
             Assert.Single(Rows(frozen));

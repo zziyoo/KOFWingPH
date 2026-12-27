@@ -137,7 +137,7 @@ public sealed class R19F44C3ContactResultsTests
     [Theory] [InlineData(0,false)] [InlineData(1,false)] [InlineData(0,true)] [InlineData(1,true)]
     public void UpdateUsesFinalTransientStateBut5150IsAnExplicitExit(int seat,bool transient)
     {
-        var sim=Game(Plan(1-seat,recoveryState:transient?81:5150,transientExit:transient));var s=Start(seat);
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat,recoveryState:transient?81:5150,transientExit:transient));var s=Start(seat);
         for(int t=0;t<40;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0)).State;
         var obj=Assert.Single(s.SourceObjects!.Instances);Assert.Equal(transient?82:5150,obj.StateNumber);Assert.Equal("H",obj.Execution.MoveType);
         BothDirections(s);Assert.Equal(transient?1:0,Rows(s).Length);

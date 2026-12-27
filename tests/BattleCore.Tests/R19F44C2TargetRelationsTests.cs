@@ -70,7 +70,7 @@ public sealed class R19F44C2TargetRelationsTests
     [Theory] [InlineData(0)] [InlineData(1)]
     public void SavedIdentityDoesNotResolveAfterActualDestruction(int seat)
     {
-        var sim=Game(Plan(1-seat,exit:false,terminal:true,hp:5));var s=Start(seat);
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat,exit:false,terminal:true,hp:5));var s=Start(seat);
         for(int t=0;t<4;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0)).State;
         var id=SourceTargetRelations.Identity(s,1-seat,1);Assert.NotNull(SourceTargetRelations.Resolve(s,id));
         Assert.Equal(2,SourceTargetRelations.ResolvedTargets(s,SourceTargetRelations.Identity(s,seat)).Count);
@@ -82,7 +82,7 @@ public sealed class R19F44C2TargetRelationsTests
     [Theory] [InlineData("reverse")] [InlineData("duplicate")] [InlineData("missing")] [InlineData("future")]
     public void CheckpointRejectsInconsistentRelationDomains(string kind)
     {
-        var sim=Game(Plan(1));var s=Start(0);
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1));var s=Start(0);
         for(int t=0;t<4;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,0,t==2?InputBits.LightPunch:0)).State;
         var tree=JsonNode.Parse(BattleCheckpoint.Write(s))!;
         switch(kind){
@@ -97,7 +97,7 @@ public sealed class R19F44C2TargetRelationsTests
     [Fact]
     public void MissingEntityInAdversarialCheckpointNeverResolvesAsRoot()
     {
-        var sim=Game(Plan(1));var s=Start(0);
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1));var s=Start(0);
         for(int t=0;t<4;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,0,t==2?InputBits.LightPunch:0)).State;
         var id=SourceTargetRelations.Identity(s,1,1);
         var tree=JsonNode.Parse(BattleCheckpoint.Write(s))!;
@@ -114,7 +114,7 @@ public sealed class R19F44C2TargetRelationsTests
     [Theory] [InlineData(0,false)] [InlineData(1,false)] [InlineData(0,true)] [InlineData(1,true)]
     public void RootOwnsDistinctLiveRootAndSameSourceIdBodiesThenReleasesBothWays(int seat,bool guard)
     {
-        var sim=Game(Plan(1-seat,copies:2));var s=Start(seat);bool saw=false;int hits=0;
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat,copies:2));var s=Start(seat);bool saw=false;int hits=0;
         for(int t=0;t<45;t++){
             var input=R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0,guard?(seat==0?InputBits.Right:InputBits.Left):0);
             var a=sim.Step(s,input);var b=sim.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),input);
@@ -134,7 +134,7 @@ public sealed class R19F44C2TargetRelationsTests
     [Theory] [InlineData(0)] [InlineData(1)]
     public void TargetRemainsWhileActualReceiverGraphStaysHAfterHitTimeExpires(int seat)
     {
-        var sim=Game(Plan(1-seat,exit:false));var s=Start(seat);
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat,exit:false));var s=Start(seat);
         for(int t=0;t<60;t++)s=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0)).State;
         var relation=Assert.Single(Rows(s));Assert.Equal(1,V(relation,"TargetInstanceId"));BothDirections(s);
         Assert.Equal(FighterLogicState.Standing,s.Fighter(seat).LogicState);Assert.Equal("H",Assert.Single(s.SourceObjects!.Instances).Execution.MoveType);
@@ -157,11 +157,11 @@ public sealed class R19F44C2TargetRelationsTests
     [Theory] [InlineData(0)] [InlineData(1)]
     public void AllCheckpointCutsReplayEntryRecoveryAndBidirectionalRelease(int seat)
     {
-        var sim=Game(Plan(1-seat));var s=Start(seat);var cuts=new List<byte[]>();var steps=new List<BattleStepResult>();
+        var sim=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat));var s=Start(seat);var cuts=new List<byte[]>();var steps=new List<BattleStepResult>();
         for(int t=0;t<36;t++){cuts.Add(BattleCheckpoint.Write(s));var a=sim.Step(s,R19F44C1ObjectHitStatesTests.Input(s,seat,t==2?InputBits.LightPunch:0));steps.Add(a);s=a.State;}
         int frames=0;
         for(int cut=0;cut<36;cut++){
-            var restored=BattleCheckpoint.Read(cuts[cut]);var clone=Game(Plan(1-seat));
+            var restored=BattleCheckpoint.Read(cuts[cut]);var clone=R19F44C1ObjectHitStatesTests.Game(Plan(1-seat));
             for(int t=cut;t<36;t++){
                 var a=clone.Step(restored,steps[t].Input);restored=a.State;
                 Assert.Equal(BattleCheckpoint.Write(steps[t].State),BattleCheckpoint.Write(restored));BothDirections(restored);
