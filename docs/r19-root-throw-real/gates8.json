@@ -1,0 +1,129 @@
+{
+  "base": "ae5f12f0718ee05d8f3e398becb83dd914bf4e8f",
+  "baseMode": "saved same-host F7 results",
+  "profileSetSha256": "273aa6f181d93bdde019cd3f7335b47a0360bc56e8838dd5e845f2f0cfc0c249",
+  "managedSourceFiles": 546,
+  "managedSourceSha256": "d20037344c796976307f393b6938f1453f3849580050a66e32097e20dae6c5f0",
+  "core": {
+    "basePass": 6260,
+    "passed": 6277,
+    "failed": 0,
+    "skipped": 0,
+    "added": 17,
+    "matchedExistingWarnings": 11,
+    "newWarnings": 0,
+    "namesAndCountsSha256": "8222f06b7f8b3515a8c02bbe4e65dfa019e474d24575574be0e7cf0998d66977"
+  },
+  "importer": {
+    "baseTotal": 717,
+    "total": 721,
+    "passed": 674,
+    "failed": 0,
+    "skipped": 47,
+    "added": 4,
+    "outcomesSha256": "2b61fff398809f1868bbfc1b63075e71b118f960f6e046ebe71bdce0d22277b2",
+    "skipReasonsSha256": "481bdc0e50f37f8831fcec4c8b63d6cb2e31683363c30ce9f7465abbcafaa92f"
+  },
+  "separateR19Tools": {
+    "modules": 19,
+    "total": 123,
+    "skipped": 14,
+    "passed": 109,
+    "failed": 0
+  },
+  "godotCSharpBothModes": {
+    "errors": 0,
+    "warnings": 1,
+    "code": "CS8602"
+  },
+  "matrix": {
+    "compilerSha256": "5ca0aa250b62c75ecdc951c89aed5907be81f89e17f2cb7e1a6b3cf628d9c951",
+    "modes": {
+      "standard": {
+        "incomplete": 5,
+        "sameE20FactsSha256": "1d5e3f334b8661e8aafdc34177b2f39e267bb9d3c9932f06020471d9caea6b8a",
+        "gaps": [
+          1084,
+          451,
+          379,
+          861,
+          334
+        ]
+      },
+      "ordered": {
+        "incomplete": 5,
+        "sameE20FactsSha256": "b16f8f2b80e684a1a6a342162569dce2e2a808f220e71326756a55ca23bbb087",
+        "gaps": [
+          1455,
+          671,
+          535,
+          1238,
+          594
+        ]
+      },
+      "neutral": {
+        "incomplete": 4,
+        "sameE20FactsSha256": "794a8046d2ec898074a618149a82ab190b28e8d2f884e5cc7368881f3dce64b1",
+        "gaps": [
+          1082,
+          451,
+          861,
+          334
+        ]
+      }
+    },
+    "fullyLinked": 0,
+    "runtimeVerified": 0,
+    "releaseAccepted": 0
+  },
+  "history": {
+    "archive": {
+      "checkedFrames": {
+        "F4": 24068,
+        "F5": 392,
+        "F3": 5584
+      },
+      "namedDigestsSha256": "273cb05b1d067ce943ebbd6eb8240090033361319be9168ab10c0ee63b17f68b"
+    },
+    "sameTestAssembly": true,
+    "f4NativeTicksPerStream": 24114,
+    "f6VerifiedTicks": 24068,
+    "f7Walk": {
+      "matches": 38,
+      "ticks": 25232,
+      "throws": 52,
+      "repeatCaptures": 14,
+      "receiverSlotSamples": 1612,
+      "overlappingRejections": 0,
+      "checkpointMismatches": 0
+    },
+    "f7WalkLogSha256": "9fcbbffd2199315aaecd183024688e9526bd08025fea661655bf21a0b4bd9990"
+  },
+  "graphs": {
+    "cases": 42,
+    "additionalRuntimeFiles": 11,
+    "restored": 3166,
+    "sha256": "936d70985e668f3ae30279f40387181a0273a60075a25a5cbe09a6c2edb9624e"
+  },
+  "f7NativeRechecked": {
+    "newEngineRun": false,
+    "totals": {
+      "pairs": 136,
+      "frames": 77630,
+      "preGate": 30,
+      "checks": 236,
+      "overlapDenied": 24,
+      "nonoverlapDenied": 54,
+      "geometryMiss": 150,
+      "acquired": 62,
+      "afterDenial": 4,
+      "strike215": 12,
+      "fullSecondST": 22,
+      "bindPositions": 910,
+      "issuerShiftAtBind": 26
+    },
+    "firstUnprotectedTick": 375,
+    "observerTestsPassed": 8,
+    "sameReceiptsSha256": "ea3d302a44b9b60c50a1bf32c54d2efc5ceccd1332047b0228a59efe584ec27d"
+  }
+}
