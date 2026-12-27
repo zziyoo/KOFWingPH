@@ -52,6 +52,16 @@ public sealed class R19CommandImpactTests
             var next = sim.Step(state, R19CommandBirthTests.Input(i, t, seat, true));
             state = next.State;
             var trace = next.RootTraces![seat];
+            if (t == 14)
+            {
+                Assert.Equal(1200,state.Fighter(1-seat).Health);
+                Assert.Equal(0,Assert.Single(next.Events,e => e.Type == BattleEventType.Hit).Amount);
+            }
+            if (t == 15)
+            {
+                Assert.Equal(1125,state.Fighter(1-seat).Health);
+                Assert.DoesNotContain(next.Events,e => e.Type == BattleEventType.Hit);
+            }
             if (t == 39) Assert.Contains(new RootGate(-1, 19, "command-expired", 30), trace.Gates);
             if (t == 52) Assert.Equal(new[] {"1100#2", "1100#3", "1100#4", "helper:10000",
                 "helper:31250", "projectile:check"}, trace.Path.TakeLast(6));
@@ -218,6 +228,37 @@ public sealed class R19CommandImpactTests
         var bad = JsonNode.Parse(BattleCheckpoint.Write(pending))!;
         bad["RootSchema"] = "Q1/D/RootReversal+SourceCommands";
         Assert.Throws<JsonException>(() => BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(bad)));
+    }
+
+    [Theory]
+    [InlineData(0,14)]
+    [InlineData(1,14)]
+    [InlineData(0,15)]
+    [InlineData(1,15)]
+    [InlineData(0,37)]
+    [InlineData(1,37)]
+    [InlineData(0,38)]
+    [InlineData(1,38)]
+    public void Q3RejectsAChangedJabOrInventedContactAge(int seat, int t)
+    {
+        var state = Through(seat,t);
+        var save = BattleCheckpoint.Write(state);
+        var expected = state.Fighter(seat).RootReversal!.Contact;
+        Assert.Equal(RootContactKind.Hit,expected.Kind);
+        Assert.Equal(t switch { 14 or 15 => 1, 37 => 14, _ => 0 },expected.Count);
+        foreach (var bytes in new[] { save, BattleCheckpoint.WriteHistorical(state) })
+        {
+            var wire = JsonNode.Parse(bytes)!;
+            var contact = wire["Fighters"]![seat]!["State"]!["RootReversal"]!["Contact"]!;
+            if (t==14) contact["Kind"] = (int)RootContactKind.Guarded;
+            else
+            {
+                int forged = t == 37 ? 13 : t == 15 ? 2 : 1;
+                contact["Raw"] = forged;
+                contact["Count"] = forged;
+            }
+            Assert.Throws<ArgumentException>(() => BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire)));
+        }
     }
 
     private static BattleState Through(int seat, int t, bool enabled = true)

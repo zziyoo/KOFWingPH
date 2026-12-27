@@ -113,10 +113,16 @@ internal sealed record CommandImpactState(CommandImpactRandom Random, int Passiv
                 reaction = reaction.Tick(out _);
             }
         }
+        // A signed Hit on the sole jab survives ten stopped ticks. The
+        // recovery exit clears its active age one tick before 1100. The
+        // projectile has a separate receipt and cannot refresh MoveHit.
+        int age = frame >= Enter - 1 ? 0 : 1 + Math.Max(0, frame - Jab - SourceCommandState.Hitstop);
+        var contact = frame < Jab ? RootContact.Fresh :
+            new RootContact(RootContactKind.Hit, Jab, frame == Jab ? -1 : age, age);
         if (owner.Power != gauge || peer.Power != given || peer.Health != life || peer.PositionX != x ||
             Passive != passive || Reaction != reaction || Payload != payload || Receipt != receipt ||
             owner.HitstopRemainingFrames != (frame < Jab ? 0 : Math.Max(0, Jab + SourceCommandState.Hitstop - frame)) ||
-            root.Contact.Frame != (frame < Jab ? -1 : Jab) ||
+            root.Contact != contact ||
             cmd.LastRecognitionFrame != (frame < Opening + 18 ? -1 : Opening + 18) ||
             (frame >= Enter) != (root.Number == 1100) || frame >= Enter && root.Time != frame - Enter + 1 ||
             (frame >= Launch ? cmd.Launch?.Projectile?.Born != Launch : cmd.Launch != null))
