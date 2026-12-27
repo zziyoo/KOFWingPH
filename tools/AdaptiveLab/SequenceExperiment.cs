@@ -7,7 +7,7 @@ internal sealed partial class Program
 {
     // A train-only, cross-fitted Monte Carlo baseline. Each fold uses returns from the
     // other whole games, never outcomes from a test, a validation or the same fight.
-    private static Dictionary<PolicyDecision, float> Advantages(Round[] rounds)
+    private static Dictionary<PolicyDecision, float> Advantages(Round[] rounds, bool contact = false)
     {
         static int State(float[] x)
         {
@@ -24,7 +24,7 @@ internal sealed partial class Program
             float future = 0;
             for (int t = r.Decisions.Count - 1; t >= 0; t--)
             {
-                future += r.Returns[t];
+                future += contact ? r.ContactReturns[t] : r.Returns[t];
                 var d = r.Decisions[t];
                 samples.Add((d, State(d.View), future, i % 2));
             }
@@ -45,7 +45,7 @@ internal sealed partial class Program
         return weights;
     }
 
-    private object Sequence(bool spacing = false)
+    private object Sequence(bool spacing = false, ModelPackage? champion = null)
     {
         int epochs = Number("epochs", 18, 2, 100);
         int cadence = 0, reaction = 0;
@@ -60,7 +60,7 @@ internal sealed partial class Program
         else
         {
             int count = Number("games", 240, 10, 500);
-            var teacherBot = Bot.Exercise(spacing ? SpacingTeacher.Teacher : 6);
+            var teacherBot = Bot.Exercise(champion != null ? TimingTeacher.Teacher : spacing ? SpacingTeacher.Teacher : 6);
             Bot[] partners = [Bot.Exercise(1), Bot.Exercise(2), Bot.Exercise(3), Bot.Exercise(4),
                 Bot.Exercise(5), Bot.Rule, Bot.Guard, Bot.Teacher, Bot.Exercise(7), teacherBot];
             var trials = Enumerable.Range(0, count).Select(i => new Trial(teacherBot, partners[i % partners.Length],
@@ -77,6 +77,7 @@ internal sealed partial class Program
         var test = games[(n + hold)..].SelectMany(x => x).ToArray();
         if (train.Length * (long)valid.Length == 0 || test.Length == 0)
             throw new InvalidDataException("Need decisions in every whole-match split.");
+        if (champion != null) return TrainTiming(champion, rounds!, n, hold, train, valid, test, epochs);
 
         // The player log has no authoritative terminal reward. Never fabricate one.
         var weights = rounds == null ? null : Advantages(rounds[..n]);

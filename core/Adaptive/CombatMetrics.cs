@@ -62,6 +62,8 @@ public sealed class CombatMetrics
     public int Blocks { get; private set; }
     public int Hits { get; private set; }
     public int Attacks { get; private set; }
+    public int GroundAttacks { get; private set; }
+    public int GroundWhiffs { get; private set; }
     public int EffectiveAttacks { get; private set; }
     public int Whiffs { get; private set; }
     private readonly Dictionary<string, int> _whiffsByCommand = new();
@@ -442,6 +444,7 @@ public sealed class CombatMetrics
         else if (IsAttackCancel(self, move)) Cancels++;
         if (move.Attacks.Count == 0 && move.Projectiles.Count == 0 && move.Throws.Count == 0) return;
         Attacks++;
+        if (!self.IsAirborne) GroundAttacks++;
         var tier = MoveCancelTiers.Classify(move, _commands[move.CommandId]);
         // A measurable proxy for a neutral poke. Do not infer intent from a button press.
         if (tier == MoveCancelTier.LightAttack && GroundNeutral(self) && GroundNeutral(rival)) Pokes++;
@@ -455,6 +458,7 @@ public sealed class CombatMetrics
         // Interrupted startup and unresolved shots at time-over are not measured as misses.
         if (attack is not { Active: true, Contact: false, Shots: 0 }) return;
         Whiffs++;
+        if (attack.Ground) GroundWhiffs++;
         string command = attack.Move.CommandId;
         _whiffsByCommand[command] = _whiffsByCommand.GetValueOrDefault(command) + 1;
         if (attack.Takeoff != null)

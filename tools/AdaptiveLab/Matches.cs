@@ -71,6 +71,7 @@ internal sealed class Round
     public int CloseFrames;
     public readonly List<PolicyDecision> Decisions = new();
     public readonly List<float> Returns = new();
+    public readonly List<float> ContactReturns = new();
     public int Frames, Damage, Taken, Attacking, Defending, Outcome, HeldFrames, MultiButton, ButtonFrames;
     public bool Timeout;
     public DuelReplay? Replay;
@@ -108,6 +109,9 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
         var rival = new Pilot(trial.Opponent, 1 - seat, trial.Seed ^ 0xA511E9B3u, roster);
         var round = new Round { Metrics = new CombatMetrics(roster, seat) };
         if (trial.Diagnose) round.OpponentMetrics = new CombatMetrics(roster, 1 - seat);
+        // Pair every shared decision with the legacy four-frame FIFO and the
+        // actual first chord. Never charge M1 extra visits for long sequences.
+        var legacy = trial.Learn && trial.Subject.Drill == TimingTeacher.Teacher ? new ReactionWindow() : null;
         InputBits previous = InputBits.None;
         while (!arena.Done)
         {
@@ -116,6 +120,7 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             var seen = subject.Seen;
             var a = subject.Act(arena, view);
             var b = rival.Act(arena, arena.Observe(1 - seat));
+            int misses = round.Metrics.GroundWhiffs;
             float reward = seat == 0 ? arena.Step(a, b) : -arena.Step(b, a);
             round.Metrics.Add(before, a, arena.State, arena.Events);
             round.OpponentMetrics?.Add(before, b, arena.State, arena.Events);
@@ -124,6 +129,22 @@ internal sealed class Matches(FightRoster roster, int workers, int seconds)
             {
                 round.Decisions.Add(decision);
                 round.Returns.Add(0);
+                if (legacy != null)
+                {
+                    round.Steps.Add(new Sample(legacy.Seen!, Vision.Mirror(a, seat)));
+                    round.ContactReturns.Add(0);
+                }
+            }
+            legacy?.Commit(view);
+            if (round.ContactReturns.Count > 0)
+            {
+                // Training-only alternative. Equal terminal weight for every result.
+                // Charge each resolved ground miss once, capped at .15 per round.
+                float Lost(int i) => (float)(before.Fighter(i).Health - arena.State.Fighter(i).Health)
+                    / before.Fighter(i).MaxHealth;
+                int penalty = Math.Min(10, round.Metrics.GroundWhiffs) - Math.Min(10, misses);
+                int win = !arena.Done || arena.Winner < 0 ? 0 : arena.Winner == seat ? 1 : -1;
+                round.ContactReturns[^1] += win + .5f * (Lost(1 - seat) - Lost(seat)) - .015f * penalty;
             }
             if (round.Returns.Count > 0) round.Returns[^1] += reward;
             trial.Capture?.Record(before.Frame, view, a, roster.Fighter(1 - seat).FighterId);

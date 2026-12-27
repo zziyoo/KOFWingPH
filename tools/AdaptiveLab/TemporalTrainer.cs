@@ -8,7 +8,7 @@ internal sealed record DecisionScore(int Decisions, int AttackEdges, int ExactEd
     double MacroRecall, double EdgeRecall, double EdgePrecision, int Motions, int ExactMotions,
     Dictionary<string, double> Recall, int RisingEdges, int PredictedEdges, int MatchedEdges,
     Dictionary<string, int> Support, int TruePositivePlans, int PredictedPlans,
-    int PrimitivePresses, int ExactWithDuration, int[] HoldSupport, int[] MatchedHolds);
+    int PrimitivePresses, int ExactWithDuration, int[] HoldSupport, int[] MatchedHolds, int FirstChord);
 
 internal sealed class TemporalTrainer
 {
@@ -16,15 +16,16 @@ internal sealed class TemporalTrainer
     private readonly int _inputs, _outputs, _hiddenBias, _outputWeights, _outputBias;
     private readonly ModelPackage _parent;
     private readonly bool _factorized, _history;
-    private bool Conditional => _parent.IsSpacing || _parent.IsSequence;
+    private bool Conditional => _parent.IsTiming || _parent.IsSpacing || _parent.IsSequence;
     public int Updates { get; private set; }
     public int SelectedEpoch { get; private set; }
     private float[]? _mean;
     public int AveragedEpochs { get; private set; }
 
-    public ModelPackage AverageClone()
+    public ModelPackage AverageClone(TrainingKind kind = TrainingKind.Clone)
     {
         if (_mean == null) throw new InvalidOperationException("No averaged clone.");
+        if (_parent.IsTiming) return TimingSnapshot(_mean, kind);
         if (_parent.IsSpacing) return SpacingSnapshot(_mean);
         return ModelPackage.CreateSequence(_parent.FighterId, _parent.Mode, _parent.Generation + 1,
             TrainingKind.Clone, _mean, _parent.Cadence, _parent.Reaction, _parent.Rules!);
@@ -38,7 +39,8 @@ internal sealed class TemporalTrainer
         _grad = new float[_w.Length];
         _m = new float[_w.Length];
         _v = new float[_w.Length];
-        _inputs = parent.IsSpacing ? SpacingPolicy.Inputs : parent.IsSequence ? SequencePolicy.Inputs : Inputs;
+        _inputs = parent.IsTiming ? TimingPolicy.Inputs : parent.IsSpacing ? SpacingPolicy.Inputs
+            : parent.IsSequence ? SequencePolicy.Inputs : Inputs;
         _outputs = Conditional ? SequencePolicy.Outputs : Outputs;
         _hiddenBias = Hidden * _inputs;
         _outputWeights = _hiddenBias + Hidden;
@@ -82,13 +84,29 @@ internal sealed class TemporalTrainer
         _parent.FighterId, _parent.Mode, _parent.Generation + 1, TrainingKind.Clone, weights,
         _parent.Cadence, _parent.Reaction, _parent.Rules!);
 
+    public static ModelPackage TimingInitial(string id, string mode, RulesFingerprint rules)
+    {
+        var old = SpacingInitial(id, mode, rules).Weights;
+        var w = new float[TimingPolicy.WeightCount];
+        for (int i = 0; i < Hidden; i++)
+            old.Slice(i * SpacingPolicy.Inputs, SpacingPolicy.Inputs).CopyTo(w.AsSpan(i * TimingPolicy.Inputs));
+        old[SpacingPolicy.HiddenBias..].CopyTo(w.AsSpan(TimingPolicy.HiddenBias));
+        return ModelPackage.CreateTiming(id, mode, 0, TrainingKind.Initial, w, 0, 0, rules);
+    }
+
+    private ModelPackage TimingSnapshot(float[] weights, TrainingKind kind) => ModelPackage.CreateTiming(
+        _parent.FighterId, _parent.Mode, _parent.Generation + 1, kind, weights,
+        _parent.Cadence, _parent.Reaction, _parent.Rules!);
+
     private void ConditionalForward(float[] view, Span<float> hidden, Span<float> p, bool sample)
     {
-        if (_parent.IsSpacing) SpacingPolicy.Forward(_w, view, hidden, p, sample);
+        if (_parent.IsTiming) TimingPolicy.Forward(_w, view, hidden, p, sample);
+        else if (_parent.IsSpacing) SpacingPolicy.Forward(_w, view.AsSpan(0, SpacingPolicy.Inputs), hidden, p, sample);
         else SequencePolicy.Forward(_w, view.AsSpan(0, SequencePolicy.Inputs), hidden, p, sample);
     }
 
-    public ModelPackage Snapshot(TrainingKind kind) => _parent.IsSpacing ? SpacingSnapshot(_w) : _parent.IsSequence
+    public ModelPackage Snapshot(TrainingKind kind) => _parent.IsTiming ? TimingSnapshot(_w, kind)
+        : _parent.IsSpacing ? SpacingSnapshot(_w) : _parent.IsSequence
         ? ModelPackage.CreateSequence(_parent.FighterId, _parent.Mode, _parent.Generation + 1, kind,
             _w, _parent.Cadence, _parent.Reaction, _parent.Rules!)
         : new(_parent.FighterId, _parent.Mode, _parent.Generation + 1, kind, _w,
@@ -116,7 +134,7 @@ internal sealed class TemporalTrainer
         int exact = 0, edges = 0, predicted = 0, correct = 0, motions = 0, matched = 0;
         var counts = new Dictionary<string, int>();
         var hits = new Dictionary<string, int>();
-        int positives = 0, presses = 0, durations = 0;
+        int positives = 0, presses = 0, durations = 0, first = 0;
         var support = new int[3];
         var holds = new int[3];
         Span<float> h = stackalloc float[Hidden], p = stackalloc float[_outputs];
@@ -143,6 +161,7 @@ internal sealed class TemporalTrainer
             // A two-hit plan contributes two edges, a held button only one.
             var target = SequencePolicy.Execute(row.Action, row.View[6] > 0, 6, row.Hold);
             InputBits[] guess = a < Outputs ? SequencePolicy.Execute(a, row.View[6] > 0, 6, hold) : [];
+            if (guess.Length > 0 && guess[0] == target[0]) first++;
             InputBits t0 = InputBits.None;
             for (int k = 0; k < 4; k++)
                 if (row.View[62 + k] > 0) t0 |= (InputBits)(16 << k);
@@ -174,7 +193,7 @@ internal sealed class TemporalTrainer
         var recall = counts.ToDictionary(x => x.Key, x => (double)hits.GetValueOrDefault(x.Key) / x.Value);
         return new(data.Length, edges, correct, (double)exact / data.Length, recall.Values.Average(),
             (double)correct / Math.Max(1, edges), (double)correct / Math.Max(1, predicted), motions, matched, recall,
-            rising, proposed, equal, counts, positives, predicted, presses, durations, support, holds);
+            rising, proposed, equal, counts, positives, predicted, presses, durations, support, holds, first);
 
         static int Max(ReadOnlySpan<float> p)
         {
@@ -202,7 +221,7 @@ internal sealed class TemporalTrainer
                     float scale = Attack(d.Action) ? weight : 1;
                     if (Conditional)
                     {
-                        if (_parent.IsSpacing)
+                        if (_parent.IsSpacing || _parent.IsTiming)
                         {
                             // Fit decisions at the boundary between walking, releasing and checking
                             // the opponent. Do not give one action higher odds than its alternatives.
@@ -218,7 +237,7 @@ internal sealed class TemporalTrainer
                 Update(count, .004f);
             }
             // A second clone from the same trajectory. No extra visits or selection on rollout results.
-            if (Conditional && advantages == null && epoch >= 2 * epochs / 3)
+            if (Conditional && (advantages == null || _parent.IsTiming) && epoch >= 2 * epochs / 3)
             {
                 _mean ??= new float[_w.Length];
                 AveragedEpochs++;

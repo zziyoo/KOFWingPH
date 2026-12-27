@@ -55,6 +55,40 @@ class LabTests(unittest.TestCase):
         self.assertEqual(saved, active.read_bytes())
         self.assertFalse((self.home / "previous.nkai").exists())
 
+    def test_timing_matched_budget_loading_replay_and_read_only_gate(self):
+        self.run_lab("generate", "--games", "5")
+        self.run_lab("clone", "--records", "synthetic", "--epochs", "1")
+        active = self.home / "active.nkai"
+        active.write_bytes((self.home / "clone.nkai").read_bytes())
+        saved = active.read_bytes()
+        self.run_lab("timing", "--records", "synthetic", fail=True)
+
+        def fit(workers):
+            return self.run_lab("timing", "--games", "10", "--epochs", "3", "--workers", str(workers))
+
+        data = fit(1)
+        self.assertEqual(data, fit(3))
+        self.assertEqual([6, 2, 2], data["games"])
+        self.assertEqual(3 * data["train"], data["visits"])
+        self.assertEqual(9, len(data["rows"]))
+        for row in data["rows"]:
+            self.assertEqual(3 * ((data["train"] + 127) // 128), row["Updates"])
+            for split, label in [("test", "test"), ("valid", "validation")]:
+                field = "Frames" if row["name"] == "m1-fit" else "Decisions"
+                self.assertEqual(data[split], row[label][field])
+        for name in ("timing", "timing-old", "timing-rl"):
+            model = (self.home / f"{name}.nkai").read_bytes()
+            self.assertEqual(b"TIM5", model[12:16])
+            self.assertEqual(1 if name == "timing" else 2, model[6])
+            self.run_lab("gate", "--candidate", name + ".nkai", "--check-only", "0", fail=True)
+            (self.home / "previous.nkai").write_bytes(model)
+            self.run_lab("rollback", fail=True)
+            self.assertEqual(saved, active.read_bytes())
+        self.run_lab("league", "--a", "timing.nkai", "--b", "timing-rl.nkai",
+                     "--pairs", "1", "--replay", "league.nkreplay")
+        self.assertTrue(self.run_lab("replay")["verified"])
+        self.assertEqual(saved, active.read_bytes())
+
     def test_reaction_calibration_cannot_use_validation_or_test(self):
         self.run_lab("generate", "--games", "5")
         records = self.home / "synthetic"

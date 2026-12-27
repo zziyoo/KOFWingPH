@@ -149,7 +149,8 @@ public sealed class TemporalController
         _drill = drill;
         _profile = AiDifficultyProfile.For(difficulty);
         _memory = new TemporalMemory(_profile, model?.Reaction ?? 0);
-        if (model?.IsSpacing == true || model == null && drill >= SpacingTeacher.Teacher) _spacing = new();
+        if (model is { IsSpacing: true } or { IsTiming: true } || model == null && drill >= SpacingTeacher.Teacher)
+            _spacing = new();
         if (_spacing != null || model?.IsSequence == true || model == null && drill >= 6) _sequence = new();
         _random = seed;
     }
@@ -186,14 +187,23 @@ public sealed class TemporalController
             {
                 seen = _sequence.Extend(seen);
                 if (_spacing != null) seen = _spacing.Extend(seen);
+                if (_model?.IsTiming == true || _model == null && _drill == TimingTeacher.Teacher)
+                    seen = TimingPolicy.Extend(seen);
                 if (_model == null)
-                    action = _spacing != null ? SpacingTeacher.Decide(seen, _drill, ref _random, out hold)
-                        : PracticeTeacher.Decide(seen, _drill, ref _random, out hold);
+                    action = _drill switch
+                    {
+                        TimingTeacher.Teacher => TimingTeacher.Decide(seen, ref _random, out hold),
+                        HoldoutTeacher.GuardBreakout or HoldoutTeacher.FeintJump =>
+                            HoldoutTeacher.Decide(seen, _drill, ref _random, out hold),
+                        >= SpacingTeacher.Teacher => SpacingTeacher.Decide(seen, _drill, ref _random, out hold),
+                        _ => PracticeTeacher.Decide(seen, _drill, ref _random, out hold)
+                    };
                 else
                 {
                     Span<float> p = stackalloc float[SequencePolicy.Outputs];
                     Span<float> hidden = stackalloc float[SequencePolicy.Hidden];
-                    if (_model.IsSpacing) SpacingPolicy.Forward(_model.Weights, seen, hidden, p, true);
+                    if (_model.IsTiming) TimingPolicy.Forward(_model.Weights, seen, hidden, p, true);
+                    else if (_model.IsSpacing) SpacingPolicy.Forward(_model.Weights, seen, hidden, p, true);
                     else SequencePolicy.Forward(_model.Weights, seen, hidden, p, true);
                     SequencePolicy.Joint(p);
                     action = SequencePolicy.Sample(p[..SequencePolicy.Edge], ref _random);

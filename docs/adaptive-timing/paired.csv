@@ -1,0 +1,13 @@
+left,right,metric,delta,lo,hi
+timing,m4,points,0.04167,-0.03472,0.11806
+timing,m4,net,32.1875,-29.83681,97.125
+timing,m4,groundWhiffs,-0.34375,-0.70139,-0.00694
+timing,m4,timeout,-0.04167,-0.12153,0.04167
+timing-rl,timing-old,points,-0.01389,-0.03472,0.0
+timing-rl,timing-old,net,2.34722,-12.35417,16.54167
+timing-rl,timing-old,groundWhiffs,0.01389,-0.04861,0.07639
+timing-rl,timing-old,timeout,0.02083,0.0,0.04167
+timing-rl,timing,points,0.01736,-0.03125,0.06597
+timing-rl,timing,net,10.82639,-30.11806,51.39583
+timing-rl,timing,groundWhiffs,0.25347,0.00694,0.50347
+timing-rl,timing,timeout,0.03819,-0.02431,0.09722

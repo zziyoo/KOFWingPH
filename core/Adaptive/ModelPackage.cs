@@ -33,6 +33,9 @@ public sealed class ModelPackage
     private static readonly Layout Spacing = new(4, 296, SpacingPolicy.WeightCount,
         Protocol("SPC4", SpacingPolicy.Inputs, SpacingPolicy.Hidden, SpacingPolicy.Outputs,
             SpacingPolicy.ObservationSchema, SpacingPolicy.ActionSchema));
+    private static readonly Layout Timing = new(5, 296, TimingPolicy.WeightCount,
+        Protocol("TIM5", TimingPolicy.Inputs, TimingPolicy.Hidden, TimingPolicy.Outputs,
+            TimingPolicy.ObservationSchema, TimingPolicy.ActionSchema));
 
     // Canonical bytes for offsets [12,96). Both read and write use the very same local contract.
     private static byte[] Protocol(string architecture, int inputs, int hidden, int outputs,
@@ -60,6 +63,7 @@ public sealed class ModelPackage
     public string Checksum { get; }
     public int Version => _layout.Version;
     public bool IsSpacing => _layout == Spacing;
+    public bool IsTiming => _layout == Timing;
     public bool IsSequence => _layout == Sequence;
     public bool IsTemporal => _layout == Temporal;
     public bool IsLegacy => _layout == Legacy;
@@ -81,6 +85,10 @@ public sealed class ModelPackage
     public static ModelPackage CreateSpacing(string fighterId, string mode, int generation, TrainingKind kind,
         float[] weights, int cadence, int reaction, RulesFingerprint rules) =>
         new(fighterId, mode, generation, kind, weights, Spacing, cadence, reaction, rules);
+
+    public static ModelPackage CreateTiming(string fighterId, string mode, int generation, TrainingKind kind,
+        float[] weights, int cadence, int reaction, RulesFingerprint rules) =>
+        new(fighterId, mode, generation, kind, weights, Timing, cadence, reaction, rules);
 
     private ModelPackage(string fighterId, string mode, int generation, TrainingKind kind, float[] weights,
         Layout layout, int cadence, int reaction, RulesFingerprint? rules)
@@ -160,7 +168,8 @@ public sealed class ModelPackage
             2 => Temporal,
             3 => Sequence,
             4 => Spacing,
-            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy, v2, v3 or v4.")
+            5 => Timing,
+            _ => throw new InvalidDataException("Unsupported NKAI version. Expected v1 Legacy through v5.")
         };
         if (file.Length != layout.Size)
             throw new InvalidDataException($"NKAI v{layout.Version} requires exactly {layout.Size} bytes.");
