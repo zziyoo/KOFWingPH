@@ -118,6 +118,8 @@ public enum BattleEventType
     ThrowRelease = 21,
     ProjectileReflected = 22,
     ProjectileDestroyed = 23,
+    /// <summary>Deferred source guard chip actually debited; distinct from the earlier Blocked contact.</summary>
+    SourceGuardDamage = 24,
 }
 
 /// <summary>

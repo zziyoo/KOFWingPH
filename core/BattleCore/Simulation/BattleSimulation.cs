@@ -1794,7 +1794,7 @@ public sealed partial class BattleSimulation
         // cannot see a hit reaction just committed by an earlier contact.
         var hitDefense = new HitDefDefenseFrame(SampleHitDefDefense(nextFighters[0],_roster.Fighter(0)),
             SampleHitDefDefense(nextFighters[1],_roster.Fighter(1)));
-        ApplyCombatSettlement(state.Frame, nextFighters, contacts, candidates, outcomes,
+        ApplyCombatSettlement(state, nextFighters, contacts, candidates, outcomes,
             state.PendingThrow is null && !lockActiveThisFrame && !strikeClash?objectCombat:null,frozenThisFrame,hitDefense);
         if (roots != null)
         {
@@ -2196,7 +2196,7 @@ public sealed partial class BattleSimulation
         IReadOnlyList<BattleEvent> events = CollectEvents(
             state.Frame, nextFighters, candidates, outcomes, attackActive,
             throwAttempts, throwResolution, timelineEvents, strikeClash,
-            projectileStep.Events, state.Round, nextRound, timeOverThisFrame, tech, reversed, reversingMoveId);
+            projectileStep.Events, state.Round, nextRound, timeOverThisFrame, tech, reversed, reversingMoveId,sourceGuardAdvance?.PayNow);
 
         // ── 第 9 阶段：朝向更新（D72）——基于结算后的最终状态与位置；
         //    被命中进入硬直的角色朝向冻结（非待机不转向）。
@@ -2335,13 +2335,18 @@ public sealed partial class BattleSimulation
                     var bound=own.Bind(program.State,target);
                     var reaction=bound.Enter(contactGuard.Posture=="C",
                         state.Fighter(i).Facing==Facing.Right?1:-1);
-                    if(own.IsZeroPayment(program.State)&&blocked.Damage==0&&blocked.AttackerPower==0&&blocked.DefenderPower==0&&
+                    bool paymentAdmitted=blocked.SourceGuardPayment is {} debit?
+                        debit.Valid&&own.Payment(program.State)==(debit.Damage,debit.AttackerPower,debit.ReceiverPower)&&
+                        nextFighters[i].Health==debit.InitialLife&&nextFighters[i].Power==debit.InitialReceiverPower&&
+                        nextFighters[other].Power==debit.InitialAttackerPower:
+                        own.IsZeroPayment(program.State)&&blocked.AttackerPower==0&&blocked.DefenderPower==0;
+                    if(paymentAdmitted&&blocked.Damage==0&&
                         sourceGuardAdvance is null&&AdmitsSourceGuardHost(state)&&!nextRound.IsFinished&&!nextOutro.IsActive&&
                         state.Fighter(other).HitstopRemainingFrames==0&&
                         nextFighters[i].PositionX==state.Fighter(i).PositionX&&nextFighters[other].PositionX==state.Fighter(other).PositionX)
                     {
                         var pendingGuard=new SourceGuardReactionState(other,blocked.MoveId,program.State,action.ActiveHitDef,
-                            blocked.AttackStartFrame,state.Frame,reaction);
+                            blocked.AttackStartFrame,state.Frame,reaction){Payment=blocked.SourceGuardPayment};
                         nextFighters[i]=nextFighters[i] with {SourceNeutral=null,SourceGuardReaction=pendingGuard,
                             HitstopRemainingFrames=0,StunRemainingFrames=pendingGuard.ProjectionStun,
                             GroundGuardCrouching=reaction.Reaction.Posture=="C"};
@@ -2376,6 +2381,15 @@ public sealed partial class BattleSimulation
                 nextFighters[seat]=after with {SourceGuardReaction=pendingGuard,SourceNeutral=null,
                     StunRemainingFrames=pendingGuard.ProjectionStun,GroundGuardCrouching=pendingGuard.Clock.Reaction.Posture=="C"};
             else throw new ArgumentException("Missing source guard continuation.");
+            // At the first active action following contact: native GH life
+            // debit and both GH/MH power payouts, even during attacker pause.
+            if(guardAdvance.PayNow?.Payment is {} payment)
+            {
+                if(nextFighters[1-seat].Power!=payment.InitialAttackerPower)
+                    throw new ArgumentException("Competing source guard attacker payment.");
+                nextFighters[seat]=GrantPower(nextFighters[seat] with {Health=payment.InitialLife-payment.Damage},payment.ReceiverPower);
+                nextFighters[1-seat]=GrantPower(nextFighters[1-seat],payment.AttackerPower);
+            }
         }
         // Real post-source contacts can interrupt the neutral program on either seat.
         // Do not retain its visual/clock while the native reaction owns the root.
@@ -3048,12 +3062,13 @@ public sealed partial class BattleSimulation
         amount <= 0 ? fighter : fighter with { Power = Math.Min(FighterState.MaxPower, fighter.Power + amount) };
 
     private void ApplyCombatSettlement(
-        int frame,
+        BattleState state,
         FighterState[] fighters,
         IReadOnlyList<AttackContact> contacts,
         FighterCandidate[] candidates,
         CombatSettlement?[] outcomes,ObjectCombatFrame? objects,bool[] frozen,HitDefDefenseFrame hitDefense)
     {
+        int frame=state.Frame;
         if (contacts.Count == 0 && objects is null)
             return;
 
@@ -3119,9 +3134,10 @@ public sealed partial class BattleSimulation
                 ? ComboState.None
                 : ComboState.AfterHit(defenderState.Combo, attacker, defenderState.LogicState.IsHitReaction());
 
-            var (healthAfter, appliedDamage) = _roster.SettleAttackDamage(
+            var deferred=TryDeferSourceGuardPayment(state,fighters,candidates,outcomes,defender,settled);
+            var (healthAfter, appliedDamage) = deferred is not null ? (defenderState.Health,0) : _roster.SettleAttackDamage(
                 attacker, defender, defenderState.Health, settled.Damage);
-            outcomes[defender] = settled with { Damage = appliedDamage };
+            outcomes[defender] = settled with { Damage = appliedDamage, SourceGuardPayment=deferred };
             if (settled.Blocked)
             {
                 fighters[defender] = defenderState with
@@ -3150,8 +3166,11 @@ public sealed partial class BattleSimulation
                     BlockConfirmFrame = -1,
                     ComboRecord = comboAfter,
                 };
-                fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
-                fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
+                if(deferred is null)
+                {
+                    fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
+                    fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
+                }
                 continue; // 防御不会击飞：到此为止。
             }
 
@@ -5055,7 +5074,8 @@ public sealed partial class BattleSimulation
         bool timeOverThisFrame,
         bool throwTech = false,
         MoveReversalContact? reversed = null,
-        string? reversingMoveId = null)
+        string? reversingMoveId = null,
+        SourceGuardReactionState? sourceGuardPayNow=null)
     {
         List<BattleEvent>? events = null;
         int seq = 0;
@@ -5128,6 +5148,10 @@ public sealed partial class BattleSimulation
                 Add(BattleEventType.HitstunStarted, attacker, defender, settled.MoveId, settled.StunFrames,settled.SourceObjectId);
             }
         }
+
+        if(sourceGuardPayNow?.Payment is {Damage:>0} guardDebit)
+            Add(BattleEventType.SourceGuardDamage,sourceGuardPayNow.AttackerSeat,1-sourceGuardPayNow.AttackerSeat,
+                sourceGuardPayNow.MoveId,guardDebit.Damage);
 
         // ⑤ 攻击相杀（D98）：双方攻击在空中对撞 → 一条事件，无伤害。
         if (strikeClash)
@@ -5239,7 +5263,8 @@ public sealed partial class BattleSimulation
         int? SourceObjectId = null,
         int AcquisitionContactGroup = 0,
         int? AcquisitionHitDefController = null,
-        int? HitPriority = null);
+        int? HitPriority = null,
+        SourceGuardPayment? SourceGuardPayment = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

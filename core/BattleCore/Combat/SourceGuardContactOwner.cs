@@ -11,6 +11,7 @@ internal sealed class SourceGuardContactOwner
 {
     private readonly JsonElement _owner;
     private readonly Dictionary<int,JsonElement> _attacks=new();
+    internal bool NeutralPaymentBase {get;}
     internal SourceGuardContactOwner(JsonElement doc,uint standBits,uint crouchBits)
     {
         _owner=doc.Clone();
@@ -20,6 +21,15 @@ internal sealed class SourceGuardContactOwner
         if(BitConverter.SingleToUInt32Bits(doc.GetProperty("standFriction").GetSingle())!=standBits||
             BitConverter.SingleToUInt32Bits(doc.GetProperty("crouchFriction").GetSingle())!=crouchBits)
             throw new ArgumentException("Guard contact receiver movement drift.");
+        if(doc.TryGetProperty("neutralPaymentBase",out var paymentBase))
+        {
+            if(paymentBase.GetProperty("file").GetString()!=doc.GetProperty("receiverFile").GetString()||
+                paymentBase.GetProperty("sha256").GetString()!=doc.GetProperty("receiverSha256").GetString()||
+                paymentBase.GetProperty("line").GetInt32()<0||paymentBase.GetProperty("attack").GetInt32()!=100||
+                paymentBase.GetProperty("defence").GetInt32()!=100||paymentBase.GetProperty("power").GetInt32()!=3000)
+                throw new ArgumentException("Unproved native guard payment base.");
+            NeutralPaymentBase=true;
+        }
         var records=doc.GetProperty("attackReceipts");
         if(records.GetArrayLength() is <2 or >8)throw new ArgumentException("Unproved guard contact inventory.");
         foreach(var r in records.EnumerateArray())
@@ -67,7 +77,12 @@ internal sealed class SourceGuardContactOwner
                 throw new ArgumentException("Guard receipt differs from actual generated contact.");
         }
     }
-    internal bool IsZeroPayment(int state)=>new[]{"guardDamage","attackerPower","receiverPower"}.All(k=>_attacks[state].GetProperty(k).GetInt32()==0);
+    internal (int Damage,int AttackerPower,int ReceiverPower) Payment(int state)
+    {
+        var r=_attacks[state];
+        return (r.GetProperty("guardDamage").GetInt32(),r.GetProperty("attackerPower").GetInt32(),r.GetProperty("receiverPower").GetInt32());
+    }
+    internal bool IsZeroPayment(int state)=>Payment(state)==(0,0,0);
     internal int Site(int state)=>_attacks[state].GetProperty("controllerIndex").GetInt32();
     internal SourceCommonGuardContactProgram Bind(int state,SourceGuardContactOwner receiver)
     {

@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Simulation;
 
 public sealed partial class BattleSimulation
 {
-    // This scope isolates one immobile, ordinary zero-payment contact.
+    // This scope isolates one immobile, ordinary nonlethal guard contact.
     // No other root, object, pause, KO, or input-cancel semantics are claimed.
     private bool AdmitsSourceGuardHost(BattleState state) =>
         _sourceObjects is null && _training is null && !_hasReflection && ReversalPlan is null &&
@@ -21,7 +21,41 @@ public sealed partial class BattleSimulation
         state.Fighter(0).Facing!=state.Fighter(1).Facing &&
         (state.Fighter(0).Facing==Facing.Right)==(state.Fighter(0).PositionX<state.Fighter(1).PositionX);
 
-    private (int Seat,SourceGuardReactionState? Next,SourceRootNeutralState? Returned)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
+    private static bool NeutralGuardDamage(FighterDefinition a,FighterDefinition d)=>
+        a.OutgoingDamageMultiplier==1m&&a.IncomingDamageMultiplier==1m&&
+        d.OutgoingDamageMultiplier==1m&&d.IncomingDamageMultiplier==1m&&
+        a.DamageRules is null&&d.DamageRules is null;
+
+    // Called before the old immediate settlement mutates life or power.
+    // Unproved cases remain on the rejection path: they must not obtain
+    // a nonzero-payment source reaction authorization.
+    private SourceGuardPayment? TryDeferSourceGuardPayment(BattleState state,FighterState[] fighters,
+        FighterCandidate[] candidates,CombatSettlement?[] outcomes,int seat,CombatSettlement hit)
+    {
+        int other=1-seat;var a=_roster.Fighter(other);var d=_roster.Fighter(seat);
+        var f=fighters[seat];var enemy=fighters[other];
+        if(!AdmitsSourceGuardHost(state)||state.Fighters.Any(x=>x.SourceGuardReaction!=null)||
+            !hit.Blocked||hit.SourceObjectId.HasValue||outcomes[other].HasValue||!hit.ContactBox.HasValue||
+            hit.KnockbackX!=FixedPoint.Zero||candidates[seat].PublicWalkCursor?.CommonGuardCursor is null||
+            state.Fighter(other).HitstopRemainingFrames!=0||f.PositionX!=state.Fighter(seat).PositionX||
+            enemy.PositionX!=state.Fighter(other).PositionX||enemy.DamageScript.RandomState!=0||f.DamageScript.RandomState!=0||
+            !NeutralGuardDamage(a,d)||a.SourceNeutral?.GuardContactOwner is not {} own||
+            d.SourceNeutral?.GuardContactOwner is not {} receiver||!own.NeutralPaymentBase||!receiver.NeutralPaymentBase||
+            a.FindMoveById(hit.MoveId)?.SourceProgram is not {} program||
+            enemy.SourceAction is not {} action||action.MoveId!=hit.MoveId||action.StartedFrame!=hit.AttackStartFrame||
+            own.Site(program.State)!=action.ActiveHitDef||hit.AcquisitionHitDefController!=action.ActiveHitDef)
+            return null;
+        var source=own.Payment(program.State);
+        if(source==(0,0,0)||source!=(hit.Damage,hit.AttackerPower,hit.DefenderPower))
+            return null;
+        // Mugen neutral attack/defense and no life cap/guard KO on this
+        // admitted path. The raw literal is also the actual settled amount.
+        var payment=new SourceGuardPayment(source.Damage,source.AttackerPower,source.ReceiverPower,
+            f.Health,enemy.Power,f.Power);
+        return payment.Valid?payment:null;
+    }
+
+    private (int Seat,SourceGuardReactionState? Next,SourceRootNeutralState? Returned,SourceGuardReactionState? PayNow)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
     {
         int seat=state.Fighter(0).SourceGuardReaction is not null?0:
             state.Fighter(1).SourceGuardReaction is not null?1:-1;
@@ -47,10 +81,24 @@ public sealed partial class BattleSimulation
             a.SourceNeutral?.GuardContactOwner is not {} source||
             d.SourceNeutral?.GuardContactOwner is not {} receiver||
             a.FindMoveById(p.MoveId)?.SourceProgram is not {} program||program.State!=p.SourceState||
-            source.Site(p.SourceState)!=p.HitDefSite||!source.IsZeroPayment(p.SourceState)||
+            source.Site(p.SourceState)!=p.HitDefSite||
             (input.ForPlayer(seat)&~(InputBits.Down|(f.Facing==Facing.Right?InputBits.Left:InputBits.Right)))!=0||
             input.ForPlayer(1-seat)!=InputBits.None)
             throw new ArgumentException("Unproved isolated source guard continuation.");
+        SourceGuardReactionState? payNow=null;
+        if(p.Payment is {} debit)
+        {
+            bool paid=p.Clock.ActiveTicks>0;
+            if(!debit.Valid||!NeutralGuardDamage(a,d)||!source.NeutralPaymentBase||!receiver.NeutralPaymentBase||
+                source.Payment(p.SourceState)!=(debit.Damage,debit.AttackerPower,debit.ReceiverPower)||
+                f.Health!=debit.InitialLife-(paid?debit.Damage:0)||
+                f.Power!=Math.Min(FighterState.MaxPower,debit.InitialReceiverPower+(paid?debit.ReceiverPower:0))||
+                enemy.Power!=Math.Min(FighterState.MaxPower,debit.InitialAttackerPower+(paid?debit.AttackerPower:0)))
+                throw new ArgumentException("Source guard payment receipt drift.");
+            if(!paid)payNow=p;
+        }
+        else if(!source.IsZeroPayment(p.SourceState))
+            throw new ArgumentException("Source guard payment owner missing.");
         var bound=source.Bind(p.SourceState,receiver);
         // Native char.tick consumes one count on the contact tick. Thus
         // remaining following frozen actions = max(1, authored+1)-1.
@@ -64,9 +112,9 @@ public sealed partial class BattleSimulation
             var relative=DirectionResolver.Resolve(input.ForPlayer(seat),f.Facing);
             var returned=d.SourceNeutral!.StepGuardHitReturn(f,state.Frame,relative,HasGuardThreat(state,seat),
                 step.After.Reaction,terminal);
-            return (seat,null,returned);
+            return (seat,null,returned,payNow);
         }
-        return (seat,p with{Clock=step.After},null);
+        return (seat,p with{Clock=step.After},null,payNow);
     }
 }
 

@@ -255,7 +255,9 @@ public readonly record struct FighterState(
             StunRemainingFrames!=guardHit.ProjectionStun||GroundGuardCrouching!=(guardHit.Clock.Reaction.Posture=="C")||
             guardHit.AttackerSeat!=1-Id||guardHit.Clock.ActiveTicks is <0 or >1201||guardHit.Clock.Shake is <0 or >600||guardHit.Clock.Hit is <-1 or >599||
             guardHit.Clock.Reaction.TerminalRequested||guardHit.ContactFrame<guardHit.AttackStartFrame||guardHit.AttackStartFrame<0||
-            guardHit.Clock.Reaction.State is <150 or >153))
+            guardHit.Clock.Reaction.State is <150 or >153||guardHit.Payment is {} debit&&(!debit.Valid||debit.InitialLife>MaxHealth||
+            Health!=debit.InitialLife-(guardHit.Clock.ActiveTicks>0?debit.Damage:0)||
+            Power!=Math.Min(MaxPower,debit.InitialReceiverPower+(guardHit.Clock.ActiveTicks>0?debit.ReceiverPower:0)))))
             throw new ArgumentException("Invalid source guard reaction projection.");
         SourceLocalPaletteFx?.Validate();
         if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.CommonGuardCursor is {} guard ? LogicState!=(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing) || PositionY!=FixedPoint.Zero

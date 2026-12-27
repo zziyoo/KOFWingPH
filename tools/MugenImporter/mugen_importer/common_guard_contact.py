@@ -106,4 +106,16 @@ def compile_owner(sources, air, states):
         require(current==owner,'unstable receiver source owner')
         records.append(r)
     require(owner is not None,'missing selected guard contact actions')
-    return {**owner,'attackReceipts':records,'dependencyClosed':False,'finalLinked':False}
+    result={**owner,'attackReceipts':records,'dependencyClosed':False,'finalLinked':False}
+    # Native CharData.init defaults to attack/defence=100, power=3000.
+    # Author data is read by the native engine even though legacy structural
+    # move lowering does not represent these multipliers. Do not authorize
+    # deferred nonzero chip until the owner has a separate literal proof.
+    tables=[x for x in ir['otherSections'] if x['title']=='data']
+    if any(r['guardDamage'] or r['attackerPower'] or r['receiverPower'] for r in records):
+        if not tables or len(tables)==1 and tables[0]['file']==owner['receiverFile']:
+            row=unique(tables[0]['entries']) if tables else {}
+            if all(row.get(k,str(v)).strip()==str(v) for k,v in (('attack',100),('defence',100),('power',3000))) and 'defense' not in row:
+                result['neutralPaymentBase']=dict(file=owner['receiverFile'],sha256=owner['receiverSha256'],
+                    line=tables[0]['line'] if tables else 0,attack=100,defence=100,power=3000)
+    return result
