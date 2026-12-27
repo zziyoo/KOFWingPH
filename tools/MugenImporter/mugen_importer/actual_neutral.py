@@ -3,14 +3,14 @@ No gameplay publication or full native compilation claim: opaque triggers
 remain blocked if their ordered native trigger group reaches them.
 """
 from hashlib import sha256
-import re
+import re,json
 from .common_states import compile_library,require,PIN,FILE
 from .common_walk import program as walk_program
 from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance):
+def compile_neutral(sources,air,provenance,*,normal200=False):
     ir=build_ir(sources,air);info=ir['sourceInfo']
     lib=compile_library(sources,air,ir,standing_only=True)
     require(lib is not None and 20 in lib['selected'] and 0 not in lib['selected'],'actual authored standing and public walk')
@@ -20,7 +20,7 @@ def compile_neutral(sources,air,provenance):
     require(not any(s['number']==-4 for s in ir['states']),'unproved earlier global state')
     require(sources.native_common.guard_bytecode is not None,'native trigger bytecode proof')
     rows=[]
-    for n in (-3,-2,-1,0):
+    for n in ((-3,-2,-1,0,200) if normal200 else (-3,-2,-1,0)):
         found=[s for s in ir['states'] if s['number']==n]
         require(len(found)==1,'unique source neutral/global body')
         row=found[0];head=dict(row['entries'])
@@ -28,6 +28,13 @@ def compile_neutral(sources,air,provenance):
             require(len(head)==len(row['entries']) and set(head)<={'type','movetype','physics','sprpriority'} and
                     head.get('type')=='S' and head.get('movetype','I')=='I' and head.get('physics')=='S' and
                     head.get('sprpriority','0')=='0','unsupported authored stand header')
+        if n==200:
+            require(len(head)==len(row['entries']) and set(head)<={'type','movetype','physics','ctrl','anim','poweradd','velset','juggle','sprpriority'} and
+                head.get('type')=='S' and head.get('movetype')=='A' and head.get('physics')=='S' and head.get('ctrl')=='0' and
+                head.get('anim')=='200' and re.fullmatch(r'0\s*,\s*0',head.get('velset','')) and head.get('poweradd','0')=='0',
+                'unproved stationary normal attack header')
+            require(re.fullmatch(r'\d{1,3}',head.get('juggle','')) is not None and re.fullmatch(r'-?\d{1,3}',head.get('sprpriority','0')) is not None,'unproved normal attack header operands')
+            attack_header=dict(state=200,animation=200,ctrl=False,velocity=[0,0],powerAdd=0,juggle=int(head['juggle']),spritePriority=int(head.get('sprpriority','0')))
         controllers=[]
         for c in row['controllers']:
             all_=[];groups={};fields={}
@@ -61,13 +68,34 @@ def compile_neutral(sources,air,provenance):
                 effect={'slot':slot,'value':val}
             elif kind in ('changeanim','changestate') and set(fields)-common=={'value'}:
                 if re.fullmatch(r'\d{1,7}',fields['value']):effect={'value':number(fields['value'])}
-            elif kind=='velset' and set(fields)-common in ({'x'},{'y'},{'x','y'}):
+            elif normal200 and kind=='playsnd' and set(fields)-common=={'value','channel'}:
+                snd=re.fullmatch(r'[sS]([0-9]{1,4})\s*,\s*([0-9]{1,4})',fields['value'])
+                if snd and re.fullmatch(r'[0-9]{1,2}',fields['channel']):
+                    effect=dict(group=int(snd[1]),sample=int(snd[2]),channel=int(fields['channel']))
+            elif n==200 and kind=='changestate' and set(fields)-common=={'value','ctrl'} and fields['value']=='0' and fields['ctrl']=='1':
+                effect=dict(value=0,ctrl=1)
+            elif n==200 and kind=='hitdef':
+                allowed={'attr','damage','animtype','guardflag','hitflag','priority','pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','ground.velocity','airguard.velocity','air.type','air.velocity','air.hittime'}
+                payload={k:v for k,v in fields.items() if k not in common}
+                require(set(payload)==allowed and payload['attr'].replace(' ','').upper()=='S,NA' and
+                        all(re.fullmatch(r'[-+0-9., sSaA-Za-z]+',x) for x in payload.values()),'unproved literal normal HitDef activation')
+                for key in ('damage','pausetime'):
+                    require(re.fullmatch(r'[0-9]{1,4}\s*,\s*[0-9]{1,4}',payload[key]) is not None,'unproved literal pair')
+                for key in ('ground.slidetime','ground.hittime','air.hittime'):
+                    require(re.fullmatch(r'[0-9]{1,4}',payload[key]) is not None,'unproved hit clock')
+                for key in ('ground.velocity','air.velocity','airguard.velocity'):
+                    require(re.fullmatch(r'-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:\s*,\s*-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))?',payload[key]) is not None,'unproved literal hit velocity')
+                effect=dict(payload=payload,sourcePayloadSha256=sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest())
+            elif kind=='velset'  and set(fields)-common in ({'x'},{'y'},{'x','y'}):
                 effect={k:number(fields[k]) for k in ('x','y') if k in fields}
                 require(all(v==0 for v in effect.values()),'only exact zero authored velocity writes')
             if n==0:require(effect is not None and kind in ('changeanim','changestate','velset'),'unproved stand controller')
             controllers.append(dict(file=c['file'],line=c['line'],sha256=ir['sourceFiles'][c['file']],kind=kind,
                 all=all_,groups=[groups[i] for i in sorted(groups)],effect=effect,
                 persistent=int(fields.get('persistent','1')),ignoreHitPause=fields.get('ignorehitpause','0')=='1'))
+        if n==200:
+            require([x['kind'] for x in controllers]==['hitdef','changestate'] and
+                    all(x['effect'] is not None for x in controllers),'unproved normal attack control body')
         rows.append(dict(state=n,line=row['line'],file=row['file'],sha256=ir['sourceFiles'][row['file']],controllers=controllers))
     names=[]
     for c in ir['commands']:
@@ -83,7 +111,7 @@ def compile_neutral(sources,air,provenance):
             'missing pinned native horizontal input clock')
     require(not any(x.title in ('defaults','remap') for x in read_sections(sources[info['commandMember']])),
             'unproved command remap/default parameters')
-    command_rows=[]
+    command_rows=[];normal_commands=[]
     for c in ir['commands']:
         d=dict(c['entries'])
         require(len(d)==len(c['entries']) and set(d)<={'name','command','time'},'unproved CMD settings')
@@ -100,6 +128,18 @@ def compile_neutral(sources,air,provenance):
         if kind.startswith(('hold-','double-')):
             require(time is not None and re.fullmatch(r'[0-9]{1,3}',time) is not None and 1<=int(time)<=120,'unproved horizontal CMD window')
             if kind.startswith('hold-'):require(time=='1','unproved hold recognition time')
+        if normal200:
+            # Only x or hold_x can complete from a fresh all-neutral direction,
+            # single-x-only history. Other button/chord/vertical/forward/back
+            # definitions are retained as classified refusals.
+            xkind='other'
+            if terms==['x'] and name=='x':xkind='edge'
+            elif terms==['/$x'] and name=='hold_x':xkind='hold'
+            elif any(re.search(r'[FBUD]',t) for t in terms):xkind='direction'
+            elif any(re.search(r'[abcyzs]',t) for t in terms):xkind='other-button'
+            else:raise ValueError('unproved x-only command exclusion')
+            normal_commands.append(dict(name=name,kind=xkind))
+            if xkind in ('edge','hold'):require(time=='1','unproved native x command window')
         command_rows.append(dict(name=name,kind=kind,time=int(time) if time is not None else None,
             file=c['file'],line=c['line'],sha256=ir['sourceFiles'][c['file']]))
     owner=info['characterCnsMember']
@@ -116,7 +156,30 @@ def compile_neutral(sources,air,provenance):
     require(1<=carrier['life']<=10000 and carrier['power']==3000 and 1<=carrier['front']<=40 and 1<=carrier['back']<=40,'carrier scope')
     walk=walk_program(sources.native_common,lib,ir,require,PIN[FILE])
     require(set(walk['constants'])=={'velocity.walk.back.x','velocity.walk.fwd.x','movement.stand.friction'},'walk constants')
-    return dict(format=1,archiveSha256=provenance['zipSha256'],definitionSha256=provenance['definitionSha256'],
+    result=dict(format=1,archiveSha256=provenance['zipSha256'],definitionSha256=provenance['definitionSha256'],
         charSha256=PIN['src/char.go'],compilerSha256=PIN['src/compiler.go'],bytecodeSha256=sources.native_common.guard_bytecode,
         version=info['mugenversion'],localcoord=[320,240],airSha256=sources.native_common.air,commands=sorted(set(names)),
         states=rows,walk=walk,horizontalInput=dict(inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier),dependencyClosed=False,finalLinked=False)
+
+    if normal200:
+        require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
+        found=[x for x in ir['actions'] if x['action']==200];require(len(found)==1,'unique actual attack AIR')
+        a=found[0];dur=[x['time'] for x in a['frames']]
+        require(a['loop_start'] is None and len(dur)>1 and all(0<x<=3600 for x in dur) and sum(dur)<=600,'finite attack AIR')
+        max_hit=0;max_hurt=0
+        for n in (0,5,20,21,200):
+            act=[x for x in ir['actions'] if x['action']==n];require(len(act)==1,'missing relevant AIR')
+            act=act[0]
+            for typ in (1,2):
+                boxes=collision_boxes(act,typ,normalize_edges=True)
+                reach=max((max(abs(b[0]),abs(b[2])) for f in boxes for b in f),default=0)
+                if typ==1:max_hit=max(max_hit,reach)
+                else:max_hurt=max(max_hurt,reach)
+        attack_dist=field('size','attack.dist')
+        require(max_hit>0 and max_hurt>0 and max_hit+max_hurt<240 and attack_dist+carrier['front']*2<240,'unproved far whiff geometry')
+        require(sum(c['kind']=='edge' for c in normal_commands)==sum(c['kind']=='hold' for c in normal_commands)==1,'unique x recognition')
+        result['normalAttack']=dict(header=attack_header,durations=dur,maxAttackReach=max_hit,maxHurtReach=max_hurt,attackDistance=attack_dist,
+            quietFrames=max([c['time'] or 15 for c in command_rows])+1,commands=normal_commands,
+            animationSourceSha256=sources.native_common.held_animation_source,versionSourceSha256=sources.native_common.mugen_version_source)
+        require(result['normalAttack']['animationSourceSha256'] is not None and result['normalAttack']['versionSourceSha256'] is not None,'native animation/version clock proof')
+    return result

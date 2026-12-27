@@ -7,12 +7,12 @@ from mugen_importer.combat import archive_inputs
 from mugen_importer.actual_neutral import compile_neutral
 PIN='f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2'
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--archives',type=Path,required=True);p.add_argument('--engine',type=Path,required=True);p.add_argument('--out',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--archives',type=Path,required=True);p.add_argument('--engine',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--normal200',action='store_true');a=p.parse_args()
     try:
         source=next(p for p in a.archives.glob('*.zip') if sha256(p.read_bytes()).hexdigest()==PIN)
         s,air,gaps,prov=archive_inputs(source,ikemen_root=a.engine)
         if gaps:raise ValueError('archive dependency')
-        program=compile_neutral(s,air,prov)
+        program=compile_neutral(s,air,prov,normal200=a.normal200)
         with a.out.open('x',encoding='utf8') as f:json.dump(program,f,ensure_ascii=False,separators=(',',':'))
         print('source-owned controller sites',[(k['state'],len(k['controllers'])) for k in program['states']])
     except Exception as exc:p.exit(1,'Actual neutral product refused: '+type(exc).__name__+'\n')

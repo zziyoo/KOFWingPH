@@ -7,6 +7,8 @@ namespace NewKOF.BattleCore.State;
 /// fixed-position/no-legacy-velocity projection.</summary>
 public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,int Frame,int LastDirection=0,int LastForwardFrame=-1,int LastBackFrame=-1)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceActualPunchHistory? Punch {get;init;}
     internal FighterState Project(int id,int life)=>FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this
@@ -14,7 +16,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     internal void ValidateProjection(FighterState fighter)
     {
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
-            Root.State is not(0 or 20)||Root.Facing is not(-1 or 1)||Root.Time<0||Root.Time>Frame||
+            Root.State is not(0 or 20 or 200)||Root.State==200&&Punch is null||
+            Punch is {} punch&&(punch.LastPressFrame< -1||punch.LastPressFrame>=Frame||punch.Held&&punch.LastPressFrame<0)||Root.Facing is not(-1 or 1)||Root.Time<0||Root.Time>Frame||
             Root.Variables is not {Count:60}||!SourceFloat32.Finite(Root.PositionX)||!SourceFloat32.Finite(Root.VelocityX)||
             LastDirection is <-1 or >1||LastForwardFrame< -1||LastBackFrame< -1||LastForwardFrame>=Frame||LastBackFrame>=Frame||
             LastDirection==1&&LastForwardFrame!=Frame-1||LastDirection==-1&&LastBackFrame!=Frame-1||
@@ -22,3 +25,5 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
             throw new ArgumentException("Actual neutral host projection drift.");
     }
 }
+
+public sealed record SourceActualPunchHistory(bool Held=false,int LastPressFrame=-1);

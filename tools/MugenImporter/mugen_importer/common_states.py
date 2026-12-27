@@ -33,6 +33,7 @@ class CommonSource:
     guard_bytecode: str | None = None
     held_animation_source: str | None = None
     horizontal_input_source: str | None = None
+    mugen_version_source: str | None = None
 
 
 def require(ok, message):
@@ -92,8 +93,12 @@ def resolve(directory, source, air, members, dependencies, missing):
     input_sha='8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37'
     if input_source.resolve().is_relative_to(root) and input_source.is_file() and input_source.stat().st_size<4*1024**2:
         if sha256(input_source.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==input_sha:input_proof=input_sha
+    version_source=root/'src/common.go';version_proof=None
+    version_sha='1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b'
+    if version_source.resolve().is_relative_to(root) and version_source.is_file() and version_source.stat().st_size<4*1024**2:
+        if sha256(version_source.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==version_sha:version_proof=version_sha
     return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
-                        tuple(info.items()),guard_bytecode,held_proof,input_proof)
+                        tuple(info.items()),guard_bytecode,held_proof,input_proof,version_proof)
 
 
 def parse_blocks(lines):

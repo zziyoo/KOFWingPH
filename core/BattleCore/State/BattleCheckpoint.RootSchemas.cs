@@ -14,12 +14,13 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
-        bool actualNeutral=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
+        bool actualNeutral=false,actualNormal=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
         foreach (var fighter in fighters)
         {
             actualNeutral |= fighter.SourceActualNeutralHost is not null;
+            actualNormal |= fighter.SourceActualNeutralHost?.Punch is not null;
             ordinaryHit |= fighter.SourceGroundHitReaction is not null;
             guardReaction |= fighter.SourceGuardReaction is not null;
             guardPayment |= fighter.SourceGuardReaction?.Payment is not null;
@@ -42,7 +43,7 @@ public static partial class BattleCheckpoint
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
-        if (actualNeutral) return "Q41/C/ActualNeutralHost";
+        if (actualNeutral) return actualNormal?"Q42/C/ActualNormalAttackHost":"Q41/C/ActualNeutralHost";
         if (ordinaryHit) return "Q38/C/SourceGroundHitReaction";
         if (guardReaction) return guardMotion?(guardPayment?"Q34/C/SourceGuardMotion+Payment":"Q34/C/SourceGuardMotion"):
             guardPayment?"Q33/C/SourceGuardPayment":"Q31/C/SourceGuardReaction";

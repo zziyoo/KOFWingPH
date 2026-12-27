@@ -25,8 +25,8 @@ public sealed partial class BattleSimulation
         if(_actualNeutral is not {} source)throw new ArgumentException("No actual neutral source host.");
         // An explicitly supplied already-controlled root entry, not an intro
         // or native birth simulation. Start without historical button edges.
-        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0);
-        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0);
+        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){Punch=source.HasNormalAttack?new():null};
+        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0){Punch=source.HasNormalAttack?new():null};
         var state=new BattleState(0,[a.Project(0,source.SourceLife),b.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=SourceRandomState.Begin(randomSeed)};
         state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
@@ -45,6 +45,16 @@ public sealed partial class BattleSimulation
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
         SourceActualNeutralHostState prior,InputBits raw,int frame)
     {
+        if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
+        bool x=raw==InputBits.LightPunch;
+        if(x)
+        {
+            if(!source.HasNormalAttack||prior.Punch is not {} punch||prior.LastForwardFrame>=0&&frame-prior.LastForwardFrame<=source.QuietFrames||
+                prior.LastBackFrame>=0&&frame-prior.LastBackFrame<=source.QuietFrames||prior.Root.State==20||!punch.Held&&prior.Root.State==200)
+                throw new ArgumentException("Unproved isolated actual x input.");
+            string[] cmd=punch.Held?["hold_x"]:["x","hold_x"];
+            return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)});
+        }
         if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");
         int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*prior.Root.Facing;
         // No vertical or button edge has ever been sampled in this domain.
@@ -57,7 +67,7 @@ public sealed partial class BattleSimulation
             if(last>=0&&frame-last<=window+1)throw new ArgumentException("Actual double-tap route not linked.");
         }
         string[] command=dir==1?["holdfwd"]:dir==-1?["holdback"]:[];
-        return(command,prior with{Frame=frame+1,LastDirection=dir,LastForwardFrame=dir==1?frame:prior.LastForwardFrame,
+        return(command,prior with{Frame=frame+1,LastDirection=dir,Punch=prior.Punch is {} p?p with{Held=false}:null,LastForwardFrame=dir==1?frame:prior.LastForwardFrame,
             LastBackFrame=dir==-1?frame:prior.LastBackFrame});
     }
     private BattleStepResult StepActualNeutral(BattleState state,FrameInput input)
@@ -76,6 +86,11 @@ public sealed partial class BattleSimulation
         var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=stepped.After.Random};
         next.ValidateActualNeutralHost();
-        return new(state.Frame,next.Frame,input,next);
+        var events=stepped.Requests.Select((req,i)=>new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+i),
+            req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,
+                _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)
+            {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null}).ToArray();
+        if(events.Length>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
+        return new(state.Frame,next.Frame,input,next,events:events);
     }
 }

@@ -1,0 +1,18 @@
+# Q42 — actual original normal attack 200, whiff through full return
+
+Base Q41 `0e885bd2cb311396436df78cc1e71ddfe70e4011`. Extends the hidden actual Krizalid source host, using private original ZIP. No copy of the archive, compiled private payload, animation or audio is published.
+
+- Explicit `--normal200` source product, selected actual -1 route after all preceding -3/-2/-1 controller observations, actual authored 200 StateDef and two ordered controllers, finite owned AIR, literal HitDef payload digest. Actual raw LightPunch maps to x rising edge plus hold_x, with all 84 actual CMD definitions classified. Other button/direction and recent directional history (quiet 36 ticks) refuse; repeated press while attack active refuses. This is not full command recognition.
+- Actual source StateDef selects ctrl0, A/S physics, AIR200, zero velocities and poweradd, preserves source juggle/layer metadata. Actual AnimElem activation selected at tick2, then finite 10-tick path requests state0 with ctrl1 and executes actual owned idle body in same actionRun. The original normal HitDef activation is a receipt only: no collision, debit, power, guard or hit reaction is admitted by this branch.
+- Source far-whiff geometry verified from original noncontact AIR collision reach, unit size/coordinates, actual attack distance and body widths: admission conservatively requires 240 center separation and no horizontal input/moving state during attack. P2BodyDist X is native facing center distance less both forward widths; original dated Mugen version maps to 0.5, truncates distance per pinned char.go 9264–9297/9374–9384, common.go 947–963 (blob a741eab79603480e04b31b126971a21dcec71e7c, SHA256 1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b). No contact, wall/push or close-route result claimed.
+- Complete source global prefix continues throughout attack; native Time1 sound requests emitted from actual source literal PlaySnd and deterministic shared Random gating. Requests expose group/sample/channel/controller site, not proof of playback or fetching audio. Same source clock and action owner checkpoint, optional punch history, disjoint Q42/C/ActualNormalAttackHost; old Q41 scope and historical null fields remain valid.
+
+## Verification
+Actual source product generated privately from original Krizalid. 16 paired cases (two seats, four seeds, tap and held x, two executions per case) completed 544 actual BattleSimulation.Step frames with byte-identical checkpoint and events; 32 starts, 32 actual HitDef activations, 32 returns; 56 actual sound requests (24 RNG-gated voice), 1280 shared RNG draws independently counted from native global phase; 96 invalid attack/input/geometry/snapshot rejections. The two sides' 1200HP and power remain unchanged throughout. Q41 old raw horizontal 448/448 restores, 52 refusals; Q38 authored fixture 528/528, Q8 Python 82 passed. Core compile retained previous CS8602 warning. No native engine or Godot practical rendering run. Whole import remains 0/5; default full matrix not rerun in this separate opt-in.
+
+```sh
+python3 -B tools/Q40/product.py --normal200 --archives <private-originals> --engine <pinned-ikemen-with-anim.go-input.go-common.go> --out <private-product.json>
+dotnet run --project tools/Q42/ActualNormalAttackCheck/ActualNormalAttackCheck.csproj -c Release -- <private-product.json>
+```
+
+Next: actual source HitDef contact through actual AIR boxes and owner/site, actual 0.5-version receiver hitshake/attacker HitPause, native ordinary payment defaults and nonzero source displacement, then actual guard/other source actions. Do not confuse this far whiff source proof with hit/whole-role closure.
