@@ -5,6 +5,7 @@ from .common_guard import BYTECODE
 from .common_jump_start import instructions
 from .state200 import collision_boxes
 
+ANIMATION_SOURCE="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2"
 ACTIONS=(5000,5001,5002,5005,5006,5007,5010,5011,5012,5015,5016,5017,5020,5021,5022,5025,5026,5027)
 
 def program(source,library,ir,sources,root,require,pin):
@@ -34,13 +35,22 @@ def program(source,library,ir,sources,root,require,pin):
         states.append(dict(state=n,line=start,stateType=axis,physics=physics,moveType='H',animation=None,
             entryVelocity=[0,0] if physics=='N' else None,control=None,
             instructions=instructions(enumerate(rows[start:end-1],start+1),require,guard=True,normalhit=True)))
-    animations=[]
+    animations=[];has_held=False
     for n in ACTIONS:
         found=[a for a in ir['actions'] if a['action']==n]
         require(len(found)==1 and not any(collision_boxes(found[0],1,normalize_edges=True)),f'unproved unique nonattacking normal hit AIR {n}')
         a=found[0];durations=[f['time'] for f in a['frames']]
-        require(a['loop_start'] is None and 1<=len(durations)<=128 and all(0<v<=3600 for v in durations) and sum(durations)<=3600,
-            f'unproved finite ground hit AIR {n}')
+        held=bool(durations and durations[-1]==-1 and n%10>=5)
+        if held:
+            # Native Animation.AnimTime = curtime - totaltime; a terminal
+            # -1 sets totaltime=-1 and Action increments curtime forever.
+            require(source.held_animation_source==ANIMATION_SOURCE,'missing archive-bound held animation clock proof')
+            has_held=True
+        require(a['loop_start'] is None and 1<=len(durations)<=128 and all(0<v<=3600 for v in durations[:-1]) and
+            (held or 0<durations[-1]<=3600) and sum(v if v>0 else 1 for v in durations)<=3600,
+            f'unproved finite or terminal-held ground hit AIR {n}')
         animations.append(dict(action=n,durations=durations))
     owner=ir["sourceInfo"]["characterCnsMember"]
-    return dict(format=1,sourceSha256=pin,bytecodeSha256=BYTECODE,ownerFile=owner,ownerSha256=ir["sourceFiles"][owner],airSha256=source.air,functions=functions,states=states,animations=animations)
+    result=dict(format=1,sourceSha256=pin,bytecodeSha256=BYTECODE,ownerFile=owner,ownerSha256=ir["sourceFiles"][owner],airSha256=source.air,functions=functions,states=states,animations=animations)
+    if has_held:result['animationSha256']=ANIMATION_SOURCE
+    return result

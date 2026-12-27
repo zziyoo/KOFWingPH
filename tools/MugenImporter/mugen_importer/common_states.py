@@ -31,6 +31,7 @@ class CommonSource:
     air: str
     info: tuple
     guard_bytecode: str | None = None
+    held_animation_source: str | None = None
 
 
 def require(ok, message):
@@ -82,8 +83,12 @@ def resolve(directory, source, air, members, dependencies, missing):
     extra=root/'src/bytecode.go';guard_bytecode=None
     if extra.resolve().is_relative_to(root) and extra.is_file() and extra.stat().st_size<4*1024**2:
         if sha256(extra.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==BYTECODE:guard_bytecode=BYTECODE
+    from .common_ground_hit import ANIMATION_SOURCE
+    animation=root/'src/anim.go';held_proof=None
+    if animation.resolve().is_relative_to(root) and animation.is_file() and animation.stat().st_size<4*1024**2:
+        if sha256(animation.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==ANIMATION_SOURCE:held_proof=ANIMATION_SOURCE
     return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
-                        tuple(info.items()),guard_bytecode)
+                        tuple(info.items()),guard_bytecode,held_proof)
 
 
 def parse_blocks(lines):

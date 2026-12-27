@@ -34,6 +34,8 @@ public sealed class SourceCommonGroundHitProgram
     private readonly Dictionary<string,(string[] Params,JsonElement Body)> _functions=new(StringComparer.Ordinal);
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly Dictionary<int,int> _air=new();
+    private readonly HashSet<int> _held=new();
+    private const string HeldAnimationSource="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2";
     private readonly string _fingerprint;
     static uint Bits(float v)=>BitConverter.SingleToUInt32Bits(v);
     static void Fields(JsonElement v,params string[] names)
@@ -61,7 +63,10 @@ public sealed class SourceCommonGroundHitProgram
         if(doc.GetProperty("dependencyClosed").GetBoolean()||doc.GetProperty("finalLinked").GetBoolean())
             throw new ArgumentException("No ordinary hit host proof.");
         var p=doc.GetProperty("program");
-        Fields(p,"format","sourceSha256","bytecodeSha256","ownerFile","ownerSha256","airSha256","functions","states","animations");
+        bool heldProof=p.TryGetProperty("animationSha256",out var clockProof);
+        Fields(p,heldProof?["format","sourceSha256","bytecodeSha256","ownerFile","ownerSha256","airSha256","functions","states","animations","animationSha256"]:
+            ["format","sourceSha256","bytecodeSha256","ownerFile","ownerSha256","airSha256","functions","states","animations"]);
+        if(heldProof&&clockProof.GetString()!=HeldAnimationSource)throw new ArgumentException("Unproved held animation native source.");
         if(p.GetProperty("format").GetInt32()!=1||p.GetProperty("sourceSha256").GetString()!=Source||
             p.GetProperty("bytecodeSha256").GetString()!=Bytecode||string.IsNullOrWhiteSpace(p.GetProperty("ownerFile").GetString()))
             throw new ArgumentException("Unproved ground hit source.");
@@ -98,10 +103,18 @@ public sealed class SourceCommonGroundHitProgram
             var row=aa[i];Fields(row,"action","durations");var times=row.GetProperty("durations");
             if(row.GetProperty("action").GetInt32()!=Actions[i]||times.GetArrayLength() is <1 or >128)
                 throw new ArgumentException("Unproved finite normal hit AIR.");
-            int total=0;foreach(var e in times.EnumerateArray()){int n=e.GetInt32();if(n is <1 or >3600)throw new ArgumentException("Wrong finite AIR duration.");total=checked(total+n);}
+            int total=0;
+            for(int j=0;j<times.GetArrayLength();j++)
+            {
+                int n=times[j].GetInt32();
+                if(n==-1&&heldProof&&Actions[i]%10>=5&&j==times.GetArrayLength()-1){_held.Add(Actions[i]);total++;continue;}
+                if(n is <1 or >3600)throw new ArgumentException("Wrong finite or held AIR duration.");
+                total=checked(total+n);
+            }
             if(total>3600)throw new ArgumentException("Oversized normal hit AIR.");
             _air.Add(Actions[i],total);
         }
+        if(heldProof!=(_held.Count>0))throw new ArgumentException("Unnecessary or missing held AIR source proof.");
     }
     static void ValidateContact(SourceGroundHitContact c)
     {
@@ -132,7 +145,7 @@ public sealed class SourceCommonGroundHitProgram
                 throw new ArgumentException("Unproved normal hit entry.");
             return;
         }
-        if(f.Time<1||!_air.TryGetValue(f.Animation,out int duration)||f.ControlTick<1||f.ControlTick>duration||
+        if(f.Time<1||!_air.TryGetValue(f.Animation,out int duration)||f.ControlTick<1||(_held.Contains(f.Animation)?f.ControlTick>f.Time:f.ControlTick>duration)||
             (shake?f.Animation!=ShakeAnim(f)||f.ControlTick!=1||f.VelocityX!=0:
                 (f.Animation!=ShakeAnim(f)&&f.Animation!=RecoverAnim(f)))||
             SourceFloat32.Compare(f.VelocityX&0x7fffffffu,f.Contact.WorldVelocityX&0x7fffffffu)>0)
@@ -158,7 +171,7 @@ public sealed class SourceCommonGroundHitProgram
             int E(int i)=>Eval(e[i],env);
             if(kind=="number")return int.Parse(key!,CultureInfo.InvariantCulture);
             if(kind=="local")return env!=null&&env.TryGetValue(key!,out int value)?value:throw new ArgumentException("Unbound hit function parameter.");
-            if(kind=="symbol")return key switch{"time"=>f.Time,"anim"=>f.Animation,"animtime"=>f.ControlTick-_air[f.Animation],
+            if(kind=="symbol")return key switch{"time"=>f.Time,"anim"=>f.Animation,"animtime"=>_held.Contains(f.Animation)?checked(f.ControlTick+1):f.ControlTick-_air[f.Animation],
                 "hitshakeover"=>Flag(observation.HitShakeOver),"hitover"=>Flag(observation.HitOver),"pos y"=>0,
                 _=>throw new ArgumentException("Unproved ground hit symbol.")};
             if(kind=="call")return key switch{
@@ -226,7 +239,7 @@ public sealed class SourceCommonGroundHitProgram
         if(transfer.HasValue)throw new ArgumentException("Unproved ground hit destination.");
         uint dx=f.VelocityX,v=f.Physics=="N"?dx:SourceFloat32.Multiply(dx,f.Physics=="S"?f.Contact.StandFriction:f.Contact.CrouchFriction);
         if(f.Physics=="S"&&SourceFloat32.Compare(v&0x7fffffffu,Bits(1))<0)v=0;
-        var after=f with{Time=checked(f.Time+1),ControlTick=Math.Min(f.ControlTick+1,_air[f.Animation]),VelocityX=v};
+        var after=f with{Time=checked(f.Time+1),ControlTick=_held.Contains(f.Animation)?checked(f.ControlTick+1):Math.Min(f.ControlTick+1,_air[f.Animation]),VelocityX=v};
         Validate(after);return new(after,knockback,null,dx,feedback,defence,writes);
     }
 }
