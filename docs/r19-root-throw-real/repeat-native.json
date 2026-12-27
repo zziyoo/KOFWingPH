@@ -1,0 +1,465 @@
+{
+  "ikemen": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "observerSha256": "f8aa25bd8b41b09c9ab009f1ceed4eaf255b3b365ccdf4e5f71d9fbba7afc7bd",
+  "imageSha256": "16AF1097DC69F81DE44A98F2D54F1FCBAB113C5BDBCC92B502DD5933321F492D",
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "totals": {
+    "pairs": 24,
+    "ticks": 11212,
+    "loadedRoots": 22424,
+    "throws": 52,
+    "binds": 1820,
+    "knockouts": 6,
+    "restarts": 2,
+    "blocked": 4,
+    "fallbackFreezeTicks": 172
+  },
+  "bothSeats": {
+    "rematch": {
+      "ticks": 1095,
+      "pairTraceSha256BySeat": [
+        "8817301d7ff2f67fdf338363dfed8b545353e037ce6451e2977e71842999781f",
+        "e47e03774ff82b4d6b1433236ad192c00407ee43c58bbfdb51ddfeedd77a1246"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 187,
+          "loss": 97,
+          "after": 90,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 90,
+          "loss": 90,
+          "after": 0,
+          "self": 298,
+          "release": 324,
+          "wake": null,
+          "firstBindX": -172.00061
+        },
+        {
+          "round": 2,
+          "hit": 760,
+          "hitId": 0,
+          "paid": 810,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 842,
+          "release": 895,
+          "wake": 922,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 2,
+          "hit": 925,
+          "hitId": 0,
+          "paid": 975,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 1007,
+          "release": 1060,
+          "wake": 1087,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "exact": {
+      "ticks": 354,
+      "pairTraceSha256BySeat": [
+        "0a9fb9f38ef4167a135037f1bcd7da86fcc1fdb93a9dee650ef44b4ccc028c9b",
+        "65d54673b5244949b51f26b249ff7710767a2d1fb1e3d5c08df5d5f7759e2f02"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 187,
+          "loss": 97,
+          "after": 90,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 90,
+          "loss": 90,
+          "after": 0,
+          "self": 298,
+          "release": 324,
+          "wake": null,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "low": {
+      "ticks": 386,
+      "pairTraceSha256BySeat": [
+        "0e0c5a22c9fa183d72928f05e75e883e2b1a938f6db19b401d00893106f1b4b2",
+        "2260b0b73d19d081b9209b19cb7891ade613bb2b7dd3230eca97544b79134d26"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 200,
+          "loss": 97,
+          "after": 103,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 103,
+          "loss": 90,
+          "after": 13,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "spare": {
+      "ticks": 386,
+      "pairTraceSha256BySeat": [
+        "3ecc8e1287338e40b11fbd6b845b8e9fd20d979673ffbb9f134a4052ccaaa283",
+        "8d2f427a83a1a60808de55885603f3d3d050eda6622e5ad526fc8e946af9598a"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 188,
+          "loss": 97,
+          "after": 91,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 91,
+          "loss": 90,
+          "after": 1,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "early": {
+      "ticks": 385,
+      "pairTraceSha256BySeat": [
+        "30f6ed3146a5a022ecfd65d8e8760c77b2e4305d608c293e72c81385da546dbc",
+        "6ba93ba4e63d9dbd959ac2c84a57c2dbe9669a218059c2045fd17ff9ea3461ed"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        }
+      ]
+    },
+    "pursue": {
+      "ticks": 386,
+      "pairTraceSha256BySeat": [
+        "e967e9969757b0b16b4412b481b712cad5854fd763a277d936b2643286a6ac9c",
+        "e47511f3a96d599f17916a00bf35cfc840293a09c0fe2d502b78860bcd890fb0"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "late": {
+      "ticks": 387,
+      "pairTraceSha256BySeat": [
+        "ba1ef2b2ff77b6bde37fcd0c0526cacb31d2f0cc4d7dc0d1bc2b078caf94b11a",
+        "b807eaad5c0d03919f6b7053c016f12981656bc08e58ffcb2e7f4ee08f8c6890"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 217,
+          "hitId": 0,
+          "paid": 267,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 299,
+          "release": 352,
+          "wake": 379,
+          "firstBindX": -172.00063
+        }
+      ]
+    },
+    "hold": {
+      "ticks": 386,
+      "pairTraceSha256BySeat": [
+        "e967e9969757b0b16b4412b481b712cad5854fd763a277d936b2643286a6ac9c",
+        "e47511f3a96d599f17916a00bf35cfc840293a09c0fe2d502b78860bcd890fb0"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        }
+      ]
+    },
+    "lowko": {
+      "ticks": 519,
+      "pairTraceSha256BySeat": [
+        "04a24e9b908c7da264b50122a4218f64c1fe0be50e962ed220093a121345f9d8",
+        "87bcdcc617ced211cccba20d81fbf7126f90cbf2671cba7dbaf5c686c2beb119"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 200,
+          "loss": 97,
+          "after": 103,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 103,
+          "loss": 90,
+          "after": 13,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        },
+        {
+          "round": 1,
+          "hit": 381,
+          "hitId": 0,
+          "paid": 431,
+          "before": 13,
+          "loss": 13,
+          "after": 0,
+          "self": 463,
+          "release": 489,
+          "wake": null,
+          "firstBindX": 57.25
+        }
+      ]
+    },
+    "triple": {
+      "ticks": 551,
+      "pairTraceSha256BySeat": [
+        "b92a200206ac5495d6d417c0174ed80c9ae762b5a533e7f78603ff41de0a7d76",
+        "d258c9f0c22222137181b2d3cc74468df455bfe082eb8423a3a535dbf01f29a8"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        },
+        {
+          "round": 1,
+          "hit": 381,
+          "hitId": 0,
+          "paid": 431,
+          "before": 1126,
+          "loss": 187,
+          "after": 939,
+          "self": 463,
+          "release": 516,
+          "wake": 543,
+          "firstBindX": 57.25
+        }
+      ]
+    },
+    "earlyhold": {
+      "ticks": 385,
+      "pairTraceSha256BySeat": [
+        "30f6ed3146a5a022ecfd65d8e8760c77b2e4305d608c293e72c81385da546dbc",
+        "6ba93ba4e63d9dbd959ac2c84a57c2dbe9669a218059c2045fd17ff9ea3461ed"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        }
+      ]
+    },
+    "repress": {
+      "ticks": 386,
+      "pairTraceSha256BySeat": [
+        "e967e9969757b0b16b4412b481b712cad5854fd763a277d936b2643286a6ac9c",
+        "e47511f3a96d599f17916a00bf35cfc840293a09c0fe2d502b78860bcd890fb0"
+      ],
+      "cycles": [
+        {
+          "round": 1,
+          "hit": 51,
+          "hitId": 0,
+          "paid": 101,
+          "before": 1500,
+          "loss": 187,
+          "after": 1313,
+          "self": 133,
+          "release": 186,
+          "wake": 213,
+          "firstBindX": 46.640625
+        },
+        {
+          "round": 1,
+          "hit": 216,
+          "hitId": 0,
+          "paid": 266,
+          "before": 1313,
+          "loss": 187,
+          "after": 1126,
+          "self": 298,
+          "release": 351,
+          "wake": 378,
+          "firstBindX": -172.00061
+        }
+      ]
+    }
+  }
+}
