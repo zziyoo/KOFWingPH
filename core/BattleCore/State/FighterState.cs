@@ -134,6 +134,10 @@ public readonly record struct FighterState(
 
     public ReflectionHelperState? ReflectionHelper { get; init; }
     public PendingReturnDamage? PendingReturn { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StrikeSequenceState? StrikeSequence { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SequenceReaction? SequenceReaction { get; init; }
 
     internal bool InputFollowUpLatched { get; init; }
     internal FixedPoint FollowUpCarryX { get; init; }

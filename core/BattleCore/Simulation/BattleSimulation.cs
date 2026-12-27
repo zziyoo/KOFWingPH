@@ -231,6 +231,7 @@ public sealed partial class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            CheckSequence(state,seat);
             if (fighter.ReflectionHelper is { } sensor)
             {
                 var profile = ReturnDefinition(seat, sensor.SourceMoveId).ReflectionHelper!;
@@ -335,13 +336,16 @@ public sealed partial class BattleSimulation
 
             // ── SuperPause（E2）：对手冻结；发起方在 movetime 内继续推进。
             //    继续采样输入，只在恢复后按原规则消费，不推进招式、移动或 Hitstop。
-            if (state.SuperPause.Frozen(i))
+            bool superFrozen = state.SuperPause.Frozen(i);
+            // A script-controlled body also skips free movement and consumption,
+            // but retains ordinary recognition clocks outside SuperPause.
+            if (superFrozen || fighter.SequenceReaction is { Landing:<0 } || SequenceGuard(state,i,bits))
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
                 RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
-                    useCommandPriority: definition.UseCommandPriority, inHitPause: true, globalPaused: true,
-                    inSuperPause: true, keepMaxActivationInputs: true,
+                    useCommandPriority: definition.UseCommandPriority, inHitPause: superFrozen, globalPaused: superFrozen,
+                    inSuperPause: superFrozen, keepMaxActivationInputs: true,
                     actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue);
                 RecoveryBufferedInput? pausedRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
@@ -602,6 +606,12 @@ public sealed partial class BattleSimulation
             bool orderedGroundHitstunExit = UsesOrderedGroundHitstunExit(fighter, i);
             FixedPoint opponentX = orderedGroundHitstunExit && turn > 0 && CanMoveBeforeGroundHitstunExit(opponent)
                 ? candidates[opponentSeat].PositionX : opponent.PositionX;
+            // During the observed near/far normal selection P1 has already
+            // retreated when P2 measures the body gap. Do not move P1 twice.
+            if (definition.Sequence != null && i == 1 && turn == 1 && bits == InputBits.HeavyPunch &&
+                fighter.LogicState == FighterLogicState.Standing && opponent.LogicState == FighterLogicState.Standing &&
+                candidates[opponentSeat].BackHeld)
+                opponentX = candidates[opponentSeat].PositionX;
             bool airAttackUsed = fighter.AirAttackUsed;
 
             FighterActionTick tick = FighterStateMachine.Tick(
@@ -1322,6 +1332,8 @@ public sealed partial class BattleSimulation
         //    放在近战与投技之后：近战优先占用目标本帧的受击资格（相杀/投技同理），
         //    投掷物作为独立实体仍然可以结算（不同来源互不取消），但每名目标每帧至多被
         //    一枚投掷物命中（按 ID 升序取第一枚）。
+        if (!roundOutroPending && (_roster.Player1.Sequence != null || _roster.Player2.Sequence != null))
+            StepSequence(state, input, nextFighters, outcomes, attackActive, ref contacts);
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
         if (!state.SuperPause.IsActive && !roundOutroPending &&
             (nextFighters[0].PendingReturn is not null || nextFighters[1].PendingReturn is not null))
@@ -1340,6 +1352,10 @@ public sealed partial class BattleSimulation
         {
             FighterState fighter = NormalizeLandingPlan(NormalizeSpawnMask(
                 nextFighters[i], state.Fighters[i].MoveStartedFrame));
+            // An independent second shot may interrupt a whiff after the
+            // projectile pass. The existing Helper has its own lifetime.
+            if (fighter.StrikeSequence is { Close:false } whiff && fighter.MoveId != whiff.MoveId)
+                fighter = fighter with { StrikeSequence = null };
             if (!fighter.IsInMove && (fighter.InputFollowUpLatched || fighter.FollowUpCarryTicks != 0))
                 fighter = fighter with { InputFollowUpLatched = false, FollowUpCarryX = default,
                     FollowUpCarryTicks = 0, FollowUpCarryRetention = default };
@@ -1631,7 +1647,10 @@ public sealed partial class BattleSimulation
                 nextFighters[i] = nextFighters[i] with
                 {
                     Var9Latch = false, ReflectionHelper = null, PendingReturn = null,
+                    StrikeSequence = null, SequenceReaction = null,
                 };
+        if (nextFighters[0].StrikeSequence != null || nextFighters[1].StrikeSequence != null)
+            snapshotVersion = BattleState.StrikeSequenceVersion;
         var nextState = new BattleState(frameAfter, nextFighters, snapshotVersion, nextRound,
             nextRound.IsFinished ? projectileStep.Projectiles.Where(p => ResolveProjectile(p).Timeline is null).ToArray()
                 : projectileStep.Projectiles,

@@ -13,6 +13,8 @@ namespace NewKOF.BattleCore.State;
 public sealed record BattleState
 {
     public const int CurrentStateVersion = 32;
+    // Keep ordinary E4 saves on 32. Q2 already uses 33..42 for unrelated domains.
+    public const int StrikeSequenceVersion = 43;
     private const int ReflectionStateVersion = 32;
     private const int ReversalStateVersion = 16;
     private const int ThrowLockStateVersion = 20;
@@ -162,6 +164,19 @@ public sealed record BattleState
         {
             FighterState fighter = Fighters[seat];
             fighter.Validate();
+            if (fighter.StrikeSequence != null || fighter.SequenceReaction != null)
+            {
+                var opponent = Fighters[1-seat];
+                if (stateVersion != StrikeSequenceVersion || Round.IsFinished || RoundOutro.IsActive ||
+                    throwLock != null || pendingThrow != null || fighter.Id != seat ||
+                    fighter.StrikeSequence is { } chain && (chain.Source != seat || chain.StartFrame < 0 ||
+                        chain.StartFrame >= frame || chain.Contact < 0 || chain.Count < 0 ||
+                        opponent.StrikeSequence != null || chain.Pending && opponent.SequenceReaction == null) ||
+                    fighter.SequenceReaction is { } receiver && (receiver.Source != 1-seat ||
+                        opponent.StrikeSequence == null || receiver.Age < 0 || receiver.Landing < -1 ||
+                        receiver.Guard != opponent.StrikeSequence.Guard || fighter.PendingReturn != null))
+                    throw new ArgumentException("Inconsistent strike sequence snapshot.", nameof(fighters));
+            }
             if (fighter.ReflectionHelper is not null || fighter.PendingReturn is not null)
             {
                 if (stateVersion < ReflectionStateVersion || Round.IsFinished || RoundOutro.IsActive)

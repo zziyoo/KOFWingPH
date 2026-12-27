@@ -39,7 +39,7 @@ public readonly record struct FighterDataResult(
 ///       两个版本均可显式覆盖 activationEffectFrames；不按文件路径或角色名猜测。</item>
 /// </list>
 /// </summary>
-public static class FighterDataLoader
+public static partial class FighterDataLoader
 {
     /// <summary>当前支持的 JSON 格式版本。</summary>
     public const int SupportedSchemaVersion = 2;
@@ -86,7 +86,10 @@ public static class FighterDataLoader
     }
 
     /// <summary>加载单份文档，同时返回显示名（供角色目录使用）。</summary>
-    public static FighterDataResult LoadDocument(string json, string sourceName)
+    public static FighterDataResult LoadDocument(string json, string sourceName) =>
+        LoadDocument(json, sourceName, null);
+
+    private static FighterDataResult LoadDocument(string json, string sourceName, StrikeSequenceProfile? sequence)
     {
         if (string.IsNullOrWhiteSpace(json))
             throw Fail(sourceName, "<json>", "内容为空或 null。");
@@ -175,7 +178,7 @@ public static class FighterDataLoader
             : null;
 
         FighterDefinition definition = Guard(
-            () => new FighterDefinition(fighterId, commands, moves, movement, groundHurtboxes, groundBodyWidths,
+            () => new FighterDefinition(sequence, fighterId, commands, moves, movement, groundHurtboxes, groundBodyWidths,
                 airBodyWidths, neutralAirHurtboxes, damageRules, dto.UseCommandPriority, dto.AllowStrikeClash,
                 dto.ForwardGuardDistance is { } guard ? Fraction(guard, sourceName, "forwardGuardDistance") : null,
                 dto.RetainProjectileGuard, dto.PreserveGuardEntryMomentum, dto.ProjectileGuardRecoveryFrames,

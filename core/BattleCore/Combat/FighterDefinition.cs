@@ -184,6 +184,46 @@ public sealed class FighterDefinition
         SourceVar9Rule? var9Rule = null,
         bool legacyAutoTurn = false,
         bool allowWallPushOvershoot = false)
+        : this(null, fighterId, commands, moves, movement, groundHurtboxes, groundBodyWidths, airBodyWidths,
+            neutralAirHurtboxes, damageRules, useCommandPriority, allowStrikeClash, forwardGuardDistance,
+            retainProjectileGuard, preserveGuardEntryMomentum, projectileGuardRecoveryFrames,
+            protectGroundHitstunExit, useOrderedGroundHitstunExit, protectGroundBlockstunExit,
+            holdGroundBlockstunExitPosition, resetPauseClockOnCrouchEntry, originalPush,
+            continueGroundGuardWhileHeld, useStandardActionBuffer, aiHints, directionalAirHurtboxes,
+            var9Rule, legacyAutoTurn, allowWallPushOvershoot)
+    {
+    }
+
+    internal FighterDefinition(
+        StrikeSequenceProfile? sequence,
+        string fighterId,
+        IReadOnlyList<CommandDefinition> commands,
+        IReadOnlyList<MoveDefinition> moves,
+        MovementDefinition? movement,
+        GroundHurtboxes? groundHurtboxes,
+        GroundBodyWidths? groundBodyWidths,
+        GroundBodyWidths? airBodyWidths,
+        IReadOnlyList<FixedRect>? neutralAirHurtboxes,
+        DynamicDamageRules? damageRules,
+        bool useCommandPriority,
+        bool allowStrikeClash,
+        FixedPoint? forwardGuardDistance,
+        bool retainProjectileGuard,
+        bool preserveGuardEntryMomentum,
+        int projectileGuardRecoveryFrames,
+        bool protectGroundHitstunExit,
+        bool useOrderedGroundHitstunExit,
+        bool protectGroundBlockstunExit,
+        bool holdGroundBlockstunExitPosition,
+        bool resetPauseClockOnCrouchEntry,
+        OriginalPushDefinition? originalPush,
+        bool continueGroundGuardWhileHeld,
+        bool useStandardActionBuffer,
+        FighterAiHints? aiHints,
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes,
+        SourceVar9Rule? var9Rule,
+        bool legacyAutoTurn,
+        bool allowWallPushOvershoot)
     {
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
@@ -358,12 +398,26 @@ public sealed class FighterDefinition
         HasUpReleaseCharge = commandCopy.Any(c => c.ChargeDownDiagonals && c.DirectionSequence[^1] == CommandDirection.Up);
         Moves = Array.AsReadOnly(moveCopy);
         Var9Rule = var9Rule;
+        Sequence = sequence;
+        if (sequence is not null)
+        {
+            SequenceLanding = moveCopy.SelectMany(m => m.Attacks)
+                .Select(a => a.LaunchReaction).Single(r => r?.GroundSlam != null);
+            // The return belongs to an independent one-shot Helper. Its HitDef
+            // cannot read var(9) or introduce another projectile path.
+            MoveDefinition? action = moveCopy.SingleOrDefault(m => m.MoveId == sequence.MoveId);
+            if (var9Rule is null || action is null || action.Projectiles.Count != 1 ||
+                action.Projectiles[0].ReflectionHelper is null || !action.RequiresNoActiveProjectiles ||
+                action.Attacks.Count != 0 || action.Throws.Count != 0 ||
+                action.TotalFrames != sequence.Action.Durations.Sum())
+                throw new ArgumentException("Sequence requires a single linked reflection action.", nameof(sequence));
+        }
         bool anyGatedAttack = moveCopy.Any(move => move.Attacks.Any(attack => attack.RequiresVar9Clear));
         if (var9Rule is not null)
         {
             if (!anyGatedAttack)
                 throw new ArgumentException("var9Rule requires at least one attack with requiresVar9Clear.", nameof(var9Rule));
-            if (moveCopy.Any(move => move.Projectiles.Count > 0))
+            if (moveCopy.Any(move => move.Projectiles.Count > 0 && move.MoveId != sequence?.MoveId))
                 throw new ArgumentException(
                     "var9Rule currently supports 1v1 melee HitDefs only; projectile moves are unsupported.",
                     nameof(var9Rule));
@@ -471,6 +525,8 @@ public sealed class FighterDefinition
     /// <summary>Optional AI tuning hints; null uses automatic data-derived evaluation.</summary>
     public FighterAiHints? AiHints { get; }
     public SourceVar9Rule? Var9Rule { get; }
+    public StrikeSequenceProfile? Sequence { get; }
+    internal LaunchReactionProfile? SequenceLanding { get; }
 
     /// <summary>该角色的专属指令表（只读，识别器按此匹配）。</summary>
     public IReadOnlyList<CommandDefinition> Commands { get; }

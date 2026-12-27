@@ -56,6 +56,9 @@ public static class FighterBoxes
     public static IReadOnlyList<FixedRect> GetHurtboxes(FighterState fighter, FighterDefinition definition,
         FighterLogicState? previousState = null)
     {
+        // Only the pinned hit redirect has a verified empty Clsn2 timeline.
+        if (fighter.SequenceReaction is { Borrowed: true, Guard: false })
+            return Array.Empty<FixedRect>();
         IReadOnlyList<FixedRect>? local = fighter.IsInMove && fighter.MoveId is { } moveId
             ? definition.FindMoveById(moveId)?.HurtboxesAt(fighter.MoveElapsedFrames)
             : null;
