@@ -1,0 +1,83 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+
+// Offline replay of retained LAN traces. Use the exact exported Core and the
+// default playable Terry duel settings of RollbackMatrixTests. No network code.
+if (args.Length == 0)
+    throw new ArgumentException("From project root pass one or more completed pair folders.");
+string Digest(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+Console.WriteLine("core=" + Digest(typeof(BattleSimulation).Assembly.Location));
+const string path = "data/characters/terry98-mvp-d-default/default.fighter.json";
+var def = FighterDataLoader.Load(File.ReadAllText(path), path);
+if (def.FighterId != "TerryStrongRisingTackle") throw new InvalidDataException("Terry data mismatch.");
+MatchState NewMatch() => MatchState.NotStarted(MatchRules.CreateDefault(), def.FighterId, def.FighterId);
+
+foreach (var folder in args)
+{
+    string csv = Path.Combine(folder, "p1/frames.csv");
+    var digest = Digest(csv);
+    if (digest != Digest(Path.Combine(folder, "p2/frames.csv"))) throw new InvalidDataException("Seats differ.");
+    using var report = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "p1/report.json")));
+    var rounds = report.RootElement.GetProperty("rounds");
+    var match = NewMatch();
+    int round = 0, frames = 0, events = 0, roundEvents = 0, matches = 0;
+    BattleState? state = null;
+    BattleSimulation? sim = null;
+    var ids = new HashSet<int>();
+    foreach (string line in File.ReadLines(csv).Skip(1))
+    {
+        var r = line.Split(',');
+        if (r.Length != 6) throw new InvalidDataException("Invalid frame row.");
+        int rd = int.Parse(r[0]), f = int.Parse(r[1]);
+        if (rd == round + 1 && f == 0)
+        {
+            if (match.Phase == MatchPhase.MatchFinished) { match = NewMatch(); state = null; }
+            match = match.StartRound();
+            round = rd;
+            roundEvents = 0;
+            ids.Clear();
+            FighterState Start(int seat) => FighterState.Create(seat, 1000, seat == 0 ? -70 : 70,
+                seat == 0 ? Facing.Right : Facing.Left) with
+            {
+                Power = state?.Fighter(seat).Power ?? 0,
+                DamageScript = DamageScriptState.FromSeed(DamageScriptState.DefaultSeed, seat)
+            };
+            state = new(0, [Start(0), Start(1)], BattleState.CurrentStateVersion,
+                roundTimerRemainingFrames: match.RemainingTimeFrames);
+            sim = new BattleSimulation(new FightRoster(def, def, usePlayerRecoveryRules: true),
+                StageDefinition.CreatePlayerArena(-380, 380, 60, scroll: true), playRoundEndOutro: true);
+        }
+        if (state == null || sim == null || rd != round || f != state.Frame || state.Round.IsFinished)
+            throw new InvalidDataException($"Unexpected R{rd} F{f}.");
+        var step = sim.Step(state, new FrameInput(f, (InputBits)ushort.Parse(r[2]), (InputBits)ushort.Parse(r[3])));
+        state = step.State;
+        string hash = BattleCheckpoint.ComputeHash(state).ToString("X16");
+        string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
+        if (r[4] != hash || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
+            throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event.");
+        frames++;
+        events += step.Events.Count;
+        roundEvents += step.Events.Count;
+        if (!state.Round.IsFinished) continue;
+        match = match.RecordRoundResult(state.Round.Outcome, state.Round.Reason);
+        var record = rounds[round - 1];
+        if (record.GetProperty("round").GetInt32() != rd || record.GetProperty("verified").GetInt32() != f+1 ||
+            record.GetProperty("hash").GetString() != hash || record.GetProperty("events").GetInt32() != roundEvents ||
+            record.GetProperty("P1Wins").GetInt32() != match.P1Wins || record.GetProperty("P2Wins").GetInt32() != match.P2Wins ||
+            record.GetProperty("reason").GetString() != state.Round.Reason.ToString())
+            throw new InvalidDataException($"R{rd} seal mismatch.");
+        if (match.Phase == MatchPhase.MatchFinished) matches++;
+    }
+    if (match.Phase != MatchPhase.MatchFinished || rounds.GetArrayLength() != round ||
+        report.RootElement.GetProperty("confirmed").GetInt32() != frames ||
+        report.RootElement.GetProperty("matches").GetInt32() != matches ||
+        report.RootElement.GetProperty("events").GetInt32() != events)
+        throw new InvalidDataException("Incomplete trace.");
+    Console.WriteLine($"{Path.GetFileName(folder)} matches={matches} rounds={round} frames={frames} events={events} sha256={digest}");
+}

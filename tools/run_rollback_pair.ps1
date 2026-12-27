@@ -19,6 +19,7 @@ param(
     [switch]$KeyProbe,
     [switch]$NoShots,
     [switch]$MeasureLoad,
+    [switch]$ObserveWindows,
     [switch]$RequireIdle,
     [string]$Ffmpeg,
     [switch]$Headless,
@@ -102,6 +103,10 @@ function Write-FriendMovie {
     if ($LASTEXITCODE) { throw 'Movie encoding failed.' }
 }
 
+$sampler = $null
+if ($ObserveWindows -and !('RollbackWindowSampler' -as [type])) {
+    Add-Type -Path "$PSScriptRoot\RollbackWindowSampler.cs"
+}
 $peers = @()
 $shaper = $null
 Write-Host "Evidence $Evidence"
@@ -128,6 +133,7 @@ try {
         }
     }
     $peers += Start-FriendPeer 'join' $P2
+    if ($ObserveWindows) { $sampler = [RollbackWindowSampler]::new($Evidence, $peers[0].Id, $peers[1].Id) }
     if ($Fault -eq 'kill') {
         do {
             Start-Sleep -Milliseconds 200
@@ -145,9 +151,6 @@ try {
     if ($shaper) {
         New-Item -Type File -Path "$Evidence\finish" | Out-Null
         if (!$shaper.WaitForExit(5000) -or $shaper.ExitCode -ne 0) { throw 'Loopback shaper did not finish' }
-    }
-    if ($RequireIdle -and !(Test-RollbackIdle $Evidence 'pair')) {
-        throw 'Background load during run. Preserve the run separately from idle trials.'
     }
     Get-Content "$Evidence\host.log","$Evidence\join.log" | Select-String -SimpleMatch '[LAN]'
     if ($Fault -in 'none','duplicate') {
@@ -179,8 +182,12 @@ try {
             (Test-Path "$Evidence\p1\report.json")) { throw 'Unexpected fault behavior' }
         Write-Host "PASS rejected $Fault"
     }
+    if ($RequireIdle -and !(Test-RollbackIdle $Evidence 'pair')) {
+        throw 'Background load during run. Preserve the run separately from idle trials.'
+    }
 }
 finally {
+    if ($sampler) { $sampler.Dispose() }
     if ($shaper) { if (!$shaper.HasExited) { $shaper.Kill() }; $shaper.Dispose() }
     foreach ($peer in $peers) { if (!$peer.HasExited) { $peer.Kill($true) }; $peer.Dispose() }
 }

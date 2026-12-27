@@ -5,6 +5,8 @@ param(
     [ValidateRange(1024,65535)][int]$Port = 29864,
     [string]$Tag = "hands-$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
     [string]$Candidate,
+    [switch]$Compact,
+    [switch]$ObserveWindows,
     [switch]$RequireIdle
 )
 $ErrorActionPreference = 'Stop'
@@ -14,6 +16,16 @@ if ($Tag -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Invalid tag' }
 $exe = if ($Candidate) { (Resolve-Path -LiteralPath $Candidate).Path } else { "$root\out\candidate\NewKOF.exe" }
 $proof = "$root\proof\$Tag"
 New-Item -ItemType Directory -Path $proof | Out-Null
+if ($Compact) {
+    compact.exe /C $proof | Out-Null
+    if ($LASTEXITCODE -or !((Get-Item $proof).Attributes -band [IO.FileAttributes]::Compressed)) {
+        throw 'NTFS compression unavailable'
+    }
+}
+$sampler = $null
+if ($ObserveWindows -and !('RollbackWindowSampler' -as [type])) {
+    Add-Type -Path "$PSScriptRoot\RollbackWindowSampler.cs"
+}
 Start-RollbackSampling $proof
 if ($RequireIdle -and !(Test-RollbackIdle $proof 'pre')) { throw "Busy host. Retain $proof" }
 $engine = @('--audio-driver','Dummy','--max-fps','60','--resolution','1280x720',
@@ -30,6 +42,7 @@ try {
         Start-Sleep -Milliseconds 150
     }
     $peers += Start-Process -FilePath $exe -WorkingDirectory "$root\src" -PassThru -WindowStyle Hidden -ArgumentList ($engine + "$proof\join.log" + $game + '--net-role=join' + '--net-auto') -RedirectStandardOutput "$proof\join.out" -RedirectStandardError "$proof\join.err"
+    if ($ObserveWindows) { $sampler = [RollbackWindowSampler]::new($proof, $peers[0].Id, $peers[1].Id) }
     $deadline = (Get-Date).AddMinutes(10)
     while (!$peers[0].HasExited -and !$peers[1].HasExited) {
         if ((Get-Date) -gt $deadline) { throw 'Manual trial timed out' }
@@ -37,10 +50,12 @@ try {
         Write-RollbackSample $proof $peers
     }
     if (!$peers[1].WaitForExit(8000) -or $peers[1].ExitCode -ne 0) { throw "Incomplete P2. See $proof" }
-    $options = if ($RequireIdle) { @('--require-idle') } else { @() }
+    # Keep a one-element array. Splatting a scalar string passes one argument per character.
+    $options = @(if ($RequireIdle) { '--require-idle' })
     python.exe -B "$PSScriptRoot\rollback_l4_summary.py" --out "$proof\summary" --manual --require-post @options $proof
     if ($LASTEXITCODE) { throw 'Manual validation failed' }
 } finally {
+    if ($sampler) { $sampler.Dispose() }
     foreach ($peer in $peers) {
         if (!$peer.HasExited -and !$peer.WaitForExit(3000)) { $peer.Kill($true) }
         $peer.Dispose()

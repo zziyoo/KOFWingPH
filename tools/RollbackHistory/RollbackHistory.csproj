@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RollbackCore Condition="'$(RollbackCore)' == ''">D:\KOF-L4\out\spaced\data_NewKOF_windows_x86_64\NewKOF.BattleCore.dll</RollbackCore>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="NewKOF.BattleCore" HintPath="$(RollbackCore)" />
+  </ItemGroup>
+</Project>
