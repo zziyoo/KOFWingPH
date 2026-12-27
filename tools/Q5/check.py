@@ -42,7 +42,7 @@ def scope():
             "unrelated source or roster change")
     require(not git("status", "--porcelain", "--untracked-files=all", "--", "core", "scripts", "data",
                     "tests", "tools", "NewKOF.csproj", "docs/integration-q4", "docs/integration-q3",
-                    "docs/integration-q", "docs/guard-counter-airtech", "docs/r19-root-command-first-hit"),
+                    "docs/integration-q", "docs/feature-o-stage-lighting/results", "docs/guard-counter-airtech", "docs/r19-root-command-first-hit"),
             "dirty implementation or evidence")
     exact = []
     for path in sorted(paths & own):
@@ -130,6 +130,15 @@ def verify(work, old_path, p_path):
     require(all(roster[k] == p[k] for k in ("summary", "firstDifferences")) and
             len(roster["rounds"]) == 162 and roster["zeroRise"]["counters"] == 345 and
             roster["explicitRise"]["counters"] == 344, "P trajectory or phase inventory")
+    # Q5 records the new live phase separately from O2's old witness schema.
+    zero_events = read(ROOT / "docs/feature-o-stage-lighting/results/replay.json")["defaultMultiplierComparison"]["roster"]
+    require(roster["zeroRise"]["eventsByType"] == zero_events["eventsByType"] and
+            roster["zeroRise"]["counterEvents"] == {
+                "Hit.Active.P1": 41, "Hit.Active.P2": 30, "Hit.Startup.P1": 86, "Hit.Startup.P2": 73,
+                "ProjectileHit.Active.P1": 8, "ProjectileHit.Active.P2": 2,
+                "ProjectileHit.Startup.P1": 58, "ProjectileHit.Startup.P2": 47,
+            } and roster["explicitRise"]["counterEvents"] == p["summary"]["defaultCounterEvents"],
+            "per-seat counter event drift")
     o2 = read(work / "o2/summary.json")
     require({k:v for k,v in o2.items() if k != "revision"} ==
             {k:v for k,v in FROZEN["o2"].items() if k != "revision"}, "O2 historical files")
