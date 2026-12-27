@@ -5,7 +5,7 @@ from .source_float import bits
 from .state200 import collision_boxes
 
 
-def instructions(lines, require):
+def instructions(lines, require, *, run_flags=False):
     """Preserve source order and nested if/else; reject every unknown statement."""
     rows=[(n,code.partition('#')[0].strip()) for n,code in lines]
     rows=[r for r in rows if r[1]]
@@ -23,6 +23,14 @@ def instructions(lines, require):
             return [line,'sysvar',expr(m[1]),expr(m[2])],i+1
         if m:=re.fullmatch(r'let ([a-z][a-z0-9_]*) = (.+);',code):
             return [line,'let',m[1],expr(m[2])],i+1
+        if run_flags and (m:=re.fullmatch(r'assertSpecial\{(.+)\}',code)):
+            fields=[]
+            for field in m[1].split(';'):
+                name,sep,value=field.strip().partition(':')
+                require(sep and name in ('flag','flag2') and value.strip() in ('noWalk','noAutoTurn'),'unknown run flag')
+                fields.append([name,value.strip()])
+            require(fields==[['flag','noWalk'],['flag2','noAutoTurn']],'unproved ordered run flags')
+            return [line,'assertspecial',fields],i+1
         if m:=re.fullmatch(r'(velSet|velMul|changeState|changeAnim)\{(.+)\}',code):
             fields=[]
             for field in m[2].split(';'):

@@ -318,3 +318,18 @@ def compile_walk(sources, raw_air):
     standing=[row['program'] for row in library['products'] if row['program']['state']==0]
     require(len(standing)==1,'walk stop audit requires the selected public standing program')
     return dict(program=p,standingProgram=standing[0],dependencies=[],dependencyClosed=False,finalLinked=False)
+
+
+def compile_run(sources, raw_air):
+    """Generate selected public 100 and its actual public 0 destination."""
+    from .common_run import program as run_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'run source requires an explicit verified external library')
+    p=run_program(sources.native_common,library,ir,require,PIN[FILE])
+    standing=[row['program'] for row in library['products'] if row['program']['state']==0]
+    require(len(standing)==1,'run release requires selected public standing program')
+    return dict(program=p,standingProgram=standing[0],dependency=dict(source=100,target=0,kind='changestate',
+                line=185,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False),
+                dependencyClosed=False,finalLinked=False)
