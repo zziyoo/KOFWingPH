@@ -8,6 +8,7 @@ public sealed partial class BattleSimulation
 {
     private SourceActualNeutralProgram? _actualNeutral {get;init;}
     private SourceActualNeutralProgram? _actualNeutralSecond {get;init;}
+    private bool _mixedWhiff {get;init;}
     /// <summary>Explicit hidden source-controlled horizontal duel. The
     /// configuration is a carrier with actual source life/body width; it has
     /// no legacy moves, input recognition or ordinary battle fallback.</summary>
@@ -21,16 +22,18 @@ public sealed partial class BattleSimulation
         return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_actualNeutral=source};
     }
 
-    public static BattleSimulation ForActualMixedNeutral(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage)
+    public static BattleSimulation ForActualMixedNeutral(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage)=>ForActualMixed(first,second,stage,false);
+    public static BattleSimulation ForActualMixedWhiff(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage)=>ForActualMixed(first,second,stage,true);
+    private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        SourceActualNeutralProgram.RequireMixedNeutralOwners(first,second);
+        SourceActualNeutralProgram.RequireMixedNeutralOwners(first,second,whiff);
         if(stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(240)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
             throw new ArgumentException("Unproved mixed neutral stage.");
         FighterDefinition Carrier(SourceActualNeutralProgram p,string id)=>new(id,[],[],groundBodyWidths:new GroundBodyWidths(p.SourceFront,p.SourceBack));
         return new BattleSimulation(new FightRoster(Carrier(first,"HiddenActualMixedP1"),Carrier(second,"HiddenActualMixedP2")),stage,manageSourceTargets:false)
-            {_actualNeutral=first,_actualNeutralSecond=second};
+            {_actualNeutral=first,_actualNeutralSecond=second,_mixedWhiff=whiff};
     }
 
     public BattleState CreateActualNeutralStart(float p1X,float p2X,int randomSeed,int[] p1Variables,int[] p2Variables)
@@ -39,8 +42,8 @@ public sealed partial class BattleSimulation
         // An explicitly supplied already-controlled root entry, not an intro
         // or native birth simulation. Start without historical button edges.
         var second=_actualNeutralSecond??source;bool mixed=_actualNeutralSecond!=null;
-        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){MixedNeutral=mixed,Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile,QuietSource=source.HasQuietSource,QuietWalk=source.HasQuietWalk,QuietAttack=source.HasQuietAttack};
-        var b=new SourceActualNeutralHostState(second.Enter(-1,p2X,p2Variables),0){MixedNeutral=mixed,Punch=second.HasNormalAttack?new():null,ContactGeometry=second.HasContactGeometry,ContactSettlement=second.HasContactSettlement,ContactRecovery=second.HasContactRecovery,ContactSession=second.HasContactSession,AttackProfile=second.AttackProfile,QuietSource=second.HasQuietSource,QuietWalk=second.HasQuietWalk,QuietAttack=second.HasQuietAttack};
+        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0){MixedNeutral=mixed,MixedWhiff=_mixedWhiff,Punch=source.HasNormalAttack?new():null,ContactGeometry=source.HasContactGeometry,ContactSettlement=source.HasContactSettlement,ContactRecovery=source.HasContactRecovery,ContactSession=source.HasContactSession,AttackProfile=source.AttackProfile,QuietSource=source.HasQuietSource,QuietWalk=source.HasQuietWalk,QuietAttack=source.HasQuietAttack};
+        var b=new SourceActualNeutralHostState(second.Enter(-1,p2X,p2Variables),0){MixedNeutral=mixed,MixedWhiff=_mixedWhiff,Punch=second.HasNormalAttack?new():null,ContactGeometry=second.HasContactGeometry,ContactSettlement=second.HasContactSettlement,ContactRecovery=second.HasContactRecovery,ContactSession=second.HasContactSession,AttackProfile=second.AttackProfile,QuietSource=second.HasQuietSource,QuietWalk=second.HasQuietWalk,QuietAttack=second.HasQuietAttack};
         var state=new BattleState(0,[a.Project(0,source.SourceLife),b.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=SourceRandomState.Begin(randomSeed)};
         state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
@@ -103,7 +106,7 @@ public sealed partial class BattleSimulation
         state.ValidateActualNeutralHost();
         var second=_actualNeutralSecond??source;bool mixed=_actualNeutralSecond!=null;
         bool Matches(SourceActualNeutralHostState host,SourceActualNeutralProgram p,int seat)=>
-            host.MixedNeutral==mixed&&host.QuietAttack==p.HasQuietAttack&&host.QuietWalk==p.HasQuietWalk&&host.QuietSource==p.HasQuietSource&&
+            host.MixedNeutral==mixed&&host.MixedWhiff==_mixedWhiff&&host.QuietAttack==p.HasQuietAttack&&host.QuietWalk==p.HasQuietWalk&&host.QuietSource==p.HasQuietSource&&
             host.AttackProfile==p.AttackProfile&&host.ContactSession==p.HasContactSession&&host.ContactRecovery==p.HasContactRecovery&&
             host.ContactSettlement==p.HasContactSettlement&&host.ContactGeometry==p.HasContactGeometry&&state.Fighter(seat).MaxHealth==p.SourceLife;
         if(!Matches(a,source,0)||!Matches(b,second,1))throw new ArgumentException("Actual carrier life drift.");
@@ -111,7 +114,7 @@ public sealed partial class BattleSimulation
         RequireActualGeometry(a.Root,b.Root);
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(second,b,input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
-        var stepped=mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands):source.Step(pair,p1.Commands,p2.Commands);
+        var stepped=mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff):source.Step(pair,p1.Commands,p2.Commands);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)

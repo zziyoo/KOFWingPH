@@ -44,7 +44,7 @@ public sealed record BattleState
             Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
             throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
         bool mixed=Fighters[0].SourceActualNeutralHost!.MixedNeutral;
-        if(mixed!=Fighters[1].SourceActualNeutralHost!.MixedNeutral||mixed&&Fighters[0].SourceActualNeutralHost!.Root.Owner==Fighters[1].SourceActualNeutralHost!.Root.Owner||!mixed&&(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry||
+        if(mixed!=Fighters[1].SourceActualNeutralHost!.MixedNeutral||Fighters[0].SourceActualNeutralHost!.MixedWhiff!=Fighters[1].SourceActualNeutralHost!.MixedWhiff||mixed&&Fighters[0].SourceActualNeutralHost!.Root.Owner==Fighters[1].SourceActualNeutralHost!.Root.Owner||!mixed&&(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry||
             Fighters[0].SourceActualNeutralHost!.ContactSettlement!=Fighters[1].SourceActualNeutralHost!.ContactSettlement||
             Fighters[0].SourceActualNeutralHost!.ContactRecovery!=Fighters[1].SourceActualNeutralHost!.ContactRecovery||
             Fighters[0].SourceActualNeutralHost!.ContactSession!=Fighters[1].SourceActualNeutralHost!.ContactSession||
