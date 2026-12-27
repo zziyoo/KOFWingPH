@@ -373,6 +373,11 @@ public partial class BattleScene : Node2D
 
     private FightRoster BuildBattleRoster(FighterDefinition p1, FighterDefinition p2)
     {
+        // Never infer a rules revision from default key bindings alone. UI smoke
+        // tests and ordinary managed matches also use those key bindings.
+        if (!_managed && CaptureInputOnly && HasArg("--frozen-default-bindings") &&
+            HasArg("--frozen-stage26-inputs") && !HasArg("--netplay") && !HasArg("--player-recovery-rules"))
+            return FightRoster.ForFrozenReplay(p1, p2);
         bool recoveryRules = UsePlayerRecoveryRules;
         return new FightRoster(p1, p2, PlayerActionBufferOverride, usePlayerRecoveryRules: recoveryRules,
             p1AirTechAnimationFrames: recoveryRules ? AirTechFrames(p1.FighterId) : null,

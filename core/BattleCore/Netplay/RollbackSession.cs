@@ -59,6 +59,8 @@ public sealed class RollbackSession
     {
         ArgumentNullException.ThrowIfNull(simulation);
         ArgumentNullException.ThrowIfNull(initialState);
+        if (simulation.Roster.FrozenReplayInputs)
+            throw new ArgumentException("Historical replay rules are offline only.", nameof(simulation));
         if (initialState.Frame != 0 || initialState.Round.IsFinished)
             throw new ArgumentException("Start rollback at frame zero of a live round.", nameof(initialState));
         if (localSeat is not (0 or 1))
