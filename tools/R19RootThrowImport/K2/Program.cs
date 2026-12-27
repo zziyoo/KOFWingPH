@@ -5,6 +5,46 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+if (args is ["normal",var normalImage,var normalReceipts,var destination])
+{
+    var normalRows=JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(normalReceipts));
+    if(normalRows.GetProperty("image").GetString()!=normalImage)
+        throw new InvalidDataException("Unverified normal image.");
+    var result=new List<object>();
+    var seen=new HashSet<(string,int)>();
+    foreach(var row in normalRows.GetProperty("rows").EnumerateArray())
+    {
+        var receipt=row.GetProperty("debit");
+        var name=row.GetProperty("name").GetString()!;
+        int a=row.GetProperty("issuer").GetInt32(), b=row.GetProperty("receiver").GetInt32();
+        int request=receipt.GetProperty("Request").GetInt32();
+        int before=receipt.GetProperty("Before").GetInt32();
+        int frame=receipt.GetProperty("Frame").GetInt32();
+        int contact=row.GetProperty("acquired").GetInt32();
+        int native=Native(request,receipt.GetProperty("Defense").GetSingle(),false);
+        Check(a==1-b && request==-187 && frame==contact+50 && seen.Add((name,a)), "normal identity");
+        var neutral=Roster(a,1,1).SettleAttackDamage(a,b,before,native);
+        Check(neutral.AppliedDamage==receipt.GetProperty("Damage").GetInt32(),"normal neutral");
+        // One restored event is the same logical operation. K2 itself is
+        // stateless, so guard before entering it. Scale the pre-cap integer.
+        var ledger=new HashSet<(int,int,int,int,int,int)>();
+        int balance=before, calls=0;
+        var roster=Roster(a,1.25m,.5m);
+        for(int replay=0;replay<2;replay++)
+        {
+            if(!ledger.Add((1,contact,a,b,0,0))) continue;
+            balance=roster.SettleAttackDamage(a,b,balance,native).HealthAfter;
+            calls++;
+        }
+        int expected=Math.Min(before,(native*5+4)/8);
+        Check(calls==1 && balance==before-expected,"one scale then life cap");
+        result.Add(new {name,a,b,frame,before,native,neutral=neutral.AppliedDamage,
+            scaled=before-balance,balance,calls});
+    }
+    Check(seen.Contains(("near",0)) && seen.Contains(("near",1)),"both seats required");
+    File.WriteAllText(destination,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true})+"\n");
+    return;
+}
 if (args.Length != 3) throw new ArgumentException("Expected a revision, output and F5 receipt path.");
 var rows = new List<object>();
 var throws = new List<object>();

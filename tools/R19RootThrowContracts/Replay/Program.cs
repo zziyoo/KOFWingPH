@@ -6,6 +6,11 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+if (args is ["normal",var binary,var report,.. var rooms])
+{
+    NormalComparison.Verify(NormalThrowProgram.Link(File.ReadAllBytes(binary)),report,rooms);
+    return;
+}
 if (args is ["legacy",var tree,var archive])
 {
     LegacyProjection.Compare(tree,archive);
