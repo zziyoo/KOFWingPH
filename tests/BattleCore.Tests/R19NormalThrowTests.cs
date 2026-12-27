@@ -93,6 +93,50 @@ public class R19NormalThrowTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
+    public void BodyDistanceAndWidthAreSeparateFromTheMask(int a)
+    {
+        if(Image() is not {} p) return;
+        var settings=new NormalThrowSettings(a);
+        var outside=p.Open(true,settings);
+        outside.StepExact(51,t=>Pad(t,a,27));
+        Assert.Throws<NotSupportedException>(()=>outside.StepExact(1,t=>Pad(t,a,27)));
+        Assert.Null(outside.CurrentState.SourceTargets);
+        var inside=p.Open(true,settings);
+        inside.StepExact(52,t=>Pad(t,a,28));
+        Assert.Single(inside.CurrentState.SourceTargets!);
+        var wall=p.Open(true,settings);
+        wall.StepExact(247,t=>t==246 ? Pad(51,a) with { Frame=t } : Pad(t,a,235));
+        Assert.Equal(265f,Math.Abs(wall.CurrentState.NormalThrow!.Actor.X));
+        wall.StepExact(1,FrameInput.Empty);
+        var held=wall.CurrentState.NormalThrow!;
+        Assert.Equal(235f,Math.Abs(held.Actor.X));
+        Assert.Equal(285f,Math.Abs(held.Target.X));
+        Assert.Equal(held.Actor.Direction*50,held.Target.X-held.Actor.X);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void NoAirOrCompetingThrowFallback(int a)
+    {
+        if(Image() is not {} p) return;
+        foreach(int tick in new[]{43,51})
+        {
+            var run=p.Open(true,new(a));
+            run.StepExact(tick,t=>Pad(t,a));
+            var pad=Pad(tick,a);
+            var key=tick==43 ? InputBits.Up : Pad(tick,1-a).ForPlayer(1-a);
+            var attack=a==0 ? pad with {Player2=key} : pad with {Player1=key};
+            Assert.Throws<NotSupportedException>(()=>run.StepExact(1,_=>attack));
+            Assert.Equal(tick,run.CurrentState.Frame);
+            Assert.Null(run.CurrentState.SourceTargets);
+            Assert.Null(run.CurrentState.NormalThrow!.Payment);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
     public void RefuseLibraryFrameAndAmountTampering(int a)
     {
         if(Image() is not {} p) return;

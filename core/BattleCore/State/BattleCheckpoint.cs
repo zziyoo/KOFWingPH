@@ -34,7 +34,8 @@ public static class BattleCheckpoint
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceRandomState? SourceRandom,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SourceGameTimeBase,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.RootThrowRound? RootThrow,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.ImportedThrowRound? ImportedThrow);
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.ImportedThrowRound? ImportedThrow,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.NormalThrowRound? NormalThrow);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
         int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
@@ -94,7 +95,9 @@ public static class BattleCheckpoint
         (state.SourceOpening?.HasNativeBranchReturns==true?OpeningBranchReturnFormatOffset:0)+
         (state.RootThrow is null ? 0 : LiveThrowOffset)+(state.RootThrow?.Ledger==null ? 0 : RootContractOffset)+
         (state.ImportedThrow is null ? 0 : ImportedThrowOffset)+
-        (state.RootThrow?.Ledger?.Contract?.ProgramId is null ? 0 : LinkedThrowOffset);
+        (state.RootThrow?.Ledger?.Contract?.ProgramId is null ? 0 : LinkedThrowOffset)+
+        (state.NormalThrow is null ? 0 : NormalThrowOffset);
+    private const long NormalThrowOffset = 5368709120000L;
     private const long LinkedThrowOffset = 2684354560000L;
     private const long ImportedThrowOffset = 1342177280000L;
     private const long LiveThrowOffset = 335544320000L;
@@ -105,11 +108,12 @@ public static class BattleCheckpoint
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase,s.RootThrow,s.ImportedThrow);
+            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase,s.RootThrow,s.ImportedThrow,s.NormalThrow);
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.NormalThrow?.Validate(state);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();
@@ -124,17 +128,21 @@ public static class BattleCheckpoint
 
     public static BattleState Read(ReadOnlySpan<byte> bytes) => ReadLinked(bytes,null);
 
-    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program)
+    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program,
+        Simulation.NormalThrowProgram? normal=null)
     {
         var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
         CheckVersion((long?)tree["Format"], (int?)tree["StateVersion"]);
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
         if (program!=null) c=c with { RootThrow=program.Attach(c.RootThrow) };
+        if ((c.NormalThrow==null)!=(normal==null))
+            throw new ArgumentException("Expected a matching normal throw program.");
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
                 SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase,RootThrow=c.RootThrow,ImportedThrow=c.ImportedThrow };
+        if (normal!=null) state=normal.Attach(state,c.NormalThrow!,tree);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();
@@ -179,6 +187,7 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format >= NormalThrowOffset) format -= NormalThrowOffset;
         if (format >= LinkedThrowOffset) format -= LinkedThrowOffset;
         if (format >= ImportedThrowOffset) format -= ImportedThrowOffset;
         if (format >= RootContractOffset) format -= RootContractOffset;

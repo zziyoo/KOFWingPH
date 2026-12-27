@@ -116,7 +116,7 @@ def main():
     parser.add_argument("--hidden", action="store_true", help="required for the ZIP route")
     args = parser.parse_args()
     if (args.root_throw_1500 or args.root_throw_800) != args.hidden:
-        parser.error("ZIP conversion requires one root throw route and --hidden")
+        parser.error("ZIP conversion requires both a root throw route and --hidden")
     if args.root_throw_800:
         from .root_throw_normal import compile_throw
         pair = compile_throw(args.source, hidden=args.hidden, root_throw_800=args.root_throw_800)
