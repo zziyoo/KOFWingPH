@@ -5,7 +5,11 @@ namespace NewKOF.BattleCore.Combat;
 // Receipt of geometry at the native pre-collision/animation-tick boundary.
 // This is deliberately not a settled AttackContact or a transferable hit result.
 public sealed record SourceActualContactBoundary(int Frame,int Attacker,int Defender,int SourceSite,int AttackElement,
-    int HurtElement,int AttackBox,int HurtBox,float OverlapX,float OverlapY,string SourceOwner,string HitDefPayloadSha256);
+    int HurtElement,int AttackBox,int HurtBox,float OverlapX,float OverlapY,string SourceOwner,string HitDefPayloadSha256)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ReceiverOwner {get;init;}
+}
 public sealed class SourceActualContactBoundaryException(SourceActualContactBoundary receipt)
     : ArgumentException("Actual source collision reached its not-yet-linked hit settlement boundary.")
 {
