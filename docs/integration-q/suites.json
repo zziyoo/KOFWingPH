@@ -1,0 +1,1008 @@
+{
+  "core": {
+    "baselinePassed": 4584,
+    "candidatePassed": 6747,
+    "missingBaselineResults": 0,
+    "newPasses": 2163
+  },
+  "pythonBaselineImporter": [
+    143,
+    41
+  ],
+  "pythonBaselineOther": {
+    "tools": [
+      10,
+      0
+    ],
+    "tools_CharacterPalette": [
+      9,
+      0
+    ],
+    "tools_CombatVisuals": [
+      7,
+      2
+    ],
+    "tools_MvpEValidation": [
+      4,
+      0
+    ],
+    "tools_R17": [
+      15,
+      0
+    ],
+    "tools_R18A": [
+      7,
+      0
+    ],
+    "tools_R18B": [
+      8,
+      0
+    ],
+    "tools_R18C": [
+      10,
+      0
+    ],
+    "tools_R18D": [
+      2,
+      0
+    ],
+    "tools_R18F": [
+      3,
+      0
+    ],
+    "tools_R19P": [
+      17,
+      0
+    ],
+    "tools_Stage31Validation": [
+      8,
+      0
+    ],
+    "tools_Stage32Validation": [
+      13,
+      13
+    ],
+    "tools_Stage3D_ikemen": [
+      17,
+      0
+    ]
+  },
+  "pythonCandidateImporter": {
+    "test_action_assets.py": [
+      4,
+      4
+    ],
+    "test_action_audit.py": [
+      18,
+      0
+    ],
+    "test_action_combat.py": [
+      14,
+      1
+    ],
+    "test_action_profile.py": [
+      14,
+      1
+    ],
+    "test_air.py": [
+      1,
+      0
+    ],
+    "test_air_equivalent_first_definition.py": [
+      4,
+      0
+    ],
+    "test_batch_import_audit.py": [
+      6,
+      0
+    ],
+    "test_combat.py": [
+      25,
+      0
+    ],
+    "test_def_state_precedence.py": [
+      8,
+      0
+    ],
+    "test_export.py": [
+      3,
+      0
+    ],
+    "test_expressions.py": [
+      16,
+      0
+    ],
+    "test_hitdef_lifetime.py": [
+      9,
+      0
+    ],
+    "test_hitdefattr.py": [
+      8,
+      0
+    ],
+    "test_native_entry_identity.py": [
+      3,
+      0
+    ],
+    "test_native_entry_palette.py": [
+      2,
+      0
+    ],
+    "test_native_entry_palette_scope.py": [
+      4,
+      0
+    ],
+    "test_native_neutral_afterimage.py": [
+      4,
+      0
+    ],
+    "test_native_opening_anim_exit.py": [
+      2,
+      0
+    ],
+    "test_native_opening_branch_identity.py": [
+      2,
+      0
+    ],
+    "test_native_opening_branch_return.py": [
+      2,
+      0
+    ],
+    "test_native_opening_branches.py": [
+      2,
+      0
+    ],
+    "test_native_opening_exit.py": [
+      2,
+      0
+    ],
+    "test_native_opening_host.py": [
+      2,
+      0
+    ],
+    "test_native_opening_random.py": [
+      2,
+      0
+    ],
+    "test_native_opening_state.py": [
+      2,
+      0
+    ],
+    "test_native_opening_successor.py": [
+      2,
+      0
+    ],
+    "test_native_palette_identity.py": [
+      2,
+      0
+    ],
+    "test_native_round_no_switch.py": [
+      2,
+      0
+    ],
+    "test_native_standing_turn.py": [
+      2,
+      0
+    ],
+    "test_native_unlabeled_controller.py": [
+      4,
+      0
+    ],
+    "test_object_evidence.py": [
+      8,
+      0
+    ],
+    "test_palette_policy.py": [
+      2,
+      0
+    ],
+    "test_r19_explicit_animation_restart.py": [
+      6,
+      0
+    ],
+    "test_r19c_entry_animation.py": [
+      5,
+      0
+    ],
+    "test_r19e10_parent_write.py": [
+      5,
+      0
+    ],
+    "test_r19e11_parent_predicate.py": [
+      5,
+      0
+    ],
+    "test_r19e12_local_store.py": [
+      5,
+      0
+    ],
+    "test_r19e13_header_defaults.py": [
+      4,
+      0
+    ],
+    "test_r19e14_independent_air.py": [
+      4,
+      0
+    ],
+    "test_r19e15_parent_select.py": [
+      3,
+      0
+    ],
+    "test_r19e16_retained_outro.py": [
+      3,
+      0
+    ],
+    "test_r19e17_default_preserve.py": [
+      2,
+      0
+    ],
+    "test_r19e18_nonretiring_neutral.py": [
+      3,
+      0
+    ],
+    "test_r19e19_single_transition.py": [
+      3,
+      0
+    ],
+    "test_r19e20_inherited_animation.py": [
+      4,
+      0
+    ],
+    "test_r19e2_source_physics.py": [
+      4,
+      0
+    ],
+    "test_r19e3_routes.py": [
+      12,
+      0
+    ],
+    "test_r19e4_root_copy.py": [
+      4,
+      0
+    ],
+    "test_r19e5_root_only.py": [
+      3,
+      0
+    ],
+    "test_r19e6_root_phase.py": [
+      2,
+      0
+    ],
+    "test_r19e7_object_phase.py": [
+      3,
+      0
+    ],
+    "test_r19e8_repeat_creator.py": [
+      3,
+      0
+    ],
+    "test_r19e9_repeat_clock.py": [
+      3,
+      0
+    ],
+    "test_r19f10_clock_source.py": [
+      5,
+      0
+    ],
+    "test_r19f11_object_obligations.py": [
+      2,
+      0
+    ],
+    "test_r19f12_object_space.py": [
+      2,
+      0
+    ],
+    "test_r19f13_object_states.py": [
+      3,
+      0
+    ],
+    "test_r19f14_object_position.py": [
+      2,
+      0
+    ],
+    "test_r19f15_parent_scope.py": [
+      4,
+      0
+    ],
+    "test_r19f16_local_products.py": [
+      1,
+      0
+    ],
+    "test_r19f18_object_values.py": [
+      2,
+      0
+    ],
+    "test_r19f21_action_creation.py": [
+      3,
+      0
+    ],
+    "test_r19f22_source_precision.py": [
+      2,
+      0
+    ],
+    "test_r19f23_component_closure.py": [
+      2,
+      0
+    ],
+    "test_r19f24_coverage.py": [
+      4,
+      0
+    ],
+    "test_r19f25_creator_metadata.py": [
+      4,
+      0
+    ],
+    "test_r19f26_winner_outro.py": [
+      7,
+      0
+    ],
+    "test_r19f27_act_selection.py": [
+      2,
+      0
+    ],
+    "test_r19f28_palette_observability.py": [
+      3,
+      0
+    ],
+    "test_r19f29_winner_lifetime.py": [
+      4,
+      0
+    ],
+    "test_r19f30_winner_selector.py": [
+      6,
+      0
+    ],
+    "test_r19f31_winner_root.py": [
+      6,
+      0
+    ],
+    "test_r19f32_terminal_winner_air.py": [
+      5,
+      0
+    ],
+    "test_r19f33_winner_wait.py": [
+      3,
+      0
+    ],
+    "test_r19f34_explods.py": [
+      3,
+      0
+    ],
+    "test_r19f35_object_phases.py": [
+      2,
+      0
+    ],
+    "test_r19f36_round_exit.py": [
+      3,
+      0
+    ],
+    "test_r19f38_full_combat.py": [
+      2,
+      0
+    ],
+    "test_r19f39_object_hitdef.py": [
+      2,
+      0
+    ],
+    "test_r19f40_global_cmd.py": [
+      2,
+      0
+    ],
+    "test_r19f41_global_edge.py": [
+      2,
+      0
+    ],
+    "test_r19f42_command_clock.py": [
+      4,
+      0
+    ],
+    "test_r19f43_object_filter.py": [
+      2,
+      0
+    ],
+    "test_r19f45_target_reads.py": [
+      4,
+      0
+    ],
+    "test_r19f45_unified_chain.py": [
+      4,
+      0
+    ],
+    "test_r19f46_target_state.py": [
+      3,
+      0
+    ],
+    "test_r19f46_transfer_graph.py": [
+      3,
+      0
+    ],
+    "test_r19f46_unified_transfer.py": [
+      3,
+      0
+    ],
+    "test_r19f47_actor_corpus.py": [
+      3,
+      0
+    ],
+    "test_r19f48_target_bind.py": [
+      2,
+      0
+    ],
+    "test_r19f50_root_neutral.py": [
+      3,
+      0
+    ],
+    "test_r19f51_automatic.py": [
+      4,
+      0
+    ],
+    "test_r19f52_coordinates.py": [
+      7,
+      0
+    ],
+    "test_r19f52_standing.py": [
+      2,
+      0
+    ],
+    "test_r19f53_root_neutral_birth.py": [
+      2,
+      0
+    ],
+    "test_r19f53_root_neutral_clock.py": [
+      4,
+      0
+    ],
+    "test_r19f54_palette_bootstrap.py": [
+      2,
+      0
+    ],
+    "test_r19f54_root_integers.py": [
+      3,
+      0
+    ],
+    "test_r19f55_global_persistent.py": [
+      3,
+      0
+    ],
+    "test_r19f55_opening_input.py": [
+      8,
+      0
+    ],
+    "test_r19f57_opening_config.py": [
+      2,
+      0
+    ],
+    "test_r19f57_opening_parent_writes.py": [
+      2,
+      0
+    ],
+    "test_r19f57_opening_retirement.py": [
+      4,
+      0
+    ],
+    "test_r19f58_opening_integer_power.py": [
+      2,
+      0
+    ],
+    "test_r19f59_actor_contact.py": [
+      2,
+      0
+    ],
+    "test_r19f59_global_bar_clock.py": [
+      3,
+      0
+    ],
+    "test_r19f59_held_explods.py": [
+      3,
+      0
+    ],
+    "test_r19f59_native_entry_effect.py": [
+      4,
+      0
+    ],
+    "test_r19f59_native_root_entry.py": [
+      2,
+      0
+    ],
+    "test_r19f59_native_root_window.py": [
+      2,
+      0
+    ],
+    "test_r19f59_native_round_animation.py": [
+      2,
+      0
+    ],
+    "test_r19f59_native_round_life.py": [
+      2,
+      0
+    ],
+    "test_r19f59_native_winner_fragments.py": [
+      2,
+      0
+    ],
+    "test_r19f59_native_winner_prefix.py": [
+      3,
+      0
+    ],
+    "test_r19f59_own_hit_eligibility.py": [
+      5,
+      0
+    ],
+    "test_r19f59_own_projection.py": [
+      4,
+      0
+    ],
+    "test_r19f59_owned_effect_count.py": [
+      4,
+      0
+    ],
+    "test_r19f59_root_round_host.py": [
+      3,
+      0
+    ],
+    "test_r19f59_screen_explods.py": [
+      4,
+      0
+    ],
+    "test_r19f59_shared_random.py": [
+      2,
+      0
+    ],
+    "test_r19f59_var_random.py": [
+      4,
+      0
+    ],
+    "test_r19f59_var_range_set.py": [
+      4,
+      0
+    ],
+    "test_r19f59_winner_clock_writes.py": [
+      1,
+      0
+    ],
+    "test_r19f6_object_link.py": [
+      11,
+      0
+    ],
+    "test_r19f7_global_source.py": [
+      4,
+      0
+    ],
+    "test_r19f8_bank.py": [
+      4,
+      0
+    ],
+    "test_r19f9_independent_diagnostics.py": [
+      8,
+      0
+    ],
+    "test_r19f9_source_boundaries.py": [
+      4,
+      0
+    ],
+    "test_r19t_attack_distance.py": [
+      3,
+      0
+    ],
+    "test_r19t_constant_defense.py": [
+      10,
+      0
+    ],
+    "test_r19t_constant_noairguard.py": [
+      10,
+      0
+    ],
+    "test_r19t_empty_hitby.py": [
+      2,
+      0
+    ],
+    "test_r19t_hit_priority.py": [
+      4,
+      0
+    ],
+    "test_reaction_bindings.py": [
+      6,
+      0
+    ],
+    "test_root_identity.py": [
+      3,
+      0
+    ],
+    "test_root_palette_independent_helper.py": [
+      3,
+      0
+    ],
+    "test_root_palette_source.py": [
+      3,
+      0
+    ],
+    "test_root_throw_bind_schedule.py": [
+      3,
+      0
+    ],
+    "test_root_throw_import.py": [
+      5,
+      0
+    ],
+    "test_root_throw_real.py": [
+      6,
+      0
+    ],
+    "test_root_throw_site.py": [
+      6,
+      0
+    ],
+    "test_sff.py": [
+      8,
+      0
+    ],
+    "test_sff_unused_duplicate.py": [
+      5,
+      0
+    ],
+    "test_source_ir.py": [
+      4,
+      0
+    ],
+    "test_source_text.py": [
+      3,
+      0
+    ],
+    "test_state200.py": [
+      14,
+      0
+    ],
+    "test_state205215.py": [
+      5,
+      0
+    ],
+    "test_state210.py": [
+      6,
+      0
+    ],
+    "test_state_crouch_heavy_wave.py": [
+      6,
+      0
+    ],
+    "test_state_crouch_light_kick.py": [
+      7,
+      7
+    ],
+    "test_state_crouch_wave.py": [
+      3,
+      0
+    ],
+    "test_state_damage.py": [
+      6,
+      0
+    ],
+    "test_state_forward_light_punch.py": [
+      5,
+      5
+    ],
+    "test_state_ground_blowback.py": [
+      6,
+      6
+    ],
+    "test_state_power_wave.py": [
+      3,
+      0
+    ],
+    "test_state_power_wave_heavy.py": [
+      6,
+      0
+    ],
+    "test_state_power_wave_routes.py": [
+      5,
+      0
+    ],
+    "test_state_reentry.py": [
+      8,
+      0
+    ],
+    "test_state_rising_tackle.py": [
+      3,
+      3
+    ],
+    "test_state_rising_upper.py": [
+      7,
+      7
+    ],
+    "test_state_standing_heavy_kicks.py": [
+      8,
+      8
+    ],
+    "test_state_standing_light_kicks.py": [
+      4,
+      4
+    ],
+    "test_state_sweep_wave.py": [
+      9,
+      1
+    ],
+    "test_whole_registry.py": [
+      17,
+      0
+    ]
+  },
+  "pythonCandidateOther": {
+    "tools": [
+      10,
+      0
+    ],
+    "tools_CharacterPalette": [
+      9,
+      0
+    ],
+    "tools_CombatVisuals": [
+      7,
+      2
+    ],
+    "tools_MvpEValidation": [
+      4,
+      0
+    ],
+    "tools_R17": [
+      17,
+      0
+    ],
+    "tools_R18A": [
+      7,
+      0
+    ],
+    "tools_R18B": [
+      8,
+      0
+    ],
+    "tools_R18C": [
+      10,
+      0
+    ],
+    "tools_R18D": [
+      2,
+      0
+    ],
+    "tools_R18F": [
+      3,
+      0
+    ],
+    "tools_R19C_AfterImageAudit": [
+      3,
+      0
+    ],
+    "tools_R19C_AssetGapAudit": [
+      11,
+      1
+    ],
+    "tools_R19C_DependencyAudit": [
+      17,
+      2
+    ],
+    "tools_R19C_IdentityAudit": [
+      11,
+      2
+    ],
+    "tools_R19C_ImplicitAnimAudit": [
+      9,
+      2
+    ],
+    "tools_R19C_NativeStandingAudit": [
+      9,
+      2
+    ],
+    "tools_R19C_PalFxAudit": [
+      10,
+      2
+    ],
+    "tools_R19C_ParserAnomalies": [
+      12,
+      0
+    ],
+    "tools_R19C_SourceAudit": [
+      9,
+      2
+    ],
+    "tools_R19C_TestRepro": [
+      8,
+      0
+    ],
+    "tools_R19E": [
+      51,
+      0
+    ],
+    "tools_R19F": [
+      17,
+      1
+    ],
+    "tools_R19P": [
+      17,
+      0
+    ],
+    "tools_R19RootThrowReal_Native": [
+      8,
+      0
+    ],
+    "tools_Stage31Validation": [
+      8,
+      0
+    ],
+    "tools_Stage32Validation": [
+      13,
+      13
+    ],
+    "tools_Stage3D_ikemen": [
+      17,
+      0
+    ]
+  },
+  "countKeys": [
+    "discovered",
+    "skippedBeforeSupplement"
+  ],
+  "importerSupplement": [
+    47,
+    0
+  ],
+  "otherSupplement": {
+    "passed": 27,
+    "skipped": 2,
+    "failed": 0,
+    "symlinkWinerror": [
+      "OSError",
+      1314
+    ],
+    "inputs": {
+      "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "policy": "5e87a5dfa07a92119ecf7cff6a8574dce6fe4806ebc9a72b0fa25ef89d091216",
+      "sourceDomain": "4601275c059750abd64a52335fa9f4bbd2086017be4d8c3e9bda75320afaa4f6",
+      "definition": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+    },
+    "tests": [
+      {
+        "directory": "CombatVisuals",
+        "case": "test_import_palfx.ImportPalFxTests.test_pinned_local_controllers",
+        "outcome": "ok"
+      },
+      {
+        "directory": "CombatVisuals",
+        "case": "test_import_palfx.ImportPalFxTests.test_pinned_local_hitdefs",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_AssetGapAudit",
+        "case": "test_asset_gap_audit.RealArchiveAssetGapTests.test_recompute_real_matrix",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_DependencyAudit",
+        "case": "test_dependency_audit.RealArchiveDependencyTests.test_static_real_analysis_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_DependencyAudit",
+        "case": "test_dependency_audit.RealCompileDependencyTests.test_compile_report_analysis_matches_committed_evidence",
+        "outcome": "skipped 'authorized archive, policy and domain not provided'"
+      },
+      {
+        "directory": "R19C_IdentityAudit",
+        "case": "test_identity_audit.RealArchiveTests.test_corpus_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_IdentityAudit",
+        "case": "test_identity_audit.ReferenceProbeTests.test_probe_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_ImplicitAnimAudit",
+        "case": "test_implicit_anim_audit.RealArchiveTests.test_corpus_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_ImplicitAnimAudit",
+        "case": "test_implicit_anim_audit.ReferenceProbeTests.test_reference_probe_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_NativeStandingAudit",
+        "case": "test_native_standing_audit.RealArchiveTests.test_corpus_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_NativeStandingAudit",
+        "case": "test_native_standing_audit.ReferenceProbeTests.test_probe_matches_committed_evidence",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_PalFxAudit",
+        "case": "test_palfx_audit.RealTerryPalFxAuditTests.test_real_palfx_sites_and_opening_reachability",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_PalFxAudit",
+        "case": "test_palfx_audit.ReferenceProbeIntegrationTests.test_reference_probe_runs_green",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_SourceAudit",
+        "case": "test_source_audit.RealTerryAuditTests.test_published_terry_inventory",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19C_SourceAudit",
+        "case": "test_source_audit.RealTerryAuditTests.test_terry_buckets",
+        "outcome": "ok"
+      },
+      {
+        "directory": "R19F",
+        "case": "test_output_scope.OutputScopeTests.test_symlinked_cache_ancestor_rejected",
+        "outcome": "skipped 'no directory symlink privilege'"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_expired_strong_motion_can_be_rewritten",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_held_strong_helper_decays_by_one_and_stops_at_zero",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_impossible_last_hitdef_is_preserved",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_late_310_attempt_fails_to_reverse_the_strong_tackle",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_original_late_contact_keeps_the_prior_hitdef",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_parent_is_the_rescued_profile",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_same_frame_light_and_heavy_pick_the_weak_tackle",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_source_identity_and_distinct_actions",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_strong_helper_decays_during_hitpause_while_root_command_is_kept",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_strong_helper_var15_writes_decays_and_expires",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_strong_tackle_has_no_helper_or_projectile_to_reverse",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_trace_reader_rejects_missing_completion",
+        "outcome": "ok"
+      },
+      {
+        "directory": "Stage32Validation",
+        "case": "test_strong_tackle_audit.StrongTackleAuditTests.test_weak_helper_clock_is_independent_of_the_strong_one",
+        "outcome": "ok"
+      }
+    ]
+  }
+}
