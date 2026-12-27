@@ -1,0 +1,18 @@
+{
+  "base": "81d5a1afb12a82cddb34b1173c816ec0eb0886c8",
+  "e5": "2e9e83406b8bd69fa7ef22ecfd5eac4c9868ed8e",
+  "ground": {
+    "cases": 16,
+    "frames": 2072,
+    "restores": 96
+  },
+  "hidden": true,
+  "identicalEvidenceBlobs": 9,
+  "jointFrames": 424,
+  "q6": "b097eb22e0be51bc719b1f0fed8f9e1215357942",
+  "reflectionCases": 12,
+  "reflectionFrames": 1284,
+  "routeControls": 24,
+  "runtimeAdmitted": false,
+  "sourceVerified": false
+}
