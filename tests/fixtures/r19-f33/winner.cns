@@ -1,0 +1,146 @@
+; Original NewKOF source with actual winner poses, CMD and AIR birth triggers.
+[NewKOF.WinnerOutro.v1]
+entry=731
+waitForHelper=93
+lifetime=RoundEnd
+
+[NewKOF.WinnerSelector.v1]
+finishKinds=Knockout
+inputOpenTick=1
+decisionTick=2
+initialBranch=fallback
+
+[NewKOF.WinnerSelector.Row.v1]
+branch=left
+command="hold pose choice"
+randomModulo=4
+randomEquals=0
+
+[NewKOF.WinnerSelector.Row.v1]
+branch=right
+button=B
+input=Edge
+
+[NewKOF.WinnerRootBranch.v1]
+branch=fallback
+state=740
+
+[NewKOF.WinnerRootBranch.v1]
+branch=left
+state=741
+
+[NewKOF.WinnerRootBranch.v1]
+branch=right
+state=742
+
+[Command]
+name="hold pose choice"
+command=/$x
+time=1
+buffer.time=1
+
+[Statedef 731]
+type=S
+movetype=I
+physics=N
+[State 731, finish the winner phase]
+type=ChangeState
+trigger1=time=12
+value=0
+ctrl=1
+
+[Statedef 740]
+type=S
+movetype=I
+physics=N
+anim=3116
+[State 740, default locked branch]
+type=Helper
+trigger1=AnimElem = 2
+persistent=0
+id=83
+stateno=732
+pos=11,-9
+postype=p1
+pausemovetime=0
+supermovetime=0
+[Statedef 741]
+type=S
+movetype=I
+physics=N
+anim=3117
+[State 741, held or idle conditional branch]
+type=Helper
+trigger1=AnimElem = 2
+persistent=0
+id=84
+stateno=733
+pos=-13,-7
+postype=p1
+pausemovetime=0
+supermovetime=0
+[Statedef 742]
+type=S
+movetype=I
+physics=N
+anim=3118
+[State 742, rising-edge branch]
+type=Helper
+trigger1=AnimElem = 2
+persistent=0
+id=85
+stateno=734
+pos=17,-5
+postype=p1
+pausemovetime=0
+supermovetime=0
+[Statedef 732]
+type=S
+movetype=I
+physics=N
+anim=2216
+[Statedef 733]
+type=S
+movetype=I
+physics=N
+anim=2217
+[Statedef 734]
+type=S
+movetype=I
+physics=N
+anim=2218
+
+; A real ordinary battle helper. Its established identity crosses a real KO.
+[Statedef -2]
+[State -2, create one direct root helper while alive]
+type=Helper
+triggerall=!IsHelper
+triggerall=Alive
+trigger1=NumHelper(93)=0
+id=93
+stateno=750
+pausemovetime=0
+supermovetime=0
+
+[Statedef 750]
+type=S
+movetype=I
+physics=N
+anim=2220
+[State 750, own state bank survives the transition]
+type=VarSet
+trigger1=time=0
+var(4)=3
+[State 750, genuine KO outcome]
+type=ChangeState
+trigger1=WinKO
+value=751
+
+[Statedef 751]
+type=S
+movetype=I
+physics=N
+anim=2221
+[State 751, source-authored release]
+type=DestroySelf
+trigger1=time=24 && var(4)=3

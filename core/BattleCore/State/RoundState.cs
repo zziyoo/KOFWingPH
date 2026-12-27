@@ -55,6 +55,7 @@ public enum RoundOutcome
 /// </summary>
 public sealed record RoundState
 {
+    [System.Text.Json.Serialization.JsonConstructor]
     private RoundState(RoundPhase phase, RoundOutcome outcome, int? winnerFighterId, RoundEndReason reason)
     {
         Phase = phase;

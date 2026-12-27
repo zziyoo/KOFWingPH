@@ -49,9 +49,11 @@ public partial class BattleScene
     private void ObserveBodies(in PresentationFrame frame, bool maxPaused)
     {
         _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),
-            maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0));
+            maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0),
+            _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
         _visual2?.ObserveFrame(frame, 1, !maxPaused && ResolveGuardStance(frame, 1),
-            maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1));
+            maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1),
+            _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
     }
 
     private void ObserveConfirmedPose(in PresentationFrame frame, bool maxPaused)

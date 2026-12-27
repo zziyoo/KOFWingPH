@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace NewKOF.BattleCore.Data;
 
@@ -16,6 +16,10 @@ namespace NewKOF.BattleCore.Data;
 /// </summary>
 public sealed class FighterDocumentDto
 {
+    [JsonPropertyName("winnerClockSource")]
+    public System.Text.Json.JsonElement? WinnerClockSource {get;set;}
+    [JsonPropertyName("sourceNeutral")]
+    public System.Text.Json.JsonElement? SourceNeutral {get;set;}
     [JsonPropertyName("schemaVersion")]
     public int? SchemaVersion { get; set; }
 
@@ -90,6 +94,8 @@ public sealed class FighterDocumentDto
 
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
+    [JsonPropertyName("hitDefOnHitDefenseMultiplier")]
+    public FractionDto? HitDefOnHitDefenseMultiplier { get; set; }
 
     // Undefined 表示省略。显式 null 和重复指定均须报错。
     private JsonElement _outgoing, _incoming;
@@ -316,6 +322,9 @@ public sealed class MovementDto
     [JsonPropertyName("shortHopCanGuard")]
     public bool ShortHopCanGuard { get; set; } = true;
 
+    [JsonPropertyName("noAirGuard")]
+    public bool NoAirGuard { get; set; }
+
     [JsonPropertyName("walkForwardSpeed")]
     public FractionDto? WalkForwardSpeed { get; set; }
 
@@ -531,6 +540,9 @@ public sealed class ContactTransitionDto
     [JsonPropertyName("requiresHit")]
     public bool RequiresHit { get; set; }
 
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
+
     [JsonPropertyName("retainContactDivisor")]
     public bool RetainContactDivisor { get; set; }
 }
@@ -591,6 +603,8 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("sourceProgram")]
+    public JsonElement? SourceProgram { get; set; }
     [JsonPropertyName("powerGainOnStart")]
     public int PowerGainOnStart { get; set; }
 
@@ -755,6 +769,7 @@ public sealed class InputFollowUpDto
 
 public sealed class SuperPauseDto
 {
+    public int? EndCommandBufferFrames {get;set;}
     [JsonPropertyName("time")]
     public int? Time { get; set; }
 
@@ -865,6 +880,10 @@ public sealed class MovePositionStepDto
 
 public sealed class AttackDto
 {
+    [JsonPropertyName("sourceHitAttr")]
+    public string? SourceHitAttr { get; set; }
+    [JsonPropertyName("hitPriority")]
+    public int? HitPriority { get; set; }
     [JsonPropertyName("universalFollowUp")]
     public bool UniversalFollowUp { get; set; }
 
@@ -1055,6 +1074,11 @@ public sealed class CancelDto
 
     [JsonPropertyName("standingInputOnly")]
     public bool StandingInputOnly { get; set; }
+
+    [JsonPropertyName("maximumBodyDistance")]
+    public FractionDto? MaximumBodyDistance { get; set; }
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
 
     [JsonPropertyName("maximumInputAge")]
     public int? MaximumInputAge { get; set; }

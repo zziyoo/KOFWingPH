@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "entryPostures": ["S"],
+  "nativeTerminals": {"0": "Standing"},
+  "maximumLoopFrames": 60
+}

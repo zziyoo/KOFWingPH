@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fighterId": "ImportedFixture",
+  "sourceFiles": {
+    "tests\\fixtures\\generic-import\\sample.cns": "314a753d82959c48df7a25cfeb38d74f56f85ea05f16ced854ea71ab17021609"
+  },
+  "gaps": [],
+  "convertedStates": [
+    {
+      "state": 200,
+      "moveId": "ImportedFixtureState200",
+      "gaps": 0
+    }
+  ],
+  "policyFieldsUsed": [
+    "attack",
+    "buttons",
+    "fighter"
+  ],
+  "releaseAccepted": false,
+  "unroutedStates": [],
+  "status": "converted-pending-runtime-validation",
+  "inputByteSha256": {
+    "tests\\fixtures\\generic-import\\sample.cns": "314a753d82959c48df7a25cfeb38d74f56f85ea05f16ced854ea71ab17021609",
+    "tests\\fixtures\\generic-import\\sample.air": "c6213cf902f686d978ee58e7faa92e73035c817ee53ec48a9075e0a2d35e789c"
+  },
+  "policySha256": "0f944926a2e64beef2070c8ae64b3dfd324b4758df622692f3de62743483136c"
+}

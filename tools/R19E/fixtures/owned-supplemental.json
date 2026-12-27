@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "reference": "repository-owned generated four-action fighter; native supplemental combat rules authored in this fixture, not imported claims",
+  "movementOverrides": {
+    "horizontalJumpSpeed": {
+      "numerator": 6,
+      "denominator": 1
+    },
+    "highJumpInitialVelocity": {
+      "numerator": 7,
+      "denominator": 1
+    }
+  },
+  "moveOverrides": {
+    "OwnedMultiState73": {
+      "cancels": [
+        {
+          "targetMoveId": "OwnedMultiState88",
+          "windowFirstFrame": 5,
+          "windowLastFrame": 6,
+          "phases": "Recovery",
+          "requiresHitConfirm": true,
+          "requiresBlockConfirm": false,
+          "allowWhiff": false
+        }
+      ]
+    },
+    "OwnedMultiState164": {
+      "reversals": [
+        {
+          "firstFrame": 2,
+          "lastFrame": 2,
+          "sourceHitstop": 3,
+          "targetHitstop": 4,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -100,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 100,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 120,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "reversal-active",
+      "distance": 30,
+      "events": [
+        "0:actor:down:LightPunch",
+        "0:other:down:HeavyKick",
+        "2:actor:up:LightPunch",
+        "2:other:up:HeavyKick"
+      ]
+    },
+    {
+      "name": "reversal-late",
+      "distance": 30,
+      "events": [
+        "0:other:down:HeavyKick",
+        "2:other:up:HeavyKick",
+        "2:actor:down:LightPunch",
+        "4:actor:up:LightPunch"
+      ]
+    },
+    {
+      "name": "cancel-hit",
+      "distance": 30,
+      "events": [
+        "0:actor:down:LightPunch",
+        "2:actor:up:LightPunch",
+        "5:actor:down:HeavyPunch",
+        "7:actor:up:HeavyPunch"
+      ]
+    },
+    {
+      "name": "cancel-whiff",
+      "distance": 120,
+      "events": [
+        "0:actor:down:LightPunch",
+        "2:actor:up:LightPunch",
+        "5:actor:down:HeavyPunch",
+        "7:actor:up:HeavyPunch"
+      ]
+    },
+    {
+      "name": "side-switch",
+      "distance": 30,
+      "events": [
+        "0:actor:down:Up",
+        "0:actor:down:InitialForward",
+        "7:actor:up:Up",
+        "12:actor:up:InitialForward",
+        "39:actor:down:LightKick",
+        "39:actor:down:NewForward",
+        "41:actor:up:LightKick",
+        "56:actor:up:NewForward"
+      ]
+    }
+  ]
+}

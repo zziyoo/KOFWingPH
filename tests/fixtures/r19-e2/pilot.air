@@ -1,0 +1,15 @@
+[Begin Action 911]
+Clsn2Default:1
+Clsn2[0]=-18,-82,18,0
+200,0,0,0,2
+Clsn1:1
+Clsn1[0]=4,-82,75,2
+200,1,0,0,2
+200,0,0,0,3
+
+[Begin Action 912]
+LoopStart
+Clsn2Default:1
+Clsn2[0]=-18,-82,18,0
+200,0,0,0,2
+200,1,0,0,2

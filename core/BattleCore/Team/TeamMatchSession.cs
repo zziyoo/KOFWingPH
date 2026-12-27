@@ -38,6 +38,7 @@ public sealed class TeamMatchSession
     private readonly int _maxStepsPerAdvance;
     private readonly Func<FightRoster, StageDefinition>? _stageFactory;
     private readonly bool _roundEndOutro;
+    private readonly int? _sourceRandomSeed;
 
     private BattleSession? _boutSession;
     private IReadOnlyList<TeamMatchEvent> _lastEvents = Array.Empty<TeamMatchEvent>();
@@ -53,7 +54,7 @@ public sealed class TeamMatchSession
         int maxStepsPerAdvance = 5,
         Action<PresentationFrame>? framePresented = null,
         Func<FightRoster, StageDefinition>? stageFactory = null,
-        bool roundEndOutro = false)
+        bool roundEndOutro = false,int? sourceRandomSeed=null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -69,6 +70,7 @@ public sealed class TeamMatchSession
         _maxStepsPerAdvance = maxStepsPerAdvance;
         _stageFactory = stageFactory;
         _roundEndOutro = roundEndOutro;
+        _sourceRandomSeed=sourceRandomSeed;
         State = TeamMatchState.NotStarted(rules);
         State.Validate();
     }
@@ -199,6 +201,7 @@ public sealed class TeamMatchSession
 
     private void BeginBout()
     {
+        var previous=State.Phase==TeamMatchPhase.BetweenBouts?_boutSession?.CurrentState:null;
         State = State.StartBout();
         State.Validate();
 
@@ -207,6 +210,7 @@ public sealed class TeamMatchSession
 
         FightRoster roster = _rosterFactory(p1.ActiveFighterId, p2.ActiveFighterId);
         BattleState initialState = _initialStateFactory(Rules, p1, p2);
+        if(previous?.SourceRandom is {} random)initialState=initialState with {SourceRandom=random};
 
         // 每场交锋全新输入缓冲：旧按住状态、边沿闩锁、方向历史、消费标记一并清除。
         BoutInputBuffer = new InputBuffer();
@@ -216,7 +220,7 @@ public sealed class TeamMatchSession
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
             simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster),
-                playRoundEndOutro: _roundEndOutro),
+                playRoundEndOutro: _roundEndOutro,sourceRandomSeed:_sourceRandomSeed),
             eventsCommitted: OnFrameCommitted);
     }
 

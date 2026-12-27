@@ -1,0 +1,210 @@
+; Original NewKOF fixture, not an extract.
+[Command]
+name="summon"
+command=a
+time=1
+[Command]
+name="direct"
+command=/F+x
+time=1
+[Command]
+name="punch"
+command=x
+time=1
+[Command]
+name="forward"
+command=/$F
+time=1
+[Statedef -1]
+[State -1, summon]
+type=ChangeState
+triggerall=statetype=S
+trigger1=ctrl && command="summon"
+value=181
+[State -1, owned latch or direct input]
+type=ChangeState
+triggerall=statetype=S
+triggerall=ctrl
+triggerall=var(8)=5
+trigger1=command="direct" || (helper(61),var(2))>0
+value=188
+
+[Statedef -2]
+[State -2, derive a root bank value from source arithmetic]
+type=VarSet
+trigger1=1
+v=8
+value=2 ** 2
+[State -2, accumulate until the authored bound]
+type=VarAdd
+trigger1=var(8)<7
+v=8
+value=1
+[State -2, reset provider observation each eligible tick]
+type=VarSet
+trigger1=1
+v=7
+value=0
+[State -2, record the provider only when its authored late write has committed]
+type=VarSet
+triggerall=numhelper(62)=1
+trigger1=(helper(62),var(0))=6
+v=7
+value=2
+[State -2, ensure independent input on every eligible tick]
+type=Helper
+triggerall=alive && !ishelper
+trigger1=numhelper(61)=0
+helpertype=normal
+id=61
+stateno=801
+keyctrl=1
+
+[Statedef 181]
+type=S
+movetype=I
+physics=N
+ctrl=0
+anim=1801
+[State 181, create independent provider]
+type=Helper
+trigger1=time=0
+persistent=0
+helpertype=normal
+id=62
+stateno=802
+keyctrl=0
+postype=p1
+pos=53,0
+[State 181, early recovery control]
+type=CtrlSet
+trigger1=time=3
+value=1
+[State 181, return control]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+
+[Statedef 188]
+type=S
+movetype=A
+physics=N
+ctrl=0
+anim=1802
+[State 188, initialize source offset]
+type=VarSet
+trigger1=time=0
+var(9)=6
+[State 188, displace before source creation]
+type=PosAdd
+trigger1=time=2
+x=8
+[State 188, create at the actual element]
+type=Helper
+trigger1=animelem=2
+persistent=0
+id=73
+stateno=803
+pos=var(9),-9
+[State 188, create from another controller with the same source ID]
+type=Helper
+trigger1=animelemtime(2)=1
+persistent=0
+id=73
+stateno=803
+pos=-4,-8
+[State 188, displace after source creation]
+type=PosAdd
+trigger1=time=2
+x=9
+[State 188, dynamic attack]
+type=HitDef
+trigger1=time=1
+attr=S, NA
+damage=7+var(8)+var(7)+(helper(61),var(2)),2
+guardflag=MA
+hitflag=MAF
+pausetime=(helper(61),var(2)),var(8)+var(7)-2
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 188, return control]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+
+[Statedef 801]
+type=S
+movetype=I
+physics=N
+anim=1803
+[State 801, independent facing]
+type=Turn
+trigger1=p2dist x<0
+[State 801, arm genuine edge]
+type=VarSet
+trigger1=command="punch" && command="forward"
+v=2
+value=4
+[State 801, consume local time]
+type=VarAdd
+trigger1=var(2)>0
+v=2
+value=-1
+[Statedef 802]
+type=S
+movetype=A
+physics=N
+anim=1804
+velset=2,0
+sprpriority=1
+[State 802, health]
+type=LifeSet
+trigger1=time=0
+persistent=0
+value=24
+[State 802, independent attack]
+type=HitDef
+trigger1=time=2
+attr=S, NA
+damage=18,2
+guardflag=MA
+hitflag=MAF
+pausetime=3,5
+guard.pausetime=1,2
+ground.hittime=14
+guard.hittime=8
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 802, initialize provider]
+type=VarSet
+trigger1=time=0
+persistent=0
+v=0
+value=0
+[State 802, update provider]
+type=VarSet
+trigger1=time=2
+persistent=0
+v=0
+value=6
+[State 802, retire]
+type=DestroySelf
+trigger1=time=11
+
+[Statedef 803]
+type=S
+movetype=I
+physics=N
+anim=1801
+[State 803, end lifetime]
+type=DestroySelf
+trigger1=time=3

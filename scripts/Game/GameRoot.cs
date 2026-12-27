@@ -1241,6 +1241,7 @@ public sealed partial class GameRoot : Control
         }
         PerfProbe.End("battle-managed-start-bind", perfStep);
         scene.EffectSound = (path, gain) => _audio.Sfx(path, gain);
+        scene.ChannelEffectSound = (seat, path, gain, channel) => _audio.ChannelSfx(seat, channel, path, gain);
         scene.SetManagedPaused(true);
         _battle = scene;
         // 每次新会话都从头开始开场流程：残留的 _introRound 会让 tick 误以为开场已播完，
@@ -1304,6 +1305,7 @@ public sealed partial class GameRoot : Control
         if (_battle is not null)
         {
             _battle.EffectSound = null;
+            _battle.ChannelEffectSound = null;
             _battle.StopManagedBattle();
             RemoveChild(_battle);
             _battle.QueueFree();

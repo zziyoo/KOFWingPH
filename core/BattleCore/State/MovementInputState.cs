@@ -1,4 +1,6 @@
+using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.State;
 
@@ -18,6 +20,11 @@ public readonly record struct MovementInputState(
 {
     /// <summary>尚未观察到任何输入（三个边沿帧均为 -1）。</summary>
     public static readonly MovementInputState Initial = new(-1, -1, -1, false, false, false);
+
+    /// <summary>Committed ground walk uses directional intent, including at a
+    /// clamped wall; contact pushing a stationary root is not a walk.</summary>
+    public bool HasStandingWalkIntent(FighterLogicState before,FighterLogicState after,FixedPoint height) =>
+        after==FighterLogicState.Standing && height==FixedPoint.Zero && !before.IsAirborneLike() && ForwardHeld!=BackHeld;
 
     /// <summary>推进一帧：电平整体替换，只有 0→1 才刷新按下边沿帧。</summary>
     public MovementInputState Advance(RelativeInput input, int frame) => new(

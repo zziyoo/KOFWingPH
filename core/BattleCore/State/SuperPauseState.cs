@@ -7,6 +7,7 @@ namespace NewKOF.BattleCore.State;
 /// </summary>
 public readonly record struct SuperPauseState(int Initiator, int RemainingFrames, int MovetimeRemaining)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public int EndCommandBufferFrames {get;init;}
     public const int MaxFrames = 120;
 
     /// <summary>是否正在冻结对手。</summary>
@@ -18,6 +19,8 @@ public readonly record struct SuperPauseState(int Initiator, int RemainingFrames
 
     internal void Validate(bool roundFinished)
     {
+        if(EndCommandBufferFrames is <0 or >MaxFrames || RemainingFrames==0 && EndCommandBufferFrames!=0)
+            throw new ArgumentException("Invalid source superpause end-command window.");
         if (RemainingFrames is < 0 or > MaxFrames || MovetimeRemaining is < 0 or > MaxFrames)
             throw new ArgumentException("SuperPause 计时越界。");
         if (RemainingFrames == 0)

@@ -1,0 +1,5 @@
+; Original control fixture: two-token mask currently parses as a redirect node.
+[State 30100, Control Two Token Mask]
+type = VarSet
+trigger1 = HitDefAttr = SC, NA
+var(2) = 0

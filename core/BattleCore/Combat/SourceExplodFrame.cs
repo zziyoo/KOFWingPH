@@ -1,0 +1,108 @@
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>One logical tick's ordered effect transaction. Never stored on the simulation or renderer.</summary>
+public sealed class SourceExplodFrame
+{
+    private readonly List<SourceExplodInstance> _live;
+    private readonly List<SourceExplodRemoval> _removed = [];
+    private int _next;
+    private bool _enabled;
+    private readonly BattleState? _start;
+    public SourceExplodFrame(SourceExplodsState? prior,BattleState? start=null)
+    {
+        _start=start;
+        _live = prior?.Instances.ToList() ?? [];
+        _next = prior?.NextInstanceId ?? 1;
+        _enabled = prior is not null;
+    }
+    public int Count(SourceExplodOwner owner, int sourceId = -1) =>
+        _live.Count(e => e.Owner == owner && (sourceId < 0 || e.SourceId == sourceId));
+
+    internal void Create(SourceExplodOwner owner, string? definition, int state, int site, int frame,
+        IReadOnlyDictionary<string,int> values, SourceObjectSpace pose, Facing facing,SourceScreenLeftTop? screen=null)
+    {
+        if (_live.Count >= SourceExplodsState.Capacity || _next == int.MaxValue)
+            throw new InvalidOperationException("Explod allocation budget exceeded.");
+        ValidateOperands(values);
+        int V(string key)=>values[key];
+        int id=V("id"),target=V("target"),length=V("length"),loop=V("loopstart");
+        bool hold=values.ContainsKey("terminalhold");
+        if((target==3)!=(screen!=null))throw new InvalidOperationException("Screen Explod requires a compiled projection.");
+        if(screen!=null){pose=new(0,0,0,0);facing=Facing.Right;}
+        _enabled = true;
+        _live.Add(new(_next++,owner,id,state,site,definition,frame,V("anim"),length,loop,V("removetime"),0,
+            pose.X+FixedPoint.FromInt(V("x"))*(facing==Facing.Right?1:-1),pose.Y-FixedPoint.FromInt(V("y")),V("facing")==1?facing:Flip(facing),facing,V("facing"),target,target==0?owner.HelperId:null,
+            V("bindtime"),V("x"),V("y"),V("pausemovetime"),V("supermovetime"),V("ignorehitpause")!=0) {TerminalHold=hold,ScreenLeftTop=screen,HeldProgress=hold?new SourceExplodProgress(frame-1,0):null});
+    }
+    internal static void ValidateOperands(IReadOnlyDictionary<string,int> values)
+    {
+        int V(string key) => values[key];
+        int id=V("id"), target=V("target"), length=V("length"), loop=V("loopstart");
+        if (values.TryGetValue("terminalhold",out int held) && (held!=1 || loop!=0) || id < 0 || V("anim") < 0 || length is < 1 or > 3600 || loop < 0 || loop >= length ||
+            V("removetime") < -2 || V("bindtime") < -1 || target is < 0 or > 3 ||
+            SourceScreenLeftTop.Fields.Any(k=>values.ContainsKey(k)!=(target==3)) ||
+            target==3 && (loop!=0 || V("screenlocalcoord")!=320 || !SourceScreenLeftTop.Valid(V("screenscalex"),V("screenscaley")) || V("bindtime")!=-1 || V("x")!=0 || V("y")!=0 || V("facing")!=1) ||
+            V("facing") is not (-1 or 1) || V("ignorehitpause") is not (0 or 1) ||
+            V("x") is < -1000000 or > 1000000 || V("y") is < -1000000 or > 1000000 ||
+            V("pausemovetime") < -2 || V("supermovetime") < -2)
+            throw new InvalidOperationException("Explod operands exceed their proved domain.");
+    }
+    internal void Remove(SourceExplodOwner owner, int sourceId)
+    {
+        foreach (var e in _live.Where(e=>e.Owner==owner && (sourceId<0 || e.SourceId==sourceId)).ToArray())
+            Retire(e,SourceExplodExit.Explicit);
+    }
+    private void Retire(SourceExplodInstance e, SourceExplodExit reason)
+    {
+        _live.Remove(e); _removed.Add(new(e.InstanceId,reason));
+    }
+    private static Facing Flip(Facing f)=>f==Facing.Right?Facing.Left:Facing.Right;
+
+    internal SourceExplodsState? Commit(int frame, IReadOnlyList<FighterState> roots,
+        IReadOnlyList<SourceObjectInstance> helpers, SourceObjectPause pause)
+    {
+        if (!_enabled) return null;
+        foreach (var previous in _live.ToArray()) {
+            var e=previous;
+            // Reference update removes before advancing, after all player controllers have run.
+            // A one-tick effect therefore remains queryable in the next controller pass.
+            if (e.CreatedFrame < frame && (e.RemoveTime>=0 && e.Time>=e.RemoveTime ||
+                e.RemoveTime==-2 && !e.TerminalHold && e.Time>=e.AnimationLength)) {
+                Retire(e,e.RemoveTime==-2?SourceExplodExit.AnimationEnd:SourceExplodExit.Lifetime);continue;
+            }
+            var sourceHelpers=_start?.SourceObjects?.Instances??helpers;
+            var sourceRoots=_start?.Fighters??roots;
+            var creator=e.Owner.HelperId is int id?sourceHelpers.FirstOrDefault(h=>h.InstanceId==id):null;
+            bool hitstop=e.Owner.HelperId.HasValue?creator?.Combat?.HitstopRemaining>0:
+                sourceRoots[e.Owner.Seat].HitstopRemainingFrames>0;
+            bool blocked=(pause&SourceObjectPause.MaxActivation)!=0 ||
+                (pause&SourceObjectPause.Super)!=0 ? e.SuperMoveTime>=0 && e.Time>=e.SuperMoveTime :
+                (pause&SourceObjectPause.Scripted)!=0 && e.PauseMoveTime>=0 && e.Time>=e.PauseMoveTime;
+            bool frozen=(pause&SourceObjectPause.MaxActivation)!=0 || blocked || hitstop && !e.IgnoreHitPause;
+            bool birth=e.CreatedFrame==frame;
+            if (e.ScreenLeftTop is null && (birth || !frozen && e.BindTime!=0)) {
+                SourceObjectSpace? basis;
+                Facing direction;
+                if(e.BindTarget==0 && e.BindHelperId.HasValue) {
+                    var h=helpers.FirstOrDefault(h=>h.InstanceId==e.BindHelperId);
+                    basis=h?.WorldPose;direction=h?.Facing??e.Facing;
+                } else {
+                    var r=roots[e.BindTarget==2?1-e.Owner.Seat:e.Owner.Seat];
+                    basis=new(r.PositionX,r.PositionY,0,0);direction=r.Facing;
+                }
+                if(basis is {} p) {
+                    if(birth)e=e with {AnchorFacing=direction,Facing=e.FacingFactor==1?direction:Flip(direction)};
+                    int sign=e.AnchorFacing==Facing.Right?1:-1;
+                    e=e with {X=p.X+FixedPoint.FromInt(e.OffsetX)*sign,Y=p.Y-FixedPoint.FromInt(e.OffsetY)};
+                }
+            }
+            if(frozen){_live[_live.IndexOf(previous)]=e;continue;}
+            e=e with {Time=checked(e.Time+1),HeldProgress=e.HeldProgress?.Advance(frame),BindTime=e.BindTime>0?e.BindTime-1:e.BindTime};
+            _live[_live.IndexOf(previous)]=e;
+        }
+        return new(_next,_live,_removed);
+    }
+}

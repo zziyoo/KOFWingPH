@@ -1,0 +1,682 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Original minimal fixtures for the five remaining HitDefAttr condition-parse issue sites of the authorized Terry source; no source text or asset is included.",
+  "referenceEngine": {
+    "repository": "ikemen-engine/Ikemen-GO",
+    "commit": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "sourceLocations": [
+      "src/compiler.go:734 attrMask",
+      "src/compiler.go:829 trgAttr",
+      "src/compiler.go:1506 parseAttrComparison",
+      "src/compiler.go:3020 hitdefattr case",
+      "src/char.go:1102 HitDef.testAttr",
+      "src/char.go:5844 Char.hitDefAttr"
+    ],
+    "rule": "HitDefAttr comparison is true iff the evaluated character has moveType==A and its hitDef attribute mask intersects the comparison mask in at least one state-type bit AND at least one attack-type bit; != and ! negate the result; a redirect prefix evaluates on that redirected character."
+  },
+  "cases": [
+    {
+      "id": "case-01",
+      "file": "case-01-dash-full-mask.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        5
+      ],
+      "syntax": "!enemynear(var(2)),HitDefAttr = SCA, NA, SA, HA, NP, SP, HP, NT, ST, HT",
+      "negated": true,
+      "redirect": "enemynear(var(2))",
+      "stateFlags": "SCA",
+      "attackTokens": [
+        "NA",
+        "SA",
+        "HA",
+        "NP",
+        "SP",
+        "HP",
+        "NT",
+        "ST",
+        "HT"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "AA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "AA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "C",
+            "attack": "ST"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "AA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "HP"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "AA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "AP"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "I",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": true
+        }
+      ],
+      "redirectIndex": 2,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": true,
+        "redirect": {
+          "call": "enemynear",
+          "argument": {
+            "call": "var",
+            "index": 2
+          }
+        },
+        "stateFlags": "SCA",
+        "stateBits": 7,
+        "attackTokens": [
+          "NA",
+          "SA",
+          "HA",
+          "NP",
+          "SP",
+          "HP",
+          "NT",
+          "ST",
+          "HT"
+        ],
+        "attackBits": 32704
+      },
+      "baselineParser": {
+        "outcome": "error",
+        "message": "unconsumed expression token: ,"
+      }
+    },
+    {
+      "id": "case-02",
+      "file": "case-02-jump-short-mask.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        5
+      ],
+      "syntax": "enemynear(var(2)),HitDefAttr = SC, NT, ST, HT",
+      "negated": false,
+      "redirect": "enemynear(var(2))",
+      "stateFlags": "SC",
+      "attackTokens": [
+        "NT",
+        "ST",
+        "HT"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NT"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "C",
+            "attack": "HT"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NT"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "enemy": {
+            "moveType": "I",
+            "stateType": "S",
+            "attack": "NT"
+          },
+          "expected": false
+        }
+      ],
+      "redirectIndex": 2,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": false,
+        "redirect": {
+          "call": "enemynear",
+          "argument": {
+            "call": "var",
+            "index": 2
+          }
+        },
+        "stateFlags": "SC",
+        "stateBits": 3,
+        "attackTokens": [
+          "NT",
+          "ST",
+          "HT"
+        ],
+        "attackBits": 9344
+      },
+      "baselineParser": {
+        "outcome": "error",
+        "message": "unconsumed expression token: ,"
+      }
+    },
+    {
+      "id": "case-03",
+      "file": "case-03-guard-two-trigger.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        6,
+        8
+      ],
+      "syntax": "!enemynear(var(2)),hitdefattr = SCA, NT, ST, HT",
+      "negated": true,
+      "redirect": "enemynear(var(2))",
+      "stateFlags": "SCA",
+      "attackTokens": [
+        "NT",
+        "ST",
+        "HT"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "HT"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "enemy": {
+            "moveType": "I",
+            "stateType": "S",
+            "attack": "NT"
+          },
+          "expected": true
+        }
+      ],
+      "redirectIndex": 2,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": true,
+        "redirect": {
+          "call": "enemynear",
+          "argument": {
+            "call": "var",
+            "index": 2
+          }
+        },
+        "stateFlags": "SCA",
+        "stateBits": 7,
+        "attackTokens": [
+          "NT",
+          "ST",
+          "HT"
+        ],
+        "attackBits": 9344
+      },
+      "baselineParser": {
+        "outcome": "error",
+        "message": "unconsumed expression token: ,",
+        "perLine": [
+          6,
+          8
+        ]
+      }
+    },
+    {
+      "id": "case-04",
+      "file": "case-04-object-varset-negated.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        4
+      ],
+      "syntax": "!enemynear(var(1)),hitdefattr = A,NA,SA,HA",
+      "negated": true,
+      "redirect": "enemynear(var(1))",
+      "stateFlags": "A",
+      "attackTokens": [
+        "NA",
+        "SA",
+        "HA"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "HA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NP"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "C",
+            "attack": "SA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "I",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "expected": true
+        }
+      ],
+      "redirectIndex": 1,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": true,
+        "redirect": {
+          "call": "enemynear",
+          "argument": {
+            "call": "var",
+            "index": 1
+          }
+        },
+        "stateFlags": "A",
+        "stateBits": 4,
+        "attackTokens": [
+          "NA",
+          "SA",
+          "HA"
+        ],
+        "attackBits": 4672
+      },
+      "baselineParser": {
+        "outcome": "error",
+        "message": "unconsumed expression token: ,"
+      }
+    },
+    {
+      "id": "case-05",
+      "file": "case-05-object-varset-positive.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        4
+      ],
+      "syntax": "enemynear(var(1)),hitdefattr = A,NA,SA,HA",
+      "negated": false,
+      "redirect": "enemynear(var(1))",
+      "stateFlags": "A",
+      "attackTokens": [
+        "NA",
+        "SA",
+        "HA"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "SA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "HA"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "I",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "expected": false
+        }
+      ],
+      "redirectIndex": 1,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": false,
+        "redirect": {
+          "call": "enemynear",
+          "argument": {
+            "call": "var",
+            "index": 1
+          }
+        },
+        "stateFlags": "A",
+        "stateBits": 4,
+        "attackTokens": [
+          "NA",
+          "SA",
+          "HA"
+        ],
+        "attackBits": 4672
+      },
+      "baselineParser": {
+        "outcome": "error",
+        "message": "unconsumed expression token: ,"
+      }
+    },
+    {
+      "id": "control-02",
+      "file": "control-02-two-token-misparse.cns",
+      "controllerLine": 2,
+      "triggerLines": [
+        4
+      ],
+      "syntax": "HitDefAttr = SC, NA",
+      "negated": false,
+      "redirect": null,
+      "stateFlags": "SC",
+      "attackTokens": [
+        "NA"
+      ],
+      "truthTable": [
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "ST"
+          },
+          "expected": true
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "A",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NT"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        },
+        {
+          "self": {
+            "moveType": "I",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "enemy": {
+            "moveType": "A",
+            "stateType": "S",
+            "attack": "NA"
+          },
+          "expected": false
+        }
+      ],
+      "redirectIndex": null,
+      "expectedCanonicalAst": {
+        "kind": "hitdefattr-compare",
+        "operator": "=",
+        "negated": false,
+        "redirect": null,
+        "stateFlags": "SC",
+        "stateBits": 3,
+        "attackTokens": [
+          "NA"
+        ],
+        "attackBits": 64
+      },
+      "baselineParser": {
+        "outcome": "silent-misparse",
+        "message": "parsed as redirect node",
+        "astKind": "redirect",
+        "note": "outer comma treated as redirect instead of attribute separator"
+      }
+    }
+  ]
+}

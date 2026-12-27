@@ -67,7 +67,7 @@ public sealed record FighterAuthoringView(
     AuthoringCommand[] Commands,
     AuthoringMove[] Moves,
     AuthoringAiMove[] AiMoves,
-    FighterAiHints? AiHints = null)
+    FighterAiHints? AiHints = null, DamageRatio? HitDefOnHitDefenseMultiplier = null)
 {
     public decimal OutgoingDamageMultiplier { get; init; } = 1m;
     public decimal IncomingDamageMultiplier { get; init; } = 1m;
@@ -114,7 +114,7 @@ public sealed record FighterAuthoringView(
             definition.ProtectGroundBlockstunExit, definition.HoldGroundBlockstunExitPosition,
             definition.ResetPauseClockOnCrouchEntry, definition.AllowStrikeClash,
             ToMovement(definition.Movement), ToBody(definition),
-            authoringCommands, moves, aiMoves, definition.AiHints)
+            authoringCommands, moves, aiMoves, definition.AiHints, definition.HitDefOnHitDefenseMultiplier)
         {
             OutgoingDamageMultiplier = definition.OutgoingDamageMultiplier,
             IncomingDamageMultiplier = definition.IncomingDamageMultiplier,
@@ -126,7 +126,7 @@ public sealed record FighterAuthoringView(
         movement.ShortHopInitialVelocity.ToDouble(), movement.ShortHopCanGuard,
         movement.HighJumpInitialVelocity.ToDouble(), movement.JumpGravity.ToDouble(),
         movement.HorizontalJumpSpeed.ToDouble(), movement.VelocityBeforeGravity,
-        movement.AdvancedMovement is not null, movement.GroundReaction is not null);
+        movement.AdvancedMovement is not null, movement.GroundReaction is not null, movement.NoAirGuard);
 
     private static AuthoringBody ToBody(FighterDefinition definition)
     {
@@ -206,7 +206,8 @@ public sealed record FighterAuthoringView(
         move.ControlReturnsAt, move.StrikeCapture is { } capture ? new AuthoringStrikeCapture(
             capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
             capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
-            capture.TargetGroundClip) : null);
+            capture.TargetGroundClip) : null,
+        move.SourceProgram is {} program ? JsonDocument.Parse(program.ToJson()).RootElement.Clone() : null);
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -219,7 +220,7 @@ public sealed record FighterAuthoringView(
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
-        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble());
+        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(), attack.HitPriority);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -299,7 +300,8 @@ public sealed record AuthoringMovement(
     double WalkForwardSpeed, double WalkBackwardSpeed, int PreJumpFrames,
     double ShortHopInitialVelocity, bool ShortHopCanGuard, double HighJumpInitialVelocity,
     double JumpGravity, double HorizontalJumpSpeed, bool VelocityBeforeGravity,
-    bool HasAdvancedMovement, bool HasGroundReaction);
+    bool HasAdvancedMovement, bool HasGroundReaction,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoAirGuard = false);
 
 public sealed record AuthoringBody(
     double? GroundBodyFront, double? GroundBodyBack, double? AirBodyFront, double? AirBodyBack,
@@ -375,7 +377,7 @@ public sealed record AuthoringAttack(
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
-    double? GroundLaunchSpeedY = null);
+    double? GroundLaunchSpeedY = null, int? HitPriority = null);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,
@@ -434,7 +436,7 @@ public sealed record AuthoringMove(
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
     int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
-    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null);
+    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null, JsonElement? SourceProgram = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

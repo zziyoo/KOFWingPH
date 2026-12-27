@@ -77,7 +77,8 @@ public sealed class MovementDefinition
         FixedPoint jumpGravity,
         FixedPoint horizontalJumpSpeed,
         GroundReactionMovement? groundReaction = null, bool shortHopCanGuard = true,
-        bool velocityBeforeGravity = false, AdvancedMovementDefinition? advancedMovement = null)
+        bool velocityBeforeGravity = false, AdvancedMovementDefinition? advancedMovement = null,
+        bool noAirGuard = false)
     {
         ValidateSpeed(walkForwardSpeed, nameof(walkForwardSpeed), MaxWalkSpeedPerFrameUnits);
         ValidateSpeed(walkBackwardSpeed, nameof(walkBackwardSpeed), MaxWalkSpeedPerFrameUnits);
@@ -110,6 +111,7 @@ public sealed class MovementDefinition
         HorizontalJumpSpeed = horizontalJumpSpeed;
         GroundReaction = groundReaction;
         ShortHopCanGuard = shortHopCanGuard;
+        NoAirGuard = noAirGuard;
         VelocityBeforeGravity = velocityBeforeGravity;
         AdvancedMovement = advancedMovement;
     }
@@ -126,6 +128,14 @@ public sealed class MovementDefinition
     /// <summary>小跳垂直初速度（世界单位/帧，向上）。</summary>
     public FixedPoint ShortHopInitialVelocity { get; }
     public bool ShortHopCanGuard { get; }
+
+    /// <summary>Explicit fighter-wide restriction on voluntary airborne guard.
+    /// False preserves all original jump-kind-specific rules. This immutable root policy
+    /// is not a general runtime AssertSpecial controller and does not apply to owned actors.</summary>
+    public bool NoAirGuard { get; }
+
+    internal bool CanAirGuard(JumpKind kind) => !NoAirGuard &&
+        (ShortHopCanGuard || kind is not (JumpKind.ShortHop or JumpKind.HyperHop));
 
     /// <summary>大跳垂直初速度（世界单位/帧，向上；构造期保证 &gt; 小跳初速度）。</summary>
     public FixedPoint HighJumpInitialVelocity { get; }

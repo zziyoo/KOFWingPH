@@ -1,0 +1,9 @@
+{
+  "name": "human-active-round-neutral",
+  "entryCommand": "start",
+  "buttonMapping": {"s": "Taunt"},
+  "entryContext": {"command": "start", "ctrl": 1, "statetype": "S", "stateno": 0, "var(2)": 0},
+  "stableContext": {"var(59)": 0, "ishelper": 0, "roundstate": 2, "winko": 0},
+  "terminalStates": {"0": "Standing"},
+  "domain": "Isolated root player under human control, active round, neutral standing entry, no guard-cancel source or other imported moves. AI and whole-character globals are outside this profile."
+}

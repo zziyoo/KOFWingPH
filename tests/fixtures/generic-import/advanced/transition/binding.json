@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "scale": 1,
+  "fallback": null,
+  "clips": {
+    "state_200": {
+      "action": 200,
+      "clock": "move",
+      "loop": false
+    },
+    "state_201": {
+      "action": 201,
+      "clock": "move",
+      "loop": false
+    }
+  },
+  "states": {},
+  "visualId": "imported-fixture",
+  "moves": {
+    "ImportedFixtureState200": {
+      "Startup": "state_200",
+      "Active": "state_200",
+      "Recovery": "state_200"
+    },
+    "ImportedFixtureState201": {
+      "Startup": "state_201",
+      "Active": "state_201",
+      "Recovery": "state_201"
+    }
+  },
+  "moveSounds": {},
+  "effects": {}
+}

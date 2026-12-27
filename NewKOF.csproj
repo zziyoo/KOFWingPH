@@ -28,6 +28,13 @@
     <Compile Include="tests\Stage3D\*.cs" Condition="'$(NewKofStage3DAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\DebugBoxToggleProbe.cs" Condition="'$(NewKofDebugBoxAcceptance)'=='true'" />
     <Compile Include="tests\GodotPaletteAcceptance\PaletteRenderProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\R19CRootPaletteProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59HudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59HeldExplodProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59CountHudProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59ScreenEffectProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\F59WinnerClockProbe.cs" Condition="'$(NewKofHudAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\R19TNoAirGuardProbe.cs" Condition="'$(NewKofNoAirGuardAcceptance)'=='true'" />
   </ItemGroup>
 
   <ItemGroup>

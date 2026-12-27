@@ -184,7 +184,12 @@ public static class FighterDataLoader
                 useStandardActionBuffer: schema != LegacySchemaVersion,
                 aiHints: BuildAiHints(dto.Ai, moves, sourceName), directionalAirHurtboxes: directionalAirHurtboxes,
                 outgoingDamageMultiplier: ReadMultiplier(dto.OutgoingDamageMultiplier, sourceName, "outgoingDamageMultiplier"),
-                incomingDamageMultiplier: ReadMultiplier(dto.IncomingDamageMultiplier, sourceName, "incomingDamageMultiplier")),
+                incomingDamageMultiplier: ReadMultiplier(dto.IncomingDamageMultiplier, sourceName, "incomingDamageMultiplier"),
+                sourceNeutral:dto.SourceNeutral is {} neutral
+                    ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
+                winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
+                hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
+                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null),
             sourceName, "<definition>");
         return new FighterDataResult(fighterId, displayName, definition);
     }
@@ -327,6 +332,14 @@ public static class FighterDataLoader
 
     // ── 顶层构造 ────────────────────────────────────────────────────
 
+    // Explicit object sidecars use the same strict DTOs and physical units as fighter attacks.
+    internal static FixedRect SourceHurtbox(JsonElement e,string s,string path) =>
+        BuildHurtbox(e.Deserialize<HurtboxDto>(Options) ?? throw Fail(s,path,"Missing hurtbox."),s,path);
+    internal static FixedPoint SourceFraction(JsonElement e,string s,string path) =>
+        Fraction(e.Deserialize<FractionDto>(Options),s,path);
+    internal static AttackDefinition SourceAttack(JsonElement e,string s,string path) =>
+        BuildAttack(e.Deserialize<AttackDto>(Options) ?? throw Fail(s,path,"Missing attack."),s,path);
+
     private static FixedRect BuildHurtbox(HurtboxDto dto, string source, string path) => Guard(
         () => new FixedRect(
             Fraction(dto.MinX, source, path + ".minX"), Fraction(dto.MaxX, source, path + ".maxX"),
@@ -356,7 +369,8 @@ public static class FighterDataLoader
                     source, "movement.groundReaction")
                 : null, shortHopCanGuard: dto.ShortHopCanGuard,
             velocityBeforeGravity: dto.VelocityBeforeGravity,
-            advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source)),
+            advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source),
+            noAirGuard: dto.NoAirGuard),
         source, "movement");
 
     private static AdvancedMovementDefinition? BuildAdvancedMovement(AdvancedMovementDto? dto, string source)
@@ -435,6 +449,8 @@ public static class FighterDataLoader
     private static MoveDefinition BuildMove(MoveDto dto, string source, string path, int schema) => Guard(
         () => new MoveDefinition(
             moveId: RequiredString(dto.MoveId, source, path + ".moveId"),
+            sourceProgram: dto.SourceProgram is {} program ? SourceControllerProgram.Parse(program,dto.Attacks?.Count??0,
+                (dto.StartupFrames??0)+(dto.ActiveFrames??0)+(dto.RecoveryFrames??0)) : null,
             commandId: RequiredString(dto.CommandId, source, path + ".commandId"),
             startupFrames: RequiredInt(dto.StartupFrames, source, path + ".startupFrames"),
             activeFrames: RequiredInt(dto.ActiveFrames, source, path + ".activeFrames"),
@@ -494,7 +510,7 @@ public static class FighterDataLoader
             superPause: dto.SuperPause is { } superPause
                 ? new SuperPauseDefinition(
                     RequiredInt(superPause.Time, source, path + ".superPause.time"),
-                    RequiredInt(superPause.Movetime, source, path + ".superPause.movetime"))
+                    RequiredInt(superPause.Movetime, source, path + ".superPause.movetime"),superPause.EndCommandBufferFrames??0)
                 : null,
             invulnerabilityWindows: dto.InvulnerabilityWindows is { } windows
                 ? BuildArray(windows, source, path + ".invulnerabilityWindows", BuildInvulnerabilityWindow)
@@ -506,7 +522,7 @@ public static class FighterDataLoader
                 ? new MoveContactTransition(
                     RequiredString(transition.TargetMoveId, source, path + ".contactTransition.targetMoveId"),
                     transition.EarliestTick ?? 0,
-                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor)
+                    transition.LatestTick ?? int.MaxValue, transition.WhiffTick, transition.RequiresHit, transition.RetainContactDivisor, transition.OrderedSourceRoute)
                 : null,
             strikeCapture: dto.StrikeCapture is { } bind ? new StrikeCaptureProfile(bind.FirstHitTick,
                 Fraction(bind.AirOffsetX, source, path + ".strikeCapture.airOffsetX"),
@@ -629,7 +645,7 @@ public static class FighterDataLoader
             forceKnockdown: dto.ForceKnockdown,
             groundLaunchSpeedY: dto.GroundLaunchSpeedY is { } lift ? Fraction(lift, source, path + ".groundLaunchSpeedY") : null,
             maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
-                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero),
+                ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero, sourceHitAttr:dto.SourceHitAttr, hitPriority:dto.HitPriority),
         source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>
@@ -675,7 +691,9 @@ public static class FighterDataLoader
             retainBufferedMotionHelper: dto.RetainBufferedMotionHelper,
             maximumContactAge: dto.MaximumContactAge,
             requiresReversalConfirm: dto.RequiresReversalConfirm,
-            requireFreshMotion: dto.RequireFreshMotion),
+            requireFreshMotion: dto.RequireFreshMotion,
+            maximumBodyDistance: dto.MaximumBodyDistance is {} max ? Fraction(max,source,path+".maximumBodyDistance") : null,
+            orderedSourceRoute: dto.OrderedSourceRoute),
         source, path);
 
     private static ReservedCancelDefinition BuildReservedCancel(ReservedCancelDto dto, string source, string path) => Guard(

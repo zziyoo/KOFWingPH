@@ -1,0 +1,6 @@
+; Original minimal fixture: redirected, non-negated HitDefAttr throw mask.
+[State -1, Audited Jump Entry]
+type = ChangeState
+value = 34
+triggerall = enemynear(var(2)),HitDefAttr = SC, NT, ST, HT
+trigger1 = Time >= 1

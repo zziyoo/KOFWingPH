@@ -1,5 +1,6 @@
 """Read AIR actions in source order, preserving collision declarations as reference."""
 import re
+from .source_text import source_lines
 
 _ACTION = re.compile(r'^\[\s*begin\s+action\s+(-?\d+)\s*\]$', re.I)
 _CLSN = re.compile(r'^clsn[12](?:default)?(?:\s*\[\s*\d+\s*\])?\s*[:=]', re.I)
@@ -8,7 +9,7 @@ _CLSN = re.compile(r'^clsn[12](?:default)?(?:\s*\[\s*\d+\s*\])?\s*[:=]', re.I)
 def parse_air(text):
     actions, diagnostics, seen = [], [], set()
     current = None
-    for line_no, raw in enumerate(text.splitlines(), 1):
+    for line_no, raw in enumerate(source_lines(text), 1):
         line = raw.split(';', 1)[0].strip()
         if not line:
             continue
@@ -40,3 +41,73 @@ def parse_air(text):
             except (ValueError, IndexError) as ex:
                 diagnostics.append(f'line {line_no}: invalid frame: {ex}: {line}')
     return actions, diagnostics
+
+
+def select_equivalent_air_blocks(text):
+    """Admit only complete, valid, equivalent duplicate AIR blocks.
+
+    Native keeps the first compiled definition; our bounded proof refuses
+    different, empty, malformed or unimplemented bodies. Compare authored
+    logic rows (not just parse_air's frame projection, which omits blending).
+    Blank suppressed physical rows so every retained source line stays put.
+    """
+    lines=source_lines(text,keepends=True)
+    blocks={}
+    current=None
+    def close(end):
+        if current is not None:
+            number,start=current
+            blocks.setdefault(number,[]).append((start,end))
+    for i,raw in enumerate(lines):
+        line=raw.partition(';')[0].strip()
+        if not line.startswith('['):continue
+        close(i);current=None
+        header=_ACTION.fullmatch(line)
+        if header and header[1].isascii():current=(int(header[1]),i)
+    close(len(lines))
+
+    def signature(span):
+        start,end=span
+        rows=[];loops=0
+        for raw in lines[start+1:end]:
+            row=raw.partition(';')[0].strip()
+            if not row:continue
+            if row.lower()=='loopstart':
+                loops+=1
+            elif re.fullmatch(r'clsn[12](?:default)?\s*:\s*[0-9]+',row,re.I):
+                pass
+            elif re.fullmatch(r'clsn[12]\[\s*[0-9]+\s*\]\s*=\s*-?[0-9]+\s*,\s*-?[0-9]+\s*,\s*-?[0-9]+\s*,\s*-?[0-9]+',row,re.I):
+                pass
+            else:
+                parts=[part.strip() for part in row.split(',')]
+                while parts and not parts[-1]:parts.pop()
+                if (len(parts) not in (5,6) or any(not re.fullmatch(r'-?[0-9]+',v) for v in parts[:5]) or
+                    (len(parts)==6 and parts[5].upper() not in ('H','V','HV','VH'))):
+                    return None
+            rows.append(re.sub(r'\s+','',row).lower())
+        actions,diag=parse_air(''.join(lines[start:end]))
+        if diag or len(actions)!=1 or not actions[0]['frames'] or loops>1:return None
+        action=actions[0];frames=action['frames'];loop=action['loop_start']
+        if loop is not None and not 0<=loop<len(frames):return None
+        if any(frame['time']<=0 and not (i==len(frames)-1 and frame['time']==-1)
+               for i,frame in enumerate(frames)):return None
+        from .state200 import collision_boxes
+        try:
+            collision_boxes(action,1,normalize_edges=True)
+            collision_boxes(action,2,normalize_edges=True)
+        except ValueError:
+            return None
+        return tuple(rows)
+
+    suppressed=[];receipt=[]
+    for number,spans in sorted(blocks.items()):
+        if number<0 or number>2147483647 or len(spans)<2:continue
+        first,*later=spans
+        proof=signature(first)
+        if proof is None or any(signature(span)!=proof for span in later):continue
+        receipt.append({'action':number,'selectedLine':first[0]+1,'suppressedLines':[s+1 for s,_ in later]})
+        suppressed.extend(later)
+    if not receipt:return text,None
+    for start,end in suppressed:
+        for i in range(start,end):lines[i]='\n' if lines[i].endswith('\n') else ''
+    return ''.join(lines),{'rule':'equivalent-first-air-definition','actions':receipt}

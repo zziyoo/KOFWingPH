@@ -1,0 +1,5 @@
+; Original minimal fixture: redirected, negated HitDefAttr with full comma mask.
+[State -1, Audited Dash Entry]
+type = ChangeState
+value = 100
+trigger1 = !enemynear(var(2)),HitDefAttr = SCA, NA, SA, HA, NP, SP, HP, NT, ST, HT

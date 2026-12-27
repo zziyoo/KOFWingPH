@@ -8,6 +8,7 @@ public sealed partial class GameAudio : Node
     private AudioStreamPlayer? _bgm;
     private string? _bgmPath;
     private readonly List<AudioStreamPlayer> _sfx = new();
+    private readonly Dictionary<(int Seat, int Channel), AudioStreamPlayer> _channels = new();
     private static readonly Dictionary<string, AudioStream?> Streams = new(StringComparer.Ordinal);
 
     private static AudioStream? LoadStream(string path)
@@ -111,13 +112,30 @@ public sealed partial class GameAudio : Node
             player.Free();
         }
         _sfx.Clear();
+        _channels.Clear();
     }
 
     public void Sfx(string path, float volumeDb = 0)
+        => StartSfx(path, volumeDb, null);
+
+    public void ChannelSfx(int seat, int channel, string path, float volumeDb = 0)
+    {
+        if (seat is < 0 or > 1 || channel is < 0 or > 255)
+            throw new ArgumentOutOfRangeException(nameof(channel));
+        StartSfx(path, volumeDb, (seat, channel));
+    }
+
+    private void StartSfx(string path, float volumeDb, (int Seat, int Channel)? key)
     {
         AudioStream? stream = LoadStream(path);
         if (stream is null)
             return;
+        if (key is { } oldKey && _channels.Remove(oldKey, out var previous))
+        {
+            previous.Stop();
+            _sfx.Remove(previous);
+            previous.QueueFree();
+        }
         var player = new AudioStreamPlayer
         {
             Stream = stream,
@@ -127,9 +145,12 @@ public sealed partial class GameAudio : Node
         };
         AddChild(player);
         _sfx.Add(player);
+        if (key is { } channelKey) _channels[channelKey] = player;
         player.Finished += () =>
         {
             _sfx.Remove(player);
+            if (key is { } finishedKey && _channels.TryGetValue(finishedKey, out var current) && ReferenceEquals(current, player))
+                _channels.Remove(finishedKey);
             player.QueueFree();
         };
         player.Play();

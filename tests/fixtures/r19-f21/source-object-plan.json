@@ -1,0 +1,665 @@
+{
+  "schemaVersion": 2,
+  "fighterId": "GlobalOwned",
+  "definitions": [
+    {
+      "totalFrames": 1,
+      "program": {
+        "format": 1,
+        "state": 801,
+        "animation": 1803,
+        "frameStarts": [
+          0
+        ],
+        "initialStateType": "S",
+        "initialMoveType": "I",
+        "initialVariables": {
+          "var(2)": 0
+        },
+        "attackOwners": [],
+        "controllers": [
+          {
+            "kind": "varset",
+            "condition": {
+              "kind": "group",
+              "value": "&&",
+              "args": [
+                {
+                  "kind": "command",
+                  "value": "press",
+                  "args": []
+                },
+                {
+                  "kind": "command",
+                  "value": "holdfwd",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 1,
+            "ignoreHitPause": false,
+            "values": {
+              "var(2)": {
+                "kind": "number",
+                "value": "4",
+                "args": []
+              }
+            }
+          },
+          {
+            "kind": "varadd",
+            "condition": {
+              "kind": "binary",
+              "value": ">",
+              "args": [
+                {
+                  "kind": "symbol",
+                  "value": "var(2)",
+                  "args": []
+                },
+                {
+                  "kind": "number",
+                  "value": "0",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 1,
+            "ignoreHitPause": false,
+            "values": {
+              "var(2)": {
+                "kind": "number",
+                "value": "-1",
+                "args": []
+              }
+            }
+          }
+        ]
+      },
+      "id": "object-61-801",
+      "sourceId": 61,
+      "headerAxes": {
+        "type": "S",
+        "moveType": "I",
+        "physics": "N"
+      },
+      "lifetime": "Persistent",
+      "input": {
+        "button": "A",
+        "slot": "var(2)",
+        "faceOpponent": true,
+        "sampleDuring": 0,
+        "advanceDuring": 0
+      }
+    },
+    {
+      "totalFrames": 12,
+      "program": {
+        "format": 1,
+        "state": 802,
+        "animation": 1804,
+        "frameStarts": [
+          0,
+          2,
+          5
+        ],
+        "initialStateType": "S",
+        "initialMoveType": "I",
+        "initialVariables": {
+          "var(0)": 0
+        },
+        "attackOwners": [],
+        "controllers": [
+          {
+            "kind": "varset",
+            "condition": {
+              "kind": "binary",
+              "value": "=",
+              "args": [
+                {
+                  "kind": "symbol",
+                  "value": "time",
+                  "args": []
+                },
+                {
+                  "kind": "number",
+                  "value": "0",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 0,
+            "ignoreHitPause": false,
+            "values": {
+              "var(0)": {
+                "kind": "number",
+                "value": "0",
+                "args": []
+              }
+            }
+          },
+          {
+            "kind": "varset",
+            "condition": {
+              "kind": "binary",
+              "value": "=",
+              "args": [
+                {
+                  "kind": "symbol",
+                  "value": "time",
+                  "args": []
+                },
+                {
+                  "kind": "number",
+                  "value": "2",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 0,
+            "ignoreHitPause": false,
+            "values": {
+              "var(0)": {
+                "kind": "number",
+                "value": "6",
+                "args": []
+              }
+            }
+          },
+          {
+            "kind": "terminal",
+            "condition": {
+              "kind": "binary",
+              "value": "=",
+              "args": [
+                {
+                  "kind": "symbol",
+                  "value": "time",
+                  "args": []
+                },
+                {
+                  "kind": "number",
+                  "value": "11",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 1,
+            "ignoreHitPause": false,
+            "values": {}
+          }
+        ]
+      },
+      "id": "object-62-802",
+      "sourceId": 62,
+      "combat": {
+        "maxHealth": 24,
+        "spawnX": {
+          "numerator": 53,
+          "denominator": 1
+        },
+        "spawnY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "velocityX": {
+          "numerator": 2,
+          "denominator": 1
+        },
+        "velocityY": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "gravity": {
+          "numerator": 0,
+          "denominator": 1
+        },
+        "phases": [
+          {
+            "firstTick": 0,
+            "sourceState": 802,
+            "animation": 1804,
+            "hurtboxes": [
+              {
+                "minX": {
+                  "numerator": -11,
+                  "denominator": 1
+                },
+                "maxX": {
+                  "numerator": 9,
+                  "denominator": 1
+                },
+                "minY": {
+                  "numerator": 0,
+                  "denominator": 1
+                },
+                "maxY": {
+                  "numerator": 35,
+                  "denominator": 1
+                }
+              }
+            ],
+            "attacks": [
+              {
+                "groundKnockbackFriction": {
+                  "numerator": 1,
+                  "denominator": 1
+                },
+                "launchVelocityX": {
+                  "numerator": 0,
+                  "denominator": 1
+                },
+                "launchVelocityY": {
+                  "numerator": 0,
+                  "denominator": 1
+                },
+                "knockdownFrames": 0,
+                "wakeupFrames": 0,
+                "hitstopFrames": 0,
+                "offsetForward": {
+                  "numerator": 39,
+                  "denominator": 2
+                },
+                "offsetUp": {
+                  "numerator": 37,
+                  "denominator": 2
+                },
+                "halfWidth": {
+                  "numerator": 23,
+                  "denominator": 2
+                },
+                "halfHeight": {
+                  "numerator": 25,
+                  "denominator": 2
+                },
+                "firstActiveFrame": 2,
+                "lastActiveFrame": 4,
+                "damage": 18,
+                "guardDamage": 2,
+                "height": "Mid",
+                "hitstunFrames": 14,
+                "blockstunFrames": 8,
+                "groundKnockback": {
+                  "numerator": 0,
+                  "denominator": 1
+                },
+                "blockKnockback": {
+                  "numerator": 0,
+                  "denominator": 1
+                },
+                "groundGuardOnly": false,
+                "rejectsLyingTargets": true,
+                "contactGroup": 1,
+                "hitstopByOutcome": {
+                  "hit": {
+                    "attackerFrames": 3,
+                    "defenderFrames": 5
+                  },
+                  "block": {
+                    "attackerFrames": 1,
+                    "defenderFrames": 2
+                  }
+                },
+                "getPowerHit": 10,
+                "getPowerGuard": 5,
+                "givePowerHit": 5,
+                "givePowerGuard": 3
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "totalFrames": 4,
+      "program": {
+        "format": 1,
+        "state": 803,
+        "animation": 1801,
+        "frameStarts": [
+          0
+        ],
+        "initialStateType": "S",
+        "initialMoveType": "I",
+        "initialVariables": {},
+        "attackOwners": [],
+        "controllers": [
+          {
+            "kind": "terminal",
+            "condition": {
+              "kind": "binary",
+              "value": "=",
+              "args": [
+                {
+                  "kind": "symbol",
+                  "value": "time",
+                  "args": []
+                },
+                {
+                  "kind": "number",
+                  "value": "3",
+                  "args": []
+                }
+              ]
+            },
+            "persistent": 1,
+            "ignoreHitPause": false,
+            "values": {}
+          }
+        ]
+      },
+      "id": "object-73-803",
+      "sourceId": 73,
+      "headerAxes": {
+        "type": "S",
+        "moveType": "I",
+        "physics": "N"
+      }
+    }
+  ],
+  "spawnRules": [
+    {
+      "targetDefinitionId": "object-62-802",
+      "phase": "RootMoveEntry",
+      "rootMoveId": "GlobalOwnedState181"
+    },
+    {
+      "targetDefinitionId": "object-61-801",
+      "phase": "GlobalTick",
+      "condition": {
+        "kind": "group",
+        "value": "&&",
+        "args": [
+          {
+            "kind": "binary",
+            "value": "&&",
+            "args": [
+              {
+                "kind": "symbol",
+                "value": "alive",
+                "args": []
+              },
+              {
+                "kind": "unary",
+                "value": "!",
+                "args": [
+                  {
+                    "kind": "symbol",
+                    "value": "ishelper",
+                    "args": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "kind": "binary",
+            "value": "=",
+            "args": [
+              {
+                "kind": "numhelper",
+                "value": "",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": "61",
+                    "args": []
+                  }
+                ]
+              },
+              {
+                "kind": "number",
+                "value": "0",
+                "args": []
+              }
+            ]
+          }
+        ]
+      },
+      "ignoreHitPause": false,
+      "order": 4
+    },
+    {
+      "targetDefinitionId": "object-73-803",
+      "phase": "RootController",
+      "rootMoveId": "GlobalOwnedState188",
+      "controllerSite": 2,
+      "space": {
+        "basis": "Parent",
+        "x": 0,
+        "y": 0
+      },
+      "pauseClock": {
+        "pauseMoveTime": 0,
+        "superMoveTime": 0
+      }
+    },
+    {
+      "targetDefinitionId": "object-73-803",
+      "phase": "RootController",
+      "rootMoveId": "GlobalOwnedState188",
+      "controllerSite": 3,
+      "space": {
+        "basis": "Parent",
+        "x": 0,
+        "y": 0
+      },
+      "pauseClock": {
+        "pauseMoveTime": 0,
+        "superMoveTime": 0
+      }
+    }
+  ],
+  "commandRoutes": [
+    {
+      "sourceId": 61,
+      "slot": "var(2)",
+      "commandId": "GlobalOwnedState188"
+    }
+  ],
+  "rootVariableSlots": [
+    "var(7)",
+    "var(8)"
+  ],
+  "globalControllers": [
+    {
+      "order": 0,
+      "kind": "VarSet",
+      "slot": "var(8)",
+      "condition": {
+        "kind": "number",
+        "value": "1",
+        "args": []
+      },
+      "value": {
+        "kind": "binary",
+        "value": "**",
+        "args": [
+          {
+            "kind": "number",
+            "value": "2",
+            "args": []
+          },
+          {
+            "kind": "number",
+            "value": "2",
+            "args": []
+          }
+        ]
+      },
+      "ignoreHitPause": false
+    },
+    {
+      "order": 1,
+      "kind": "VarAdd",
+      "slot": "var(8)",
+      "condition": {
+        "kind": "binary",
+        "value": "<",
+        "args": [
+          {
+            "kind": "rootvar",
+            "value": "var",
+            "args": [
+              {
+                "kind": "number",
+                "value": "8",
+                "args": []
+              },
+              {
+                "kind": "number",
+                "value": "4",
+                "args": []
+              },
+              {
+                "kind": "number",
+                "value": "7",
+                "args": []
+              }
+            ]
+          },
+          {
+            "kind": "number",
+            "value": "7",
+            "args": []
+          }
+        ]
+      },
+      "value": {
+        "kind": "number",
+        "value": "1",
+        "args": []
+      },
+      "ignoreHitPause": false
+    },
+    {
+      "order": 2,
+      "kind": "VarSet",
+      "slot": "var(7)",
+      "condition": {
+        "kind": "number",
+        "value": "1",
+        "args": []
+      },
+      "value": {
+        "kind": "number",
+        "value": "0",
+        "args": []
+      },
+      "ignoreHitPause": false
+    },
+    {
+      "order": 3,
+      "kind": "VarSet",
+      "slot": "var(7)",
+      "condition": {
+        "kind": "group",
+        "value": "&&",
+        "args": [
+          {
+            "kind": "binary",
+            "value": "=",
+            "args": [
+              {
+                "kind": "numhelper",
+                "value": "",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": "62",
+                    "args": []
+                  }
+                ]
+              },
+              {
+                "kind": "number",
+                "value": "1",
+                "args": []
+              }
+            ]
+          },
+          {
+            "kind": "binary",
+            "value": "=",
+            "args": [
+              {
+                "kind": "objectvar",
+                "value": "var",
+                "args": [
+                  {
+                    "kind": "number",
+                    "value": "62",
+                    "args": []
+                  },
+                  {
+                    "kind": "number",
+                    "value": "0",
+                    "args": []
+                  },
+                  {
+                    "kind": "number",
+                    "value": "0",
+                    "args": []
+                  },
+                  {
+                    "kind": "number",
+                    "value": "6",
+                    "args": []
+                  }
+                ]
+              },
+              {
+                "kind": "number",
+                "value": "6",
+                "args": []
+              }
+            ]
+          }
+        ]
+      },
+      "value": {
+        "kind": "number",
+        "value": "2",
+        "args": []
+      },
+      "ignoreHitPause": false
+    }
+  ],
+  "commandGuards": [
+    {
+      "commandId": "GlobalOwnedState188",
+      "condition": {
+        "kind": "binary",
+        "value": "=",
+        "args": [
+          {
+            "kind": "rootvar",
+            "value": "var",
+            "args": [
+              {
+                "kind": "number",
+                "value": "8",
+                "args": []
+              },
+              {
+                "kind": "number",
+                "value": "4",
+                "args": []
+              },
+              {
+                "kind": "number",
+                "value": "7",
+                "args": []
+              }
+            ]
+          },
+          {
+            "kind": "number",
+            "value": "5",
+            "args": []
+          }
+        ]
+      }
+    }
+  ]
+}
