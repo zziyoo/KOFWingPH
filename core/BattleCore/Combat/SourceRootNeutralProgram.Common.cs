@@ -26,6 +26,7 @@ public sealed partial class SourceRootNeutralProgram
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
     private readonly SourceCommonStateProgram? _commonFlight;
+    internal bool HasDescendingFlight {get;}
     internal bool HasCommonFlight => _commonFlight is not null;
     private readonly int _authoredJumpTicks;
     private readonly int _authoredJumpVelocity;
@@ -43,7 +44,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool runHost=host=="controlled-motion-common-run-v1";
+        HasDescendingFlight=host=="controlled-motion-common-run-descent-v1";
+        bool runHost=HasDescendingFlight||host=="controlled-motion-common-run-v1";
         _motionHost=runHost||host=="controlled-motion-common-crouch-return-v1";
         _crouchReturnHost=_motionHost||host=="controlled-posture-common-crouch-return-v1";
         bool walkHost=_crouchReturnHost||host=="controlled-posture-common-walk-crouch-jump-set-v1";
@@ -66,7 +68,7 @@ public sealed partial class SourceRootNeutralProgram
         if (airHost)
         {
             if (!landing) throw new ArgumentException("Common flight needs its owned authored landing.");
-            _commonFlight = SourceCommonStateProgram.Parse(row.GetProperty("commonFlight"));
+            _commonFlight = SourceCommonStateProgram.Parse(row.GetProperty("commonFlight"),HasDescendingFlight);
             if (_commonFlight.State != 50) throw new ArgumentException("Wrong common flight program.");
         }
         _common = SourceCommonStateProgram.Parse(common);
@@ -130,7 +132,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1" or "controlled-motion-common-run-descent-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -306,7 +308,7 @@ public sealed partial class SourceRootNeutralProgram
         {
             if (SourceFloat32.FromFixed(movement.JumpGravity) != _commonFlight!.GravityBits)
                 throw new ArgumentException("Common flight requires exactly matching authored and host gravity.");
-            expectedAir.UnionWith([41,42,43]);
+            expectedAir.UnionWith(_commonFlight!.AnimationIds);
             if(HasAuthoredJump)
             {
                 if(movement.PreJumpFrames!=_authoredJumpTicks || movement.AdvancedMovement is not null)
@@ -438,9 +440,13 @@ public sealed partial class SourceRootNeutralProgram
                 active.AirControlTick==active.Ticks && active.AnimationTick==Math.Max(0,active.Ticks-1) &&
                 (HasPublicJump ? active.CommonJumpDirection is >=-1 and <=1 : active.CommonJumpDirection is null);
         if (active.State == 50)
-            return HasCommonFlight && active.Animation is 41 or 42 or 43 &&
-                _air.TryGetValue(active.Animation, out var flight) && flight.Held &&
-                active.AnimationTick == Math.Min(Math.Max(0, active.Ticks - 1),flight.Total - 1);
+        {
+            if(!HasCommonFlight||!_air.TryGetValue(active.Animation,out var flight)||!flight.Held)return false;
+            if(active.CommonDescentStartTick is int start)
+                return HasDescendingFlight&&active.Animation is 44 or 45 or 46&&_commonFlight!.AnimationIds.Contains(active.Animation)&&
+                    start>=1&&start<=active.Ticks&&active.AnimationTick==Math.Min(active.Ticks-start,flight.Total-1);
+            return active.Animation is 41 or 42 or 43&&active.AnimationTick==Math.Min(Math.Max(0,active.Ticks-1),flight.Total-1);
+        }
         if (active.State == 52)
             return active.Animation == _landingAir && active.Ticks == active.AirControlTick &&
                 active.AnimationTick == Math.Max(0, active.Ticks - 1);
@@ -613,6 +619,25 @@ public sealed partial class SourceRootNeutralProgram
         ? new SourceRootNeutralState(_fingerprint,50,0,41,0,frame) { AirControlTick=0 }
         : throw new ArgumentException("Missing owned flight.");
 
+    internal bool AdmitsDescendingFlightCursor(FighterState actor)
+    {
+        if(!HasDescendingFlight)return true;
+        if(actor.SourceNeutral is not {State:50,Ticks:>0} flight)return false;
+        int ascent=flight.Animation>=44?flight.Animation-3:flight.Animation;
+        if(ascent is <41 or >43)return false;
+        if(!_commonFlight!.AnimationIds.Contains(ascent+3))return !flight.CommonDescentStartTick.HasValue;
+        // Committed host velocity includes this tick's gravity. Reconstruct
+        // the first pre-physics source Y and the exact strict threshold edge
+        // in the already admitted fixed-point free-flight clock.
+        long g=SourceFloat32.Project(_commonFlight.GravityBits).RawValue;
+        if(g<=0)return false;
+        Int128 initial=-(Int128)actor.VelocityY.RawValue-(Int128)g*flight.Ticks;
+        Int128 threshold=FixedPoint.FromInt(-2).RawValue;
+        Int128 first=initial>threshold?1:(threshold-initial)/g+2;
+        if(first>flight.Ticks)return !flight.CommonDescentStartTick.HasValue;
+        return first>=1&&flight.CommonDescentStartTick==first;
+    }
+
     internal SourceRootNeutralState StepCommonFlight(SourceRootNeutralState current, FighterState actor,
         FixedPoint hostGravity)
     {
@@ -625,18 +650,24 @@ public sealed partial class SourceRootNeutralProgram
         // This controller owns AIR selection and clock, not a second physics tick.
         var localX=actor.Facing==Facing.Right?actor.VelocityX:-actor.VelocityX;
         var localY=-actor.VelocityY-hostGravity;
-        var frame=new SourceCommonFrame(current.Ticks,current.Animation,checked(current.Ticks+1),
-            SourceFloat32.FromFixed(localX),SourceFloat32.FromFixed(localY),true,true,0);
+        var frame=new SourceCommonFrame(current.Ticks,current.Animation,
+            checked(current.CommonDescentStartTick is int start?current.Ticks-start+2:current.Ticks+1),
+            SourceFloat32.FromFixed(localX),SourceFloat32.FromFixed(localY),true,true,0,
+            current.CommonDescentStartTick.HasValue?2:0);
         var tick=_commonFlight.Execute(frame);
         var advanced=_commonFlight.AdvanceClock(tick);
-        if(tick.RequestedState.HasValue || tick.After.Fired != 0 || tick.After.SystemVariable1 != 0 ||
-           !tick.After.Control || tick.After.Animation is not (41 or 42 or 43) ||
+        bool descended=tick.After.Animation is 44 or 45 or 46;
+        if(tick.RequestedState.HasValue || tick.After.Fired != (descended?2:0) || tick.After.SystemVariable1 != 0 ||
+           !tick.After.Control || !_commonFlight.AnimationIds.Contains(tick.After.Animation) ||
+           (descended&&(!HasDescendingFlight||!current.CommonDescentStartTick.HasValue&&tick.After.Animation!=current.Animation+3)) ||
            advanced.VelocityX!=SourceFloat32.FromFixed(localX) ||
            advanced.VelocityY!=SourceFloat32.FromFixed(-actor.VelocityY))
             throw new InvalidOperationException("Unproved source common flight transition or host physics.");
         bool changed=tick.After.Animation!=current.Animation;
-        return CommitPreparedFinite(current,new(tick.After.Animation,changed?0:current.AnimationTick,
+        var committed=CommitPreparedFinite(current,new(tick.After.Animation,changed?0:current.AnimationTick,
             changed?0:current.AirControlTick!.Value,false)).State;
+        if(descended)committed=committed with{CommonDescentStartTick=current.CommonDescentStartTick??committed.Ticks};
+        Validate(committed);return committed;
     }
 
     internal SourceRootNeutralState SeedCommonLanding(int frame) =>

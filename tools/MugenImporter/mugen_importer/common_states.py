@@ -137,7 +137,7 @@ def movement(ir, default_threshold):
     return receipt
 
 
-def program(number, begin, end, lines, ir, source):
+def program(number, begin, end, lines, ir, source, *, descending=False):
     header = re.fullmatch(r'\[StateDef ([0-9]+); type: ([SA]); physics: ([SA]);(?: sprpriority: (0);)?\]',
                           lines[begin-1].strip())
     require(header and int(header[1]) == number and header[2] == header[3], 'unknown ZSS header')
@@ -148,19 +148,24 @@ def program(number, begin, end, lines, ir, source):
         # In this verified domain, the optional descending AIRs are absent.
         # Never add a missing action or map it to its ascending counterpart.
         if animation in (44, 45, 46):
-            require(not entries, 'unverified descending animation')
-            continue
+            if not descending:
+                require(not entries, 'unverified descending animation')
+                continue
+            if not entries:continue
+            from .state200 import collision_boxes
+            require(len(entries)==1 and not any(collision_boxes(entries[0],1,normalize_edges=True)), 'unproved nonattacking descending AIR')
         require(len(entries) == 1 and entries[0]['loop_start'] is None, 'missing or nondefault AIR clock')
         durations = [frame['time'] for frame in entries[0]['frames']]
         require(0 < len(durations) <= 1024 and all(0 < v <= 3600 for v in durations[:-1]) and
                 (durations[-1] == -1 if number == 50 else 0 < durations[-1] <= 3600), 'unproved AIR duration')
         clocks.append(dict(action=animation, durations=durations))
+    if number==50 and descending:require(any(a['action']>=44 for a in clocks),'missing owned descending AIR')
     return dict(format=1, sourceSha256=PIN[FILE], line=begin, state=number, stateType=header[2],
                 physics=header[3], spritePriority=int(header[4]) if header[4] is not None else None,
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False, public_run=False):
+def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False, public_run=False, descending=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -200,7 +205,7 @@ def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=Fa
         effective.append(number)
         if number == 0 or number == 50 and not standing_only:
             end = headers[i+1][1] if i+1 < len(headers) else len(lines)+1
-            body = program(number, line, end, lines, ir, source)
+            body = program(number, line, end, lines, ir, source, descending=descending)
             products.append(dict(program=body, dependencyClosed=False, finalLinked=False))
     library=dict(engine=ENGINE, file=FILE, sha256=PIN[FILE], order=order, selected=sorted(effective),
                  declarations={str(n): line for n, line in headers}, shadowed=shadowed,

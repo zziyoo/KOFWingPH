@@ -29,13 +29,15 @@ public sealed class SourceCommonStateProgram
     private readonly Dictionary<int, int> _clocks = new();
     private readonly JsonElement _blocks;
     private readonly uint _friction, _threshold, _gravity;
+    private readonly bool _descending;
+    internal IEnumerable<int> AnimationIds=>_clocks.Keys;
     public int State { get; }
     internal uint GravityBits => _gravity;
     internal uint StandFrictionBits => _friction;
 
-    public static SourceCommonStateProgram Parse(JsonElement input)
+    public static SourceCommonStateProgram Parse(JsonElement input,bool allowDescending=false)
     {
-        try { return new(input); }
+        try { return new(input,allowDescending); }
         catch (Exception error) when (error is InvalidOperationException or KeyNotFoundException or
                                      FormatException or OverflowException or JsonException)
         {
@@ -51,11 +53,12 @@ public sealed class SourceCommonStateProgram
         if (expected.Count != 0) throw new ArgumentException("Missing common state field.");
     }
 
-    private SourceCommonStateProgram(JsonElement p)
+    private SourceCommonStateProgram(JsonElement p,bool allowDescending)
     {
         Fields(p, "format", "sourceSha256", "line", "state", "stateType", "physics", "spritePriority",
             "movement", "animations", "blocks");
         State = p.GetProperty("state").GetInt32();
+        _descending=allowDescending&&State==50;
         string axis = State == 0 ? "S" : "A";
         if (p.GetProperty("format").GetInt32() != 1 || p.GetProperty("sourceSha256").GetString() != Source ||
             State is not (0 or 50) || p.GetProperty("line").GetInt32() != (State == 0 ? 23 : 145) ||
@@ -83,8 +86,9 @@ public sealed class SourceCommonStateProgram
         _gravity = Positive("yaccel", 16);
         _threshold = Positive("stand.friction.threshold", 16);
         _friction = Positive("stand.friction", 1);
-        int[] actions = State == 0 ? [0, 5] : [41, 42, 43];
-        if (p.GetProperty("animations").GetArrayLength() != actions.Length)
+        int[] actions = State == 0 ? [0, 5] : _descending?[41,42,43,44,45,46]:[41,42,43];
+        int count=p.GetProperty("animations").GetArrayLength();
+        if (_descending?count is <4 or >6:count!=actions.Length)
             throw new ArgumentException("Unsupported common animation inventory.");
         foreach (var animation in p.GetProperty("animations").EnumerateArray())
         {
@@ -106,6 +110,7 @@ public sealed class SourceCommonStateProgram
             // at negative action duration. The trigger reads it before Update.
             _clocks.Add(id, State == 50 ? 1 : -length);
         }
+        if(_descending&&!new[]{41,42,43}.All(_clocks.ContainsKey))throw new ArgumentException("Missing ascent AIR.");
     }
 
     static uint Bits(int value) => SourceFloat32.FromFixed(FixedPoint.FromInt(value));
@@ -154,7 +159,8 @@ public sealed class SourceCommonStateProgram
 
     public SourceCommonTick Execute(SourceCommonFrame f)
     {
-        if (f.Time < 0 || f.Animation < 0 || f.Fired != 0 ||
+        if (f.Time < 0 || f.Animation < 0 ||
+            (_descending?f.Time==0?f.Fired!=0:f.Animation is >=44 and <=46?f.Fired!=2:f.Fired!=0:f.Fired!=0) ||
             State == 50 && f.Time != 0 && !_clocks.ContainsKey(f.Animation) ||
             !SourceFloat32.Finite(f.VelocityX) || !SourceFloat32.Finite(f.VelocityY))
             throw new ArgumentException("Unproved common actor input.");

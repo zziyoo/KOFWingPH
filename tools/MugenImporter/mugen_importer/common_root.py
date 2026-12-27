@@ -25,7 +25,9 @@ WALK_HOST = 'controlled-posture-common-walk-crouch-jump-set-v1'
 RETURN_HOST = 'controlled-posture-common-crouch-return-v1'
 MOTION_HOST = 'controlled-motion-common-crouch-return-v1'
 RUN_HOST = 'controlled-motion-common-run-v1'
-MOTION_HOSTS = (MOTION_HOST, RUN_HOST)
+DESCENT_HOST = 'controlled-motion-common-run-descent-v1'
+RUN_HOSTS = (RUN_HOST, DESCENT_HOST)
+MOTION_HOSTS = (MOTION_HOST, *RUN_HOSTS)
 RETURN_HOSTS = (RETURN_HOST, *MOTION_HOSTS)
 WALK_HOSTS = (WALK_HOST, *RETURN_HOSTS)
 POSTURE_HOSTS = (POSTURE_HOST, *WALK_HOSTS)
@@ -181,7 +183,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     routes = globals_[0]['controllers']
     commands = ir['commands']
     run=None
-    if host==RUN_HOST:
+    if host in RUN_HOSTS:
         run,run_cmd,run_route=run_entry(ir,library)
         commands=[c for c in commands if c is not run_cmd]
         routes=[r for r in routes if r is not run_route]
@@ -223,7 +225,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         entries.append(dict(state=entry, button=button, posture=pose) if host in POSTURE_HOSTS else dict(state=entry, button=button))
         if host in MOTION_HOSTS:entries[-1].update(directions=directions,time=int(command['time']))
     if host in MOTION_HOSTS:require(any(e['directions'] for e in entries),'requires owned motion')
-    if host==RUN_HOST:require(run['time']<=max(e['time'] for e in entries),'FF time exceeds owned direction history')
+    if host in RUN_HOSTS:require(run['time']<=max(e['time'] for e in entries),'FF time exceeds owned direction history')
     if host in POSTURE_HOSTS:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
@@ -260,7 +262,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         flight = [p['program'] for p in library['products'] if p['program']['state'] == 50]
         require(len(flight) == 1, 'flight State 50 does not have a compiled source body')
         neutral['commonFlight'] = flight[0]
-        needed.update((41, 42, 43))
+        needed.update(a['action'] for a in flight[0]['animations'])
     if host in AUTHORED_JUMP_HOSTS:
         row, = (s for s in ir['states'] if s['number'] == 40)
         neutral['authoredJump'] = authored_jump(row, ir, policy)
@@ -305,7 +307,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 if abs(v)<1:v=0
         neutral['commonWalk']=walk[0]
         needed.update((20,21))
-        if host==RUN_HOST:
+        if host in RUN_HOSTS:
             p, = (p['program'] for p in library['products'] if p['program']['state']==100)
             v=value(p['constants']['velocity.run.fwd.x'])
             for _ in range(6):
@@ -410,7 +412,7 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in WALK_HOSTS:
         for source,target,kind in ((0,20,'NewKOF-walk-entry'),(20,0,'NewKOF-walk-release')):
             edges.append(dict(kind=kind,source=source,target=target,destination=destination(target),finalLinked=linked))
-    if host==RUN_HOST:
+    if host in RUN_HOSTS:
         try:
             entry,_,_=run_entry(ir,library)
             edges.append(dict(kind='owned-FF-entry',source=-1,target=100,file=entry['file'],line=entry['routeLine'],
@@ -425,7 +427,7 @@ def dispatch(library, report, ir, linked, landing_row):
     if not linked:
         return
     for product in library['products']:
-        if host==RUN_HOST and product['program']['state']==100 or host in WALK_HOSTS and product['program']['state']==20 or product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
+        if host in RUN_HOSTS and product['program']['state']==100 or host in WALK_HOSTS and product['program']['state']==20 or product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
             product.update(dependencyClosed=True, finalLinked=True)
     if host in PUBLIC_CROUCH_HOSTS:
         library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
@@ -434,7 +436,7 @@ def dispatch(library, report, ir, linked, landing_row):
             row['closed']=True
             for dep in row['dependencies']:
                 dep.update(dependencyClosed=True,finalLinked=True)
-        if host==RUN_HOST and row['state']==100 or host in WALK_HOSTS and row['state']==20 or row['state'] == 0 or flight and row['state'] == 50 or host in PUBLIC_JUMP_HOSTS and row['state']==40:
+        if host in RUN_HOSTS and row['state']==100 or host in WALK_HOSTS and row['state']==20 or row['state'] == 0 or flight and row['state'] == 50 or host in PUBLIC_JUMP_HOSTS and row['state']==40:
             row['closed'] = True
             for dep in row['dependencies']:
                 if row['state']!=40:dep['excludedByHost'] = 'live-standing-only'
@@ -446,14 +448,14 @@ def dispatch(library, report, ir, linked, landing_row):
     if jump: roots.add(40)
     if host in PUBLIC_CROUCH_HOSTS:roots.update((10,11,12))
     if host in WALK_HOSTS:roots.add(20)
-    if host==RUN_HOST:roots.add(100)
+    if host in RUN_HOSTS:roots.add(100)
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
     if flight: report['unroutedStates'].remove(50)
     if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
     if host in WALK_HOSTS:report['unroutedStates'].remove(20)
-    if host==RUN_HOST:report['unroutedStates'].remove(100)
+    if host in RUN_HOSTS:report['unroutedStates'].remove(100)
     if host in PUBLIC_CROUCH_HOSTS:
         for n in (10,11,12):report['unroutedStates'].remove(n)
 
