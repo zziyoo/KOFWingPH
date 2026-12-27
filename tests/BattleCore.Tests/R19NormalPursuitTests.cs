@@ -1,0 +1,151 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+
+namespace NewKOF.BattleCore.Tests;
+
+public class R19NormalPursuitTests
+{
+    private sealed class PursuitTheory : TheoryAttribute
+    {
+        public PursuitTheory()
+        {
+            if(Environment.GetEnvironmentVariable("R19_NORMAL_PROGRAM")==null)
+                Skip="Requires the private normal image";
+        }
+    }
+
+    private static NormalThrowProgram Program() => NormalThrowProgram.Link(
+        File.ReadAllBytes(Environment.GetEnvironmentVariable("R19_NORMAL_PROGRAM")!));
+
+    private static FrameInput Tape(int tick,int a,int second=216,bool triple=false)
+    {
+        var f=a==0 ? InputBits.Right : InputBits.Left;
+        var b=a==1 ? InputBits.Right : InputBits.Left;
+        var key=tick is >=4 and <44 ? f : tick==51 ? f|InputBits.HeavyPunch :
+            tick>=130 && tick<second ? b : tick==second ? b|InputBits.HeavyPunch :
+            triple && tick is >=295 and <381 ? f : triple && tick==381 ? f|InputBits.HeavyPunch : 0;
+        return new(tick,a==0 ? key : 0,a==1 ? key : 0);
+    }
+
+    [PursuitTheory]
+    [InlineData(0,215)]
+    [InlineData(1,215)]
+    [InlineData(0,216)]
+    [InlineData(1,216)]
+    [InlineData(0,217)]
+    [InlineData(1,217)]
+    public void CheckTheReceiverSlotAfterDecrementAndBeforeTheNextHit(int a,int t)
+    {
+        var p=Program();
+        var s=new NormalThrowSettings(a) {Pursue=true};
+        var run=p.Open(true,s);
+        run.StepExact(t,i=>Tape(i,a,t));
+        Assert.Null(run.CurrentState.SourceTargets);
+        Assert.Equal(217-t,run.CurrentState.NormalThrow!.Mask.Slot1Ticks);
+        run.StepExact(1,i=>Tape(i,a,t));
+        var now=run.CurrentState;
+        var r=now.NormalThrow!;
+        if(t==215)
+        {
+            Assert.Equal(800,r.Actor.State);
+            Assert.Equal(1,r.Mask.Slot1Ticks);
+            Assert.False(r.Pending);
+            Assert.Null(now.SourceTargets);
+            Assert.Empty(run.LastCommittedStep!.Events);
+            Assert.Throws<NotSupportedException>(()=>run.StepExact(1));
+            Assert.Same(now,run.CurrentState);
+            return;
+        }
+        Assert.Equal(t,Assert.Single(now.SourceTargets!).AcquiredFrame);
+        Assert.Equal(0,Assert.Single(now.SourceTargets!).HitId);
+        Assert.Null(r.Payment);
+        Assert.Equal(1313,now.Fighter(1-a).Health);
+        Assert.True(r.Pending);
+        Assert.Equal(new NormalCursor(0,t==216 ? 1 : 2,t==216 ? 4 : 0),p.Animation(now,1-a));
+        Assert.Equal(0,r.Mask.Slot1Ticks);
+    }
+
+    [PursuitTheory]
+    [InlineData(0,1500,939,551)]
+    [InlineData(1,1500,939,551)]
+    [InlineData(0,200,0,490)]
+    [InlineData(1,200,0,490)]
+    [InlineData(0,187,0,325)]
+    [InlineData(1,187,0,325)]
+    [InlineData(0,188,1,386)]
+    [InlineData(1,188,1,386)]
+    public void RepeatedIdZeroCreatesDistinctRelationsAndPaysOnce(int a,int life,int after,int count)
+    {
+        var p=Program();
+        var settings=new NormalThrowSettings(a,life){Pursue=true};
+        var run=p.Open(true,settings);
+        var captures=new List<int>();
+        var payments=new List<int>();
+        var releases=new List<int>();
+        int b=1-a;
+        for(int t=0;t<count;t++)
+        {
+            var prior=run.CurrentState;
+            var key=Tape(t,a,216,count>400);
+            run.StepExact(1,_=>key);
+            var step=run.LastCommittedStep!;
+            var state=step.State;
+            var r=state.NormalThrow!;
+            foreach(var e in step.Events)
+            {
+                if(e.Type==BattleEventType.ThrowHit)
+                {
+                    Assert.Null(prior.SourceTargets);
+                    var link=Assert.Single(state.SourceTargets!);
+                    Assert.Equal(link,Assert.Single(state.SourceTargetedBy!));
+                    Assert.Equal(0,link.HitId);
+                    Assert.Equal(t,link.AcquiredFrame);
+                    Assert.Equal(820,r.Target.State);
+                    Assert.Equal(a,r.Target.Owner);
+                    captures.Add(t);
+                }
+                if(e.Type==BattleEventType.ThrowDamage)
+                {
+                    Assert.Equal(captures[^1]+50,t);
+                    Assert.Equal(prior.Fighter(b).Health,r.Payment!.Before);
+                    Assert.Equal(prior.Fighter(b).Health-state.Fighter(b).Health,e.Amount);
+                    payments.Add(t);
+                }
+                if(e.Type==BattleEventType.ThrowRelease)
+                {
+                    Assert.Null(state.SourceTargets);
+                    Assert.Null(state.SourceTargetedBy);
+                    releases.Add(t);
+                }
+            }
+            if(r.Contact.HasValue && t==r.Contact+82)
+            {
+                Assert.Equal(b,r.Target.Owner);
+                Assert.Equal(5100,r.Target.State);
+                Assert.Single(state.SourceTargets!);
+            }
+            if(t is 130 or 185 or 213 or 215 or 216 or 217 or 266 or 298 or 324 or 381 or 431 or 463)
+            {
+                var save=BattleCheckpoint.Write(prior);
+                var restored=p.Open(true,settings,p.Restore(save));
+                restored.Scheduler.Pause();
+                Assert.Equal(0,restored.Advance(.5,_=>throw new InvalidOperationException()));
+                Assert.Equal(save,BattleCheckpoint.Write(restored.CurrentState));
+                restored.Scheduler.Resume();
+                restored.StepExact(1,_=>key);
+                Assert.Equal(step.Events.ToArray(),restored.LastCommittedStep!.Events.ToArray());
+                Assert.Equal(BattleCheckpoint.Write(state),BattleCheckpoint.Write(restored.CurrentState));
+            }
+        }
+        Assert.Equal(count>400 ? new[]{51,216,381} : new[]{51,216},captures.ToArray());
+        Assert.Equal(captures.Count,payments.Count);
+        Assert.Equal(captures.Count,releases.Count);
+        Assert.Equal(after,run.CurrentState.Fighter(b).Health);
+        Assert.Equal(after==0,run.CurrentState.Round.IsFinished);
+    }
+}

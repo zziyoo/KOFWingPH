@@ -9,7 +9,11 @@ using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Simulation;
 
-public sealed record NormalThrowSettings(int Issuer,int TargetLife=1500,int Round=1);
+public sealed record NormalThrowSettings(int Issuer,int TargetLife=1500,int Round=1)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Pursue { get; init; }
+}
 public sealed record NormalThrowRoot(int State,int Owner,int Time,int Direction,bool Control,
     float X,float Y=0,float VX=0,float VY=0);
 public readonly record struct NormalCursor(int Number,int Element,int Age);
