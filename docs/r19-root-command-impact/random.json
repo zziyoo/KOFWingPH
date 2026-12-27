@@ -1,0 +1,36 @@
+[
+  {
+    "seat": 1,
+    "frames": 446,
+    "draws": 1698,
+    "consumers": {
+      "ai": 446,
+      "hitsound": 1,
+      "jab": 21,
+      "peerTimeOne": 10,
+      "peerValue": 2,
+      "peerVoice": 326,
+      "ratio": 446,
+      "voice": 446
+    },
+    "stream": "13956b9424ed2ce472f373dfe3e6e7812cb25a792e1b7147e24d0a84f5a61fd8",
+    "coreSha256": "b27fc78de31551e4a5a252e9c507ae602aab7937177cfa8596690c17fbda1faf"
+  },
+  {
+    "seat": 2,
+    "frames": 446,
+    "draws": 1698,
+    "consumers": {
+      "ai": 446,
+      "hitsound": 1,
+      "jab": 21,
+      "peerTimeOne": 10,
+      "peerValue": 2,
+      "peerVoice": 326,
+      "ratio": 446,
+      "voice": 446
+    },
+    "stream": "14da79a57a764cd929ccfca2562730f9ff9285ce6b4f4ecace8369d1e62bde3e",
+    "coreSha256": "5e56eb22983d28431897dbcecb253fc6233f743afd31f42d5d4bbb646e3c05c8"
+  }
+]

@@ -17,7 +17,7 @@ internal sealed record RootTrace(IReadOnlyList<string> Path, IReadOnlyList<RootG
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CommandLaunchCheck? LaunchCheck=null);
 
 // One invocation per actor per Step. Nothing on this object survives a commit.
-internal sealed class RootAction
+internal sealed partial class RootAction
 {
     private readonly RootReversalPlan _plan;
     private readonly int _seat;
@@ -49,6 +49,7 @@ internal sealed class RootAction
         _seat = seat;
         _frame = state.Frame;
         var actor = state.Fighter(seat);
+        _received = state.Fighter(1-seat).RootReversal?.SourceCommands?.Impact?.Reaction;
         _s = actor.RootReversal ?? RootReversalState.Birth(plan.Key, seat);
         _hitPause = actor.HitstopRemainingFrames > 0;
         _paused = state.SuperPause.Frozen(seat);
@@ -69,6 +70,7 @@ internal sealed class RootAction
                 _s = _s with { CommandHelpers = helper.Sample(_s.CommandHelpers ?? RootCommandHelperState.Fresh,
                     _frame, recognized, _hitPause) };
         }
+        var live = Own.SourceBirth?.Impact?.Begin(state, input, seat, Own.SourceBirth.Phase(_frame));
         if (Owned) Run(-3, bits);
         Run(-2, bits);
         if (Own.SourceBirth is {} birth)
@@ -78,6 +80,7 @@ internal sealed class RootAction
                 throw new NotSupportedException("Outside the witnessed human opening and contact domain.");
             var source = birth.Begin(plan.Key, seat, _frame, actor.Facing, _hitPause, recognized,
                 _s.SourceCommands, out var read);
+            if (live != null) source = source with { Impact = live };
             _creation = read;
             _s = _s with { SourceCommands = source };
             if (!_hitPause) _gates.Add(new(-2, birth.Slice.SetOrdinal, read.Assigned ? "write" : "no", null));
@@ -185,6 +188,11 @@ internal sealed class RootAction
             return;
         }
 
+        if (_received != null)
+        {
+            ReceiveBody(_received);
+            return;
+        }
         if (candidate.MoveId is string id)
         {
             if (!Owned || _s.Pending) throw new NotSupportedException("Unexpected competing command.");
@@ -244,6 +252,8 @@ internal sealed class RootAction
                         _path.Add("1100#2");
                         var commands = _s.SourceCommands!;
                         var projectile = plan.Projectile(_s, candidate, _frame);
+                        if (commands.Impact is {} live)
+                            commands = commands with { Impact = live with { Payload = CommandImpactPlan.Latch(live.Random.V50) } };
                         _path.Add("1100#3");
                         _s = _s with { SourceCommands = commands with { Launch = plan.WithEffect(projectile, candidate) } };
                         _path.Add("1100#4");
@@ -267,6 +277,10 @@ internal sealed class RootAction
         {
             _s = _s with { SourceCommands = birth.Execute(_s.SourceCommands!, _seat, _frame, _s.Ctrl, _firstBody, _parentWrites) };
             foreach (var item in _s.SourceCommands.Objects.Instances) _path.Add($"helper:{item.SourceId}");
+            if (_s.SourceCommands.Impact is {} live)
+                _s = _s with { SourceCommands = _s.SourceCommands with {
+                    Impact = live with { Random = live.Random.AfterBody(_s) }
+                } };
         }
         if(Own.CommandHelpers is {} helper)
             _s=_s with {CommandHelpers=helper.Execute(_s.CommandHelpers!,_frame,_s.Ctrl,_parentWrites)};
@@ -279,6 +293,11 @@ internal sealed class RootAction
         if (_s.SourceCommands is not { Launch: {} launch } commands) return;
         if (Own.SourceBirth?.Launch is not {} plan || _paused || _hitPause)
             throw new NotSupportedException("Unproved command projectile context.");
+        if (commands.Impact is { Receipt: not null } live)
+        {
+            Retire(launch, commands, live);
+            return;
+        }
         var next = plan.Advance(launch, fighters[_seat], fighters[1 - _seat], out var check);
         _launchCheck = check;
         _s = _s with { SourceCommands = commands with { Launch = next } };

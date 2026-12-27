@@ -3,8 +3,8 @@ using NewKOF.BattleCore.Combat;
 
 namespace NewKOF.BattleCore.State;
 
-// Isolated, pre-contact flight. There is no damage substitute, live attack or
-// second projectile in the ordinary round domain.
+// An isolated flight. The optional impact lane keeps the spent slot through
+// the first update of its removal action. It never enters the ordinary projectile pool.
 internal sealed record LaunchProjectile(int Owner, int Born, Facing Facing, int Id, int Animation,
     FixedPoint X, int Y, int Priority, int RemainingHits);
 internal readonly record struct CommandLaunchCheck(int Target, FixedPoint X, bool Overlap);
@@ -19,18 +19,20 @@ internal sealed record CommandLaunchState(LaunchProjectile Projectile, LaunchEff
         var actor = battle.Fighter(root.Seat);
         var peer = battle.Fighter(1-root.Seat);
         int sign = (int)actor.Facing;
-        if (Projectile is not { RemainingHits: 1, Id: 1100, Animation: 8110, Priority: 10, Y: 1 } p ||
+        bool spent = root.SourceCommands?.Impact?.Receipt != null;
+        if (Projectile is not { Id: 1100, Animation: 8110, Priority: 10, Y: 1 } p ||
             Effect is not { Id: 0, Animation: 8109, Priority: 5, Y: 3, OffsetY: 4, OwnPal: true } e ||
-            Age is < 1 or > Limit || p.Born != battle.Frame - Age || p.Born < 0 ||
+            (spent ? p.RemainingHits != 0 || Age is not (8 or 9) : p.RemainingHits != 1 || Age is < 1 or > Limit) ||
+            p.Born != battle.Frame - Age || p.Born < 0 ||
             root.Number != 1100 || root.Time != 13 + Age || root.Ctrl || root.Pending ||
             actor.Health == 0 || actor.PositionY != 0 || actor.HitstopRemainingFrames != 0 ||
-            peer.LogicState != FighterLogicState.Standing || peer.RootReversal is not { Number: 0, Ctrl: true } ||
+            (!spent && (peer.LogicState != FighterLogicState.Standing || peer.RootReversal is not { Number: 0, Ctrl: true })) ||
             peer.IsInMove || peer.IsAirborne || peer.Health == 0 || peer.HitstopRemainingFrames != 0 ||
             peer.PositionY != 0 || peer.Facing == actor.Facing || CheckedPeerX != peer.PositionX ||
             !Enum.IsDefined(actor.Facing) || !Enum.IsDefined(peer.Facing) ||
             (peer.PositionX - actor.PositionX) * sign <= 0 ||
             p.Owner != root.Seat || e.Owner != root.Seat || actor.Facing != p.Facing ||
-            e.X != actor.PositionX || e.OffsetX != 27 * sign || p.X != actor.PositionX + (60 + 4 * Age) * sign)
+            e.X != actor.PositionX || e.OffsetX != 27 * sign || p.X != actor.PositionX + (60 + 4 * Math.Min(Age, Limit + 1)) * sign)
             throw new ArgumentException("Invalid launch owner, frame, animation or trajectory.");
     }
 }

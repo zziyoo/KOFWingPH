@@ -140,6 +140,11 @@ internal sealed class RootBank
                 peer.SourceBirth != null || peer.CommandHelpers != null ||
                 peer._lists.Any(list => list.Length != 0) || peer._headers.Count != 0)
                 throw new NotSupportedException("Unproved command, mirror or competing source domain.");
+            if (birth.Impact is {} impact)
+            {
+                impact.Bind(fighter, peer.Palette);
+                return new { Root = ordinary, SourceBirth, Launch = birth.Launch!.Program, Impact = impact.Program };
+            }
             if (birth.Launch is {} launch)
                 return new { Root = ordinary, SourceBirth, Launch = launch.Program };
             return new { Root = ordinary, SourceBirth };
@@ -201,6 +206,8 @@ internal sealed class RootReversalPlan
     {
         if (state.RoundTimerRemainingFrames.HasValue && _banks.Any(b => b.SourceBirth?.Launch != null))
             throw new NotSupportedException("Timeout during an unresolved command launch is not supported.");
+        for (int seat = 0; seat < 2; ++seat)
+            Bank(seat).SourceBirth?.Impact?.RequireRound(state, seat);
         if (state.Frame == 0)
         {
             if (state.Round.IsFinished || state.ScriptedPause != default || state.SuperPause != default ||
@@ -227,7 +234,11 @@ internal sealed class RootReversalPlan
         {
             var root = f.RootReversal!;
             if (root.Program != Key) throw new ArgumentException("Root checkpoint belongs to a different program.");
-            Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
+            // The two common get-hit states belong exclusively to the live receiver.
+            // CommandImpactState validates this pair jointly, including the pending header.
+            if (Bank(1-root.Seat).SourceBirth?.Impact == null ||
+                state.Fighter(1-root.Seat).RootReversal!.SourceCommands?.Impact?.Reaction == null)
+                Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
             var source = Bank(root.Seat).SourceBirth;
             if ((source is null) != (root.SourceCommands is null))
                 throw new ArgumentException("Missing or unexpected command object domain.");

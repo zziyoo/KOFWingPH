@@ -8,6 +8,9 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
     public CommandLaunchState? Launch { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CommandImpactState? Impact { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public CommandLaunchHold? LaunchHold { get; init; }
 
     internal const int Hitstop = 10;
@@ -18,6 +21,7 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
     {
         int seat = root.Seat;
         var o = Objects;
+        Impact?.Validate(battle, root);
         Launch?.Validate(battle, root);
         LaunchHold?.Validate(battle, root);
         if (o == null || root.CommandHelpers != null || o.PlanFingerprint != root.Program ||
@@ -69,6 +73,7 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
                 cells.Keys.Any(k => k is not ("var(1)" or "var(2)")) ||
                 cells.ContainsKey("var(1)") != cells.ContainsKey("var(2)") ||
                 cells.ContainsKey("var(1)") != banks[seat].ContainsKey("var(12)") ||
+                Impact != null && root.Number == 1100 && timer != (i == 0 ? 0 : 10) ||
                 value != Parent(seat) || timer is < 0 or > 10 || timer > item.StateTicks || timer > age ||
                 value != 0 && timer == 0 || cells.Count != 0 && LastRecognitionFrame < 0)
                 throw new ArgumentException("Invalid ordered command helper identity, age or local cells.");

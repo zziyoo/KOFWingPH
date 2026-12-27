@@ -85,15 +85,22 @@ internal sealed class CommandShotPlan
     // Already in world units. Both AIR sets have unit scale, no pivot or flip.
     // The zero-angle native test includes edge contact.
     internal bool Overlaps(LaunchProjectile p, FighterState peer)
+        => Intersects(_op.HitBox, p.X, p.Y, p.Facing, peer);
+
+    // The authored melee detector still has to award the hit. Require the
+    // checked native jab against the same neutral target independently.
+    internal bool JabOverlaps(FighterState actor, FighterState peer)
+        => Intersects([36, -86, 99, -55], actor.PositionX, 0, actor.Facing, peer);
+
+    private bool Intersects(ReadOnlySpan<int> box, FixedPoint x, int y, Facing facing, FighterState peer)
     {
-        var box = _op.HitBox;
-        var left = p.X + (p.Facing == Facing.Right ? box[0] : -box[2]);
-        var right = p.X + (p.Facing == Facing.Right ? box[2] : -box[0]);
+        var left = x + (facing == Facing.Right ? box[0] : -box[2]);
+        var right = x + (facing == Facing.Right ? box[2] : -box[0]);
         foreach (var hurt in _op.PeerNeutralBoxes)
         {
             var x1 = peer.PositionX + (peer.Facing == Facing.Right ? hurt[0] : -hurt[2]);
             var x2 = peer.PositionX + (peer.Facing == Facing.Right ? hurt[2] : -hurt[0]);
-            if (right >= x1 && left <= x2 && box[1] + p.Y <= hurt[3] && box[3] + p.Y >= hurt[1])
+            if (right >= x1 && left <= x2 && box[1] + y <= hurt[3] && box[3] + y >= hurt[1])
                 return true;
         }
         return false;
@@ -104,7 +111,14 @@ internal sealed class CommandShotPlan
         // A restore must not skip the first overlap by moving on before checking
         // the stored position. Only the admitted stationary neutral may be used.
         var p = state.Projectile;
-        for (int i = 0; i < state.Age; ++i)
+        int checkedAge = state.Age;
+        if (p.RemainingHits == 0)
+        {
+            if (!Overlaps(p, peer)) throw new ArgumentException("Spent projectile without contact.");
+            p = p with { X = p.X - (int)p.Facing * _op.VelocityX };
+            checkedAge = CommandLaunchState.Limit;
+        }
+        for (int i = 0; i < checkedAge; ++i)
         {
             if (Overlaps(p, peer)) throw new ArgumentException("Launch checkpoint already intersected the opponent.");
             p = p with { X = p.X - (int)p.Facing * _op.VelocityX };
@@ -125,6 +139,9 @@ internal sealed class CommandShotPlan
         // Update precedes the first eligible collision, even on the birth tick.
         p = p with { X = p.X + (int)p.Facing * _op.VelocityX };
         check = new(peer.Id, p.X, Overlaps(p, peer));
+        if (check.Overlap && actor.RootReversal?.SourceCommands?.Impact != null &&
+            state.Age == CommandLaunchState.Limit)
+            return state with { Projectile = p with { RemainingHits = 0 }, Age = state.Age + 1 };
         if (check.Overlap)
             throw new NotSupportedException("Contact requires live damage, meter and the opponent's hit program.");
         if (state.Age >= CommandLaunchState.Limit)

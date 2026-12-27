@@ -24,6 +24,7 @@ public sealed partial class SourceObjectPlan
     {
         public CommandBirthSlice Slice { get; }
         internal CommandShotPlan? Launch { get; }
+        internal CommandImpactPlan? Impact { get; }
         public int StartWait { get; }
         public int IntroTicks { get; }
         private readonly SourceOpeningTimeline _opening;
@@ -32,7 +33,8 @@ public sealed partial class SourceObjectPlan
         private const string Definition = "root-command";
         private const string IdCell = "var(27)", Parent = "var(12)", Local = "var(1)", Timer = "var(2)";
 
-        internal CommandBirth(ReadOnlySpan<byte> json, int startWait, int introTicks, byte[]? launch = null)
+        internal CommandBirth(ReadOnlySpan<byte> json, int startWait, int introTicks, byte[]? launch = null,
+            byte[]? impact = null)
         {
             var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
             var tree = JsonNode.Parse(json) as JsonObject ?? throw new JsonException("Expected one source slice.");
@@ -61,6 +63,8 @@ public sealed partial class SourceObjectPlan
                     throw new NotSupportedException("The launch audit requires the measured opening.");
                 Launch = new(launch, s);
             }
+            if (impact != null)
+                Impact = new(impact, launch ?? throw new ArgumentException("Impact requires the launch plan."));
             StartWait = startWait;
             IntroTicks = introTicks;
             _opening = new(startWait - 1, introTicks, 1, 0, 0);
@@ -107,6 +111,7 @@ public sealed partial class SourceObjectPlan
                 Slice.BufferFrames, recognized, hitPause);
             return new(objects, remaining, recognized ? frame : last?.LastRecognitionFrame ?? -1, pause)
             {
+                Impact = last?.Impact,
                 Launch = last?.Launch,
                 LaunchHold = last?.LaunchHold
             };
@@ -163,6 +168,8 @@ public sealed partial class SourceObjectPlan
             // reached selector and CountOwned above, never by this invariant.
             bool second = Phase(frame - 1) != 0;
             var domain = state.Objects;
+            if ((Impact == null) != (state.Impact == null))
+                throw new ArgumentException("Impact program mismatch.");
             if (Launch == null && (state.Launch != null || state.LaunchHold != null))
                 throw new ArgumentException("Unbound command projectile.");
             if (Phase(frame - 1) != 2 && (root.Number != 0 || root.Contact != RootContact.Fresh ||
