@@ -90,7 +90,11 @@ def compile_owner(sources, air, states):
             return vals
         # Initial live host only admits no move-induced push/launch and
         # independently verifies the lowered structural guard payment.
-        require(r['guardVelocity']==0 and r['hitTime']>0,'initial contact owner needs zero velocity and positive hit time')
+        v=r['guardVelocity']
+        require(r['hitTime']>0 and (v==0 or -8<=v<0 and float(v).is_integer() and
+                'guard.velocity' in fields and scalar(fields.get('ground.cornerpush.veloff','1'))==0 and r['hitTime']<=16),
+                'unproved bounded explicit guard velocity or zero cornerpush')
+        if v!=0:r['motionCornerpush']=0  # explicit zero, effective inherited guard offset verified above
         damage=pair('damage');get=pair('getpower');give=pair('givepower')
         r.update(triggerTime=int(fields['trigger1'].split('=')[1].strip()),
                  guardDamage=damage[1],attackerPower=get[1],receiverPower=give[1])

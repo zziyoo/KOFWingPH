@@ -1183,7 +1183,16 @@ public sealed partial class BattleSimulation
             LaunchReactionState? enteredGroundTech = null;
             HitRecoveryState hitRecovery = fighter.RecoveryAfterHit;
 
-            if(publicGuardActive)
+            if(sourceGuardAdvance is {} sourceGuardMotion&&sourceGuardMotion.Seat==i)
+            {
+                if(logic!=FighterLogicState.Blockstun||tick.MoveId!=null||
+                    x!=fighter.PositionX||y!=fighter.PositionY||vx!=FixedPoint.Zero||vy!=FixedPoint.Zero)
+                    throw new ArgumentException("Competing source guard movement.");
+                // Native guarded recoil enters the ordinary geometry phase
+                // before stage clamp, push and contact; legacy friction stays zero.
+                x=sourceGuardMotion.ExpectedX;
+            }
+            else if(publicGuardActive)
             {
                 if(fighter.PositionX==opponent.PositionX||(fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
                     throw new ArgumentException("Unproved public guard facing.");
@@ -2323,14 +2332,15 @@ public sealed partial class BattleSimulation
                 var own=attacker.SourceNeutral?.GuardContactOwner;
                 var target=contactReceiver.SourceNeutral?.GuardContactOwner;
                 if(blocked.Blocked&&blocked.SourceObjectId is null&&outcomes[other] is null&&
-                    own is not null&&target is not null&&blocked.KnockbackX==FixedPoint.Zero&&
+                    own is not null&&target is not null&&
                     candidates[i].PublicWalkCursor?.CommonGuardCursor is {} contactGuard&&blocked.ContactBox.HasValue&&
                     state.Fighter(i).PositionY==FixedPoint.Zero&&nextFighters[i].Health>0&&
                     state.Fighter(i).Facing!=state.Fighter(other).Facing&&
                     attacker.FindMoveById(blocked.MoveId)?.SourceProgram is {} program&&
                     nextFighters[other].SourceAction is {} action&&action.MoveId==blocked.MoveId&&
                     action.StartedFrame==blocked.AttackStartFrame&&action.ActiveHitDef==own.Site(program.State)&&
-                    blocked.AcquisitionHitDefController==action.ActiveHitDef)
+                    blocked.AcquisitionHitDefController==action.ActiveHitDef&&
+                    blocked.KnockbackX==GuardDescriptorX(own,program.State,state.Fighter(i).Facing))
                 {
                     var bound=own.Bind(program.State,target);
                     var reaction=bound.Enter(contactGuard.Posture=="C",
@@ -2345,10 +2355,17 @@ public sealed partial class BattleSimulation
                         state.Fighter(other).HitstopRemainingFrames==0&&
                         nextFighters[i].PositionX==state.Fighter(i).PositionX&&nextFighters[other].PositionX==state.Fighter(other).PositionX)
                     {
+                        if(own.Knockback(program.State)!=FixedPoint.Zero&&
+                            (ExactGuardFloat(SourceFloat32.FromFixed(state.Fighter(i).PositionX))!=state.Fighter(i).PositionX||
+                             ExactGuardFloat(SourceFloat32.FromFixed(state.Fighter(other).PositionX))!=state.Fighter(other).PositionX))
+                            throw new ArgumentException("Source guard origin is not exactly projectable.");
                         var pendingGuard=new SourceGuardReactionState(other,blocked.MoveId,program.State,action.ActiveHitDef,
-                            blocked.AttackStartFrame,state.Frame,reaction){Payment=blocked.SourceGuardPayment};
+                            blocked.AttackStartFrame,state.Frame,reaction){Payment=blocked.SourceGuardPayment,
+                                Motion=own.Knockback(program.State)==FixedPoint.Zero?null:
+                                    new(state.Fighter(i).PositionX,state.Fighter(other).PositionX,state.Fighter(i).PositionX)};
                         nextFighters[i]=nextFighters[i] with {SourceNeutral=null,SourceGuardReaction=pendingGuard,
                             HitstopRemainingFrames=0,StunRemainingFrames=pendingGuard.ProjectionStun,
+                            VelocityX=FixedPoint.Zero,KnockbackFriction=FixedPoint.Zero,
                             GroundGuardCrouching=reaction.Reaction.Posture=="C"};
                         nextFighters[other]=nextFighters[other] with {HitstopRemainingFrames=bound.InitialAttackerPause-1};
                         continue;
@@ -2364,7 +2381,7 @@ public sealed partial class BattleSimulation
             var prior=state.Fighter(seat);var after=nextFighters[seat];var pendingGuard=guardAdvance.Next;
             if(outcomes.Any(o=>o.HasValue)||nextRound.IsFinished||nextOutro.IsActive||
                 after.LogicState!=FighterLogicState.Blockstun||after.MoveId!=null||after.HitstopRemainingFrames!=0||
-                after.PositionX!=prior.PositionX||after.PositionY!=prior.PositionY||after.Facing!=prior.Facing||
+                after.PositionX!=guardAdvance.ExpectedX||after.PositionY!=prior.PositionY||after.Facing!=prior.Facing||
                 after.Health!=prior.Health||after.Power!=prior.Power||
                 nextFighters[1-seat].PositionX!=state.Fighter(1-seat).PositionX)
                 throw new ArgumentException("Competing source guard continuation.");

@@ -68,9 +68,9 @@ internal sealed class SourceGuardContactOwner
                 time!=r.GetProperty("triggerTime").GetInt32())
                 throw new ArgumentException("Guard receipt activation time drift.");
             int Timer(string k)=>r.GetProperty(k).GetInt32();
-            if(r.GetProperty("guardVelocity").GetSingle()!=0||Timer("hitTime")<1||
+            if(Timer("hitTime")<1||
                 m.Attacks.Select(x=>x.ContactGroup).Distinct().Count()!=1||
-                m.Attacks.Any(a=>a.BlockKnockback!=FixedPoint.Zero||a.DynamicGuardDamage!=null||
+                m.Attacks.Any(a=>a.BlockKnockback!=Knockback(p.State)||a.DynamicGuardDamage!=null||
                     a.BlockstunFrames!=Timer("hitTime")||a.GuardDamage!=Timer("guardDamage")||
                     a.GetPowerGuard!=Timer("attackerPower")||a.GivePowerGuard!=Timer("receiverPower")||
                     a.ResolveMeleeHitstop(true)!=new HitstopPair(Timer("attackerPause"),Timer("shakeTime"))))
@@ -81,6 +81,17 @@ internal sealed class SourceGuardContactOwner
     {
         var r=_attacks[state];
         return (r.GetProperty("guardDamage").GetInt32(),r.GetProperty("attackerPower").GetInt32(),r.GetProperty("receiverPower").GetInt32());
+    }
+    internal FixedPoint Knockback(int state)
+    {
+        var raw=_attacks[state];
+        float v=raw.GetProperty("guardVelocity").GetSingle();
+        if(!float.IsFinite(v)||v>0||v< -8||v!=MathF.Truncate(v)||
+            v!=0&&(raw.GetProperty("hitTime").GetInt32()>16||
+                raw.GetProperty("origins").GetProperty("velocity").GetString()!="guard.velocity"||
+                !raw.TryGetProperty("motionCornerpush",out var corner)||corner.GetInt32()!=0))
+            throw new ArgumentException("Unproved source guard velocity.");
+        return FixedPoint.FromInt((int)-v);
     }
     internal bool IsZeroPayment(int state)=>Payment(state)==(0,0,0);
     internal int Site(int state)=>_attacks[state].GetProperty("controllerIndex").GetInt32();

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.State;
 
@@ -10,6 +11,8 @@ public sealed record SourceGuardReactionState(int AttackerSeat,string MoveId,int
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardPayment? Payment {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardMotion? Motion {get;init;}
     [JsonIgnore]
     internal int ProjectionStun => 2 + Clock.Shake + Math.Max(0,Clock.Hit);
 }
@@ -26,3 +29,8 @@ public sealed record SourceGuardPayment(int Damage,int AttackerPower,int Receive
         InitialLife>Damage&&InitialAttackerPower is >=0 and <=FighterState.MaxPower&&
         InitialReceiverPower is >=0 and <=FighterState.MaxPower;
 }
+
+
+// Native float projection is authoritative, never the legacy linear
+// velocity. Anchor the other root and the exact committed X.
+public sealed record SourceGuardMotion(FixedPoint InitialReceiverX,FixedPoint AttackerX,FixedPoint ReceiverX);

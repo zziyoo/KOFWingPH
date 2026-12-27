@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Simulation;
 
 public sealed partial class BattleSimulation
 {
-    // This scope isolates one immobile, ordinary nonlethal guard contact.
+    // This scope isolates one isolated, ordinary nonlethal guard contact.
     // No other root, object, pause, KO, or input-cancel semantics are claimed.
     private bool AdmitsSourceGuardHost(BattleState state) =>
         _sourceObjects is null && _training is null && !_hasReflection && ReversalPlan is null &&
@@ -36,14 +36,15 @@ public sealed partial class BattleSimulation
         var f=fighters[seat];var enemy=fighters[other];
         if(!AdmitsSourceGuardHost(state)||state.Fighters.Any(x=>x.SourceGuardReaction!=null)||
             !hit.Blocked||hit.SourceObjectId.HasValue||outcomes[other].HasValue||!hit.ContactBox.HasValue||
-            hit.KnockbackX!=FixedPoint.Zero||candidates[seat].PublicWalkCursor?.CommonGuardCursor is null||
+            candidates[seat].PublicWalkCursor?.CommonGuardCursor is null||
             state.Fighter(other).HitstopRemainingFrames!=0||f.PositionX!=state.Fighter(seat).PositionX||
             enemy.PositionX!=state.Fighter(other).PositionX||enemy.DamageScript.RandomState!=0||f.DamageScript.RandomState!=0||
             !NeutralGuardDamage(a,d)||a.SourceNeutral?.GuardContactOwner is not {} own||
             d.SourceNeutral?.GuardContactOwner is not {} receiver||!own.NeutralPaymentBase||!receiver.NeutralPaymentBase||
             a.FindMoveById(hit.MoveId)?.SourceProgram is not {} program||
             enemy.SourceAction is not {} action||action.MoveId!=hit.MoveId||action.StartedFrame!=hit.AttackStartFrame||
-            own.Site(program.State)!=action.ActiveHitDef||hit.AcquisitionHitDefController!=action.ActiveHitDef)
+            own.Site(program.State)!=action.ActiveHitDef||hit.AcquisitionHitDefController!=action.ActiveHitDef||
+            hit.KnockbackX!=GuardDescriptorX(own,program.State,f.Facing))
             return null;
         var source=own.Payment(program.State);
         if(source==(0,0,0)||source!=(hit.Damage,hit.AttackerPower,hit.DefenderPower))
@@ -55,7 +56,18 @@ public sealed partial class BattleSimulation
         return payment.Valid?payment:null;
     }
 
-    private (int Seat,SourceGuardReactionState? Next,SourceRootNeutralState? Returned,SourceGuardReactionState? PayNow)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
+    private static FixedPoint GuardDescriptorX(SourceGuardContactOwner owner,int sourceState,Facing facing)=>
+        facing==Facing.Right?-owner.Knockback(sourceState):owner.Knockback(sourceState);
+
+    private static FixedPoint ExactGuardFloat(uint bits)
+    {
+        var projected=SourceFloat32.Project(bits);
+        if((bits&0x7fffffffu)!=0&&SourceFloat32.FromFixed(projected)!=bits)
+            throw new ArgumentException("Source guard displacement is not exactly projectable.");
+        return projected;
+    }
+
+    private (int Seat,SourceGuardReactionState? Next,SourceRootNeutralState? Returned,SourceGuardReactionState? PayNow,FixedPoint ExpectedX)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
     {
         int seat=state.Fighter(0).SourceGuardReaction is not null?0:
             state.Fighter(1).SourceGuardReaction is not null?1:-1;
@@ -99,22 +111,45 @@ public sealed partial class BattleSimulation
         }
         else if(!source.IsZeroPayment(p.SourceState))
             throw new ArgumentException("Source guard payment owner missing.");
+        bool moving=source.Knockback(p.SourceState)!=FixedPoint.Zero;
+        if(moving!=(p.Motion is not null)||p.Motion is {} anchor&&
+            (anchor.ReceiverX!=f.PositionX||anchor.AttackerX!=enemy.PositionX||
+             p.Clock.ActiveTicks==0&&anchor.InitialReceiverX!=f.PositionX||
+             (f.Facing==Facing.Right?(anchor.InitialReceiverX< anchor.ReceiverX||anchor.InitialReceiverX>=anchor.AttackerX):
+                 (anchor.InitialReceiverX>anchor.ReceiverX||anchor.InitialReceiverX<=anchor.AttackerX))))
+            throw new ArgumentException("Source guard motion owner drift.");
         var bound=source.Bind(p.SourceState,receiver);
         // Native char.tick consumes one count on the contact tick. Thus
         // remaining following frozen actions = max(1, authored+1)-1.
         if(enemy.HitstopRemainingFrames!=Math.Max(0,bound.InitialAttackerPause-1-p.Clock.ActiveTicks))
             throw new ArgumentException("Source guard attacker pause clock drift.");
         var step=bound.Step(p.Clock,false,(input.ForPlayer(seat)&InputBits.Down)!=0);
-        if((step.Reaction.LocalDisplacementX&0x7fffffffu)!=0||(step.After.Reaction.VelocityX&0x7fffffffu)!=0)
+        var expected=f.PositionX;
+        SourceGuardMotion? motionAfter=p.Motion;
+        if(moving)
+        {
+            uint world=f.Facing==Facing.Right?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
+            var delta=ExactGuardFloat(world);
+            _=ExactGuardFloat(step.After.Reaction.VelocityX);
+            var priorBits=SourceFloat32.FromFixed(f.PositionX);
+            if(ExactGuardFloat(priorBits)!=f.PositionX)
+                throw new ArgumentException("Source guard origin is not exactly projectable.");
+            expected=ExactGuardFloat(SourceFloat32.Add(priorBits,world));
+            if(expected!=f.PositionX+delta||expected<_stage.MinX||expected>_stage.MaxX||
+                (delta!=FixedPoint.Zero&&(f.Facing==Facing.Right?delta>FixedPoint.Zero:delta<FixedPoint.Zero)))
+                throw new ArgumentException("Source guard motion crosses stage or exact projection boundary.");
+            motionAfter=p.Motion! with{ReceiverX=expected};
+        }
+        else if((step.Reaction.LocalDisplacementX&0x7fffffffu)!=0||(step.After.Reaction.VelocityX&0x7fffffffu)!=0)
             throw new ArgumentException("Unproved source guard displacement.");
         if(step.Reaction.ReturnState is int terminal)
         {
             var relative=DirectionResolver.Resolve(input.ForPlayer(seat),f.Facing);
             var returned=d.SourceNeutral!.StepGuardHitReturn(f,state.Frame,relative,HasGuardThreat(state,seat),
                 step.After.Reaction,terminal);
-            return (seat,null,returned,payNow);
+            return (seat,null,returned,payNow,expected);
         }
-        return (seat,p with{Clock=step.After},null,payNow);
+        return (seat,p with{Clock=step.After,Motion=motionAfter},null,payNow,expected);
     }
 }
 
