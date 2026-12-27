@@ -5,7 +5,7 @@ from .source_float import bits
 from .state200 import collision_boxes
 
 
-def instructions(lines, require, *, run_flags=False):
+def instructions(lines, require, *, run_flags=False, backdash=False):
     """Preserve source order and nested if/else; reject every unknown statement."""
     rows=[(n,code.partition('#')[0].strip()) for n,code in lines]
     rows=[r for r in rows if r[1]]
@@ -31,6 +31,19 @@ def instructions(lines, require, *, run_flags=False):
                 fields.append([name,value.strip()])
             require(fields==[['flag','noWalk'],['flag2','noAutoTurn']],'unproved ordered run flags')
             return [line,'assertspecial',fields],i+1
+        if backdash and (m:=re.fullmatch(r'(ctrlSet|posSet|makeDust)\{(.+)\}',code)):
+            fields=[]
+            for field in m[2].split(';'):
+                name,sep,value=field.strip().partition(':')
+                require(sep and name in ('value','y','pos','spacing'),'unknown backdash operand')
+                value=value.strip()
+                if name=='pos':
+                    pair=value.split(',')
+                    require(len(pair)==2,'unproved dust position')
+                    fields.append([name,[expr(v.strip()) for v in pair]])
+                else:fields.append([name,expr(value)])
+            require(len({k for k,_ in fields})==len(fields),'duplicated backdash operand')
+            return [line,m[1].lower(),fields],i+1
         if m:=re.fullmatch(r'(velSet|velMul|changeState|changeAnim)\{(.+)\}',code):
             fields=[]
             for field in m[2].split(';'):

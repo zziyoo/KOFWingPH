@@ -342,3 +342,18 @@ def compile_run(sources, raw_air):
     return dict(program=p,standingProgram=standing[0],dependency=dict(source=100,target=0,kind='changestate',
                 line=185,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False),
                 dependencyClosed=False,finalLinked=False)
+
+
+def compile_backdash(sources,raw_air):
+    """Compile selected 105/106 and actual 0, without a live BB host."""
+    from .common_backdash import program as backdash_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'backdash requires verified external library')
+    p=backdash_program(sources.native_common,library,ir,require,PIN[FILE])
+    standing=[r['program'] for r in library['products'] if r['program']['state']==0]
+    require(len(standing)==1,'backdash release requires selected public standing program')
+    deps=[dict(source=a,target=b,kind='changestate',line=line,file=FILE,provider='ikemen-common-zss',
+               dependencyClosed=False,finalLinked=False) for a,b,line in ((105,106,198),(106,0,214))]
+    return dict(program=p,standingProgram=standing[0],dependencies=deps,dependencyClosed=False,finalLinked=False)
