@@ -176,8 +176,12 @@ public sealed partial class NormalThrowProgram
         var p=actor ? r.Actor : r.Target;
         var body=_image.Recovery;
         bool issuing=actor && p.State==_bind.Issuer;
+        // A masked NT ends this tick in 800. There is no throw relation or
+        // hit confirmation, and its following strike has not executed yet.
+        bool entry=actor && p.State==_image.Hit.Entry;
         var logic=p.State switch {
             0 or 20 => FighterLogicState.Standing,
+            _ when entry => FighterLogicState.Active,
             _ when issuing => FighterLogicState.Recovery,
             _ when p.State==_bind.Receiver && p.Time<=_image.TurnAt => FighterLogicState.Thrown,
             _ when p.State==_bind.Receiver => FighterLogicState.AirHitstun,
@@ -196,9 +200,11 @@ public sealed partial class NormalThrowProgram
             StunRemainingFrames=logic==FighterLogicState.Wakeup ? body.RiseTicks+1-p.Time :
                 logic==FighterLogicState.Knockdown ? 1 : 0,
             LastThrowStartFrame=actor ? -1 : r.Contact ?? -1,
-            MoveId=issuing ? "normal" : null, MoveStartedFrame=issuing ? r.Contact!.Value : -1,
-            PhaseRemainingFrames=issuing ? _bind.Duration+1-p.Time : 0,
-            MoveElapsedFrames=issuing ? p.Time+1 : 0, HitConfirmFrame=issuing ? r.Contact!.Value : -1
+            MoveId=issuing || entry ? "normal" : null,
+            MoveStartedFrame=entry ? input.Frame : issuing ? r.Contact!.Value : -1,
+            PhaseRemainingFrames=entry ? 1 : issuing ? _bind.Duration+1-p.Time : 0,
+            MoveElapsedFrames=entry ? 1 : issuing ? p.Time+1 : 0,
+            HitConfirmFrame=issuing ? r.Contact!.Value : -1
         };
     }
 
