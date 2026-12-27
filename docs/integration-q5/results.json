@@ -1,0 +1,389 @@
+{
+  "scope": {
+    "q4": "50fc37a8a436bcac7acae5cebb9b0362f893be16",
+    "base": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+    "p": "7130432f14056a89f36938756e5f455ef42a3035",
+    "core": "8f4b8efc526182d1dc6e2edd34c38da3150bb60d",
+    "exact": 17,
+    "adapted": [
+      "NewKOF.csproj",
+      "core/BattleCore/Authoring/FighterAuthoringView.cs",
+      "core/BattleCore/Combat/AttackDefinition.cs",
+      "core/BattleCore/Combat/CounterHitRules.cs",
+      "core/BattleCore/Combat/GuardThreat.cs",
+      "core/BattleCore/Combat/HitDetection.cs",
+      "core/BattleCore/Combat/MoveDefinition.cs",
+      "core/BattleCore/Combat/MovementDefinition.cs",
+      "core/BattleCore/Combat/ProjectileTimeline.cs",
+      "core/BattleCore/Data/FighterDataDtos.cs",
+      "core/BattleCore/Data/FighterDataLoader.cs",
+      "core/BattleCore/Presentation/AnimationResolver.cs",
+      "core/BattleCore/Simulation/BattleEvent.cs",
+      "core/BattleCore/Simulation/BattleSimulation.cs",
+      "docs/R18_PLAYER_RECOVERY.md",
+      "scripts/BattleScene.cs",
+      "scripts/Game/GameHud.cs",
+      "scripts/Game/GameRoot.cs",
+      "tests/BattleCore.Tests/PlayerRecoveryRulesTests.cs",
+      "tests/BattleCore.Tests/R17RecoveryTests.cs",
+      "tests/GodotHudAcceptance/MechanicsProbe.cs",
+      "tests/MechanicsRollback/MechanicsRollback.csproj",
+      "tests/MechanicsRollback/Program.cs"
+    ],
+    "support": [
+      "core/BattleCore/Combat/RootReversalPlan.cs",
+      "core/BattleCore/Combat/SourceObjectCombat.cs",
+      "core/BattleCore/Combat/SourceObjectPlan.cs",
+      "core/BattleCore/Simulation/BattleSimulation.SourceObjects.cs",
+      "tests/BattleCore.Tests/Q5MechanicsTests.cs",
+      "tools/O2Replay/ReplayV29.cs"
+    ]
+  },
+  "core": {
+    "q4": 6921,
+    "p": 41,
+    "q5": 4,
+    "manualOptions": 2,
+    "missing": 0,
+    "failed": 0,
+    "skipped": 0,
+    "added": {
+      "CounterHitContractTests": 16,
+      "PlayerRecoveryRulesTests": 12,
+      "ProximityGuardTests": 13,
+      "R19CommandBranchTests": 4
+    },
+    "passed": 6966,
+    "priorSHA256": "3e519898a6547912cc94bb18c456bc83fd61538ee463e2cc088989a8014b8379",
+    "resultsSHA256": "8ab68611d2bd684f7194c01bb97f3b566aa3f53d673683dc040ba20a321fb0f5",
+    "runs": {
+      "c.trx": {
+        "count": 79,
+        "sha256": "ac4f030f2cf315810fd90cfe11d39a8a92ab49651df1812e80a87fc97d9636e0"
+      },
+      "e.trx": {
+        "count": 518,
+        "sha256": "0fe30cb008835e2b5c75166e99379f3a5a0c615705a0a84ab69adc5a626e9eb1"
+      },
+      "f.trx": {
+        "count": 921,
+        "sha256": "75e39f0ee1d9d3e4c92ad253d0d019f0c5cfc0dcd0e221b03a07225fb81d75a3"
+      },
+      "f55.trx": {
+        "count": 58,
+        "sha256": "331d7fd16fe594da8816b751f826d102d86622692b61a6922e1c0f4f587510e1"
+      },
+      "legacy.trx": {
+        "count": 4643,
+        "sha256": "3ce96774c8e37e375e68396f385cf64a214ecc6a0de29ffe28684b94e590a9c6"
+      },
+      "shared.trx": {
+        "count": 747,
+        "sha256": "93a46789e9614ecf4472bdc1c47fcd8ae9c50739935eababb9cafed3d2b4e7b7"
+      }
+    }
+  },
+  "o2": {
+    "revision": "60f8085466a667795f71179a41d56e4dca1c2646",
+    "files": {
+      "legacy-off.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "legacy-on.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "n2-off.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-on.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-off.checkpoints": {
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "n2-on.jsonl.poses": {
+        "bytes": 298556,
+        "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+      },
+      "roster.bin": {
+        "bytes": 11386899,
+        "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+      }
+    },
+    "fixtures": {
+      "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+      "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+    },
+    "frames": {
+      "N": 1466,
+      "N2": 7202,
+      "roster": 316087
+    },
+    "total": 324755,
+    "rounds": 162,
+    "events": 12138,
+    "outcomes": 14,
+    "rejected": 12
+  },
+  "trajectory": {
+    "zeroRise": {
+      "rise": 0,
+      "frames": 316087,
+      "events": 12138,
+      "eventsByType": {
+        "AttackActive": 2385,
+        "Blocked": 646,
+        "BlockstunStarted": 646,
+        "DoubleKnockout": 1,
+        "Hit": 1552,
+        "HitstunStarted": 1552,
+        "Knockout": 129,
+        "MoveStarted": 3632,
+        "ProjectileBlocked": 245,
+        "ProjectileClash": 8,
+        "ProjectileHit": 468,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 201,
+        "ThrowDamage": 144,
+        "ThrowHit": 155,
+        "ThrowRelease": 135,
+        "ThrowTech": 44,
+        "TimeOver": 32
+      },
+      "counters": 345,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 30,
+        "Hit.Startup.P1": 86,
+        "Hit.Startup.P2": 73,
+        "ProjectileHit.Active.P1": 8,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 47
+      }
+    },
+    "explicitRise": {
+      "rise": 20,
+      "frames": 316839,
+      "events": 12184,
+      "eventsByType": {
+        "AttackActive": 2404,
+        "Blocked": 642,
+        "BlockstunStarted": 642,
+        "DoubleKnockout": 1,
+        "Hit": 1558,
+        "HitstunStarted": 1558,
+        "Knockout": 129,
+        "MoveStarted": 3654,
+        "ProjectileBlocked": 251,
+        "ProjectileClash": 8,
+        "ProjectileHit": 472,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 197,
+        "ThrowDamage": 144,
+        "ThrowHit": 153,
+        "ThrowRelease": 135,
+        "ThrowTech": 41,
+        "TimeOver": 32
+      },
+      "counters": 344,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 31,
+        "Hit.Startup.P1": 89,
+        "Hit.Startup.P2": 68,
+        "ProjectileHit.Active.P1": 9,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 46
+      }
+    }
+  },
+  "rendering": {
+    "frames": [
+      12,
+      12
+    ],
+    "settings": 22,
+    "checks": 36,
+    "recordedFrames": 85,
+    "shutdown": []
+  },
+  "rollback": {
+    "cases": 16,
+    "confirmed": 768,
+    "replayed": 232
+  },
+  "d13": {
+    "d12": {
+      "accepted": 0,
+      "refused": 16
+    },
+    "off": {
+      "accepted": 0,
+      "refused": 16
+    },
+    "on": {
+      "accepted": 16,
+      "refused": 0
+    }
+  },
+  "checkpoint": {
+    "legacyFiles": 156,
+    "branchDigestsEqual": true,
+    "d13": {
+      "source": "b4f6be1d2704bf4145a8eaf79e3d3afb4777fb20",
+      "steps": {
+        "near1": 422,
+        "near2": 422,
+        "nearGuard1": 422,
+        "nearGuard2": 422,
+        "control1": 440,
+        "control2": 440,
+        "pause1": 447,
+        "pause2": 447,
+        "super1": 447,
+        "super2": 447,
+        "miss1": 446,
+        "miss2": 446,
+        "nearWall1": 422,
+        "nearWall2": 422,
+        "nearGuardWall1": 422,
+        "nearGuardWall2": 422
+      },
+      "transitions": 6936,
+      "commonInitialStates": 16,
+      "differentWirePairs": 6936,
+      "nextStepRejections": 32,
+      "originalWireAndOutputsSHA256": {
+        "near1": "cdf2341538fac662f1a7dc107831e0e515198f008ee94637dbb60e6383fc1339",
+        "near2": "5c3150ae643f268cc38cb89c1729b1264c500204478450beceb7e1ed7d5ae402",
+        "nearGuard1": "bf8ebc824032aa0045e4a73969be3aa6e617f88b26a9e063d596042a58914dd2",
+        "nearGuard2": "a85a58793be7fc9d210ccc362ac3687818b66b017c2e53bebe406411dfefb555",
+        "control1": "50753a76174182bae678a295ae6cad56dc85366fe6f549970602d8e827801daf",
+        "control2": "bfca109ed4042ec1517b2b8f8a7e1ad049c2089c4cd1334e4df86d3f7621c9e2",
+        "pause1": "f37b680304560f49e0f3013c9ff9acbc127d9c525d305b3dba5c213cec9227cc",
+        "pause2": "4191264581bd15c55eb4063e00096101c7a7c39cbe54f672372efe7701779ebe",
+        "super1": "32c3f954dae2cd6b8d9f9136c13791347fe9da200ede51c1f4fe703f91d4bc1b",
+        "super2": "3e90aa7d757b330955ebd2a7b06e143e8aebaa1dd9233951a2bbc3b92a2acf5e",
+        "miss1": "021cd296598c7bd8bbcef468923e2bc1c653827bc54c07c7b92432087ceebf67",
+        "miss2": "12bc78e06aaa0e11d846545a5773450c0d45c2f64da95dca1a4ec3340753540c",
+        "nearWall1": "a141ec6a7e69f0a09533897234f75832b3dabf5ac830009685846ac730a1a601",
+        "nearWall2": "9a670d91526b52a0502c746173690b13f8f6a6af9c22a5ad66b3a85a46e01f97",
+        "nearGuardWall1": "46e9e4873fcafc2b35192b3e1afec163948053bdb07f286bd97b28342ce695c7",
+        "nearGuardWall2": "32399a8a880cac369c22cd22e96f80b29379ccf3f04767a8ddb1f750c1727657"
+      }
+    }
+  },
+  "f9": {
+    "repeatSHA256": "4633d51f02ddfcb539efd4bc684d573015b66d3be6a7ebbc70da249f891e8d7b",
+    "dashSHA256": "3455e75952fe25df2a407c2e252281914b2512511ef44144f7e252a8c0ef59df",
+    "pairs": 24,
+    "frames": 9652,
+    "payments": 52,
+    "blocked215": 4,
+    "contacts216": 20,
+    "casesWith216": 18,
+    "dashPairs": 8,
+    "dashFrames": 5268,
+    "dashPayments": 12,
+    "reacquired375": 4
+  },
+  "matrix": {
+    "blob": "b8905dcc1f7a00683f1143580ffe023a6351fbd1",
+    "rows": 14,
+    "groups": {
+      "standard": {
+        "rows": 5,
+        "gaps": 3109
+      },
+      "ordered": {
+        "rows": 5,
+        "gaps": 4493
+      },
+      "neutral": {
+        "rows": 4,
+        "gaps": 2728
+      }
+    },
+    "cases": [
+      [
+        "standard",
+        "Terry98",
+        1084
+      ],
+      [
+        "standard",
+        "CloneZero2000",
+        451
+      ],
+      [
+        "standard",
+        "KyoOrochiType",
+        379
+      ],
+      [
+        "standard",
+        "Rugal2002",
+        861
+      ],
+      [
+        "standard",
+        "Krizalid",
+        334
+      ],
+      [
+        "ordered",
+        "Terry98",
+        1455
+      ],
+      [
+        "ordered",
+        "CloneZero2000",
+        671
+      ],
+      [
+        "ordered",
+        "KyoOrochiType",
+        535
+      ],
+      [
+        "ordered",
+        "Rugal2002",
+        1238
+      ],
+      [
+        "ordered",
+        "Krizalid",
+        594
+      ],
+      [
+        "neutral",
+        "Terry98",
+        1082
+      ],
+      [
+        "neutral",
+        "CloneZero2000",
+        451
+      ],
+      [
+        "neutral",
+        "Rugal2002",
+        861
+      ],
+      [
+        "neutral",
+        "Krizalid",
+        334
+      ]
+    ]
+  }
+}
