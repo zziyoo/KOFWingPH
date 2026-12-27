@@ -35,6 +35,7 @@ internal sealed class RootBank
 {
     internal int Palette { get; }
     internal RootCommandHelperPlan? CommandHelpers { get; }
+    internal SourceObjectPlan.CommandBirth? SourceBirth { get; }
     internal bool HasFreeze => _lists.Any(l => l.Any(r => r is RootFreeze));
     private readonly Dictionary<string, RootMove> _moves;
     private readonly Dictionary<int, RootHeader> _headers;
@@ -48,9 +49,18 @@ internal sealed class RootBank
 
     internal RootBank(int palette, RootMove[] moves, RootHeader[] headers, RootRule[]? minus3 = null,
         RootRule[]? minus2 = null, RootRule[]? minus1 = null, int[]? singleHolds = null,
-        RootCommandHelperPlan? commandHelpers = null)
+        RootCommandHelperPlan? commandHelpers = null, SourceObjectPlan.CommandBirth? sourceBirth = null)
     {
         Palette = palette;CommandHelpers = commandHelpers;
+        SourceBirth = sourceBirth;
+        if (sourceBirth is {} birth && (commandHelpers != null || palette != 12 ||
+            minus3 is { Length: > 0 } || minus2 is { Length: > 0 } ||
+            minus1 is not [RootBufferedRoute route] || route.Index != birth.Slice.CommandOrdinal ||
+            route.Number != birth.Slice.TargetState || headers is not [var only] ||
+            only != new RootHeader(route.Number, false, route.Number) ||
+            moves is not [{Number: 200, Animation: 200, BorrowOnHit: null, OwnOnGuard: null}] ||
+            singleHolds is {Length: > 0}))
+            throw new NotSupportedException("Cannot mix a reviewed birth slice with unrelated root rules.");
         _singleHolds = (singleHolds ?? []).ToHashSet();
         _moves = moves.ToDictionary(m => m.Id);
         _headers = headers.ToDictionary(h => h.Number);
@@ -79,7 +89,7 @@ internal sealed class RootBank
                     RootSelf s => list == -2 && s.Palette is >= 1 and <= 12 &&
                         new[] { s.Standing, s.Crouching, s.Air }.All(_headers.ContainsKey),
                     RootOverride c => list == -1 && SingleButton(c.Button) && _headers.ContainsKey(c.Number),
-                    RootBufferedRoute b => list == -1 && CommandHelpers!=null && _headers.ContainsKey(b.Number),
+                    RootBufferedRoute b => list == -1 && (CommandHelpers!=null || SourceBirth!=null) && _headers.ContainsKey(b.Number),
                     RootFreeze p => list == -2 && SingleButton(p.Button) &&
                         p.Duration is >= 1 and <= ScriptedPauseState.ResetCounter,
                     _ => false
@@ -118,6 +128,20 @@ internal sealed class RootBank
             Fighter = fighter, Palette, Holds = _singleHolds.Order(), Moves = _moves.Values, Headers = _headers.Values,
             Lists = _lists.Select(list => list.Select(r => new { Kind = r.GetType().Name, Rule = (object)r }))
         };
+        if (SourceBirth is {} birth)
+        {
+            var motion = fighter.Commands.SingleOrDefault(c => c.CommandId == SourceObjectPlan.CommandBirth.Motion);
+            if (JsonSerializer.Serialize(motion) != JsonSerializer.Serialize(birth.Command()) ||
+                fighter.Commands.Count != 2 || fighter.Moves.Any(m =>
+                    m.CommandId == SourceObjectPlan.CommandBirth.Motion || m.Reversals.Count != 0 ||
+                    m.AllowedFrom != MoveAllowedStates.Standing ||
+                    m.Attacks is not [{ HitstopFrames: SourceCommandState.Hitstop, HitstopByOutcome: null }]) ||
+                peer._moves.Count != 1 || peer._moves.Values.Any(m => m.BorrowOnHit != null || m.OwnOnGuard != null) ||
+                peer.SourceBirth != null || peer.CommandHelpers != null ||
+                peer._lists.Any(list => list.Length != 0) || peer._headers.Count != 0)
+                throw new NotSupportedException("Unproved command, mirror or competing source domain.");
+            return new { Root = ordinary, SourceBirth };
+        }
         return CommandHelpers is null ? ordinary : new { Root = ordinary, CommandHelpers };
     }
 
@@ -161,7 +185,7 @@ internal sealed class RootReversalPlan
         Roster = roster;
         _banks = [first, second];
         if (roster.UsePlayerRecoveryRules || roster.ActionBufferFramesOverride != null ||
-            (_banks.Any(b => b.CommandHelpers is not null) && _banks.Any(b => b.HasFreeze)))
+            (_banks.Any(b => b.CommandHelpers is not null || b.SourceBirth is not null) && _banks.Any(b => b.HasFreeze)))
             throw new NotSupportedException("Only ordinary two-root rounds.");
         // Compatibility check, never a whitelist or a source of controller results.
         var bound = new {
@@ -187,7 +211,7 @@ internal sealed class RootReversalPlan
             return;
         }
         RootReversalState.Validate(state);
-        if (_banks.Any(b => b.CommandHelpers is not null) &&
+        if (_banks.Any(b => b.CommandHelpers is not null || b.SourceBirth is not null) &&
             (state.ScriptedPause.IsActive || state.SuperPause.IsActive))
             throw new NotSupportedException("Global freezes are not proved for command helpers.");
         foreach (var f in state.Fighters)
@@ -195,6 +219,10 @@ internal sealed class RootReversalPlan
             var root = f.RootReversal!;
             if (root.Program != Key) throw new ArgumentException("Root checkpoint belongs to a different program.");
             Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
+            var source = Bank(root.Seat).SourceBirth;
+            if ((source is null) != (root.SourceCommands is null))
+                throw new ArgumentException("Missing or unexpected command object domain.");
+            source?.Require(root, state.Frame);
             var helper=Bank(root.Seat).CommandHelpers;
             if((helper is null)!=(root.CommandHelpers is null))throw new ArgumentException("Missing or unexpected root command-helper state.");
             if(helper is not null)helper.Validate(root.CommandHelpers!,state.Frame,state.Round.IsFinished);

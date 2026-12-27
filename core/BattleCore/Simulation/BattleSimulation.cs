@@ -1519,6 +1519,9 @@ public sealed partial class BattleSimulation
                 if (request.Super) superPauseRequest = new(i, request.Duration, 0);
                 else rootPause = new(i == 0 ? request.Duration : 0, i == 1 ? request.Duration : 0, true);
             }
+            // Direct idle command helpers (including births) run after both
+            // root bodies and before this tick's collision and hitstop.
+            foreach (var root in roots) root.ExecuteCommandHelpers();
         }
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);

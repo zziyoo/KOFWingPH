@@ -26,10 +26,15 @@ internal sealed class RootCommandHelperPlan
         CommandId=commandId;Value=value;BufferFrames=bufferFrames;
         Timeout=timeout;Births=Array.AsReadOnly(births.ToArray());
     }
+    internal static int SampleBuffer(int previous, int lifetime, bool recognized, bool hitPause)
+    {
+        int remaining = hitPause ? previous : Math.Max(0, previous - 1);
+        return recognized ? Math.Max(remaining, lifetime + (hitPause ? 2 : 0)) : remaining;
+    }
+
     internal RootCommandHelperState Sample(RootCommandHelperState state,int frame,bool recognized,bool hitPause)
     {
-        int remaining=hitPause?state.CommandRemaining:Math.Max(0,state.CommandRemaining-1);
-        if(recognized)remaining=Math.Max(remaining,BufferFrames+(hitPause?2:0));
+        int remaining = SampleBuffer(state.CommandRemaining, BufferFrames, recognized, hitPause);
         return new(state.ParentValue,remaining,recognized?frame:state.LastRecognitionFrame,state.Instances);
     }
     // Runs after the root -1/body. Local timers advance even if the *root*

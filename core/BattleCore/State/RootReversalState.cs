@@ -40,6 +40,9 @@ internal sealed record RootReversalState(string Program, int Seat, int CodeOwner
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public RootCommandHelperState? CommandHelpers {get;init;}
 
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCommandState? SourceCommands {get;init;}
+
     internal static RootReversalState Birth(string program, int seat) =>
         new(program, seat, seat, 0, -1, RootPose.Standing, 0, true, false, -1, seat, 0, 0, RootContact.Fresh);
 
@@ -67,6 +70,7 @@ internal sealed record RootReversalState(string Program, int Seat, int CodeOwner
                     (!root.Pending || f.HitstopRemainingFrames == 0 || root.Contact.MoveReversed == 0))
                 throw new ArgumentException("Invalid root code owner, pending state or clock.");
             root.CommandHelpers?.Validate(state.Frame);
+            root.SourceCommands?.Validate(state, root);
             root.Contact.Validate(state.Frame, state.Round.IsFinished);
             var c = root.Contact;
             // A neutral root cannot own an active contact in this dialect.
