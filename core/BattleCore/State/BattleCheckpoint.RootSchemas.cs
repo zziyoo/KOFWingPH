@@ -14,7 +14,7 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
-        bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
+        bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
         foreach (var fighter in fighters)
@@ -30,6 +30,7 @@ public static partial class BattleCheckpoint
             actualNearSet |= fighter.SourceActualNeutralHost?.AttackProfile == 49;
             actualNear |= fighter.SourceActualNeutralHost?.AttackProfile == 201;
             actualQuiet |= fighter.SourceActualNeutralHost?.QuietSource == true;
+            actualQuietWalk |= fighter.SourceActualNeutralHost?.QuietWalk == true;
             ordinaryHit |= fighter.SourceGroundHitReaction is not null;
             guardReaction |= fighter.SourceGuardReaction is not null;
             guardPayment |= fighter.SourceGuardReaction?.Payment is not null;
@@ -52,7 +53,7 @@ public static partial class BattleCheckpoint
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
-        if (actualNeutral) return actualQuiet?"Q50/C/ActualQuietSource":actualNearSet?"Q49/C/ActualNearNormalSetSession":actualNear?"Q49/C/ActualNearNormalSession":actualSet?"Q48/C/ActualNormalSetSession":actualAlternate?"Q47/C/ActualAlternateNormalSession":actualSession?"Q46/C/ActualContactSession":actualRecovery?"Q45/C/ActualContactRecovery":actualSettlement?"Q44/C/ActualContactSettlement":actualContact?"Q43/C/ActualContactGeometry":actualNormal?"Q42/C/ActualNormalAttackHost":"Q41/C/ActualNeutralHost";
+        if (actualNeutral) return actualQuietWalk?"Q51/C/ActualQuietWalkSource":actualQuiet?"Q50/C/ActualQuietSource":actualNearSet?"Q49/C/ActualNearNormalSetSession":actualNear?"Q49/C/ActualNearNormalSession":actualSet?"Q48/C/ActualNormalSetSession":actualAlternate?"Q47/C/ActualAlternateNormalSession":actualSession?"Q46/C/ActualContactSession":actualRecovery?"Q45/C/ActualContactRecovery":actualSettlement?"Q44/C/ActualContactSettlement":actualContact?"Q43/C/ActualContactGeometry":actualNormal?"Q42/C/ActualNormalAttackHost":"Q41/C/ActualNeutralHost";
         if (ordinaryHit) return "Q38/C/SourceGroundHitReaction";
         if (guardReaction) return guardMotion?(guardPayment?"Q34/C/SourceGuardMotion+Payment":"Q34/C/SourceGuardMotion"):
             guardPayment?"Q33/C/SourceGuardPayment":"Q31/C/SourceGuardReaction";

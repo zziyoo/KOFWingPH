@@ -42,6 +42,8 @@ public sealed partial class SourceActualNeutralProgram
     internal int BackTapWindow {get;}
     internal bool HasHorizontalInputProof {get;}
     internal bool HasQuietSource {get;private set;}
+    internal bool HasQuietWalk {get;private set;}
+    private int QuietTickLimit=>HasQuietWalk?112:30;
     private SourceCommonStateProgram? _quietStand;
     private int _quietPowerLimit;
     internal bool HasNormalAttack {get;}
@@ -76,7 +78,8 @@ public sealed partial class SourceActualNeutralProgram
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
         {
-            if(quiet.GetProperty("scope").GetString()!="human-empty-input-public-stand-v1"||
+            HasQuietWalk=quiet.GetProperty("scope").GetString()=="human-horizontal-public-stand-walk-v1";
+            if(!HasQuietWalk&&quiet.GetProperty("scope").GetString()!="human-empty-input-public-stand-v1"||
                 quiet.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
                 quiet.GetProperty("inputSha256").GetString()!="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37"||
                 d.TryGetProperty("horizontalInput",out _)||d.TryGetProperty("normalAttack",out _)||
@@ -91,6 +94,27 @@ public sealed partial class SourceActualNeutralProgram
             if(!rows.Select(x=>x.GetProperty("name").GetString()!).ToHashSet(StringComparer.Ordinal).SetEquals(_commands)||
                 rows.Any(x=>!Hash(x.GetProperty("sha256").GetString())||x.GetProperty("line").GetInt32()<1))
                 throw new ArgumentException("Unproved quiet command inventory.");
+            if(HasQuietWalk)
+            {
+                int hf=0,hb=0,ff=0,bb=0,ai=0;
+                foreach(var row in rows)
+                {
+                    string name=row.GetProperty("name").GetString()!;var time=row.GetProperty("time");
+                    int? n=time.ValueKind==JsonValueKind.Null?null:time.GetInt32();
+                    switch(row.GetProperty("kind").GetString())
+                    {
+                        case "hold-forward" when name=="holdfwd"&&n==1:hf++;break;
+                        case "hold-back" when name=="holdback"&&n==1:hb++;break;
+                        case "double-forward" when name=="FF"&&n==10:ff++;break;
+                        case "double-back" when name=="BB"&&n==10:bb++;break;
+                        case "repeated-ai" when name is "AI7" or "AI9" or "AI25" or "AI27" && n==0:ai++;break;
+                        case "button":case "vertical":break;
+                        default:throw new ArgumentException("Unproved quiet horizontal CMD inventory.");
+                    }
+                }
+                if(hf!=1||hb!=1||ff!=1||bb!=1||ai!=4)throw new ArgumentException("Incomplete quiet horizontal CMD proof.");
+                ForwardTapWindow=BackTapWindow=10;
+            }
             _quietStand=SourceCommonStateProgram.Parse(quiet.GetProperty("standing"));
         }
         if(d.TryGetProperty("horizontalInput",out var horizontal))
@@ -204,8 +228,10 @@ public sealed partial class SourceActualNeutralProgram
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
-        if(HasQuietSource&&(f.State!=0||f.Animation!=0||f.Power!=0||f.VelocityX!=0||f.Time>30||f.Variables.Count!=60||
-            f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||f.Variables[22]!=(f.Time>=2?SourceLife:0)))
+        if(HasQuietSource&&(f.Power!=0||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||
+            (HasQuietWalk?(f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
+                (f.Variables[22]!=0&&f.Variables[22]!=SourceLife)):
+                (f.State!=0||f.Animation!=0||f.VelocityX!=0||f.Variables[22]!=(f.Time>=2?SourceLife:0)))))
             throw new ArgumentException("Unproved quiet source cursor.");
         if(f.Hit!=null)
         {
@@ -233,7 +259,11 @@ public sealed partial class SourceActualNeutralProgram
     {
         if(pair.Frame<0||pair.Frame>=1000000)throw new ArgumentException("Unproved source frame.");
         var input1=p1Commands.ToHashSet(StringComparer.Ordinal);var input2=p2Commands.ToHashSet(StringComparer.Ordinal);
-        if(HasQuietSource&&(pair.Frame>=30||input1.Count!=0||input2.Count!=0||pair.P1.Time!=pair.Frame||pair.P2.Time!=pair.Frame))throw new ArgumentException("Unproved quiet source continuation.");
+        if(HasQuietSource&&(pair.Frame>=QuietTickLimit||
+            (HasQuietWalk?(input1.Concat(input2).Any(s=>s is not("holdfwd" or "holdback"))||input1.Count>1||input2.Count>1||
+                pair.Frame<2&&(input1.Count!=0||input2.Count!=0)||
+                new[]{pair.P1,pair.P2}.Any(f=>f.Time>pair.Frame||f.Variables[22]!=(pair.Frame>=2?SourceLife:0))):
+                (input1.Count!=0||input2.Count!=0||pair.P1.Time!=pair.Frame||pair.P2.Time!=pair.Frame))))throw new ArgumentException("Unproved quiet source continuation.");
         pair=RetireIfComplete(pair);
         var pending=ValidateHitPair(pair,input1,input2);
         if(pending is null)RequireStationaryContact(pair.P1,pair.P2,input1,input2);
@@ -442,12 +472,13 @@ public sealed partial class SourceActualNeutralProgram
                     Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
                     PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
             }
-            if(HasQuietSource)
+            if(HasQuietSource&&f.State==0)
             {
                 var tick=_quietStand!.Execute(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
-                if(tick.RequestedState!=null||tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
+                if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
                     throw new ArgumentException("Unproved quiet positive state.");
-                f=f with{AirTime=tick.After.AnimTime+Duration(0)};
+                if(f.Animation!=tick.After.Animation)animWrites++;
+                f=f with{Animation=tick.After.Animation,AirTime=tick.After.AnimTime+Duration(0),VelocityX=tick.After.VelocityX};
             }
             else if(f.State==0)Run(0);
             else if(f.State==AttackState)Run(AttackState);

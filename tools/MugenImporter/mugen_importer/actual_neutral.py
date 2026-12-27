@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,ikemen_root=None):
+    require(not quiet_walk or quiet_source,'walk requires quiet source proof')
     require(not quiet_source or not normal200,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
@@ -165,7 +166,19 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         name=d['name'].strip('"');terms=[x.strip() for x in d['command'].split(',')]
         if quiet_source:
             require(terms and all(t and re.search(r'[FBUDabcxyzs]',t) for t in terms),'unproved empty input command')
-            command_rows.append(dict(name=name,file=c['file'],line=c['line'],sha256=ir['sourceFiles'][c['file']]))
+            row=dict(name=name,file=c['file'],line=c['line'],sha256=ir['sourceFiles'][c['file']])
+            if quiet_walk:
+                require(all(re.fullmatch(r'[/~$]*[FBUD]{1,2}|[/~$]*[abcxyzs](?:\+[abcxyzs])*',t) for t in terms),'unproved horizontal CMD token')
+                if any(re.search(r'[abcxyzs]',t) for t in terms):kind='button'
+                elif any(re.search(r'[UD]',t) for t in terms):kind='vertical'
+                elif terms==['/$F'] and name=='holdfwd' and d.get('time')=='1':kind='hold-forward'
+                elif terms==['/$B'] and name=='holdback' and d.get('time')=='1':kind='hold-back'
+                elif terms==['F','F'] and name=='FF' and d.get('time')=='10':kind='double-forward'
+                elif terms==['B','B'] and name=='BB' and d.get('time')=='10':kind='double-back'
+                elif name in ('AI7','AI9','AI25','AI27') and len(terms)>=18 and len(set(terms))==1 and terms[0] in ('F','B') and d.get('time')=='0':kind='repeated-ai'
+                else:raise ValueError('unproved quiet horizontal command')
+                row.update(kind=kind,time=int(d['time']) if 'time' in d else None)
+            command_rows.append(row)
             continue
         require(terms and all(re.fullmatch(r'[/~$]*[FBUD]{1,2}|[/~$]*[abcxyzs](?:\+[abcxyzs])*',t) for t in terms),'unproved CMD token')
         if any(re.search(r'[abcxyzs]',t) for t in terms):kind='button'
@@ -222,7 +235,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
