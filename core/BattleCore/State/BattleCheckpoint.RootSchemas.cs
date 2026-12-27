@@ -40,6 +40,17 @@ public static partial class BattleCheckpoint
         return live != null ? "Q1/F/LiveThrow" : null;
     }
 
+    // The negative namespace also prevents a historical reader from treating a
+    // tagged root as an ordinary C state when its discriminator is stripped.
+    private static Wire Tagged(Wire wire)
+    {
+        if (wire.RootSchema == null) return wire;
+        if (wire.RootSchema.StartsWith("Q1/D/", StringComparison.Ordinal)
+            && wire.RootSchema != "Q1/D/LiteralRoot" && wire.Format != Format)
+            throw new JsonException("Dispatch host requires the ordinary duel format.");
+        return wire with { Format = -wire.Format };
+    }
+
     // Used only to compare a validated payload with its original canonical
     // encoding. Historical numbers alone cannot identify a branch.
     private const long LegacyUnit = 335544320000L;

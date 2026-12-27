@@ -38,7 +38,8 @@ public static partial class BattleCheckpoint
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RootSchema);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
-        int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
+        int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] bool? AirInputUnlocked);
     private sealed class Adapter<T, U>(Func<T,U> capture, Func<U,T> restore) : JsonConverter<T>
     {
         public override T Read(ref Utf8JsonReader reader, Type t, JsonSerializerOptions options) =>
@@ -61,9 +62,9 @@ public static partial class BattleCheckpoint
         options.Converters.Add(new Adapter<FixedPoint,long>(v => v.RawValue, FixedPoint.FromRaw));
         options.Converters.Add(new Adapter<CommandMatch,MatchWire>(
             m => new(m.CommandId, m.PlayerIndex, m.RecognizedFrame, m.SequenceStartFrame, m.SequenceEndFrame,
-                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames.ToArray()),
+                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames.ToArray(), m.AirInputUnlocked),
             m => new(m.CommandId, m.PlayerIndex, m.RecognizedFrame, m.SequenceStartFrame, m.SequenceEndFrame,
-                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames)));
+                m.ButtonFrame, m.Priority, m.SequenceLength, m.ExpiresAtFrame, m.DirectionFrames, m.AirInputUnlocked)));
         options.Converters.Add(new Adapter<BufferedResult,BufferedResult.Checkpoint>(b => b.Capture(), BufferedResult.Restore));
         options.Converters.Add(new Adapter<RecognitionState,RecognitionState.Checkpoint>(r => r.Capture(), RecognitionState.Restore));
         return options;
@@ -114,7 +115,7 @@ public static partial class BattleCheckpoint
         ValidateBindings(state);
         ValidateOpening(state);
         CheckVersion(FormatFor(state), state.StateVersion);
-        return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
+        return JsonSerializer.SerializeToUtf8Bytes(Tagged(Capture(state)), Options);
     }
 
     public static BattleState Read(ReadOnlySpan<byte> bytes) => ReadLinked(bytes,null);
@@ -126,9 +127,12 @@ public static partial class BattleCheckpoint
         // their meaning from the magnitude. Check the base version independently.
         bool tagged = tree.AsObject().ContainsKey("RootSchema");
         long? format = (long?)tree["Format"];
-        if (!tagged && format is null or < LegacyUnit)
+        if (!tagged && format is < 0) throw new JsonException("Missing Q root schema.");
+        if (!tagged && (format is null or < LegacyUnit))
             CheckVersion(format, (int?)tree["StateVersion"]);
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
+        if (c.Fighters is not { Length: 2 } || c.Fighters.Any(f => f?.State == null))
+            throw new JsonException("Missing checkpoint fighters.");
         var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow);
         if (tagged && (schema is null || schema != c.RootSchema))
             throw new JsonException("Missing, unknown or inconsistent Q root schema.");
@@ -154,7 +158,7 @@ public static partial class BattleCheckpoint
         // on explicit restores, never in Step; comparison ignores property ordering.
         var canonical = Capture(state);
         CheckVersion(canonical.Format, canonical.StateVersion);
-        if (!tagged && schema != null) canonical = Historical(canonical);
+        canonical = tagged ? Tagged(canonical) : schema != null ? Historical(canonical) : canonical;
         if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(canonical, Options)))
             throw new JsonException("Incomplete or inconsistent battle checkpoint.");
         return state;

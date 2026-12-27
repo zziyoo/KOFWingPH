@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
@@ -180,6 +182,31 @@ internal sealed class RootReversalPlan
     internal RootBank Bank(int seat) => _banks[seat];
     internal string Key { get; }
 
+    // Only the D program fingerprint uses the pre-main spelling of these
+    // defaults. Any non-default control, hurtbox or multiplier must change Key.
+    private static readonly JsonSerializerOptions KeyOptions = CreateKeyOptions();
+
+    private static JsonSerializerOptions CreateKeyOptions()
+    {
+        var resolver = new DefaultJsonTypeInfoResolver();
+        resolver.Modifiers.Add(info =>
+        {
+            if (info.Type == typeof(CommandDefinition))
+                info.Properties.Single(p => p.Name == nameof(CommandDefinition.KeyboardWing426))
+                    .ShouldSerialize = (_, value) => value is not false;
+            if (info.Type != typeof(FighterDefinition)) return;
+            foreach (var property in info.Properties)
+            {
+                if (property.Name == nameof(FighterDefinition.DirectionalAirHurtboxes))
+                    property.ShouldSerialize = (_, value) => value != null;
+                if (property.Name is nameof(FighterDefinition.OutgoingDamageMultiplier)
+                    or nameof(FighterDefinition.IncomingDamageMultiplier))
+                    property.ShouldSerialize = (_, value) => value is not 1m;
+            }
+        });
+        return new JsonSerializerOptions { TypeInfoResolver = resolver };
+    }
+
     internal RootReversalPlan(FightRoster roster, RootBank first, RootBank second)
     {
         Roster = roster;
@@ -192,7 +219,7 @@ internal sealed class RootReversalPlan
             P1 = first.Bind(roster.Player1, second), P2 = second.Bind(roster.Player2, first),
             roster.FacingGroundSeparation, P1Tech = roster.AirTechAnimationFramesFor(0), P2Tech = roster.AirTechAnimationFramesFor(1)
         };
-        Key = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(bound)));
+        Key = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(bound, KeyOptions)));
     }
 
     internal void Require(BattleState state)
