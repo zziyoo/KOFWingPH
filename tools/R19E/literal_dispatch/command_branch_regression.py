@@ -23,6 +23,9 @@ def pair(base, folder):
     tests = ROOT / TESTS
     name = "BattleCore.Tests.csproj"
     project = (tests / name).read_text("utf-8").split("<ProjectReference", 1)[0]
+    # Q3 links an offline-only source before its ProjectReference. This
+    # isolated fixture needs only the test SDK, xUnit and the selected Core.
+    project = "".join(line for line in project.splitlines(True) if 'Link="ReplayV29.cs"' not in line)
     project += """<Reference Include="NewKOF.BattleCore">
       <HintPath>$(CoreLibrary)</HintPath>
     </Reference>

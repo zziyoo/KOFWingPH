@@ -46,6 +46,8 @@ public sealed partial class R19CommandBranchTests
             if (t == jab || t == End(name) - 1 || t == 55 && name is "pause" or "super")
             {
                 var cmd = state.Fighter(seat).RootReversal!.SourceCommands!;
+                foreach (var options in new[] { NewKOF.O2.ReplayV29.Trace, NewKOF.O2.ReplayV29.Fields })
+                    Assert.Throws<NotSupportedException>(() => JsonSerializer.SerializeToUtf8Bytes(state, options));
                 string tag = (cmd.LaunchHold != null ? "+Hold" : "") + (cmd.Launch != null ? "+Launch" : "");
                 QCheckpointTests.Check(state, "Q4/D/Branch" + tag,
                     s => BattleSimulation.ForRootReversal(plan).Step(s, Input(seat, name, s.Frame)),

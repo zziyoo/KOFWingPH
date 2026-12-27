@@ -43,46 +43,44 @@ public sealed partial class R19CommandProjectileTailTests
         CommandLaunchState flight, CommandProjectileTail tail)
     {
         string key = name + (seat + 1);
-        // Each bit describes one observed interval from end to initial.
-        // These are test inputs. The independent Q3 release ticks stay frozen.
-        const string continuous = "1111111111111111111111111111";
-        var (prior, current) = key switch
+        // Only the Draw intervals come from Q4's trace extraction. Keep the
+        // independent retirement and release assertions on the frozen Q3 file.
+        string docs = Path.Combine(AppContext.BaseDirectory, "../../../../../docs");
+        using var clocks = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(docs, "integration-q4/clocks.json")));
+        using var q3 = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(docs, "integration-q3/d-native.json")));
+        var witness = clocks.RootElement.GetProperty("slots").GetProperty(key);
+        Assert.Equal(start, witness.GetProperty("start").GetInt32());
+        foreach (string capture in new[] { "prior", "current" })
         {
-            "parent2" => ("1110100011000000001111111111111111111111", continuous),
-            "control1" => (continuous, "0000011110101110001111111000000001010111111110000111"),
-            "control2" => (continuous, "000000111100010001100111111000000100110011111111000110010001"),
-            "nearGuard2" => ("101011111000010110001111010110010101000000110000001101001011", continuous),
-            _ => (continuous, continuous)
-        };
-        if (Environment.GetEnvironmentVariable("NEWKOF_D12_NATIVE") is {} original)
-            Assert.Equal(prior, CompareNative(original, name, seat, start, retired, flight, tail));
-        if (Environment.GetEnvironmentVariable("NEWKOF_Q3_NATIVE") is {} fresh)
-            Assert.Equal(current, CompareNative(fresh, name, seat, start, retired, flight, tail));
+            string schedule = witness.GetProperty(capture).GetProperty("intervals").GetString()!;
+            string variable = capture == "prior" ? "NEWKOF_D12_NATIVE" : "NEWKOF_Q3_NATIVE";
+            if (Environment.GetEnvironmentVariable(variable) is {} folder)
+                Assert.Equal(schedule, CompareNative(folder, name, seat, start, retired, flight, tail));
 
-        if (prior == current) return;
-        using var doc = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,
-            "../../../../../docs/integration-q3/d-native.json")));
-        var delta = doc.RootElement.GetProperty("releaseDelta").GetProperty(key);
-        Assert.Equal(start, retired);
-        foreach (var (capture, schedule) in new[] { ("prior", prior), ("current", current) })
-        {
-            var expected = delta.GetProperty(capture);
+            var expected = q3.RootElement.GetProperty("releaseDelta").TryGetProperty(key, out var delta)
+                ? delta.GetProperty(capture) : q3.RootElement.GetProperty("release").GetProperty(key);
             Assert.Equal(retired, expected.GetProperty("retire").GetInt32());
             int free = expected.GetProperty("free").GetInt32();
             var slot = tail;
             var shot = flight;
+            for (int tick = start; tick < retired; tick++)
+                slot = slot.Advance(shot, out shot);
+            Assert.Equal((8111, 0, false), (slot.Action, slot.Cursor, slot.CanCollide));
+            var stationary = shot.Projectile;
             int t = retired;
             foreach (char bit in schedule)
             {
+                Assert.True(bit is '0' or '1');
                 if (bit == '1') slot = slot.Draw();
                 Assert.False(slot.Released);
                 Assert.False(slot.CanCollide);
                 slot = slot.Advance(shot, out shot);
-                Assert.Equal(++t == free, slot.Released);
-                Assert.Equal(flight.Projectile.X, shot.Projectile.X);
+                t++;
+                Assert.Equal(t == free, slot.Released);
+                Assert.Equal(stationary.X, shot.Projectile.X);
             }
             Assert.Equal((free, 28, true, int.MinValue), (t, slot.Cursor, slot.Released, shot.Projectile.Id));
-            Assert.Equal(flight.Age + free - retired - 1, shot.Age);
+            Assert.Equal(flight.Age + free - start - 1, shot.Age);
             Assert.Throws<InvalidOperationException>(() => slot.Advance(shot, out _));
         }
     }
