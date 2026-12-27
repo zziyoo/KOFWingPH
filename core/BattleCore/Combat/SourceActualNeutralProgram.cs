@@ -44,6 +44,7 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasQuietSource {get;private set;}
     internal bool HasQuietWalk {get;private set;}
     internal bool HasQuietAttack {get;private set;}
+    internal bool HasQuietContact {get;private set;}
     private int QuietTickLimit=>HasQuietWalk?112:30;
     private SourceCommonStateProgram? _quietStand;
     private int _quietPowerLimit;
@@ -79,7 +80,8 @@ public sealed partial class SourceActualNeutralProgram
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
         {
-            HasQuietAttack=quiet.GetProperty("scope").GetString()=="human-horizontal-normal-public-stand-walk-v1";
+            HasQuietContact=quiet.GetProperty("scope").GetString()=="human-stationary-normal-contact-v1";
+            HasQuietAttack=HasQuietContact||quiet.GetProperty("scope").GetString()=="human-horizontal-normal-public-stand-walk-v1";
             HasQuietWalk=HasQuietAttack||quiet.GetProperty("scope").GetString()=="human-horizontal-public-stand-walk-v1";
             if(!HasQuietWalk&&quiet.GetProperty("scope").GetString()!="human-empty-input-public-stand-v1"||
                 quiet.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
@@ -178,7 +180,7 @@ public sealed partial class SourceActualNeutralProgram
             if(HasQuietAttack)
             {
                 var proof=normal.GetProperty("ownSoundProof");
-                if(normal.TryGetProperty("contactGeometry",out _)||QuietFrames!=36||AttackState!=200||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
+                if(normal.TryGetProperty("contactGeometry",out _)!=HasQuietContact||normal.TryGetProperty("settlement",out _)||QuietFrames!=36||AttackState!=200||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
             }
             HasNormalAttack=true;
         }
@@ -220,9 +222,12 @@ public sealed partial class SourceActualNeutralProgram
             _activationTick=_attackDurations.Take(elem-1).Sum();_hitSite=h.GetProperty("line").GetInt32();
             if(d.GetProperty("normalAttack").TryGetProperty("contactGeometry",out var contact))
             {
+                if(HasQuietContact&&(authored["hitflag"]?.ToUpperInvariant()!="MAF"||authored["attr"]?.Replace(" ","").ToUpperInvariant()!="S,NA"||
+                    !System.Text.RegularExpressions.Regex.IsMatch(authored["priority"]??"",@"^\d+\s*,\s*hit$",System.Text.RegularExpressions.RegexOptions.IgnoreCase)||contact.TryGetProperty("sessionWalk",out _)))
+                    throw new ArgumentException("Unproved quiet contact eligibility.");
                 _contactPayloadSha=payloadHash;
                 ParseContactGeometry(contact);
-                if(_sizeDisjoint&&contact.GetProperty("sizeDisjoint").GetProperty("ownerSha256").GetString()!=d.GetProperty("horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())throw new ArgumentException("Actual standing size owner drift.");
+                if(_sizeDisjoint&&contact.GetProperty("sizeDisjoint").GetProperty("ownerSha256").GetString()!=d.GetProperty(HasQuietContact?"quietInput":"horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())throw new ArgumentException("Actual standing size owner drift.");
                 if(d.GetProperty("normalAttack").TryGetProperty("settlement",out var settlement))ParseSettlement(settlement,authored,d);
             }
         }
@@ -311,6 +316,7 @@ public sealed partial class SourceActualNeutralProgram
                     "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
                     "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
                     "powermax" when HasQuietSource=>(float)_quietPowerLimit,
+                    "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
                     "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
                     "roundno" or "palno" when HasQuietSource=>1f,
                     "gametime" when HasQuietSource=>(float)pair.Frame,
@@ -439,7 +445,7 @@ public sealed partial class SourceActualNeutralProgram
                             {
                                 f=f with{State=0,PreviousState=AttackState,Time=0,Attack=null};transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
                             }
-                            throw new ArgumentException("Reached unlinked source state transfer.");
+                            throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                         case "playsnd":
                             if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState))throw new ArgumentException("Unlinked source sound request.");
                             int sample=effect.GetProperty("sample").GetInt32();

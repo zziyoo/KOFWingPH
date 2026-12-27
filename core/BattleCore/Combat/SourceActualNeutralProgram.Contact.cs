@@ -26,13 +26,13 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unproved native collision implementation.");
         if(geometry.TryGetProperty("sizeDisjoint",out var size))
         {
-            if(AttackState!=201||size.GetProperty("charSha256").GetString()!="57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed"||
+            if(AttackState!=201&&!HasQuietContact||size.GetProperty("charSha256").GetString()!="57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed"||
                 size.GetProperty("front").GetInt32()!=SourceFront||size.GetProperty("back").GetInt32()!=SourceBack||
                 size.GetProperty("height").GetInt32() is <1 or >300||!Hash(size.GetProperty("ownerSha256").GetString()))
                 throw new ArgumentException("Unproved native standing size.");
             _sizeDisjoint=true;
         }
-        if(AttackState==201&&!_sizeDisjoint)throw new ArgumentException("Near normal without standing size proof.");
+        if((AttackState==201||HasQuietContact)&&!_sizeDisjoint)throw new ArgumentException("Near normal without standing size proof.");
         _sessionWalk=geometry.TryGetProperty("sessionWalk",out var walk)&&walk.GetBoolean();
         foreach(var a in geometry.GetProperty("actions").EnumerateArray())
         {

@@ -12,7 +12,7 @@ from .state200 import collision_boxes,read_sections
 
 def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
-    require(not quiet_attack or quiet_source and quiet_walk and normal200,'quiet attack scope')
+    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not settle200,'quiet attack scope')
     require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
@@ -248,7 +248,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
@@ -278,7 +278,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         require(result['normalAttack']['animationSourceSha256'] is not None and result['normalAttack']['versionSourceSha256'] is not None,'native animation/version clock proof')
     if contact200:
         require(sources.native_common.collision_system_source is not None,'native collision system proof')
-        require(info['mugenversion'].lower()=='06,14,2003b','unproved legacy contact version')
+        require(quiet_attack and 'mugenversion' not in info or info.get('mugenversion','').lower()=='06,14,2003b','unproved legacy contact version')
         size=next(x for x in ir['otherSections'] if x['title']=='size' and x['file']==owner)
         require(dict(size['entries']).get('draw.offset','0,0').replace(' ','')=='0,0','unproved collision origin')
         actions=[]
@@ -290,7 +290,22 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         require(not any(actions[0]['attack']) and all(actions[0]['hurt']) and all(actions[1]['hurt']),'unproved stationary collision ownership')
         geometry=dict(systemSha256=sources.native_common.collision_system_source,actions=actions)
         if session200:geometry['sessionWalk']=True
-        if attack201:
+        if quiet_attack:
+            require(sources.native_common.mugen_version_source is not None,'legacy missing-version proof')
+            # No custom Clsn3, interpolation, scale or angle in selected AIR bodies.
+            # Check raw rows, not just the two collision types in the IR.
+            selected=False
+            for line in air.splitlines():
+                line=line.split(';',1)[0].strip()
+                if line.startswith('['):
+                    m=re.fullmatch(r'\[\s*begin\s+action\s+(-?\d+)\s*\]',line,re.I)
+                    selected=bool(m and int(m[1]) in (0,attack_state))
+                elif selected and line:
+                    require(re.fullmatch(r'loopstart|clsn[12](?:default)?\s*:\s*\d+|clsn[12]\s*\[\s*\d+\s*\]\s*=\s*-?\d+\s*,\s*-?\d+\s*,\s*-?\d+\s*,\s*-?\d+|(?:-?\d+\s*,\s*){4}-?\d+',line,re.I) is not None,'unproved contact AIR row')
+            payload=rows[-1]['controllers'][0]['effect']['payload']
+            require(payload['hitflag'].upper()=='MAF' and payload['attr'].replace(' ','').upper()=='S,NA' and re.fullmatch(r'[0-9]+\s*,\s*hit',payload['priority'],re.I) is not None,'unproved stationary hit eligibility')
+            require(not any(c['kind'] in ('width','height','size','statetypeset','angleDraw','sprpriority') and c['effect'] is not None for row in rows for c in row['controllers']),'unproved effective size mutation')
+        if attack201 or quiet_attack:
             ss=dict(size['entries'])
             require(len(ss)==len(size['entries']) and field('size','height')>0 and set(ss)<={'xscale','yscale','ground.back','ground.front','air.back','air.front','height','attack.dist','proj.attack.dist','proj.doscale','head.pos','mid.pos','shadowoffset','draw.offset'},'unproved standing size override')
             geometry['sizeDisjoint']=dict(charSha256=PIN['src/char.go'],front=carrier['front'],back=carrier['back'],
