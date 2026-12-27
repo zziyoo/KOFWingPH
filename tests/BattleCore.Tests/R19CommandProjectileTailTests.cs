@@ -8,7 +8,7 @@ namespace NewKOF.BattleCore.Tests;
 
 // The live simulation stops at the proved branch boundary. From that real
 // checkpoint onward these are isolated slot tests, not later fighter ticks.
-public sealed class R19CommandProjectileTailTests
+public sealed partial class R19CommandProjectileTailTests
 {
     [Theory]
     [InlineData(-1)]
@@ -49,8 +49,7 @@ public sealed class R19CommandProjectileTailTests
         int duration = row.GetProperty("releasedAtCursor").GetInt32();
         Assert.Equal(row.GetProperty("launch").GetInt32(), flight.Projectile.Born - CommandImpactState.Opening);
         Assert.Equal(state.Frame - flight.Projectile.Born, flight.Age);
-        if (Environment.GetEnvironmentVariable("NEWKOF_D12_NATIVE") is {} folder)
-            CompareNative(folder, name, seat, start, retired, flight, tail);
+        CheckClocks(name, seat, start, retired, flight, tail);
 
         if (name == "miss")
         {
@@ -110,7 +109,7 @@ public sealed class R19CommandProjectileTailTests
     // D12 stores rendering-dependent free ticks privately. Observe the
     // optional draw between successive physics ticks from the two independent
     // native clock samples. Never set the simulated cursor from the recording.
-    private static void CompareNative(string folder, string name, int seat, int start, int retired,
+    private static string CompareNative(string folder, string name, int seat, int start, int retired,
         CommandLaunchState flight, CommandProjectileTail tail)
     {
         using var schedule = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "release.json")));
@@ -124,6 +123,7 @@ public sealed class R19CommandProjectileTailTests
         using var lines = new StreamReader(gzip);
         string Line() => lines.ReadLine() ?? throw new EndOfStreamException(run);
         Line(); // Native metadata, then paired begin/end records.
+        var intervals = new System.Text.StringBuilder();
         int previousCursor = -1;
         for (int t = -CommandImpactState.Opening; t <= free; ++t)
         {
@@ -145,6 +145,7 @@ public sealed class R19CommandProjectileTailTests
                 {
                     int draws = phases[0][9][0].GetInt32() - previousCursor;
                     Assert.InRange(draws, 0, 1);
+                    intervals.Append(draws == 1 ? '1' : '0');
                     if (draws == 1) tail = tail.Draw();
                 }
                 int age = flight.Age;
@@ -172,6 +173,8 @@ public sealed class R19CommandProjectileTailTests
         }
         Assert.True(tail.Released);
         Assert.Equal(28, tail.Cursor);
+        Assert.Equal(free - retired, intervals.Length);
+        return intervals.ToString();
     }
 
     private static void Observe(JsonElement e, string phase, int age,

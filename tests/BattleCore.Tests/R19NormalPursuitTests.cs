@@ -10,7 +10,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public class R19NormalPursuitTests
 {
-    private sealed class PursuitTheory : TheoryAttribute
+    internal sealed class PursuitTheory : TheoryAttribute
     {
         public PursuitTheory()
         {
@@ -19,10 +19,10 @@ public class R19NormalPursuitTests
         }
     }
 
-    private static NormalThrowProgram Program() => NormalThrowProgram.Link(
+    internal static NormalThrowProgram Program() => NormalThrowProgram.Link(
         File.ReadAllBytes(Environment.GetEnvironmentVariable("R19_NORMAL_PROGRAM")!));
 
-    private static FrameInput Tape(int tick,int a,int second=216,bool triple=false)
+    internal static FrameInput Tape(int tick,int a,int second=216,bool triple=false)
     {
         var f=a==0 ? InputBits.Right : InputBits.Left;
         var b=a==1 ? InputBits.Right : InputBits.Left;
