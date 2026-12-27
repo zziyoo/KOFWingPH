@@ -1,0 +1,128 @@
+{
+  "sourceSha256": "e29a378222f5aa2355eab3d0adec5ab960cb047227f7398881e954de377d78f9",
+  "observedFrames": 1876,
+  "rows": [
+    {
+      "name": "triple",
+      "seat": 0,
+      "frames": 551,
+      "edges": [
+        {
+          "tick": 51,
+          "center": 0,
+          "scale": 1,
+          "left": -145,
+          "right": 145,
+          "issuerX": 46.640625,
+          "firstBindX": 46.640625
+        },
+        {
+          "tick": 216,
+          "center": -87,
+          "scale": 0.9999962,
+          "left": -232.00061,
+          "right": 58.00061,
+          "issuerX": -193.32185,
+          "firstBindX": -172.00061
+        },
+        {
+          "tick": 381,
+          "center": -27.75,
+          "scale": 1,
+          "left": -172.75,
+          "right": 117.25,
+          "issuerX": 67.96188,
+          "firstBindX": 57.25
+        }
+      ],
+      "traceSha256": "b3abeacc35c8b5e472908e2b16794a1153f7cc1a0847e19cbfa7b6b9b15de06d"
+    },
+    {
+      "name": "late",
+      "seat": 0,
+      "frames": 387,
+      "edges": [
+        {
+          "tick": 51,
+          "center": 0,
+          "scale": 1,
+          "left": -145,
+          "right": 145,
+          "issuerX": 46.640625,
+          "firstBindX": 46.640625
+        },
+        {
+          "tick": 217,
+          "center": -87,
+          "scale": 0.99999607,
+          "left": -232.00063,
+          "right": 58.000626,
+          "issuerX": -194.86287,
+          "firstBindX": -172.00063
+        }
+      ],
+      "traceSha256": "df645e38f0a229f750911af9c8d126ce5075fa635cfa09f3abade3b906820eb0"
+    },
+    {
+      "name": "triple",
+      "seat": 1,
+      "frames": 551,
+      "edges": [
+        {
+          "tick": 51,
+          "center": 0,
+          "scale": 1,
+          "left": -145,
+          "right": 145,
+          "issuerX": -46.640625,
+          "firstBindX": -46.640625
+        },
+        {
+          "tick": 216,
+          "center": 87,
+          "scale": 0.9999962,
+          "left": -58.00061,
+          "right": 232.00061,
+          "issuerX": 193.32185,
+          "firstBindX": 172.00061
+        },
+        {
+          "tick": 381,
+          "center": 27.75,
+          "scale": 1,
+          "left": -117.25,
+          "right": 172.75,
+          "issuerX": -67.96188,
+          "firstBindX": -57.25
+        }
+      ],
+      "traceSha256": "7f8c7b4f8e9710929155fd93888d243ae80249cbc4abb9eebcd6ec7dd8abcab8"
+    },
+    {
+      "name": "late",
+      "seat": 1,
+      "frames": 387,
+      "edges": [
+        {
+          "tick": 51,
+          "center": 0,
+          "scale": 1,
+          "left": -145,
+          "right": 145,
+          "issuerX": -46.640625,
+          "firstBindX": -46.640625
+        },
+        {
+          "tick": 217,
+          "center": 87,
+          "scale": 0.99999607,
+          "left": -58.000626,
+          "right": 232.00063,
+          "issuerX": 194.86287,
+          "firstBindX": 172.00063
+        }
+      ],
+      "traceSha256": "4982f7d94899a6e02353fc7ba4f8fcdbdef656baa232b0719f99271ef96071d8"
+    }
+  ]
+}
