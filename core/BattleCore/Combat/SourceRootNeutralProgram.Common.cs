@@ -16,6 +16,8 @@ public sealed partial class SourceRootNeutralProgram
     private readonly IReadOnlyDictionary<int, InputBits> _commonEntries = new ReadOnlyDictionary<int, InputBits>(new Dictionary<int, InputBits>());
     private readonly HashSet<int> _commonCrouchEntries=[];
     private readonly bool _postureEntries;
+    private readonly bool _crouchReturnHost;
+    private readonly Dictionary<int,int> _returnStates=new();
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
     private readonly SourceCommonStateProgram? _commonFlight;
@@ -36,7 +38,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool walkHost=host=="controlled-posture-common-walk-crouch-jump-set-v1";
+        _crouchReturnHost=host=="controlled-posture-common-crouch-return-v1";
+        bool walkHost=_crouchReturnHost||host=="controlled-posture-common-walk-crouch-jump-set-v1";
         _postureEntries=walkHost||host=="controlled-posture-common-crouch-jump-set-v1";
         bool crouchHost = _postureEntries || host == "controlled-standing-common-crouch-jump-set-v1";
         bool publicJumpHost = crouchHost || host == "controlled-standing-common-jump-set-v1";
@@ -68,7 +71,8 @@ public sealed partial class SourceRootNeutralProgram
         var seenButtons = new HashSet<(string Pose,InputBits Button)>();
         foreach (var entry in entries)
         {
-            if(_postureEntries)Fields(entry,"state","button","posture");
+            if(_crouchReturnHost)Fields(entry,"state","button","posture","returnState");
+            else if(_postureEntries)Fields(entry,"state","button","posture");
             else Fields(entry, "state", "button");
             int action = entry.GetProperty("state").GetInt32();
             var button = entry.GetProperty("button").GetString() switch {
@@ -85,6 +89,12 @@ public sealed partial class SourceRootNeutralProgram
             {
                 if(posture=="C")_commonCrouchEntries.Add(action);
             }
+            if(_crouchReturnHost)
+            {
+                int target=entry.GetProperty("returnState").GetInt32();
+                if(target!=0&&(target!=11||posture!="C"))throw new ArgumentException("Unproved source posture return target.");
+                _returnStates.Add(action,target);
+            }
         }
         if(_postureEntries&&(_commonCrouchEntries.Count==0||_commonCrouchEntries.Count==bindings.Count))
             throw new ArgumentException("Both controlled ground postures are required.");
@@ -95,7 +105,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -261,7 +271,7 @@ public sealed partial class SourceRootNeutralProgram
         foreach (var move in moves)
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
-                !seen.Add(p.State) || p.RootNeutralReturn != State ||
+                !seen.Add(p.State) || !AcceptsRootReturn(move) ||
                 p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != (_commonCrouchEntries.Contains(p.State)?"C":"S") ||
                 p.Controllers.Any(c => c.Kind is not ("hitdef" or "null")) || move.Attacks.Count == 0 ||
                 !_air.TryGetValue(p.Animation, out var action) || action.Total != move.TotalFrames ||
@@ -291,6 +301,24 @@ public sealed partial class SourceRootNeutralProgram
 
     // Check permission before the FSM advances recovery. A button pressed on
     // the outgoing action's final boundary cannot steal the returning Time=0.
+    internal bool AcceptsRootReturn(MoveDefinition move)
+    {
+        if(move.SourceProgram is not {} program)return false;
+        if(!_crouchReturnHost)return program.RootNeutralReturn==State;
+        return _returnStates.TryGetValue(program.State,out int target) && program.RootNeutralReturn==target &&
+            (target==0||target==11&&_commonCrouchEntries.Contains(program.State)&&program.InitialPhysics=="N"&&program.InitialStateType=="C");
+    }
+    internal bool ReturnsToPublicCrouch(MoveDefinition? move) =>
+        _crouchReturnHost && move is not null && move.SourceProgram?.RootNeutralReturn==11 && AcceptsRootReturn(move);
+
+    internal SourceRootNeutralState ReturnToPublicCrouch(FighterState actor,int frame)
+    {
+        if(!_crouchReturnHost)throw new ArgumentException("Unproved source crouch return.");
+        // Source header 11 selects its own AIR, even if Down was released
+        // during the outgoing action. Host release to 12 may occur next tick.
+        return StepPublicCrouch(SeedPublicCrouch(11,frame),actor,frame,true);
+    }
+
     internal bool HasCrouchCommand(MoveDefinition? move) =>
         _postureEntries && move?.SourceProgram is {} program && _commonCrouchEntries.Contains(program.State);
 

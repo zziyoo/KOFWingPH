@@ -239,7 +239,7 @@ public sealed class FighterDefinition
             }
         }
         if(sourceNeutral is not null && (moves.Count==0 || moves.Any(m=>m.SourceProgram is not {} p ||
-            p.RootNeutralReturn!=sourceNeutral.State || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation) ||
+            !sourceNeutral.AcceptsRootReturn(m) || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation) ||
             p.InitialStateType=="C" && !sourceNeutral.HasCrouchCommand(m))) ||
             sourceNeutral is null && moves.Any(m=>m.SourceProgram?.RootNeutralReturn is not null))
             throw new ArgumentException("Root-neutral source return needs exact standing AIR and no unproved residual velocity.");

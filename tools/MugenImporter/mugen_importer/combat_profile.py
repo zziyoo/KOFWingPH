@@ -495,7 +495,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                     # Shared airborne integration owns floor crossing; no duplicate controller work.
                     if set(row)-common-allowed:raise ValueError('unmapped landing fields')
                     continue
-                if index!=len(state['controllers'])-1 or profile['terminalStates'].get(row['value'])!='Standing' or row.get('ctrl')!='1' or pause:
+                if index!=len(state['controllers'])-1 or (profile['terminalStates'].get(row['value'])!='Standing' and not (profile.get('sourceCrouchReturn') is True and header.get('type')=='C' and row['value']=='11' and profile['terminalStates'].get(row['value'])=='Crouching')) or row.get('ctrl')!='1' or pause:
                     raise ValueError('unmapped state exit dependency')
                 try:fires=[t for t in range(total+1) if evaluate(condition,{'animtime':t-total,'time':t})]
                 except ExpressionError:raise ValueError('dynamic terminal requires runtime transition lowering')

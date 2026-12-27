@@ -2381,6 +2381,7 @@ public sealed partial class BattleSimulation
         for(int i=0;i<result.Length;i++) {
             if(state.SuperPause.Frozen(i) || state.PendingThrow is not null)continue;
             var before=state.Fighter(i);var fighter=views[i];var target=views[1-i];var definition=_roster.Fighter(i);
+            bool authoredCrouchReturn=false;
             if(!frozen[i] && !candidates[i].AutomaticRootReturn && before.IsInMove &&
                 definition.FindMoveById(before.MoveId!) is { SourceProgram: {} boundaryProgram } old &&
                 !boundaryProgram.UsesAirPhysics && before.MoveElapsedFrames==old.TotalFrames-1 &&
@@ -2391,6 +2392,12 @@ public sealed partial class BattleSimulation
                     sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random,_sourceMatch.TeamRoundAges?.ForSeat(i));
                 fighter=fighter with { SourceAction=boundary.SourceAction,SourceVelocityX=boundary.SourceVelocityX,
                     SourceVelocityY=boundary.SourceVelocityY,SourceVelocitySet=boundary.SourceVelocitySet };
+                if(definition.SourceNeutral?.ReturnsToPublicCrouch(old)==true)
+                {
+                    if(candidates[i].MoveId is not null)throw new ArgumentException("Crouch return cannot be stolen by another action.");
+                    authoredCrouchReturn=true;
+                    candidates[i].LogicState=FighterLogicState.Crouching;
+                }
             }
             if(fighter.IsInMove && definition.FindMoveById(fighter.MoveId!)?.SourceProgram is {} program) {
                 fighter=program.Advance(fighter,target,frozen[i],out var dx,out var dy,out bool noAutoTurn,sourceDomain,i,actionCreations is null?null:actionCreations.Add,effects,state.Frame,targets,random,_sourceMatch.TeamRoundAges?.ForSeat(i));
@@ -2414,7 +2421,8 @@ public sealed partial class BattleSimulation
                     }
                 }
                 if(fighter.SourceAction!.TerminalRequested) {
-                    c.LogicState=FighterLogicState.Standing;c.MoveId=null;c.PhaseRemainingFrames=0;
+                    authoredCrouchReturn=definition.SourceNeutral?.ReturnsToPublicCrouch(definition.FindMoveById(fighter.MoveId!))==true;
+                    c.LogicState=authoredCrouchReturn?FighterLogicState.Crouching:FighterLogicState.Standing;c.MoveId=null;c.PhaseRemainingFrames=0;
                     c.MoveStartedFrame=-1;c.MoveElapsedFrames=0;
                     fighter=RetireSource(fighter);
                 }
@@ -2423,7 +2431,13 @@ public sealed partial class BattleSimulation
                 fighter=RetireSource(fighter);
             if(definition.SourceNeutral is {} rootNeutral) {
                 ref var c=ref candidates[i];
-                if(c.PublicWalkCursor is {} walkCursor)
+                if(authoredCrouchReturn)
+                {
+                    if(!neutralEligible||frozen[i]||pauseStarting)throw new ArgumentException("Unproved frozen crouch return.");
+                    fighter=fighter with{MoveId=null,SourceNeutral=rootNeutral.ReturnToPublicCrouch(fighter with {MoveId=null},state.Frame)};
+                    c.LogicState=FighterLogicState.Crouching;
+                }
+                else if(c.PublicWalkCursor is {} walkCursor)
                     fighter=fighter with {SourceNeutral=walkCursor};
                 else if(rootNeutral.HasPublicCrouch && c.MoveId is null &&
                     (before.SourceNeutral?.State is 10 or 11 or 12 && c.LogicState is FighterLogicState.Crouching or FighterLogicState.Standing ||
