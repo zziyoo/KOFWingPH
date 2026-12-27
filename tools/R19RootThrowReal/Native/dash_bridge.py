@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 import batch800
+from published_throw import published
 from dash_boundary import ROOT, cases, originals, require
 
 
@@ -48,7 +49,7 @@ def main():
     room = work / "batch"
     out = args.output.resolve()
     require(out.drive.upper() == "D:" and not out.is_relative_to(ROOT), "private D output only")
-    reference = json.loads((ROOT/"docs/r19-root-throw-real/dash.json").read_bytes())
+    reference = published("dash.json")
     require(sha256((room/"trace.jsonl").read_bytes()).hexdigest() == reference["batchTraceSha256"],
             "F8 traces changed")
     originals(args.archive, room)
