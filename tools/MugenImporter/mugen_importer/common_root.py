@@ -15,10 +15,11 @@ from .source_coordinates import base_mugen1
 HOST = 'controlled-standing-v1'
 SET_HOST = 'controlled-standing-set-v1'
 AIR_HOST = 'controlled-standing-air-v1'
+JUMP_HOST = 'controlled-standing-authored-jump-v1'
 
 
 def validate_domain(domain):
-    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST, AIR_HOST) and
+    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST, AIR_HOST, JUMP_HOST) and
             domain.get('rootNeutralState') == 0 and
             not set(domain) - {'schemaVersion', 'entryPostures', 'nativeTerminals', 'rootNeutralState',
                                'commonRootHost'}, 'requires the isolated controlled standing domain')
@@ -82,6 +83,41 @@ def landing(row, ir):
                 onAnimEnd=dict(target=int(fields['value']), ctrl=True))
 
 
+def authored_jump(row, ir, policy):
+    """Prove a finite, stationary prep with an ordered literal launch."""
+    from .state200 import collision_boxes
+    from .whole_registry import SourceGap
+    def check(ok, at, message):
+        if not ok:
+            raise SourceGap(at, 'authoredJump', message)
+    head = dict(row['entries'])
+    check(len(head) == len(row['entries']) and head == dict(type='S', movetype='I', physics='S', ctrl='0', anim='40'),
+          row, 'unproved authored jump header')
+    actions = [a for a in ir['actions'] if a['action'] == 40]
+    check(len(actions) == 1 and actions[0]['loop_start'] is None and
+          not any(collision_boxes(actions[0], 1, normalize_edges=True)),
+          row, 'jump needs unique finite nonattacking AIR 40')
+    durations = [f['time'] for f in actions[0]['frames']]
+    ticks = sum(durations)
+    movement = policy['fighter']['movement']
+    check(durations and min(durations) > 0 and 1 <= ticks <= 30 and
+          movement.get('preJumpFrames') == dict(numerator=ticks, denominator=1) and
+          not movement.get('advancedMovement'), row, 'jump AIR must match the finite host preparation window')
+    check(len(row['controllers']) == 2, row, 'jump requires exactly VelSet then ChangeState')
+    vel, exit = row['controllers']
+    vf, ef = dict(vel['entries']), dict(exit['entries'])
+    check(vel['type'] == 'velset' and len(vf) == len(vel['entries']) and
+          set(vf) == {'type','trigger1','x','y'} and vf['x'] == '0' and
+          re.fullmatch(r'-[1-9][0-9]?', vf['y']) and 1 <= -int(vf['y']) <= 64 and
+          trigger_expression(vel['entries']) == parse_expression('animtime=0'),
+          vel, 'jump launch must be a literal vertical velocity at exact AIR end')
+    check(exit['type'] == 'changestate' and len(ef) == len(exit['entries']) and
+          set(ef) == {'type','trigger1','value','ctrl'} and ef['value'] == '50' and ef['ctrl'] == '1' and
+          trigger_expression(exit['entries']) == parse_expression('animtime=0'),
+          exit, 'jump transfer must target selected external 50 with ctrl=1')
+    return dict(state=40,animation=40,ticks=ticks,velocity=[0,int(vf['y'])],target=50)
+
+
 def standing(library, ir, policy, fighter_id, *, host=HOST):
     info = ir['sourceInfo']
     base_mugen1(info)
@@ -125,7 +161,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         targets.add(entry)
         entries.append(dict(state=entry, button=button))
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
-    require(local in (Counter(targets), Counter(targets | {52})),
+    require(local in ((Counter(targets | {40,52}),) if host == JUMP_HOST else (Counter(targets), Counter(targets | {52}))),
             'requires exactly the controlled actions and at most one authored host landing')
     for entry in targets:
         action, = (s for s in ir['states'] if s['number'] == entry)
@@ -153,12 +189,16 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         row, = (s for s in ir['states'] if s['number'] == 52)
         neutral['commonLanding'] = landing(row, ir)
         needed.add(neutral['commonLanding']['animation'])
-    if host == AIR_HOST:
+    if host in (AIR_HOST, JUMP_HOST):
         require(52 in local and 50 in library['selected'], 'flight requires an authored landing and selected external State 50')
         flight = [p['program'] for p in library['products'] if p['program']['state'] == 50]
         require(len(flight) == 1, 'flight State 50 does not have a compiled source body')
         neutral['commonFlight'] = flight[0]
         needed.update((41, 42, 43))
+    if host == JUMP_HOST:
+        row, = (s for s in ir['states'] if s['number'] == 40)
+        neutral['authoredJump'] = authored_jump(row, ir, policy)
+        needed.add(40)
     return neutral, needed, [], None, birth, clock
 
 
@@ -176,11 +216,17 @@ def dispatch(library, report, ir, linked, landing_row):
         return dict(provider='missing')
 
     edges = []
-    flight = report['sourceDomain'].get('commonRootHost') == AIR_HOST
+    host = report['sourceDomain'].get('commonRootHost')
+    jump = host == JUMP_HOST
+    flight = host in (AIR_HOST, JUMP_HOST)
+    jump_row = next((s for s in ir['states'] if s['number']==40), None) if jump else None
     if landing_row:
         # This is an owned host entry. Never turn the landing into a CMD move
         # or silently grant the uncompiled source jump an executable route.
-        if flight:
+        if jump and jump_row:
+            edges.append(dict(kind='NewKOF-up-entry', source='free-jump-preparation', target=40,
+                              destination=destination(40), finalLinked=linked))
+        elif flight:
             edges.append(dict(kind='NewKOF-free-jump-entry', source='free-jump-takeoff', target=50,
                               destination=destination(50), finalLinked=linked))
         else:
@@ -197,6 +243,18 @@ def dispatch(library, report, ir, linked, landing_row):
             report['coverage'][field] = sorted(set(report['coverage'][field]) | {52})
         if not linked:
             report['unroutedStates'] = sorted(set(report['unroutedStates']) | {52})
+    if jump_row and landing_row:
+        ctl = jump_row['controllers'][-1]
+        dep = dict(target=50, file=ctl['file'], line=ctl['line'])
+        require(bind(library, dep, 'changestate'), 'jump lost its selected common flight')
+        dep['adapter'] = 'source-root-neutral'
+        report['states'].append(dict(state=40, file=jump_row['file'], line=jump_row['line'],
+                                     capability='authored-jump-prep', generated=True, closed=linked,
+                                     dependencies=[dep], localSemantics=True))
+        for field in ('parsed', 'generated', 'parsedAllSourceStates'):
+            report['coverage'][field] = sorted(set(report['coverage'][field]) | {40})
+        if not linked:
+            report['unroutedStates'] = sorted(set(report['unroutedStates']) | {40})
     for row in ir['states']:
         for ctl in row['controllers']:
             if ctl['type'] != 'changestate' or len(ctl['stateDependencies']) != 1:
@@ -206,7 +264,7 @@ def dispatch(library, report, ir, linked, landing_row):
                 continue
             edges.append(dict(kind='changestate', source=row['number'], target=target, file=ctl['file'],
                               line=ctl['line'], destination=destination(target),
-                              finalLinked=linked and row['number'] > 0 and target == 0))
+                              finalLinked=linked and row['number'] > 0 and (target == 0 or jump and row['number']==40 and target==50)))
     for product in library['products']:
         p = product['program']
         if p['state'] == 50:
@@ -236,10 +294,11 @@ def dispatch(library, report, ir, linked, landing_row):
             for dep in row['dependencies']:
                 dep['excludedByHost'] = 'live-standing-only'
         for dep in row['dependencies']:
-            if dep.get('provider') == 'ikemen-common-zss' and dep['target'] == 0:
+            if dep.get('provider') == 'ikemen-common-zss' and (dep['target'] == 0 or jump and row['state']==40 and dep['target']==50):
                 dep.update(dependencyClosed=True, finalLinked=True)
     roots = {0, 52} if landing_row else {0}
     if flight: roots.add(50)
+    if jump: roots.add(40)
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)

@@ -325,7 +325,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         air,air_selection=select_equivalent_air_blocks(air)
     raw_ir=build_ir(sources,air)
     common_host='commonRootHost' in domain
-    common_air=domain.get('commonRootHost')=='controlled-standing-air-v1'
+    common_air=domain.get('commonRootHost') in ('controlled-standing-air-v1','controlled-standing-authored-jump-v1')
     library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
@@ -512,6 +512,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None, allowed_held=(41,42,43) if common_air else ())  # local proof before lowering dependent moves
             if common_host and 'commonLanding' in source_neutral:
                 common_landing,=states.pop(source_neutral['commonLanding']['state'])
+            if common_host and 'authoredJump' in source_neutral:
+                states.pop(40)
         except (SourceGap,ValueError) as e:
             source_neutral=None
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})

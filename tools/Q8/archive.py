@@ -152,10 +152,10 @@ def domain():
                 rootNeutralState=0, commonRootHost='controlled-standing-v1')
 
 
-def generate(out, engine, name, *, files=None, scope=None):
+def generate(out, engine, name, *, files=None, scope=None, rules=None):
     out.mkdir(parents=True, exist_ok=False)
     package(out / 'actor.zip', inputs(name) if files is None else files)
-    (out / 'policy.json').write_text(json.dumps(policy()))
+    (out / 'policy.json').write_text(json.dumps(rules or policy()))
     (out / 'domain.json').write_text(json.dumps(scope or domain()))
     args = [sys.executable, '-B', '-m', 'mugen_importer.combat', '--archive', str(out / 'actor.zip'),
             '--policy', str(out / 'policy.json'), '--source-domain', str(out / 'domain.json'),

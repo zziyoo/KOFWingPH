@@ -18,6 +18,9 @@ public sealed partial class SourceRootNeutralProgram
     private readonly int? _landingAir;
     private readonly SourceCommonStateProgram? _commonFlight;
     internal bool HasCommonFlight => _commonFlight is not null;
+    private readonly int _authoredJumpTicks;
+    private readonly int _authoredJumpVelocity;
+    internal bool HasAuthoredJump => _authoredJumpTicks>0;
 
     // Disjoint wire dialect. The ZSS body itself executes, with no fabricated
     // neutral CNS instructions or fallback when an external transfer fails.
@@ -25,11 +28,13 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool setHost = host == "controlled-standing-set-v1";
-        bool airHost = host == "controlled-standing-air-v1";
+        bool jumpHost = host == "controlled-standing-authored-jump-v1";
+        bool airHost = jumpHost || host == "controlled-standing-air-v1";
         string[] fields = ["state", "initialAnimation", "inheritAnimation", "sourceAirClock", "animations",
             "commonProgram", "commonHost", "commonOwner", setHost ? "commonEntries" : "commonEntry"];
         bool landing = row.TryGetProperty("commonLanding", out var landingBody);
         if (airHost) fields = [..fields, "commonFlight"];
+        if (jumpHost) fields = [..fields,"authoredJump"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         if (airHost)
         {
@@ -65,7 +70,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -106,6 +111,20 @@ public sealed partial class SourceRootNeutralProgram
                 if (tick != timeline.Total) throw new ArgumentException("Flight AIR length drift.");
             }
         }
+        if (jumpHost)
+        {
+            var prep = row.GetProperty("authoredJump");
+            Fields(prep,"state","animation","ticks","velocity","target");
+            var velocity = prep.GetProperty("velocity");
+            _authoredJumpTicks=prep.GetProperty("ticks").GetInt32();
+            if(prep.GetProperty("state").GetInt32()!=40 || prep.GetProperty("animation").GetInt32()!=40 ||
+                prep.GetProperty("target").GetInt32()!=50 || _authoredJumpTicks is <1 or >30 ||
+                velocity.GetArrayLength()!=2 || velocity[0].GetInt32()!=0 ||
+                velocity[1].GetInt32() is >=0 or <-64 || !air.TryGetValue(40,out var timeline) ||
+                timeline.Held || timeline.LoopStart.HasValue || timeline.Total!=_authoredJumpTicks)
+                throw new ArgumentException("Unproved authored jump clock or literal launch.");
+            _authoredJumpVelocity=-velocity[1].GetInt32();
+        }
         if (landing)
         {
             Fields(landingBody, "state", "animation", "entryCtrl", "velocity", "onAnimEnd");
@@ -142,6 +161,12 @@ public sealed partial class SourceRootNeutralProgram
             if (SourceFloat32.FromFixed(movement.JumpGravity) != _commonFlight!.GravityBits)
                 throw new ArgumentException("Common flight requires exactly matching authored and host gravity.");
             expectedAir.UnionWith([41,42,43]);
+            if(HasAuthoredJump)
+            {
+                if(movement.PreJumpFrames!=_authoredJumpTicks || movement.AdvancedMovement is not null)
+                    throw new ArgumentException("Authored AIR 40 does not match host preparation.");
+                expectedAir.Add(40);
+            }
         }
         foreach (var move in moves)
         {
@@ -186,6 +211,9 @@ public sealed partial class SourceRootNeutralProgram
     {
         if (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null)
             return false;
+        if(active.State==40)
+            return HasAuthoredJump && active.Animation==40 && active.Ticks>=0 && active.Ticks<=_authoredJumpTicks &&
+                active.AirControlTick==active.Ticks && active.AnimationTick==Math.Max(0,active.Ticks-1);
         if (active.State == 50)
             return HasCommonFlight && active.Animation is 41 or 42 or 43 &&
                 _air.TryGetValue(active.Animation, out var flight) && flight.Held &&
@@ -194,6 +222,31 @@ public sealed partial class SourceRootNeutralProgram
             return active.Animation == _landingAir && active.Ticks == active.AirControlTick &&
                 active.AnimationTick == Math.Max(0, active.Ticks - 1);
         return active.State == State && (active.Ticks == 0 || active.Animation is 0 or 5);
+    }
+
+    internal bool AdmitsAuthoredPrep(FighterState actor) =>
+        HasAuthoredJump && actor.SourceNeutral is {State:40,Ticks:>0} prep &&
+        actor.Health>0 && actor.LogicState==FighterLogicState.PreJump && actor.MoveId is null &&
+        actor.PositionY==FixedPoint.Zero && actor.VelocityX==FixedPoint.Zero && actor.VelocityY==FixedPoint.Zero &&
+        actor.SourceVelocityX==FixedPoint.Zero && actor.SourceVelocityY==FixedPoint.Zero && !actor.SourceVelocitySet &&
+        actor.PhaseRemainingFrames==_authoredJumpTicks-prep.Ticks+1;
+
+    internal SourceRootNeutralState StepAuthoredPrep(SourceRootNeutralState? prior,int frame,int remaining)
+    {
+        if(!HasAuthoredJump) throw new ArgumentException("Missing authored preparation.");
+        var prep=prior is {State:40} ? prior : new SourceRootNeutralState(_fingerprint,40,0,40,0,frame){AirControlTick=0};
+        Validate(prep);
+        if(prep.Ticks>=_authoredJumpTicks || remaining!=_authoredJumpTicks-prep.Ticks)
+            throw new InvalidOperationException("Authored AIR 40 and host preparation clock diverged.");
+        return CommitPreparedFinite(prep,new(40,prep.AnimationTick,prep.AirControlTick!.Value,true)).State;
+    }
+
+    internal JumpLaunch AuthoredDeparture(FighterState before,JumpLaunch proposed)
+    {
+        if(!AdmitsAuthoredPrep(before) || before.SourceNeutral!.Ticks!=_authoredJumpTicks)
+            throw new ArgumentException("Authored departure requires the committed AIR-end boundary.");
+        Validate(before.SourceNeutral);
+        return new JumpLaunch(proposed.Kind,FixedPoint.Zero,FixedPoint.FromInt(_authoredJumpVelocity));
     }
 
     internal SourceRootNeutralState SeedCommonFlight(int frame) => HasCommonFlight

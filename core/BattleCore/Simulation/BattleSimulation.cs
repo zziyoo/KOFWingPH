@@ -596,6 +596,9 @@ public sealed partial class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            if(_roster.Fighter(seat).SourceNeutral is {HasAuthoredJump:true} &&
+                fighter.LogicState==FighterLogicState.PreJump && fighter.SourceNeutral?.State!=40)
+                throw new ArgumentException("Authored preparation checkpoint lost its source owner.");
             if(fighter.SourceNeutral is {} idle) {
                 var neutral=_roster.Fighter(seat).SourceNeutral??throw new ArgumentException("Root-neutral checkpoint requires its source definition.");
                 neutral.Validate(idle);
@@ -1164,6 +1167,8 @@ public sealed partial class BattleSimulation
                 or FighterLogicState.AirAttack)
             {
                 JumpLaunch? launch = tick.Launch;
+                if(launch is {} proposed && definition.SourceNeutral is {HasAuthoredJump:true} authoredJump)
+                    launch=authoredJump.AuthoredDeparture(fighter,proposed);
                 if (launch is not null)
                     airAttackUsed = false;
                 AirborneTick air = AirborneMovement.Integrate(
@@ -2246,6 +2251,7 @@ public sealed partial class BattleSimulation
         for(int i=0;i<nextFighters.Length;i++)
             if(nextFighters[i].SourceNeutral is not null &&
                 ((nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
+                 _roster.Fighter(i).SourceNeutral?.HasAuthoredJump==true && nextFighters[i].SourceNeutral?.State==40 ? nextFighters[i].LogicState!=FighterLogicState.PreJump :
                  nextFighters[i].LogicState!=FighterLogicState.Standing) || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
                  !_roster.Fighter(i).SourceNeutral!.AdmitsMotion(nextFighters[i])))
                 nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
@@ -2379,7 +2385,13 @@ public sealed partial class BattleSimulation
                 fighter=RetireSource(fighter);
             if(definition.SourceNeutral is {} rootNeutral) {
                 ref var c=ref candidates[i];
-                if(rootNeutral.HasCommonFlight && c.LogicState==FighterLogicState.Airborne && c.MoveId is null &&
+                if(rootNeutral.HasAuthoredJump && c.LogicState==FighterLogicState.PreJump && c.MoveId is null)
+                {
+                    if(neutralEligible && !frozen[i])
+                        fighter=fighter with {SourceNeutral=rootNeutral.StepAuthoredPrep(before.SourceNeutral,state.Frame,c.PhaseRemainingFrames)};
+                    else if(before.SourceNeutral?.State!=40) fighter=fighter with {SourceNeutral=null};
+                }
+                else if(rootNeutral.HasCommonFlight && c.LogicState==FighterLogicState.Airborne && c.MoveId is null &&
                    (before.SourceNeutral?.State==50 || before.LogicState==FighterLogicState.PreJump)) {
                     if(neutralEligible && !frozen[i] && !pauseStarting) {
                         var flight=before.SourceNeutral?.State==50?before.SourceNeutral:rootNeutral.SeedCommonFlight(state.Frame);

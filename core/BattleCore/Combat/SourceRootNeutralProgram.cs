@@ -160,6 +160,7 @@ public sealed partial class SourceRootNeutralProgram
             actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
+        HasAuthoredJump && fighter.SourceNeutral is {State:40} ? AdmitsAuthoredPrep(fighter) :
         HasCommonFlight && fighter.SourceNeutral is {State:50} ?
             fighter.Health>0 && fighter.LogicState==FighterLogicState.Airborne && fighter.PositionY>FixedPoint.Zero &&
             fighter.MoveId is null && fighter.SourceVelocityX==FixedPoint.Zero && fighter.SourceVelocityY==FixedPoint.Zero &&
