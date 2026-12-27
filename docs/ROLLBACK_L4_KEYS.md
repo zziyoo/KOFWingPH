@@ -42,3 +42,18 @@ Set-Location D:\KOF-L4\src
 1. 切到标题末尾为 P1 的窗口，按主键盘 Enter 或单击准备。开局横幅消失再操作。每次先回到静止，间隔独立点按 J、K、W、S、A 或 D，等动画结束或回到中立再按下一次。连续技另测。每个 D、每种动作建议累计至少 30 次，样本不足时保留原数。记录焦点变化和长停等位置。
 2. 完成整场，等到全帧校验通过，脚本会关闭两个试验进程。不要在结算前退出或按 R。未完成时保存日志和现有 CSV。人工输入与脚本不同，因此两席逐帧文件、确认数、事件和哈希须彼此一致，另核对各自 `verified`。人工结果不应套用双脚本固定帧数。严格门禁未通过时保留证据。去掉 -RequireIdle 可另跑带负载的试验，脚本仍记录两段 CPU 样本和实际门禁结果。
 3. 仅从人工席 `source=keyboard` 的记录汇总人手输入。按 `round,target` 对照 `frames.csv` 的 `round,frame` 和 `p1`，复查实际招式、停等、窗口解除、首次显示以及是否被修正。双机和接点到出光的测量设备与操作见 [L3 指南](ROLLBACK_L3_LAN.md)，使用 L4 的测试副本和 D 盘目录。遇到系统端口或防火墙提示时停止，保持原有网络设置。
+
+## 复核最终版真人场次
+
+下列路径对应[本机实测](ROLLBACK_L4.md#最终版真人复测)。复测时用新的证据目录替换 `$run`，从各端的 `feedback.csv` 和 `ticks.csv` 选出本场的采样、目标帧和满窗缺口。命令中的帧号只适用于这场。不要将原始按键时序上传到仓库。
+
+```powershell
+Set-Location D:\KOF-L4\src
+. .\tools\rollback_l4_env.ps1
+$run = 'D:\KOF-L4\proof\hands-spaced-d2-1412'
+python -B tools\rollback_l4_summary.py --manual --require-post --out "$run\review" $run
+python -B tools\rollback_l4_gap.py $run --seat 1 --round 2 --frame 628 --sample 626
+python -B tools\rollback_l4_gap.py $run --seat 2 --round 2 --frame 634
+```
+
+先核对 P1 采样至目标确认和首次绘制。再以 P2 为接收端复查后续缺口。两条命令各以不同输入的首次发送为零点，跨表比较要先按同机 QPC 对齐。按 `ticks.csv` 的 `entryNext` 与 `next` 找到覆盖目标逻辑帧的更新，用当行 `periodMs` 减去上一行 `postMs`，可估算前次绘制完成至本次更新入口的间隔。

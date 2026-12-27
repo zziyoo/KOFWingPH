@@ -55,6 +55,8 @@ cursor-Grid-loss-4-none,pre,8,100.0,100.0,100.0,8,False
 cursor-Grid-loss-4-none,pair,45,96.3287,97.47,98.09,45,False
 cursor-Soak-jitter-2-none,pre,8,95.7437,98.77,98.77,8,False
 cursor-Soak-jitter-2-none,pair,386,90.368,97.51,98.31,386,False
+hands-spaced-d2-1412,pre,8,32.3588,46.28,46.28,8,False
+hands-spaced-d2-1412,pair,41,21.3922,30.15,40.75,41,False
 original-jitter2,pre,8,78.8175,94.32,94.32,8,False
 original-jitter2,pair,0,,,,0,False
 check-1,pre,8,100.0,100.0,100.0,8,False
