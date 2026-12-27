@@ -312,6 +312,9 @@ public sealed partial class BattleSimulation
         training?.Validate();
         _training = training;
         _playRoundEndOutro = playRoundEndOutro;
+        if ((_roster.Player1.SourceNeutral?.IsCommon == true || _roster.Player2.SourceNeutral?.IsCommon == true) &&
+            (sourceObjects != null || !ordinaryTargetDomain || _roster.Player1.LiteralRoot != null || _roster.Player2.LiteralRoot != null))
+            throw new ArgumentException("The common standing host cannot borrow an object, receiver or literal state library.");
         _sourceObjects = sourceObjects;
         if(_sourceObjects?.HasRetainedNeutralOutro==true && (!_playRoundEndOutro || _training is not null))
             throw new ArgumentException("Retained neutral phase requires the ordinary round outro host.");
@@ -900,7 +903,8 @@ public sealed partial class BattleSimulation
                         fighter.AirAttackUsed),
                 sourceHistory: UsesSourceHistory);
             // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
-            if (roundOutroPending)
+            if (roundOutroPending || definition.SourceNeutral is { IsCommon: true } common &&
+                !common.AllowsCommonInput(fighter, state.Frame, bits))
                 recognition = recognition.WithoutBufferedResults();
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
@@ -2396,7 +2400,8 @@ public sealed partial class BattleSimulation
                             throw new InvalidOperationException("Ctrl=1 cannot run the admitted source Turn.");
                     }
                     if(!pauseStarting) {
-                        var progress=rootNeutral.Step(idle,sourceDomain?.RootVariables?[i]);
+                        var progress = rootNeutral.IsCommon ? rootNeutral.StepCommon(idle, fighter)
+                            : rootNeutral.Step(idle, sourceDomain?.RootVariables?[i]);
                         idle=progress.State;
                         if(progress.StopVelocity)c.VelocityX=c.VelocityY=FixedPoint.Zero;
                     }

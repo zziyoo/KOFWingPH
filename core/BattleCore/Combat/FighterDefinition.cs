@@ -218,6 +218,7 @@ public sealed class FighterDefinition
         OutgoingDamageUnits = MultiplierUnits(outgoingDamageMultiplier, nameof(outgoingDamageMultiplier));
         IncomingDamageUnits = MultiplierUnits(incomingDamageMultiplier, nameof(incomingDamageMultiplier));
         AiHints = aiHints;
+        sourceNeutral?.ValidateCommonOwner(fighterId, commands, moves);
         SourceNeutral=sourceNeutral;
         WinnerClockCorpus=winnerClockCorpus;
         if(winnerClockCorpus is not null && sourceNeutral?.RequiresRootProvider!=true)throw new ArgumentException("Winner clock source receipt requires an actual retained root bank.");

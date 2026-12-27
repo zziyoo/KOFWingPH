@@ -111,7 +111,7 @@ def _variables(state, allow_object_payload=False, root_slots=()):
 
 
 def _scope(domain):
-    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','nativeStandingTurn','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal','constantOnHitDefense','constantNoAirGuard'}:
+    if not isinstance(domain,dict) or set(domain)-{'schemaVersion','entryPostures','nativeTerminals','maximumLoopFrames','routeModel','sourceObjects','rootNeutralState','rootIntegerSlots','rootFloatSlots','nativeRoundEntry','nativeOpeningHost','nativeOpeningState','nativeOpeningExit','nativeOpeningSuccessor','nativeOpeningOwnRandom','nativeOpeningBranches','nativeOpeningBranchIdentity','nativeOpeningBranchReturns','nativeStandingTurn','rootPaletteBootstrap','rootOpeningConfigHelper','rootOpeningRetirement','winnerReturnTerminal','constantOnHitDefense','constantNoAirGuard','commonRootHost'}:
         raise ValueError('unknown character domain settings; external runtime constants are not adapters')
     if domain.get('schemaVersion') != 1:
         raise ValueError('unsupported character source domain')
@@ -131,6 +131,9 @@ def _scope(domain):
         n=domain['rootNeutralState']
         if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=['S'] or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
+    if 'commonRootHost' in domain:
+        from .common_root import validate_domain
+        validate_domain(domain)
     if 'winnerReturnTerminal' in domain:
         arm=domain['winnerReturnTerminal']
         if ('rootNeutralState' not in domain or 'rootIntegerSlots' not in domain or
@@ -321,8 +324,14 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if not domain.get('nativeRoundEntry'):
         air,air_selection=select_equivalent_air_blocks(air)
     raw_ir=build_ir(sources,air)
-    library=common_states.compile_library(sources,raw_air,raw_ir)
-    if library and not isinstance(domain.get('sourceObjects'),dict):
+    common_host='commonRootHost' in domain
+    library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host)
+    if common_host and not library:
+        raise ValueError('commonRootHost requires an explicit verified external state library')
+    if library:
+        from . import common_root
+        raw_ir=common_root.compiler_scope(raw_ir,library)
+    if library and not common_host and not isinstance(domain.get('sourceObjects'),dict):
         raise ValueError('external common states require the unified source object domain')
     defense_site,defense_receipt,defense_gap=inspect_defense(raw_ir, domain.get(noair_flag) is True) if domain.get(defense_flag) else (None,None,None)
     noair_site,noair_receipt,noair_gap=inspect_noair(raw_ir, domain.get(defense_flag) is True) if domain.get(noair_flag) else (None,None,None)
@@ -477,7 +486,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[];neutral_standing=None;neutral_birth=None;neutral_clock=None
     if neutral_state is not None:
         from .root_neutral import lower as lower_neutral, air_data
-        source=states.get(neutral_state,[])
+        source=[common_root.origin(library)] if common_host else states.get(neutral_state,[])
         try:
             if len(source)!=1:
                 raise SourceGap(source[0] if source else {'file':'source-domain','line':None},'statedef',
@@ -485,9 +494,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if routes.get(neutral_state):
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
-            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=lower_neutral(
-                source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
-                native_standing_turn=domain.get('nativeStandingTurn') is True)
+            if common_host:
+                neutral=common_root.standing(library,ir,policy,fighter_id)
+            else:
+                neutral=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
+                                      native_standing_turn=domain.get('nativeStandingTurn') is True)
+            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=neutral
             if object_link and object_link.round_entry:
                 neutral_air.update(op['animation'] for op in object_link.round_entry.get('animationSteps',()))
                 intro=object_link.round_entry.get('openingNeutral')
@@ -558,6 +570,9 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 row['dependencies'].append(dependency)
                 common=common_states.bind(library,dependency,c['type'])
                 if common is not None:
+                    if common and common_host and neutral_return:
+                        dependency['adapter']='source-root-neutral'
+                        continue
                     if native is not None:
                         raise SourceGap(c,'dependency','native adapter would shadow the selected common state '+str(target))
                     if not common:
@@ -743,7 +758,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 gaps.append({**SourceGap(states[n][0],'dependency',
                     'competing or upstream ordered route is not closed; native input fallback would change').gap,'state':n})
     neutral_animations={}
-    if library:
+    if library and not common_host:
         # The remaining effective declarations are inventoried, not lowered.
         # Preserve the whole-character veto even if every ZIP-local route closes.
         gaps.append(dict(file=library['file'],line=None,field='commonStateLink',
@@ -769,12 +784,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if neutral_clock and neutral_clock['rootModeSlots'] and any(
                 m.get('superPause',{}).get('movetime',0)>0 for n in closed for m in products[n][0]['moves']):
                 raise SourceGap(states[neutral_state][0],'pause','source neutral modes require nonmovable SuperPause')
-            neutral_animations=air_data(states[neutral_state][0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed},
+            neutral_animations=air_data(source[0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed},
                                         finite_clock=neutral_clock is not None)
         except (SourceGap,ValueError) as e:
-            gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(states[neutral_state][0],'anim',str(e)).gap),'state':neutral_state})
+            gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
     if neutral_state is not None and not neutral_animations:
-        if not gaps:gaps.append({**SourceGap(states[neutral_state][0],'dependency','source neutral return domain is not fully linked').gap,'state':neutral_state})
+        if not gaps:gaps.append({**SourceGap(source[0],'dependency','source neutral return domain is not fully linked').gap,'state':neutral_state})
         closed=set()
     if neutral_animations:
         fighter['sourceNeutral']={**source_neutral,'animations':list(neutral_animations.values())}
@@ -786,10 +801,14 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if object_link.prefix_copies:
                 fighter['sourceNeutral']['minusOnePrefix']=[{k:r[k] for k in ('slot','source','order')} for r in object_link.prefix_copies]
         for n in closed:
-            products[n][0]['moves'][0]['sourceProgram']['rootNeutralReturn']=neutral_state
+            returning=products[n][0]['moves'][0]
+            returning['sourceProgram']['rootNeutralReturn']=neutral_state
+            if common_host:
+                returning.pop('actionBufferFrames',None)
+                returning['excludeFromActionBuffer']=True
         for a,t in neutral_animations.items():
             binding['clips'][f'sourceNeutral_{a}']=dict(action=a,clock='move',loop=t['loopStart'] is not None)
-        rows[neutral_state]['closed']=True
+        if not common_host:rows[neutral_state]['closed']=True
     registered={}
     sequence=sorted(closed,key=lambda n:min(r['rank'] for r in by_target[n])) if ordered else sorted(closed)
     for n in sequence:
@@ -810,7 +829,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         capabilities=[cap.name for cap in CAPABILITIES],states=list(rows.values()),coverage=coverage,
         convertedStates=[{'state':n,'moveId':products[n][0]['moves'][0]['moveId']} for n in sorted(closed)],
         unroutedStates=sorted(states.keys()-closed),installedInFighter=sorted(closed),gaps=gaps,
-        status='incomplete' if gaps or len(closed)+bool(neutral_animations)!=len(states) else 'isolated-generated-pending-runtime-validation',
+        status='incomplete' if gaps or len(closed)+bool(neutral_animations and not common_host)!=len(states) else 'isolated-generated-pending-runtime-validation',
         releaseAccepted=False)
     if source_selection:report['sourceStateSelection']=source_selection
     if air_selection:report['sourceAirSelection']=air_selection
@@ -822,13 +841,15 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     from .object_evidence import collect
     if object_link:object_link.finish(fighter,binding,report)
     common_states.record(library,report)
+    if library:
+        common_root.dispatch(library,report,original_ir,common_host and bool(neutral_animations) and not report['gaps'])
     if neutral_state is not None:
         if report['gaps']:
             fighter.pop('sourceNeutral',None)
             neutral_animations.clear()
         identity_pair=report.get('rootIdentityPairing')=='required-at-roster-load'
         opening_pair=domain.get('nativeOpeningHost') is True
-        report['rootNeutralCoverage']={'parsed':[neutral_state] if neutral_state in states else [],
+        report['rootNeutralCoverage']={'parsed':[neutral_state] if neutral_state in states or common_host else [],
             'localSemantics':[neutral_state] if source_neutral is not None else [],
             'locallyGenerated':[neutral_state] if source_neutral is not None else [],
             'dependencyClosed':[neutral_state] if neutral_animations and not identity_pair and not opening_pair else [],

@@ -1,0 +1,176 @@
+"""Opt-in, live standing root in the actor's own ST/CMD/BASE library.
+
+This is a NewKOF battle host. It never grants authorization for an Ikemen
+intro, KO, jump, helper, target library, global controller or roster entry.
+"""
+from collections import Counter
+
+from .common_states import FILE, PIN, require
+from .expressions import Expr, parse_expression, trigger_expression
+from .root_neutral import standing_birth
+from .source_coordinates import base_mugen1
+
+
+HOST = 'controlled-standing-v1'
+
+
+def validate_domain(domain):
+    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] == HOST and
+            domain.get('rootNeutralState') == 0 and
+            not set(domain) - {'schemaVersion', 'entryPostures', 'nativeTerminals', 'rootNeutralState',
+                               'commonRootHost'}, 'requires the isolated controlled standing domain')
+
+
+def compiler_scope(ir, library):
+    """Recover the proved native order even when stcommon was missing in the ZIP."""
+    order = [row['member'] for row in library['order'] if not row['repeated']]
+    return {**ir, 'sourceInfo': {**ir['sourceInfo'], 'stateCompilerMembers': order,
+                                'stateCompilerOrder': order}}
+
+
+def origin(library):
+    return dict(file=FILE, line=library['declarations']['0'])
+
+
+def controlled_input(route, name):
+    # A positive example at S/ctrl=1 does not exclude a second, crouching
+    # or uncontrolled branch. Match the full source conjunction instead.
+    def terms(node):
+        if node.kind in ('binary', 'group') and node.value == '&&':
+            for child in node.args:
+                yield from terms(child)
+        else:
+            yield node
+    guard = Counter(terms(trigger_expression(route['entries'])))
+    command = Expr('binary', '=', (Expr('symbol', 'command'), Expr('string', name)))
+    return any(guard == Counter((parse_expression('statetype=S'), parse_expression(ctrl), command))
+               for ctrl in ('ctrl', 'ctrl=1'))
+
+
+def standing(library, ir, policy, fighter_id):
+    info = ir['sourceInfo']
+    base_mugen1(info)
+    require(0 in library['selected'], 'a local definition shadows BASE State 0')
+    body, = (p['program'] for p in library['products'] if p['program']['state'] == 0)
+    birth = standing_birth(origin(library), policy)
+    require(birth['action'] in (0, 5), 'standing birth must own an exact common AIR')
+    require(not any(k.startswith('sourceNeutral_') for k in policy['binding']['clips']),
+            'reserved standing clip already claimed')
+    require(set(policy['fighter']) <= {'movement', 'groundBodyWidths', 'airBodyWidths', 'groundHurtboxes'},
+            'unproved action or host policy')
+    # A duplicated ST may contain positive definitions, but never replay a
+    # negative schedule, silent creator, or another command table.
+    globals_ = [s for s in ir['states'] if s['number'] < 0]
+    cmd = info['commandMember']
+    require(len(globals_) == 1 and globals_[0]['number'] == -1 and globals_[0]['file'] == cmd and
+            len(globals_[0]['controllers']) == 1 and not globals_[0]['entries'] and
+            sum(row['member'] == cmd for row in library['order']) == 1,
+            'requires one owned CMD route without competing globals')
+    require(len(ir['commands']) == 1 and ir['commands'][0]['file'] == cmd,
+            'requires one owned, unambiguous input')
+    command = dict(ir['commands'][0]['entries'])
+    require(command.get('time') == '1' and command.get('command') in ('x', 'y', 'z', 'a', 'b', 'c') and
+            policy['buttons'].get(command['command']) in ('LightPunch','HeavyPunch','LightKick','HeavyKick'),
+            'requires a single mapped attack button and a one-tick command')
+    route = globals_[0]['controllers'][0]
+    require(route['type'] == 'changestate' and len(route['stateDependencies']) == 1 and
+            controlled_input(route, command.get('name', '').strip('"')),
+            'requires an owned literal entry')
+    entry, = route['stateDependencies']
+    require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and
+            [s['number'] for s in ir['states'] if s['number'] >= 0] == [entry],
+            'one complete, controlled action must own every selected local state')
+    action, = (s for s in ir['states'] if s['number'] == entry)
+    head = dict(action['entries'])
+    require(head.get('ctrl') == '0' and head.get('type') == 'S' and head.get('movetype') == 'A' and
+            head.get('physics') == 'N' and len(head) == len(action['entries']) and
+            all(c['type'] in ('hitdef', 'null', 'changestate') for c in action['controllers']),
+            'requires a grounded action with locked control and no unowned effects')
+    transfers = [c for c in action['controllers'] if c['type'] == 'changestate']
+    require(len(transfers) == 1 and transfers[0] is action['controllers'][-1] and
+            transfers[0]['stateDependencies'] == [0] and dict(transfers[0]['entries']).get('ctrl') == '1' and
+            trigger_expression(transfers[0]['entries']) == parse_expression('animtime=0'),
+            'requires an exact controlled AIR-end return to the selected common root')
+    # The normal adapter independently validates the complete route, all
+    # controller fields, command, action duration, hitboxes and damage.
+    neutral = dict(state=0, initialAnimation=birth['action'], inheritAnimation=True, sourceAirClock=True,
+                   commonProgram=body, commonOwner=fighter_id, commonHost=HOST,
+                   commonEntry=dict(state=entry, button=policy['buttons'][command['command']]))
+    clock = dict(model='finite-owned-air/control-before-advance', rootModeSlots=[])
+    return neutral, {0, 5}, [], None, birth, clock
+
+
+def dispatch(library, report, ir, linked):
+    """Post-compile dependencies. Do not conflate a selected file with a linked state."""
+    generated = {p['program']['state'] for p in library['products']}
+    winners = {v['state']: v['winner'] for v in library['shadowed']}
+
+    def destination(n):
+        if n in winners:
+            return dict(provider='archive', **winners[n])
+        if n in library['selected']:
+            return dict(provider='ikemen-common-zss', file=FILE, line=library['declarations'][str(n)],
+                        generated=n in generated)
+        return dict(provider='missing')
+
+    edges = []
+    for row in ir['states']:
+        for ctl in row['controllers']:
+            if ctl['type'] != 'changestate' or len(ctl['stateDependencies']) != 1:
+                continue
+            target, = ctl['stateDependencies']
+            if target not in (0, 50):
+                continue
+            edges.append(dict(kind='changestate', source=row['number'], target=target, file=ctl['file'],
+                              line=ctl['line'], destination=destination(target),
+                              finalLinked=linked and row['number'] > 0 and target == 0))
+    for product in library['products']:
+        p = product['program']
+        if p['state'] == 50:
+            # The pinned char.go performs this transition after posUpdate.
+            edges.append(dict(kind='after-posUpdate', source=50, target=52, file='src/char.go', line=12525,
+                              sourceSha256=PIN['src/char.go'], destination=destination(52),
+                              condition='physics=A, velY>0, at or below ground, state!=105', finalLinked=False))
+        for line, _, guard, ops in p['blocks']:
+            for kind, *fields in ops:
+                if kind != 'changestate':
+                    continue
+                n = int(dict(fields)['value'][1])
+                edges.append(dict(kind=kind, source=p['state'], target=n, file=FILE, line=line,
+                                  destination=destination(n), condition=guard, finalLinked=False,
+                                  excludedByHost='live-standing-only' if linked else None))
+    library['dispatch'] = dict(owner=report['fighterId'], library='executing-root', edges=edges,
+                               host=report['sourceDomain'].get('commonRootHost'), finalLinked=linked,
+                               wholeLibraryLinked=False)
+    if not linked:
+        return
+    product, = library['products']
+    product.update(dependencyClosed=True, finalLinked=True)
+    for row in report['states']:
+        if row['state'] == 0:
+            row['closed'] = True
+            for dep in row['dependencies']:
+                dep['excludedByHost'] = 'live-standing-only'
+        for dep in row['dependencies']:
+            if dep.get('provider') == 'ikemen-common-zss' and dep['target'] == 0:
+                dep.update(dependencyClosed=True, finalLinked=True)
+    report['coverage']['dependencyClosed'].insert(0, 0)
+    report['installedInFighter'].insert(0, 0)
+    report['unroutedStates'].remove(0)
+
+
+def revoke(report):
+    lib = report.get('nativeCommon')
+    if not lib or not lib.get('dispatch', {}).get('finalLinked'):
+        return
+    lib['dispatch']['finalLinked'] = False
+    for edge in lib['dispatch']['edges']:
+        edge['finalLinked'] = False
+        edge.pop('excludedByHost', None)
+    for product in lib['products']:
+        product.update(dependencyClosed=False, finalLinked=False)
+    for row in report['states']:
+        for edge in row['dependencies']:
+            edge.pop('excludedByHost', None)
+            if edge.get('provider') == 'ikemen-common-zss':
+                edge.update(dependencyClosed=False, finalLinked=False)

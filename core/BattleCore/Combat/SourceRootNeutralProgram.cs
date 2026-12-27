@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.State;
 
@@ -20,7 +22,14 @@ public sealed class SourceRootNeutralProgram
             return Hurtboxes[i>=0?i:~i-1];
         }
     }
-    internal SourceControllerProgram Program {get;}
+    private readonly SourceControllerProgram? _program;
+    internal SourceControllerProgram Program => _program ??
+        throw new ArgumentException("An external standing root cannot act as a CNS controller bank.");
+    private readonly SourceCommonStateProgram? _common;
+    private readonly string? _owner;
+    private readonly int _action;
+    private readonly InputBits _button;
+    internal bool IsCommon => _common != null;
     private readonly IReadOnlyDictionary<int,Air> _air;
     private readonly string _fingerprint;
     internal SourceRootAutomatic[] Automatic {get;}
@@ -46,7 +55,7 @@ public sealed class SourceRootNeutralProgram
     public int State {get;}
     public int InitialAnimation {get;}
     public bool InheritAnimation {get;}
-    internal bool UsesImmobileStandingPhysics => Program.InitialPhysics=="S";
+    internal bool UsesImmobileStandingPhysics => IsCommon || Program.InitialPhysics=="S";
     internal bool HasAnimation(int animation)=>_air.ContainsKey(animation);
     private SourceRootNeutralProgram(JsonElement row,bool allowNativeOpeningRandom)
     {
@@ -84,7 +93,7 @@ public sealed class SourceRootNeutralProgram
         Automatic=automatic?SourceRootAutomatic.Read(entries,State):[];
         InheritAnimation=row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock=airClock && finite.ValueKind==JsonValueKind.True;
-        Program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock,UsesNativeOpeningRandom);
+        _program=SourceControllerProgram.ParseNeutral(row.GetProperty("program"),SourceAirClock,UsesNativeOpeningRandom);
         RootModeSlots=Array.AsReadOnly(Program.NeutralModeSlots.Concat(Program.NeutralRandomSlots)
             .Concat(NativeStandingTurn is {} sg?new[]{SourceRootIntegerBank.Key(sg.Slot)}:Array.Empty<string>()).Distinct(StringComparer.Ordinal).ToArray());
         if(NativeStandingTurn is not null&&(!SourceAirClock||!UsesImmobileStandingPhysics||Program.Controllers.Count>=64))
@@ -106,6 +115,15 @@ public sealed class SourceRootNeutralProgram
             if(d is <1 or >1_000_000_000 || n<0 || n>d)
                 throw new ArgumentException("Immobile source standing needs finite proved friction.");
         }
+        var air=ReadAir(row);
+        if(!air.ContainsKey(InitialAnimation) || Program.NeutralAnimations.Any(a=>!air.ContainsKey(a)) ||
+            InheritAnimation && !Program.NeutralAnimations.Any())
+            throw new ArgumentException("Root-neutral animation assignments are not closed.");
+        _air=new ReadOnlyDictionary<int,Air>(air);
+        _fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(row))));
+    }
+    private Dictionary<int,Air> ReadAir(JsonElement row)
+    {
         var air=new Dictionary<int,Air>();
         foreach(var a in row.GetProperty("animations").EnumerateArray()) {
             Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
@@ -123,13 +141,111 @@ public sealed class SourceRootNeutralProgram
                 air.Count>=128 || !air.TryAdd(animation,new(total,start,held,starts,boxes)))
                 throw new ArgumentException("Missing or invalid root-neutral AIR geometry.");
         }
-        if(!air.ContainsKey(InitialAnimation) || Program.NeutralAnimations.Any(a=>!air.ContainsKey(a)) ||
-            InheritAnimation && !Program.NeutralAnimations.Any())
-            throw new ArgumentException("Root-neutral animation assignments are not closed.");
-        _air=new ReadOnlyDictionary<int,Air>(air);
-        _fingerprint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(row))));
+        return air;
     }
-    internal static SourceRootNeutralProgram Parse(JsonElement row,bool allowNativeOpeningRandom=false)=>new(row,allowNativeOpeningRandom);
+
+    // Disjoint wire dialect. The ZSS body itself executes, with no fabricated
+    // neutral CNS instructions or fallback when an external transfer fails.
+    private SourceRootNeutralProgram(JsonElement row, JsonElement common)
+    {
+        Fields(row, "state", "initialAnimation", "inheritAnimation", "sourceAirClock", "animations",
+            "commonProgram", "commonHost", "commonOwner", "commonEntry");
+        _common = SourceCommonStateProgram.Parse(common);
+        _owner = row.GetProperty("commonOwner").GetString();
+        var entry = row.GetProperty("commonEntry");
+        Fields(entry, "state", "button");
+        _action = entry.GetProperty("state").GetInt32();
+        _button = entry.GetProperty("button").GetString() switch {
+            "LightPunch" => InputBits.LightPunch, "HeavyPunch" => InputBits.HeavyPunch,
+            "LightKick" => InputBits.LightKick, "HeavyKick" => InputBits.HeavyKick,
+            _ => throw new ArgumentException("Invalid common root button.")
+        };
+        State = row.GetProperty("state").GetInt32();
+        InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
+        InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
+        SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
+        if (row.GetProperty("commonHost").GetString() != "controlled-standing-v1" ||
+            string.IsNullOrEmpty(_owner) || _action is <= 0 or > 9_999_999 or 5900 ||
+            State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
+            !InheritAnimation || !SourceAirClock)
+            throw new ArgumentException("Unsupported external root host or entry.");
+        RootModeSlots = [];
+        Automatic = [];
+        PrefixCopies = [];
+        var air = ReadAir(row);
+        foreach (var a in common.GetProperty("animations").EnumerateArray())
+        {
+            int id = a.GetProperty("action").GetInt32();
+            var times = a.GetProperty("durations");
+            if (!air.TryGetValue(id, out var timeline) || timeline.LoopStart.HasValue ||
+                times.GetArrayLength() != timeline.Starts.Length)
+                throw new ArgumentException("Missing or borrowed common AIR.");
+            int tick = 0;
+            for (int i = 0; i < timeline.Starts.Length; i++)
+            {
+                if (timeline.Starts[i] != tick) throw new ArgumentException("Common AIR element drift.");
+                tick += times[i].GetInt32();
+            }
+            if (tick != timeline.Total) throw new ArgumentException("Common AIR length drift.");
+        }
+        _air = new ReadOnlyDictionary<int, Air>(air);
+        _fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(row))));
+    }
+
+    internal static SourceRootNeutralProgram Parse(JsonElement row,bool allowNativeOpeningRandom=false) =>
+        !allowNativeOpeningRandom && row.TryGetProperty("commonProgram", out var common)
+            ? new(row, common) : new(row, allowNativeOpeningRandom);
+
+    internal void ValidateCommonOwner(string fighterId, IReadOnlyList<CommandDefinition> commands,
+        IReadOnlyList<MoveDefinition> moves)
+    {
+        if (!IsCommon) return;
+        if (_owner != fighterId || moves.Count != 1 || commands.Count != 1)
+            throw new ArgumentException("Common root must have one owned action and command.");
+        var move = moves[0];
+        var cmd = commands[0];
+        if (move.SourceProgram is not {} p || p.State != _action || p.RootNeutralReturn != State ||
+            p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != "S" ||
+            p.Controllers.Any(c => c.Kind is not ("hitdef" or "null")) || move.Attacks.Count == 0 ||
+            !_air.TryGetValue(p.Animation, out var action) || action.Total != move.TotalFrames ||
+            !p.FrameStarts.SequenceEqual(action.Starts) || action.LoopStart.HasValue ||
+            _air.Count != (p.Animation is 0 or 5 ? 2 : 3) ||
+            move.MoveId != fighterId + "State" + _action.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+            move.AllowedFrom != MoveAllowedStates.Standing || move.CommandId != move.MoveId ||
+            move.Cancels.Count != 0 || move.ReservedCancels.Count != 0 || move.IsFollowUp ||
+            move.ControlReturnsAt.HasValue || move.ContactTransition != null || move.InputFollowUp != null ||
+            move.GuardCancel != null || move.SuperPause != null || move.AirMotion != null ||
+            move.Throws.Count != 0 || move.Projectiles.Count != 0 || move.Reversals.Count != 0 ||
+            !move.ExcludeFromActionBuffer || move.ActionBufferFrames.HasValue ||
+            cmd.CommandId != move.CommandId || cmd.AliasOf != null || cmd.RequiredButtons != _button ||
+            !cmd.ExactButtons || cmd.DirectionSequence.Count != 0 || cmd.MatchHeldChord ||
+            cmd.MaxSequenceFrames != 1 || cmd.BufferLifetimeFrames != 0 || cmd.ButtonToleranceFrames != 0 ||
+            cmd.BufferPolicy != null || cmd.ReserveGroundInput)
+            throw new ArgumentException("Unproved external root action, input permission or return.");
+    }
+
+    // Check permission before the FSM advances recovery. A button pressed on
+    // the outgoing action's final boundary cannot steal the returning Time=0.
+    internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits) =>
+        bits == _button && (frame == 0 || fighter.SourceNeutral is { Ticks: > 0 }) &&
+        fighter.LogicState == FighterLogicState.Standing && fighter.MoveId == null && AdmitsMotion(fighter);
+
+    internal (SourceRootNeutralState State,bool StopVelocity) StepCommon(SourceRootNeutralState current, FighterState actor)
+    {
+        Validate(current);
+        if (_common == null || !AdmitsMotion(actor) || !current.AirControlTick.HasValue)
+            throw new ArgumentException("Common entry outside the live stationary root host.");
+        int raw = current.AirControlTick.Value;
+        var frame = new SourceCommonFrame(current.Ticks, current.Animation, raw - _air[current.Animation].Total,
+            SourceFloat32.FromFixed(actor.VelocityX), SourceFloat32.FromFixed(actor.VelocityY),
+            Control: true, Alive: actor.Health > 0, SystemVariable1: 0);
+        var tick = _common.Execute(frame);
+        if (tick.RequestedState.HasValue || !tick.After.Control || tick.After.VelocityX != 0 || tick.After.VelocityY != 0)
+            throw new InvalidOperationException("Unlinked common root transfer or motion.");
+        bool changed = tick.After.Animation != current.Animation;
+        return CommitPreparedFinite(current, new(tick.After.Animation,
+            changed ? 0 : current.AnimationTick, changed ? 0 : raw, true));
+    }
     private static void Fields(JsonElement row,params string[] keys)
     {
         if(row.ValueKind!=JsonValueKind.Object || row.EnumerateObject().Count()!=keys.Length ||
@@ -153,7 +269,7 @@ public sealed class SourceRootNeutralProgram
             actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
-        !UsesImmobileStandingPhysics || fighter.PositionY==FixedPoint.Zero &&
+        !UsesImmobileStandingPhysics || (!IsCommon || fighter.Health > 0) && fighter.PositionY==FixedPoint.Zero &&
         fighter.VelocityX==FixedPoint.Zero && fighter.VelocityY==FixedPoint.Zero &&
         fighter.SourceVelocityX==FixedPoint.Zero && fighter.SourceVelocityY==FixedPoint.Zero &&
         !fighter.SourceVelocitySet;
@@ -161,6 +277,8 @@ public sealed class SourceRootNeutralProgram
     internal void Validate(SourceRootNeutralState active)
     {
         if(active.Fingerprint!=_fingerprint || active.State!=State ||
+            IsCommon && (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null ||
+                active.Ticks > 0 && active.Animation is not (0 or 5)) ||
             !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total ||
             SourceAirClock!=active.AirControlTick.HasValue || active.AirControlTick is int clock &&
                 (clock<0 || clock>air.Total || clock!=active.AnimationTick+1 &&

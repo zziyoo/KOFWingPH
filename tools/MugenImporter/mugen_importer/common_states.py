@@ -160,7 +160,7 @@ def program(number, begin, end, lines, ir, source):
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir):
+def compile_library(sources, raw_air, ir, *, standing_only=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -198,7 +198,7 @@ def compile_library(sources, raw_air, ir):
             shadowed.append(dict(state=number, line=line, winner=selected[number]))
             continue
         effective.append(number)
-        if number in (0, 50):
+        if number == 0 or number == 50 and not standing_only:
             end = headers[i+1][1] if i+1 < len(headers) else len(lines)+1
             body = program(number, line, end, lines, ir, source)
             products.append(dict(program=body, dependencyClosed=False, finalLinked=False))
@@ -223,6 +223,7 @@ def record(library, report):
     if not library:
         return
     report['nativeCommon'] = library
+    report['coverage'].setdefault('parsedAllSourceStates', report['coverage']['parsed'])
     for entry in library['products']:
         p = entry['program']
         n = p['state']

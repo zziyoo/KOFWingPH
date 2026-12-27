@@ -725,6 +725,9 @@ def apply_archive_gaps(fighter, binding, report, missing):
         r['dependencyClosed']=r['finalLinked']=[]
         binding['clips']={k:v for k,v in binding['clips'].items() if not k.startswith('sourceNeutral_')}
     report.pop('sourceObjectPlan',None)
+    if 'nativeCommon' in report:
+        from .common_root import revoke
+        revoke(report)
     for product in report.get('objectBirthProducts',()):
         product.update(birthDependencyClosed=False,finalLinked=False)
     if 'nativePositiveEntryCoverage' in report:report['nativePositiveEntryCoverage'].update(dependencyClosed=False,finalLinked=False)
