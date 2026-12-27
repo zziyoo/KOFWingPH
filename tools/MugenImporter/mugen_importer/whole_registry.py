@@ -644,6 +644,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
                      'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
             if domain.get('commonRootHost') in common_root.RETURN_HOSTS:profile['sourceCrouchReturn']=True
+            if domain.get('commonRootHost')==common_root.GUARD_CONTACT_HOST:profile['sourceGuardContact']=True
             if qualify_contacts and object_link:profile['emitSourceHitAttr']=True
             if object_link:
                 profile['pairedTargetStateEnabled']=object_link.transfer_runtime

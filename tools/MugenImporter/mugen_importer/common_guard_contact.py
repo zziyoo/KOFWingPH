@@ -18,6 +18,22 @@ def scalar(raw,limit=32):
     require(re.fullmatch(r'[+-]?(?:[0-9]{1,3}(?:\.[0-9]{0,8})?|\.[0-9]{1,8})',raw) is not None,'unproved guard contact scalar')
     n=float(raw);require(abs(n)<=limit,'guard contact scalar out of bounds');return n
 
+def literal_guard_values(row):
+    """Shared literal guard projection for this one source-owned host.
+    Native Mugen 1.0 uses ground.slidetime, not ground.hittime.
+    The ordinary move lowering never calls this unless source-guard opted in."""
+    def pair(key):
+        parts=row[key].split(',');require(len(parts)==2,'expected two pause timers');return [integer(v.strip()) for v in parts]
+    pause=pair('pausetime');gp=pair('guard.pausetime') if 'guard.pausetime' in row else pause
+    groundslide=integer(row.get('ground.slidetime','0'))
+    gh=integer(row['guard.hittime']) if 'guard.hittime' in row else groundslide
+    require(gh<=599,'guard hit duration exceeds local controller bound')
+    slide=integer(row['guard.slidetime']) if 'guard.slidetime' in row else gh
+    ctrl=integer(row['guard.ctrltime']) if 'guard.ctrltime' in row else slide
+    gv=scalar(row.get('ground.velocity','0'));v=scalar(row['guard.velocity']) if 'guard.velocity' in row else gv
+    return gp,gh,slide,ctrl,v
+
+
 def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
     a=build_ir(attacker,attacker_air);b=build_ir(receiver,receiver_air)
     al=compile_library(attacker,attacker_air,a,standing_only=True)
@@ -37,15 +53,7 @@ def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
     allowed={'type','trigger1','attr','damage','guardflag','hitflag','pausetime','guard.pausetime','ground.hittime','ground.slidetime','guard.hittime','guard.slidetime','guard.ctrltime','ground.velocity','guard.velocity','ground.cornerpush.veloff','guard.cornerpush.veloff','getpower','givepower','stand.friction','crouch.friction'}
     require(set(row)<=allowed and re.fullmatch(r'time\s*=\s*[0-9]{1,3}',row.get('trigger1',''),re.I) is not None,'unproved HitDef guard scope')
     require(row.get('attr','').replace(' ','').upper() in ('S,NA','C,NA','S,SA','C,SA') and row.get('guardflag','').upper() in ('MA','HA','LA','M','H','L'),'unproved ground block flags')
-    def pair(key):
-        parts=row[key].split(',');require(len(parts)==2,'expected two pause timers');return [integer(v.strip()) for v in parts]
-    pause=pair('pausetime');gp=pair('guard.pausetime') if 'guard.pausetime' in row else pause
-    groundslide=integer(row.get('ground.slidetime','0'))
-    gh=integer(row['guard.hittime']) if 'guard.hittime' in row else groundslide
-    require(gh<=599,'guard hit duration exceeds local controller bound')
-    slide=integer(row['guard.slidetime']) if 'guard.slidetime' in row else gh
-    ctrl=integer(row['guard.ctrltime']) if 'guard.ctrltime' in row else slide
-    gv=scalar(row.get('ground.velocity','0'));v=scalar(row['guard.velocity']) if 'guard.velocity' in row else gv
+    gp,gh,slide,ctrl,v=literal_guard_values(row)
     # Legacy cornerpush default = guard velocity * 1.3. Only zero offset admitted.
     corner=scalar(row['ground.cornerpush.veloff']) if 'ground.cornerpush.veloff' in row else v*1.3
     guard_corner=scalar(row['guard.cornerpush.veloff']) if 'guard.cornerpush.veloff' in row else corner
@@ -91,10 +99,20 @@ def compile_owner(sources, air, states):
         # Initial live host only admits no move-induced push/launch and
         # independently verifies the lowered structural guard payment.
         v=r['guardVelocity']
-        require(r['hitTime']>0 and (v==0 or -8<=v<0 and float(v).is_integer() and
-                'guard.velocity' in fields and scalar(fields.get('ground.cornerpush.veloff','1'))==0 and r['hitTime']<=16),
+        require(r['hitTime']>=0 and (v==0 or -8<=v<0 and float(v).is_integer() and
+                ('guard.velocity' in fields or 'ground.velocity' in fields) and scalar(fields.get('ground.cornerpush.veloff','1'))==0 and r['hitTime']<=16),
                 'unproved bounded explicit guard velocity or zero cornerpush')
         if v!=0:r['motionCornerpush']=0  # explicit zero, effective inherited guard offset verified above
+        # Independent/default timing is not recoverable from the old structural
+        # AttackDefinition. Keep literal presence separately from resolved values.
+        if 'guard.slidetime' in fields or 'guard.ctrltime' in fields or 'guard.hittime' not in fields or v!=0 and 'guard.velocity' not in fields:
+            def optional(k,parser):
+                return parser(fields[k]) if k in fields else None
+            r['clockSource']=dict(ordinaryPause=pair('pausetime'),guardPause=pair('guard.pausetime') if 'guard.pausetime' in fields else None,
+                groundSlide=optional('ground.slidetime',integer),guardHit=optional('guard.hittime',integer),
+                guardSlide=optional('guard.slidetime',integer),guardCtrl=optional('guard.ctrltime',integer),
+                groundVelocity=optional('ground.velocity',scalar),guardVelocity=optional('guard.velocity',scalar))
+
         damage=pair('damage');get=pair('getpower');give=pair('givepower')
         r.update(triggerTime=int(fields['trigger1'].split('=')[1].strip()),
                  guardDamage=damage[1],attackerPower=get[1],receiverPower=give[1])

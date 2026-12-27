@@ -44,7 +44,7 @@ class OwnerTests(unittest.TestCase):
                 self.assertTrue(r['gaps'])
                 self.assertFalse(f.get('sourceNeutral'))
     def test_owner_rejection(self):
-        for old,new in [('guard.velocity=0','guard.velocity=-1'),('guard.hittime=6','guard.hittime=0'),('guard.hittime=6','guard.hittime=var(1)'),('guard.pausetime=1,2','guard.pausetime=1,2\nguard.pausetime=2,1')]:
+        for old,new in [('guard.velocity=0','guard.velocity=-1'),('guard.hittime=6','guard.hittime=-1'),('guard.hittime=6','guard.hittime=var(1)'),('guard.pausetime=1,2','guard.pausetime=1,2\nguard.pausetime=2,1')]:
             a=owner_inputs('Amber');a['body.cns']=a['body.cns'].replace(old,new,1)
             f,_,r=PublicGuardTests().compile(a,'Amber',owner_domain());self.assertTrue(r['gaps']);self.assertFalse(f.get('sourceNeutral'))
 if __name__=='__main__':unittest.main()

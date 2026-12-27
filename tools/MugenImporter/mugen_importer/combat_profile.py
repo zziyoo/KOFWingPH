@@ -462,6 +462,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             elif kind=='hitdef':
                 if pause:raise ValueError('paused HitDef requires an explicit freeze-time contact policy')
                 allowed={'attr','damage','getpower','givepower','animtype','air.animtype','guardflag','hitflag','priority','pausetime','guard.pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','airguard.velocity','ground.cornerpush.veloff','air.cornerpush.veloff','air.type','air.velocity','air.hittime','fall.yvelocity','yaccel','id'}
+                if profile.get('sourceGuardContact') is True:allowed.update(('guard.slidetime','guard.ctrltime'))
                 if not row.get('attr','').strip():
                     if set(row)-common-{'attr'}:raise ValueError('disabled HitDef cannot discard additional fields')
                     values={'disable':constant(1).document()}
@@ -585,12 +586,20 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
             block_field='guard.pausetime' if 'guard.pausetime' in row else 'pausetime'
             blockpause=capture_tuple(row.get(block_field,'0,0'),block_field,('guardpauseattacker','guardpausedefender'))
             if len(damage) not in (1,2) or min(damage)<0 or len(pause)!=2 or len(blockpause)!=2:raise ValueError('invalid HitDef damage/pause tuple')
-            hit=integer(row['ground.hittime']);block=integer(row.get('guard.hittime',str(hit)))
+            hit=integer(row['ground.hittime'])
+            if profile.get('sourceGuardContact') is True:
+                from .common_guard_contact import literal_guard_values
+                native_pause,native_guard_hit,_,_,native_guard_velocity=literal_guard_values(row)
+                if blockpause!=native_pause:raise ValueError('guard pause projection drift')
+                # Legacy positive structural carrier; source receipt keeps true 0.
+                block=max(1,native_guard_hit)
+            else:
+                block=integer(row.get('guard.hittime',str(hit)))
             if min(hit,block)<1:raise ValueError('native stun must be positive')
             if 'ground.slidetime' in row and integer(row['ground.slidetime'])!=hit:raise ValueError('independent slide duration requires explicit motion lowering')
             velocities=[number(v) for v in split_values(row.get('ground.velocity','0'))]
             if len(velocities)!=1 or velocities[0]>0:raise ValueError('ground launch/pull needs another motion lowering')
-            back=number(row.get('guard.velocity','0'))
+            back=native_guard_velocity if profile.get('sourceGuardContact') is True else number(row.get('guard.velocity','0'))
             if back>0:raise ValueError('guard pull needs another motion lowering')
             for key in ('ground.cornerpush.veloff','air.cornerpush.veloff'):
                 if key in row and number(row[key])!=0:raise ValueError('nonzero source corner push needs mapping')

@@ -67,16 +67,60 @@ internal sealed class SourceGuardContactOwner
                 args[1].GetProperty("kind").GetString()!="number"||!int.TryParse(args[1].GetProperty("value").GetString(),out int time)||
                 time!=r.GetProperty("triggerTime").GetInt32())
                 throw new ArgumentException("Guard receipt activation time drift.");
+            ValidateClockSource(r);
             int Timer(string k)=>r.GetProperty(k).GetInt32();
-            if(Timer("hitTime")<1||
+            if(Timer("hitTime")<0||
                 m.Attacks.Select(x=>x.ContactGroup).Distinct().Count()!=1||
                 m.Attacks.Any(a=>a.BlockKnockback!=Knockback(p.State)||a.DynamicGuardDamage!=null||
-                    a.BlockstunFrames!=Timer("hitTime")||a.GuardDamage!=Timer("guardDamage")||
+                    a.BlockstunFrames!=Math.Max(1,Timer("hitTime"))||a.GuardDamage!=Timer("guardDamage")||
                     a.GetPowerGuard!=Timer("attackerPower")||a.GivePowerGuard!=Timer("receiverPower")||
                     a.ResolveMeleeHitstop(true)!=new HitstopPair(Timer("attackerPause"),Timer("shakeTime"))))
                 throw new ArgumentException("Guard receipt differs from actual generated contact.");
         }
     }
+    // The old single-timer carrier has no independent slide/ctrl or
+    // omitted-field semantics. Recompute from the source literal receipt.
+    private static void ValidateClockSource(JsonElement r)
+    {
+        int Value(string k)=>r.GetProperty(k).GetInt32();
+        var origins=r.GetProperty("origins");
+        float vel=r.GetProperty("guardVelocity").GetSingle();
+        if(!r.TryGetProperty("clockSource",out var raw))
+        {
+            if(Value("hitTime")==0||Value("slideTime")!=Value("hitTime")||Value("ctrlTime")!=Value("slideTime")||
+                vel!=0&&origins.GetProperty("velocity").GetString()=="ground.velocity")
+                throw new ArgumentException("Missing independent source guard clocks.");
+            return;
+        }
+        int? Opt(string k){var v=raw.GetProperty(k);if(v.ValueKind==JsonValueKind.Null)return null;
+            int n=v.GetInt32();return n is >=0 and <=600?n:throw new ArgumentException("Unproved authored guard timer.");}
+        float? Scalar(string k){var v=raw.GetProperty(k);if(v.ValueKind==JsonValueKind.Null)return null;float n=v.GetSingle();
+            return float.IsFinite(n)&&Math.Abs(n)<=32?n:throw new ArgumentException("Unproved authored guard velocity.");}
+        int[] Pair(JsonElement v)
+        {
+            if(v.ValueKind!=JsonValueKind.Array||v.GetArrayLength()!=2)throw new ArgumentException("Unproved authored guard pause.");
+            var p=v.EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+            if(p.Any(x=>x<0||x>600))throw new ArgumentException("Unproved authored guard pause.");
+            return p;
+        }
+        var ordinary=Pair(raw.GetProperty("ordinaryPause"));var authored=raw.GetProperty("guardPause");
+        var guard=authored.ValueKind==JsonValueKind.Null?ordinary:Pair(authored);
+        var ground=Opt("groundSlide");var hit=Opt("guardHit");var slide=Opt("guardSlide");var control=Opt("guardCtrl");
+        var gv=Scalar("guardVelocity");var groundV=Scalar("groundVelocity");
+        int resolvedHit=hit??ground??0,resolvedSlide=slide??resolvedHit,resolvedCtrl=control??resolvedSlide;
+        bool Origin(string key,string expected)=>origins.GetProperty(key).GetString()==expected;
+        if(resolvedHit!=Value("hitTime")||resolvedSlide!=Value("slideTime")||resolvedCtrl!=Value("ctrlTime")||
+            guard[0]!=Value("attackerPause")||guard[1]!=Value("shakeTime")||
+            (gv??groundV??0)!=vel||
+            !Origin("hitTime",hit.HasValue?"guard.hittime":"ground.slidetime")||
+            !Origin("groundSlide",ground.HasValue?"ground.slidetime":"zero-constructor")||
+            !Origin("slideTime",slide.HasValue?"guard.slidetime":"guard.hittime")||
+            !Origin("ctrlTime",control.HasValue?"guard.ctrltime":"guard.slidetime")||
+            !Origin("pause",authored.ValueKind==JsonValueKind.Null?"pausetime":"guard.pausetime")||
+            !Origin("velocity",gv.HasValue?"guard.velocity":"ground.velocity"))
+            throw new ArgumentException("Resolved source guard clock drift.");
+    }
+
     internal (int Damage,int AttackerPower,int ReceiverPower) Payment(int state)
     {
         var r=_attacks[state];
@@ -88,7 +132,7 @@ internal sealed class SourceGuardContactOwner
         float v=raw.GetProperty("guardVelocity").GetSingle();
         if(!float.IsFinite(v)||v>0||v< -8||v!=MathF.Truncate(v)||
             v!=0&&(raw.GetProperty("hitTime").GetInt32()>16||
-                raw.GetProperty("origins").GetProperty("velocity").GetString()!="guard.velocity"||
+                raw.GetProperty("origins").GetProperty("velocity").GetString() is not ("guard.velocity" or "ground.velocity")||
                 !raw.TryGetProperty("motionCornerpush",out var corner)||corner.GetInt32()!=0))
             throw new ArgumentException("Unproved source guard velocity.");
         return FixedPoint.FromInt((int)-v);
