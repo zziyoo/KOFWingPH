@@ -10,7 +10,8 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,ikemen_root=None):
+    require(not settle200 or contact200,'settlement requires contact proof')
     require(not contact200 or normal200,'contact requires normal source proof')
     ir=build_ir(sources,air);info=ir['sourceInfo']
     lib=compile_library(sources,air,ir,standing_only=True)
@@ -69,8 +70,12 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False):
                 effect={'slot':slot,'value':val}
             elif kind in ('changeanim','changestate') and set(fields)-common=={'value'}:
                 if re.fullmatch(r'\d{1,7}',fields['value']):effect={'value':number(fields['value'])}
-            elif normal200 and kind=='playsnd' and set(fields)-common=={'value','channel'}:
+            elif normal200 and kind=='playsnd' and (set(fields)-common=={'value','channel'} or settle200 and set(fields)-common=={'value','channel','lowpriority'} and fields['lowpriority']=='0'):
                 snd=re.fullmatch(r'[sS]([0-9]{1,4})\s*,\s*([0-9]{1,4})',fields['value'])
+                if settle200:
+                    voice=re.fullmatch(r'[sS]([0-9]{1,4})\s*,\s*([0-9]{1,4})\s*\+\s*\(\s*random\s*%\s*([0-9]{1,2})\s*\)',fields['value'],re.I)
+                    if voice and re.fullmatch(r'[0-9]{1,2}',fields['channel']):
+                        effect=dict(group=int(voice[1]),sample=int(voice[2]),randomModulo=int(voice[3]),channel=int(fields['channel']))
                 if snd and re.fullmatch(r'[0-9]{1,2}',fields['channel']):
                     effect=dict(group=int(snd[1]),sample=int(snd[2]),channel=int(fields['channel']))
             elif n==200 and kind=='changestate' and set(fields)-common=={'value','ctrl'} and fields['value']=='0' and fields['ctrl']=='1':
@@ -197,4 +202,28 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False):
         require(not any(actions[0]['attack']) and all(actions[0]['hurt']) and all(actions[1]['hurt']),'unproved stationary collision ownership')
         geometry=dict(systemSha256=sources.native_common.collision_system_source,actions=actions)
         result['normalAttack']['contactGeometry']=geometry
+    if settle200:
+        from pathlib import Path
+        from .common_states import compile_ground_hit
+        from .source_float import bits
+        root=Path(ikemen_root).resolve();const=root/'data/common.const'
+        require(const.resolve().is_relative_to(root) and const.is_file() and const.stat().st_size<65536,'common constant file')
+        raw=const.read_bytes()
+        require(sha256(raw).hexdigest()=='bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081','native common constant digest')
+        require(not any(x['title']=='constants' for x in ir['otherSections']),'unproved constant override')
+        require(field('data','attack')==field('data','defence')==100,'unproved payment scale')
+        data=next(x for x in ir['otherSections'] if x['title']=='data' and x['file']==owner)
+        movement=next(x for x in ir['otherSections'] if x['title']=='movement' and x['file']==owner)
+        pay={}
+        for k in ('default.attack.lifetopowermul','default.gethit.lifetopowermul'):
+            v=re.findall(r'^'+re.escape(k)+r'\s*=\s*([0-9.]+)\s*;',raw.decode(),re.I|re.M)
+            require(len(v)==1,'native normal power multiplier')
+            pay[k]=float(v[0])
+        payload=next(s for s in rows if s['state']==200)['controllers'][0]['effect']['payload']
+        require(payload['hitflag'].upper()=='MAF' and payload['ground.type'].lower()=='high' and
+            payload['animtype'].lower()=='light' and re.fullmatch(r'[0-9]+\s*,\s*hit',payload['priority'],re.I),'unproved normal eligibility')
+        require(sum(c['effect'] is not None and 'randomModulo' in c['effect'] for s in rows for c in s['controllers'])==1,'source receiver voice proof')
+        result['normalAttack']['settlement']=dict(constantsSha256=sha256(raw).hexdigest(),multipliers=pay,
+            defence=100,attack=100,crouchFriction=bits(dict(movement['entries'])['crouch.friction'],movement,'crouch.friction'),
+            standFriction=walk['constants']['movement.stand.friction'],groundHit=compile_ground_hit(sources,air,root))
     return result

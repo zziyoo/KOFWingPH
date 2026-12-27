@@ -43,7 +43,8 @@ public sealed record BattleState
             SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
             Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
             throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
-        if(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry)
+        if(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry||
+            Fighters[0].SourceActualNeutralHost!.ContactSettlement!=Fighters[1].SourceActualNeutralHost!.ContactSettlement)
             throw new ArgumentException("Mixed actual contact host ownership.");
         foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
         rng.Validate();

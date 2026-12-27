@@ -70,16 +70,17 @@ public sealed partial class SourceActualNeutralProgram
         var x=World(a,af);var y=World(b,bf);
         return(Math.Min(x.Right,y.Right)-Math.Max(x.Left,y.Left),Math.Min(x.Bottom,y.Bottom)-Math.Max(x.Top,y.Top));
     }
-    private void RequireContactBoundary(SourceActualNeutralFrame a,SourceActualNeutralFrame b,int frame)
+    private SourceActualContactBoundary? FindContactBoundary(SourceActualNeutralFrame a,SourceActualNeutralFrame b,int frame)
     {
-        if(!HasContactGeometry)return;
+        if(!HasContactGeometry)return null;
         int ai=ContactElement(a),bi=ContactElement(b);
         var aa=_contactAir[a.Animation];var bb=_contactAir[b.Animation];
         if(aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
             throw new ArgumentException("Unproved player push scope.");
-        if(a.Attack?.HitDefActive==true)Contact(a,b,aa,bb,ai,bi,0);
-        if(b.Attack?.HitDefActive==true)Contact(b,a,bb,aa,bi,ai,1);
-        void Contact(SourceActualNeutralFrame from,SourceActualNeutralFrame to,ContactAir fromAir,ContactAir toAir,int e,int h,int seat)
+        if(a.Attack?.HitDefActive==true)return Contact(a,b,aa,bb,ai,bi,0);
+        if(b.Attack?.HitDefActive==true)return Contact(b,a,bb,aa,bi,ai,1);
+        return null;
+        SourceActualContactBoundary? Contact(SourceActualNeutralFrame from,SourceActualNeutralFrame to,ContactAir fromAir,ContactAir toAir,int e,int h,int seat)
         {
             if(to.State!=0)throw new ArgumentException("Unproved receiver state.");
             var attack=fromAir.Attack[e];var hurt=toAir.Hurt[h];
@@ -87,9 +88,10 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var o=Overlap(attack[i],from,hurt[j],to);
                 // Native RectIntersectAABB includes touching edges.
-                if(o.X>=0&&o.Y>=0)throw new SourceActualContactBoundaryException(new(frame,seat,1-seat,
-                    from.Attack!.HitDefSite,e+1,h+1,i,j,o.X,o.Y,_owner,_contactPayloadSha));
+                if(o.X>=0&&o.Y>=0)return new(frame,seat,1-seat,
+                    from.Attack!.HitDefSite,e+1,h+1,i,j,o.X,o.Y,_owner,_contactPayloadSha);
             }
+            return null;
         }
     }
 }
