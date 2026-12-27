@@ -1,0 +1,327 @@
+{
+  "cmd-stcommon": {
+    "inputsSha256": "37d3de437a203cc72e565af47f32d3072bfb1820340e5d60878e75498bc16b94",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "cns-is-not-st": {
+    "inputsSha256": "a1f2c45eae2b30a54ffd85649c67dfbfe99fa26c112841f67243818d70b3e885",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A"
+        }
+      }
+    ]
+  },
+  "duplicate-bad": {
+    "inputsSha256": "3103f468a91fc67270c2dbd972ae1b25d460ef78abf19082dabd74cafd2eae0e",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S",
+          "191": "A"
+        },
+        "warning": "WARNING: S0's state 190 in st.cns, line 3: State 190 already defined in this file. Skipping duplicate"
+      }
+    ]
+  },
+  "duplicate-valid": {
+    "inputsSha256": "93cc92318df89c8e510f8d39c02ad7edf92b2cc9a2b388c936158d5de1380124",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S",
+          "191": "A"
+        },
+        "warning": "WARNING: S0's state 190 in st.cns, line 3: State 190 already defined in this file. Skipping duplicate"
+      }
+    ]
+  },
+  "early-name": {
+    "inputsSha256": "0167ad03fd28af5afc90c80e5cf3e03f22b233f6fe7e0daa12519db8fa2b896c",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "A/*main.StateBlock"
+        }
+      }
+    ]
+  },
+  "first-bad": {
+    "inputsSha256": "f9f84a9a543392f1ced5f2a4b485cc2a2fda6fa493093b5afa58664ee55c29c5",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "st.cns:5:\nInvalid data: )",
+        "ignoreMostErrors": true
+      }
+    ]
+  },
+  "late-bad-190": {
+    "inputsSha256": "a6599cf08e13151d18841e72bc7d8842bdbbf960a9c7aee7a550ef2d55390b9f",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "stcommon.cns:5:\nInvalid data: )",
+        "ignoreMostErrors": true
+      }
+    ]
+  },
+  "late-bad-191": {
+    "inputsSha256": "e6529fec5e5c38d1066a3b7a2888cb613d5681323db936ae3294337d634b4642",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "stcommon.cns:5:\nInvalid data: )",
+        "ignoreMostErrors": true
+      }
+    ]
+  },
+  "late-bad-controller": {
+    "inputsSha256": "ddf4b7d9d88bd92d9d2c7b61e5dbb442cd8011d4a39d302bfb16a631245fed78",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "cmd.cmd:7:\nInvalid state controller: NoController",
+        "ignoreMostErrors": true
+      }
+    ]
+  },
+  "missing-name": {
+    "inputsSha256": "bdfd4a7206bafecce2cb370c1d88882c951311753fa8809e07f2644f9fed032e",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "st.cns:5:\nCommand doesn't exist: absent",
+        "ignoreMostErrors": true
+      }
+    ]
+  },
+  "mugen-negative": {
+    "inputsSha256": "b07365ffbd6bb4a0de1e702243c35d1040e8e1986b3ac70a6064ee8e13b1e389",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "-1": "S/main.turn"
+        }
+      }
+    ]
+  },
+  "st-st0": {
+    "inputsSha256": "9a1ba15fb911ac9349c26f168d6ea8dcf0bbfca547cc984bc4faee2f1b106bae",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "C/main.ctrlSet",
+          "191": "S",
+          "701": "A",
+          "702": "L"
+        }
+      },
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st-st1": {
+    "inputsSha256": "c9a0bb8e147c76c986d512ea29e5471199c4a41d2274105ff766794c9e98e884",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st-stcommon": {
+    "inputsSha256": "7168cfb2b3572f4d7960d661ba5ceeca0a7c8cc143c881347081dfc8aba0fbae",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st0-st1": {
+    "inputsSha256": "f42e3e9a5de7f8a0c6549836587d8701570868074dba407e4388add3b0b534b8",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st1-st2": {
+    "inputsSha256": "2414eeb88736c810051f057926e451ca2afec705f51bde159a6a4b31df7643ef",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st2-cmd": {
+    "inputsSha256": "41bab940c046d02419fb8c039357df23dec21a059514b47671951ca9a71693ec",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "st2-st10": {
+    "inputsSha256": "5d85790e7bb092993b03a2b14d1a4fbe567780baf7e781b2637e58e766151dae",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "S/main.turn",
+          "191": "C",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  },
+  "strict-duplicate-bad": {
+    "inputsSha256": "3103f468a91fc67270c2dbd972ae1b25d460ef78abf19082dabd74cafd2eae0e",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "State 190 already defined in this file. Skipping duplicate",
+        "ignoreMostErrors": false
+      }
+    ]
+  },
+  "strict-duplicate-valid": {
+    "inputsSha256": "93cc92318df89c8e510f8d39c02ad7edf92b2cc9a2b388c936158d5de1380124",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "error": "State 190 already defined in this file. Skipping duplicate",
+        "ignoreMostErrors": false
+      }
+    ]
+  },
+  "swapped-members": {
+    "inputsSha256": "e558739648b32b44f1f13397e8ff16bc62d037d552b13d0090d1795c4d78535a",
+    "observed": [
+      {
+        "commands": [
+          "probe"
+        ],
+        "ignoreMostErrors": true,
+        "states": {
+          "190": "C/main.ctrlSet",
+          "191": "S",
+          "701": "A",
+          "702": "L"
+        }
+      }
+    ]
+  }
+}

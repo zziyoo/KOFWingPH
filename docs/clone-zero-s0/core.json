@@ -1,0 +1,164 @@
+{
+  "image": "97F93620195B5CACB3259DDCB89B4D6B6D80616DF6FD2594E6672F9F934F37B8",
+  "runs": [
+    {
+      "mode": "restart",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "43DBFA90E5E98B886CD88633BAB18DF0525F32A276513E2E13EBF4D0D23F3793"
+    },
+    {
+      "mode": "restart",
+      "seat": 0,
+      "epoch": 2,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "593B3FE8FF894254C046B22A1DA4019F917819D57E80C619279BB0EF698ED35C"
+    },
+    {
+      "mode": "restart",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "E5EECE1C85DAA8AD6DD4CC364B5123334F1036A9EEF338C50FCC5DFF3EA4C1C9"
+    },
+    {
+      "mode": "restart",
+      "seat": 1,
+      "epoch": 2,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "AC0078B6CBA2145A679935603B25830AE1D4BC6D94B2417A55B98662C37D0C21"
+    },
+    {
+      "mode": "round",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "43DBFA90E5E98B886CD88633BAB18DF0525F32A276513E2E13EBF4D0D23F3793"
+    },
+    {
+      "mode": "round",
+      "seat": 0,
+      "epoch": 2,
+      "ctrl": 35,
+      "cuts": 37,
+      "suffixes": 14,
+      "stateAndEventsSha256": "405FF070DF143A71F3C522E05101AE5BAC65E74D4FC0F9111CBDF1013FC0E7A0"
+    },
+    {
+      "mode": "round",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "E5EECE1C85DAA8AD6DD4CC364B5123334F1036A9EEF338C50FCC5DFF3EA4C1C9"
+    },
+    {
+      "mode": "round",
+      "seat": 1,
+      "epoch": 2,
+      "ctrl": 35,
+      "cuts": 37,
+      "suffixes": 14,
+      "stateAndEventsSha256": "9531805570DC2847A11A77E9529AC0F79A8C3E9E79C5FF0C3CB13E34D5B8A368"
+    },
+    {
+      "mode": "clock",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 124,
+      "cuts": 126,
+      "suffixes": 23,
+      "stateAndEventsSha256": "5D2061DAFC5CF7292A46F8EDA2BE573CDA6C428717BF3252F3983AC6B9BECCA2"
+    },
+    {
+      "mode": "clock",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 124,
+      "cuts": 126,
+      "suffixes": 23,
+      "stateAndEventsSha256": "5A64CB928584017DFDFA89BF7952A5C246212B284BB2A2C4047E0E198C42055C"
+    },
+    {
+      "mode": "special",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 221,
+      "cuts": 223,
+      "suffixes": 23,
+      "stateAndEventsSha256": "BCC74B734D821E3EA7355F2443149CF6502A7674313E805C5328D6AC21F95559"
+    },
+    {
+      "mode": "special",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 221,
+      "cuts": 223,
+      "suffixes": 23,
+      "stateAndEventsSha256": "E2BA8D2DB00BCD7AA5A2C12D69876567E0669EA568C5B5D0CEB3596827ECE74F"
+    },
+    {
+      "mode": "start",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "43DBFA90E5E98B886CD88633BAB18DF0525F32A276513E2E13EBF4D0D23F3793"
+    },
+    {
+      "mode": "start",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "E5EECE1C85DAA8AD6DD4CC364B5123334F1036A9EEF338C50FCC5DFF3EA4C1C9"
+    },
+    {
+      "mode": "foreign",
+      "seat": 0,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "43DBFA90E5E98B886CD88633BAB18DF0525F32A276513E2E13EBF4D0D23F3793"
+    },
+    {
+      "mode": "foreign",
+      "seat": 1,
+      "epoch": 1,
+      "ctrl": 123,
+      "cuts": 125,
+      "suffixes": 22,
+      "stateAndEventsSha256": "E5EECE1C85DAA8AD6DD4CC364B5123334F1036A9EEF338C50FCC5DFF3EA4C1C9"
+    }
+  ],
+  "refused": 199,
+  "refusalDigest": "B719EE04E23EDE641BA254B640C6305615D67A355B378B0DA603E5CC166611E6",
+  "crossCheck": {
+    "nativeArms": [
+      "ordinary",
+      "restore"
+    ],
+    "openings": 16,
+    "frames": 2006,
+    "rootSites": 24058,
+    "cuts": 2022,
+    "fullSuffixes": 340,
+    "matchedProjectionSha256": "862abe81620c73e85be5b581c353f7fc8b927c7591cc2ea59e2fc3ae1752bc68",
+    "coreSha256": "1bea73f379dce747131fda120ad31c92692dea74fd72a0fa40ee8a7558fea935"
+  }
+}

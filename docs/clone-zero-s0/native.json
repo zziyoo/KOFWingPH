@@ -1,0 +1,405 @@
+{
+  "observer": {
+    "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "fixtureCommit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+    "build": [
+      "go",
+      "build",
+      "-mod=readonly",
+      "-trimpath",
+      "-buildvcs=false",
+      "-ldflags",
+      "-s -w -X main.Version=5dac5ca-s0",
+      "-o",
+      "S0.exe",
+      "./src"
+    ],
+    "binary": "ac61160d3222f7f13341f309595626bd792004106e074f16813bdbe42b7663dd",
+    "go": "go version go1.27.4 windows/amd64",
+    "hooks": {
+      "observe.go.txt": "e4bcee849da0ce7aca7e4bea53937f873727789a727610226ecb57c1191767a2",
+      "fixtures/probe.go.txt": "88fda8fad40937bda5f116b832de3d27147b629b765c188409a57019bca21271",
+      "build.py": "15357ba2e83ffabe8f4e397f5c71932986d0984cce2202afaa566bc9a47ef82c"
+    },
+    "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+    "definitionSha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+    "commonRawSha256": {
+      "FUNC": "c59277f79aea78f7f4abf56603b562d95afafeb994ff3c779a24d3a41efdf146",
+      "ACTION": "5b47c678f5824806998bc0d48cd9a0fc64adcd4dda9a5dea26c3cb4349fdc60e",
+      "DEMO": "eddeb37f2549fb84f06f39a4735843cc421ad9d7014606cefd434f97fc946671",
+      "DIZZY": "1824ab3b0e93b554a07c94ea20cfab82b741a8dbeca02815c93bfc86803b81aa",
+      "GUARD": "5a1c445465b16804893017ea7a1ec48f594289975a94b6bb71f34f8883e8d9c7",
+      "SCORE": "8f058bc12161be91a5c7032bbc7de0d81f8a114e072a6750c024430ad2dc0cdc",
+      "SYSTEM": "43c8dc809816e1e1658004b91a16c812871a02b029e1e0003eb8bfa1ebfdf798",
+      "TAG": "d61cd4588c148a9c907f77054869d7d4b690796e0db7530f182d4a28495310bc",
+      "TRAIN": "8d6c2dc1cfaba1c94b6718031fae735fc2eff8103ec2d9166f41ec2ebe37391d"
+    },
+    "commonComparedToHAfterCRLFtoLF": [
+      "FUNC",
+      "DEMO",
+      "DIZZY",
+      "GUARD",
+      "SCORE",
+      "SYSTEM",
+      "TAG",
+      "TRAIN"
+    ],
+    "stageSha256": {
+      "chars/control/peer.def": "149ce02dfa199e671c3d1e437b5d04aab4671e3c4c4d41c38a592f794b6f6b93",
+      "chars/control/peer.cns": "348d66d9c8a1d9e9df7a1cfd04f633b2e6f97579071c8838230bc9569cfa4345",
+      "chars/control/peer.cmd": "4a56382ba5b0c544beb4e235551b86d035a096adbbc375953991ec0433d4b6d9",
+      "chars/control/contact.air": "7f0b1975605605723342ff8a8894464ea774f8b7d0e53c6118d5febe9f55cbc2",
+      "data/round.def": "d94dcbfc22fe0b56d9a54185b024f55846af64d43c84bf5e47939e0174f0b7eb",
+      "data/blank.def": "7295ab7614dfbb0a8d541ec8e3cfe29d4696ec6d6353510b21b60ea0a6064595",
+      "stages/gap.def": "6db22d87818ab770984a5dbbcc25281fd233f7069f6fa0033eceda6020d24b19",
+      "data/clock.def": "c76c1302a5006f57f58e6b734f146d0ffca8e311a8086d7ab9b86c5b7dbe923b",
+      "chars/control/special.def": "7fc67375d37c2c6c3e2aa0439dbf47861cf74decd4b5028000e7ff1fcc647570"
+    }
+  },
+  "compiler": {
+    "loadSequence": [
+      "ANIM",
+      "CMD commands",
+      "ST + ST0 (either order)",
+      "ST1",
+      "ST2",
+      "CMD states",
+      "STCOMMON",
+      "FUNC",
+      "ACTION",
+      "DEMO",
+      "DIZZY",
+      "GUARD",
+      "SCORE",
+      "SYSTEM",
+      "TAG",
+      "TRAIN"
+    ],
+    "firstSlotCounts": {
+      "ST": 8,
+      "ST0": 16
+    },
+    "headersPerRun": 133,
+    "installed": 131,
+    "suppressed": [
+      "STCOMMON@1223",
+      "STCOMMON@1240"
+    ]
+  },
+  "opening": {
+    "faceP1P2": [
+      1,
+      -1
+    ],
+    "firstRoundState1": 29,
+    "ordinary": {
+      "f0": [
+        "STCOMMON@2484",
+        190
+      ],
+      "f116": [
+        "ST@193",
+        0,
+        "STCOMMON@16"
+      ],
+      "firstCtrl": 123,
+      "time": 7,
+      "elem": 2,
+      "animTime": -96
+    },
+    "restart": {
+      "resetFlagFrom": 133,
+      "framesBeforeReset": 202,
+      "roundNo": 1,
+      "firstSeeds": [
+        191702,
+        899748832
+      ],
+      "sameRootEventsThrough": 133
+    },
+    "round2": {
+      "absoluteStart": 537,
+      "firstCtrl": 35,
+      "absoluteFirstCtrl": 572,
+      "stateBeforeCtrl": 5900,
+      "atCtrl": 0,
+      "time": 0,
+      "elem": 8,
+      "animTime": -68
+    },
+    "clock": {
+      "ctrlTime": 5,
+      "exit190": 116,
+      "firstCtrl": 124
+    },
+    "special": {
+      "f0": [
+        "ST1@25",
+        190,
+        "ST@160",
+        191
+      ],
+      "f214": [
+        "ST@217",
+        0,
+        "STCOMMON@16"
+      ],
+      "firstCtrl": 221,
+      "first8000": 1,
+      "has20000": false
+    },
+    "start": {
+      "t8": [
+        "CMD@1086",
+        195
+      ],
+      "t35": [
+        "ST@287",
+        0
+      ]
+    },
+    "foreign": {
+      "t8": 780,
+      "t17": [
+        "PEER@140",
+        0
+      ],
+      "endV10P1P2": {
+        "t8": [
+          null,
+          2
+        ],
+        "t17": [
+          10,
+          11
+        ]
+      }
+    }
+  },
+  "H": {
+    "commit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+    "seat": "P1",
+    "frames": 1128,
+    "columns": "f r rs k1 k2 before state time ctrl owner anim elem animTime end endTime endCtrl face pending life power x y p2 and sparse v/f at both phases",
+    "firstDifferentInput": {
+      "run": "Z-round",
+      "f": 580,
+      "H": "x -> 205",
+      "here": "idle -> 0"
+    }
+  },
+  "comparison": {
+    "order": [
+      "ordinary",
+      "save/load each action"
+    ],
+    "runtime": "Raw JSONL after the verified load/def rows. Every extra restored row must match the preceding end payload byte for byte.",
+    "scope": "Observer outputs only. Save pool memory and rendered frames were not serialized.",
+    "sessions": 24,
+    "endRestoredPairs": 3668,
+    "pairedRuntimeFrames": 3668,
+    "rawRuntimeBytesPerArm": 19484968,
+    "pairsWithDifferentFirstSlot": 6
+  },
+  "pairs": {
+    "restart-P1": {
+      "firstSlots": [
+        "ST",
+        "ST0"
+      ],
+      "frames": 336,
+      "firstCtrl": [
+        123,
+        123
+      ],
+      "runtimeBytes": 1806548,
+      "runtimeSha256": "55086750f1c17fbe76ac5aa225499014a81b98b314d0385fd681251bab2e450d",
+      "jsonlSha256": [
+        "cf5c2e414d6fb6ffd88ec098cc1f466f9a1fd8cd9aec9390e9d8871238510bcf",
+        "503ce94ee8516431e70322d071cab32a582110b24f15d031932250b8097f522c"
+      ]
+    },
+    "restart-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST"
+      ],
+      "frames": 336,
+      "firstCtrl": [
+        123,
+        123
+      ],
+      "runtimeBytes": 1822342,
+      "runtimeSha256": "9063cedade89bb3e6bca5c53f5ced780261f6f3dfcef779eb24bf210d5dde607",
+      "jsonlSha256": [
+        "850842afa86e3d31f3f2323fc49ad5178cf0e74a80d86994c557f5738edaf47a",
+        "f7d8a748ef8adafbde65dbe7b9877c1c694ba21e7fd91e44f94395f2f47586d8"
+      ]
+    },
+    "round-P1": {
+      "firstSlots": [
+        "ST",
+        "ST0"
+      ],
+      "frames": 583,
+      "firstCtrl": [
+        123,
+        35
+      ],
+      "runtimeBytes": 3098638,
+      "runtimeSha256": "625f853051e4de63ef18a314d550ca1dc274bd852471f18bc8588c1c371188f0",
+      "jsonlSha256": [
+        "c8a31228b766361bd6d84c66de53bfdf20455e9b9a4fec13d309f2a3c4f5df8f",
+        "1d357e169393421501843a3ca37a6cd1675b9265cc7b9c5321b04c879cc2843e"
+      ],
+      "HFrames": 580
+    },
+    "round-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST0"
+      ],
+      "frames": 583,
+      "firstCtrl": [
+        123,
+        35
+      ],
+      "runtimeBytes": 3125507,
+      "runtimeSha256": "363acc7ce085c42521aced0b77752e38907ebeee1bb23fa81b184f9fefea0c81",
+      "jsonlSha256": [
+        "9a2320d71764a2cc063942c40207f5074d4f6c32b2be3c0b9d25ae239b52026c",
+        "9ef93e28187905d32670f087680754d97c3d8d072cf994ca14a0c5376851a80c"
+      ]
+    },
+    "clock-P1": {
+      "firstSlots": [
+        "ST0",
+        "ST0"
+      ],
+      "frames": 135,
+      "firstCtrl": [
+        124
+      ],
+      "runtimeBytes": 747361,
+      "runtimeSha256": "ddcc054fe61c391d0056ded6d2f4a0a86e2acee43c0b46425e4e349cafa87523",
+      "jsonlSha256": [
+        "bebe80ab415d4e88592cfc6308077dd901ba8ca4dabf4fb0ced3833bbf1ceb3c",
+        "fbd757699e71ad1c2a8695881002457fd25079c402d1342bb03f71962b24a7c5"
+      ]
+    },
+    "clock-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST0"
+      ],
+      "frames": 135,
+      "firstCtrl": [
+        124
+      ],
+      "runtimeBytes": 753913,
+      "runtimeSha256": "27b4a6e666e7585000db01712e6bd66ad98aea3dbf97f8ddbf20cb3d009952d8",
+      "jsonlSha256": [
+        "e46095d3d12b4619b010297f6e0b19b65d211a4600ead3f8a0a2704526bf8695",
+        "46f14d5ebcec1c3512854b17ef8f94a73c448ed760acd92866983243072c2218"
+      ]
+    },
+    "special-P1": {
+      "firstSlots": [
+        "ST",
+        "ST"
+      ],
+      "frames": 232,
+      "firstCtrl": [
+        221
+      ],
+      "runtimeBytes": 1263588,
+      "runtimeSha256": "172061091b2f1c6d7fc8e648ae2ca7bb66a39e929c53d54165be5b4eeab1c92e",
+      "jsonlSha256": [
+        "d0208d3282ac712ba85bf116c0fcf82ab8b865e6c763aef205734e10fad0ca7f",
+        "7f3c4f6393988a212cfe1a1818accc21357873e1a827721e3dfa3e705f29d54f"
+      ]
+    },
+    "special-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST0"
+      ],
+      "frames": 232,
+      "firstCtrl": [
+        221
+      ],
+      "runtimeBytes": 1274381,
+      "runtimeSha256": "abe74bbcc3dcfb980beaf043d84f9e9334dfe0b8d33092486669b38dd9174ab6",
+      "jsonlSha256": [
+        "c33621471aa947a0d93a0d56bb7c77f12c92359847421e9f88d61970d4e56798",
+        "ec71780d91b982532fd49961aacf5a63e3dea6c29d6b55a0c48afc78c99ad53a"
+      ]
+    },
+    "start-P1": {
+      "firstSlots": [
+        "ST0",
+        "ST"
+      ],
+      "frames": 364,
+      "firstCtrl": [
+        123
+      ],
+      "runtimeBytes": 1803472,
+      "runtimeSha256": "e1c785e6056238ad970b4c69d18a67224f614b74ed3a231129896c67e76e3c8f",
+      "jsonlSha256": [
+        "12ac7d61bb242e21a2f53316cb4de3afa87205f4bc35ff2c07008f328c11758e",
+        "748d08a9bbf1826aaca53fa9dc1aa9c019c6ebc2a7ce7406e23fb226361cf3a0"
+      ],
+      "HFrames": 364
+    },
+    "start-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST"
+      ],
+      "frames": 364,
+      "firstCtrl": [
+        123
+      ],
+      "runtimeBytes": 1818926,
+      "runtimeSha256": "35af3eb02d1ff6a65b0f7d6fa043550719ca5cbfaf4d59d0e3ae779ff4564ee1",
+      "jsonlSha256": [
+        "c0409ca507b67fd4fd54e634aa9b9513e55f3164c616fe26a3ef2d5e733ae724",
+        "d76a15b981bb17c9e6d1a27d9831fb71b259c4aebd7798c4e959b4aca445b5c2"
+      ]
+    },
+    "foreign-P1": {
+      "firstSlots": [
+        "ST",
+        "ST0"
+      ],
+      "frames": 184,
+      "firstCtrl": [
+        123
+      ],
+      "runtimeBytes": 980925,
+      "runtimeSha256": "4f60dc2b547da02851b4d2a1edb71a1ad5d8420cfadb6bdbbe2c63ee72f7cfb7",
+      "jsonlSha256": [
+        "b84023908bd6ea4c077b4f0140d0cb78138fc038471106806c99d3a886a023ed",
+        "cbadd75a8809576493f6af071317f7f05e044fb745d0ad04af1f7df64a7e40b6"
+      ],
+      "HFrames": 184
+    },
+    "foreign-P2": {
+      "firstSlots": [
+        "ST0",
+        "ST0"
+      ],
+      "frames": 184,
+      "firstCtrl": [
+        123
+      ],
+      "runtimeBytes": 989367,
+      "runtimeSha256": "0c1db2951d6dfbd6c7fd3981219ca1a69e8891b4517e9a624dceed910096014d",
+      "jsonlSha256": [
+        "7dd678b5b9ad6b556acbd7e6f33e39eb328348d33e4d2b23b67ede1808cb6b0f",
+        "8578c39afb09d22cb5852ffa7ea848b9a409e072b659be82c44815113037e746"
+      ]
+    }
+  }
+}

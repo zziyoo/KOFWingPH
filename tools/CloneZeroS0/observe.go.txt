@@ -1,0 +1,175 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// The loader and fight loop own these values sequentially. No state or
+// animation is supplied by the observer. F4 uses the engine's reset request.
+var s0 struct {
+	file                     *os.File
+	out                      *json.Encoder
+	seat, epoch, frame, live int
+	mode                     string
+	restore, active          bool
+}
+
+func s0Start() {
+	s0.seat = int(os.Getenv("S0_SEAT")[0] - '0')
+	s0.mode = os.Getenv("S0_MODE")
+	s0.restore = os.Getenv("S0_RESTORE") == "1"
+	f, err := os.OpenFile(os.Getenv("S0_TRACE"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		panic(err)
+	}
+	s0.file = f
+	s0.out = json.NewEncoder(f)
+}
+func s0Log(args ...any) {
+	if err := s0.out.Encode(args); err != nil {
+		panic(err)
+	}
+}
+func s0Load(pn int, kind, path string) {
+	if s0.out == nil || pn != s0.seat {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	s0Log("load", kind, filepath.Base(path), fmt.Sprintf("%x", sha256.Sum256(data)))
+}
+func s0Def(pn int, path string, n int32, line int, taken bool) {
+	if s0.out != nil && pn == s0.seat {
+		s0Log("def", filepath.Base(path), n, line, taken)
+	}
+}
+func s0Reset() {
+	s0.epoch++
+	s0.frame = -1
+	s0.live = -1
+	s0Log("reset", s0.epoch, sys.roundNo, sys.roundsExisted, sys.intro)
+}
+func s0Begin() {
+	s0.active = true
+	s0.frame++
+	if s0.epoch == 1 && s0.frame == 0 {
+		Srand(191702)
+		c := sys.chars[s0.seat][0]
+		s0Log("player", s0.seat, c.controller, c.gi().palno, c.gi().data.intpersistindex, c.gi().data.floatpersistindex, sys.ignoreMostErrors)
+	}
+	if sys.roundState() == 2 && s0.live < 0 {
+		s0.live = s0.frame
+	}
+	s0Snap("pre")
+}
+func s0Keys(c *Char, original [14]bool) [14]bool {
+	if c == nil || c.playerNo < 0 || c.playerNo > 1 {
+		return original
+	}
+	var k [14]bool
+	if s0.active && s0.live >= 0 && sys.roundNo == 1 {
+		t := s0.frame - s0.live
+		zero := c.playerNo == s0.seat
+		switch s0.mode {
+		case "round":
+			k[7] = zero && t == 8
+			k[9] = !zero && t >= 60 && t <= 546 && (t-60)%54 == 0
+		case "start":
+			k[10] = zero && t == 8
+		case "foreign":
+			k[7] = zero && (t == 11 || t == 22)
+			k[8] = !zero && t == 8
+		}
+		if c.helperIndex == 0 && k != [14]bool{} {
+			s0Log("pad", s0.epoch, s0.frame, c.playerNo, k)
+		}
+	}
+	return k
+}
+func s0Point(c *Char) []any {
+	owner := -1
+	if c.ss.sb != nil {
+		owner = c.ss.sb.playerNo
+	}
+	elem, age, draw := int32(0), int32(0), int32(0)
+	if c.anim != nil {
+		elem = c.anim.curelem + 1
+		age = c.anim.curelemtime
+		draw = c.anim.drawidx + 1
+	}
+	return []any{c.ss.no, c.ss.time, c.ctrl(), c.facing, c.animNo, elem, age, c.animTime(), owner, c.animPN, draw, c.ss.prevno, c.stchtmp}
+}
+func s0Snap(kind string) {
+	c := sys.chars[s0.seat][0]
+	helpers := [][]any{}
+	for _, h := range sys.chars[s0.seat][1:] {
+		if h != nil && h.helperIndex > 0 && !h.csf(CSF_destroy) {
+			helpers = append(helpers, []any{h.helperId, h.id, s0Point(h), h.cnsvar, h.cnsfvar})
+		}
+	}
+	s0Log(kind, s0.epoch, s0.frame, sys.roundNo, sys.roundState(), sys.intro, s0Point(c), sys.randseed,
+		c.cnsvar, c.cnsfvar, helpers, c.life, c.power, c.pos, c.vel, sys.gsf(GSF_intro), s0Point(sys.chars[1-s0.seat][0]))
+}
+func s0Event(c *Char, kind string) {
+	if s0.active && c.playerNo == s0.seat {
+		s0Log("event", s0.epoch, s0.frame, c.helperId, kind, s0Point(c))
+	}
+}
+func s0Site(c *Char, b *StateBlock, i int, sc StateController) {
+	if !s0.active || c.playerNo != s0.seat {
+		return
+	}
+	if _, wrapper := sc.(*StateBlock); wrapper {
+		return
+	}
+	key := b.s0Site
+	if i < len(b.s0Sites) {
+		key = b.s0Sites[i]
+	}
+	if key != "" {
+		s0Event(c, key+":"+strings.TrimPrefix(fmt.Sprintf("%T", sc), "main."))
+	}
+}
+
+func s0End() {
+	if !s0.active {
+		return
+	}
+	s0.active = false
+	s0Snap("end")
+	if s0.restore {
+		id := s0.frame % 2
+		sys.savePool.curStateID = id
+		sys.savePool.Free(id)
+		gs := NewGameState()
+		gs.SaveState(id)
+		sys.loadPool.curStateID = id
+		sys.loadPool.Free(id)
+		gs.LoadState(id)
+		s0Snap("restored")
+	}
+	if s0.frame > 1100 {
+		panic("no live boundary")
+	}
+	if s0.live < 0 || s0.frame-s0.live < 10 || (s0.mode == "foreign" && s0.frame-s0.live < 60) || (s0.mode == "start" && s0.frame-s0.live < 240) {
+		return
+	}
+	if s0.mode == "round" && sys.roundNo < 2 {
+		return
+	}
+	if s0.mode == "restart" && s0.epoch == 1 {
+		sys.roundResetFlg = true
+		return
+	}
+	if err := s0.file.Close(); err != nil {
+		panic(err)
+	}
+	os.Exit(0)
+}

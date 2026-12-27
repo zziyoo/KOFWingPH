@@ -1,0 +1,146 @@
+{
+  "commit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "path": "docs/r19-root-scheduling/evidence",
+  "manifestSha256": "319e04ab832c4c729f819a6d5254302f5312bdccd5b38818608a39c47ee09216",
+  "tablesSha256": {
+    "sources": "63d221b7622c7d9c26877a4486ba1f5daa1eb1dc0e0dfa4a1c07d3ffa20fb469",
+    "runs": "ae0907c4906fcfeee90a4632d681d213b30beb8f512613620316fc4f5cf9c539",
+    "intro-Z": "54ba1ebfcf406de975a6ac3bd0825043343606ddad3eac483f292ef69ca32e51",
+    "frames-Z": "63157224493c6d8bac806aaa71f8cef9289cfaa2f41982d66d8eea639a42ae54",
+    "changes": "aa77526b45cced5f9e615b7ffda6b7c1e3baa15ef5a171bf0cb2658c1656f1a4",
+    "ranges": "2602c4a28a4cbb97feeaa4ac1353f207570775d967d336c5f205faf51104fa08",
+    "reset": "37ba2a5b35fe17e8a4ea6e18b0c1cda4eb4c6303d2dc4e60b3cc5b5e3879ff58"
+  },
+  "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "binarySha256": "51ef0e6266836ed678012aa5d997f8acac32a76b000aefb9955b1322641bc782",
+  "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "definitionSha256": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+  "orderCounts": {
+    "ST0|ST|ST1|ST2|CMD|STCOMMON|FUNC|ACTION|DEMO|DIZZY|GUARD|SCORE|SYSTEM|TAG|TRAIN": 15,
+    "ST|ST0|ST1|ST2|CMD|STCOMMON|FUNC|ACTION|DEMO|DIZZY|GUARD|SCORE|SYSTEM|TAG|TRAIN": 13
+  },
+  "acceptedDefinitionsSha256": "2de10bf400d725f30869375f3934e8bcf3e11dff8561ea05909a6c5872082969",
+  "runs": {
+    "Z-foreign": {
+      "intro": "Z-foreign",
+      "load": "ST0|ST|ST1|ST2|CMD|STCOMMON|FUNC|ACTION|DEMO|DIZZY|GUARD|SCORE|SYSTEM|TAG|TRAIN",
+      "seed": "191702",
+      "pal": "1",
+      "gap": "32",
+      "p1": "11-11/x|22-22/x",
+      "p2": "8-8/y",
+      "sha256": "8b1aa496a3c3b500bbf0addbe39db680d4f7b91da9220fe3e93cca26196b1de3"
+    },
+    "Z-start": {
+      "intro": "Z-foreign",
+      "load": "ST|ST0|ST1|ST2|CMD|STCOMMON|FUNC|ACTION|DEMO|DIZZY|GUARD|SCORE|SYSTEM|TAG|TRAIN",
+      "seed": "191702",
+      "pal": "1",
+      "gap": "32",
+      "p1": "8-8/s",
+      "p2": "",
+      "sha256": "a4a1610f398b961b81b9a18ccd016b499124c34e8fcbae7f01212f04ed1ef555"
+    },
+    "Z-round": {
+      "intro": "Z-foreign",
+      "load": "ST0|ST|ST1|ST2|CMD|STCOMMON|FUNC|ACTION|DEMO|DIZZY|GUARD|SCORE|SYSTEM|TAG|TRAIN",
+      "seed": "191702",
+      "pal": "1",
+      "gap": "32",
+      "p1": "8-8/x",
+      "p2": "60-60/z|114-114/z|168-168/z|222-222/z|276-276/z|330-330/z|384-384/z|438-438/z|492-492/z|546-546/z",
+      "sha256": "ed793150ba5bd0ce0bb93a13a1c8df30495c8d9c4239c681d55a74d67c333fd5"
+    }
+  },
+  "scope": "Archived P1 only. Round 1 pre-control rows share the Z-foreign intro. AIR sampled before action, facing after action.",
+  "round1": {
+    "start": 0,
+    "firstCtrl": 123,
+    "frames": 124,
+    "atControl": {
+      "state": 0,
+      "time": 7,
+      "ctrl": 1,
+      "anim": 0,
+      "elem": 2,
+      "animTime": -96
+    },
+    "firstRoundState1": 29,
+    "faceAfter": 1,
+    "selected": [
+      {
+        "f": 0,
+        "site": "STCOMMON@2484",
+        "old": 5900,
+        "target": 190,
+        "animTime": -103
+      },
+      {
+        "f": 116,
+        "site": "ST@193",
+        "old": 190,
+        "target": 0,
+        "animTime": 0
+      }
+    ],
+    "projectionSha256": "c97dee9e0d72230e8fa46f48561963ec1b45b56df867abcb7522d0b6a9538fd1"
+  },
+  "Z-round/2": {
+    "start": 537,
+    "firstCtrl": 572,
+    "frames": 36,
+    "atControl": {
+      "state": 0,
+      "time": 0,
+      "ctrl": 1,
+      "anim": 0,
+      "elem": 8,
+      "animTime": -68
+    },
+    "firstRoundState1": 566,
+    "faceAfter": 1,
+    "selected": [],
+    "projectionSha256": "d974b97d9bfe1f44820c2f1be8fd356facc2bdf3c0e9f179bf58fad95299f4fc",
+    "reset": {
+      "before": "f1=1|v10=0|v12=0|v13=0|v14=0|v2=0|v5=0|v8=1|v9=0",
+      "cleared": "v10=0|v12=0|v13=0|v14=0|v2=0|v5=0|v8=1|v9=0",
+      "ready": "v10=0|v12=0|v13=0|v14=0|v2=0|v5=0|v8=1|v9=0",
+      "prepared": "v10=0|v12=0|v13=0|v14=0|v2=0|v5=0|v8=1|v9=0",
+      "end": "f1=1|v10=0|v12=0|v13=0|v14=0|v2=0|v5=0|v8=1|v9=0"
+    }
+  },
+  "postControlChecks": {
+    "Z-start": [
+      {
+        "t": 8,
+        "site": "CMD@1086",
+        "target": 195
+      },
+      {
+        "t": 35,
+        "site": "ST@287",
+        "target": 0
+      }
+    ],
+    "Z-foreign": [
+      {
+        "t": 8,
+        "site": "engine",
+        "target": 780
+      },
+      {
+        "t": 17,
+        "site": "PEER@140",
+        "target": 0
+      }
+    ],
+    "foreignOwner": {
+      "fromT": 9,
+      "throughT": 17,
+      "state": 780,
+      "v10AtT9": 2,
+      "v10AtT17": 10,
+      "pathAtReturn": "-4|-2|780*|s0|i0|0|-10|-1"
+    }
+  }
+}

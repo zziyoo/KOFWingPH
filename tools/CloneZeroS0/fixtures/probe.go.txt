@@ -1,0 +1,39 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+// Entered only from the observer's explicit S0_FIXTURES branch, before
+// video initialization. One process, one DEF, no configured common scripts.
+func s0Fixtures() {
+	if os.Getenv("S0_FIXTURES") == "strict" {
+		sys.ignoreMostErrors = false
+	}
+	p := &Char{playerNo: 0}
+	gi := &CharGlobalInfo{name: "S0"}
+	compiled, err := newCharCompiler().Compile(p, "fixture.def", gi)
+	result := map[string]any{"ignoreMostErrors": sys.ignoreMostErrors}
+	if len(p.cmd) > 0 {
+		result["commands"] = SortedKeys(p.cmd[0].Names)
+	}
+	if err != nil {
+		result["error"] = err.Error()
+	} else {
+		states := map[int32]string{}
+		for number, code := range compiled {
+			marker := code.stateType.TriggerValue()
+			for _, ctrl := range code.block.ctrls {
+				marker += fmt.Sprintf("/%T", ctrl)
+			}
+			states[number] = marker
+		}
+		result["states"] = states
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
+		panic(err)
+	}
+	os.Exit(0)
+}
