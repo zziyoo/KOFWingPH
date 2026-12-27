@@ -58,14 +58,15 @@ public sealed partial class SourceActualNeutralProgram
             owner.GetProperty("ownerSha256").GetString()!=document.GetProperty(HasQuietSettlement?"quietInput":"horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())
             throw new ArgumentException("Unproved actual receiver product owner.");
         _hitBody=SourceCommonGroundHitProgram.Parse(body);
+        if(HasQuietSettlement&&proof.TryGetProperty("recoveryScope",out _)!=HasQuietRecovery)throw new ArgumentException("Quiet recovery marker drift.");
         if(proof.TryGetProperty("recoveryScope",out var recovery))
         {
-            if(HasQuietSettlement||recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
+            if(HasQuietSettlement&&!HasQuietRecovery||recovery.GetString()!="single-ground-return-v1")throw new ArgumentException("Unknown actual hit recovery domain.");
             HasContactRecovery=true;
         }
         if(proof.TryGetProperty("sessionScope",out var session))
         {
-            if(!HasContactRecovery||!_sessionWalk||session.GetString()!="bounded-four-contacts-v1")
+            if(HasQuietRecovery||!HasContactRecovery||!_sessionWalk||session.GetString()!="bounded-four-contacts-v1")
                 throw new ArgumentException("Unproved actual session scope.");
             HasContactSession=true;
         }
@@ -153,18 +154,19 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unproved actual recovery continuation.");
             int ticks=hit.Clock.ActiveTicks;
             int elapsed=Math.Min(ticks,_pause-1),active=ticks-elapsed+(hit.Clock.Reaction.TerminalRequested?1:0);
-            int bodyTime=_activationTick+1+active;
+            int contactTick=HasQuietRecovery?_contactAir[AttackState].Durations.Take(hit.Boundary.AttackElement-1).Sum():_activationTick;
+            int bodyTime=contactTick+1+active;
             bool done=bodyTime>Duration(AttackState);
             if(pair.Frame!=hit.Boundary.Frame+1+ticks+(hit.Clock.Reaction.TerminalRequested?1:0)||attacker.ContactFreeze!=_pause-1-elapsed||
                 attacker.Power!=Math.Min(3000,PriorPower(attacker)+(hit.Paid?_attackPower:0))||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
                 attacker.State!=(done?0:AttackState)||attacker.Time!=(done?bodyTime-Duration(AttackState):bodyTime)||
-                (!done&&(attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||attacker.AirTime!=bodyTime))||
+                (!done&&(attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame-contactTick+_activationTick||attacker.AirTime!=bodyTime))||
                 (done&&attacker.PreviousState!=AttackState))
                 throw new ArgumentException("Actual recovery attacker clock drift.");
-            var contactAttacker=attacker with{State=AttackState,Animation=AttackState,AirTime=_activationTick+1,
-                Attack=new(hit.Boundary.Frame-_activationTick,_juggle,_priority,_hitSite,true,hit.Boundary.Frame)};
+            var contactAttacker=attacker with{State=AttackState,Animation=AttackState,AirTime=contactTick+1,
+                Attack=new(hit.Boundary.Frame-contactTick,_juggle,_priority,_hitSite,true,hit.Boundary.Frame-contactTick+_activationTick)};
             var contactReceiver=to with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Hit=null};
-            if(FindContactBoundary(hit.Boundary.Attacker==0?contactAttacker:contactReceiver,hit.Boundary.Attacker==0?contactReceiver:contactAttacker,hit.Boundary.Frame)!=hit.Boundary)
+            if(HasQuietRecovery&&!ActualActivationAtContact(contactAttacker,hit.Boundary)||FindContactBoundary(hit.Boundary.Attacker==0?contactAttacker:contactReceiver,hit.Boundary.Attacker==0?contactReceiver:contactAttacker,hit.Boundary.Frame)!=hit.Boundary)
                 throw new ArgumentException("Actual recovered contact geometry drift.");
             return hit;
         }

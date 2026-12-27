@@ -46,6 +46,7 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasQuietAttack {get;private set;}
     internal bool HasQuietContact {get;private set;}
     internal bool HasQuietSettlement {get;private set;}
+    internal bool HasQuietRecovery {get;private set;}
     private int QuietTickLimit=>HasQuietWalk?112:30;
     private SourceCommonStateProgram? _quietStand;
     private int _quietPowerLimit;
@@ -81,7 +82,8 @@ public sealed partial class SourceActualNeutralProgram
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
         {
-            HasQuietSettlement=quiet.GetProperty("scope").GetString()=="human-stationary-normal-settlement-v1";
+            HasQuietRecovery=quiet.GetProperty("scope").GetString()=="human-stationary-normal-recovery-v1";
+            HasQuietSettlement=HasQuietRecovery||quiet.GetProperty("scope").GetString()=="human-stationary-normal-settlement-v1";
             HasQuietContact=HasQuietSettlement||quiet.GetProperty("scope").GetString()=="human-stationary-normal-contact-v1";
             HasQuietAttack=HasQuietContact||quiet.GetProperty("scope").GetString()=="human-horizontal-normal-public-stand-walk-v1";
             HasQuietWalk=HasQuietAttack||quiet.GetProperty("scope").GetString()=="human-horizontal-public-stand-walk-v1";
@@ -243,8 +245,8 @@ public sealed partial class SourceActualNeutralProgram
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
-        if(HasQuietSource&&((HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0)||
-            (HasQuietWalk?(HasQuietSettlement&&f.State==5000?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==200?(!HasQuietAttack||f.Animation!=200||f.Variables[22]!=SourceLife):
+        if(HasQuietSource&&((HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
+            (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==200?(!HasQuietAttack||f.Animation!=200||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
                 (f.State!=0||f.Animation!=0||f.VelocityX!=0||f.Variables[22]!=(f.Time>=2?SourceLife:0)))))
@@ -341,6 +343,7 @@ public sealed partial class SourceActualNeutralProgram
                     return a[1].GetProperty("value").GetString() switch{"stateno"=>(float)enemy.State,"vel x"=>F(enemy.VelocityX),_=>throw new ArgumentException("Unproved quiet enemy redirect.")};
                 if(kind=="call")
                 {
+                    if(HasQuietRecovery&&key=="ishelper"){if(a.GetArrayLength()>1)throw new ArgumentException("Unproved helper query.");if(a.GetArrayLength()==1)_=Num(E(0));return 0f;}
                     if(key=="var"){float s=Num(E(0));if(s!=MathF.Truncate(s)||s<0||s>=60)throw new ArgumentException("Unowned variable.");return (float)f.Variables[(int)s];}
                     if(key=="numexplod"){float id=Num(E(0));if(HasQuietSource&&id is not(6002 or 9910))throw new ArgumentException("Unproved quiet effect consumer.");return 0f;}
                     if(HasQuietSource&&key=="projhittime"){_=Num(E(0));return -1f;}
@@ -348,7 +351,7 @@ public sealed partial class SourceActualNeutralProgram
                     if(HasQuietSource&&key=="const"&&a[0].GetProperty("value").GetString()=="data.life")return (float)SourceLife;
                     if(HasQuietSource&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
                     if(key=="abs")return MathF.Abs(Num(E(0)));
-                    throw new ArgumentException("Reached unsupported source call.");
+                    throw new ArgumentException($"Reached unsupported source call {key} at {lastSite}.");
                 }
                 if(kind=="unary")return key switch{"!"=>Flag(!Bool(E(0))),"-"=>-Num(E(0)),"+"=>Num(E(0)),_=>throw new ArgumentException("Unproved source unary.")};
                 if(kind is "binary" or "group")
@@ -417,8 +420,12 @@ public sealed partial class SourceActualNeutralProgram
                             case "assertspecial":
                                 if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
                                 Aux("noshadow");continue;
+                            case "varrandom":
+                                if(!HasQuietRecovery||f.State!=5000||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
+                                    throw new ArgumentException("Unproved receiver voice roll.");
+                                bank[4]=random.NextRange(0,30);draws++;writes++;continue;
                             case "afterimage":
-                                if(!HasQuietSettlement||f.State!=5000||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
+                                if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
                                 Aux("afterimage",1);continue;
                             case "attackmulset":
                                 if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
@@ -454,9 +461,10 @@ public sealed partial class SourceActualNeutralProgram
                             }
                             throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                         case "playsnd":
-                            if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState))throw new ArgumentException("Unlinked source sound request.");
+                            if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
                             int sample=effect.GetProperty("sample").GetInt32();
-                            if(HasQuietAttack&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
+                            if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
+                            if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
                             if(effect.TryGetProperty("randomModulo",out var mod))
                             {
                                 if(f.State is not(5000 or 5001)||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
@@ -486,7 +494,7 @@ public sealed partial class SourceActualNeutralProgram
                     if(!HasContactRecovery||r.VelocityX!=0||step.Reaction.LocalDisplacementX!=0)
                         throw new ArgumentException("Unproved actual terminal motion.");
                     f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
-                    Run(0);
+                    if(HasQuietRecovery)ApplyQuietStand();else Run(0);
                     if(f.Animation!=0||f.AirTime!=0||f.VelocityX!=0)throw new ArgumentException("Unproved actual owned state 0 return.");
                     return f with{Time=1,AirTime=1};
                 }
@@ -497,7 +505,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             void ApplyQuietStand()
             {
-                var tick=_quietStand!.Execute(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
+                var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
                 if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
                     throw new ArgumentException("Unproved quiet positive state.");
                 if(f.Animation!=tick.After.Animation)animWrites++;

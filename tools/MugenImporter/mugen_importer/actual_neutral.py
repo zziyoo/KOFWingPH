@@ -12,7 +12,7 @@ from .state200 import collision_boxes,read_sections
 
 def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
-    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not recover200,'quiet attack scope')
+    require(not quiet_attack or quiet_source and quiet_walk and normal200 and not session200,'quiet attack scope')
     require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
@@ -94,6 +94,11 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 effect=dict(channel=int(fields['channel']))
             elif quiet_source and kind=='assertspecial' and set(fields)-common=={'flag'} and fields['flag']=='noshadow':
                 effect=dict(flag='noshadow')
+            elif quiet_attack and recover200 and kind=='varrandom' and set(fields)-common=={'v','range'} and fields['v']=='4' and fields['range'].replace(' ','')=='0,30':
+                effect=dict(slot=4,min=0,max=30)
+            elif quiet_attack and recover200 and n==-2 and kind=='playsnd' and set(fields)-common=={'value'}:
+                voice=re.fullmatch(r'[sS](5000|0)\s*,\s*(0|1|2|3|99)',fields['value'])
+                if voice:effect=dict(group=int(voice[1]),sample=int(voice[2]),channel=-1)
             elif quiet_attack and settle200 and kind=='afterimage' and set(fields)-common=={'time'} and fields['time']=='1':
                 effect=dict(time=1)
             elif quiet_source and kind=='attackmulset' and set(fields)-common=={'value'} and fields['value']=='1':
@@ -250,7 +255,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-stationary-normal-recovery-v1' if quiet_attack and recover200 else 'human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
