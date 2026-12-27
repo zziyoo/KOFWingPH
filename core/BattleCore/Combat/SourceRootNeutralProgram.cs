@@ -122,7 +122,7 @@ public sealed partial class SourceRootNeutralProgram
             Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
             int animation=a.GetProperty("animation").GetInt32(),total=a.GetProperty("total").GetInt32();
             bool held=a.GetProperty("held").GetBoolean();
-            if(held && SourceAirClock)throw new ArgumentException("Root-neutral AIR clock needs finite animations.");
+            if(held && SourceAirClock && !(HasCommonFlight && animation is 41 or 42 or 43))throw new ArgumentException("Root-neutral AIR clock needs finite animations.");
             var loop=a.GetProperty("loopStart");int? start=loop.ValueKind==JsonValueKind.Null?null:loop.GetInt32();
             var starts=a.GetProperty("starts").EnumerateArray().Take(129).Select(i=>i.GetInt32()).ToArray();
             var boxes=a.GetProperty("hurtboxes").EnumerateArray().Take(129).Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(
@@ -160,6 +160,10 @@ public sealed partial class SourceRootNeutralProgram
             actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
+        HasCommonFlight && fighter.SourceNeutral is {State:50} ?
+            fighter.Health>0 && fighter.LogicState==FighterLogicState.Airborne && fighter.PositionY>FixedPoint.Zero &&
+            fighter.MoveId is null && fighter.SourceVelocityX==FixedPoint.Zero && fighter.SourceVelocityY==FixedPoint.Zero &&
+            !fighter.SourceVelocitySet :
         !UsesImmobileStandingPhysics || (!IsCommon || fighter.Health > 0) && fighter.PositionY==FixedPoint.Zero &&
         fighter.VelocityX==FixedPoint.Zero && fighter.VelocityY==FixedPoint.Zero &&
         fighter.SourceVelocityX==FixedPoint.Zero && fighter.SourceVelocityY==FixedPoint.Zero &&

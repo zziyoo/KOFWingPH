@@ -16,6 +16,8 @@ public sealed partial class SourceRootNeutralProgram
     private readonly IReadOnlyDictionary<int, InputBits> _commonEntries = new ReadOnlyDictionary<int, InputBits>(new Dictionary<int, InputBits>());
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
+    private readonly SourceCommonStateProgram? _commonFlight;
+    internal bool HasCommonFlight => _commonFlight is not null;
 
     // Disjoint wire dialect. The ZSS body itself executes, with no fabricated
     // neutral CNS instructions or fallback when an external transfer fails.
@@ -23,10 +25,18 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool setHost = host == "controlled-standing-set-v1";
+        bool airHost = host == "controlled-standing-air-v1";
         string[] fields = ["state", "initialAnimation", "inheritAnimation", "sourceAirClock", "animations",
             "commonProgram", "commonHost", "commonOwner", setHost ? "commonEntries" : "commonEntry"];
         bool landing = row.TryGetProperty("commonLanding", out var landingBody);
+        if (airHost) fields = [..fields, "commonFlight"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
+        if (airHost)
+        {
+            if (!landing) throw new ArgumentException("Common flight needs its owned authored landing.");
+            _commonFlight = SourceCommonStateProgram.Parse(row.GetProperty("commonFlight"));
+            if (_commonFlight.State != 50) throw new ArgumentException("Wrong common flight program.");
+        }
         _common = SourceCommonStateProgram.Parse(common);
         _owner = row.GetProperty("commonOwner").GetString();
         JsonElement[] entries = setHost ? row.GetProperty("commonEntries").EnumerateArray().ToArray() :
@@ -55,7 +65,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -77,6 +87,24 @@ public sealed partial class SourceRootNeutralProgram
                 tick += times[i].GetInt32();
             }
             if (tick != timeline.Total) throw new ArgumentException("Common AIR length drift.");
+        }
+        if (airHost)
+        {
+            foreach (var a in row.GetProperty("commonFlight").GetProperty("animations").EnumerateArray())
+            {
+                int id = a.GetProperty("action").GetInt32();
+                var times = a.GetProperty("durations");
+                if (!air.TryGetValue(id, out var timeline) || !timeline.Held || timeline.LoopStart.HasValue ||
+                    times.GetArrayLength() != timeline.Starts.Length)
+                    throw new ArgumentException("Missing owned held flight AIR.");
+                int tick = 0;
+                for (int i = 0; i < timeline.Starts.Length; i++)
+                {
+                    if (timeline.Starts[i] != tick) throw new ArgumentException("Flight AIR element drift.");
+                    tick += times[i].GetInt32() == -1 ? 1 : times[i].GetInt32();
+                }
+                if (tick != timeline.Total) throw new ArgumentException("Flight AIR length drift.");
+            }
         }
         if (landing)
         {
@@ -101,7 +129,7 @@ public sealed partial class SourceRootNeutralProgram
             ? new(row, common) : new(row, allowNativeOpeningRandom);
 
     internal void ValidateCommonOwner(string fighterId, IReadOnlyList<CommandDefinition> commands,
-        IReadOnlyList<MoveDefinition> moves)
+        IReadOnlyList<MoveDefinition> moves, MovementDefinition movement)
     {
         if (!IsCommon) return;
         if (_owner != fighterId || moves.Count != _commonEntries.Count || commands.Count != _commonEntries.Count)
@@ -109,6 +137,12 @@ public sealed partial class SourceRootNeutralProgram
         var seen = new HashSet<int>();
         var seenCommands = new HashSet<string>(StringComparer.Ordinal);
         var expectedAir = new HashSet<int> { 0, 5, _landingAir ?? 0 };
+        if (HasCommonFlight)
+        {
+            if (SourceFloat32.FromFixed(movement.JumpGravity) != _commonFlight!.GravityBits)
+                throw new ArgumentException("Common flight requires exactly matching authored and host gravity.");
+            expectedAir.UnionWith([41,42,43]);
+        }
         foreach (var move in moves)
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
@@ -152,10 +186,44 @@ public sealed partial class SourceRootNeutralProgram
     {
         if (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null)
             return false;
+        if (active.State == 50)
+            return HasCommonFlight && active.Animation is 41 or 42 or 43 &&
+                _air.TryGetValue(active.Animation, out var flight) && flight.Held &&
+                active.AnimationTick == Math.Min(Math.Max(0, active.Ticks - 1),flight.Total - 1);
         if (active.State == 52)
             return active.Animation == _landingAir && active.Ticks == active.AirControlTick &&
                 active.AnimationTick == Math.Max(0, active.Ticks - 1);
         return active.State == State && (active.Ticks == 0 || active.Animation is 0 or 5);
+    }
+
+    internal SourceRootNeutralState SeedCommonFlight(int frame) => HasCommonFlight
+        ? new SourceRootNeutralState(_fingerprint,50,0,41,0,frame) { AirControlTick=0 }
+        : throw new ArgumentException("Missing owned flight.");
+
+    internal SourceRootNeutralState StepCommonFlight(SourceRootNeutralState current, FighterState actor,
+        FixedPoint hostGravity)
+    {
+        Validate(current);
+        if (_commonFlight is null || actor.LogicState != FighterLogicState.Airborne || actor.MoveId is not null ||
+            actor.PositionY <= FixedPoint.Zero || actor.Health <= 0)
+            throw new ArgumentException("Flight body is outside its live host.");
+        // Free-jump takeoff was selected by the existing host. Its position
+        // uses old velocity, then gravity, as in the pinned source posUpdate.
+        // This controller owns AIR selection and clock, not a second physics tick.
+        var localX=actor.Facing==Facing.Right?actor.VelocityX:-actor.VelocityX;
+        var localY=-actor.VelocityY-hostGravity;
+        var frame=new SourceCommonFrame(current.Ticks,current.Animation,checked(current.Ticks+1),
+            SourceFloat32.FromFixed(localX),SourceFloat32.FromFixed(localY),true,true,0);
+        var tick=_commonFlight.Execute(frame);
+        var advanced=_commonFlight.AdvanceClock(tick);
+        if(tick.RequestedState.HasValue || tick.After.Fired != 0 || tick.After.SystemVariable1 != 0 ||
+           !tick.After.Control || tick.After.Animation is not (41 or 42 or 43) ||
+           advanced.VelocityX!=SourceFloat32.FromFixed(localX) ||
+           advanced.VelocityY!=SourceFloat32.FromFixed(-actor.VelocityY))
+            throw new InvalidOperationException("Unproved source common flight transition or host physics.");
+        bool changed=tick.After.Animation!=current.Animation;
+        return CommitPreparedFinite(current,new(tick.After.Animation,changed?0:current.AnimationTick,
+            changed?0:current.AirControlTick!.Value,false)).State;
     }
 
     internal SourceRootNeutralState SeedCommonLanding(int frame) =>

@@ -30,6 +30,7 @@ public sealed class SourceCommonStateProgram
     private readonly JsonElement _blocks;
     private readonly uint _friction, _threshold, _gravity;
     public int State { get; }
+    internal uint GravityBits => _gravity;
 
     public static SourceCommonStateProgram Parse(JsonElement input)
     {

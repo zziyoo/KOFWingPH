@@ -1172,7 +1172,9 @@ public sealed partial class BattleSimulation
                     launch?.VelocityX ?? fighter.VelocityX,
                     launch?.VelocityY ?? fighter.VelocityY,
                     definition.Movement.JumpGravity,
-                    velocityBeforeGravity: definition.Movement.VelocityBeforeGravity);
+                    velocityBeforeGravity: definition.Movement.VelocityBeforeGravity ||
+                        (tick.State==FighterLogicState.Airborne && definition.SourceNeutral?.HasCommonFlight==true &&
+                         (launch is not null || fighter.SourceNeutral?.State==50)));
 
                 x = air.PositionX;
                 y = air.PositionY;
@@ -1406,7 +1408,8 @@ public sealed partial class BattleSimulation
             {
                 AutomaticRootReturn = automaticReturn,
                 SourceLanding = landedThisFrame && tick.State == FighterLogicState.Airborne &&
-                    fighter.LogicState == FighterLogicState.Airborne && definition.SourceNeutral?.HasCommonLanding == true,
+                    fighter.LogicState == FighterLogicState.Airborne && definition.SourceNeutral?.HasCommonLanding == true &&
+                    (definition.SourceNeutral?.HasCommonFlight!=true || fighter.SourceNeutral?.State==50),
                 SourceNoAutoTurn = automaticReturn,
                 LogicState = logic,
                 MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
@@ -2242,7 +2245,8 @@ public sealed partial class BattleSimulation
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)
             if(nextFighters[i].SourceNeutral is not null &&
-                (nextFighters[i].LogicState!=FighterLogicState.Standing || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
+                ((nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
+                 nextFighters[i].LogicState!=FighterLogicState.Standing) || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
                  !_roster.Fighter(i).SourceNeutral!.AdmitsMotion(nextFighters[i])))
                 nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
         // This controller lifecycle is independent from action hitstop. Explicit
@@ -2375,9 +2379,17 @@ public sealed partial class BattleSimulation
                 fighter=RetireSource(fighter);
             if(definition.SourceNeutral is {} rootNeutral) {
                 ref var c=ref candidates[i];
-                if(c.LogicState!=FighterLogicState.Standing || c.MoveId is not null)
+                if(rootNeutral.HasCommonFlight && c.LogicState==FighterLogicState.Airborne && c.MoveId is null &&
+                   (before.SourceNeutral?.State==50 || before.LogicState==FighterLogicState.PreJump)) {
+                    if(neutralEligible && !frozen[i] && !pauseStarting) {
+                        var flight=before.SourceNeutral?.State==50?before.SourceNeutral:rootNeutral.SeedCommonFlight(state.Frame);
+                        fighter=fighter with {SourceNeutral=rootNeutral.StepCommonFlight(flight!,fighter,definition.Movement.JumpGravity)};
+                    } else if(before.SourceNeutral?.State!=50) fighter=fighter with {SourceNeutral=null};
+                } else if(c.LogicState!=FighterLogicState.Standing || c.MoveId is not null)
                     fighter=fighter with {SourceNeutral=null};
                 else if(neutralEligible && !frozen[i]) {
+                    if(c.SourceLanding && before.SourceNeutral?.State==50)
+                        fighter=fighter with {SourceNeutral=null};
                     // Native walking is still Standing; use committed directional
                     // intent, not displacement (which may come from push or clamp).
                     if(!c.SourceLanding && (!c.AutomaticRootReturn && c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||

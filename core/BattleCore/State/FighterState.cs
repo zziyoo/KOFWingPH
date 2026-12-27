@@ -249,8 +249,10 @@ public readonly record struct FighterState(
         SourceAction?.Validate();
         SourceNeutral?.Validate();
         SourceLocalPaletteFx?.Validate();
-        if(SourceNeutral is not null && (LogicState!=FighterLogicState.Standing || MoveId is not null))
-            throw new ArgumentException("Source root-neutral data requires a standing root outside an action.");
+        if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.State==50
+            ? LogicState!=FighterLogicState.Airborne || PositionY<=FixedPoint.Zero || neutral.Ticks<=0
+            : LogicState!=FighterLogicState.Standing)))
+            throw new ArgumentException("Source root-neutral data requires its matching root posture outside an action.");
         if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))
             throw new ArgumentException("Source controller snapshot has a different action owner.");
         if ((!IsInMove && (InputFollowUpLatched || FollowUpCarryTicks != 0)) ||

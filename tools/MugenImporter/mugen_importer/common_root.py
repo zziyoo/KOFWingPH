@@ -14,10 +14,11 @@ from .source_coordinates import base_mugen1
 
 HOST = 'controlled-standing-v1'
 SET_HOST = 'controlled-standing-set-v1'
+AIR_HOST = 'controlled-standing-air-v1'
 
 
 def validate_domain(domain):
-    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST) and
+    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST, AIR_HOST) and
             domain.get('rootNeutralState') == 0 and
             not set(domain) - {'schemaVersion', 'entryPostures', 'nativeTerminals', 'rootNeutralState',
                                'commonRootHost'}, 'requires the isolated controlled standing domain')
@@ -102,7 +103,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     routes = globals_[0]['controllers']
     commands = ir['commands']
     count = len(commands)
-    require((count == 1 if host == HOST else 2 <= count <= 4) and len(routes) == count and
+    require((count == 1 if host != SET_HOST else 2 <= count <= 4) and len(routes) == count and
             all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
     entries, names, buttons, targets = [], set(), set(), set()
     for raw in commands:
@@ -142,7 +143,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     # no extra command, duplicated button, fallback or unowned state is admitted.
     neutral = dict(state=0, initialAnimation=birth['action'], inheritAnimation=True, sourceAirClock=True,
                    commonProgram=body, commonOwner=fighter_id, commonHost=host)
-    if host == HOST:
+    if host != SET_HOST:
         neutral['commonEntry'] = entries[0]
     else:
         neutral['commonEntries'] = sorted(entries, key=lambda e: e['state'])
@@ -152,6 +153,12 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         row, = (s for s in ir['states'] if s['number'] == 52)
         neutral['commonLanding'] = landing(row, ir)
         needed.add(neutral['commonLanding']['animation'])
+    if host == AIR_HOST:
+        require(52 in local and 50 in library['selected'], 'flight requires an authored landing and selected external State 50')
+        flight = [p['program'] for p in library['products'] if p['program']['state'] == 50]
+        require(len(flight) == 1, 'flight State 50 does not have a compiled source body')
+        neutral['commonFlight'] = flight[0]
+        needed.update((41, 42, 43))
     return neutral, needed, [], None, birth, clock
 
 
@@ -169,11 +176,16 @@ def dispatch(library, report, ir, linked, landing_row):
         return dict(provider='missing')
 
     edges = []
+    flight = report['sourceDomain'].get('commonRootHost') == AIR_HOST
     if landing_row:
         # This is an owned host entry. Never turn the landing into a CMD move
         # or silently grant the uncompiled source jump an executable route.
-        edges.append(dict(kind='NewKOF-ground-contact', source='free-jump-landing', target=52,
-                          destination=destination(52), finalLinked=linked))
+        if flight:
+            edges.append(dict(kind='NewKOF-free-jump-entry', source='free-jump-takeoff', target=50,
+                              destination=destination(50), finalLinked=linked))
+        else:
+            edges.append(dict(kind='NewKOF-ground-contact', source='free-jump-landing', target=52,
+                              destination=destination(52), finalLinked=linked))
         ctl, = landing_row['controllers']
         dep = dict(target=0, file=ctl['file'], line=ctl['line'])
         require(bind(library, dep, 'changestate'), 'landing lost its selected common program')
@@ -201,7 +213,7 @@ def dispatch(library, report, ir, linked, landing_row):
             # The pinned char.go performs this transition after posUpdate.
             edges.append(dict(kind='after-posUpdate', source=50, target=52, file='src/char.go', line=12525,
                               sourceSha256=PIN['src/char.go'], destination=destination(52),
-                              condition='physics=A, velY>0, at or below ground, state!=105', finalLinked=False))
+                              condition='physics=A, velY>0, at or below ground, state!=105', finalLinked=linked and flight and bool(landing_row)))
         for line, _, guard, ops in p['blocks']:
             for kind, *fields in ops:
                 if kind != 'changestate':
@@ -215,10 +227,11 @@ def dispatch(library, report, ir, linked, landing_row):
                                wholeLibraryLinked=False)
     if not linked:
         return
-    product, = library['products']
-    product.update(dependencyClosed=True, finalLinked=True)
+    for product in library['products']:
+        if product['program']['state'] == 0 or flight and product['program']['state'] == 50:
+            product.update(dependencyClosed=True, finalLinked=True)
     for row in report['states']:
-        if row['state'] == 0:
+        if row['state'] == 0 or flight and row['state'] == 50:
             row['closed'] = True
             for dep in row['dependencies']:
                 dep['excludedByHost'] = 'live-standing-only'
@@ -226,9 +239,11 @@ def dispatch(library, report, ir, linked, landing_row):
             if dep.get('provider') == 'ikemen-common-zss' and dep['target'] == 0:
                 dep.update(dependencyClosed=True, finalLinked=True)
     roots = {0, 52} if landing_row else {0}
+    if flight: roots.add(50)
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
+    if flight: report['unroutedStates'].remove(50)
 
 
 def revoke(report):

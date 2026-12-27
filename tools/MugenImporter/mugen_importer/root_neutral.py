@@ -303,7 +303,7 @@ def neutral_predicate(e):
     return (a==Expr('symbol','time') or a==Expr('symbol','anim')) and b.kind=='number' and b.value.isdecimal() and len(b.value)<=7
 
 
-def air_data(row, actions, needed, *, finite_clock=False):
+def air_data(row, actions, needed, *, finite_clock=False, allowed_held=()):
     if finite_clock and len(needed)>128:
         raise SourceGap(row,'anim','source neutral finite AIR domain exceeds the runtime corpus budget')
     timelines={}
@@ -314,7 +314,7 @@ def air_data(row, actions, needed, *, finite_clock=False):
         if not frames or len(frames)>128 or any(not 0<t<=3600 for t in times[:-1]) or times[-1]==0:
             raise SourceGap(row,'anim',f'source neutral AIR {n} has unproved element times')
         hold=times[-1]==-1
-        if finite_clock and hold:raise SourceGap(row,'anim',f'source neutral AIR {n} must be finite for the native clock')
+        if finite_clock and hold and n not in allowed_held:raise SourceGap(row,'anim',f'source neutral AIR {n} must be finite for the native clock')
         loop=action['loop_start']
         if hold:times[-1]=1
         boxes=collision_boxes(action,2,normalize_edges=True)
