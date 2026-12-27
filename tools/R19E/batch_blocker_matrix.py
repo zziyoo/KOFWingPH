@@ -59,12 +59,43 @@ def compiler_sha(sources):
     return fingerprint.hexdigest()
 
 
+def verify_throw_delta(package, audits, current):
+    # Derive the only permitted compiler from the frozen Q pin and the
+    # reviewed F7 -> F9 changes. Never fingerprint the candidate as a baseline.
+    q2 = 'e45d74d6ea9ecec22373f71546d50af9dbc39eda'
+    f7 = 'ae5f12f0718ee05d8f3e398becb83dd914bf4e8f'
+    f9 = 'bfd8748047c4a2cccf6a96d1eb0b02ae4a6514af'
+
+    def sources(commit):
+        data = subprocess.check_output(['git', 'archive', '--format=zip', commit, package, *audits], cwd=ROOT)
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            return {s: archive.read(s).replace(b'\r\n', b'\n') for s in archive.namelist()
+                    if s in audits or (Path(s).parent.as_posix() == package and s.endswith('.py'))}
+
+    expected, before, after = map(sources, (q2, f7, f9))
+    require(compiler_sha(expected) == Q_COMPILER, 'compiler differs from Q integration')
+    cli = package + '/__main__.py'
+    modules = {package + '/' + name for name in ('root_throw.py', 'root_throw_real.py', 'root_throw_normal.py')}
+    changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
+    require(changed == modules | {cli}, 'unexpected F9 compiler delta')
+    for name in modules:
+        require(expected.get(name) == before.get(name), 'divergent F7 throw source')
+        expected[name] = after[name]
+    old = b'    if "--root-throw-1500" in sys.argv[1:]:'
+    new = b'    if {"--root-throw-1500", "--root-throw-800"}.intersection(sys.argv[1:]):'
+    require(before[cli].count(old) == expected[cli].count(old) == 1 and
+            before[cli].replace(old, new) == after[cli], 'unreviewed F9 CLI delta')
+    expected[cli] = expected[cli].replace(old, new)
+    require({k: v.replace(b'\r\n', b'\n') for k, v in current.items()} == expected,
+            'compiler differs from Q integration plus F9')
+
+
 def verify_compilers():
     package = 'tools/MugenImporter/mugen_importer'
     audits = ['tools/R19E/batch_import_audit.py', 'tools/R19E/coverage_report.py']
     files = list((ROOT / package).glob('*.py')) + [ROOT / name for name in audits]
     current = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files}
-    require(compiler_sha(current) == Q_COMPILER, 'compiler differs from Q integration')
+    verify_throw_delta(package, audits, current)
     # Recompute the original A2 pin independently. Match all common files byte
     # for byte after LF normalization, including the actual lowering code.
     data = subprocess.check_output(['git', 'archive', '--format=zip', C2, package, *audits], cwd=ROOT)

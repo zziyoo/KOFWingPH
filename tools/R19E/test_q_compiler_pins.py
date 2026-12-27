@@ -11,7 +11,8 @@ import batch_blocker_matrix as audit
 class IntegrationPins(unittest.TestCase):
     def test_extra_importer_and_changed_a2_are_both_rejected(self):
         original = Path.read_bytes
-        for name in ('root_throw.py', 'reaction_bindings.py', 'source_ir.py'):
+        for name in ('root_throw.py', 'reaction_bindings.py', 'source_ir.py',
+                     'root_throw_normal.py', 'root_throw_real.py', '__main__.py'):
             with self.subTest(name=name):
                 def modified(path):
                     return original(path) + (b'# drift' if path.name == name else b'')

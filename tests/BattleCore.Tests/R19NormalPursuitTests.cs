@@ -33,6 +33,75 @@ public class R19NormalPursuitTests
     }
 
     [PursuitTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Q3TripleAndDelayedShotStayIndependentAcrossMixedRestores(int seat)
+    {
+        var plan = R19CommandImpactTests.Plan(seat);
+        var sim = BattleSimulation.ForRootReversal(plan);
+        var d = R19CommandImpactTests.Start(seat);
+        for (int t = 0; t < 445; t++)
+            d = sim.Step(d,R19CommandBirthTests.Input(t,t-385,seat,true)).State;
+        var program = Program();
+        var settings = new NormalThrowSettings(seat) { Pursue = true };
+        var run = program.Open(true,settings);
+        run.StepExact(d.Frame,t => Tape(t,seat,216,true));
+        var f = run.CurrentState;
+        Assert.Equal(431,f.NormalThrow!.Payment!.Frame);
+        Assert.Equal(939,f.Fighter(1-seat).Health);
+        Assert.Equal(1125,d.Fighter(1-seat).Health);
+        var next = sim.Step(d,FrameInput.Empty(d.Frame));
+        run.StepExact(1,t => Tape(t,seat,216,true));
+        var expected = BattleCheckpoint.WritePair(next.State,run.CurrentState);
+        Assert.Equal(107,Assert.Single(next.Events).Amount);
+        Assert.Empty(run.LastCommittedStep!.Events);
+        var saved = BattleCheckpoint.WritePair(d,f);
+        Assert.Throws<ArgumentException>(() => BattleCheckpoint.ReadPair(saved));
+        for (int mask=0; mask<4; mask++)
+        {
+            var node = JsonNode.Parse(saved)!;
+            if ((mask & 1)!=0) node["Dispatch"] = JsonNode.Parse(BattleCheckpoint.WriteHistorical(d));
+            if ((mask & 2)!=0) node["Throws"] = JsonNode.Parse(BattleCheckpoint.WriteHistorical(f));
+            var pair = BattleCheckpoint.ReadPair(Encoding.UTF8.GetBytes(node.ToJsonString()),normal:program);
+            Assert.Equal(saved,BattleCheckpoint.WritePair(pair.Dispatch,pair.Throws));
+            var replay = BattleSimulation.ForRootReversal(plan).Step(pair.Dispatch,FrameInput.Empty(d.Frame));
+            var fork = program.Open(true,settings,pair.Throws);
+            fork.StepExact(1,t => Tape(t,seat,216,true));
+            Assert.Equal(next.Events.ToArray(),replay.Events.ToArray());
+            Assert.Empty(fork.LastCommittedStep!.Events);
+            Assert.Equal(expected,BattleCheckpoint.WritePair(replay.State,fork.CurrentState));
+        }
+        var ambiguous = JsonNode.Parse(BattleCheckpoint.WriteHistorical(d))!;
+        ambiguous["NormalThrow"] = JsonNode.Parse(BattleCheckpoint.WriteHistorical(f))!["NormalThrow"]!.DeepClone();
+        Assert.Throws<System.Text.Json.JsonException>(() =>
+            program.Restore(Encoding.UTF8.GetBytes(ambiguous.ToJsonString())));
+        foreach (var options in new[] { NewKOF.O2.ReplayV29.Trace, NewKOF.O2.ReplayV29.Fields })
+            Assert.Throws<NotSupportedException>(() => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(d,options));
+    }
+
+    [PursuitTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Q3NormalPaymentUsesBothK2FactorsBeforeClamping(int seat)
+    {
+        var program = Program();
+        var owner = new FighterDefinition("Owner",[],[],outgoingDamageMultiplier:1.25m,incomingDamageMultiplier:3m);
+        var target = new FighterDefinition("Target",[],[],outgoingDamageMultiplier:4m,incomingDamageMultiplier:0.5m);
+        var roster = seat==0 ? new FightRoster(owner,target) : new FightRoster(target,owner);
+        Assert.Equal(117,program.Pay(101,1500,roster,seat).Damage);
+        Assert.Equal(187,program.Pay(101,1500,FightRoster.CreateEmpty(),seat).Damage);
+        var half = new FighterDefinition("Half",[],[],outgoingDamageMultiplier:0.5m);
+        var quarter = seat==0 ? new FightRoster(half,target) : new FightRoster(target,half);
+        // At 30 HP the native request still exceeds life. Clipping first
+        // would incorrectly scale 30 instead of the uncapped native amount.
+        var payment = program.Pay(101,30,quarter,seat);
+        var native = (int)Math.Round(-(double)payment.Request/payment.Defense,MidpointRounding.AwayFromZero);
+        Assert.True(native > 30);
+        Assert.Equal(Math.Min(30,(native+2)/4),payment.Damage);
+        Assert.NotEqual(8,payment.Damage);
+    }
+
+    [PursuitTheory]
     [InlineData(0,false)]
     [InlineData(1,false)]
     [InlineData(0,true)]
