@@ -254,6 +254,42 @@ public sealed class RollbackPresentationTests
     }
 
     [Fact]
+    public void FeedbackKeepsTheFirstMatchingKeyEventAcrossAStallAndSeparatesScriptedInput()
+    {
+        var session = Terry();
+        var trace = new InputFeedbackTrace(1, 0, session.CurrentState);
+        trace.Input(Right, 10, "pad-axis");
+        trace.Input(HeavyPunch, 12, "keyboard");
+        trace.Input(None, 13, "keyboard");
+        trace.Input(HeavyPunch, 14, "keyboard"); // two downs coalesced before sampling
+        trace.Sample(0, 2, Right | HeavyPunch, 528);
+        var punch = Assert.Single(trace.Edges);
+        Assert.Equal("attack", punch.Kind);
+        Assert.Equal("keyboard", punch.Source);
+        Assert.Equal(2, punch.EventId);
+        Assert.Equal(12d, punch.EventAt);
+        Assert.Equal(516d, punch.EventToSample);
+        Assert.Null(punch.EventToPost);
+
+        trace.Sample(1, 3, None, 540);
+        trace.Input(Up, 541, "pad-button");
+        trace.Sample(2, 4, Up, 550);
+        Assert.Equal(4, trace.Edges[1].EventId);
+        Assert.Equal("pad-button", trace.Edges[1].Source);
+        trace.Sample(3, 5, Right, 570); // captured held level, no corresponding down
+        Assert.Equal("unsourced", trace.Edges[2].Source);
+        Assert.Null(trace.Edges[2].EventId);
+        Assert.Null(trace.Edges[2].EventToSample);
+
+        var script = new InputFeedbackTrace(2, 0, session.CurrentState, "script");
+        script.Sample(0, 2, HeavyPunch, 10);
+        var scripted = Assert.Single(script.Edges);
+        Assert.Equal("script", scripted.Source);
+        Assert.Null(scripted.EventAt);
+        Assert.Null(scripted.EventToPost);
+    }
+
+    [Fact]
     public void FeedbackDistinguishesNewMoveInstanceFromOngoingAttackAndBufferedDirection()
     {
         var session = Terry(spacing: 70);

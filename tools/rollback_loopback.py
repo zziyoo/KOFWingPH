@@ -8,17 +8,23 @@ import sys
 from time import monotonic
 
 port, profile, folder = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-if not (1024 <= port < 65535 and profile in ("loss", "jitter")):
+if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap")):
     raise ValueError("Invalid loopback fixture")
 host = ("127.0.0.1", port)
 peer = None
 flight = []
 stats = [dict(received=0, dropped=0, duplicates=0, reordered=0, forwarded=0) for _ in range(2)]
 high = [0, 0]
+# Isolate a lost mid-round target on this loopback fixture. Each original
+# four-slot bundle is lost once. Hold one ordered hash (including retries)
+# so reliable recovery queues behind it. Do not delay later channel-1 copies.
+lost = set()
+release = 0
+gap_log = []
 
 
 def save():
-    (folder / "shaper.json").write_text(json.dumps(dict(profile=profile, toHost=stats[0], toGuest=stats[1])))
+    (folder / "shaper.json").write_text(json.dumps(dict(profile=profile, toHost=stats[0], toGuest=stats[1], gap=gap_log)))
 
 
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
@@ -55,6 +61,26 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         counter = stats[side]
         counter["received"] += 1
         seq = counter["received"]
+        if profile == "gap":
+            now = monotonic()
+            due = now + .040
+            if side == 0:
+                for frame in range(553, 558):
+                    if frame not in lost and b"NK\x02\x09\x01" + frame.to_bytes(4, "little") in data:
+                        if not release:
+                            release = now + .640
+                        lost.add(frame)
+                        gap_log.append([seq, frame, "drop", now])
+                        counter["dropped"] += 1
+                        break
+                else:
+                    if b"NK\x02\x06\x01" + (553).to_bytes(4, "little") in data:
+                        due = max(due, release)
+                        gap_log.append([seq, 553, "hold-hash", now, due])
+                    heapq.heappush(flight, (due, side, seq, 0, data))
+                continue
+            heapq.heappush(flight, (due, side, seq, 0, data))
+            continue
         # Datagram schedules include ENet ACKs, retries and aggregates. No packet inspection.
         key = seq + 13 * side
         if seq > 30 and (key % 47 == 0 or (profile == "jitter" and 500 <= key % 1250 < 507)):

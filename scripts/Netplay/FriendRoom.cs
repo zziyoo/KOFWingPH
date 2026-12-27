@@ -94,7 +94,7 @@ public sealed partial class FriendRoom : Node
 
     public override void _Notification(int what)
     {
-        if (what == NotificationApplicationFocusOut) _keys?.ReleaseAll();
+        if (!_keyProbe && what == NotificationApplicationFocusOut) _keys?.ReleaseAll();
     }
 
     public override void _Process(double delta)
@@ -204,8 +204,11 @@ public sealed partial class FriendRoom : Node
                 TrySeal();
                 break;
             case DuelOp.Seal when _phase == Phase.Sealing:
+                long sealStart = Stopwatch.GetTimestamp();
                 CheckDigest(packet, Barrier());
+                _tick?.CheckBarrier(Elapsed(sealStart));
                 if (_out != null) RecordRound();
+                long transition = Stopwatch.GetTimestamp();
                 if (Match.Phase == MatchPhase.MatchFinished && _matchNumber < _matches)
                 {
                     _matchNumber++;
@@ -225,6 +228,7 @@ public sealed partial class FriendRoom : Node
                     _scene.StartNextManagedRound();
                     OpenRound();
                 }
+                _tick?.Transition(Elapsed(transition));
                 break;
             default: throw new InvalidDataException($"Unexpected {packet.Op} during {_phase}.");
         }
@@ -329,6 +333,7 @@ public sealed partial class FriendRoom : Node
             if (!Demo) _keys!.CaptureHeldDevices();
             _hud.HideBanner();
         }
+        ProbeKeyboard(_session.NextFrame);
         TrackWait(_session.IsWaiting);
         if (!_session.CanAdvance)
             _ticks = 0; // paused wall clock. Never skip a simulation frame or consume a pending edge.
@@ -339,8 +344,10 @@ public sealed partial class FriendRoom : Node
             int frame = _session.NextFrame;
             if (frame % 30 == 0) _keys!.RefreshDevices();
             int target = frame + _local.Delay;
+            ProbeKeyboard(frame);
             FrameInput captured = _input.Prepare(frame);
-            InputBits bits = Demo ? TerryDemo.Input(target, Seat) : captured.Player1;
+            InputBits bits = Demo && !_keyProbe ? TerryDemo.Input(target, Seat) : captured.Player1;
+            ValidateProbeBits(frame, bits);
             SampleFeedback(frame, target, bits);
             if (!_session.TryAdvance(bits)) throw SyncError();
             _input.Commit(captured);

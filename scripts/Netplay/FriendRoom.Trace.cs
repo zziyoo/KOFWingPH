@@ -30,7 +30,26 @@ public sealed partial class FriendRoom
     // Time categories overlap: don't add confirmation, SHA or replay to update.
     private sealed class TickTrace : IDisposable
     {
-        private readonly StreamWriter _file;
+        private readonly StreamWriter _file, _wire;
+        private long _seq;
+        private int _entryNext, _entryConfirmed, _entryVerified, _polledConfirmed;
+        private bool _freed;
+        private double _check, _summary, _log, _disk, _transition;
+        public void CheckBarrier(double ms) => _check += ms;
+        public void Transition(double ms) => _transition += ms;
+        public void Summary(double ms) => _summary += ms;
+        public void Log(double ms) => _log += ms;
+        public void Disk(double ms) => _disk += ms;
+
+        // Stopwatch uses a shared QPC epoch for the two Windows loopback processes.
+        // Godot time is process-relative, and is also the clock used by Repair.
+        public void Wire(bool send, int channel, DuelPacket packet)
+        {
+            long qpc = Stopwatch.GetTimestamp();
+            _wire.WriteLine(FormattableString.Invariant(
+                $"{++_seq},{qpc},{Godot.Time.GetTicksUsec()},{(send ? "tx" : "rx")},{channel},{packet.Round},{packet.Op},{packet.Frame},{packet.Value:X16}"));
+        }
+
         private RollbackSession _atEntry = null!;
         private double _published, _witness;
         private long? _cpuStart;
@@ -58,9 +77,12 @@ public sealed partial class FriendRoom
 
         public TickTrace(string folder)
         {
+            _wire = new StreamWriter(Path.Combine(folder, "wire.csv"), false,
+                new System.Text.UTF8Encoding(false), 65536);
+            _wire.WriteLine("seq,qpc,localUs,dir,channel,round,op,frame,value");
             _file = new StreamWriter(Path.Combine(folder, "ticks.csv"), append: false,
                 encoding: new System.Text.UTF8Encoding(false), bufferSize: 65536);
-            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs");
+            _file.WriteLine("round,next,confirmed,verified,periodMs,updateMs,pollApplyMs,flushMs,commits,confirmMs,hashMs,batchMs,sceneMs,renderMs,postMs,jitMs,gcMs,betweenJitMs,betweenGcMs,mainBytes,rttMs,blocked,repairsSent,repairsReceived,repairFirst,copyFirst,threadCpuMs,confirmedViewMs,witnessMs,qpc,qpcHz,entryNext,entryConfirmed,entryVerified,pollConfirmed,unblocked,barrierMs,summaryMs,logMs,diskMs,transitionMs");
         }
 
         public void Begin(long start, int round, RollbackSession session, FriendLink link)
@@ -71,6 +93,10 @@ public sealed partial class FriendRoom
             var jit = JitInfo.GetCompilationTime(true);
             _allocated = GC.GetAllocatedBytesForCurrentThread();
             Write();
+            _entryNext = session.NextFrame;
+            _entryConfirmed = session.ConfirmedFrame;
+            _entryVerified = session.VerifiedFrame;
+            _check = _summary = _log = _disk = _transition = 0;
             _published = _witness = 0;
             bool same = _round == round && _start != 0;
             _period = same ? Stopwatch.GetElapsedTime(_start, start).TotalMilliseconds : 0;
@@ -93,7 +119,12 @@ public sealed partial class FriendRoom
                 session.NextFrame - session.ConfirmedState.Frame >= session.MaxRollback ? "inputs" : "hashes";
         }
 
-        public void Polled() => _poll = Elapsed(_start);
+        public void Polled()
+        {
+            _poll = Elapsed(_start);
+            _polledConfirmed = _atEntry.ConfirmedFrame;
+            _freed = _blocked != "none" && _atEntry.CanAdvance;
+        }
         public void BeforeFlush() => _beforeFlush = Stopwatch.GetTimestamp();
         public void Commit(double ms) { _confirm += ms; _count++; }
         public void Hash(double ms) => _hash += ms;
@@ -140,10 +171,10 @@ public sealed partial class FriendRoom
         {
             if (!_pending) return;
             _file.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture,
-                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4}"));
+                $"{_round},{_frame},{_confirmed},{_verified},{_period:F4},{_elapsed:F4},{_poll:F4},{_flush:F4},{_count},{_confirm:F4},{_hash:F4},{_batch:F4},{_view:F4},{_render:F4},{_post:F4},{_jit:F4},{_gc:F4},{_betweenJit:F4},{_betweenGc:F4},{_bytes},{_rtt:F2},{_blocked},{_sent},{_received},{_first},{_copy},{_cpuMs:F4},{_published:F4},{_witness:F4},{_start},{Stopwatch.Frequency},{_entryNext},{_entryConfirmed},{_entryVerified},{_polledConfirmed},{(_freed ? 1 : 0)},{_check:F4},{_summary:F4},{_log:F4},{_disk:F4},{_transition:F4}"));
             _pending = false;
         }
 
-        public void Dispose() { Write(); _file.Dispose(); }
+        public void Dispose() { Write(); _file.Dispose(); _wire.Dispose(); }
     }
 }

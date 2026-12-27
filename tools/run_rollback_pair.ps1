@@ -10,12 +10,13 @@ param(
     [ValidateRange(0,1)][int]$Arena = 0,
     [ValidateSet('none','version','manifest','hash','bounds','leave','duplicate','kill')][string]$Fault = 'none',
     [ValidateSet('reliable','redundant')][string]$Transport = 'redundant',
-    [ValidateSet('clean','loss','jitter')][string]$Network = 'clean',
+    [ValidateSet('clean','loss','jitter','gap')][string]$Network = 'clean',
     [ValidateRange(1,50)][int]$Matches = 1,
     [switch]$Witness,
     [switch]$Cold,
     [switch]$Exported,
     [switch]$Trace,
+    [switch]$KeyProbe,
     [switch]$NoShots,
     [switch]$MeasureLoad,
     [switch]$RequireIdle,
@@ -75,6 +76,7 @@ function Start-FriendPeer([string]$Role, [int]$Form) {
     if ($Witness) { $game += '--net-witness' }
     if ($Cold) { $game += '--net-cold' }
     if ($Trace) { $game += '--net-trace' }
+    if ($KeyProbe) { $game += '--net-key-probe' }
     if ($NoShots) { $game += '--net-no-shots' }
     if ($Ffmpeg) { $game += '--net-video' }
     Start-Process -FilePath $Godot -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList ($engine + $game) -RedirectStandardOutput "$Evidence\$Role.out" -RedirectStandardError "$Evidence\$Role.err"

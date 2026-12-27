@@ -23,6 +23,8 @@ internal sealed class FriendLink : IDisposable
     private readonly string? _target;
     private ENetPacketPeer? _peer;
     private bool _disposed;
+    // Application handoff only. UDP datagrams, ACKs and retries are ENet internals.
+    public Action<bool, int, DuelPacket>? Trace { get; set; }
     public bool Connected => _peer != null;
     public double Rtt => _peer?.GetStatistic(ENetPacketPeer.PeerStatistic.RoundTripTime) ?? 0;
     public long Sent { get; private set; }
@@ -93,7 +95,10 @@ internal sealed class FriendLink : IDisposable
             }
             else if (kind == ENetConnection.EventType.Receive && peer == _peer)
             {
-                if (!_channels.Receive(ev[3].AsInt32(), DuelPacket.Decode(peer.GetPacket()), received)) return;
+                int channel = ev[3].AsInt32();
+                var packet = DuelPacket.Decode(peer.GetPacket());
+                Trace?.Invoke(false, channel, packet);
+                if (!_channels.Receive(channel, packet, received)) return;
             }
             else throw new InvalidDataException("Unexpected ENet event.");
         }
@@ -107,6 +112,7 @@ internal sealed class FriendLink : IDisposable
 
     private void SendWire(int channel, DuelPacket message)
     {
+        Trace?.Invoke(true, channel, message);
         int flags = channel == DuelChannels.Control
             ? (int)ENetPacketPeer.FlagReliable : (int)ENetPacketPeer.FlagUnsequenced;
         if (_peer?.Send(channel, message.Encode(), flags) != Error.Ok)

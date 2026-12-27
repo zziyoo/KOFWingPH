@@ -6,7 +6,7 @@ namespace NewKOF.Netplay;
 
 // Read-only, one round. No replay callbacks, no gameplay event sinks, no simulation clock changes.
 // A match is an observed action of the requested kind, not proof of command recognition.
-internal sealed class InputFeedbackTrace(int round, int seat, BattleState initial)
+internal sealed class InputFeedbackTrace(int round, int seat, BattleState initial, string fallback = "unsourced")
 {
     private const int SearchFrames = 8;
 
@@ -17,14 +17,19 @@ internal sealed class InputFeedbackTrace(int round, int seat, BattleState initia
             f.MoveElapsedFrames, f.PositionX.RawValue, f.PositionY.RawValue, f.Facing);
     }
 
+    internal readonly record struct Press(int Id, string Source, double At);
+
     internal sealed class Edge(int sample, int target, InputBits bits, InputBits pressed,
-        string kind, double at, double? received)
+        string kind, double at, Press? received, string source)
     {
         public readonly int Sample = sample, Target = target;
         public readonly InputBits Bits = bits, Pressed = pressed;
         public readonly string Kind = kind;
         public readonly double At = at;
-        public readonly double? EventToSample = at - received;
+        public readonly string Source = received?.Source ?? source;
+        public readonly int? EventId = received?.Id;
+        public readonly double? EventAt = received?.At;
+        public readonly double? EventToSample = at - received?.At;
         public double? EventToPost => EventToSample + Post;
         public int Until = target + SearchFrames;
         public int? DrawFrame;
@@ -42,12 +47,15 @@ internal sealed class InputFeedbackTrace(int round, int seat, BattleState initia
     private Pose _last = Pose.From(initial.Fighter(seat));
     private InputBits _bits;
     private Edge? _post;
-    private readonly double?[] _press = new double?[16];
+    private readonly Press?[] _press = new Press?[16];
+    private int _eventId;
 
-    public void Input(InputBits rising, double ms)
+    public void Input(InputBits rising, double ms, string source = "unsourced")
     {
+        if (rising == InputBits.None) return;
+        var press = new Press(++_eventId, source, ms);
         for (int i = 0; i < _press.Length; i++)
-            if (((int)rising & (1 << i)) != 0) _press[i] ??= ms;
+            if (((int)rising & (1 << i)) != 0) _press[i] ??= press;
     }
 
     public void Sample(int frame, int target, InputBits bits, double ms)
@@ -63,11 +71,12 @@ internal sealed class InputFeedbackTrace(int round, int seat, BattleState initia
         if (pressed != InputBits.None)
         {
             var (kind, mask) = Classify(pressed, bits);
-            double? received = null;
+            Press? received = null;
             for (int i = 0; i < _press.Length; i++)
-                if (((int)mask & (1 << i)) != 0 && _press[i] is double time)
-                    received = Math.Min(received ?? time, time);
-            Edges.Add(new Edge(frame, target, bits, pressed, kind, ms, received));
+                if (((int)mask & (1 << i)) != 0 && _press[i] is Press candidate &&
+                    (received is null || candidate.Id < received.Value.Id))
+                    received = candidate;
+            Edges.Add(new Edge(frame, target, bits, pressed, kind, ms, received, fallback));
         }
         Array.Clear(_press);
     }

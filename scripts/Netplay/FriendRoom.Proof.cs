@@ -175,7 +175,11 @@ public sealed partial class FriendRoom
         if (File.Exists(Path.Combine(_out, "frames.csv")))
             throw new IOException("Evidence already exists. Use a fresh directory.");
         _noShots = _args.Contains("--net-no-shots");
-        if (_args.Contains("--net-trace")) _trace = new TickTrace(_out);
+        if (_args.Contains("--net-trace"))
+        {
+            _trace = new TickTrace(_out);
+            _link!.Trace = _trace.Wire;
+        }
         _record = Demo && _args.Contains("--net-video") && DisplayServer.GetName() != "headless";
         if (_record) Directory.CreateDirectory(Path.Combine(_out, "movie"));
         _frames = new StreamWriter(Path.Combine(_out, "frames.csv"));
@@ -226,6 +230,7 @@ public sealed partial class FriendRoom
 
     private void RecordRound()
     {
+        long start = Stopwatch.GetTimestamp();
         var result = new
         {
             match = _matchNumber, round = _round, verified = _session.VerifiedFrame + 1, hash = _lastHash.ToString("X16"),
@@ -233,10 +238,16 @@ public sealed partial class FriendRoom
             _session.RollbackCount, _session.ReplayedFrames, _session.MaxRollbackLength,
             _session.ReplayMilliseconds, _session.MaxReplayFrameMilliseconds
         };
-        GD.Print("[LAN] round " + JsonSerializer.Serialize(result));
+        string json = JsonSerializer.Serialize(result);
+        _tick?.Summary(Elapsed(start));
+        start = Stopwatch.GetTimestamp();
+        GD.Print("[LAN] round " + json);
+        _tick?.Log(Elapsed(start));
+        start = Stopwatch.GetTimestamp();
         _results.Add(result);
         _roundEvents = 0;
         _frames?.Flush();
+        _tick?.Disk(Elapsed(start));
     }
 
     private void FinishReport()
@@ -312,6 +323,7 @@ public sealed partial class FriendRoom
     private void CloseReport()
     {
         EndFeedback();
+        if (_link != null) _link.Trace = null;
         _trace?.Dispose();
         _trace = _tick = null;
         if (_batches != null && DisplayServer.GetName() != "headless")
