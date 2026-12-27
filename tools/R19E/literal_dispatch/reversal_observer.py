@@ -96,7 +96,7 @@ def stage(out, tool, paths):
     return sample, sources, proof
 
 
-def run(out, sample, sources, case, side, moves, peer=COUNTER, gap=80, pal=12, stop=55):
+def run(out, sample, sources, case, side, moves, peer=COUNTER, gap=80, pal=12, stop=55, *, timeout=600):
     folder = out / (case + str(side))
     folder.mkdir()
     engine = out / "build/probe"
@@ -117,7 +117,7 @@ def run(out, sample, sources, case, side, moves, peer=COUNTER, gap=80, pal=12, s
     env = dict(os.environ, ROOT_PLAN=str(folder / "plan.json"), ROOT_TRACE=str(trace), ROOT_SIDE=str(side),
                SDL_AUDIODRIVER="dummy", PATH=str(engine / "lib") + os.pathsep + os.environ["PATH"])
     with (folder / "console.log").open("xb") as log:
-        subprocess.run(cmd, cwd=engine, env=env, timeout=600, stdout=log, stderr=subprocess.STDOUT,
+        subprocess.run(cmd, cwd=engine, env=env, timeout=timeout, stdout=log, stderr=subprocess.STDOUT,
                        creationflags=sample.CREATE_FLAGS, check=True)
     print(case, side, flush=True)
     return trace

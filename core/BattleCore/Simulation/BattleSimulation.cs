@@ -448,6 +448,8 @@ public sealed partial class BattleSimulation
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
+        if (ReversalPlan != null && (state.SuperPause.IsActive || state.ScriptedPause.IsActive))
+            result = AdvanceCommandStop(ReversalPlan, state, input, result);
         ReversalPlan?.Require(result.State);
         var nativeOpening=state.SourceOpening is {NativeRootExecution:true}?state.SourceOpening:null;
         if(!state.SourceGameTimeBase.HasValue && nativeOpening is null)return result;
@@ -1560,9 +1562,16 @@ public sealed partial class BattleSimulation
 
         if (roots != null)
         {
-            for (int i = 0; i < 2; i++)
+            // The already-attacking root has priority, including when it
+            // occupies P2. A newly selected command cannot change this order.
+            bool secondFirst = state.Fighter(1).RootReversal is
+                { Number: 200 or 1100, SourceCommands.Impact: not null };
+            for (int order = 0; order < 2; order++)
             {
+                int i = secondFirst ? 1 - order : order;
+                roots[i].Passive(nextFighters);
                 roots[i].Body(state.Fighter(i), nextFighters[i]);
+                roots[i].AfterAction(nextFighters, roots[1-i]);
                 if (roots[i].Freeze is not {} request) continue;
                 if (rootPause.HasValue || superPauseRequest.HasValue)
                     throw new NotSupportedException("Overlapping root pause requests.");
@@ -1572,6 +1581,7 @@ public sealed partial class BattleSimulation
             // Direct idle command helpers (including births) run after both
             // root bodies and before this tick's collision and hitstop.
             foreach (var root in roots) root.ExecuteCommandHelpers();
+            foreach (var root in roots) root.CheckCommandLaunch(nextFighters);
         }
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);
@@ -1662,6 +1672,8 @@ public sealed partial class BattleSimulation
                     : outcomes[1 - i] is {} hit ? hit.Blocked ? RootContactKind.Guarded : RootContactKind.Hit : null;
                 roots[i].Settle(nextFighters, kind, outcomes[i]?.MoveId, outcomes[i]?.Blocked == true);
             }
+            for (int i = 0; i < 2; i++)
+                roots[i].CommitImpact(nextFighters, roots[1-i], outcomes[1-i].HasValue);
         }
         if (_hitProbe is {} probe)
         {
@@ -1738,6 +1750,13 @@ public sealed partial class BattleSimulation
         bool throwImmune = lockActiveThisFrame || throwLock is not null;
         ProjectileStep projectileStep = StepProjectiles(state, nextFighters, candidates, hitDefense,
             new[] { throwImmune, throwImmune }, resolveFighterContacts: !roundOutroPending);
+
+        // The event amount denotes applied life loss, not the previous tick's queue.
+        if (roots != null)
+            for (int i = 0; i < 2; i++)
+                if (roots[i].PaidShot is {} paid)
+                    projectileStep.Events.Add(new(BattleEventType.ProjectileHit, i, 1-i, "1100",
+                        paid.Damage, ProjectileId: 1100));
 
         // Independent projectiles remain active. A hit to either participant cancels the unresolved grab.
         if (pending is not null && projectileStep.Events.Any(e => e.Type == BattleEventType.ProjectileHit))
@@ -2799,6 +2818,17 @@ public sealed partial class BattleSimulation
 
             FighterState defenderState = fighters[defender];
             int attacker = 1 - defender;
+
+            if (ReversalPlan?.Bank(attacker).SourceBirth?.Impact != null)
+            {
+                // Keep actual contact, confirmation and attack-instance dedupe.
+                // The measured jab uses deferred life and common-state recoil.
+                if (settled is not { Blocked: false, Damage: 78, AttackerPower: 0, DefenderPower: 0 } ||
+                    settled.Hitstop != new HitstopPair(10, 10) || defenderState.LogicState != FighterLogicState.Standing)
+                    throw new NotSupportedException("Unproved preliminary strike.");
+                settled = settled with { Damage = 0, StunFrames = 11 + 9 + 2, Hitstop = new(10, 0),
+                    KnockbackX = default, KnockbackFriction = default };
+            }
 
             // 攻击者的确认记录（D91）：命中/防御确认只属于「当前攻击实例」。
             // 先于被击者状态写入，避免后面的 with 覆盖；实例身份由 MoveStartedFrame 校验。

@@ -13,13 +13,15 @@ public sealed class QCheckpointTests
     private static BattleState Restore(byte[] bytes, RealThrowProgram? image) =>
         image == null ? BattleCheckpoint.Read(bytes) : image.Restore(bytes);
 
-    private static void Check(BattleState state, string schema, Func<BattleState, BattleStepResult> step,
-        RealThrowProgram? program = null)
+    internal static void Check(BattleState state, string schema, Func<BattleState, BattleStepResult> step,
+        RealThrowProgram? program = null, long? historicalFormat = null)
     {
         var old = BattleCheckpoint.WriteHistorical(state);
         var current = BattleCheckpoint.Write(state);
         Assert.Equal(schema, (string?)JsonNode.Parse(current)!["RootSchema"]);
         Assert.Null(JsonNode.Parse(old)!["RootSchema"]);
+        if (historicalFormat.HasValue)
+            Assert.Equal(historicalFormat.Value, (long)JsonNode.Parse(old)!["Format"]!);
         var straight = step(state);
         foreach (var bytes in new[] { old, current })
         {

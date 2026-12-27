@@ -14,13 +14,18 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported)
     {
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
+        bool launch = false, impact = false, hold = false;
         foreach (var fighter in fighters)
         {
             literal |= fighter.SourceLiteral != null;
             hit |= fighter.HitContext != null;
             reversal |= fighter.RootReversal != null;
             helpers |= fighter.RootReversal?.CommandHelpers != null;
-            commands |= fighter.RootReversal?.SourceCommands != null;
+            var source = fighter.RootReversal?.SourceCommands;
+            commands |= source != null;
+            launch |= source?.Launch != null;
+            hold |= source?.LaunchHold != null;
+            impact |= source?.Impact != null;
         }
 
         // Each of these hosts owns the same two roots. Guessing precedence
@@ -31,6 +36,9 @@ public static partial class BattleCheckpoint
             throw new JsonException("Ambiguous root checkpoint ownership.");
         if (literal) return "Q1/D/LiteralRoot";
         if (hit) return "Q1/D/HitContext";
+        if (impact) return launch ? "Q3/D/Impact+Launch" : "Q3/D/Impact";
+        if (hold) return launch ? "Q3/D/Hold+Launch" : "Q3/D/Hold";
+        if (launch) return "Q3/D/Launch";
         if (commands) return "Q1/D/RootReversal+SourceCommands";
         if (helpers) return "Q1/D/RootReversal+RootCommandHelper";
         if (reversal) return "Q1/D/RootReversal";
@@ -42,10 +50,14 @@ public static partial class BattleCheckpoint
 
     // The negative namespace also prevents a historical reader from treating a
     // tagged root as an ordinary C state when its discriminator is stripped.
+    private static bool IsDispatch(string? schema) =>
+        schema?.StartsWith("Q1/D/", StringComparison.Ordinal) == true ||
+        schema?.StartsWith("Q3/D/", StringComparison.Ordinal) == true;
+
     private static Wire Tagged(Wire wire)
     {
         if (wire.RootSchema == null) return wire;
-        if (wire.RootSchema.StartsWith("Q1/D/", StringComparison.Ordinal)
+        if (IsDispatch(wire.RootSchema)
             && wire.RootSchema != "Q1/D/LiteralRoot" && wire.Format != Format)
             throw new JsonException("Dispatch host requires the ordinary duel format.");
         return wire with { Format = -wire.Format };
@@ -63,6 +75,9 @@ public static partial class BattleCheckpoint
             "Q1/D/RootReversal" when current.Format == Format => 1342177280000L,
             "Q1/D/RootReversal+RootCommandHelper" when current.Format == Format => 4026531840000L,
             "Q1/D/RootReversal+SourceCommands" when current.Format == Format => 6710886400000L,
+            "Q3/D/Hold" or "Q3/D/Hold+Launch" or "Q3/D/Launch" when current.Format == Format => 17448304640000L,
+            "Q3/D/Impact" when current.Format == Format => 28185722880000L,
+            "Q3/D/Impact+Launch" when current.Format == Format => 38923141120000L,
             "Q1/F/LiveThrow" => 335544320000L,
             "Q1/F/LiveThrow+RootContract" => 1006632960000L,
             "Q1/F/ImportedThrow" => 1342177280000L,

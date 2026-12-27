@@ -13,10 +13,11 @@ internal sealed record RootTrace(IReadOnlyList<string> Path, IReadOnlyList<RootG
     IReadOnlyList<RootEntry> Headers, IReadOnlyList<string> Clocks,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<RootParentWrite>? ParentWrites=null,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CommandBirthRead? Creation=null,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] RootSoundRequest? Sound=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] RootSoundRequest? Sound=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] CommandLaunchCheck? LaunchCheck=null);
 
 // One invocation per actor per Step. Nothing on this object survives a commit.
-internal sealed class RootAction
+internal sealed partial class RootAction
 {
     private readonly RootReversalPlan _plan;
     private readonly int _seat;
@@ -33,9 +34,10 @@ internal sealed class RootAction
     private bool _firstBody;
     private CommandBirthRead? _creation;
     private RootSoundRequest? _sound;
+    private CommandLaunchCheck? _launchCheck;
     internal RootFreeze? Freeze { get; private set; }
     internal RootTrace Trace => new(_path.AsReadOnly(), _gates.AsReadOnly(), _headers.AsReadOnly(), _clocks.AsReadOnly(),
-        Own.CommandHelpers is null && Own.SourceBirth is null ? null : _parentWrites.AsReadOnly(), _creation, _sound);
+        Own.CommandHelpers is null && Own.SourceBirth is null ? null : _parentWrites.AsReadOnly(), _creation, _sound, _launchCheck);
     private RootBank Own => _plan.Bank(_seat);
     private bool Owned => _s.CodeOwner == _seat;
     internal bool Interrupt => _commandSelected || _s.Pending && Owned && _s.Contact.MoveReversed > 0;
@@ -47,9 +49,13 @@ internal sealed class RootAction
         _seat = seat;
         _frame = state.Frame;
         var actor = state.Fighter(seat);
+        _received = state.Fighter(1-seat).RootReversal?.SourceCommands?.Impact?.Reaction;
         _s = actor.RootReversal ?? RootReversalState.Birth(plan.Key, seat);
         _hitPause = actor.HitstopRemainingFrames > 0;
         _paused = state.SuperPause.Frozen(seat);
+        if (Own.SourceBirth?.Launch != null && _s.Number == 1100 &&
+            (input.ForPlayer(0) != 0 || input.ForPlayer(1) != 0))
+            throw new NotSupportedException("Only neutral continuation of the command body is proved.");
         if (_paused) return;
         var bits = input.ForPlayer(seat);
         bool recognized = false;
@@ -64,6 +70,7 @@ internal sealed class RootAction
                 _s = _s with { CommandHelpers = helper.Sample(_s.CommandHelpers ?? RootCommandHelperState.Fresh,
                     _frame, recognized, _hitPause) };
         }
+        var live = Own.SourceBirth?.Impact?.Begin(state, input, seat, Own.SourceBirth.Phase(_frame));
         if (Owned) Run(-3, bits);
         Run(-2, bits);
         if (Own.SourceBirth is {} birth)
@@ -73,6 +80,7 @@ internal sealed class RootAction
                 throw new NotSupportedException("Outside the witnessed human opening and contact domain.");
             var source = birth.Begin(plan.Key, seat, _frame, actor.Facing, _hitPause, recognized,
                 _s.SourceCommands, out var read);
+            if (live != null) source = source with { Impact = live };
             _creation = read;
             _s = _s with { SourceCommands = source };
             if (!_hitPause) _gates.Add(new(-2, birth.Slice.SetOrdinal, read.Assigned ? "write" : "no", null));
@@ -180,6 +188,11 @@ internal sealed class RootAction
             return;
         }
 
+        if (_received != null)
+        {
+            ReceiveBody(_received);
+            return;
+        }
         if (candidate.MoveId is string id)
         {
             if (!Owned || _s.Pending) throw new NotSupportedException("Unexpected competing command.");
@@ -225,10 +238,26 @@ internal sealed class RootAction
                 BodyCall();
                 if (Own.SourceBirth?.Slice is {} slice && _s.Number == slice.TargetState)
                 {
-                    if (_s.Time >= slice.BodyStopTime || _s.AnimationTime != _s.Time)
+                    if (_s.AnimationTime != _s.Time ||
+                        _s.Time >= slice.BodyStopTime && Own.SourceBirth.Launch == null)
                         throw new NotSupportedException("Unlinked projectile and effect boundary in the command body.");
                     if (_s.Time == 0)
+                    {
                         _sound = new(_seat, _s.Number, 1, slice.SoundGroup, slice.SoundNumber, slice.SoundChannel);
+                        if (Own.SourceBirth.Launch != null) _path.Add("1100#1");
+                    }
+                    if (Own.SourceBirth.Launch is {} plan && _s.AnimationTime == plan.Trigger)
+                    {
+                        _sound = plan.Sound(_seat);
+                        _path.Add("1100#2");
+                        var commands = _s.SourceCommands!;
+                        var projectile = plan.Projectile(_s, candidate, _frame);
+                        if (commands.Impact is {} live)
+                            commands = commands with { Impact = live with { Payload = CommandImpactPlan.Latch(live.Random.V50) } };
+                        _path.Add("1100#3");
+                        _s = _s with { SourceCommands = commands with { Launch = plan.WithEffect(projectile, candidate) } };
+                        _path.Add("1100#4");
+                    }
                 }
                 if (_s.Time != 0) break;
                 int? change = h.Alternate is {} alt && alt.Previous == _s.Previous ? alt.Animation : h.ChangeAnimation;
@@ -243,13 +272,36 @@ internal sealed class RootAction
 
     internal void ExecuteCommandHelpers()
     {
+        if (_paused && Own.SourceBirth?.Launch != null) return;
         if (Own.SourceBirth is {} birth)
         {
             _s = _s with { SourceCommands = birth.Execute(_s.SourceCommands!, _seat, _frame, _s.Ctrl, _firstBody, _parentWrites) };
             foreach (var item in _s.SourceCommands.Objects.Instances) _path.Add($"helper:{item.SourceId}");
+            if (_s.SourceCommands.Impact is {} live)
+                _s = _s with { SourceCommands = _s.SourceCommands with {
+                    Impact = live with { Random = live.Random.AfterBody(_s) }
+                } };
         }
         if(Own.CommandHelpers is {} helper)
             _s=_s with {CommandHelpers=helper.Execute(_s.CommandHelpers!,_frame,_s.Ctrl,_parentWrites)};
+    }
+
+    // Both roots and the two command children have already acted. Never
+    // expose an event or commit the pending objects if contact is unproved.
+    internal void CheckCommandLaunch(FighterState[] fighters)
+    {
+        if (_s.SourceCommands is not { Launch: {} launch } commands) return;
+        if (Own.SourceBirth?.Launch is not {} plan || _paused || _hitPause)
+            throw new NotSupportedException("Unproved command projectile context.");
+        if (commands.Impact is { Receipt: not null } live)
+        {
+            Retire(launch, commands, live);
+            return;
+        }
+        var next = plan.Advance(launch, fighters[_seat], fighters[1 - _seat], out var check);
+        _launchCheck = check;
+        _s = _s with { SourceCommands = commands with { Launch = next } };
+        _path.Add("projectile:check");
     }
 
     internal void Settle(FighterState[] fighters, RootContactKind? contact, string? incoming, bool guarded)

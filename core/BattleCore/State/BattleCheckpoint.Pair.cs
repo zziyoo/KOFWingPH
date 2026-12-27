@@ -36,7 +36,7 @@ public static partial class BattleCheckpoint
     private static void RequirePair(BattleState dispatch, BattleState throws)
     {
         if (dispatch.Frame != throws.Frame ||
-            SchemaFor(dispatch)?.StartsWith("Q1/D/", StringComparison.Ordinal) != true ||
+            !IsDispatch(SchemaFor(dispatch)) ||
             SchemaFor(throws)?.StartsWith("Q1/F/", StringComparison.Ordinal) != true)
             throw new JsonException("Expected synchronized dispatch and throw owners.");
     }

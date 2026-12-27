@@ -18,11 +18,13 @@ public sealed class R19CommandBirthTests
     private static byte[] Slice() => File.ReadAllBytes(Environment.GetEnvironmentVariable("NEWKOF_D10_SLICE")
         ?? Path.Combine(AppContext.BaseDirectory, "../../../../../docs/r19-root-command-helper-source-birth/slice.json"));
 
-    internal static RootReversalPlan Plan(int seat, int wait = 30, int intro = 356, int? onGuard = null)
+    internal static RootReversalPlan Plan(int seat, int wait = 30, int intro = 356, int? onGuard = null,
+        byte[]? launch = null, NewKOF.BattleCore.Numerics.FixedPoint? knockback = null)
     {
-        var birth = new SourceObjectPlan.CommandBirth(Slice(), wait, intro);
+        var birth = new SourceObjectPlan.CommandBirth(Slice(), wait, intro, launch);
         var jab = new MoveDefinition("Jab", "jab", 6, 1, 13, MoveAllowedStates.Standing,
-            [new AttackDefinition(60, 40, 32, 30, damage: 10, hitstopFrames: 10)]);
+            [new AttackDefinition(60, 40, 32, 30, damage: 10, hitstopFrames: 10,
+                hitstunFrames: knockback.HasValue ? 12 : 1, groundKnockback: knockback, groundKnockbackFriction: knockback.HasValue ? 1 : null)]);
         var peer = new MoveDefinition("Peer", "peer", 6, 1, 14, MoveAllowedStates.Standing,
             [new AttackDefinition(60, 40, 32, 30, damage: 10)]);
         var a = new FighterDefinition("North", [
@@ -57,7 +59,7 @@ public sealed class R19CommandBirthTests
         }
     }
 
-    private static FrameInput Input(int frame, int t, int seat, bool motion)
+    internal static FrameInput Input(int frame, int t, int seat, bool motion)
     {
         var forward = seat == 0 ? InputBits.Right : InputBits.Left;
         var bits = t switch
