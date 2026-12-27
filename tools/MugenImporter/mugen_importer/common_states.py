@@ -301,3 +301,16 @@ def compile_crouch(sources, raw_air):
             provider='ikemen-common-zss' if target in library['selected'] else 'archive',
             dependencyClosed=False,finalLinked=False))
     return dict(program=p,dependencies=dependencies,dependencyClosed=False,finalLinked=False)
+
+
+def compile_walk(sources, raw_air):
+    """Generate selected public State 20; host entry/exit remain unlinked."""
+    from .common_walk import program as walk_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'walk source requires an explicit verified external library')
+    p=walk_program(sources.native_common,library,ir,require,PIN[FILE])
+    standing=[row['program'] for row in library['products'] if row['program']['state']==0]
+    require(len(standing)==1,'walk stop audit requires the selected public standing program')
+    return dict(program=p,standingProgram=standing[0],dependencies=[],dependencyClosed=False,finalLinked=False)
