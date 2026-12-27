@@ -64,7 +64,10 @@ internal sealed partial class RootAction
         {
             if (_frame != reaction.Frame + 1 || target.Health <= reaction.Damage)
                 throw new NotSupportedException("Missed queue or unproved KO.");
-            target = target with { Health = target.Health - reaction.Damage };
+            var payment = _plan.Roster.SettleAttackDamage(other._seat, _seat, target.Health, reaction.Damage);
+            if (payment.AppliedDamage != reaction.Damage)
+                throw new NotSupportedException("Unproved change to delayed command damage.");
+            target = target with { Health = payment.HealthAfter };
             _path.Add("damage:peer");
         }
         var next = reaction.Tick(out var distance);

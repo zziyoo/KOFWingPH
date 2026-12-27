@@ -8,10 +8,10 @@ public static partial class BattleCheckpoint
     // Format describes just the common C checkpoint. RootSchema is a separate,
     // versioned discriminator. Neither branch owns the other's numeric space.
     private static string? SchemaFor(BattleState state) =>
-        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow);
+        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow, state.NormalThrow);
 
     private static string? SchemaFor(IEnumerable<FighterState> fighters,
-        RootThrowRound? live, ImportedThrowRound? imported)
+        RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal)
     {
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false;
@@ -31,7 +31,7 @@ public static partial class BattleCheckpoint
         // Each of these hosts owns the same two roots. Guessing precedence
         // would silently lose one host's state on the next Step.
         int owners = (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
-            + (live != null ? 1 : 0) + (imported != null ? 1 : 0);
+            + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
         if (literal) return "Q1/D/LiteralRoot";
@@ -42,18 +42,21 @@ public static partial class BattleCheckpoint
         if (commands) return "Q1/D/RootReversal+SourceCommands";
         if (helpers) return "Q1/D/RootReversal+RootCommandHelper";
         if (reversal) return "Q1/D/RootReversal";
+        if (normal != null)
+            return normal.Pursuit == null ? "Q3/F/NormalThrow" : "Q3/F/NormalThrow+Pursuit";
+        if (live?.Ledger?.Contract?.DashIssuer != null) return "Q3/F/LinkedThrow+Dash";
         if (imported != null) return "Q1/F/ImportedThrow";
         if (live?.Ledger?.Contract?.ProgramId != null) return "Q1/F/LiveThrow+RootContract+LinkedThrow";
         if (live?.Ledger != null) return "Q1/F/LiveThrow+RootContract";
         return live != null ? "Q1/F/LiveThrow" : null;
     }
 
-    // The negative namespace also prevents a historical reader from treating a
-    // tagged root as an ordinary C state when its discriminator is stripped.
     private static bool IsDispatch(string? schema) =>
         schema?.StartsWith("Q1/D/", StringComparison.Ordinal) == true ||
         schema?.StartsWith("Q3/D/", StringComparison.Ordinal) == true;
 
+    // The negative namespace also prevents a historical reader from treating a
+    // tagged root as an ordinary C state when its discriminator is stripped.
     private static Wire Tagged(Wire wire)
     {
         if (wire.RootSchema == null) return wire;
@@ -81,7 +84,8 @@ public static partial class BattleCheckpoint
             "Q1/F/LiveThrow" => 335544320000L,
             "Q1/F/LiveThrow+RootContract" => 1006632960000L,
             "Q1/F/ImportedThrow" => 1342177280000L,
-            "Q1/F/LiveThrow+RootContract+LinkedThrow" => 3690987520000L,
+            "Q1/F/LiveThrow+RootContract+LinkedThrow" or "Q3/F/LinkedThrow+Dash" => 3690987520000L,
+            "Q3/F/NormalThrow" or "Q3/F/NormalThrow+Pursuit" => 5368709120000L,
             _ => throw new JsonException("No historical encoding for this root shape.")
         };
         return current with { Format = checked(current.Format + offset), RootSchema = null };

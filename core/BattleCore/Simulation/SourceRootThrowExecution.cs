@@ -40,7 +40,11 @@ public sealed record RootLifePayment(int Frame, int Before, int Request, float D
 // Contact facts, never a frozen BattleState. The ground convention for this
 // source body is Y positive down. The public fighter projection is Y up.
 public sealed record RootGrab(int Frame, int Issuer, int HitId, int Facing,
-    FixedPoint FromX, FixedPoint ToX, int Life);
+    FixedPoint FromX, FixedPoint ToX, int Life)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int ActiveOffset { get; init; }
+}
 
 public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, int IssuerTime,
     int LibrarySeat, int StateNumber, int Time, bool Pending, int? BoundTo, int Pause, int NextPause,
@@ -73,7 +77,8 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     {
         var route=contract?.Route ?? RootThrowRoute.Mirror;
         int envelope=contract?.Envelope ?? Limit;
-        if (g.Issuer is not (0 or 1) || g.HitId != route.Hit || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
+        if (g.ActiveOffset<0 || g.ActiveOffset>=route.Active || g.ActiveOffset!=0 && contract?.DashIssuer!=g.Issuer ||
+            g.Issuer is not (0 or 1) || g.HitId != route.Hit || g.Facing != (g.Issuer == 0 ? 1 : -1) ||
             g.Frame < route.Startup || g.Life<1 || g.Life>(route.Source?.Health ?? 1500) || g.FromX < -envelope || g.FromX > envelope ||
             g.ToX < -envelope || g.ToX > envelope || (g.ToX-g.FromX)*g.Facing < (route.Source?.Separation ?? 30) ||
             (g.ToX-g.FromX)*g.Facing > (contract==null ? 48 : route.Range))
@@ -113,14 +118,14 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
 
     // Record displacement, not proposed input. A wall can consume a walk
     // without moving the issuer. Only restore validation replays this path.
-    internal SourceRootThrowExecution Follow(bool moved)
+    internal SourceRootThrowExecution Follow(bool moved,bool running=false)
     {
         int dir=Grab.Facing;
         var x=IssuerX*dir;
         var edge=Project(X)*dir-(Route.Source?.Separation ?? 30);
         if (moved)
         {
-            x+=Route.WalkStep;
+            x+=running ? RootDash.RunSpeed : Route.WalkStep;
             if (x>edge) x=edge;
             if (x<=IssuerX*dir) throw new ArgumentException("Unreachable issuer movement.");
         }
@@ -249,8 +254,9 @@ public sealed record SourceRootThrowExecution(RootGrab Grab, int IssuerState, in
     internal FighterState ProjectIssuer(FighterState f) => f with {
         PositionX=IssuerX, LogicState=IssuerState==Route.Idle ? FighterLogicState.Standing : FighterLogicState.Recovery,
         HitConfirmFrame=IssuerState==Route.Idle ? -1 : Grab.Frame, LastContactMoveTick=null,
-        MoveId=IssuerState==Route.Idle ? null : "capture", MoveStartedFrame=IssuerState==Route.Idle ? -1 : Grab.Frame-Route.Startup,
+        MoveId=IssuerState==Route.Idle ? null : "capture",
+        MoveStartedFrame=IssuerState==Route.Idle ? -1 : Grab.Frame-Route.Startup-Grab.ActiveOffset,
         PhaseRemainingFrames=IssuerState==Route.Idle ? 0 : Route.EndTick+1-IssuerTime,
-        MoveElapsedFrames=IssuerState==Route.Idle ? 0 : Route.Startup+1+IssuerTime, LogicStateTicks=IssuerTime
+        MoveElapsedFrames=IssuerState==Route.Idle ? 0 : Route.Startup+Grab.ActiveOffset+1+IssuerTime, LogicStateTicks=IssuerTime
     };
 }

@@ -432,8 +432,12 @@ public sealed partial class BattleSimulation
             _roster.Fighter(seat).LiteralRoot!.RequireFrame(state,seat,input);
         else if (state.Fighter(0).SourceLiteral != null || state.Fighter(1).SourceLiteral != null)
             throw new ArgumentException("Literal root checkpoint requires its opted-in roster.");
-        if (state.ImportedThrow != null && state.RootThrow != null)
+        if (state.ImportedThrow != null && state.RootThrow != null ||
+            state.NormalThrow != null && (state.ImportedThrow != null || state.RootThrow != null))
             throw new ArgumentException("Multiple owners of the same root throw.");
+        if (_normalThrow!=null) return _normalThrow.Step(state,input);
+        if (state.NormalThrow!=null)
+            throw new NotSupportedException("Normal throw states require their hidden simulator.");
         if (_import != null) return StepImported(state, input);
         if (state.ImportedThrow != null)
             throw new NotSupportedException("Imported root states require their linked simulator.");

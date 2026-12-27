@@ -1,10 +1,61 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+if (args is ["dash", var dashRevision, var dashReceipts, var dashDocs, var dashDestination])
+{
+    DashProbe(dashRevision, dashReceipts, dashDocs, dashDestination);
+    return;
+}
+if (args is ["repeat", var revision, var receipts, var evidence, var repeatDestination])
+{
+    RepeatProbe(revision, receipts, evidence, repeatDestination);
+    return;
+}
+if (args is ["normal",var normalImage,var normalReceipts,var destination])
+{
+    var normalRows=JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(normalReceipts));
+    if(normalRows.GetProperty("image").GetString()!=normalImage)
+        throw new InvalidDataException("Unverified normal image.");
+    var result=new List<object>();
+    var seen=new HashSet<(string,int)>();
+    foreach(var row in normalRows.GetProperty("rows").EnumerateArray())
+    {
+        var receipt=row.GetProperty("debit");
+        var name=row.GetProperty("name").GetString()!;
+        int a=row.GetProperty("issuer").GetInt32(), b=row.GetProperty("receiver").GetInt32();
+        int request=receipt.GetProperty("Request").GetInt32();
+        int before=receipt.GetProperty("Before").GetInt32();
+        int frame=receipt.GetProperty("Frame").GetInt32();
+        int contact=row.GetProperty("acquired").GetInt32();
+        int native=Native(request,receipt.GetProperty("Defense").GetSingle(),false);
+        Check(a==1-b && request==-187 && frame==contact+50 && seen.Add((name,a)), "normal identity");
+        var neutral=Roster(a,1,1).SettleAttackDamage(a,b,before,native);
+        Check(neutral.AppliedDamage==receipt.GetProperty("Damage").GetInt32(),"normal neutral");
+        // One restored event is the same logical operation. K2 itself is
+        // stateless, so guard before entering it. Scale the pre-cap integer.
+        var ledger=new HashSet<(int,int,int,int,int,int)>();
+        int balance=before, calls=0;
+        var roster=Roster(a,1.25m,.5m);
+        for(int replay=0;replay<2;replay++)
+        {
+            if(!ledger.Add((1,contact,a,b,0,0))) continue;
+            balance=roster.SettleAttackDamage(a,b,balance,native).HealthAfter;
+            calls++;
+        }
+        int expected=Math.Min(before,(native*5+4)/8);
+        Check(calls==1 && balance==before-expected,"one scale then life cap");
+        result.Add(new {name,a,b,frame,before,native,neutral=neutral.AppliedDamage,
+            scaled=before-balance,balance,calls});
+    }
+    Check(seen.Contains(("near",0)) && seen.Contains(("near",1)),"both seats required");
+    File.WriteAllText(destination,JsonSerializer.Serialize(result,new JsonSerializerOptions{WriteIndented=true})+"\n");
+    return;
+}
 if (args.Length != 3) throw new ArgumentException("Expected a revision, output and F5 receipt path.");
 var rows = new List<object>();
 var throws = new List<object>();
@@ -85,6 +136,219 @@ Console.WriteLine($"PASS {rows.Count} settlements, {throws.Count} timelines, {re
 static void Check(bool ok, string name)
 {
     if (!ok) throw new InvalidOperationException(name);
+}
+
+// F9 ST export contains paired life edges, not an uncapped request or a
+// second receipt. Only the two observed nonlethal bands are checked here.
+static void DashProbe(string revision, string receipts, string docs, string destination)
+{
+    static JsonElement Read(string file) => JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(file));
+    var input = Read(receipts);
+    var f6 = Read(Path.Combine(docs, "replay.json"));
+    var templates = Read(Path.Combine(docs, "dash.json")).GetProperty("batchBothSeats");
+    Check(input.GetProperty("image").GetString() == f6.GetProperty("imageSha256").GetString()!.ToUpperInvariant()
+        && templates.GetArrayLength() == 4, "dash image or templates");
+    var prior = f6.GetProperty("sessions").EnumerateArray().SelectMany(r => r.GetProperty("cycles").EnumerateArray())
+        .Select(r => r.GetProperty("payment")).Where(r => r[1].GetInt32() is 1500 or 1279 && r[3].GetSingle() == 1)
+        .Select(r => (r[1].GetInt32(), r[4].GetInt32())).ToHashSet();
+    // F6 Route.Hit in this pinned image. DashComparison checks native HitID
+    // against each Core acquisition but does not re-export the raw column.
+    const int hitId = 1500;
+    var matches = input.GetProperty("matches").EnumerateArray().ToArray();
+    Check(matches.Length == 8, "incomplete dash matrix");
+    int calls = 0, duplicates = 0, reacquired = 0;
+    var result = new List<object>();
+    foreach (var template in templates.EnumerateArray())
+    foreach (int issuer in new[] { 0, 1 })
+    {
+        int edge = template.GetProperty("firstActive").GetInt32(), tap = template.GetProperty("tap").GetInt32();
+        string name = $"dash-{edge}-{tap-292}-{issuer}";
+        var match = matches.Single(r => r.GetProperty("name").GetString() == name);
+        int receiver = 1-issuer;
+        bool inside = template.GetProperty("inRange").GetBoolean();
+        int count = inside ? 2 : 1;
+        int attempts = inside ? template.GetProperty("activeIndex").GetInt32() : 3;
+        var active = match.GetProperty("active");
+        Check(match.GetProperty("issuer").GetInt32() == issuer && match.GetProperty("tap").GetInt32() == tap &&
+            active.GetArrayLength() == attempts && match.GetProperty("operations").GetProperty("payments").GetInt32() == count,
+            "dash template");
+        for (int i = 0; i < attempts; i++)
+        {
+            var attempt = active[i];
+            Check(attempt.GetProperty("t").GetInt32() == edge+i && attempt.GetProperty("elementAge").GetInt32() == i &&
+                attempt.GetProperty("gap").GetDouble() == template.GetProperty("gap").GetDouble() &&
+                attempt.GetProperty("immune").GetBoolean() == (edge+i < 375) &&
+                attempt.GetProperty("acquired").GetBoolean() == (inside && edge+i == 375), "dash active window");
+        }
+        var contacts = match.GetProperty("contacts");
+        var debits = match.GetProperty("debits");
+        Check(contacts.GetArrayLength() == count && debits.GetArrayLength() == count, "dash payment count");
+        var edges = match.GetProperty("receiverEdges").EnumerateArray().ToDictionary(r => r[0].GetInt32());
+        var ledger = new HashSet<(int Contact, int Issuer, int Receiver, int Hit)>();
+        int life = 1500;
+        for (int i = 0; i < count; i++)
+        {
+            int contact = contacts[i].GetInt32(), frame = debits[i].GetInt32();
+            var start = edges[contact];
+            var paid = edges[frame];
+            Check(contact == (i == 0 ? 94 : template.GetProperty("hit").GetInt32()) && frame == contact+102 &&
+                start[1].GetInt32() == issuer && paid[1].GetInt32() == issuer &&
+                start[2].GetInt32() == 1502 && paid[2].GetInt32() == 1502 &&
+                start[3].GetInt32() == 0 && paid[3].GetInt32() == 102, "dash borrowed clock");
+            int before = start[4].GetInt32(), after = paid[4].GetInt32(), damage = before-after;
+            Check(before == life && after > 0 && prior.Contains((before, damage)), "dash paired loss");
+            life = after;
+            var neutral = Roster(issuer, 1m, 1m).SettleAttackDamage(issuer, receiver, before, damage);
+            Check(neutral.HealthAfter == after && neutral.AppliedDamage == damage, "dash neutral");
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool fresh = ledger.Add((contact, issuer, receiver, hitId));
+                Check(fresh == (pass == 0), "dash duplicate on wrong pass");
+                if (!fresh) { duplicates++; continue; }
+                var scaled = Roster(issuer, 1.25m, .5m).SettleAttackDamage(issuer, receiver, before, damage);
+                calls++;
+                Check(scaled.AppliedDamage == (damage*5+4)/8 && scaled.HealthAfter == before-scaled.AppliedDamage,
+                    "dash scale once");
+                if (i != 0) reacquired++;
+                result.Add(new { name, issuer, receiver, contact, hitId, frame, before, after, damage,
+                    scaled = scaled.AppliedDamage, balance = scaled.HealthAfter });
+            }
+        }
+        Check(match.GetProperty("life").GetInt32() == life, "unaccounted dash damage");
+    }
+    Check((calls, duplicates, reacquired) == (12, 12, 4), "dash totals");
+    var report = new { k2 = revision, independentBefore = true, outgoing = 1.25m, incoming = .5m,
+        pairs = matches.Length, calls, duplicateKeys = duplicates, reacquired, result };
+    File.WriteAllText(destination, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }) + "\n");
+}
+
+// The F9 export carries both the live debit and the result of advancing a
+// restored session. Reject missing transactions before calling K2 at all.
+static void RepeatProbe(string revision, string receipts, string evidence, string destination)
+{
+    var export = JsonNode.Parse(File.ReadAllBytes(receipts))!;
+    var observed = JsonNode.Parse(File.ReadAllBytes(evidence))!;
+    var expected = observed["bothSeats"]!.AsObject();
+
+    void Validate(JsonNode input)
+    {
+        Check(JsonNode.DeepEquals(input["image"], observed["imageSha256"]), "F9 image");
+        var seats = new HashSet<(string, int)>();
+        int payments = 0;
+        foreach (var row in input["rows"]!.AsArray())
+        {
+            var name = row!["name"]!.GetValue<string>();
+            int a = row["issuer"]!.GetValue<int>(), b = row["receiver"]!.GetValue<int>();
+            Check(a is 0 or 1 && b == 1-a && expected.ContainsKey(name) && seats.Add((name, a)), "F9 identity");
+            var facts = expected[name]!["cycles"]!.AsArray();
+            var entries = row["settlements"]!.AsArray();
+            Check(facts.Count == entries.Count, "F9 missing or extra payment");
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i]!;
+                var fact = facts[i]!;
+                var debit = entry["debit"]!;
+                int round = entry["round"]!.GetValue<int>();
+                // The two-round observer counts continuously. The second
+                // round first becomes playable at its absolute tick 709.
+                int offset = round == 2 ? 709 : 0;
+                int contact = entry["contact"]!.GetValue<int>();
+                int frame = debit["Frame"]!.GetValue<int>();
+                int before = debit["Before"]!.GetValue<int>();
+                int damage = debit["Damage"]!.GetValue<int>();
+                Check(round == fact["round"]!.GetValue<int>() && contact == fact["hit"]!.GetValue<int>() - offset &&
+                      frame == fact["paid"]!.GetValue<int>() - offset && frame == contact+50 &&
+                      entry["hitId"]!.GetValue<int>() == fact["hitId"]!.GetValue<int>(), "F9 acquisition");
+                // Only the three defense bands observed in the paired F9 inputs.
+                float rate = before switch
+                {
+                    >= 1000 => 1f,
+                    >= 111 and < 222 => .52f,
+                    >= 10 and < 111 => .48f,
+                    _ => 0
+                };
+                float defense = debit["Defense"]!.GetValue<float>();
+                int request = debit["Request"]!.GetValue<int>();
+                Check(before == fact["before"]!.GetValue<int>() && request == -187 && rate > 0 &&
+                      defense == 100f * (1f / rate) / 100f && damage == fact["loss"]!.GetValue<int>() &&
+                      before-damage == fact["after"]!.GetValue<int>() &&
+                      Math.Min(before, Native(request, defense, false)) == damage, "F9 unscaled payment");
+                Check(JsonNode.DeepEquals(debit, entry["restored"]), "F9 replay differs");
+                payments++;
+            }
+        }
+        Check(seats.Count == expected.Count*2 && seats.Count == 24 && payments == 52, "F9 incomplete matrix");
+    }
+
+    Validate(export);
+    var rejected = new List<string>();
+    void Tamper(string label, string reason, Action<JsonArray> edit)
+    {
+        var copy = export.DeepClone();
+        var trials = copy["rows"]!.AsArray();
+        var rematch = trials.Single(r => r!["name"]!.GetValue<string>() == "rematch" &&
+            r["issuer"]!.GetValue<int>() == 0)!;
+        edit(rematch["settlements"]!.AsArray());
+        try { Validate(copy); }
+        catch (InvalidOperationException ex) when (ex.Message == reason) { rejected.Add(label); return; }
+        throw new InvalidOperationException("Accepted modified F9 receipt");
+    }
+    Tamper("missing", "F9 missing or extra payment", s => s.RemoveAt(1));
+    Tamper("duplicate", "F9 missing or extra payment", s => s.Add(s[1]!.DeepClone()));
+    Tamper("oldRound", "F9 acquisition", s => s[2]!["round"] = 1);
+    Tamper("oldContact", "F9 acquisition", s => s[1]!["contact"] = 51);
+    Tamper("wrongId", "F9 acquisition", s => s[1]!["hitId"] = 1);
+    Tamper("scaledInput", "F9 unscaled payment", s => s[0]!["debit"]!["Damage"] = 61);
+    Tamper("changedDefense", "F9 unscaled payment", s => s[0]!["debit"]!["Defense"] = 1f);
+    Tamper("changedReplay", "F9 replay differs", s => s[1]!["restored"]!["Damage"] = 0);
+
+    int calls = 0, replays = 0, newRounds = 0, recaptures = 0;
+    var result = new List<object>();
+    foreach (var row in export["rows"]!.AsArray().OrderBy(r => r!["name"]!.GetValue<string>(), StringComparer.Ordinal)
+                 .ThenBy(r => r!["issuer"]!.GetValue<int>()))
+    {
+        var name = row!["name"]!.GetValue<string>();
+        int issuer = row["issuer"]!.GetValue<int>(), receiver = row["receiver"]!.GetValue<int>();
+        var roster = Roster(issuer, 1.25m, .5m);
+        var ledger = new Dictionary<(int Round, int Contact, int Issuer, int Receiver, int Hit, int Op), JsonNode>();
+        var trials = new List<object>();
+        foreach (var entry in row["settlements"]!.AsArray())
+        {
+            int round = entry!["round"]!.GetValue<int>(), contact = entry["contact"]!.GetValue<int>();
+            int hitId = entry["hitId"]!.GetValue<int>();
+            var key = (round, contact, issuer, receiver, hitId, 0);
+            if (ledger.ContainsKey((round-1, contact, issuer, receiver, hitId, 0))) newRounds++;
+            if (ledger.Keys.Any(k => k.Round == round && k.Hit == hitId && k.Contact != contact)) recaptures++;
+            foreach (string source in new[] { "debit", "restored" })
+            {
+                // K2 is stateless. The ledger spans every round of this
+                // one match and discards only a proven identical replay.
+                var debit = entry[source]!;
+                bool fresh = ledger.TryAdd(key, debit);
+                Check(fresh == (source == "debit"), "F9 duplicate on wrong pass");
+                if (!fresh)
+                {
+                    Check(JsonNode.DeepEquals(ledger[key], debit), "F9 conflicting duplicate");
+                    replays++;
+                    continue;
+                }
+                int before = debit["Before"]!.GetValue<int>();
+                int native = Native(debit["Request"]!.GetValue<int>(), debit["Defense"]!.GetValue<float>(), false);
+                var settled = roster.SettleAttackDamage(issuer, receiver, before, native);
+                int expectedDamage = Math.Min(before, (native*5+4)/8);
+                Check(settled.AppliedDamage == expectedDamage && settled.HealthAfter == before-expectedDamage,
+                    "F9 scale or life cap");
+                calls++;
+                trials.Add(new { round, contact, hitId, before, native, scaled = settled.AppliedDamage,
+                    balance = settled.HealthAfter });
+            }
+        }
+        result.Add(new { name, issuer, receiver, trials });
+    }
+    Check((calls, replays, newRounds, recaptures) == (52, 52, 4, 26), "F9 ledger coverage");
+    var report = new { k2 = revision, independentBefore = true, outgoing = 1.25m, incoming = .5m,
+        calls, replays, newRounds, recaptures, rejected, result };
+    File.WriteAllText(destination, JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }) + "\n");
 }
 
 // Consume only the exported numeric facts from F5. No source or assembly

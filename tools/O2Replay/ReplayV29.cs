@@ -23,7 +23,7 @@ internal static class ReplayV29
     private static readonly Dictionary<Type, string[]> Extensions = new()
     {
         [typeof(BattleState)] = [
-            "RootThrow", "ImportedThrow", "SourceObjects", "SourceOpening", "SourceRandom",
+            "RootThrow", "ImportedThrow", "NormalThrow", "SourceObjects", "SourceOpening", "SourceRandom",
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
             "SourceTargetRoundSerial", "SourceTargetSelection"],
         [typeof(FighterState)] = [

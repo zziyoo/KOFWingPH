@@ -35,6 +35,7 @@ public static partial class BattleCheckpoint
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SourceGameTimeBase,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.RootThrowRound? RootThrow,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.ImportedThrowRound? ImportedThrow,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.NormalThrowRound? NormalThrow,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RootSchema);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
@@ -101,11 +102,12 @@ public static partial class BattleCheckpoint
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase,s.RootThrow,s.ImportedThrow,SchemaFor(s));
+            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase,s.RootThrow,s.ImportedThrow,s.NormalThrow,SchemaFor(s));
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.NormalThrow?.Validate(state);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();
@@ -120,7 +122,8 @@ public static partial class BattleCheckpoint
 
     public static BattleState Read(ReadOnlySpan<byte> bytes) => ReadLinked(bytes,null);
 
-    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program)
+    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program,
+        Simulation.NormalThrowProgram? normal = null)
     {
         var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
         // The two untagged branches used overlapping format ranges. Never guess
@@ -133,19 +136,22 @@ public static partial class BattleCheckpoint
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
         if (c.Fighters is not { Length: 2 } || c.Fighters.Any(f => f?.State == null))
             throw new JsonException("Missing checkpoint fighters.");
-        var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow);
+        var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow, c.NormalThrow);
         if (tagged && (schema is null || schema != c.RootSchema))
             throw new JsonException("Missing, unknown or inconsistent Q root schema.");
         if (!tagged && schema != null && c.Format < LegacyUnit)
             throw new JsonException("A root extension requires a schema or a matching historical format.");
         if (!tagged && schema == null && c.Format >= LegacyUnit)
             throw new JsonException("Historical root format without an owner.");
+        if ((c.NormalThrow == null) != (normal == null))
+            throw new ArgumentException("Expected a matching normal throw program.");
         if (program!=null) c=c with { RootThrow=program.Attach(c.RootThrow) };
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
                 SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase,RootThrow=c.RootThrow,ImportedThrow=c.ImportedThrow };
+        if (normal != null) state = normal.Attach(state, c.NormalThrow!, tree);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();

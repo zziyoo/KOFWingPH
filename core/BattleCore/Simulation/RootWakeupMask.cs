@@ -15,7 +15,12 @@ public readonly record struct RootWakeupMask(int Slot0Ticks, bool ThrowsOnly, in
     {
         if (contact<0) return default;
         int fromStand=tick-contact-(route.MaxFrames-1);
-        if (fromStand < -route.RecoveryBody.RiseTicks) return default;
+        return FromStand(fromStand,route.RecoveryBody.RiseTicks);
+    }
+
+    internal static RootWakeupMask FromStand(int fromStand,int riseTicks)
+    {
+        if (fromStand < -riseTicks) return default;
         return fromStand switch {
             < -1 => new(1,false,0),
             -1 => new(13,true,4),

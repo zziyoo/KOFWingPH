@@ -177,8 +177,8 @@ def _entry(ir, state, motion, idle):
                  Action=int(hit["p1stateno"]), Borrowed=int(hit["p2stateno"]), Recovery=sum(ticks)-startup-active)
     return entry, route, number
 
-def _payment(ir, issuer, ticks, entry, life):
-    fields, guard = _ctrl(issuer, 8, "targetlifeadd")
+def _payment(ir, issuer, ticks, entry, life, *, ordinal=8, reset_trigger="trigger8"):
+    fields, guard = _ctrl(issuer, ordinal, "targetlifeadd")
     require(set(fields) == {"type", "value"}, "unexpected payment overrides")
     element, at = _element(guard, ticks)
     value = parse_expression(fields["value"]).document()
@@ -197,7 +197,7 @@ def _payment(ir, issuer, ticks, entry, life):
         k == "trigger1" and re.fullmatch(r"(?i)stateno\s*=\s*2100", v)
         for k, v in other["entries"]), "unproved global debit")
     reset, _ = _ctrl(global_state, 25, "varset")
-    reset_on = _one(v for k, v in global_state["controllers"][25]["entries"] if k == "trigger8")
+    reset_on = _one(v for k, v in global_state["controllers"][25]["entries"] if k == reset_trigger)
     require(_compare(parse_expression(reset_on).document(), "stateno") == entry, "missing entry reset")
     scale, normal = _ctrl(global_state, 7, "varset")
     flags = _parts(normal, "binary", "&&", 2)

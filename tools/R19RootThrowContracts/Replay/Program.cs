@@ -6,6 +6,16 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+if (args is ["repeat",var ntImage,var directory,var repeatOutput])
+{
+    RepeatComparison.Verify(NormalThrowProgram.Link(File.ReadAllBytes(ntImage)),directory,repeatOutput);
+    return;
+}
+if (args is ["normal",var binary,var report,.. var rooms])
+{
+    NormalComparison.Verify(NormalThrowProgram.Link(File.ReadAllBytes(binary)),report,rooms);
+    return;
+}
 if (args is ["legacy",var tree,var archive])
 {
     LegacyProjection.Compare(tree,archive);
@@ -16,6 +26,11 @@ if (args is ["--image",var image,.. var rest])
 {
     program=RealThrowProgram.Link(File.ReadAllBytes(image));
     args=rest;
+}
+if (program!=null && args is ["dash",var dashWork,var dashReport])
+{
+    DashComparison.Verify(program,dashWork,dashReport);
+    return;
 }
 if (program!=null && args is ["wakeup",var work])
 {
