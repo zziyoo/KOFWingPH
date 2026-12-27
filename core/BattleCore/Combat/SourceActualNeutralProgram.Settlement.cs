@@ -112,7 +112,7 @@ public sealed partial class SourceActualNeutralProgram
         var expected=bound.Enter(false);
         uint? pos=h.Origin?.ReceiverX;
         int n=h.Clock.ActiveTicks;
-        if(HasQuietSession?(n>=2?h.VoiceRoll is null or <0 or >30:h.VoiceRoll!=null):h.VoiceRoll!=null)throw new ArgumentException("Unproved voice roll receipt.");
+        if((receiver??this).HasQuietSession?(n>=2?h.VoiceRoll is null or <0 or >30:h.VoiceRoll!=null):h.VoiceRoll!=null)throw new ArgumentException("Unproved voice roll receipt.");
         if(HasContactRecovery!=(h.Origin!=null)||n<0||n>600||!HasContactRecovery&&n>1||h.Paid!=(n>0))
             throw new ArgumentException("Actual reaction extent drift.");
         if(h.Origin is {} origin&&(!SourceFloat32.Finite(origin.ReceiverX)||!SourceFloat32.Finite(origin.AttackerX)||
