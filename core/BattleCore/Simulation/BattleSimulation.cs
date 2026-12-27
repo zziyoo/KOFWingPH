@@ -1047,11 +1047,12 @@ public sealed partial class BattleSimulation
                 resolved=default;
             }
             var walkRoot=definition.SourceNeutral;
-            bool publicWalkActive=walkRoot is {HasPublicWalk:true} &&
+            bool publicRunActive=walkRoot?.OwnsPublicRun(fighter,recognition,bits,state.Frame)==true;
+            bool publicWalkActive=!publicRunActive && walkRoot is {HasPublicWalk:true} &&
                 (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
                  !resolved.Up&&!resolved.Down&&walkRoot.OwnsPublicWalk(fighter,resolved.Back,resolved.Forward));
             if(publicWalkActive&&walkRoot!.HasMotionCommand(definition.FindMoveByIdOrNull(tick.MoveId)))publicWalkActive=false;
-            if(publicWalkActive)
+            if(publicRunActive||publicWalkActive)
                 tick=new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null);
             if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);
             if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
@@ -1340,12 +1341,12 @@ public sealed partial class BattleSimulation
                 bool guardThreat = resolved.Back && (roots?[i].SourceGuard == true || HasGuardThreat(state, i));
                 bool enteringGuardRecovery = fighter.LogicState == FighterLogicState.Blockstun &&
                     (definition.HoldGroundBlockstunExitPosition || definition.ProjectileGuardRecoveryFrames > 0);
-                if(publicWalkActive)
+                if(publicRunActive||publicWalkActive)
                 {
                     if(guardThreat||fighter.PositionX==opponent.PositionX||
                        (fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
                         throw new ArgumentException("Unproved public walk facing or guard entry.");
-                    var walk=walkRoot!.StepPublicWalk(fighter,state.Frame,resolved.Back,resolved.Forward);
+                    var walk=publicRunActive?walkRoot!.StepPublicRun(fighter,state.Frame,resolved.Forward&&!resolved.Down&&!resolved.Up):walkRoot!.StepPublicWalk(fighter,state.Frame,resolved.Back,resolved.Forward);
                     publicWalkCursor=walk.State;
                     x=fighter.PositionX+walk.Displacement;
                     if((fighter.Facing==Facing.Right?x>=opponent.PositionX:x<=opponent.PositionX))

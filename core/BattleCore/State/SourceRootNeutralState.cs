@@ -47,6 +47,7 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? AirControlTick {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? CommonJumpDirection {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public uint? CommonWalkVelocityBits {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public uint? CommonRunVelocityBits {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningAnimExitReceipt? NativeOpeningExitReceipt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningBranchReceipt? NativeOpeningBranchReceipt {get;init;}
 
@@ -56,6 +57,8 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
         if(Fingerprint is not {Length:64} || Fingerprint.Any(c=>!(c is >='0' and <='9' or >='A' and <='F')) ||
             State<0 || Ticks<0 || EntryFrame<0 || Animation<0 || AnimationTick is <0 or >3599 || AirControlTick is <0 or >3600)
             throw new ArgumentException("Invalid source root-neutral snapshot.");
+        if(CommonRunVelocityBits.HasValue && (State is not (0 or 100)||CommonWalkVelocityBits.HasValue))
+            throw new ArgumentException("Run velocity outside its source scope.");
         if(CommonWalkVelocityBits.HasValue && State is not (0 or 20))
             throw new ArgumentException("Walk velocity outside its source scope.");
         if(CommonJumpDirection is <-1 or >1 || CommonJumpDirection.HasValue && State!=40)

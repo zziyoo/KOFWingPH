@@ -160,7 +160,7 @@ def program(number, begin, end, lines, ir, source):
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False):
+def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False, public_run=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -217,6 +217,10 @@ def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=Fa
     if public_walk:
         from .common_walk import program as walk_program
         products.append(dict(program=walk_program(source,library,ir,require,PIN[FILE]),dependencyClosed=False,finalLinked=False))
+        products.sort(key=lambda p:p['program']['state'])
+    if public_run:
+        from .common_run import program as run_program
+        products.append(dict(program=run_program(source,library,ir,require,PIN[FILE]),dependencyClosed=False,finalLinked=False))
         products.sort(key=lambda p:p['program']['state'])
     return library
 

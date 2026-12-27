@@ -176,7 +176,7 @@ public sealed partial class SourceRootNeutralProgram
 
     internal void Validate(SourceRootNeutralState active)
     {
-        if(active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
+        if(active.CommonRunVelocityBits.HasValue && !HasPublicRun || active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
             !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total ||
             SourceAirClock!=active.AirControlTick.HasValue || active.AirControlTick is int clock &&
                 (clock<0 || clock>air.Total || clock!=active.AnimationTick+1 &&

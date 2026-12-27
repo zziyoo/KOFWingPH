@@ -120,7 +120,7 @@ def _scope(domain):
     postures=domain.get('entryPostures')
     if not isinstance(postures,list) or not postures or any(p not in ('S','C','A') for p in postures):
         raise ValueError('explicit supported entry postures required')
-    terminal_return_host=domain.get('commonRootHost') in ('controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1')
+    terminal_return_host=domain.get('commonRootHost') in ('controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1')
     terminals=domain.get('nativeTerminals')
     if not isinstance(terminals,dict) or any(not re.fullmatch(r'\d+',k) or v not in (('Standing','Landing','Crouching') if terminal_return_host else ('Standing','Landing'))
                                               for k,v in terminals.items()):
@@ -130,7 +130,7 @@ def _scope(domain):
         raise ValueError('invalid bounded loop observation budget')
     if 'rootNeutralState' in domain:
         n=domain['rootNeutralState']
-        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
+        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
     if 'commonRootHost' in domain:
         from .common_root import validate_domain
@@ -330,7 +330,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air,
                                           public_jump=domain.get('commonRootHost') in common_root.PUBLIC_JUMP_HOSTS,
                                           public_crouch=domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS,
-                                          public_walk=domain.get('commonRootHost') in common_root.WALK_HOSTS)
+                                          public_walk=domain.get('commonRootHost') in common_root.WALK_HOSTS,
+                                          public_run=domain.get('commonRootHost')==common_root.RUN_HOST)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
     if library:
@@ -446,9 +447,14 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             return name,pose
     # Gather potential neutral entry claims even when the target BODY cannot
     # lower. Otherwise a later supported route could steal that command.
+    run_route=None
+    if domain.get('commonRootHost')==common_root.RUN_HOST:
+        try:_,_,run_route=common_root.run_entry(ir,library)
+        except ValueError:pass
     incoming=defaultdict(set)
     for target,target_routes in ({} if ordered else routes).items():
         for route in target_routes:
+            if route is run_route:continue
             try:
                 expr=trigger_expression(route['entries'])
                 for pose in postures:
@@ -478,6 +484,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 reason=SourceGap(route,'entry','cannot prove neutral input competition for this route').gap
                 gaps.append(reason);unknown_globals.append(reason)
     for n in sorted(routes.keys()-states.keys()):
+        if n==100 and run_route is not None:continue
         gaps.append(SourceGap(routes[n][0],'entry','entry route references missing source state '+str(n)).gap)
     for reason in ir['airDiagnostics']:
         gaps.append(dict(file='AIR',line=None,field='AIR',reason=reason))

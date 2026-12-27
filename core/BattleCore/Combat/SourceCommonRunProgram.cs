@@ -95,8 +95,22 @@ public sealed class SourceCommonRunProgram
         if(!SourceFloat32.Finite(priorVelocityX))throw new ArgumentException("Invalid run entry velocity.");
         return new(0,0,priorVelocityX,control,systemVariable1,false,false);
     }
-    int RunTick(int time)=>time<_total?time:_loop+(time-_total)%(_total-_loop);
-    void Validate(SourceCommonRunFrame f)
+    internal int StandDuration=>_standTotal;
+    internal bool ExactHostVelocities
+    {
+        get
+        {
+            uint v=_speed;
+            for(int t=0;t<6;t++)
+            {
+                if(SourceFloat32.FromFixed(SourceFloat32.Project(v))!=v)return false;
+                v=AfterFriction(v);
+            }
+            return true;
+        }
+    }
+    internal int RunTick(int time)=>time<_total?time:_loop+(time-_total)%(_total-_loop);
+    internal void Validate(SourceCommonRunFrame f)
     {
         if(f.Time<0||f.AnimationTick!=RunTick(f.Time)||!SourceFloat32.Finite(f.VelocityX)||
             (f.Time==0?(f.NoWalk||f.NoAutoTurn):(!f.NoWalk||!f.NoAutoTurn||f.VelocityX!=AfterFriction(_speed))))
@@ -170,9 +184,9 @@ public sealed class SourceCommonRunProgram
             throw new ArgumentException("Unproved run release destination.");
         return new(null,new SourceCommonRunExit(AdvanceStand(standing.After),f.NoWalk,f.NoAutoTurn),standing.After.VelocityX);
     }
-    public SourceCommonRunStep StepNeutral(SourceCommonRunExit exit,uint originScale)
+    internal void ValidateExit(SourceCommonRunExit exit)
     {
-        CheckScale(originScale);var f=exit.Standing;
+        var f=exit.Standing;
         if(f.Time<1||f.Animation!=0||f.VelocityY!=0||!f.Alive||f.Fired!=0||
             f.AnimTime!=-(int)(_standTotal-(long)f.Time%_standTotal)||
             exit.NoWalk!=(f.Time==1)||exit.NoAutoTurn!=exit.NoWalk)
@@ -186,6 +200,10 @@ public sealed class SourceCommonRunProgram
             expected=AfterFriction(expected);
         }
         if(expected!=f.VelocityX)throw new ArgumentException("Unproved residual run velocity.");
+    }
+    public SourceCommonRunStep StepNeutral(SourceCommonRunExit exit,uint originScale)
+    {
+        CheckScale(originScale);ValidateExit(exit);var f=exit.Standing;
         var tick=_standing.Execute(f);
         if(tick.RequestedState.HasValue||tick.After.Animation!=0)
             throw new ArgumentException("Unproved neutral continuation.");

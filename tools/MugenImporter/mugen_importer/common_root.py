@@ -24,7 +24,9 @@ POSTURE_HOST = 'controlled-posture-common-crouch-jump-set-v1'
 WALK_HOST = 'controlled-posture-common-walk-crouch-jump-set-v1'
 RETURN_HOST = 'controlled-posture-common-crouch-return-v1'
 MOTION_HOST = 'controlled-motion-common-crouch-return-v1'
-RETURN_HOSTS = (RETURN_HOST, MOTION_HOST)
+RUN_HOST = 'controlled-motion-common-run-v1'
+MOTION_HOSTS = (MOTION_HOST, RUN_HOST)
+RETURN_HOSTS = (RETURN_HOST, *MOTION_HOSTS)
 WALK_HOSTS = (WALK_HOST, *RETURN_HOSTS)
 POSTURE_HOSTS = (POSTURE_HOST, *WALK_HOSTS)
 PUBLIC_CROUCH_HOSTS = (PUBLIC_CROUCH_HOST, *POSTURE_HOSTS)
@@ -135,6 +137,29 @@ def authored_jump(row, ir, policy):
     return dict(state=40,animation=40,ticks=ticks,velocity=[0,int(vf['y'])],target=50)
 
 
+def run_entry(ir, library):
+    # Separate direction-only route, not a fabricated attack CommandDefinition.
+    rows=[x for x in ir['states'] if x['number']<0]
+    require(len(rows)==1 and rows[0]['number']==-1,'run needs one owned global route table')
+    candidates=[(c,dict(c['entries'])) for c in ir['commands'] if dict(c['entries']).get('command') in ('F,F','F, F')]
+    require(len(candidates)==1 and 100 in library['selected'],'missing unique selected FF route')
+    cmd,fields=candidates[0];name=fields.get('name','').strip('"')
+    require(name and len(fields)==len(cmd['entries']) and set(fields)=={'name','command','time'} and
+            re.fullmatch(r'[1-9][0-9]{0,2}',fields['time']) and 2<=int(fields['time'])<=120,
+            'unproved F,F source command')
+    matches=[r for r in rows[0]['controllers'] if r['type']=='changestate' and r['stateDependencies']==[100]
+             and controlled_input(r,name,'S')]
+    require(len(matches)==1 and sum(r['stateDependencies']==[100] for r in rows[0]['controllers'])==1,
+            'requires one controlled literal run transfer')
+    route=matches[0];rf=dict(route['entries'])
+    require(sum(dict(c['entries']).get('name','').strip('"')==name for c in ir['commands'])==1 and
+            len(rf)==len(route['entries']) and set(rf)=={'type','triggerall','trigger1','value'},
+            'duplicate run name or unsupported run transfer fields')
+    require(cmd['file']==route['file']==ir['sourceInfo']['commandMember'],'foreign FF route')
+    return dict(name=name,directions=['Forward','Neutral','Forward'],time=int(fields['time']),
+                file=cmd['file'],commandLine=cmd['line'],routeLine=route['line']),cmd,route
+
+
 def standing(library, ir, policy, fighter_id, *, host=HOST):
     info = ir['sourceInfo']
     base_mugen1(info)
@@ -155,6 +180,11 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
             'requires owned CMD routes without competing globals')
     routes = globals_[0]['controllers']
     commands = ir['commands']
+    run=None
+    if host==RUN_HOST:
+        run,run_cmd,run_route=run_entry(ir,library)
+        commands=[c for c in commands if c is not run_cmd]
+        routes=[r for r in routes if r is not run_route]
     count = len(commands)
     require((count == 1 if host not in SET_HOSTS else 2 <= count <= (8 if host in POSTURE_HOSTS else 4)) and len(routes) == count and
             all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
@@ -163,7 +193,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         command = dict(raw['entries'])
         name = command.get('name', '').strip('"')
         raw_input=command.get('command','')
-        shape=re.fullmatch(r'D,\s*(DF,F|DB,B),\s*([xyzabc])',raw_input) if host==MOTION_HOST else None
+        shape=re.fullmatch(r'D,\s*(DF,F|DB,B),\s*([xyzabc])',raw_input) if host in MOTION_HOSTS else None
         if shape:
             directions=['Down','DownForward','Forward'] if shape[1]=='DF,F' else ['Down','DownBack','Back']
             key=shape[2]
@@ -175,7 +205,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         button=policy['buttons'].get(key)
         require(name and name not in names and len(command)==len(raw['entries']) and valid_time and
                 button in ('LightPunch','HeavyPunch','LightKick','HeavyKick') and
-                (host!=MOTION_HOST or set(command)=={'name','command','time'}),
+                (host not in MOTION_HOSTS or set(command)=={'name','command','time'}),
                 'requires distinct exact mapped attack buttons and bounded controlled motions')
         names.add(name)
         matches = [(route,pose) for route in routes for pose in (('S','C') if host in POSTURE_HOSTS else ('S',))
@@ -191,8 +221,9 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 'requires distinct controlled root action entries')
         targets.add(entry)
         entries.append(dict(state=entry, button=button, posture=pose) if host in POSTURE_HOSTS else dict(state=entry, button=button))
-        if host==MOTION_HOST:entries[-1].update(directions=directions,time=int(command['time']))
-    if host==MOTION_HOST:require(any(e['directions'] for e in entries),'requires owned motion')
+        if host in MOTION_HOSTS:entries[-1].update(directions=directions,time=int(command['time']))
+    if host in MOTION_HOSTS:require(any(e['directions'] for e in entries),'requires owned motion')
+    if host==RUN_HOST:require(run['time']<=max(e['time'] for e in entries),'FF time exceeds owned direction history')
     if host in POSTURE_HOSTS:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
@@ -274,6 +305,18 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 if abs(v)<1:v=0
         neutral['commonWalk']=walk[0]
         needed.update((20,21))
+        if host==RUN_HOST:
+            p, = (p['program'] for p in library['products'] if p['program']['state']==100)
+            v=value(p['constants']['velocity.run.fwd.x'])
+            for _ in range(6):
+                require((v*65536).is_integer(),'run velocity/stop cannot round-trip through host fixed-point')
+                v=f32(v*friction)
+                if abs(v)<1:v=0
+            neutral['commonRunEntry']=run
+            neutral['commonRun']=dict(program=p,standingProgram=body,dependency=dict(source=100,target=0,
+                kind='changestate',line=185,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False),
+                dependencyClosed=False,finalLinked=False)
+            needed.add(100)
     return neutral, needed, [], None, birth, clock
 
 
@@ -367,13 +410,22 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in WALK_HOSTS:
         for source,target,kind in ((0,20,'NewKOF-walk-entry'),(20,0,'NewKOF-walk-release')):
             edges.append(dict(kind=kind,source=source,target=target,destination=destination(target),finalLinked=linked))
+    if host==RUN_HOST:
+        try:
+            entry,_,_=run_entry(ir,library)
+            edges.append(dict(kind='owned-FF-entry',source=-1,target=100,file=entry['file'],line=entry['routeLine'],
+                              destination=destination(100),finalLinked=linked))
+            edges.append(dict(kind='changestate',source=100,target=0,file=FILE,line=185,
+                              destination=destination(0),finalLinked=linked))
+        except ValueError:
+            pass
     library['dispatch'] = dict(owner=report['fighterId'], library='executing-root', edges=edges,
                                host=report['sourceDomain'].get('commonRootHost'), finalLinked=linked,
                                wholeLibraryLinked=False)
     if not linked:
         return
     for product in library['products']:
-        if host in WALK_HOSTS and product['program']['state']==20 or product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
+        if host==RUN_HOST and product['program']['state']==100 or host in WALK_HOSTS and product['program']['state']==20 or product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
             product.update(dependencyClosed=True, finalLinked=True)
     if host in PUBLIC_CROUCH_HOSTS:
         library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
@@ -382,7 +434,7 @@ def dispatch(library, report, ir, linked, landing_row):
             row['closed']=True
             for dep in row['dependencies']:
                 dep.update(dependencyClosed=True,finalLinked=True)
-        if host in WALK_HOSTS and row['state']==20 or row['state'] == 0 or flight and row['state'] == 50 or host in PUBLIC_JUMP_HOSTS and row['state']==40:
+        if host==RUN_HOST and row['state']==100 or host in WALK_HOSTS and row['state']==20 or row['state'] == 0 or flight and row['state'] == 50 or host in PUBLIC_JUMP_HOSTS and row['state']==40:
             row['closed'] = True
             for dep in row['dependencies']:
                 if row['state']!=40:dep['excludedByHost'] = 'live-standing-only'
@@ -394,12 +446,14 @@ def dispatch(library, report, ir, linked, landing_row):
     if jump: roots.add(40)
     if host in PUBLIC_CROUCH_HOSTS:roots.update((10,11,12))
     if host in WALK_HOSTS:roots.add(20)
+    if host==RUN_HOST:roots.add(100)
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
     if flight: report['unroutedStates'].remove(50)
     if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
     if host in WALK_HOSTS:report['unroutedStates'].remove(20)
+    if host==RUN_HOST:report['unroutedStates'].remove(100)
     if host in PUBLIC_CROUCH_HOSTS:
         for n in (10,11,12):report['unroutedStates'].remove(n)
 
