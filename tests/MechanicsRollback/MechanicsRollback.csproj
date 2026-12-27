@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <!-- Test-only reference to the L fixture. No transport, game DLL or production dependency. -->
+  <ItemGroup>
+    <ProjectReference Include="../../core/BattleCore/BattleCore.csproj" />
+    <Compile Include="$(LRoot)/core/BattleCore/Netplay/RollbackSession.cs" Link="RollbackSession.cs" />
+    <Compile Include="$(LRoot)/core/BattleCore/State/BattleCheckpoint.cs" Link="BattleCheckpoint.cs" />
+  </ItemGroup>
+  <Target Name="RequireRollbackFixture" BeforeTargets="CoreCompile" Condition="'$(LRoot)' == ''">
+    <Error Text="Set -p:LRoot to the local 338caaad fixture checkout." />
+  </Target>
+</Project>

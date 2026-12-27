@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
 using NewKOF.BattleCore;
 using NewKOF.BattleCore.AI;
@@ -10,15 +11,32 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if (args.Length is not (2 or 3))
-    throw new ArgumentException("RosterReplay <repo> <output> [baseline]");
+bool compareO2 = args.Length == 4 && args[3] == "--o2";
+if (!compareO2 && args.Length is not (2 or 3))
+    throw new ArgumentException("RosterReplay <repo> <output> [baseline [--o2]]");
+
+FighterDefinition LoadFighter(string path)
+{
+    string json = File.ReadAllText(path);
+    if (compareO2)
+    {
+        // Historical inputs used the incoming vertical velocity on automatic recovery.
+        // Alter only the in-memory replay roster. Explicit new tuning is never silently ignored.
+        var root = JsonNode.Parse(json)!;
+        var movement = root["movement"]!.AsObject();
+        if (!movement.ContainsKey("automaticAirTechRise"))
+            movement["automaticAirTechRise"] = new JsonObject { ["numerator"] = 0, ["denominator"] = 1 };
+        json = root.ToJsonString();
+    }
+    return FighterDataLoader.LoadDocument(json, path).Definition;
+}
 
 var data = Path.Combine(args[0], "data");
 using var roster = JsonDocument.Parse(File.ReadAllText(Path.Combine(data, "roster.json")));
 var fighters = roster.RootElement.GetProperty("characters").EnumerateArray()
     .Select(c => Path.Combine(args[0], c.GetProperty("fighterPath").GetString()!["res://".Length..]))
     .Concat(Directory.GetFiles(Path.Combine(data, "fighters"), "*.json").Order(StringComparer.Ordinal))
-    .Select(path => FighterDataLoader.LoadDocument(File.ReadAllText(path), path).Definition).ToArray();
+    .Select(LoadFighter).ToArray();
 if (fighters.Length == 0) throw new InvalidDataException("Empty roster");
 
 // Include stored state, including private command clocks and provenance. Exclude
@@ -31,13 +49,16 @@ resolver.Modifiers.Add(info =>
     const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
     foreach (var field in info.Type.GetFields(flags).OrderBy(f => f.Name, StringComparer.Ordinal))
     {
+        // O2 predates live hit metadata. Keep every state field and all other event fields.
+        if (compareO2 && info.Type == typeof(BattleEvent) && field.Name == "<CounterPhase>k__BackingField")
+            continue;
         var property = info.CreateJsonPropertyInfo(field.FieldType, field.Name);
         property.Get = field.GetValue;
         info.Properties.Add(property);
     }
 });
 var options = new JsonSerializerOptions { TypeInfoResolver = resolver };
-using var baseline = args.Length == 3 ? new BinaryReader(File.OpenRead(args[2])) : null;
+using var baseline = args.Length >= 3 ? new BinaryReader(File.OpenRead(args[2])) : null;
 using var output = new BinaryWriter(File.Open(args[1], FileMode.CreateNew, FileAccess.Write));
 int rounds = 0, frames = 0;
 var events = new SortedDictionary<BattleEventType, int>();
