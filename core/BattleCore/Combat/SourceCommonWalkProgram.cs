@@ -82,6 +82,41 @@ public sealed class SourceCommonWalkProgram
     internal uint StandFrictionBits=>_constants["movement.stand.friction"];
     internal uint ForwardBits=>_constants["velocity.walk.fwd.x"];
     internal uint BackBits=>_constants["velocity.walk.back.x"];
+    internal bool MatchesCommittedVelocity(uint bits,int state,int ticks)
+    {
+        if(state is not (0 or 20) || ticks<0)return false;
+        if(ticks==0)return true; // the host is constructing an entry cursor.
+        if(state==0&&(ticks>4||bits==0))return false;
+        int phases=state==20?1:checked(ticks+1);
+        foreach(uint start in new[]{ForwardBits,BackBits})
+        {
+            uint v=start;
+            for(int i=0;i<phases;i++)
+            {
+                v=SourceFloat32.Multiply(v,StandFrictionBits);
+                if(SourceFloat32.Compare(v&0x7fffffffu,Bits(1))<0)v=0;
+            }
+            if(v==bits)return true;
+        }
+        return false;
+    }
+    internal bool ExactHostVelocities
+    {
+        get
+        {
+            foreach(uint start in new[]{BackBits,ForwardBits})
+            {
+                uint v=start;
+                for(int i=0;i<6;i++)
+                {
+                    if(SourceFloat32.FromFixed(SourceFloat32.Project(v))!=v)return false;
+                    v=SourceFloat32.Multiply(v,StandFrictionBits);
+                    if(SourceFloat32.Compare(v&0x7fffffffu,Bits(1))<0)v=0;
+                }
+            }
+            return true;
+        }
+    }
     private void Validate(SourceCommonWalkFrame f)
     {
         if(f.Time<0||!_air.ContainsKey(f.Animation)||f.AnimTime>0||f.AnimTime<-Duration(f.Animation)||!SourceFloat32.Finite(f.VelocityX))

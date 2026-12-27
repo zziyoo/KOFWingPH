@@ -26,6 +26,8 @@ public sealed partial class SourceRootNeutralProgram
     internal bool HasPublicJump => _publicJump is not null;
     private readonly SourceCommonCrouchProgram? _publicCrouch;
     internal bool HasPublicCrouch => _publicCrouch is not null;
+    private readonly SourceCommonWalkProgram? _publicWalk;
+    internal bool HasPublicWalk => _publicWalk is not null;
     internal bool HasAuthoredJump => _authoredJumpTicks>0;
 
     // Disjoint wire dialect. The ZSS body itself executes, with no fabricated
@@ -34,7 +36,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        _postureEntries=host=="controlled-posture-common-crouch-jump-set-v1";
+        bool walkHost=host=="controlled-posture-common-walk-crouch-jump-set-v1";
+        _postureEntries=walkHost||host=="controlled-posture-common-crouch-jump-set-v1";
         bool crouchHost = _postureEntries || host == "controlled-standing-common-crouch-jump-set-v1";
         bool publicJumpHost = crouchHost || host == "controlled-standing-common-jump-set-v1";
         bool setHost = publicJumpHost || jumpSetHost || host == "controlled-standing-set-v1";
@@ -47,6 +50,7 @@ public sealed partial class SourceRootNeutralProgram
         if (jumpHost) fields = [..fields,"authoredJump"];
         if (publicJumpHost) fields = [..fields,"commonJumpStart"];
         if (crouchHost) fields = [..fields,"commonCrouch"];
+        if (walkHost) fields = [..fields,"commonWalk"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         if (airHost)
         {
@@ -91,7 +95,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -103,6 +107,12 @@ public sealed partial class SourceRootNeutralProgram
             _publicCrouch=SourceCommonCrouchProgram.Parse(row.GetProperty("commonCrouch"));
             if(_publicCrouch.HasAnimation(6))throw new ArgumentException("The stationary crouch host does not admit guard recovery.");
             if(_commonEntries.Keys.Any(x=>x is 10 or 11 or 12))throw new ArgumentException("Crouch states cannot be command actions.");
+        }
+        if(walkHost)
+        {
+            _publicWalk=SourceCommonWalkProgram.Parse(row.GetProperty("commonWalk"));
+            if(!_publicWalk.ExactHostVelocities||_common.StandFrictionBits!=_publicWalk.StandFrictionBits||_commonEntries.ContainsKey(20))
+                throw new ArgumentException("Unproved exact public walk velocity or ownership.");
         }
         var air = ReadAir(row);
         foreach (var a in common.GetProperty("animations").EnumerateArray())
@@ -187,6 +197,22 @@ public sealed partial class SourceRootNeutralProgram
                 if(timeline.Total!=clock)throw new ArgumentException("Public crouch AIR duration drift.");
             }
         }
+        if(walkHost)
+        {
+            foreach(var action in row.GetProperty("commonWalk").GetProperty("animations").EnumerateArray())
+            {
+                int id=action.GetProperty("action").GetInt32();var durations=action.GetProperty("durations");
+                if(!air.TryGetValue(id,out var timeline)||timeline.Held||timeline.Total!=_publicWalk!.Duration(id)||
+                    timeline.LoopStart!=_publicWalk.LoopStartTick(id)||timeline.Starts.Length!=durations.GetArrayLength())
+                    throw new ArgumentException("Unproved owned walk AIR loop or clock.");
+                int clock=0;
+                for(int i=0;i<timeline.Starts.Length;i++)
+                {
+                    if(timeline.Starts[i]!=clock)throw new ArgumentException("Public walk AIR element drift.");
+                    clock+=durations[i].GetInt32();
+                }
+            }
+        }
         if (landing)
         {
             Fields(landingBody, "state", "animation", "entryCtrl", "velocity", "onAnimEnd");
@@ -231,6 +257,7 @@ public sealed partial class SourceRootNeutralProgram
             }
         }
         if(HasPublicCrouch)expectedAir.UnionWith([10,11,12]);
+        if(HasPublicWalk)expectedAir.UnionWith([20,21]);
         foreach (var move in moves)
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
@@ -269,7 +296,7 @@ public sealed partial class SourceRootNeutralProgram
 
     internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits)
     {
-        if(fighter.MoveId!=null||!AdmitsMotion(fighter))return false;
+        if(fighter.MoveId!=null||!AdmitsMotion(fighter)||fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true)return false;
         if(_postureEntries&&fighter.SourceNeutral is {State:11,Ticks:>0}&&fighter.LogicState==FighterLogicState.Crouching)
             return _commonEntries.Any(e=>_commonCrouchEntries.Contains(e.Key)&&bits==(InputBits.Down|e.Value));
         return fighter.LogicState==FighterLogicState.Standing && (frame==0||fighter.SourceNeutral is {State:0,Ticks:>0}) &&
@@ -282,6 +309,15 @@ public sealed partial class SourceRootNeutralProgram
     {
         if (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null)
             return false;
+        if(active.CommonWalkVelocityBits is uint v)
+        {
+            if(!HasPublicWalk||!SourceFloat32.Finite(v)||SourceFloat32.FromFixed(SourceFloat32.Project(v))!=v||
+                !_publicWalk!.MatchesCommittedVelocity(v,active.State,active.Ticks)|| 
+                SourceFloat32.Compare(v&0x7fffffffu,SourceFloat32.FromFixed(FixedPoint.FromInt(32)))>0)return false;
+            if(active.State==20)return active.Animation is 0 or 5 or 20 or 21;
+            if(active.State!=0||active.Ticks>5)return false;
+        }
+        else if(active.State==20)return false;
         if(HasPublicCrouch && active.State is 10 or 11 or 12)
             return active.Animation==active.State && _air.TryGetValue(active.Animation,out var crouch) &&
                 (active.State==11 ? active.AnimationTick==Math.Min(Math.Max(0,active.Ticks-1),crouch.Total-1) :
@@ -368,6 +404,46 @@ public sealed partial class SourceRootNeutralProgram
             _publicCrouch.AdvanceClock(tick).VelocityX!=0)
             throw new InvalidOperationException("Unproved public crouch controller result.");
         return CommitPreparedFinite(current,new(current.Animation,current.AnimationTick,current.AirControlTick!.Value,true)).State;
+    }
+
+    internal bool OwnsPublicWalk(FighterState fighter,bool back,bool forward) =>
+        HasPublicWalk && fighter.LogicState==FighterLogicState.Standing &&
+        (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
+         fighter.SourceNeutral is {State:0} && back!=forward);
+
+    internal (SourceRootNeutralState State,FixedPoint Displacement) StepPublicWalk(FighterState actor,int frame,bool back,bool forward)
+    {
+        if(_publicWalk is null || _common is null || actor.SourceNeutral is not {} prior || prior.State is not (0 or 20) ||
+            actor.LogicState!=FighterLogicState.Standing || actor.MoveId is not null||actor.PositionY!=FixedPoint.Zero ||
+            actor.VelocityX!=FixedPoint.Zero||actor.VelocityY!=FixedPoint.Zero)
+            throw new ArgumentException("Public walking requires its stationary source owner.");
+        uint velocity=prior.CommonWalkVelocityBits??0;
+        SourceRootNeutralState current=prior;
+        bool moving=back!=forward;
+        if(moving && prior.State!=20)
+            current=new(_fingerprint,20,0,prior.Animation,prior.AnimationTick,frame)
+                {AirControlTick=prior.AirControlTick,CommonWalkVelocityBits=velocity};
+        if(!moving&&prior.State==20)
+            current=Seed(frame,prior.Animation,prior.AnimationTick) with {CommonWalkVelocityBits=velocity};
+        Validate(current);
+        int raw=current.AirControlTick!.Value;
+        SourceCommonWalkFrame projected;
+        if(moving)
+            projected=_publicWalk.Execute(new(current.Ticks,current.Animation,raw-_air[current.Animation].Total,velocity,true),back,forward);
+        else
+        {
+            var stop=_common.Execute(new(current.Ticks,current.Animation,raw-_air[current.Animation].Total,velocity,0,true,true,0));
+            if(stop.RequestedState.HasValue||!stop.After.Control||stop.After.VelocityY!=0)throw new InvalidOperationException("Unproved public stand stop.");
+            projected=new(stop.After.Time,stop.After.Animation,stop.After.AnimTime,stop.After.VelocityX,stop.After.Control);
+        }
+        var result=_publicWalk.AdvanceStandPhysics(projected,SourceFloat32.FromFixed(FixedPoint.One));
+        var displacement=SourceFloat32.Project(result.LocalDisplacementX);
+        if(SourceFloat32.FromFixed(displacement)!=result.LocalDisplacementX)throw new ArgumentException("Lossy public walk displacement.");
+        bool changed=projected.Animation!=current.Animation;
+        var updated=CommitPreparedFinite(current,new(projected.Animation,changed?0:current.AnimationTick,changed?0:raw,false)).State;
+        updated=updated with {CommonWalkVelocityBits=moving||result.VelocityAfterX!=0?result.VelocityAfterX:null};
+        Validate(updated);
+        return (updated,actor.Facing==Facing.Right?displacement:-displacement);
     }
 
     internal SourceRootNeutralState SeedCommonFlight(int frame) => HasCommonFlight

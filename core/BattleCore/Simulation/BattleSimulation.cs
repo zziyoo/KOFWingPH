@@ -389,6 +389,7 @@ public sealed partial class BattleSimulation
         public JumpKind JumpKind;
         public bool AuthoredAirMotion;
         public bool SourceNoAutoTurn;
+        public SourceRootNeutralState? PublicWalkCursor;
         public bool AutomaticRootReturn;
         public bool SourceLanding;
         public Facing Facing;
@@ -1045,6 +1046,12 @@ public sealed partial class BattleSimulation
                 tick=new(posture,null,0,recognition.WithoutBufferedResults(),null);
                 resolved=default;
             }
+            var walkRoot=definition.SourceNeutral;
+            bool publicWalkActive=walkRoot is {HasPublicWalk:true} &&
+                (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
+                 !resolved.Up&&!resolved.Down&&walkRoot.OwnsPublicWalk(fighter,resolved.Back,resolved.Forward));
+            if(publicWalkActive)
+                tick=new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null);
             if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);
             if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
             if(objectChoices is not null)
@@ -1094,6 +1101,7 @@ public sealed partial class BattleSimulation
                 airAttackUsed = true;
 
             // 3) 运动（D65 地面步行 / D69 空中积分）。
+            SourceRootNeutralState? publicWalkCursor=null;
             FixedPoint x = fighter.PositionX;
             FixedPoint y = fighter.PositionY;
             FixedPoint vx = FixedPoint.Zero;
@@ -1331,7 +1339,21 @@ public sealed partial class BattleSimulation
                 bool guardThreat = resolved.Back && (roots?[i].SourceGuard == true || HasGuardThreat(state, i));
                 bool enteringGuardRecovery = fighter.LogicState == FighterLogicState.Blockstun &&
                     (definition.HoldGroundBlockstunExitPosition || definition.ProjectileGuardRecoveryFrames > 0);
-                if (!guardThreat && !enteringGuardRecovery && !orderedGroundHitstunExit && !tick.DeferredCrouch)
+                if(publicWalkActive)
+                {
+                    if(guardThreat||fighter.PositionX==opponent.PositionX||
+                       (fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
+                        throw new ArgumentException("Unproved public walk facing or guard entry.");
+                    var walk=walkRoot!.StepPublicWalk(fighter,state.Frame,resolved.Back,resolved.Forward);
+                    publicWalkCursor=walk.State;
+                    x=fighter.PositionX+walk.Displacement;
+                    if((fighter.Facing==Facing.Right?x>=opponent.PositionX:x<=opponent.PositionX))
+                        throw new ArgumentException("Public walk crossing is not yet admitted.");
+                }
+                else if(walkRoot is {HasPublicWalk:true} && resolved.Forward!=resolved.Back &&
+                        !guardThreat&&!enteringGuardRecovery&&!orderedGroundHitstunExit&&!tick.DeferredCrouch)
+                    throw new ArgumentException("Public walk entry requires its committed standing source.");
+                else if (!guardThreat && !enteringGuardRecovery && !orderedGroundHitstunExit && !tick.DeferredCrouch)
                     x = GroundMovement.StepX(tick.State, fighter.PositionX, fighter.Facing, resolved, definition.Movement);
                 if (definition.PreserveGuardEntryMomentum && resolved.Back)
                 {
@@ -1429,7 +1451,8 @@ public sealed partial class BattleSimulation
                 SourceLanding = landedThisFrame && tick.State == FighterLogicState.Airborne &&
                     fighter.LogicState == FighterLogicState.Airborne && definition.SourceNeutral?.HasCommonLanding == true &&
                     (definition.SourceNeutral?.HasCommonFlight!=true || fighter.SourceNeutral?.State==50),
-                SourceNoAutoTurn = automaticReturn,
+                SourceNoAutoTurn = automaticReturn || publicWalkCursor is not null,
+                PublicWalkCursor=publicWalkCursor,
                 LogicState = logic,
                 MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
                 PhaseRemainingFrames = logic == FighterLogicState.Landing ? 0 : tick.PhaseRemainingFrames,
@@ -2400,7 +2423,9 @@ public sealed partial class BattleSimulation
                 fighter=RetireSource(fighter);
             if(definition.SourceNeutral is {} rootNeutral) {
                 ref var c=ref candidates[i];
-                if(rootNeutral.HasPublicCrouch && c.MoveId is null &&
+                if(c.PublicWalkCursor is {} walkCursor)
+                    fighter=fighter with {SourceNeutral=walkCursor};
+                else if(rootNeutral.HasPublicCrouch && c.MoveId is null &&
                     (before.SourceNeutral?.State is 10 or 11 or 12 && c.LogicState is FighterLogicState.Crouching or FighterLogicState.Standing ||
                      before.SourceNeutral?.State==0 && before.LogicState==FighterLogicState.Standing && c.LogicState==FighterLogicState.Crouching))
                 {
