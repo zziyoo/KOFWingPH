@@ -250,7 +250,13 @@ public sealed class R19CommandImpactTests
         {
             var wire = JsonNode.Parse(bytes)!;
             var contact = wire["Fighters"]![seat]!["State"]!["RootReversal"]!["Contact"]!;
-            if (t==14) contact["Kind"] = (int)RootContactKind.Guarded;
+            if (t==14)
+            {
+                var stale = wire.DeepClone();
+                stale["Fighters"]![seat]!["State"]!["HitConfirmFrame"] = expected.Frame-1;
+                Assert.Throws<ArgumentException>(() => BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(stale)));
+                contact["Kind"] = (int)RootContactKind.Guarded;
+            }
             else
             {
                 int forged = t == 37 ? 13 : t == 15 ? 2 : 1;
