@@ -643,6 +643,25 @@ public sealed partial class SourceRootNeutralProgram
         Validate(next);return next;
     }
 
+    internal SourceRootNeutralState StepGuardHitReturn(FighterState actor,int frame,RelativeInput input,
+        bool threat,SourceCommonGuardHitFrame terminal,int target)
+    {
+        if(!HasPublicGuard||GuardContactOwner is null||actor.SourceGuardReaction is null||
+            actor.LogicState!=FighterLogicState.Blockstun||actor.SourceNeutral is not null||
+            actor.MoveId is not null||actor.PositionY!=FixedPoint.Zero||actor.VelocityX!=FixedPoint.Zero||
+            actor.VelocityY!=FixedPoint.Zero)
+            throw new ArgumentException("Unproved guard hit return owner.");
+        var step=_publicGuard!.FromHitReturn(terminal,target,input.Back,input.Down,threat);
+        // 130/131 and a possible same-tick 140 run here. A nonempty
+        // finite 140 AIR cannot finish on its very first executed tick.
+        if(step.ReturnState.HasValue)
+            throw new ArgumentException("Unproved immediate guard-end completion.");
+        var g=step.After;
+        var next=new SourceRootNeutralState(_fingerprint,g.State,g.Time,g.Animation,g.ControlTick-1,frame)
+            {AirControlTick=g.ControlTick,CommonGuardCursor=g};
+        Validate(next);return next;
+    }
+
     internal bool OwnsPublicBackdash(FighterState fighter,RecognitionState recognition,InputBits raw,int frame)
     {
         if(!HasPublicBackdash||fighter.MoveId is not null)return false;

@@ -21,7 +21,7 @@ public sealed partial class BattleSimulation
         state.Fighter(0).Facing!=state.Fighter(1).Facing &&
         (state.Fighter(0).Facing==Facing.Right)==(state.Fighter(0).PositionX<state.Fighter(1).PositionX);
 
-    private (int Seat,SourceGuardReactionState Next)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
+    private (int Seat,SourceGuardReactionState? Next,SourceRootNeutralState? Returned)? PrepareSourceGuardReaction(BattleState state,FrameInput input)
     {
         int seat=state.Fighter(0).SourceGuardReaction is not null?0:
             state.Fighter(1).SourceGuardReaction is not null?1:-1;
@@ -57,16 +57,20 @@ public sealed partial class BattleSimulation
         if(enemy.HitstopRemainingFrames!=Math.Max(0,bound.InitialAttackerPause-1-p.Clock.ActiveTicks))
             throw new ArgumentException("Source guard attacker pause clock drift.");
         var step=bound.Step(p.Clock,false,(input.ForPlayer(seat)&InputBits.Down)!=0);
-        if(step.Reaction.ReturnState.HasValue)
-            throw new SourceGuardReactionBoundaryException(step.Reaction.ReturnState.Value);
         if((step.Reaction.LocalDisplacementX&0x7fffffffu)!=0||(step.After.Reaction.VelocityX&0x7fffffffu)!=0)
             throw new ArgumentException("Unproved source guard displacement.");
-        return (seat,p with{Clock=step.After});
+        if(step.Reaction.ReturnState is int terminal)
+        {
+            var relative=DirectionResolver.Resolve(input.ForPlayer(seat),f.Facing);
+            var returned=d.SourceNeutral!.StepGuardHitReturn(f,state.Frame,relative,HasGuardThreat(state,seat),
+                step.After.Reaction,terminal);
+            return (seat,null,returned);
+        }
+        return (seat,p with{Clock=step.After},null);
     }
 }
 
-/// <summary>150–153 has actually executed to its proved terminal request,
-/// but the receiving 130/131 body has not yet been linked.</summary>
+/// <summary>Historical Q31 boundary diagnostic; the restricted Q32 return no longer raises it.</summary>
 public sealed class SourceGuardReactionBoundaryException : ArgumentException
 {
     public int ReturnState {get;}

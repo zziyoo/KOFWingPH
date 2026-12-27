@@ -129,7 +129,29 @@ public sealed class SourceCommonGuardProgram
     }
     public SourceCommonGuardStep Step(SourceCommonGuardFrame input,bool holdBack,bool holdDown,bool inGuardDist)
     {
-        Validate(input);var f=input;int? first=null,second=null,transfer=null;
+        Validate(input);
+        return Execute(input,holdBack,holdDown,inGuardDist);
+    }
+
+    // Own StateDef change resets the posture/physics to the new header,
+    // inherits the old hit AIR until the 130/131 body changes it, and
+    // ctrl=1 is written by the actual 151/153 terminal controller.
+    // This is not an independently admissible checkpoint entry.
+    internal SourceCommonGuardStep FromHitReturn(SourceCommonGuardHitFrame terminal,int target,
+        bool holdBack,bool holdDown,bool inGuardDist)
+    {
+        if(!terminal.TerminalRequested||!terminal.Control||terminal.VelocityX!=0||
+            terminal.State is not(151 or 153)||target!=(terminal.State==151?130:131)||
+            terminal.Animation!=(terminal.State==151?150:151)||terminal.ControlTick<0)
+            throw new ArgumentException("Unproved source guard hit return.");
+        string posture=target==130?"S":"C";
+        return Execute(new(target,0,posture,posture,terminal.Animation,terminal.ControlTick,true),
+            holdBack,holdDown,inGuardDist);
+    }
+
+    private SourceCommonGuardStep Execute(SourceCommonGuardFrame input,bool holdBack,bool holdDown,bool inGuardDist)
+    {
+        var f=input;int? first=null,second=null,transfer=null;
         int Bool(bool v)=>v?1:0;
         bool Command(string? value)=>value switch{"holdback"=>holdBack,"holddown"=>holdDown,
             _=>throw new ArgumentException("Unproved guard input.")};

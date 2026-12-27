@@ -2363,8 +2363,19 @@ public sealed partial class BattleSimulation
                 after.Health!=prior.Health||after.Power!=prior.Power||
                 nextFighters[1-seat].PositionX!=state.Fighter(1-seat).PositionX)
                 throw new ArgumentException("Competing source guard continuation.");
-            nextFighters[seat]=after with {SourceGuardReaction=pendingGuard,SourceNeutral=null,
-                StunRemainingFrames=pendingGuard.ProjectionStun,GroundGuardCrouching=pendingGuard.Clock.Reaction.Posture=="C"};
+            if(guardAdvance.Returned is {} returned)
+            {
+                if(pendingGuard is not null||returned.CommonGuardCursor is not {} guardReturn)
+                    throw new ArgumentException("Conflicting source guard return.");
+                nextFighters[seat]=after with {SourceGuardReaction=null,SourceNeutral=returned,
+                    LogicState=guardReturn.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing,
+                    LogicStateTicks=1,StunRemainingFrames=0,GroundGuardCrouching=null,CrouchReturnTicks=0,
+                    ProjectileGuardRecoveryRemaining=0,GuardWalkMomentum=FixedPoint.Zero};
+            }
+            else if(pendingGuard is not null)
+                nextFighters[seat]=after with {SourceGuardReaction=pendingGuard,SourceNeutral=null,
+                    StunRemainingFrames=pendingGuard.ProjectionStun,GroundGuardCrouching=pendingGuard.Clock.Reaction.Posture=="C"};
+            else throw new ArgumentException("Missing source guard continuation.");
         }
         // Real post-source contacts can interrupt the neutral program on either seat.
         // Do not retain its visual/clock while the native reaction owns the root.
