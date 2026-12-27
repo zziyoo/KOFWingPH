@@ -43,7 +43,7 @@ public sealed class ReflectionHelperTests
             projectiles: enabled ? [replacement ?? ReturnShot()] : [],
             invulnerableFrames: 21, hurtboxTimeline: [new(76, [new FixedRect(-20, 36, 0, 100)])]);
         var zero = new FighterDefinition("deflector", commands, [shield], MovementDefinition.CreateDefault(),
-            damageRules: new(new(1000, 145), DamageRatio.One, DamageRatio.One, DamageRatio.One, 0, 0) { CeilHitDef = true });
+            damageRules: new(new(1000, 145), DamageRatio.One, DamageRatio.One, DamageRatio.One, 0, 0) { CeilHitDef = true }) { ReflectionProbe = true };
         return WithOpponent(name, zero, health, inputShot);
     }
 
@@ -59,6 +59,13 @@ public sealed class ReflectionHelperTests
             new AttackDefinition(25, 65, 5, 5, damage: 43, hitstopFrames: 2, hitstunFrames: 10),
             10, lifetimeFrames: 48, spawnAtActiveFrame: tick,
             interaction: new(reflectable: true, clashesWithProjectiles: false));
+        // Keep the exact incoming trials here, outside both the importer and the
+        // public fighter API. An externally supplied replacement has no admission.
+        bool measured = inputShot == null && (name is "joint_p1" or "joint_p2" || Cases.TryGetProperty(name,out _));
+        if (inputShot == null && name is "joint_p1" or "joint_p2")
+            inputShot = new ProjectileDefinition("8100",
+                new AttackDefinition(-155,125,5,5,damage:43,hitstopFrames:2,hitstunFrames:10),
+                10,lifetimeFrames:48,interaction:new(reflectable:true,clashesWithProjectiles:false));
         var move = strike
             ? new MoveDefinition("swing", "press", 1, 1, 2,
                 attacks: [new AttackDefinition(185, 65, 45, 5, damage: 43, hitstunFrames: 10,
@@ -67,7 +74,8 @@ public sealed class ReflectionHelperTests
                 hurtboxTimeline: [new(64, [new FixedRect(-13, 16, 0, 79)])],
                 projectiles: name.StartsWith("repeat") ? [Shot("8100", 0), Shot("8102", 2)] : [inputShot ?? Shot("8100", 0)],
                 invulnerabilityWindows: name.StartsWith("miss") ? [new(0, 63, HitImmunity.Projectile)] : null);
-        var dummy = new FighterDefinition("fixture", commands, [move], MovementDefinition.CreateDefault());
+        var dummy = new FighterDefinition("fixture", commands, [move], MovementDefinition.CreateDefault())
+            { SequenceProbeOpponent = measured };
         var roster = seat == 0 ? new FightRoster(zero, dummy) : new FightRoster(dummy, zero);
         return (roster, new BattleState(0, [FighterState.Create(0, seat == 0 ? 1500 : health, -110, Facing.Right),
             FighterState.Create(1, seat == 1 ? 1500 : health, 110, Facing.Left)], BattleState.CurrentStateVersion));

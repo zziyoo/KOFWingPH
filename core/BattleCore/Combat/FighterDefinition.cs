@@ -158,6 +158,11 @@ public sealed class FighterDefinition
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
     public SourceRootNeutralProgram? SourceNeutral {get;}
+    // The internal native probes do not grant a public fighter document or
+    // copied move list permission to participate in this isolated duel.
+    internal bool ReflectionProbe { get; init; }
+    internal bool SequenceProbeOpponent { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StrikeSequenceProfile? Sequence { get; internal init; }
     internal LaunchReactionProfile? SequenceLanding { get; init; }
     internal SourceLiteralProgram? LiteralRoot { get; init; }

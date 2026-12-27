@@ -7,42 +7,6 @@ namespace NewKOF.BattleCore.Simulation;
 
 public sealed partial class BattleSimulation
 {
-    // E5's native opponent is either the same linked definition or the
-    // isolated strike / single / repeated SP probe. A reflectable flag alone
-    // must not authorize a different character, damage rule or object program.
-    private static void RequireSequenceRoster(FightRoster roster)
-    {
-        foreach (var f in new[] { roster.Player1, roster.Player2 })
-        {
-            if (f.Sequence != null) continue;
-            if (f.Moves.Count != 1 || f.Commands.Count != 1 || f.DamageRules != null ||
-                f.OutgoingDamageMultiplier != 1 || f.IncomingDamageMultiplier != 1 ||
-                f.HitDefOnHitDefenseMultiplier != null || f.Movement.AutomaticAirTechRise != FixedPoint.Zero)
-                throw new NotSupportedException("Unknown opponent for the measured sequence.");
-            var move = f.Moves[0];
-            if (move is { StartupFrames: 1, ActiveFrames: 1, RecoveryFrames: 2, Projectiles.Count: 0,
-                Attacks.Count: 1 } && move.Attacks[0] is { Damage: 43, HitstunFrames: 10, CounterHitBonus: null } strike &&
-                strike.OffsetForward == 185 && strike.OffsetUp == 65 && strike.HalfWidth == 45 && strike.HalfHeight == 5)
-                continue;
-            if (move is not { StartupFrames: 1, ActiveFrames: 3, RecoveryFrames: 60, Attacks.Count: 0,
-                    Projectiles.Count: 1 or 2 })
-                throw new NotSupportedException("Unmeasured incoming action.");
-            for (int i = 0; i < move.Projectiles.Count; i++)
-            {
-                var p = move.Projectiles[i];
-                var hit = p.Hit;
-                bool joint = move.Projectiles.Count == 1 && hit.OffsetForward == -155 && hit.OffsetUp == 125;
-                if (p.ProjectileTypeId != (i == 0 ? "8100" : "8102") || p.SpawnAtActiveFrame != i * 2 ||
-                    p.LifetimeFrames != 48 || p.SpeedX != 10 || p.SpeedY != FixedPoint.Zero || p.Timeline != null ||
-                    p.Interaction != new ProjectileInteractionProfile(reflectable: true, clashesWithProjectiles: false) ||
-                    !joint && (hit.OffsetForward != 25 || hit.OffsetUp != 65) || hit.HalfWidth != 5 ||
-                    hit.HalfHeight != 5 || hit.Damage != 43 || hit.HitstopFrames != 2 || hit.HitstunFrames != 10 ||
-                    hit.CounterHitBonus != null)
-                    throw new NotSupportedException("Unmeasured incoming projectile.");
-            }
-        }
-    }
-
     // The loader bounds this feature to a single verified ground sequence. Its
     // controller clock is the move clock, not the global frame or a replay row.
     private static int Activation(StrikeSequenceProfile profile, int index)

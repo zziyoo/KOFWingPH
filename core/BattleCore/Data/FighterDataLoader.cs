@@ -127,7 +127,7 @@ public static partial class FighterDataLoader
                 $"JSON 格式错误（含未知字段、类型不符或多余逗号）：{ex.Message}", ex);
         }
 
-        if (!reflectionProbe && sequence == null && dto.Moves?.Any(m => m.Cancels?.Any(c => c.RequiresWhiff) == true) == true)
+        if (!reflectionProbe && sequence == null && dto.Moves?.Any(m => m?.Cancels?.Any(c => c?.RequiresWhiff == true) == true) == true)
             throw Fail(sourceName, "requiresWhiff", "Only measured hidden cancel windows are supported.");
         int schema = RequiredInt(dto.SchemaVersion, sourceName, "schemaVersion");
         if (schema != LegacySchemaVersion && schema != SupportedSchemaVersion)
@@ -211,7 +211,8 @@ public static partial class FighterDataLoader
                     ? schema!=SupportedSchemaVersion?throw new ArgumentException("Root-neutral requires schema v2."):SourceRootNeutralProgram.Parse(neutral):null,
                 winnerClockCorpus:dto.WinnerClockSource is {} owned ? SourceWinnerClockCorpus.Parse(owned):null,
                 hitDefOnHitDefenseMultiplier:dto.HitDefOnHitDefenseMultiplier is {} defense
-                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program, Sequence = sequence, SequenceLanding = landing },
+                    ? DamageFraction(defense,sourceName,"hitDefOnHitDefenseMultiplier"):null) { LiteralRoot = program, Sequence = sequence, SequenceLanding = landing,
+                    ReflectionProbe = reflectionProbe },
             sourceName, "<definition>");
         var reflectors = moves.Where(m => m.Projectiles.Any(p => p.ReflectionHelper != null)).ToArray();
         if (reflectors.Length != 0 && sequence is null && !reflectionProbe)

@@ -260,8 +260,19 @@ public sealed partial class BattleSimulation
                 f.Moves.Any(m => m.SourceProgram != null || m.Throws.Count != 0 || m.StrikeCapture != null ||
                     m.Reversals.Count != 0))))
             throw new NotSupportedException("Unverified joint controller for a reflection duel.");
-        if (_roster.Player1.Sequence != null || _roster.Player2.Sequence != null)
-            RequireSequenceRoster(_roster);
+        if (_hasReflection)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var owner = _roster.Fighter(i);
+                var peer = _roster.Fighter(1-i);
+                if (owner.Sequence == null && !owner.ReflectionProbe &&
+                    owner.Moves.Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null)))
+                    throw new NotSupportedException("A copied sensor lacks its verified hidden definition.");
+                if (owner.Sequence != null && peer.Sequence == null && !peer.SequenceProbeOpponent)
+                    throw new NotSupportedException("Only the verified mirror or its native trial may enter.");
+            }
+        }
         if (_roster.Player1.LiteralRoot != null || _roster.Player2.LiteralRoot != null)
         {
             int seat = _roster.Player1.LiteralRoot != null ? 0 : 1;

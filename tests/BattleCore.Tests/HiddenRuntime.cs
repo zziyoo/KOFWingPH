@@ -77,11 +77,8 @@ public sealed class HiddenSequenceTests
     internal static (BattleSimulation Sim, BattleState Initial, FrameInput[] Tape) Joint(int seat)
     {
         var sample = Read("state1000-joint.json")["cases"]![seat]!;
-        var incoming = new ProjectileDefinition("8100",
-            new AttackDefinition(-155,125,5,5,damage:43,hitstopFrames:2,hitstunFrames:10),
-            10,lifetimeFrames:48,interaction:new(reflectable:true,clashesWithProjectiles:false));
         string name = "joint_p" + (seat+1);
-        var roster = E3.WithOpponent(name, HiddenRuntime.Zero, inputShot:incoming).Roster;
+        var roster = E3.WithOpponent(name, HiddenRuntime.Zero).Roster;
         var sim = new BattleSimulation(roster,new StageDefinition(-160,160,0,30));
         var initial = seat == 0 ? HiddenRuntime.Start(-70,-30,seat) : HiddenRuntime.Start(30,70,seat);
         FrameInput Input(int t)

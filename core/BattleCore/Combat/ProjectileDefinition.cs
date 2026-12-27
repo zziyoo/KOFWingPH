@@ -156,6 +156,7 @@ public sealed class ProjectileDefinition
     public ProjectileInteractionProfile? Interaction { get; }
 
     /// <summary>When set, the spawn slot creates a sensor. Only its first contact fires this definition.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ReflectionHelperProfile? ReflectionHelper { get; }
 
     /// <summary>单帧速度上限（健全性边界）。</summary>
