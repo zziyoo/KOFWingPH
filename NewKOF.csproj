@@ -27,6 +27,7 @@
     <Compile Include="scripts\**\*.cs" />
     <Compile Include="tests\Stage3D\*.cs" Condition="'$(NewKofStage3DAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\DebugBoxToggleProbe.cs" Condition="'$(NewKofDebugBoxAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\MechanicsProbe.cs" Condition="'$(NewKofMechanicsAcceptance)'=='true'" />
     <Compile Include="tests\GodotPaletteAcceptance\PaletteRenderProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />
   </ItemGroup>
 

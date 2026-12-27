@@ -213,6 +213,8 @@ public sealed partial class GameHud : Control
             _counter[seat] = Text(new Rect2(0, 0, 212, 36), 25, _extra,
                 seat == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, Color.FromHtml("#FFAC52"));
             _counter[seat].Text = L10n.T("hud.counter");
+            _counter[seat].AddThemeColorOverride("font_outline_color", Color.FromHtml("#190D21"));
+            _counter[seat].AddThemeConstantOverride("outline_size", 5);
             _counter[seat].Visible = false;
         }
         PlaceCounters();

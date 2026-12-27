@@ -311,7 +311,7 @@ public sealed partial class GameRoot : Control
         return ThemeDB.FallbackFont;
     }
 
-    private static Font Variation(Font baseFont, float weight)
+    internal static Font Variation(Font baseFont, float weight)
     {
         var variation = new FontVariation
         {
