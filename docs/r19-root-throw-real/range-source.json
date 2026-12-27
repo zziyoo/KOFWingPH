@@ -1,0 +1,604 @@
+{
+  "base": "bfd8748047c4a2cccf6a96d1eb0b02ae4a6514af",
+  "sourceRevision": "0d191a83f4841e4ff754811bf3a5f979fed92878",
+  "scope": "source-only",
+  "checkedByRole": {
+    "issuer": 19,
+    "peer": 46
+  },
+  "sourceTests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "generatedPrivateProfiles": 1,
+  "verifiedNativePairs": 0,
+  "newlyExecutableSites": 0,
+  "closedNonmirrorRoutes": 0,
+  "finalRuntimeLinks": 0,
+  "rosterChanges": 0,
+  "proof": {
+    "checked": 65,
+    "checkedSha256": "f2fc0a9b589e43d6860b5e33f8ca3400c8b7e5b54c73d812c9272fbf6482e6fd",
+    "issuer": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+    "peer": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+    "sha256": "f176dcda81d397fa4cc6699d45caf9feb25c736cc3ad72b342656851b71f1a0c",
+    "normal": "16af1097dc69f81de44a98f2d54f1fcbab113c5bdbcc92b502dd5933321f492d",
+    "special": "71f42b8f73b2fb64f542b816ae0b2f75dae926597bdc69bfc8794b65106f605e",
+    "inventory": [
+      {
+        "key": "krizalid",
+        "archive": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+        "definition": "a2da0b4195f728ed6925145929bcb610d865153ba63f1530f7ac046c978490cd",
+        "own": [],
+        "borrowedNumbersInOwnBank": [
+          820,
+          822
+        ],
+        "verifiedReceiverFrames": [
+          10,
+          2,
+          8,
+          7
+        ],
+        "missing": [
+          "stcommon"
+        ],
+        "selectedPeer": false
+      },
+      {
+        "key": "kyo",
+        "archive": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+        "definition": "f0c91f5ef7a72122ff91af59f36c21ab92a3596f758073ddb1527e7593027b3c",
+        "own": [
+          5150
+        ],
+        "borrowedNumbersInOwnBank": [
+          820
+        ],
+        "verifiedReceiverFrames": [
+          10,
+          2,
+          8,
+          7
+        ],
+        "missing": [
+          "stcommon"
+        ],
+        "selectedPeer": false
+      },
+      {
+        "key": "rugal",
+        "archive": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+        "definition": "622dee4e4c5165aaf749e6467b173453bde57636f2b3169e1a082a55f3aad8eb",
+        "own": [
+          5100,
+          5101,
+          5110,
+          5120,
+          5150
+        ],
+        "borrowedNumbersInOwnBank": [],
+        "verifiedReceiverFrames": [
+          10,
+          2,
+          8,
+          7
+        ],
+        "missing": [],
+        "selectedPeer": true
+      },
+      {
+        "key": "terry",
+        "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+        "definition": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7",
+        "own": [
+          5100,
+          5101,
+          5110,
+          5120,
+          5150
+        ],
+        "borrowedNumbersInOwnBank": [
+          820
+        ],
+        "verifiedReceiverFrames": [
+          10,
+          2,
+          8,
+          7
+        ],
+        "missing": [],
+        "selectedPeer": false
+      },
+      {
+        "key": "zero",
+        "archive": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+        "definition": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+        "own": [
+          5100,
+          5101,
+          5110,
+          5120,
+          5150
+        ],
+        "borrowedNumbersInOwnBank": [
+          820,
+          822,
+          1502,
+          1406
+        ],
+        "verifiedReceiverFrames": [
+          10,
+          2,
+          8,
+          7
+        ],
+        "missing": [],
+        "selectedPeer": false
+      }
+    ],
+    "commandLimit": 54,
+    "standingNT": 67,
+    "commandExclusive256": 14080,
+    "standingST": 100,
+    "crouchST": 102
+  },
+  "verifiedConditions": [
+    {
+      "role": "issuer",
+      "state": -2,
+      "ordinal": 70,
+      "line": 678,
+      "kind": "nothitby"
+    },
+    {
+      "role": "issuer",
+      "state": -2,
+      "ordinal": 71,
+      "line": 685,
+      "kind": "nothitby"
+    },
+    {
+      "role": "issuer",
+      "state": -1,
+      "ordinal": 8,
+      "line": 678,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": -1,
+      "ordinal": 23,
+      "line": 873,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": 100,
+      "ordinal": 1,
+      "line": 610,
+      "kind": "velset"
+    },
+    {
+      "role": "issuer",
+      "state": 100,
+      "ordinal": 4,
+      "line": 625,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": 101,
+      "ordinal": 0,
+      "line": 655,
+      "kind": "ctrlset"
+    },
+    {
+      "role": "issuer",
+      "state": 101,
+      "ordinal": 1,
+      "line": 661,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": 210,
+      "ordinal": 0,
+      "line": 487,
+      "kind": "velset"
+    },
+    {
+      "role": "issuer",
+      "state": 210,
+      "ordinal": 1,
+      "line": 493,
+      "kind": "velset"
+    },
+    {
+      "role": "issuer",
+      "state": 210,
+      "ordinal": 6,
+      "line": 518,
+      "kind": "hitdef"
+    },
+    {
+      "role": "issuer",
+      "state": 210,
+      "ordinal": 7,
+      "line": 553,
+      "kind": "ctrlset"
+    },
+    {
+      "role": "issuer",
+      "state": 210,
+      "ordinal": 8,
+      "line": 559,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": 215,
+      "ordinal": 0,
+      "line": 578,
+      "kind": "velset"
+    },
+    {
+      "role": "issuer",
+      "state": 215,
+      "ordinal": 1,
+      "line": 584,
+      "kind": "velset"
+    },
+    {
+      "role": "issuer",
+      "state": 215,
+      "ordinal": 6,
+      "line": 609,
+      "kind": "hitdef"
+    },
+    {
+      "role": "issuer",
+      "state": 215,
+      "ordinal": 7,
+      "line": 644,
+      "kind": "ctrlset"
+    },
+    {
+      "role": "issuer",
+      "state": 215,
+      "ordinal": 8,
+      "line": 650,
+      "kind": "changestate"
+    },
+    {
+      "role": "issuer",
+      "state": 800,
+      "ordinal": 3,
+      "line": 2728,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": -2,
+      "ordinal": 10,
+      "line": 79,
+      "kind": "nothitby"
+    },
+    {
+      "role": "peer",
+      "state": -2,
+      "ordinal": 12,
+      "line": 93,
+      "kind": "defencemulset"
+    },
+    {
+      "role": "peer",
+      "state": -2,
+      "ordinal": 197,
+      "line": 2475,
+      "kind": "varset"
+    },
+    {
+      "role": "peer",
+      "state": -2,
+      "ordinal": 198,
+      "line": 2480,
+      "kind": "varset"
+    },
+    {
+      "role": "peer",
+      "state": 0,
+      "ordinal": 0,
+      "line": 9,
+      "kind": "nothitby"
+    },
+    {
+      "role": "peer",
+      "state": 0,
+      "ordinal": 2,
+      "line": 21,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 10,
+      "ordinal": 0,
+      "line": 73,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 10,
+      "ordinal": 2,
+      "line": 85,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 12,
+      "ordinal": 0,
+      "line": 110,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 20,
+      "ordinal": 1,
+      "line": 129,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 20,
+      "ordinal": 2,
+      "line": 134,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 20,
+      "ordinal": 3,
+      "line": 139,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 20,
+      "ordinal": 4,
+      "line": 146,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 40,
+      "ordinal": 9,
+      "line": 296,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 40,
+      "ordinal": 10,
+      "line": 301,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 50,
+      "ordinal": 5,
+      "line": 600,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 50,
+      "ordinal": 7,
+      "line": 612,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 52,
+      "ordinal": 1,
+      "line": 641,
+      "kind": "posset"
+    },
+    {
+      "role": "peer",
+      "state": 52,
+      "ordinal": 2,
+      "line": 646,
+      "kind": "ctrlset"
+    },
+    {
+      "role": "peer",
+      "state": 52,
+      "ordinal": 4,
+      "line": 658,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 3,
+      "line": 2033,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 5,
+      "line": 2047,
+      "kind": "posset"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 6,
+      "line": 2052,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 7,
+      "line": 2057,
+      "kind": "velmul"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 8,
+      "line": 2062,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 12,
+      "line": 2085,
+      "kind": "posfreeze"
+    },
+    {
+      "role": "peer",
+      "state": 5100,
+      "ordinal": 13,
+      "line": 2089,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5101,
+      "ordinal": 0,
+      "line": 2108,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5101,
+      "ordinal": 2,
+      "line": 2122,
+      "kind": "hitfallvel"
+    },
+    {
+      "role": "peer",
+      "state": 5101,
+      "ordinal": 3,
+      "line": 2126,
+      "kind": "posset"
+    },
+    {
+      "role": "peer",
+      "state": 5101,
+      "ordinal": 4,
+      "line": 2131,
+      "kind": "veladd"
+    },
+    {
+      "role": "peer",
+      "state": 5101,
+      "ordinal": 5,
+      "line": 2136,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 2,
+      "line": 2160,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 5,
+      "line": 2180,
+      "kind": "posset"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 9,
+      "line": 2206,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 11,
+      "line": 2220,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 12,
+      "line": 2228,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5110,
+      "ordinal": 14,
+      "line": 2242,
+      "kind": "velmul"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 0,
+      "line": 2270,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 2,
+      "line": 2284,
+      "kind": "velset"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 3,
+      "line": 2289,
+      "kind": "nothitby"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 5,
+      "line": 2300,
+      "kind": "nothitby"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 6,
+      "line": 2306,
+      "kind": "nothitby"
+    },
+    {
+      "role": "peer",
+      "state": 5120,
+      "ordinal": 7,
+      "line": 2312,
+      "kind": "changestate"
+    },
+    {
+      "role": "peer",
+      "state": 5150,
+      "ordinal": 3,
+      "line": 2350,
+      "kind": "changeanim"
+    },
+    {
+      "role": "peer",
+      "state": 5150,
+      "ordinal": 6,
+      "line": 2368,
+      "kind": "nothitby"
+    }
+  ]
+}
