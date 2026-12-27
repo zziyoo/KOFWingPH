@@ -40,13 +40,16 @@ public sealed class ReflectionSourceTests
     }
 
     private static readonly JsonSerializerOptions Options = SnapshotOptions();
-    private static byte[] Save(BattleState state) => JsonSerializer.SerializeToUtf8Bytes(state, Options);
+    internal static byte[] Save(BattleState state) => JsonSerializer.SerializeToUtf8Bytes(state, Options);
 
-    private static BattleState Restore(BattleState state)
+    internal static BattleState Decode(byte[] wire) =>
+        Copy(JsonSerializer.Deserialize<BattleState>(wire, Options)!);
+
+    internal static BattleState Restore(BattleState state)
     {
         var wire = Save(state);
         // Re-enter the BattleState constructor for validation and freeze its collections.
-        var restored = Copy(JsonSerializer.Deserialize<BattleState>(wire, Options)!);
+        var restored = Decode(wire);
         Assert.Equal(wire, Save(restored));
         Assert.NotSame(state.Fighter(0).Recognition, restored.Fighter(0).Recognition);
         return restored;
