@@ -50,6 +50,7 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public uint? CommonRunVelocityBits {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? CommonDescentStartTick {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommonBackdashFrame? CommonBackdashCursor {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommonGuardFrame? CommonGuardCursor {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommonDustRequest? CommonBackdashDust {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningAnimExitReceipt? NativeOpeningExitReceipt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningBranchReceipt? NativeOpeningBranchReceipt {get;init;}
@@ -60,6 +61,8 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
         if(Fingerprint is not {Length:64} || Fingerprint.Any(c=>!(c is >='0' and <='9' or >='A' and <='F')) ||
             State<0 || Ticks<0 || EntryFrame<0 || Animation<0 || AnimationTick is <0 or >3599 || AirControlTick is <0 or >3600)
             throw new ArgumentException("Invalid source root-neutral snapshot.");
+        if(CommonGuardCursor is {} guard && (State is not(120 or 130 or 131 or 140)||guard.State!=State||guard.Time!=Ticks||guard.TerminalRequested||CommonBackdashCursor.HasValue||CommonRunVelocityBits.HasValue||CommonWalkVelocityBits.HasValue))
+            throw new ArgumentException("Invalid public guard checkpoint.");
         if(CommonBackdashCursor is {} bb &&
             (State is not (105 or 106 or 0)||bb.State!=State||bb.Time!=Ticks||CommonRunVelocityBits.HasValue||CommonWalkVelocityBits.HasValue||
                 CommonBackdashDust!=(State==106&&Ticks==3?new SourceCommonDustRequest(106,2,0,0,1):(SourceCommonDustRequest?)null))||

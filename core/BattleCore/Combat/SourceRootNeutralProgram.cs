@@ -122,7 +122,7 @@ public sealed partial class SourceRootNeutralProgram
             Fields(a,"animation","total","loopStart","held","starts","hurtboxes");
             int animation=a.GetProperty("animation").GetInt32(),total=a.GetProperty("total").GetInt32();
             bool held=a.GetProperty("held").GetBoolean();
-            if(held && SourceAirClock && !(_commonFlight?.AnimationIds.Contains(animation)==true) && !(HasPublicCrouch && animation==11))throw new ArgumentException("Root-neutral AIR clock needs finite animations.");
+            if(held && SourceAirClock && !(_commonFlight?.AnimationIds.Contains(animation)==true) && !(HasPublicCrouch && animation==11) && !(HasPublicGuard && animation is 130 or 131))throw new ArgumentException("Root-neutral AIR clock needs finite animations.");
             var loop=a.GetProperty("loopStart");int? start=loop.ValueKind==JsonValueKind.Null?null:loop.GetInt32();
             var starts=a.GetProperty("starts").EnumerateArray().Take(129).Select(i=>i.GetInt32()).ToArray();
             var boxes=a.GetProperty("hurtboxes").EnumerateArray().Take(129).Select(e=>(IReadOnlyList<FixedRect>)Array.AsReadOnly(
@@ -160,6 +160,7 @@ public sealed partial class SourceRootNeutralProgram
             actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
+        fighter.SourceNeutral?.CommonGuardCursor.HasValue==true?AdmitsGuardCursor(fighter):
         fighter.SourceNeutral?.CommonBackdashCursor.HasValue==true?AdmitsBackdashCursor(fighter):
         HasPublicCrouch && fighter.SourceNeutral is {State:10 or 11 or 12} ?
             fighter.Health>0 && fighter.LogicState==(fighter.SourceNeutral.State==12?FighterLogicState.Standing:FighterLogicState.Crouching) &&
@@ -177,7 +178,7 @@ public sealed partial class SourceRootNeutralProgram
 
     internal void Validate(SourceRootNeutralState active)
     {
-        if(active.CommonBackdashCursor.HasValue&&!HasPublicBackdash || active.CommonDescentStartTick.HasValue && !(HasDescendingFlight&&active.State==50) || active.CommonRunVelocityBits.HasValue && !HasPublicRun || active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
+        if(active.CommonGuardCursor.HasValue&&!HasPublicGuard || active.CommonBackdashCursor.HasValue&&!HasPublicBackdash || active.CommonDescentStartTick.HasValue && !(HasDescendingFlight&&active.State==50) || active.CommonRunVelocityBits.HasValue && !HasPublicRun || active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
             !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total ||
             SourceAirClock!=active.AirControlTick.HasValue || active.AirControlTick is int clock &&
                 (clock<0 || clock>air.Total || clock!=active.AnimationTick+1 &&

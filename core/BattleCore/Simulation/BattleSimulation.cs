@@ -598,7 +598,7 @@ public sealed partial class BattleSimulation
         {
             FighterState fighter = state.Fighters[seat];
             if(_roster.Fighter(seat).SourceNeutral is {HasPublicCrouch:true} &&
-                fighter.LogicState==FighterLogicState.Crouching && fighter.SourceNeutral?.State is not (10 or 11))
+                fighter.LogicState==FighterLogicState.Crouching && fighter.SourceNeutral?.State is not (10 or 11) && fighter.SourceNeutral?.CommonGuardCursor is null)
                 throw new ArgumentException("Public crouch checkpoint lost its source owner.");
             if(_roster.Fighter(seat).SourceNeutral is {HasAuthoredJump:true} &&
                 fighter.LogicState==FighterLogicState.PreJump && fighter.SourceNeutral?.State!=40)
@@ -997,8 +997,10 @@ public sealed partial class BattleSimulation
             bool literalStanding = literal != null && literalNext is { Ctrl:true };
             bool rootOverride = roots?[i] is { } action && (action.Interrupt ||
                 action.LocksAction && !fighter.IsInMove && fighter.StunRemainingFrames == 0 && !HasHitMoveType(fighter.LogicState));
-            bool publicBackdashActive=definition.SourceNeutral?.OwnsPublicBackdash(fighter,recognition,bits,state.Frame)==true;
-            FighterActionTick tick = publicBackdashActive?new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null) : rootOverride
+            var guardInput=resolved;bool sourceThreat=definition.SourceNeutral?.HasPublicGuard==true&&fighter.PositionY==FixedPoint.Zero&&opponent.PositionY==FixedPoint.Zero&&HasGuardThreat(state,i);
+            bool publicGuardActive=definition.SourceNeutral?.OwnsPublicGuard(fighter,guardInput,sourceThreat)==true;
+            bool publicBackdashActive=!publicGuardActive&&definition.SourceNeutral?.OwnsPublicBackdash(fighter,recognition,bits,state.Frame)==true;
+            FighterActionTick tick = publicGuardActive||publicBackdashActive?new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null) : rootOverride
                 ? new(fighter.IsAirborne ? FighterLogicState.Airborne : FighterLogicState.Standing, null, 0, recognition, null)
                 : literalStanding || nativeEntryTick
                 ? new(FighterLogicState.Standing,null,0,recognition,null)
@@ -1048,8 +1050,8 @@ public sealed partial class BattleSimulation
                 resolved=default;
             }
             var walkRoot=definition.SourceNeutral;
-            bool publicRunActive=!publicBackdashActive&&walkRoot?.OwnsPublicRun(fighter,recognition,bits,state.Frame)==true;
-            bool publicWalkActive=!publicBackdashActive&&!publicRunActive && walkRoot is {HasPublicWalk:true} &&
+            bool publicRunActive=!publicGuardActive&&!publicBackdashActive&&walkRoot?.OwnsPublicRun(fighter,recognition,bits,state.Frame)==true;
+            bool publicWalkActive=!publicGuardActive&&!publicBackdashActive&&!publicRunActive && walkRoot is {HasPublicWalk:true} &&
                 (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
                  !resolved.Up&&!resolved.Down&&walkRoot.OwnsPublicWalk(fighter,resolved.Back,resolved.Forward));
             if(publicWalkActive&&walkRoot!.HasMotionCommand(definition.FindMoveByIdOrNull(tick.MoveId)))publicWalkActive=false;
@@ -1178,7 +1180,15 @@ public sealed partial class BattleSimulation
             LaunchReactionState? enteredGroundTech = null;
             HitRecoveryState hitRecovery = fighter.RecoveryAfterHit;
 
-            if(publicBackdashActive)
+            if(publicGuardActive)
+            {
+                if(fighter.PositionX==opponent.PositionX||(fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
+                    throw new ArgumentException("Unproved public guard facing.");
+                var guard=definition.SourceNeutral!.StepPublicGuard(fighter,state.Frame,guardInput,sourceThreat);
+                publicWalkCursor=guard;
+                logic=guard.CommonGuardCursor?.Posture=="C"||guard.State==11?FighterLogicState.Crouching:FighterLogicState.Standing;
+            }
+            else if(publicBackdashActive)
             {
                 if(fighter.PositionX==opponent.PositionX||(fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
                     throw new ArgumentException("Unproved public backdash facing.");
@@ -2296,11 +2306,16 @@ public sealed partial class BattleSimulation
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
         if(nextObjects?.PhaseModel==true)snapshotVersion=BattleState.SourceObjectPhasesVersion;
+        for(int i=0;i<nextFighters.Length;i++)
+            if(outcomes[i] is not null&&(state.Fighter(i).SourceNeutral?.CommonGuardCursor is not null||
+                candidates[i].PublicWalkCursor?.CommonGuardCursor is not null))
+                throw new ArgumentException("Unproved source guard contact/reaction.");
         // Real post-source contacts can interrupt the neutral program on either seat.
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)
             if(nextFighters[i].SourceNeutral is not null &&
-                ((nextFighters[i].SourceNeutral?.State==105 ? nextFighters[i].LogicState!=FighterLogicState.BackDash :
+                ((nextFighters[i].SourceNeutral?.CommonGuardCursor is {} guard ? nextFighters[i].LogicState!=(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing) :
+                 nextFighters[i].SourceNeutral?.State==105 ? nextFighters[i].LogicState!=FighterLogicState.BackDash :
                  nextFighters[i].SourceNeutral?.State==106 ? nextFighters[i].LogicState!=FighterLogicState.BackDashLanding :
                  nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
                  _roster.Fighter(i).SourceNeutral?.HasAuthoredJump==true && nextFighters[i].SourceNeutral?.State==40 ? nextFighters[i].LogicState!=FighterLogicState.PreJump :

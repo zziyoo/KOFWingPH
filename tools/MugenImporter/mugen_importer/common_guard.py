@@ -9,9 +9,12 @@ BYTECODE='919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8'
 def program(source,library,ir,sources,root,require,pin):
     # Additional pinned bytecode proof: own ChangeState short-circuits
     # through StateBlock and CallFunction. Not needed by old import scopes.
-    root=root.resolve();entry=root/'src/bytecode.go'
-    require(entry.resolve().is_relative_to(root) and entry.is_file() and entry.stat().st_size<4*1024**2,'missing pinned guard bytecode')
-    require(sha256(entry.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==BYTECODE,'unexpected guard bytecode digest')
+    if root is None:
+        require(source.guard_bytecode==BYTECODE,'missing archive-bound guard bytecode proof')
+    else:
+        root=root.resolve();entry=root/'src/bytecode.go'
+        require(entry.resolve().is_relative_to(root) and entry.is_file() and entry.stat().st_size<4*1024**2,'missing pinned guard bytecode')
+        require(sha256(entry.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==BYTECODE,'unexpected guard bytecode digest')
     require({120,130,131,140}<=set(library['selected']),'local guard state shadows public source')
     require(not any(re.search(r'(?im)^\s*\[Function\b',text) for text in sources.values()),'unproved competing local function')
     rows=source.text.splitlines()

@@ -20,6 +20,9 @@ public sealed partial class SourceRootNeutralProgram
     private readonly bool _motionHost;
     private readonly SourceCommonRunProgram? _publicRun;
     private readonly SourceCommonBackdashProgram? _publicBackdash;
+    private readonly SourceCommonGuardProgram? _publicGuard;
+    private readonly int _guardDistance;
+    internal bool HasPublicGuard => _publicGuard is not null;
     private readonly int _backdashWindow;
     internal bool HasPublicBackdash=>_publicBackdash is not null;
     private readonly int _runWindow;
@@ -47,7 +50,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool bbHost=host=="controlled-motion-common-run-backdash-v1";
+        bool guardHost=host=="controlled-motion-common-ground-guard-v1";
+        bool bbHost=guardHost||host=="controlled-motion-common-run-backdash-v1";
         HasDescendingFlight=bbHost||host=="controlled-motion-common-run-descent-v1";
         bool runHost=HasDescendingFlight||host=="controlled-motion-common-run-v1";
         _motionHost=runHost||host=="controlled-motion-common-crouch-return-v1";
@@ -69,6 +73,7 @@ public sealed partial class SourceRootNeutralProgram
         if (walkHost) fields = [..fields,"commonWalk"];
         if(runHost)fields=[..fields,"commonRun","commonRunEntry"];
         if(bbHost)fields=[..fields,"commonBackdash","commonBackdashEntry"];
+        if(guardHost)fields=[..fields,"commonGuard","commonGuardDistance"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         if (airHost)
         {
@@ -137,7 +142,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1" or "controlled-motion-common-run-descent-v1" or "controlled-motion-common-run-backdash-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1" or "controlled-motion-common-run-descent-v1" or "controlled-motion-common-run-backdash-v1" or "controlled-motion-common-ground-guard-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -156,7 +161,30 @@ public sealed partial class SourceRootNeutralProgram
             if(!_publicWalk.ExactHostVelocities||_common.StandFrictionBits!=_publicWalk.StandFrictionBits||_commonEntries.ContainsKey(20))
                 throw new ArgumentException("Unproved exact public walk velocity or ownership.");
         }
+        if(guardHost)
+        {
+            _publicGuard=SourceCommonGuardProgram.Parse(row.GetProperty("commonGuard"));
+            var receipt=row.GetProperty("commonGuardDistance");
+            Fields(receipt,"front","back","file","line","bytecodeSha256");
+            _guardDistance=receipt.GetProperty("front").GetInt32();
+            if(_guardDistance is <1 or >512||receipt.GetProperty("back").GetInt32()!=0||
+                receipt.GetProperty("bytecodeSha256").GetString()!="919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8"||
+                string.IsNullOrEmpty(receipt.GetProperty("file").GetString())||receipt.GetProperty("line").GetInt32()<1||
+                _commonEntries.Keys.Any(n=>n is 120 or 130 or 131 or 140))
+                throw new ArgumentException("Unproved owned source guard distance.");
+        }
         var air = ReadAir(row);
+        if(guardHost)
+        {
+            foreach(var a in row.GetProperty("commonGuard").GetProperty("program").GetProperty("animations").EnumerateArray())
+            {
+                int id=a.GetProperty("action").GetInt32();var durations=a.GetProperty("durations");
+                if(!air.TryGetValue(id,out var timeline)||timeline.Held!=(id is 130 or 131)||timeline.LoopStart.HasValue||
+                    timeline.Total!=_publicGuard!.Duration(id)||timeline.Starts.Length!=durations.GetArrayLength())
+                    throw new ArgumentException("Unproved guard AIR owner.");
+                int tick=0;for(int i=0;i<timeline.Starts.Length;i++){if(timeline.Starts[i]!=tick)throw new ArgumentException("Guard AIR drift.");tick+=durations[i].GetInt32()==-1?1:durations[i].GetInt32();}
+            }
+        }
         if(runHost)
         {
             var run=row.GetProperty("commonRun");
@@ -324,12 +352,13 @@ public sealed partial class SourceRootNeutralProgram
             ? new(row, common) : new(row, allowNativeOpeningRandom);
 
     internal void ValidateCommonOwner(string fighterId, IReadOnlyList<CommandDefinition> commands,
-        IReadOnlyList<MoveDefinition> moves, MovementDefinition movement)
+        IReadOnlyList<MoveDefinition> moves, MovementDefinition movement,FixedPoint? guardDistance=null)
     {
         if (!IsCommon) return;
         if (_owner != fighterId || moves.Count != _commonEntries.Count || commands.Count != _commonEntries.Count)
             throw new ArgumentException("Common root needs exactly the owned actions and commands.");
         if(HasPublicRun&&_runWindow>commands.Max(c=>c.MaxSequenceFrames)||HasPublicBackdash&&_backdashWindow>commands.Max(c=>c.MaxSequenceFrames))throw new ArgumentException("Run time exceeds owned direction history.");
+        if(HasPublicGuard&&guardDistance!=FixedPoint.FromInt(_guardDistance))throw new ArgumentException("Unproved definition guard distance.");
         var seen = new HashSet<int>();
         var seenCommands = new HashSet<string>(StringComparer.Ordinal);
         var expectedAir = new HashSet<int> { 0, 5, _landingAir ?? 0 };
@@ -349,6 +378,7 @@ public sealed partial class SourceRootNeutralProgram
         if(HasPublicWalk)expectedAir.UnionWith([20,21]);
         if(HasPublicRun)expectedAir.Add(100);
         if(HasPublicBackdash)expectedAir.UnionWith([105,47]);
+        if(HasPublicGuard)expectedAir.UnionWith([120,121,130,131,140,141]);
         foreach (var move in moves)
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
@@ -365,6 +395,7 @@ public sealed partial class SourceRootNeutralProgram
                 move.Throws.Count != 0 || move.Projectiles.Count != 0 || move.Reversals.Count != 0 ||
                 !move.ExcludeFromActionBuffer || move.ActionBufferFrames.HasValue)
                 throw new ArgumentException("Unproved external root action, input permission or return.");
+            if(HasPublicGuard&&(move.GuardThreatFrames!=move.TotalFrames||move.GuardThreatBox.HasValue||p.ZeroAttackDistanceController.HasValue))throw new ArgumentException("Unproved source guard threat lifetime.");
             expectedAir.Add(p.Animation);
             var matching = commands.Where(cmd => cmd.CommandId == move.CommandId).ToArray();
             if (matching.Length != 1 || !seenCommands.Add(move.CommandId))
@@ -412,7 +443,7 @@ public sealed partial class SourceRootNeutralProgram
 
     internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits)
     {
-        if(fighter.MoveId!=null||!AdmitsMotion(fighter)||(fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true||fighter.SourceNeutral?.CommonRunVelocityBits.HasValue==true||fighter.SourceNeutral?.CommonBackdashCursor.HasValue==true))return false;
+        if(fighter.MoveId!=null||!AdmitsMotion(fighter)||(fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true||fighter.SourceNeutral?.CommonRunVelocityBits.HasValue==true||fighter.SourceNeutral?.CommonBackdashCursor.HasValue==true||fighter.SourceNeutral?.CommonGuardCursor.HasValue==true))return false;
         if(_postureEntries&&fighter.SourceNeutral is {State:11,Ticks:>0}&&fighter.LogicState==FighterLogicState.Crouching)
             return _commonEntries.Any(e=>_commonCrouchEntries.Contains(e.Key)&&bits==(InputBits.Down|e.Value));
         return fighter.LogicState==FighterLogicState.Standing && (frame==0||fighter.SourceNeutral is {State:0,Ticks:>0}) &&
@@ -433,6 +464,15 @@ public sealed partial class SourceRootNeutralProgram
     {
         if (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null)
             return false;
+        if(active.CommonGuardCursor is {} guard)
+        {
+            if(!HasPublicGuard||guard.State!=active.State||guard.Time!=active.Ticks||guard.Time<1||
+                guard.Animation!=active.Animation||active.CommonBackdashCursor.HasValue||active.CommonRunVelocityBits.HasValue||active.CommonWalkVelocityBits.HasValue)return false;
+            try{_publicGuard!.Validate(guard);}
+            catch(ArgumentException){return false;}
+            return active.AnimationTick==guard.ControlTick-1&&active.AirControlTick==guard.ControlTick;
+        }
+        if(active.State is 120 or 130 or 131 or 140)return false;
         if(active.CommonBackdashCursor is {} bb)
         {
             if(!HasPublicBackdash||active.CommonWalkVelocityBits.HasValue||active.CommonRunVelocityBits.HasValue||
@@ -561,6 +601,40 @@ public sealed partial class SourceRootNeutralProgram
             _publicCrouch.AdvanceClock(tick).VelocityX!=0)
             throw new InvalidOperationException("Unproved public crouch controller result.");
         return CommitPreparedFinite(current,new(current.Animation,current.AnimationTick,current.AirControlTick!.Value,true)).State;
+    }
+
+    internal bool OwnsPublicGuard(FighterState fighter,RelativeInput input,bool threat)
+    {
+        if(!HasPublicGuard||fighter.MoveId is not null)return false;
+        if(fighter.SourceNeutral?.CommonGuardCursor.HasValue==true)return true;
+        return threat&&input.Back&&!input.Up&&input.Attacks==InputBits.None&&
+            fighter.SourceNeutral is {State:0 or 11,Ticks:>0,CommonWalkVelocityBits:null,CommonRunVelocityBits:null,CommonBackdashCursor:null}&&
+            fighter.LogicState is FighterLogicState.Standing or FighterLogicState.Crouching&&AdmitsMotion(fighter);
+    }
+    internal bool AdmitsGuardCursor(FighterState actor)
+    {
+        if(!HasPublicGuard||actor.SourceNeutral?.CommonGuardCursor is not {} guard)return false;
+        return actor.Health>0&&actor.MoveId is null&&actor.LogicState==(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing)&&
+            actor.PositionY==FixedPoint.Zero&&actor.VelocityX==FixedPoint.Zero&&actor.VelocityY==FixedPoint.Zero&&
+            actor.SourceVelocityX==FixedPoint.Zero&&actor.SourceVelocityY==FixedPoint.Zero&&!actor.SourceVelocitySet;
+    }
+    internal SourceRootNeutralState StepPublicGuard(FighterState actor,int frame,RelativeInput input,bool threat)
+    {
+        if(!HasPublicGuard||actor.SourceNeutral is not {} prior||!AdmitsMotion(actor)||actor.MoveId is not null)
+            throw new ArgumentException("Invalid source guard owner.");
+        Validate(prior);
+        var before=prior.CommonGuardCursor??_publicGuard!.Enter(actor.LogicState==FighterLogicState.Crouching,true);
+        var step=_publicGuard!.Step(before,input.Back,input.Down,threat);var g=step.After;
+        if(step.ReturnState is int target)
+        {
+            if(target==11)return ReturnToPublicCrouch(actor,frame);
+            if(target==0)return StepCommon(Seed(frame,g.Animation,Math.Max(0,g.ControlTick-1)),actor,frame).State;
+            throw new ArgumentException("Unproved ground guard return.");
+        }
+        var next=new SourceRootNeutralState(_fingerprint,g.State,g.Time,g.Animation,g.ControlTick-1,
+            prior.CommonGuardCursor.HasValue&&prior.State==g.State&&step.FirstTransfer is null?prior.EntryFrame:frame)
+            {AirControlTick=g.ControlTick,CommonGuardCursor=g};
+        Validate(next);return next;
     }
 
     internal bool OwnsPublicBackdash(FighterState fighter,RecognitionState recognition,InputBits raw,int frame)

@@ -30,6 +30,7 @@ class CommonSource:
     archive: tuple
     air: str
     info: tuple
+    guard_bytecode: str | None = None
 
 
 def require(ok, message):
@@ -75,8 +76,14 @@ def resolve(directory, source, air, members, dependencies, missing):
     order = tuple((role, dependencies[role]) for role in [k for _, k in sorted(ranked)] + ['cmd'])
     require(all(name in source and name.lower().endswith(('.cns', '.cmd')) for _, name in order),
             'unverified authored state-file dialect')
+    # Optional extra source receipt. Existing scopes do not require the
+    # bytecode proof; only the new guard contract can consume it.
+    from .common_guard import BYTECODE
+    extra=root/'src/bytecode.go';guard_bytecode=None
+    if extra.resolve().is_relative_to(root) and extra.is_file() and extra.stat().st_size<4*1024**2:
+        if sha256(extra.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==BYTECODE:guard_bytecode=BYTECODE
     return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
-                        tuple(info.items()))
+                        tuple(info.items()),guard_bytecode)
 
 
 def parse_blocks(lines):
@@ -165,7 +172,7 @@ def program(number, begin, end, lines, ir, source, *, descending=False):
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False, public_run=False, descending=False, public_backdash=False):
+def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False, public_walk=False, public_run=False, descending=False, public_backdash=False, public_guard=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -230,6 +237,9 @@ def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=Fa
     if public_backdash:
         from .common_backdash import program as bb_program
         library['backdashProgram']=dict(program=bb_program(source,library,ir,require,PIN[FILE]),dependencyClosed=False,finalLinked=False)
+    if public_guard:
+        from .common_guard import program as guard_program
+        library['guardProgram']=dict(program=guard_program(source,library,ir,sources,None,require,PIN[FILE]),dependencyClosed=False,finalLinked=False)
     return library
 
 
@@ -238,7 +248,7 @@ def bind(library, dependency, kind):
     n = dependency['target']
     if not library or kind != 'changestate' or n not in library['selected']:
         return None
-    generated = any(p['program']['state'] == n for p in library['products']) or ('crouchProgram' in library and n in (10,11,12)) or ('backdashProgram' in library and n in (105,106))
+    generated = any(p['program']['state'] == n for p in library['products']) or ('crouchProgram' in library and n in (10,11,12)) or ('backdashProgram' in library and n in (105,106)) or ('guardProgram' in library and n in (120,130,131,140))
     dependency.update(adapter=None, provider='ikemen-common-zss',
                       definitionLine=library['declarations'][str(n)], sourceSha256=library['sha256'],
                       generated=generated, dependencyClosed=False, finalLinked=False)
@@ -291,6 +301,15 @@ def record(library, report):
             bind(library,dep,'changestate')
             report['states'].append(dict(state=n,file=FILE,line=row['line'],capability='ikemen-common-zss-backdash',
                                          dependencies=[dep],generated=True,closed=False,localSemantics=True))
+            for key in ('parsed','generated','parsedAllSourceStates'):report['coverage'][key]=sorted(set(report['coverage'][key])|{n})
+            report['unroutedStates']=sorted(set(report['unroutedStates'])|{n})
+
+
+    if 'guardProgram' in library:
+        for row in library['guardProgram']['program']['states']:
+            n=row['state']
+            report['states'].append(dict(state=n,file=FILE,line=row['line'],capability='ikemen-common-zss-ground-guard',
+                                         dependencies=[],generated=True,closed=False,localSemantics=True))
             for key in ('parsed','generated','parsedAllSourceStates'):report['coverage'][key]=sorted(set(report['coverage'][key])|{n})
             report['unroutedStates']=sorted(set(report['unroutedStates'])|{n})
 

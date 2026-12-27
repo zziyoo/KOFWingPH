@@ -249,7 +249,8 @@ public readonly record struct FighterState(
         SourceAction?.Validate();
         SourceNeutral?.Validate();
         SourceLocalPaletteFx?.Validate();
-        if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.State==105 ? LogicState!=FighterLogicState.BackDash || neutral.Ticks<=0
+        if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.CommonGuardCursor is {} guard ? LogicState!=(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing) || PositionY!=FixedPoint.Zero
+            : neutral.State==105 ? LogicState!=FighterLogicState.BackDash || neutral.Ticks<=0
             : neutral.State==106 ? LogicState!=FighterLogicState.BackDashLanding || neutral.Ticks<=0 || PositionY!=FixedPoint.Zero
             : neutral.State==50
             ? LogicState!=FighterLogicState.Airborne || PositionY<=FixedPoint.Zero || neutral.Ticks<=0

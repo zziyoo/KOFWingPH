@@ -27,7 +27,9 @@ MOTION_HOST = 'controlled-motion-common-crouch-return-v1'
 RUN_HOST = 'controlled-motion-common-run-v1'
 DESCENT_HOST = 'controlled-motion-common-run-descent-v1'
 BACKDASH_HOST = 'controlled-motion-common-run-backdash-v1'
-DESCENT_HOSTS = (DESCENT_HOST, BACKDASH_HOST)
+GROUND_GUARD_HOST = 'controlled-motion-common-ground-guard-v1'
+BACKDASH_HOSTS = (BACKDASH_HOST, GROUND_GUARD_HOST)
+DESCENT_HOSTS = (DESCENT_HOST, *BACKDASH_HOSTS)
 RUN_HOSTS = (RUN_HOST, *DESCENT_HOSTS)
 MOTION_HOSTS = (MOTION_HOST, *RUN_HOSTS)
 RETURN_HOSTS = (RETURN_HOST, *MOTION_HOSTS)
@@ -190,7 +192,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         run,run_cmd,run_route=run_entry(ir,library)
         commands=[c for c in commands if c is not run_cmd]
         routes=[r for r in routes if r is not run_route]
-        if host==BACKDASH_HOST:
+        if host in BACKDASH_HOSTS:
             backdash,bb_cmd,bb_route=run_entry(ir,library,backdash=True)
             commands=[c for c in commands if c is not bb_cmd]
             routes=[r for r in routes if r is not bb_route]
@@ -233,7 +235,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         if host in MOTION_HOSTS:entries[-1].update(directions=directions,time=int(command['time']))
     if host in MOTION_HOSTS:require(any(e['directions'] for e in entries),'requires owned motion')
     if host in RUN_HOSTS:require(run['time']<=max(e['time'] for e in entries),'FF time exceeds owned direction history')
-    if host==BACKDASH_HOST:require(backdash['time']<=max(e['time'] for e in entries),'BB time exceeds owned direction history')
+    if host in BACKDASH_HOSTS:require(backdash['time']<=max(e['time'] for e in entries),'BB time exceeds owned direction history')
     if host in POSTURE_HOSTS:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
@@ -327,7 +329,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 kind='changestate',line=185,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False),
                 dependencyClosed=False,finalLinked=False)
             needed.add(100)
-            if host==BACKDASH_HOST:
+            if host in BACKDASH_HOSTS:
                 from copy import deepcopy
                 bb=library['backdashProgram']['program']
                 x=value(bb['constants']['velocity.run.back.x']);y=value(bb['constants']['velocity.run.back.y'])
@@ -346,6 +348,20 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                     dependencies=[dict(source=a,target=b,kind='changestate',line=line,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False) for a,b,line in ((105,106,198),(106,0,214))],
                     dependencyClosed=False,finalLinked=False)
                 needed.update((105,47))
+    if host==GROUND_GUARD_HOST:
+        from .common_guard import BYTECODE
+        from copy import deepcopy
+        owner=info['characterCnsMember']
+        tables=[r for r in ir['otherSections'] if r['title']=='size' and r['file']==owner]
+        require(len(tables)==1,'requires explicit owner Size guard distance')
+        vals=[v for k,v in tables[0]['entries'] if k=='attack.dist']
+        require(len(vals)==1 and re.fullmatch(r'[1-9][0-9]{0,2}',vals[0]) and int(vals[0])<=512 and
+                not any(k.startswith('attack.dist.') for k,v in tables[0]['entries']),
+                'unproved literal front-only ground guard distance')
+        neutral['commonGuardDistance']=dict(front=int(vals[0]),back=0,file=owner,line=tables[0]['line'],
+                                             bytecodeSha256=BYTECODE)
+        neutral['commonGuard']=dict(program=deepcopy(library['guardProgram']['program']),dependencyClosed=False,finalLinked=False)
+        needed.update((120,121,130,131,140,141))
     return neutral, needed, [], None, birth, clock
 
 
@@ -359,7 +375,7 @@ def dispatch(library, report, ir, linked, landing_row):
             return dict(provider='archive', **winners[n])
         if n in library['selected']:
             return dict(provider='ikemen-common-zss', file=FILE, line=library['declarations'][str(n)],
-                        generated=n in generated or ('crouchProgram' in library and n in (10,11,12)) or ('backdashProgram' in library and n in (105,106)))
+                        generated=n in generated or ('crouchProgram' in library and n in (10,11,12)) or ('backdashProgram' in library and n in (105,106)) or ('guardProgram' in library and n in (120,130,131,140)))
         return dict(provider='missing')
 
     edges = []
@@ -448,7 +464,7 @@ def dispatch(library, report, ir, linked, landing_row):
                               destination=destination(0),finalLinked=linked))
         except ValueError:
             pass
-    if host==BACKDASH_HOST:
+    if host in BACKDASH_HOSTS:
         try:
             entry,_,_=run_entry(ir,library,backdash=True)
             edges.append(dict(kind='owned-BB-entry',source=-1,target=105,file=entry['file'],line=entry['routeLine'],
@@ -456,6 +472,14 @@ def dispatch(library, report, ir, linked, landing_row):
             for a,b,line in ((105,106,198),(106,0,214)):
                 edges.append(dict(kind='changestate',source=a,target=b,file=FILE,line=line,destination=destination(b),finalLinked=linked))
         except ValueError:pass
+    if host==GROUND_GUARD_HOST:
+        for a,b,line,kind in (('committed-threat',120,None,'ground-source-guard-entry'),(120,130,285,'changestate'),
+            (120,131,285,'changestate'),(130,131,297,'changestate'),(131,130,309,'changestate'),
+            (120,140,266,'function-changestate'),(130,140,266,'function-changestate'),(131,140,266,'function-changestate'),
+            (140,0,12517,'host-guard-end'),(140,11,12517,'host-guard-end')):
+            edge=dict(kind=kind,source=a,target=b,destination=destination(b),finalLinked=linked)
+            if line is not None:edge.update(file='src/char.go' if a==140 else FILE,line=line)
+            edges.append(edge)
     library['dispatch'] = dict(owner=report['fighterId'], library='executing-root', edges=edges,
                                host=report['sourceDomain'].get('commonRootHost'), finalLinked=linked,
                                wholeLibraryLinked=False)
@@ -466,9 +490,11 @@ def dispatch(library, report, ir, linked, landing_row):
             product.update(dependencyClosed=True, finalLinked=True)
     if host in PUBLIC_CROUCH_HOSTS:
         library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
-    if host==BACKDASH_HOST:library['backdashProgram'].update(dependencyClosed=True,finalLinked=True)
+    if host in BACKDASH_HOSTS:library['backdashProgram'].update(dependencyClosed=True,finalLinked=True)
+    if host==GROUND_GUARD_HOST:library['guardProgram'].update(dependencyClosed=True,finalLinked=True)
     for row in report['states']:
-        if host==BACKDASH_HOST and row['state'] in (105,106):
+        if host==GROUND_GUARD_HOST and row['state'] in (120,130,131,140):row['closed']=True
+        if host in BACKDASH_HOSTS and row['state'] in (105,106):
             row['closed']=True
             for dep in row['dependencies']:dep.update(dependencyClosed=True,finalLinked=True)
         if host in PUBLIC_CROUCH_HOSTS and row['state'] in (10,11,12):
@@ -488,7 +514,8 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in PUBLIC_CROUCH_HOSTS:roots.update((10,11,12))
     if host in WALK_HOSTS:roots.add(20)
     if host in RUN_HOSTS:roots.add(100)
-    if host==BACKDASH_HOST:roots.update((105,106))
+    if host in BACKDASH_HOSTS:roots.update((105,106))
+    if host==GROUND_GUARD_HOST:roots.update((120,130,131,140))
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
@@ -496,8 +523,10 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
     if host in WALK_HOSTS:report['unroutedStates'].remove(20)
     if host in RUN_HOSTS:report['unroutedStates'].remove(100)
-    if host==BACKDASH_HOST:
+    if host in BACKDASH_HOSTS:
         for n in (105,106):report['unroutedStates'].remove(n)
+    if host==GROUND_GUARD_HOST:
+        for n in (120,130,131,140):report['unroutedStates'].remove(n)
     if host in PUBLIC_CROUCH_HOSTS:
         for n in (10,11,12):report['unroutedStates'].remove(n)
 
@@ -510,6 +539,7 @@ def revoke(report):
     for edge in lib['dispatch']['edges']:
         edge['finalLinked'] = False
         edge.pop('excludedByHost', None)
+    if 'guardProgram' in lib:lib['guardProgram'].update(dependencyClosed=False,finalLinked=False)
     if 'backdashProgram' in lib:lib['backdashProgram'].update(dependencyClosed=False,finalLinked=False)
     if 'crouchProgram' in lib:lib['crouchProgram'].update(dependencyClosed=False,finalLinked=False)
     for product in lib['products']:
