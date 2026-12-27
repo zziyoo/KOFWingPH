@@ -13,6 +13,7 @@ internal sealed class FriendLink : IDisposable
     public DuelTransport Transport => _channels.Transport;
     public DuelDelivery Delivery => _channels.Delivery;
     public int UnreliableSent => _channels.UnreliableSent;
+    public int RefreshSent => _channels.RefreshSent;
     public int RepairsSent => _channels.RepairsSent;
     public int RepairsReceived => _channels.RepairsReceived;
     public int RedundantReceived => _channels.RedundantReceived;

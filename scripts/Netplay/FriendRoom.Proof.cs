@@ -83,6 +83,7 @@ public sealed partial class FriendRoom
         _scene.PrepareNetworkPresentation();
         if (_out != null)
         {
+            Prepare((Action)RecordRound);
             Prepare((Action<RollbackConfirmation>)RecordFrame);
             Prepare((Action<RollbackBatch>)RecordBatch);
             Prepare((Action<BattleState, BattleState, double>)RecordCorrection);
@@ -91,7 +92,8 @@ public sealed partial class FriendRoom
 
     private void PreDraw()
     {
-        _renderStart = _phase == Phase.Playing && Now >= _startAt ? Stopwatch.GetTimestamp() : 0;
+        _renderStart = _tick != null || _phase == Phase.Sealing || (_phase == Phase.Playing && Now >= _startAt)
+            ? Stopwatch.GetTimestamp() : 0;
     }
 
     private void PostDraw()
@@ -99,6 +101,7 @@ public sealed partial class FriendRoom
         if (_renderStart != 0)
         {
             double render = Elapsed(_renderStart);
+            _renderStart = 0;
             _renderMs.Add(render);
             _tick?.PostDraw(render);
         }
@@ -238,16 +241,11 @@ public sealed partial class FriendRoom
             _session.RollbackCount, _session.ReplayedFrames, _session.MaxRollbackLength,
             _session.ReplayMilliseconds, _session.MaxReplayFrameMilliseconds
         };
-        string json = JsonSerializer.Serialize(result);
-        _tick?.Summary(Elapsed(start));
-        start = Stopwatch.GetTimestamp();
-        GD.Print("[LAN] round " + json);
-        _tick?.Log(Elapsed(start));
-        start = Stopwatch.GetTimestamp();
+        // Keep the full immutable summary for report.json. JSON reflection,
+        // console logging and forced disk flush do not belong on the seal path.
         _results.Add(result);
         _roundEvents = 0;
-        _frames?.Flush();
-        _tick?.Disk(Elapsed(start));
+        _tick?.Summary(Elapsed(start));
     }
 
     private void FinishReport()
@@ -274,7 +272,7 @@ public sealed partial class FriendRoom
                 gen0 = GC.CollectionCount(0) - _gc0, gen1 = GC.CollectionCount(1) - _gc1, gen2 = GC.CollectionCount(2) - _gc2 },
             poses = _scene.NetworkPoseStats, corrections = new { position = _positionCorrections,
                 action = _actionCorrections, differentFrames = _truncations, worldUnits = Stats(_distance, false) },
-            channels = new { _link!.UnreliableSent, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
+            channels = new { _link!.UnreliableSent, _link.RefreshSent, _link.RepairsSent, _link.RepairsReceived, _link.RedundantReceived,
                 _link.StaleBundles, _link.BufferedBundles, _link.Delivery },
             stalls = _stalls, rounds = _results, samples = _rtt.Count, rttMeanMs = _rtt.DefaultIfEmpty().Average(),
             rttP95Ms = Percentile(_rtt, 0.95), rttMaxMs = Percentile(_rtt, 1),

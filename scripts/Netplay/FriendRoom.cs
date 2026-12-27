@@ -101,6 +101,13 @@ public sealed partial class FriendRoom : Node
     {
         if (_phase is Phase.Failed or Phase.Complete)
         {
+            // Last tick must remain subscribed through its own FramePostDraw.
+            // Final file serialization is post-match, never inside Poll/Seal.
+            if (_phase == Phase.Complete && _batches != null)
+            {
+                try { FinishReport(); }
+                catch (Exception ex) { Fail(ex); return; }
+            }
             // Keep servicing ENet while the result is visible so a lost final Seal can be resent.
             if (_phase == Phase.Complete && _link != null)
             {
@@ -116,6 +123,7 @@ public sealed partial class FriendRoom : Node
         try
         {
             long updateStart = Stopwatch.GetTimestamp();
+            bool live = _phase == Phase.Sealing || (_phase == Phase.Playing && Now >= _startAt);
             BeginTick(updateStart);
             _link.Poll(() =>
             {
@@ -143,14 +151,10 @@ public sealed partial class FriendRoom : Node
             _tick?.BeforeFlush();
             _link.Flush();
             EndTick();
-            if (_phase == Phase.Complete)
-            {
-                if (_out != null) FinishReport();
-                return;
-            }
-            if (Now > _deadline) throw new TimeoutException("Peer timeout. Ended without resuming stale input.");
-            if (_out != null && _phase == Phase.Playing && Now >= _startAt)
+            if (_out != null && (live || _tick != null || (_phase == Phase.Playing && Now >= _startAt)))
                 _updates.Add(Elapsed(updateStart));
+            if (_phase == Phase.Complete) return;
+            if (Now > _deadline) throw new TimeoutException("Peer timeout. Ended without resuming stale input.");
             UpdateReport();
             CaptureMovie();
         }

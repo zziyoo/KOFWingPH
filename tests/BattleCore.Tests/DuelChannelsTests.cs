@@ -119,6 +119,63 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
         Assert.Equal(5, d.FreshInputs);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void MidRoundHoleRecoversWithoutWaitingForReliableChannel(int delay)
+    {
+        const int missing = 553;
+        var sender = new Endpoint(delay: delay);
+        var receiver = new Endpoint(delay: delay);
+        int recoveredAt = -1;
+        for (int frame = delay; frame <= missing + 8; frame++)
+        {
+            sender.Sent.Clear();
+            long ms = frame * 1000L / 60;
+            sender.Sample(frame, (ulong)(frame % 64), ms);
+            sender.Link.Repair(ms, 120);
+            if (frame < missing) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+            if (frame >= missing && frame < missing + 5) continue; // all channel-1 copies in burst
+            foreach (var packet in sender.Sent.Where(x => x.Channel == Inputs))
+                receiver.Receive(Inputs, packet.Packet);
+            if (receiver.Delivered.Any(x => x.Frame == missing))
+            {
+                recoveredAt = frame;
+                break;
+            }
+            receiver.Delivered.Clear();
+        }
+        Assert.InRange(recoveredAt, missing + 5, missing + 7);
+        Assert.Equal(0, sender.Link.RepairsSent);
+        Assert.All(receiver.Delivered, p => Assert.Equal((ulong)(p.Frame % 64), p.Value));
+    }
+
+    [Fact]
+    public void PausedSweepIsBoundedAndReliableHandoffDoesNotStopCopies()
+    {
+        var link = new Endpoint(delay: 2);
+        for (int f = 2; f <= 11; f++)
+        {
+            link.Sample(f, (ulong)f, f);
+            link.Link.Repair(f, 0);
+        }
+        link.Sent.Clear();
+        link.Link.Repair(12, 0);
+        Assert.Empty(link.Sent);
+        foreach (long time in new long[] { 200, 201, 225, 226, 250 })
+            link.Link.Repair(time, 0);
+        Assert.Equal(new[] { 11, 7, 3 }, link.Sent.Where(p => p.Channel == Inputs).Select(p => p.Packet.Frame));
+        Assert.Equal(10, link.Link.RepairsSent);
+        link.Receive(Control, new DuelPacket(DuelOp.Hash, 1, 11));
+        link.Sent.Clear();
+        link.Link.Repair(400, 0);
+        Assert.Empty(link.Sent);
+        link.Link.Send(new DuelPacket(DuelOp.Seal, 1, Digest: Digest), 401);
+        link.Link.Repair(1000, 0);
+        Assert.Single(link.Sent);
+    }
+
     [Fact]
     public void RepairAgeMeasuresTimeUntilSubmissionToReliableChannel()
     {

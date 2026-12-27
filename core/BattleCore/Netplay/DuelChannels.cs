@@ -114,6 +114,9 @@ public sealed class DuelChannels
     private readonly SortedDictionary<int, DuelPacket> _early = new();
     private int _round, _delay, _nextInput, _nextRepair;
     private bool _opened, _sealed;
+    private int _unacknowledged, _lastRefresh, _sweep;
+    private long _refreshAt;
+    public int RefreshSent { get; private set; }
 
     public DuelTransport Transport { get; }
     public DuelDelivery Delivery { get; } = new();
@@ -144,7 +147,9 @@ public sealed class DuelChannels
                 if (message.Round != _round + 1 || message.Round > DuelPacket.MaxRound)
                     throw new InvalidOperationException("Round numbers must increase without reuse.");
                 _round = message.Round;
-                _nextInput = _nextRepair = _delay;
+                _nextInput = _nextRepair = _unacknowledged = _delay;
+                _lastRefresh = _sweep = -1;
+                _refreshAt = 0;
                 _opened = _sealed = false;
                 _early.Clear();
                 Delivery.Open();
@@ -179,12 +184,51 @@ public sealed class DuelChannels
         else if (frame != _nextInput - 1 || _samples[frame % _samples.Length].Bits != message.Value)
             throw new InvalidOperationException("Non-contiguous or conflicting outgoing input.");
 
+        SendHistory(frame);
+        Delivery.Sent(_nextInput - _delay, _nextInput - _nextRepair);
+    }
+
+    private void SendHistory(int frame)
+    {
         ulong bits = 0;
         for (int age = 0; age < DuelPacket.BundleSize && frame - age >= _delay; age++)
             bits |= (ulong)_samples[(frame - age) % _samples.Length].Bits << (age * 16);
         _send(Inputs, new(DuelOp.InputBundle, _round, frame, bits));
         UnreliableSent++;
-        Delivery.Sent(_nextInput - _delay, _nextInput - _nextRepair);
+    }
+
+    // The four copies in consecutive bundles can all disappear in one burst.
+    // Interleave older four-frame blocks on the same unsequenced channel. At a
+    // standstill sweep outstanding samples newest first, without waiting for an
+    // ordered hash or moving the reliable fallback cursor. At most one per flush.
+    private void Refresh(long nowMs)
+    {
+        int newest = _nextInput - 1;
+        if (newest < _unacknowledged) return;
+        int end;
+        if (newest != _lastRefresh)
+        {
+            _lastRefresh = newest;
+            _refreshAt = nowMs + 25;
+            _sweep = newest;
+            if ((newest - _delay) % 2 == 0) return;
+            end = newest - DuelPacket.BundleSize;
+        }
+        else
+        {
+            if (nowMs < _refreshAt) return;
+            _refreshAt = nowMs + 25;
+            // A reliable repair may already have left the ring. Never read an
+            // overwritten slot, including the oldest of the four bundled values.
+            int oldestEnd = Math.Max(_unacknowledged,
+                _nextInput - _samples.Length + DuelPacket.BundleSize - 1);
+            if (_sweep < oldestEnd) _sweep = newest;
+            end = _sweep;
+            _sweep -= DuelPacket.BundleSize;
+        }
+        if (end < _unacknowledged) return;
+        SendHistory(end);
+        RefreshSent++;
     }
 
     /// <summary>Run even if the prediction window is exhausted or a speculative KO stops sampling.
@@ -193,6 +237,7 @@ public sealed class DuelChannels
     public void Repair(long nowMs, double rttMs)
     {
         if (Transport != DuelTransport.Redundant || !_opened || _sealed) return;
+        Refresh(nowMs);
         // A peer cannot confirm frame f until its own delayed timeline reaches f.
         double timeout = Math.Clamp(2 * rttMs + 40, 110, 500)
             + _delay * 1000.0 / BattleCoreInfo.LogicFrameRate;
@@ -254,7 +299,10 @@ public sealed class DuelChannels
         {
             if (message.Op == DuelOp.Input) RepairsReceived++;
             if (message.Op == DuelOp.Hash && message.Round == _round && message.Frame < _nextInput)
+            {
                 _nextRepair = Math.Max(_nextRepair, message.Frame + 1);
+                _unacknowledged = Math.Max(_unacknowledged, message.Frame + 1);
+            }
         }
         if (message.Round == _round)
         {
