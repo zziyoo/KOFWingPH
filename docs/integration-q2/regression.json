@@ -1,0 +1,41 @@
+{
+  "control": "7ebe88f30f8863104fa1d377f8a895473d0c50c1",
+  "candidate": "2933ab84541df9d9cf28b76e64b5562323ae223e",
+  "core": {
+    "prior": {
+      "Passed": 6747
+    },
+    "actual": {
+      "Passed": 6752
+    },
+    "priorMissingNameOrOutcome": 0,
+    "additional": [
+      "NewKOF.BattleCore.Tests.Q2ReplayTests.NondefaultExtensionsCannotEnterEitherHistoricalEncoding",
+      "NewKOF.BattleCore.Tests.Q2ReplayTests.PassivePairHasExactlyTheImplicitEmptyFirstRoundDomain",
+      "NewKOF.BattleCore.Tests.Q2ReplayTests.FirstKMatchPreservesTheSampleAcrossPruningAndRollback",
+      "NewKOF.BattleCore.Tests.Q2ReplayTests.StandaloneLiteralRetainsD10StepNine(seat: 1, digest: \"3C357428E6E75E81D37427A7C9C6DE43AC6B750FE9AB58841A\"···)",
+      "NewKOF.BattleCore.Tests.Q2ReplayTests.StandaloneLiteralRetainsD10StepNine(seat: 0, digest: \"612A388F65AF26568DA8D90E1ECFBB07A656D053C9A54FDAC6\"···)"
+    ],
+    "priorTrxSha256": "5e79cf6a5b190d947ef4219a0346015b35455b1baf60fa0b8bb2676976987097",
+    "candidateTrxSha256": "52d9e7b90b68cb7d44a7d898998e7d7ab11fa8bd14c5b3ce896baa9bc034e42d"
+  },
+  "wire": {
+    "D10": 32,
+    "F7": 20,
+    "goldenFileSha256": "48dae598f054d3bba2031db98e1c37443a71f10953ee56714595637b7d27740c",
+    "hashesEqual": 156,
+    "pairedRestoresStepsAndRecaptures": 240,
+    "readerSha256": "bbbb289c6633414d5763e5e7a9071203bba7336cdf99949062130873c75695d1"
+  },
+  "dispatch": {
+    "E20Frames": 64,
+    "E20Sha256": "05316d8ff6bc6c4aaf80a4b78443ddd7beb62f35defa82b385b0db111e5673dc",
+    "A2Frames": 111,
+    "A2Sha256": "93511bff5ea520fa94d9bb1075bab97c65b6c196baebaee1b9104ce0891887dd"
+  },
+  "godot": {
+    "defaultDebug": true,
+    "withAllFiveAcceptanceFlags": true,
+    "warning": "CS8602 BattleSimulation.SourceObjects.cs:152"
+  }
+}
