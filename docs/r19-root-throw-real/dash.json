@@ -1,0 +1,239 @@
+{
+  "ikemen": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "observerSha256": "f8aa25bd8b41b09c9ab009f1ceed4eaf255b3b365ccdf4e5f71d9fbba7afc7bd",
+  "archive": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "f7Reference": {
+    "pairs": 136,
+    "frames": 77630,
+    "preGate": 30,
+    "checks": 236,
+    "overlapDenied": 24,
+    "nonoverlapDenied": 54,
+    "geometryMiss": 150,
+    "acquired": 62,
+    "afterDenial": 4,
+    "strike215": 12,
+    "fullSecondST": 22,
+    "bindPositions": 910,
+    "issuerShiftAtBind": 26
+  },
+  "f7DashBothSeats": [
+    {
+      "firstActive": 370,
+      "tap": 292,
+      "run": 295,
+      "stop": 327,
+      "cast": 330,
+      "gap": 61.6484375,
+      "inRange": true,
+      "masked": [
+        372
+      ],
+      "slotChecks": [
+        372
+      ],
+      "hit": null,
+      "activeIndex": null
+    },
+    {
+      "firstActive": 371,
+      "tap": 292,
+      "run": 295,
+      "stop": 328,
+      "cast": 331,
+      "gap": 55.31640625,
+      "inRange": true,
+      "masked": [
+        372,
+        373
+      ],
+      "slotChecks": [
+        372,
+        373
+      ],
+      "hit": null,
+      "activeIndex": null
+    },
+    {
+      "firstActive": 372,
+      "tap": 292,
+      "run": 295,
+      "stop": 329,
+      "cast": 332,
+      "gap": 48.984375,
+      "inRange": true,
+      "masked": [
+        372,
+        373,
+        374
+      ],
+      "slotChecks": [
+        372,
+        373,
+        374
+      ],
+      "hit": null,
+      "activeIndex": null
+    },
+    {
+      "firstActive": 373,
+      "tap": 292,
+      "run": 295,
+      "stop": 330,
+      "cast": 333,
+      "gap": 42.65234375,
+      "inRange": true,
+      "masked": [
+        373,
+        374
+      ],
+      "slotChecks": [
+        373,
+        374,
+        375
+      ],
+      "hit": 375,
+      "activeIndex": 3
+    },
+    {
+      "firstActive": 374,
+      "tap": 292,
+      "run": 295,
+      "stop": 331,
+      "cast": 334,
+      "gap": 36.3203125,
+      "inRange": true,
+      "masked": [
+        374
+      ],
+      "slotChecks": [
+        374,
+        375
+      ],
+      "hit": 375,
+      "activeIndex": 2
+    },
+    {
+      "firstActive": 375,
+      "tap": 292,
+      "run": 295,
+      "stop": 332,
+      "cast": 335,
+      "gap": 30.0,
+      "inRange": true,
+      "masked": [],
+      "slotChecks": [
+        375
+      ],
+      "hit": 375,
+      "activeIndex": 1
+    },
+    {
+      "firstActive": 376,
+      "tap": 292,
+      "run": 295,
+      "stop": 333,
+      "cast": 336,
+      "gap": 30.0,
+      "inRange": true,
+      "masked": [],
+      "slotChecks": [
+        376
+      ],
+      "hit": 376,
+      "activeIndex": 1
+    }
+  ],
+  "freshSlotControlSeat0": {
+    "firstActive": 373,
+    "tap": 301,
+    "run": 304,
+    "stop": 330,
+    "cast": 333,
+    "gap": 99.640625,
+    "inRange": true,
+    "masked": [
+      373,
+      374
+    ],
+    "slotChecks": [
+      373,
+      374,
+      375
+    ],
+    "hit": 375,
+    "activeIndex": 3
+  },
+  "longObserverSha256": "7509324d577353d48e5042d4f7118f72bd2d5411340b3d56d376a6701e6e8823",
+  "freshBatch": {
+    "acquired": 4,
+    "restoredTicksAfterOpening": 5260,
+    "pairs": 8,
+    "frames": 5268
+  },
+  "batchBothSeats": [
+    {
+      "firstActive": 373,
+      "tap": 301,
+      "run": 304,
+      "stop": 330,
+      "cast": 333,
+      "gap": 99.640625,
+      "inRange": true,
+      "masked": [
+        373,
+        374
+      ],
+      "slotChecks": null,
+      "hit": 375,
+      "activeIndex": 3
+    },
+    {
+      "firstActive": 373,
+      "tap": 302,
+      "run": 305,
+      "stop": 330,
+      "cast": 333,
+      "gap": 105.97265625,
+      "inRange": false,
+      "masked": [
+        373,
+        374
+      ],
+      "slotChecks": null,
+      "hit": null,
+      "activeIndex": null
+    },
+    {
+      "firstActive": 374,
+      "tap": 302,
+      "run": 305,
+      "stop": 331,
+      "cast": 334,
+      "gap": 99.640625,
+      "inRange": true,
+      "masked": [
+        374
+      ],
+      "slotChecks": null,
+      "hit": 375,
+      "activeIndex": 2
+    },
+    {
+      "firstActive": 374,
+      "tap": 303,
+      "run": 306,
+      "stop": 331,
+      "cast": 334,
+      "gap": 105.97265625,
+      "inRange": false,
+      "masked": [
+        374
+      ],
+      "slotChecks": null,
+      "hit": null,
+      "activeIndex": null
+    }
+  ],
+  "batchTraceSha256": "f6d9d70c5a5882919365a44bda4b65a1506034c4dfbbfc518a0e92382871646b"
+}
