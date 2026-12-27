@@ -1,0 +1,35 @@
+{
+  "source": "bfd8748047c4a2cccf6a96d1eb0b02ae4a6514af",
+  "before": "ebfccbbe319a7aec29495df008a6394262431b2d",
+  "fileNotFound": {
+    "repeat": "repeat-native.json",
+    "dash": "replay.json",
+    "bridge": "dash.json"
+  },
+  "blobs": {
+    "dash-k2.json": "7ec0b19084fd3370f91adc10bead0304593f3788",
+    "dash.json": "7d309dc194d6a8541907ce6b586f29c854bfb628",
+    "normal-k2.json": "695728e57790c13b12d1be8137440652da257796",
+    "repeat-k2.json": "10af46ca080dda1154c8d4c5e806761324520836",
+    "repeat-native.json": "e8d8614bebb59c43898e4b4ee3be3fdc09e5457a",
+    "replay.json": "ff8cc91422d2fef7ceca0aa3dfa14817ee7fa4b2"
+  },
+  "artifactsEqualToHistoricalHost": {
+    "k2.json": "74e7b2d1d83e25653d521a7630035ae41fa65b04c2e0c6f8efdd10b3b61f3efc",
+    "k2-normal.json": "d1b8c8de076e7ddacd6cef2b8679915eced2038bfcb39be955e832d113d7ed69",
+    "k2-repeat.json": "f357c6c84d8f08fa2483ed71ed49c175c99b2bf8939b8f2a204b071b0d67b9d9",
+    "k2-dash.json": "09d0e80af21218c8a6b8caaf042bf75f432d7221d6ee5fc1e6479ac8897e25f1"
+  },
+  "dashPairs": 8,
+  "verifiedInputs": 16,
+  "differentFiles": 0,
+  "redLogSha256": {
+    "repeat": "f2306730e7405b756c0db8b220306fce603be6e518c6c2e5924339407a7f5283",
+    "dash": "091e5847c1c1ffced2da0cd012236701cf3a4dc2663179fce33e5c71e6c10aed",
+    "bridge": "0236471fc1883a743fcd34d700998a5a5d93813de8fa539cc431678a27f16b73"
+  },
+  "greenLogSha256": {
+    "k2-check": "9442f29afde9677b8cc427f95b2382ea8882c2940cd374e507ec4387a509d548",
+    "green-bridge": "c2fbb3afe5c31aa7312ea83102a29c6726aaad932a9b99deb6cb5cde65e3439e"
+  }
+}

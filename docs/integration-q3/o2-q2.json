@@ -1,0 +1,86 @@
+{
+  "phase": "Q2",
+  "checkedCommit": "e45d74d6ea9ecec22373f71546d50af9dbc39eda",
+  "frozenQ2": "e45d74d6ea9ecec22373f71546d50af9dbc39eda",
+  "frozenQ2Run": "2933ab84541df9d9cf28b76e64b5562323ae223e",
+  "control": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+  "files": {
+    "n2-off.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "n2-on.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "legacy-off.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "legacy-on.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "n2-off.checkpoints": {
+      "bytes": 129636,
+      "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "n2-on.jsonl.poses": {
+      "bytes": 298556,
+      "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    },
+    "roster.bin": {
+      "bytes": 11386899,
+      "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0",
+      "byteEqualHistorical": true,
+      "byteEqualControl": true,
+      "byteEqualQ2": true
+    }
+  },
+  "fixtures": {
+    "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+    "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+  },
+  "originalScriptAndDataBlobs": {
+    "tests/BalanceO/CompareOffline.ps1": "4264a06c0a4ee659367059675ce458cfcbb031f1",
+    "tests/BalanceO/Program.cs": "97a3cd8068f352e7de6d3f6c0fd529c197503fae",
+    "docs/feature-o-stage-lighting/results/replay.json": "bc684ca2c4adf6307d7602506bcdc61b2ce3f7a3",
+    "data/roster.json": "49a5b5ca13d2b3e3937dccc01491139af8d3f1c5",
+    "tests/CombatVisuals/body.json": "a383fab131855fd8a9d291bb386fae42c216804d"
+  },
+  "probe": {
+    "bytes": 3044,
+    "sha256": "f703e866acaad16205b5b1455b918bfe57c8674bd8ca72216d87cf13da05bc89",
+    "outcomes": 14,
+    "rejected": 12,
+    "matches": true
+  },
+  "frames": {
+    "N": 1466,
+    "N2": 7202,
+    "K": 316087,
+    "total": 324755,
+    "roundsK": 162,
+    "eventsK": 12138
+  },
+  "success": true,
+  "reviewOnly": true
+}

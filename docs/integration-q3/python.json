@@ -1,0 +1,1036 @@
+{
+  "primary": "677c9bd956e4f0cdf67338a7a916110c9f0a450f",
+  "retest": "ebfccbbe319a7aec29495df008a6394262431b2d",
+  "red": {
+    "tools_R19E": "Q-only compiler pin refused F9 importer",
+    "matrix": "same compiler gate",
+    "tools_R19RootThrowReal_Native": "missing F7 windows.json"
+  },
+  "retested": [
+    "tools_R19E",
+    "tools_R19RootThrowReal_Native"
+  ],
+  "Importer": {
+    "suites": 165,
+    "total": 734,
+    "passed": 734,
+    "failed": 0,
+    "skipped": [],
+    "newTests": 4,
+    "missing": 0,
+    "rerunWithInputs": 47,
+    "logColumns": [
+      "tests",
+      "initialSkips",
+      "sha256"
+    ],
+    "logs": {
+      "test_action_assets.py": [
+        4,
+        4,
+        "431dad4d5bb0d7756f704b1973f33fe925b8f90f12ac8df8f28025ad43835c43"
+      ],
+      "test_action_audit.py": [
+        18,
+        0,
+        "e7dd4fc536c6477c41122a1aab9a29346f26cc88e57d1683c6000a66e6a7f229"
+      ],
+      "test_action_combat.py": [
+        14,
+        1,
+        "2d32c193fc1eb8edf96df3eefb4c3b70364031f4e704b4e57a1b97f04f3d696e"
+      ],
+      "test_action_profile.py": [
+        14,
+        1,
+        "98ca1e9afeb454716b24816af7dd4919aa2e6a3b96eaeda8b49db3610685cfd9"
+      ],
+      "test_air.py": [
+        1,
+        0,
+        "3077b8165419b42e6b59c34f01287fe03d997bccfe6723d839bcc43e0790d58f"
+      ],
+      "test_air_equivalent_first_definition.py": [
+        4,
+        0,
+        "48e71ab336efc2008d8dd048071ab097ada41bf9eae1d0b88cdd4cbabcb51420"
+      ],
+      "test_batch_import_audit.py": [
+        6,
+        0,
+        "3fdb72bcd0d4c4b8bede4af3a164a83ef1631d666d25429ef7367f09dee158be"
+      ],
+      "test_combat.py": [
+        25,
+        0,
+        "7c680976701d6f64db33fc2b121dceadc4814648bf25aa7134931053496b4649"
+      ],
+      "test_def_state_precedence.py": [
+        8,
+        0,
+        "3e431c342d6bcb8b21e9f7c51cbb43d0b85aa26c1ff48b96049d6be50faef419"
+      ],
+      "test_export.py": [
+        3,
+        0,
+        "23f0f9832308fe95f35a59add3e8bc9887acf6b6bb488c22fb803738b87d1ddc"
+      ],
+      "test_expressions.py": [
+        16,
+        0,
+        "38e29bebf414c7e96a2191aef96f5ea38e408a64eb534fec702e0b9b36d271a2"
+      ],
+      "test_hitdef_lifetime.py": [
+        9,
+        0,
+        "ec41cb5fcc4f8689a35e4199c4c9ab8ac4e1d50c70f72df1b258c458142da0c2"
+      ],
+      "test_hitdefattr.py": [
+        8,
+        0,
+        "579f55a1d7a242b4c8f0ca3f143415a01291bede8627b0eec3a25e4a0ef3ff02"
+      ],
+      "test_native_entry_identity.py": [
+        3,
+        0,
+        "af970dcd45f63f67ac9a72db04c910203557b984b770dca1ce27f6667b703cfc"
+      ],
+      "test_native_entry_palette.py": [
+        2,
+        0,
+        "28f80832e398da81c491ed23337dfaac11fa40297ed12416396d25b4e44048d3"
+      ],
+      "test_native_entry_palette_scope.py": [
+        4,
+        0,
+        "aabce0ef6904350444b6773442aa4848dec994fc840bf9d93a4f160bac80ca1c"
+      ],
+      "test_native_neutral_afterimage.py": [
+        4,
+        0,
+        "7e7270772c797f1f4e079dc37235d3519456420a1c35b405056a4526a440ec67"
+      ],
+      "test_native_opening_anim_exit.py": [
+        2,
+        0,
+        "6112e72e309c8ca1e82ce6a1aade9212b215b4d6cba144252cf40072f1048d94"
+      ],
+      "test_native_opening_branch_identity.py": [
+        2,
+        0,
+        "567cd9d08f0b3699001eee628108ac48c357d7cc5df59ca736e26ddf9de046b1"
+      ],
+      "test_native_opening_branch_return.py": [
+        2,
+        0,
+        "7ea2b0685a604e0e290abfa5c69a48f731418f12f003ba709cb32b96101846cf"
+      ],
+      "test_native_opening_branches.py": [
+        2,
+        0,
+        "e0df3185dd8327a7bb5941b10bf18ae80b1f1c2d7cb758ea654c9f5a94a3f27a"
+      ],
+      "test_native_opening_exit.py": [
+        2,
+        0,
+        "490c5ee7f435152f088141bc53c3587d0407f9b74398a423f8c07fafedd647cf"
+      ],
+      "test_native_opening_host.py": [
+        2,
+        0,
+        "a1217bbce5f17df724ce03ca86fd1b070e640b37dcd66ddee25741838432078b"
+      ],
+      "test_native_opening_random.py": [
+        2,
+        0,
+        "b15169b412a5bedc0d831892fb1272d6bacbb060b0e95ab5724357a91895323f"
+      ],
+      "test_native_opening_state.py": [
+        2,
+        0,
+        "b9918b13562cee93d57cc9b9f6db4ecdc713e25d0faa1fd0ecb47dac1e858384"
+      ],
+      "test_native_opening_successor.py": [
+        2,
+        0,
+        "2ccdf819e1f3d29e771102bbda915865049e4e297de41d505b947b5dcc6db818"
+      ],
+      "test_native_palette_identity.py": [
+        2,
+        0,
+        "a5cfd227f63765c2ec668d58a6d9ccd94d1589be4e44dda76ab97405bb366331"
+      ],
+      "test_native_round_no_switch.py": [
+        2,
+        0,
+        "825a2f8f626565d807f6236b082d1ea6d137f22ab61491d13b01d9b0fa212b1d"
+      ],
+      "test_native_standing_turn.py": [
+        2,
+        0,
+        "82cee8c69423068427b1e3e7e78c829174219705faf1c1ea1c4977bc7a6e1bb2"
+      ],
+      "test_native_unlabeled_controller.py": [
+        4,
+        0,
+        "326eaa9c6b3c8597386a4de247bfbeb1605c12a27d60afc9b7e7c62574268ad9"
+      ],
+      "test_object_evidence.py": [
+        8,
+        0,
+        "f33f592fb220e761a0c6a309c52e8b3d26b294b2b68f6ff6fb2c1d8095bed61e"
+      ],
+      "test_palette_policy.py": [
+        2,
+        0,
+        "aa8d9d801caaf23042d66db53485b6ff93fafa20bc396be5a8468c101e346e67"
+      ],
+      "test_r19_explicit_animation_restart.py": [
+        6,
+        0,
+        "d616bdddaaeaa42b166be83852a143b29f073b713a7538f2872ee6be375f484e"
+      ],
+      "test_r19c_entry_animation.py": [
+        5,
+        0,
+        "06a31bcec7d7582d4520069bb09c67e842a253b7a7ab602d7afb01835a0a66da"
+      ],
+      "test_r19e10_parent_write.py": [
+        5,
+        0,
+        "752987bc0e8ed9c5e2864df1236f935568b3511d580bd8c5a9162edea1c6aca4"
+      ],
+      "test_r19e11_parent_predicate.py": [
+        5,
+        0,
+        "1384ecf6e4b5d8b95d32f52a176a75bd8f57a5578c59f6b323631f2f0145561f"
+      ],
+      "test_r19e12_local_store.py": [
+        5,
+        0,
+        "83b42f57f02ddbb69ae930f4fe540e0d66712a3d75c8f3a7e42a6bb82c4d4c43"
+      ],
+      "test_r19e13_header_defaults.py": [
+        4,
+        0,
+        "00b8084670defa66b9e7473299dee452d0011b0f3b306343b517862c1f248f9c"
+      ],
+      "test_r19e14_independent_air.py": [
+        4,
+        0,
+        "ce69061a1c5200d35845a07e17bd1f3884ce64b977f920bec53254cf5d75908b"
+      ],
+      "test_r19e15_parent_select.py": [
+        3,
+        0,
+        "77d2f23c15ffb1b7f3c4a406a9258590fcc068af10a997a6fc52b6a846cc89eb"
+      ],
+      "test_r19e16_retained_outro.py": [
+        3,
+        0,
+        "6bc7bc5013fa494a335d6b8237205d3c12ee0d11b6d2574e9afe054021239c06"
+      ],
+      "test_r19e17_default_preserve.py": [
+        2,
+        0,
+        "87db575f238010b388b978503e6c835bd713a6cfb08cbe465ae6d9c5963d5c3c"
+      ],
+      "test_r19e18_nonretiring_neutral.py": [
+        3,
+        0,
+        "5d6cb777d4828ee87cb9e62f773defc651fa9639edd03077d2038accd2d9b02d"
+      ],
+      "test_r19e19_single_transition.py": [
+        3,
+        0,
+        "e25e7a9971bfbfdf22af9f4c098660d72580274abe7c2b250b3b4c3e81d7f744"
+      ],
+      "test_r19e20_inherited_animation.py": [
+        4,
+        0,
+        "e300bfc7b38f947719dca65675708c5d330f16544683377f750a1e3f6cd6a3ae"
+      ],
+      "test_r19e2_source_physics.py": [
+        4,
+        0,
+        "69ab99a42a007d9e867cafbe2e59c990fb19afd8c6562b500ec318b9612bb75e"
+      ],
+      "test_r19e3_routes.py": [
+        12,
+        0,
+        "c9f864300c73b18ea020e393bc146889f27e784b4f22b6ff08a82196474131c6"
+      ],
+      "test_r19e4_root_copy.py": [
+        4,
+        0,
+        "cd7f4115189ea10e744a4a546481e460f23deceee55836907f57eede50ce3d3d"
+      ],
+      "test_r19e5_root_only.py": [
+        3,
+        0,
+        "7c894a4c215102b025fca62b2f9f216d64d7159a10eced4b472fb6520f80d1ab"
+      ],
+      "test_r19e6_root_phase.py": [
+        2,
+        0,
+        "d0d06b93828cc9c57e11d517b04138ef258f2541121a59b04a4424e1fb623e31"
+      ],
+      "test_r19e7_object_phase.py": [
+        3,
+        0,
+        "33a5da82f571c8980ae58736feefa7822edd4f9dd4c79c83583b06652fea5f08"
+      ],
+      "test_r19e8_repeat_creator.py": [
+        3,
+        0,
+        "5f80861bfe6089fb58e799bcb40cde8bd310715b0d66fbca4a417f9deb9f56a5"
+      ],
+      "test_r19e9_repeat_clock.py": [
+        3,
+        0,
+        "7300d5d006b99cefcad8410c43ce728e751dc71769bef5e3891356a47546a4a5"
+      ],
+      "test_r19f10_clock_source.py": [
+        5,
+        0,
+        "73734fd15e67657127dc9f621e93e54fcce488a283515bb2df7fc4558f80149a"
+      ],
+      "test_r19f11_object_obligations.py": [
+        2,
+        0,
+        "23b01414fc9633b1b0244432b0aeb42cbc0a7fd181800e1b8cc82fd2e7b0bd33"
+      ],
+      "test_r19f12_object_space.py": [
+        2,
+        0,
+        "c643b9c0c875ee7ddb7ee34e6f50519e22d60bad579f3e2fd793fb83f38a80c8"
+      ],
+      "test_r19f13_object_states.py": [
+        3,
+        0,
+        "d40ccea6648f84e5572a9aa730c2f4544d338e9529d0af6be6140b88c27e8fcd"
+      ],
+      "test_r19f14_object_position.py": [
+        2,
+        0,
+        "1cd7a15993cf799f9a01e4a8af864d1ac88059dd7d8d42713be2efac1d792349"
+      ],
+      "test_r19f15_parent_scope.py": [
+        4,
+        0,
+        "afff9d175f7f5c5ffe8aee195536afb353203a0e3b1587610ffd1972c24e5117"
+      ],
+      "test_r19f16_local_products.py": [
+        1,
+        0,
+        "1cd299043551bf0f131de9e5802643a2574125f38148ecbe8e9d0d4d6d466841"
+      ],
+      "test_r19f18_object_values.py": [
+        2,
+        0,
+        "765f5e0898aa49aa59a5dc193a934ab1f7d0a6a04896f8198870a3fda9394d05"
+      ],
+      "test_r19f21_action_creation.py": [
+        3,
+        0,
+        "727ed646da9aa9f159f02f1a92c1c14c9f4a412abf7fed9563b0598f99b3cedb"
+      ],
+      "test_r19f22_source_precision.py": [
+        2,
+        0,
+        "8bebdbaf00b35622aad6aeca84f33403e03ab0d13525725ce8eec4802a5d8aa0"
+      ],
+      "test_r19f23_component_closure.py": [
+        2,
+        0,
+        "b0de14ee4fb1ed893cefb495668695cecbdf6122e15acbd98affec931531e909"
+      ],
+      "test_r19f24_coverage.py": [
+        4,
+        0,
+        "96a5cd3b2a5b132af798ec5bf45820285c7250194f1c2a3ba536731c3442459d"
+      ],
+      "test_r19f25_creator_metadata.py": [
+        4,
+        0,
+        "86f37f7dc9166b9e17d35f27ea659e2859da12391ec47a3baf69ea2cf3f572a6"
+      ],
+      "test_r19f26_winner_outro.py": [
+        7,
+        0,
+        "e22d313dc81378f5510a680f292e3ab385d7b0ce2a94e89a4f125972f3a7303f"
+      ],
+      "test_r19f27_act_selection.py": [
+        2,
+        0,
+        "e61ec00bb5e0668d9803d7b72be0d8c11790e04b8d8fde578b26650f7ff176c0"
+      ],
+      "test_r19f28_palette_observability.py": [
+        3,
+        0,
+        "5788cbafa2b6991902e8fa8df8cef27f5bb96e10ee7528a08716eafb0d054af6"
+      ],
+      "test_r19f29_winner_lifetime.py": [
+        4,
+        0,
+        "7faf67fac7e6e664b7b015d38a342429f00ce236b1263f41a7fe3dd7aca23dcd"
+      ],
+      "test_r19f30_winner_selector.py": [
+        6,
+        0,
+        "5720d3defdb4df770e30791346c7f3aa0cf4d7a3a45bfb81665fbe21069bb28a"
+      ],
+      "test_r19f31_winner_root.py": [
+        6,
+        0,
+        "402d5c674869c399c23daaddd5ea1ecf400aaeae8f7e82ac4e0d19537ec7bc42"
+      ],
+      "test_r19f32_terminal_winner_air.py": [
+        5,
+        0,
+        "a8e33819a6e829aeeeb35e81ed7b3fd7b0b7c182ea114f0621b56791257dc0f3"
+      ],
+      "test_r19f33_winner_wait.py": [
+        3,
+        0,
+        "403060c1e89127630784a4107ad457e6b59a8266aedfb62d719cd1db951f0ffe"
+      ],
+      "test_r19f34_explods.py": [
+        3,
+        0,
+        "98dc4b839109b2400ce63a3fc4e287e66bea982cfee0c14959654e98e9682112"
+      ],
+      "test_r19f35_object_phases.py": [
+        2,
+        0,
+        "1f1b0ad9a765c5787469262fbf7deca7861daed410878d7e9fd1fd10d64012d8"
+      ],
+      "test_r19f36_round_exit.py": [
+        3,
+        0,
+        "e1aedd9870f207b9dc9fb3912d6a804a3551cac19ec02143246ce2fbf9589489"
+      ],
+      "test_r19f38_full_combat.py": [
+        2,
+        0,
+        "00fce3abc056929480f6d98ae396a15c0a8e59552f66ffed236a57a6037d89ce"
+      ],
+      "test_r19f39_object_hitdef.py": [
+        2,
+        0,
+        "b29fa8e0338d07ca9b06823e0b6cdde40169bf4ea00d92bd4c8de2e105258b9f"
+      ],
+      "test_r19f40_global_cmd.py": [
+        2,
+        0,
+        "4f714cd91e4687ee66e29321903ed54e34d3447911c6939c9794ef7b7d759dba"
+      ],
+      "test_r19f41_global_edge.py": [
+        2,
+        0,
+        "ffd55563e22ed452084b5baab65944b26f59fb00aa05b893cd5b890fe9f2afd5"
+      ],
+      "test_r19f42_command_clock.py": [
+        4,
+        0,
+        "bed35d1b6f8bd336da5149373511ff87e8414a72defc51adae58a1300f10854d"
+      ],
+      "test_r19f43_object_filter.py": [
+        2,
+        0,
+        "e7d8f56205e1456805f523390121d54ad918345d8d81708c3596bcf461752a16"
+      ],
+      "test_r19f45_target_reads.py": [
+        4,
+        0,
+        "e8bd807d85a787014b509d25f5c40be80986fb790923633d29a1a4b1f99283d0"
+      ],
+      "test_r19f45_unified_chain.py": [
+        4,
+        0,
+        "d4c479d6d21c8d12916db6c6a2827413529388fe52f583d494706f2c85dfd890"
+      ],
+      "test_r19f46_target_state.py": [
+        3,
+        0,
+        "413c851ce2fa63d7629fa778d5eedee9aa4c0cd937baba3a6a5136145eee7953"
+      ],
+      "test_r19f46_transfer_graph.py": [
+        3,
+        0,
+        "be0d86cdade7677cd6f78a3e24e824491b7d40ce7d14bbb5b264652ac2a6c116"
+      ],
+      "test_r19f46_unified_transfer.py": [
+        3,
+        0,
+        "7cd2bf9d4923327babecb7d5553f79d84338128101af2e064d5b47779ee74f60"
+      ],
+      "test_r19f47_actor_corpus.py": [
+        3,
+        0,
+        "0afd4d8e16763d68103e294fd8639a832c4c86f00669544a9ccfe229e8faa77b"
+      ],
+      "test_r19f48_target_bind.py": [
+        2,
+        0,
+        "bb62420960574bc24a85a12f7c5dbbab01be941bee1b8b08294bfe224926a435"
+      ],
+      "test_r19f50_root_neutral.py": [
+        3,
+        0,
+        "a4bd5a295713ce0ee4d71a8da030cedfb6850cb6c0b961a781314bd1f0b21f9a"
+      ],
+      "test_r19f51_automatic.py": [
+        4,
+        0,
+        "c9e002742655fed001a40018e10c8e48a68fcdc54406461a47e008fef5360601"
+      ],
+      "test_r19f52_coordinates.py": [
+        7,
+        0,
+        "2293df628b8374a9645ed86294ca719a9716051d50df8d36cc39c6dec502914f"
+      ],
+      "test_r19f52_standing.py": [
+        2,
+        0,
+        "26102b890358895e9dba61be21b33b5a0f973793f7e068199afbfa62e677b7fd"
+      ],
+      "test_r19f53_root_neutral_birth.py": [
+        2,
+        0,
+        "6a06fc893e54d925594a3dc1096220205ae2a182c4fcec4c7a8663fa326b020e"
+      ],
+      "test_r19f53_root_neutral_clock.py": [
+        4,
+        0,
+        "8938ef7b22f49b6756e07538a90bc30bb32813deb357693235fd20eb597a4d51"
+      ],
+      "test_r19f54_palette_bootstrap.py": [
+        2,
+        0,
+        "edad86b5f4ee8b7a5246e49b05b6a56173d14a87ff3bbf34351457fc40234b57"
+      ],
+      "test_r19f54_root_integers.py": [
+        3,
+        0,
+        "626553608f9d1e31120de302d6a70782867be7dd3c690bcc362f18d3e04f4c50"
+      ],
+      "test_r19f55_global_persistent.py": [
+        3,
+        0,
+        "f0de631d1e4db41a84e6cc0ef80415ef2275fa299784ea77a62362cb836b6599"
+      ],
+      "test_r19f55_opening_input.py": [
+        8,
+        0,
+        "fadaabe919f04ebbcc90153c9bcb96c6507c4f0c879954bc133d093371e23b12"
+      ],
+      "test_r19f57_opening_config.py": [
+        2,
+        0,
+        "c6f88bf3007f129fa4e97d6d9bec3c4d43732e3120d5b13350ee00797c1db5c1"
+      ],
+      "test_r19f57_opening_parent_writes.py": [
+        2,
+        0,
+        "8fa2fb43bdc90bb913e4694d5958b7e31aee219f3c298731845c4d79eb563f3c"
+      ],
+      "test_r19f57_opening_retirement.py": [
+        4,
+        0,
+        "caa2ace6a2610e5c2f309333cd3c8100f4f1eb2158d10ca7f826c9c8499d30ac"
+      ],
+      "test_r19f58_opening_integer_power.py": [
+        2,
+        0,
+        "283fe7c5808fab64a29d60e224047f49b3e7d118cecaa678e091a024b5577834"
+      ],
+      "test_r19f59_actor_contact.py": [
+        2,
+        0,
+        "df5a317f03b328801d4a65faeef3a589fda1a51230923a705f8d04fe4a76a877"
+      ],
+      "test_r19f59_global_bar_clock.py": [
+        3,
+        0,
+        "d6467f039416ee8024f624bbd777b7cf033ac8d26cac3a48f0737c66486d5339"
+      ],
+      "test_r19f59_held_explods.py": [
+        3,
+        0,
+        "5cc7449a502752d323952cec01e2d81d7a94c486d319c5ab055f024182c300ae"
+      ],
+      "test_r19f59_native_entry_effect.py": [
+        4,
+        0,
+        "77ded35c0d0f2a21a52df870b5f179329f82bc509dd4b077b62db6d8623b61a4"
+      ],
+      "test_r19f59_native_root_entry.py": [
+        2,
+        0,
+        "82a99951bf93582f8cc94250070296bb055665d4d6b3976a562efa6b95a7986d"
+      ],
+      "test_r19f59_native_root_window.py": [
+        2,
+        0,
+        "b78f298ea821cadba24e5c7630415bb642796d4496a4abc870694975e2e1f2d8"
+      ],
+      "test_r19f59_native_round_animation.py": [
+        2,
+        0,
+        "22d15cd2c192d018c66e93e73109d6a4cbec0e42d12ba272c8b8ade150599fe3"
+      ],
+      "test_r19f59_native_round_life.py": [
+        2,
+        0,
+        "fc415f7fb7f52b39bf9f1bbfba2fa34135613b6dfb0f6b682e94aa673c1a6ffb"
+      ],
+      "test_r19f59_native_winner_fragments.py": [
+        2,
+        0,
+        "e9be78e685a695510c1b29317583cd9d932ac98506b938f57130e0fc556ed787"
+      ],
+      "test_r19f59_native_winner_prefix.py": [
+        3,
+        0,
+        "62c80c922fe6788137e3941f92ffcdaad7976ba3d1d6daaf78422b857ea0dfa5"
+      ],
+      "test_r19f59_own_hit_eligibility.py": [
+        5,
+        0,
+        "d56a25e8119ac105cc7e0b79556a9516739da43ffee54a5cf33225a952e14f9d"
+      ],
+      "test_r19f59_own_projection.py": [
+        4,
+        0,
+        "68596fa1ad9d3f2eebd4801b627af1a3662fb0660580e6f8bbd137140966c6cb"
+      ],
+      "test_r19f59_owned_effect_count.py": [
+        4,
+        0,
+        "a686749b58c9bca3e43e62e24042972c731f1b087772c574d8d7d457640adc37"
+      ],
+      "test_r19f59_root_round_host.py": [
+        3,
+        0,
+        "3f0302ce47dbf57e361e062ae2268b3f6f2de12963b822a382f47329faad6345"
+      ],
+      "test_r19f59_screen_explods.py": [
+        4,
+        0,
+        "9f38334d17fcd211d6ae613756ada013d27f116ffd0577a4360764920299f954"
+      ],
+      "test_r19f59_shared_random.py": [
+        2,
+        0,
+        "7529c4870f35cf2cd2a8f74562aaf5e8b6ea3f4b29ca5b44ced6ad088c5180d6"
+      ],
+      "test_r19f59_var_random.py": [
+        4,
+        0,
+        "a405dcb3c1d26868ae442ad32cb4b7aa73c18bc3580560974894da88d1134201"
+      ],
+      "test_r19f59_var_range_set.py": [
+        4,
+        0,
+        "a534ac5b2868a7168e3522579de0a7b263f10f7b5455da227ca20dc21b8a5a9d"
+      ],
+      "test_r19f59_winner_clock_writes.py": [
+        1,
+        0,
+        "dd2f2978d05297867a96ff574f86bac744691d15c2c5ff9509a2657dc0bfdf7c"
+      ],
+      "test_r19f6_object_link.py": [
+        11,
+        0,
+        "697fce776571f485d38b94e73b354d096e707116c1c409f6d918cea4c55d2058"
+      ],
+      "test_r19f7_global_source.py": [
+        4,
+        0,
+        "793f6c2c627980eb5ca2992bf8123454cf93955e94095986b58d1a3249a713aa"
+      ],
+      "test_r19f8_bank.py": [
+        4,
+        0,
+        "f9797d79d045b79c810a9bbb7a36091c4a336bfcefc765f661d6660fd2cc5359"
+      ],
+      "test_r19f9_independent_diagnostics.py": [
+        8,
+        0,
+        "3ac0bc58099ad9b9337ad66504ce37f517b627085c723a92619b0ab8e41a259d"
+      ],
+      "test_r19f9_source_boundaries.py": [
+        4,
+        0,
+        "807428a72d734d8a967c409864a9a000f01822d2b65e3ac7b733373582bcbe34"
+      ],
+      "test_r19t_attack_distance.py": [
+        3,
+        0,
+        "f1670370bc27a63eab087aecb2b5f7d767f3b22c1d5b9c6c7e757c6e0f1f709f"
+      ],
+      "test_r19t_constant_defense.py": [
+        10,
+        0,
+        "912fe4e583c98eb26f1883ca8acfac36eae97250bd475c42e3f0b38852c0ebb7"
+      ],
+      "test_r19t_constant_noairguard.py": [
+        10,
+        0,
+        "4d7ee81221b9379be9d384c21236d75e13cc78552371b5e2b6fe6ef8e5a05ef8"
+      ],
+      "test_r19t_empty_hitby.py": [
+        2,
+        0,
+        "ba05c669170f58867a3ea54b57a3b362a8259a4924e987c0d0fd3e08ebda91da"
+      ],
+      "test_r19t_hit_priority.py": [
+        4,
+        0,
+        "2df6679941680df824582caee1e5c063f903762eee60951ef3f7e33b0fef29d5"
+      ],
+      "test_reaction_bindings.py": [
+        6,
+        0,
+        "047d9872069af0065203307c8ea99d70129557921ab0b8781a9d6b5a034b1321"
+      ],
+      "test_root_identity.py": [
+        3,
+        0,
+        "34064a176d9ac146f43ad87eda589884806bf0b786fdf17dfa53860f60691efc"
+      ],
+      "test_root_palette_independent_helper.py": [
+        3,
+        0,
+        "ab2682043ec343df5d4d573d87c475cee84e58a1671b072126e0c08eb14b7d93"
+      ],
+      "test_root_palette_source.py": [
+        3,
+        0,
+        "652f0915526ba898023b8c0b61f39a5faf098e6c3936677fe229d12c784ccb94"
+      ],
+      "test_root_throw_bind_schedule.py": [
+        3,
+        0,
+        "7dff90c52e379f13a0fd93e1ebcd8d611736a00f138135588a8e253984edfe40"
+      ],
+      "test_root_throw_import.py": [
+        5,
+        0,
+        "992fb0992b9e0911dd989c0c2c0f45b4802e1fa973d935bb39ed16a25f90fe3c"
+      ],
+      "test_root_throw_normal.py": [
+        4,
+        0,
+        "8d127e57c7ac9c6b9744527717800dc52ce487548b3fec22d8a51e120b931acd"
+      ],
+      "test_root_throw_real.py": [
+        6,
+        0,
+        "f9de761aafdbfb78b03e116ba1efdd7c004f14a4ffdec51262d87d5b9ff519e4"
+      ],
+      "test_root_throw_site.py": [
+        6,
+        0,
+        "2cd00c0f0983d6f3ecc2d93df8d1682e0ceb52265fb1b294d736451bf73af63a"
+      ],
+      "test_sff.py": [
+        8,
+        0,
+        "aa334c17d5809fb00ad740f6d351d87b425b41de97a37f41f1bb74af5566f0fd"
+      ],
+      "test_sff_unused_duplicate.py": [
+        5,
+        0,
+        "bc7c52c4126cd32225971771cfeb20923782fad7cfbdd63fb08190e7520b92e1"
+      ],
+      "test_source_ir.py": [
+        4,
+        0,
+        "06901b23af65a37b3a67cab19050e375f6f4208a198977873b804277255f00fa"
+      ],
+      "test_source_text.py": [
+        3,
+        0,
+        "0419bf0934cac752b9d2e1a1239c98450d3dcc284b13c4bb6fa24c998ee5ac6b"
+      ],
+      "test_state200.py": [
+        14,
+        0,
+        "ee2f7ade3e3bd56ddc6ba09f8a4f7fc05e4f45c86f642b345eff4c51e16b5025"
+      ],
+      "test_state205215.py": [
+        5,
+        0,
+        "8c5c26056a73e0326ca635af70f777c1dece44170ccc43124d9bca2cb43b6a1c"
+      ],
+      "test_state210.py": [
+        6,
+        0,
+        "54a2d795fa21e63fcd7001d197d4700dd3674f730379468e19faff3cac98160a"
+      ],
+      "test_state_crouch_heavy_wave.py": [
+        6,
+        0,
+        "f96c30fe2a2605f556aa0cfca519ea9c4b48a41fe9332abe7356d1f47b27b7f4"
+      ],
+      "test_state_crouch_light_kick.py": [
+        7,
+        7,
+        "47bcaabcef227a1254cce01d35e109482fbb83818e9edd95672731c3755f4f85"
+      ],
+      "test_state_crouch_wave.py": [
+        3,
+        0,
+        "edf48c69db8564026a353b6161528fe74f5de2c77ebe44509cbb3de50e59e2c1"
+      ],
+      "test_state_damage.py": [
+        6,
+        0,
+        "34c299f3edc461b114f2a6ff3fd11c7d6beaa3a27df43ac6b3b4a242a01ca40b"
+      ],
+      "test_state_forward_light_punch.py": [
+        5,
+        5,
+        "24c6593320b1bcae412e086d1c5125d149ee88dbaf797b9d9e0dac3f68635bd4"
+      ],
+      "test_state_ground_blowback.py": [
+        6,
+        6,
+        "7c1c3ea36e6fe63de7476199627115bd55d5a6be7d8013450107c67c5cac90f6"
+      ],
+      "test_state_power_wave.py": [
+        3,
+        0,
+        "14a8c935e8701d4c99fb68296ca82ef67cb7138096d80d7140e67a14b583cd95"
+      ],
+      "test_state_power_wave_heavy.py": [
+        6,
+        0,
+        "5ff6c2c22e5906da47ee6622e84a1c28837dd1ece4498ef06da5551c563c1b68"
+      ],
+      "test_state_power_wave_routes.py": [
+        5,
+        0,
+        "5109ebb669e289d6969b56cd76ffe0bd31d8da83ca4914884622b3f086eb9194"
+      ],
+      "test_state_reentry.py": [
+        8,
+        0,
+        "41dd8ab2a3c6e963bd995a532d4159ee5a74edfe2a865aabbafdac0536469fb0"
+      ],
+      "test_state_rising_tackle.py": [
+        3,
+        3,
+        "d2108f9c5e1e6907a0a4bad7290dd427fe0c14baea857043a5785a527b80bf0d"
+      ],
+      "test_state_rising_upper.py": [
+        7,
+        7,
+        "c7191d048d9a9204b0f48990e93b5e6d54e1928fdd3e592b65a366c9f25bd9bd"
+      ],
+      "test_state_standing_heavy_kicks.py": [
+        8,
+        8,
+        "15fc26b7557bcd350d2128e99b4b95f83a9ed59cae221e18a94f403cb7bbbb38"
+      ],
+      "test_state_standing_light_kicks.py": [
+        4,
+        4,
+        "5fdc2cbc41c004b0fd25cf57aeb916ab55261f5d16fd9d3af1590b2e7a25bd02"
+      ],
+      "test_state_sweep_wave.py": [
+        9,
+        1,
+        "dbd1e718f07a3265f2c39a4af751c5acd4a888fc2e51f33c2446b6db169de42a"
+      ],
+      "test_whole_registry.py": [
+        17,
+        0,
+        "ced51ed144779eaac4adc5b81ab353b6b4b5aa6d95e96a111a81855849eb50d9"
+      ]
+    }
+  },
+  "tools": {
+    "suites": 27,
+    "total": 331,
+    "passed": 329,
+    "failed": 0,
+    "skipped": [
+      "test_dependency_audit.RealCompileDependencyTests.test_compile_report_analysis_matches_committed_evidence",
+      "test_output_scope.OutputScopeTests.test_symlinked_cache_ancestor_rejected"
+    ],
+    "newTests": 24,
+    "missing": 0,
+    "rerunWithInputs": 29,
+    "logColumns": [
+      "tests",
+      "initialSkips",
+      "sha256"
+    ],
+    "logs": {
+      "tools": [
+        10,
+        0,
+        "63dac741599bf023aa354074110047177dd7b6ae7f4d0946246e502ca29185d5"
+      ],
+      "tools_CharacterPalette": [
+        9,
+        0,
+        "0637b15be0baa4407ad9b991cf50b1647bb177d50d389987a741f2dcbbf1807f"
+      ],
+      "tools_CombatVisuals": [
+        7,
+        2,
+        "2a19a201c3ef15e654ce49414ce648d92d9322d2e15530494c6ffe916a666206"
+      ],
+      "tools_MvpEValidation": [
+        4,
+        0,
+        "9d8928ca90475357dd6e112fc25c3076e674bf699f629a3abaf1e6d683342ba8"
+      ],
+      "tools_R17": [
+        17,
+        0,
+        "77cec4681821ed7a07fb6261b973e0f04bb5276e710635dede945d311b07db80"
+      ],
+      "tools_R18A": [
+        7,
+        0,
+        "dafb5cd9ea167ab03580944a604434366187c10e3345f9901d2e87ca24181846"
+      ],
+      "tools_R18B": [
+        8,
+        0,
+        "058d4b95a55370bcd8611b8c6dacf6d8b79345baf182bdc3a06730898f563956"
+      ],
+      "tools_R18C": [
+        10,
+        0,
+        "cf4123d1b50a0adc273dafb68d8c05aded5fc62bb881126aab098b5e5ab6c527"
+      ],
+      "tools_R18D": [
+        2,
+        0,
+        "2064623925f7ffe0fc690f3520d15dcbad259bfe090bcabfecae3cfb4cb919ca"
+      ],
+      "tools_R18F": [
+        3,
+        0,
+        "3bd794d868a222a97a3551f3eccd578c4b029825ae339dc1bb2e5f4aeb1e9db8"
+      ],
+      "tools_R19C_AfterImageAudit": [
+        3,
+        0,
+        "7b9af5983ba266a06f23c76c1b394c605ddc122c6ae57188b80dbbb4e4a909b8"
+      ],
+      "tools_R19C_AssetGapAudit": [
+        11,
+        1,
+        "7bbb12f9fa9be414e1c6c1e457f1af5652233e5797b8bfc83202f135ab23b249"
+      ],
+      "tools_R19C_DependencyAudit": [
+        17,
+        2,
+        "27d4baf704fd243f686a1a542ce36c38f46ec597c0c7fbc756c09950d90476d7"
+      ],
+      "tools_R19C_IdentityAudit": [
+        11,
+        2,
+        "59ce520b43abfb1495729055756f8ac496228ddd0eb14ce112fa1a9f873ba71b"
+      ],
+      "tools_R19C_ImplicitAnimAudit": [
+        9,
+        2,
+        "5b26073ec63cf92f1122fcbb27b8fb4885e4545d18034659b2fcbe2737e64964"
+      ],
+      "tools_R19C_NativeStandingAudit": [
+        9,
+        2,
+        "c8b093ed76d9fbbca3c788cac973fe91e05f6dc4440211bd5f0a832bab8976d1"
+      ],
+      "tools_R19C_PalFxAudit": [
+        10,
+        2,
+        "c1987b6be9cbae97fc9cc064164283f790759831a6e79849551b58bdb82ec057"
+      ],
+      "tools_R19C_ParserAnomalies": [
+        12,
+        0,
+        "50e8978973a34ac4042fd06922fefd38e136b0eed391337db8e0aba937e5ea17"
+      ],
+      "tools_R19C_SourceAudit": [
+        9,
+        2,
+        "501aa2d52645855d3670c0352a9b8fde108b0ff4b713bd2b8d7e1a18463da337"
+      ],
+      "tools_R19C_TestRepro": [
+        8,
+        0,
+        "112b820e3833aee46caca65aad389ddca82bc5ae9f916b0dca875c1ca6226ac5"
+      ],
+      "tools_R19E": [
+        73,
+        0,
+        "293332bfaa033305cc085b45adf99b13db4d3afcf3438e09cf3204a2503e1636"
+      ],
+      "tools_R19F": [
+        17,
+        1,
+        "6282553a6578df80af3a38f84e75facda5136ea2cdd981fe2c892104fdab8de5"
+      ],
+      "tools_R19P": [
+        17,
+        0,
+        "0dfa7a56030fa467cc7e19a25177fefa61439b6b0694d71eecebe4473ee6a2c7"
+      ],
+      "tools_R19RootThrowReal_Native": [
+        10,
+        0,
+        "e3c46ea8bcfeb6bde8a105aedb45428d474c7708dd95b89c8892697432afe446"
+      ],
+      "tools_Stage31Validation": [
+        8,
+        0,
+        "c91781245c94cd131a2cb055ad5eb68f7915537f5938330650f7dc6c056f597b"
+      ],
+      "tools_Stage32Validation": [
+        13,
+        13,
+        "961a5806e98fb921c0638371eb33b05520501270c7ce57f10a51b8f92fcb5f64"
+      ],
+      "tools_Stage3D_ikemen": [
+        17,
+        0,
+        "3dffa1e7d39b44bcb70ca5253e6ff831f9ba5429f53eac1ab1d667460a50b797"
+      ]
+    }
+  },
+  "dependencyAudit": {
+    "reference": "aa8792bcbaa07bcc084b9b8e158353cd2332a04e",
+    "referencePassed": 17,
+    "currentPassed": 16,
+    "currentSkipped": 1
+  },
+  "matrix": {
+    "sha256": "8da38c3128185c9f8ade281eefb70007cbb92ec4268b7f87f409a93bf33df346",
+    "csvBlob": "b8905dcc1f7a00683f1143580ffe023a6351fbd1",
+    "byteEqual": true,
+    "standard": {
+      "rows": 5,
+      "incomplete": 5,
+      "gaps": 3109
+    },
+    "ordered": {
+      "rows": 5,
+      "incomplete": 5,
+      "gaps": 4493
+    },
+    "neutral": {
+      "rows": 4,
+      "incomplete": 4,
+      "gaps": 2728
+    }
+  }
+}

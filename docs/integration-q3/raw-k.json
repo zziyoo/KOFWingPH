@@ -1,0 +1,893 @@
+{
+  "complete": true,
+  "rounds": 162,
+  "frames": 316087,
+  "firstBase": "D4BEE8C59EE4668437B9231F08F8C90D584E991BC6A890D8E1E10D099F1FD578",
+  "firstCandidate": "F007F0ABEC4C3F18F892F2E6278004BD0A082214A1C25F84E46DD1FE048C375B",
+  "rawShaDifferences": 316087,
+  "existingFieldDiffFramesExcludingStateVersion": 0,
+  "inputDifferences": 0,
+  "eventFrameDifferences": 0,
+  "healthFrameDifferences": 0,
+  "damageFrameDifferences": 0,
+  "terminalReasonDifferences": 0,
+  "baseline": {
+    "assembly": "E76E86510B03046DEE9F7332032B85E99E78577A225FB637A94577FDBAF9A631",
+    "recordSha": "982F706D9BF3B9D25AF237C2D30E73AE016D6EE6B2DD1C41E4DCF0B99A6ECED0",
+    "referenceSha": "982F706D9BF3B9D25AF237C2D30E73AE016D6EE6B2DD1C41E4DCF0B99A6ECED0",
+    "verifiedFrames": 316087,
+    "eventCounts": {
+      "MoveStarted": 3632,
+      "AttackActive": 2385,
+      "Hit": 1552,
+      "HitstunStarted": 1552,
+      "ThrowAttempt": 201,
+      "ThrowHit": 155,
+      "ThrowDamage": 144,
+      "ThrowRelease": 135,
+      "Blocked": 646,
+      "BlockstunStarted": 646,
+      "ProjectileHit": 468,
+      "Knockout": 129,
+      "RoundEnded": 162,
+      "ProjectileBlocked": 245,
+      "ThrowTech": 44,
+      "DoubleKnockout": 1,
+      "StrikeClash": 1,
+      "TimeOver": 32,
+      "ProjectileClash": 8
+    },
+    "eventDamagePerTarget": [
+      76610,
+      72276
+    ],
+    "netHealthLossPerTarget": [
+      76889,
+      72717
+    ]
+  },
+  "candidate": {
+    "assembly": "52E41C5B0C992969DE9CF65E422A29E604378A656C35B3B3D820E74DBBA88E09",
+    "recordSha": "ACC5319A7D1DEDE6E8138E8843C65F12F861FC21C453BCBE70CBD7C88E4B8450",
+    "referenceSha": "ACC5319A7D1DEDE6E8138E8843C65F12F861FC21C453BCBE70CBD7C88E4B8450",
+    "verifiedFrames": 316087,
+    "eventCounts": {
+      "MoveStarted": 3632,
+      "AttackActive": 2385,
+      "Hit": 1552,
+      "HitstunStarted": 1552,
+      "ThrowAttempt": 201,
+      "ThrowHit": 155,
+      "ThrowDamage": 144,
+      "ThrowRelease": 135,
+      "Blocked": 646,
+      "BlockstunStarted": 646,
+      "ProjectileHit": 468,
+      "Knockout": 129,
+      "RoundEnded": 162,
+      "ProjectileBlocked": 245,
+      "ThrowTech": 44,
+      "DoubleKnockout": 1,
+      "StrikeClash": 1,
+      "TimeOver": 32,
+      "ProjectileClash": 8
+    },
+    "eventDamagePerTarget": [
+      76610,
+      72276
+    ],
+    "netHealthLossPerTarget": [
+      76889,
+      72717
+    ]
+  },
+  "differences": {
+    "$.\u003CContactBoxes\u003Ek__BackingField[0].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 2880,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 2880
+      }
+    },
+    "$.\u003CContactBoxes\u003Ek__BackingField[1].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 31,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 31
+      }
+    },
+    "$.\u003CEventAnchors\u003Ek__BackingField[0].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 8,
+      "FirstRound": 71,
+      "FirstLabel": "Kai/Kai/playerRules=False",
+      "FirstFrame": 19,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 8
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[0].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 7832,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 25,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 7832
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[1].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 2525,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 25,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 2525
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[2].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 1604,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 1604
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[3].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 91,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 91
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[4].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 59,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 59
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[5].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 25,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 42,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 25
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[6].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 1,
+      "FirstRound": 19,
+      "FirstLabel": "TerryStrongRisingTackleMode1/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 669,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 1
+      }
+    },
+    "$.\u003CEvents\u003Ek__BackingField[7].\u003CSourceObjectId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 1,
+      "FirstRound": 19,
+      "FirstLabel": "TerryStrongRisingTackleMode1/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 669,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 1
+      }
+    },
+    "$.\u003CObjectContacts\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "[]",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E []": 316087
+      }
+    },
+    "$.\u003CReceiverObservation\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CRootTraces\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CHitContext\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CLastHitContactEpoch\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "0",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E 0": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CPendingNativeRoundAir\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CPendingNativeRoundContext\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CRecognition\u003Ek__BackingField._stepCommandGate": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CRootReversal\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceAction\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceAttackSamples\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceCommandClock\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceEntryLife\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceLiteral\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceLocalPaletteFx\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceNeutral\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceVelocitySet\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "false",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E false": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceVelocityX\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "{\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E {\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[0].\u003CSourceVelocityY\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "{\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E {\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CHitContext\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CLastHitContactEpoch\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "0",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E 0": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CPendingNativeRoundAir\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CPendingNativeRoundContext\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CRecognition\u003Ek__BackingField._stepCommandGate": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CRootReversal\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceAction\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceAttackSamples\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceCommandClock\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceEntryLife\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceLiteral\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceLocalPaletteFx\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceNeutral\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceVelocitySet\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "false",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E false": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceVelocityX\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "{\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E {\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CFighters\u003Ek__BackingField[1].\u003CSourceVelocityY\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "{\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E {\u0022\\u003CRawValue\\u003Ek__BackingField\u0022:0}": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CImportedThrow\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CNormalThrow\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRootThrow\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRoundOutro\u003Ek__BackingField.\u003CKnockoutWaitSourceId\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRoundOutro\u003Ek__BackingField.\u003CSelectorRound\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRoundOutro\u003Ek__BackingField.\u003CSourceExit\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRoundOutro\u003Ek__BackingField.\u003CWinnerBranch\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CRoundOutro\u003Ek__BackingField.\u003CWinnerTick\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CScriptedPause\u003Ek__BackingField.\u003CBufferSourceCommandsThisTick\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "false",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E false": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceGameTimeBase\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceObjects\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceOpening\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceRandom\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceTargetedBy\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 126007,
+        "\u003Cmissing\u003E -\u003E []": 190080
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceTargetRoundSerial\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 126007,
+        "\u003Cmissing\u003E -\u003E 1": 190080
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceTargets\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 126007,
+        "\u003Cmissing\u003E -\u003E []": 190080
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSourceTargetSelection\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CStateVersion\u003Ek__BackingField": {
+      "Kind": "changed",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "29",
+      "After": "30",
+      "Transitions": {
+        "29 -\u003E 30": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CSuperPause\u003Ek__BackingField.\u003CEndCommandBufferFrames\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "0",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E 0": 316087
+      }
+    },
+    "$.\u003CState\u003Ek__BackingField.\u003CTargetAcquisitions\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "null",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E null": 316087
+      }
+    },
+    "$.\u003CTargetAcquisitions\u003Ek__BackingField": {
+      "Kind": "added",
+      "Count": 316087,
+      "FirstRound": 1,
+      "FirstLabel": "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+      "FirstFrame": 0,
+      "Before": "\u003Cmissing\u003E",
+      "After": "[]",
+      "Transitions": {
+        "\u003Cmissing\u003E -\u003E []": 316087
+      }
+    }
+  }
+}

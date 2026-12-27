@@ -1,0 +1,206 @@
+{
+  "code": "ebfccbbe319a7aec29495df008a6394262431b2d",
+  "production": "5e4440766662c06e70a39ee1985144106c732cb5",
+  "core": [
+    {
+      "source": "e45d74d6ea9ecec22373f71546d50af9dbc39eda",
+      "passed": 6752,
+      "failed": 0,
+      "skipped": 0,
+      "missingEarlierNamesOrOutcomes": 0,
+      "trxSha256": "52d9e7b90b68cb7d44a7d898998e7d7ab11fa8bd14c5b3ce896baa9bc034e42d"
+    },
+    {
+      "source": "4553cda1d5f3063d1ef3bc4040f5e3e4f0461a94",
+      "passed": 6784,
+      "failed": 0,
+      "skipped": 0,
+      "missingEarlierNamesOrOutcomes": 0,
+      "trxSha256": "ac38cdc04479de35e2acd041c7c4c5f4a01f7a52b32ec8175efdaa0f3732153b"
+    },
+    {
+      "source": "677c9bd956e4f0cdf67338a7a916110c9f0a450f",
+      "passed": 6841,
+      "failed": 0,
+      "skipped": 0,
+      "missingEarlierNamesOrOutcomes": 0,
+      "trxSha256": "57f006933ccdb41f4fb4c9f2ee855b34d3adbeef4f4681a7ec7cf6132b8b5e56"
+    },
+    {
+      "source": "84a6c4fb0407cd91742e1dabcf10bc209676be1c",
+      "passed": 6849,
+      "failed": 0,
+      "skipped": 0,
+      "missingEarlierNamesOrOutcomes": 0,
+      "trxSha256": "3fef3cf92250211048bb2b3eae250d1e874eac9cdcf999f83b9b2c05ed7faec3"
+    },
+    {
+      "source": "ebfccbbe319a7aec29495df008a6394262431b2d",
+      "passed": 6849,
+      "failed": 0,
+      "skipped": 0,
+      "missingEarlierNamesOrOutcomes": 0,
+      "trxSha256": "de08fbc1e6016a7c27648f6fafd4d2247da4232bf77c04b4ef51e82ca98e24f4"
+    }
+  ],
+  "focused": {
+    "d-red": {
+      "failed": 6,
+      "passed": 0,
+      "failedCases": [
+        "R19CommandShotTests.Q3FlightIsDistinctFromAnImpact(seat: 0)",
+        "R19CommandImpactTests.Q3ImpactChangesSchemaOnLaunchAndPreservesReceipt(seat: 1)",
+        "R19CommandShotTests.Q3FlightIsDistinctFromAnImpact(seat: 1)",
+        "R19CommandImpactTests.Q3ImpactChangesSchemaOnLaunchAndPreservesReceipt(seat: 0)",
+        "R19CommandImpactTests.Q3ImpactDoesNotInferUnmeasuredDamageCurves(seat: 1)",
+        "R19CommandImpactTests.Q3ImpactDoesNotInferUnmeasuredDamageCurves(seat: 0)"
+      ],
+      "logSha256": "2a3921dc44e30dbdefa94e9e2ee4179919a4c7116f731ddca82dea5b36eda50a"
+    },
+    "d-green": {
+      "failed": 0,
+      "passed": 63,
+      "failedCases": [],
+      "logSha256": "9aa96cd242649cbf9c849b8bb4daa39de9118a72cab1ee1d603ab2221d64ef87"
+    },
+    "f-red": {
+      "failed": 7,
+      "passed": 0,
+      "failedCases": [
+        "Q2ReplayTests.FirstKMatchPreservesTheSampleAcrossPruningAndRollback",
+        "R19NormalPursuitTests.Q3NormalAndRepeatNeedTheirOwnMarkersAndProgram(seat: 0, pursue: True)",
+        "R19DashThrowTests.Q3DashUsesItsOwnMarkerThroughLateContactAndPayment(seat: 1)",
+        "R19DashThrowTests.Q3DashUsesItsOwnMarkerThroughLateContactAndPayment(seat: 0)",
+        "R19NormalPursuitTests.Q3NormalAndRepeatNeedTheirOwnMarkersAndProgram(seat: 0, pursue: False)",
+        "R19NormalPursuitTests.Q3NormalAndRepeatNeedTheirOwnMarkersAndProgram(seat: 1, pursue: False)",
+        "R19NormalPursuitTests.Q3NormalAndRepeatNeedTheirOwnMarkersAndProgram(seat: 1, pursue: True)"
+      ],
+      "logSha256": "2da9b6f08d79be51dff1a1481c28b052e1fe6d068f3a86a35194b19e119c919c"
+    },
+    "f-green": {
+      "failed": 0,
+      "passed": 112,
+      "failedCases": [],
+      "logSha256": "de87656dc50605328ebc481cc46c026af7a051d6669571a34acff5c66c708c0c"
+    },
+    "mixed": {
+      "failed": 0,
+      "passed": 16,
+      "failedCases": [],
+      "logSha256": "998a7c9c921909c8757155b96d5bba2cb4c30a37984460f2b6ad416551933506"
+    },
+    "contact-red": {
+      "failed": 6,
+      "passed": 4,
+      "failedCases": [
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 1, t: 14)",
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 1, t: 37)",
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 0, t: 15)",
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 0, t: 14)",
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 0, t: 37)",
+        "R19CommandImpactTests.Q3RejectsAChangedJabOrInventedContactAge(seat: 1, t: 15)"
+      ],
+      "logSha256": "54254ba36cff66bef9dbcdb39fe15c9e40bfd9131db72d611aa5d1bdb919f9ca"
+    },
+    "contact-green": {
+      "failed": 0,
+      "passed": 55,
+      "failedCases": [],
+      "logSha256": "27ea5ed566c6071041a50f66f873cdab77ab2d2d06e145588516cc00b3d16924"
+    },
+    "last-dfresh": {
+      "failed": 0,
+      "passed": 53,
+      "failedCases": [],
+      "logSha256": "853820006f7596cf0fa96f7e79dcd3a7ac9ca643a8e5874355528039e108185a"
+    },
+    "confirm-red": {
+      "acceptedForgedConfirmations": 4,
+      "total": 4,
+      "logSha256": "f27f788f8158d7caf0512da11dc73ee5eca04d47659b240997cb839e0aec05fb"
+    },
+    "confirm-green": {
+      "acceptedForgedConfirmations": 0,
+      "total": 4,
+      "logSha256": "fb800e550a80d6f8b4743eb41867eebb7d6028679d990166a5e8039343dfc54c"
+    }
+  },
+  "godot": {
+    "d-Debug": {
+      "errors": 0,
+      "warnings": 1,
+      "logSha256": "245c593acffc6fcf7d614aac1e7d817c63be21e306d47170dabd610876c7106b"
+    },
+    "d-Release": {
+      "errors": 0,
+      "warnings": 1,
+      "logSha256": "36b825ce625a34ee6c981c343f63ed7cdfd87ee1b4c6f6780563671d1e4de60a"
+    },
+    "f-Debug": {
+      "errors": 0,
+      "warnings": 1,
+      "logSha256": "8a08c0835ba8b209bcb703a63b80ddeb880183dd8706b192bd29c272a625f4ca"
+    },
+    "f-Release": {
+      "errors": 0,
+      "warnings": 0,
+      "logSha256": "ebfa48957b49b799bbd7ee6e579825f483a1e3e25d57748a2c9370bd6030503d"
+    },
+    "last-Debug": {
+      "errors": 0,
+      "warnings": 1,
+      "logSha256": "8f096d53e182dc14998c5adc49564b6f46cab09dd2e893b1e54ad20d20bf8880"
+    },
+    "last-Release": {
+      "errors": 0,
+      "warnings": 1,
+      "logSha256": "b8f731c138d9ef76e8f3fdba3e59b0b6a7935423f937fdd6a301dd9394a70672"
+    },
+    "f-acceptance": {
+      "errors": 0,
+      "warnings": 0,
+      "logSha256": "36a573d1d40a9bd6cd80be14d5e724ac8eec919e29693fd29750b464bc5c9d39"
+    }
+  },
+  "dispatch": {
+    "E20Frames": 64,
+    "E20Sha256": "05316d8ff6bc6c4aaf80a4b78443ddd7beb62f35defa82b385b0db111e5673dc",
+    "A2Frames": 111,
+    "A2Sha256": "93511bff5ea520fa94d9bb1075bab97c65b6c196baebaee1b9104ce0891887dd"
+  },
+  "wire": {
+    "goldenSha256": "48dae598f054d3bba2031db98e1c37443a71f10953ee56714595637b7d27740c",
+    "D10": 32,
+    "F7": 20,
+    "hashesEqualPerLayer": 156,
+    "paired": 240,
+    "mixedQ3": 8,
+    "comparedWithBranchWriters": {
+      "D11": {
+        "transitions": 888,
+        "restorePoints": 14
+      },
+      "D12": {
+        "transitions": 892,
+        "restorePoints": 18
+      },
+      "F8": {
+        "transitions": 436,
+        "restorePoints": 18
+      },
+      "F9": {
+        "transitions": 2854,
+        "restorePoints": 68
+      }
+    },
+    "reader": "3e5523d2bda9e41fb71d6899d5ab2966fee230f1dc8ce779d904c4f9a315f441",
+    "logSha256": "68a0149f7fad02336a128990d589a71693a503d06f45f744ff4bfb32e96b1382"
+  },
+  "rawK": {
+    "q2PathsIdentical": 66,
+    "newPaths": [
+      "$.<State>k__BackingField.<NormalThrow>k__BackingField"
+    ],
+    "newPathNullCount": 316087
+  }
+}

@@ -1,0 +1,645 @@
+{
+  "heads": {
+    "head": "4553cda1d5f3063d1ef3bc4040f5e3e4f0461a94",
+    "status": "",
+    "tools": {
+      "tools/R19E/literal_dispatch/command_birth_probe.py": "6704f59580d467b270e73d0d4bf5ee9e6d9b363fcf927135d149303c3070d838",
+      "tools/R19E/literal_dispatch/command_birth_projection.py": "3b2cc6f105ae9d0cce74f6c61d5ea5258b683ceacdefa7619bc5ceac86e93611",
+      "tools/R19E/literal_dispatch/command_helper_birth.py": "6ba9805fa2b80c259850d583a8013ec14186193898f2e2427fd736ae96912e38",
+      "tools/R19E/literal_dispatch/command_helper_projection.py": "46a0e09b5e35b68cbd9b206f5e8989257623d6c54efc311e2b563c037c43b59a",
+      "tools/R19E/literal_dispatch/command_impact_native.py": "5304d7cadb3efee825720e96a5b7b14d375d918da72f8cf2e5bfb5ba9467472e",
+      "tools/R19E/literal_dispatch/command_impact_native_probe.py": "0d8ffd62a8b5072bd34a24b3089c9a2ff0caa3aa4119737ee4ae93705f1c4bea",
+      "tools/R19E/literal_dispatch/command_impact_random.py": "36fc9e2c75849b1f8f999c9aba80d36604ff075b18fdac81dfb009bd6ecc4440",
+      "tools/R19E/literal_dispatch/command_impact_regression.py": "aa03ba8f530bda073e6a570aa2a37e689405250eda9259e734d25b2576ef1b79",
+      "tools/R19E/literal_dispatch/command_impact_source.py": "fcf7e633ff1f706dbb6cb91099b466d75e96c6c0fc47d9635c6497fa11b87c1e",
+      "tools/R19E/literal_dispatch/command_shot_prefix.py": "38b3b192ff578aaacd2354902b430b6a6f3e5bff180fb150ad916d093b11b7e0",
+      "tools/R19E/literal_dispatch/command_shot_probe.py": "570bcc0aec9d7b82c00c4dd875f622f3424676cd60364f2d26eb949dddb925be",
+      "tools/R19E/literal_dispatch/command_shot_projection.py": "e88dbf0c2d67628d03434f045354bcc2f82f19e2122e170950beb066107dec2a",
+      "tools/R19E/literal_dispatch/command_shot_python.py": "eb92c84d2e6cb7976f3b67c2b6ed5e08f09c4226ca26e6fff951d664af02b4ed",
+      "tools/R19E/literal_dispatch/command_shot_regression.py": "7a6b44d3a510d0fff7a9f15210f8a49a83f38018a0e4436747032ebbbb8a8eb4",
+      "tools/R19E/literal_dispatch/command_shot_source.py": "c4877fa4c5d381e3f005ca64a03a51ee0d1a92b5305073b7f84c8e865b0b6f0d"
+    },
+    "sources": {
+      "10": "5d56481d01a2caeb7bc55a60e9f17e76c038f984d0f6ac5da895a91689d2234f",
+      "11": "5d56481d01a2caeb7bc55a60e9f17e76c038f984d0f6ac5da895a91689d2234f",
+      "12": "5d56481d01a2caeb7bc55a60e9f17e76c038f984d0f6ac5da895a91689d2234f"
+    },
+    "engines": {
+      "10": {
+        "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+        "go": "go version go1.27.4 windows/amd64",
+        "binary": "572d773763ffb251e1504e0ff5d2ed9f65a32c597e395c491f4d736d46a7f6e7"
+      },
+      "11": {
+        "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+        "go": "go version go1.27.4 windows/amd64",
+        "binary": "7eae95195c830acd57679e82a2152a8ce87a0dfd684e94ee7959fa71ee8f9106"
+      },
+      "12": {
+        "pin": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+        "go": "go version go1.27.4 windows/amd64",
+        "binary": "44746eb1f524e90fb930baccbcef9777884d80049f58719ebbde87f1c1dce042"
+      }
+    }
+  },
+  "sides": {
+    "1": {
+      "rng": {
+        "seat": 1,
+        "frames": 446,
+        "draws": 1698,
+        "consumers": {
+          "ai": 446,
+          "hitsound": 1,
+          "jab": 21,
+          "peerTimeOne": 10,
+          "peerValue": 2,
+          "peerVoice": 326,
+          "ratio": 446,
+          "voice": 446
+        },
+        "stream": "13956b9424ed2ce472f373dfe3e6e7812cb25a792e1b7147e24d0a84f5a61fd8",
+        "coreSha256": "b27fc78de31551e4a5a252e9c507ae602aab7937177cfa8596690c17fbda1faf"
+      },
+      "rngSamples": {
+        "39": [
+          424,
+          1646517146,
+          1613,
+          104
+        ],
+        "52": [
+          437,
+          577781664,
+          1665,
+          96
+        ],
+        "59": [
+          444,
+          339700850,
+          1693,
+          95
+        ],
+        "60": [
+          445,
+          861281999,
+          1698,
+          101
+        ]
+      },
+      "impact": {
+        "59": {
+          "t": 59,
+          "root": {
+            "id": 56,
+            "state": 1100,
+            "time": 21,
+            "ctrl": false,
+            "pending": false,
+            "anim": 1100,
+            "elem": 9,
+            "animTime": -18,
+            "hp": 1000,
+            "meter": 109,
+            "hitPause": 0,
+            "shake": 0,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "peer": {
+            "id": 57,
+            "state": 5000,
+            "time": 0,
+            "ctrl": false,
+            "pending": true,
+            "anim": 0,
+            "elem": 3,
+            "animTime": -140,
+            "hp": 1125,
+            "meter": 15,
+            "hitPause": 0,
+            "shake": 12,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "shot": {
+            "owner": 56,
+            "id": 1100,
+            "age": 8,
+            "x": 92,
+            "y": 1,
+            "status": 1,
+            "hits": 0,
+            "vx": 4,
+            "anim": 8110,
+            "action": 8110,
+            "hitPause": 0,
+            "active": false,
+            "ratio": 96,
+            "hit": 107,
+            "guard": 10
+          },
+          "damage": 107,
+          "get": 100,
+          "give": 15,
+          "spark": 8003,
+          "ratio": 95,
+          "passive": 0,
+          "pcid": 1100,
+          "pctime": 0,
+          "pctype": 0
+        },
+        "60": {
+          "t": 60,
+          "root": {
+            "id": 56,
+            "state": 1100,
+            "time": 22,
+            "ctrl": false,
+            "pending": false,
+            "anim": 1100,
+            "elem": 10,
+            "animTime": -17,
+            "hp": 1000,
+            "meter": 211,
+            "hitPause": 0,
+            "shake": 0,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "peer": {
+            "id": 57,
+            "state": 5000,
+            "time": 1,
+            "ctrl": false,
+            "pending": false,
+            "anim": 5012,
+            "elem": 1,
+            "animTime": -11,
+            "hp": 1018,
+            "meter": 30,
+            "hitPause": 0,
+            "shake": 11,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "shot": {
+            "owner": 56,
+            "id": 1100,
+            "age": 9,
+            "x": 92,
+            "y": 1,
+            "status": 1,
+            "hits": 0,
+            "vx": 0,
+            "anim": 8110,
+            "action": 8111,
+            "hitPause": 0,
+            "active": false,
+            "ratio": 96,
+            "hit": 107,
+            "guard": 10
+          },
+          "damage": 0,
+          "get": 0,
+          "give": 0,
+          "spark": 0,
+          "ratio": 101,
+          "passive": 2,
+          "pcid": 1100,
+          "pctime": 1,
+          "pctype": 0
+        }
+      }
+    },
+    "2": {
+      "rng": {
+        "seat": 2,
+        "frames": 446,
+        "draws": 1698,
+        "consumers": {
+          "ai": 446,
+          "hitsound": 1,
+          "jab": 21,
+          "peerTimeOne": 10,
+          "peerValue": 2,
+          "peerVoice": 326,
+          "ratio": 446,
+          "voice": 446
+        },
+        "stream": "14da79a57a764cd929ccfca2562730f9ff9285ce6b4f4ecace8369d1e62bde3e",
+        "coreSha256": "5e56eb22983d28431897dbcecb253fc6233f743afd31f42d5d4bbb646e3c05c8"
+      },
+      "rngSamples": {
+        "39": [
+          424,
+          1646517146,
+          1613,
+          98
+        ],
+        "52": [
+          437,
+          577781664,
+          1665,
+          96
+        ],
+        "59": [
+          444,
+          339700850,
+          1693,
+          95
+        ],
+        "60": [
+          445,
+          861281999,
+          1698,
+          101
+        ]
+      },
+      "impact": {
+        "59": {
+          "t": 59,
+          "root": {
+            "id": 57,
+            "state": 1100,
+            "time": 21,
+            "ctrl": false,
+            "pending": false,
+            "anim": 1100,
+            "elem": 9,
+            "animTime": -18,
+            "hp": 1000,
+            "meter": 109,
+            "hitPause": 0,
+            "shake": 0,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "peer": {
+            "id": 56,
+            "state": 5000,
+            "time": 0,
+            "ctrl": false,
+            "pending": true,
+            "anim": 0,
+            "elem": 3,
+            "animTime": -140,
+            "hp": 1125,
+            "meter": 15,
+            "hitPause": 0,
+            "shake": 12,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "shot": {
+            "owner": 57,
+            "id": 1100,
+            "age": 8,
+            "x": 92,
+            "y": 1,
+            "status": 1,
+            "hits": 0,
+            "vx": 4,
+            "anim": 8110,
+            "action": 8110,
+            "hitPause": 0,
+            "active": false,
+            "ratio": 96,
+            "hit": 107,
+            "guard": 10
+          },
+          "damage": 107,
+          "get": 100,
+          "give": 15,
+          "spark": 8003,
+          "ratio": 95,
+          "passive": 0,
+          "pcid": 1100,
+          "pctime": 0,
+          "pctype": 0
+        },
+        "60": {
+          "t": 60,
+          "root": {
+            "id": 57,
+            "state": 1100,
+            "time": 22,
+            "ctrl": false,
+            "pending": false,
+            "anim": 1100,
+            "elem": 10,
+            "animTime": -17,
+            "hp": 1000,
+            "meter": 211,
+            "hitPause": 0,
+            "shake": 0,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "peer": {
+            "id": 56,
+            "state": 5000,
+            "time": 1,
+            "ctrl": false,
+            "pending": false,
+            "anim": 5012,
+            "elem": 1,
+            "animTime": -11,
+            "hp": 1018,
+            "meter": 30,
+            "hitPause": 0,
+            "shake": 11,
+            "moveContact": 0,
+            "moveHit": 0,
+            "moveGuarded": 0
+          },
+          "shot": {
+            "owner": 57,
+            "id": 1100,
+            "age": 9,
+            "x": 92,
+            "y": 1,
+            "status": 1,
+            "hits": 0,
+            "vx": 0,
+            "anim": 8110,
+            "action": 8111,
+            "hitPause": 0,
+            "active": false,
+            "ratio": 96,
+            "hit": 107,
+            "guard": 10
+          },
+          "damage": 0,
+          "get": 0,
+          "give": 0,
+          "spark": 0,
+          "ratio": 101,
+          "passive": 2,
+          "pcid": 1100,
+          "pctime": 1,
+          "pctype": 0
+        }
+      }
+    }
+  },
+  "storage": {
+    "physicalMiB": 92.09,
+    "logicalMiB": 101.63,
+    "freeMiB": 3881
+  },
+  "D10": {
+    "projected": 16,
+    "native": "3e9b0323fdd66ce30107a1c67a4d2f7fc4f1add5600393c7665d03678cb3f51f",
+    "slice": "9bf2410e30694b1958efe1b666bc7529983a7a36bcb7c9249f83e9a0149f4922",
+    "mode": "archive"
+  },
+  "D11": {
+    "projected": 14,
+    "native": "2b21ba18869bdf44059feee2a490a98b7829a6eef2efb1523f37eba51d2c83bd",
+    "slice": "92627d2b6eba088ad9eb733566a32be5381445be2bafeb374cc40d6c7648b4f6",
+    "mode": "fresh"
+  },
+  "D12": {
+    "projected": 18,
+    "native": "824cf1809ca1b37bafeec1a5f22c63c6f86a5f68389904fbdf613519bdf4d719",
+    "slice": "a0de3ec4796a2d6d6a4347804990095c1361ea4c2fc29d3a26caaba1653a8fc6",
+    "mode": "fresh"
+  },
+  "release": {
+    "parent1": {
+      "retire": 60,
+      "free": 88
+    },
+    "parent2": {
+      "retire": 60,
+      "free": 88
+    },
+    "late1": {},
+    "late2": {},
+    "miss1": {
+      "retire": 105,
+      "free": 133
+    },
+    "miss2": {
+      "retire": 95,
+      "free": 123
+    },
+    "guard1": {
+      "retire": 62,
+      "free": 90
+    },
+    "guard2": {
+      "retire": 62,
+      "free": 90
+    },
+    "near1": {
+      "retire": 36,
+      "free": 64
+    },
+    "near2": {
+      "retire": 36,
+      "free": 64
+    },
+    "control1": {
+      "retire": 54,
+      "free": 106
+    },
+    "control2": {
+      "retire": 54,
+      "free": 114
+    },
+    "pause1": {
+      "retire": 61,
+      "free": 89
+    },
+    "pause2": {
+      "retire": 61,
+      "free": 89
+    },
+    "super1": {
+      "retire": 61,
+      "free": 89
+    },
+    "super2": {
+      "retire": 61,
+      "free": 89
+    },
+    "nearGuard1": {
+      "retire": 36,
+      "free": 64
+    },
+    "nearGuard2": {
+      "retire": 36,
+      "free": 64
+    }
+  },
+  "prefixCorrection": {
+    "head": "06355671449d6bbc8363ae5bd42576c66bcba216",
+    "path": "docs/r19-root-command-projectile/prefix.json",
+    "sha256": "616461103f268048c6e8015b4d6536e9ddf4a41751742249bde6e5064e4d36ba",
+    "sameAs": [
+      "0caac4da",
+      "c2da00f7"
+    ]
+  },
+  "tests": {
+    "R19CommandBirthTests": 13,
+    "R19CommandShotTests": 15,
+    "R19CommandImpactTests": 13,
+    "R19CommandImpactRandomTests": 4
+  },
+  "loaded": {
+    "BattleCore.Tests.dll": "e400b6442bb02fb6e162d237a5344b1a002ce0d6b6c3b01afca3b039b4c2b189",
+    "NewKOF.BattleCore.dll": "618d791f2e14a9989dc812b611805ce95e7370e28c19627d90085b7dffceef69"
+  },
+  "physicalSlots": {
+    "11": 14,
+    "12": 18
+  },
+  "testComparison": "all exact",
+  "separateLivePrefix": {
+    "1": {
+      "frames": 501,
+      "stream": "13956b9424ed2ce472f373dfe3e6e7812cb25a792e1b7147e24d0a84f5a61fd8"
+    },
+    "2": {
+      "frames": 501,
+      "stream": "14da79a57a764cd929ccfca2562730f9ff9285ce6b4f4ecace8369d1e62bde3e"
+    }
+  },
+  "focusedPython": {
+    "test_command_birth_probe": 4,
+    "test_command_helper_birth": 9,
+    "test_command_impact_native": 4,
+    "test_command_impact_source": 6,
+    "test_command_shot_prefix": 2,
+    "test_command_shot_probe": 3,
+    "test_command_shot_source": 7
+  },
+  "pythonVersion": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "initialPinMismatch": {
+    "interpreter": "mingw64/python3.14",
+    "failure": "source graph mismatch",
+    "selectedInterpreter": "python.exe 3.11.9"
+  },
+  "releaseDelta": {
+    "parent2": {
+      "prior": {
+        "retire": 60,
+        "free": 100
+      },
+      "current": {
+        "retire": 60,
+        "free": 88
+      }
+    },
+    "control1": {
+      "prior": {
+        "retire": 54,
+        "free": 82
+      },
+      "current": {
+        "retire": 54,
+        "free": 106
+      }
+    },
+    "control2": {
+      "prior": {
+        "retire": 54,
+        "free": 82
+      },
+      "current": {
+        "retire": 54,
+        "free": 114
+      }
+    },
+    "nearGuard1": {
+      "prior": {
+        "retire": 36,
+        "free": 64,
+        "extra": 600
+      },
+      "current": {
+        "retire": 36,
+        "free": 64
+      }
+    },
+    "nearGuard2": {
+      "prior": {
+        "retire": 36,
+        "free": 96
+      },
+      "current": {
+        "retire": 36,
+        "free": 64
+      }
+    }
+  },
+  "retention": "D11 all projected, full raw parent capture pair retained with all raw SHA256s. D12 all 18 raw samples retained. D10 original private 16 reprojected.",
+  "recheck": {
+    "d10-source": {
+      "exit": 0,
+      "secs": 11.859,
+      "logSha256": "f1458c4139d901211574967511da0899611985ce95073f965825724f239588a7"
+    },
+    "d10-projection": {
+      "exit": 0,
+      "secs": 166.688,
+      "logSha256": "e1799c76f0274c57cb6d53c77d89ced5a98110e51a46e9dd99184349de4c1051"
+    },
+    "d11-source": {
+      "exit": 0,
+      "secs": 11.562,
+      "logSha256": "b467154ca1757e5a3171a0e41cf15bbaece5ac316d9aa06dc183c88182c363bf"
+    },
+    "d11-projection": {
+      "exit": 0,
+      "secs": 96.078,
+      "logSha256": "b91b79ce28acb83d13284e302b1c1ff1972daa7a4d16757e23e76372a0b72c14"
+    },
+    "d11-prefix": {
+      "exit": 0,
+      "secs": 9.266,
+      "logSha256": "58c8a321a16be9619bc55be8b7881d66454753c1c93173f6b2bcc609fdd34b74"
+    },
+    "d12-source": {
+      "exit": 0,
+      "secs": 12.61,
+      "logSha256": "0bd266a0589982648e834428e554ffec4a5226bbd3babd3cecd7ec3a4dc24fd0"
+    },
+    "d12-random": {
+      "exit": 0,
+      "secs": 17.125,
+      "logSha256": "28387ac40ebc030ee9e045aeb9ded0331b5f434d6168050ca72abae270204487"
+    },
+    "d12-projection": {
+      "exit": 0,
+      "secs": 31.031,
+      "logSha256": "522b18611c2622dbb7c4f6f086765e76a7b5ffafc5b1ec73f35cc56190b5fbe5"
+    },
+    "core-prior": {
+      "exit": 0,
+      "secs": 19.625,
+      "logSha256": "ee9e36f6b86bc075307ea062a6b13d61366ac1a594c5f58f32f75ea44bd036c1"
+    },
+    "core-fresh": {
+      "exit": 0,
+      "secs": 10.5,
+      "logSha256": "63077ac6f8d140b1e350a6b1f362a8b99c740e49524e5bec93ce961044a1743d"
+    },
+    "commands": {
+      "exit": 0,
+      "secs": 30.344,
+      "logSha256": "dba3803756fa6a3599b55e6f1e44b2af781b26e5802f809a8774298e4e73265a"
+    }
+  },
+  "savedAt": "2026-12-27T15:24:04.078240"
+}
