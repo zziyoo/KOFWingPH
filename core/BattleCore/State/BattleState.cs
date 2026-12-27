@@ -46,7 +46,8 @@ public sealed record BattleState
         if(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry||
             Fighters[0].SourceActualNeutralHost!.ContactSettlement!=Fighters[1].SourceActualNeutralHost!.ContactSettlement||
             Fighters[0].SourceActualNeutralHost!.ContactRecovery!=Fighters[1].SourceActualNeutralHost!.ContactRecovery||
-            Fighters[0].SourceActualNeutralHost!.ContactSession!=Fighters[1].SourceActualNeutralHost!.ContactSession)
+            Fighters[0].SourceActualNeutralHost!.ContactSession!=Fighters[1].SourceActualNeutralHost!.ContactSession||
+            Fighters[0].SourceActualNeutralHost!.AttackProfile!=Fighters[1].SourceActualNeutralHost!.AttackProfile)
             throw new ArgumentException("Mixed actual contact host ownership.");
         foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
         rng.Validate();

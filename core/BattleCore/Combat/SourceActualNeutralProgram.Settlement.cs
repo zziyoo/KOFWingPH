@@ -15,7 +15,7 @@ public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int Idl
 public sealed partial class SourceActualNeutralProgram
 {
     private SourceCommonGroundHitProgram? _hitBody;
-    private int _damage,_attackPower,_receivePower,_pause,_shake,_hitTime,_slide;
+    private int _damage,_attackPower,_receivePower,_pause,_shake,_hitTime,_slide,_groundType,_animType;
     private uint _stand,_crouch;
     private float _hitVelocity;
     internal bool HasContactSettlement=>_hitBody is not null;
@@ -26,13 +26,20 @@ public sealed partial class SourceActualNeutralProgram
         if(!HasContactGeometry||document.GetProperty("version").GetString()?.ToLowerInvariant()!="06,14,2003b"||
             proof.GetProperty("constantsSha256").GetString()!="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081"||
             proof.GetProperty("attack").GetInt32()!=100||proof.GetProperty("defence").GetInt32()!=100||
-            payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||payload["hitflag"]!.ToUpperInvariant()!="MAF"||
+            payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||(AttackState==200?(payload["hitflag"]!.ToUpperInvariant()!="MAF"||
             payload["ground.type"]!.ToLowerInvariant()!="high"||payload["animtype"]!.ToLowerInvariant()!="light"||
-            payload["priority"]!.Split(',')[1].Trim().ToLowerInvariant()!="hit")
+            payload["priority"]!.Split(',')[1].Trim().ToLowerInvariant()!="hit"):
+            (payload.ContainsKey("hitflag")||payload.ContainsKey("priority")||payload["ground.type"]!.ToLowerInvariant()!="low"||
+            payload["animtype"]!.ToLowerInvariant()!="medium")))
             throw new ArgumentException("Unproved normal contact settlement proof.");
+        if(AttackState==230&&!payload.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(new[]{
+            "attr","animtype","damage","guardflag","pausetime","sparkno","guard.sparkno","sparkxy","hitsound","guardsound",
+            "ground.type","ground.slidetime","ground.hittime","ground.velocity","air.velocity","air.hittime"}))
+            throw new ArgumentException("Unproved alternate HitDef field inventory.");
         int[] Pair(string key)=>payload[key]!.Split(',').Select(v=>int.Parse(v.Trim(),CultureInfo.InvariantCulture)).ToArray();
         int Scalar(string key)=>int.Parse(payload[key]!,CultureInfo.InvariantCulture);
-        var dmg=Pair("damage");var pause=Pair("pausetime");
+        _groundType=AttackState==230?2:1;_animType=AttackState==230?1:0;
+        var dmg=AttackState==230?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
         _damage=dmg[0];_pause=pause[0];_shake=pause[1];_hitTime=checked(Scalar("ground.hittime")+1);_slide=Scalar("ground.slidetime");
         _hitVelocity=float.Parse(payload["ground.velocity"]!,CultureInfo.InvariantCulture);
         var power=proof.GetProperty("multipliers");
@@ -63,7 +70,7 @@ public sealed partial class SourceActualNeutralProgram
     private SourceGroundHitClock BindActualHit(int facing)
     {
         if(_hitBody is null)throw new ArgumentException("Actual hit settlement disabled.");
-        return new(_hitBody,new(1,0,Bits(_hitVelocity*facing),facing,_slide,_stand,_crouch),_shake,_hitTime,_pause-1,_owner);
+        return new(_hitBody,new(_groundType,_animType,Bits(_hitVelocity*facing),facing,_slide,_stand,_crouch),_shake,_hitTime,_pause-1,_owner);
     }
     private void CommitActualHit(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame b,SourceActualContactBoundary boundary)
     {
@@ -133,14 +140,14 @@ public sealed partial class SourceActualNeutralProgram
             int ticks=hit.Clock.ActiveTicks;
             int elapsed=Math.Min(ticks,_pause-1),active=ticks-elapsed+(hit.Clock.Reaction.TerminalRequested?1:0);
             int bodyTime=_activationTick+1+active;
-            bool done=bodyTime>Duration(200);
+            bool done=bodyTime>Duration(AttackState);
             if(pair.Frame!=hit.Boundary.Frame+1+ticks+(hit.Clock.Reaction.TerminalRequested?1:0)||attacker.ContactFreeze!=_pause-1-elapsed||
                 attacker.Power!=Math.Min(3000,PriorPower(attacker)+(hit.Paid?_attackPower:0))||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
-                attacker.State!=(done?0:200)||attacker.Time!=(done?bodyTime-Duration(200):bodyTime)||
+                attacker.State!=(done?0:AttackState)||attacker.Time!=(done?bodyTime-Duration(AttackState):bodyTime)||
                 (!done&&(attacker.Attack?.ActivatedFrame!=hit.Boundary.Frame||attacker.AirTime!=bodyTime))||
-                (done&&attacker.PreviousState!=200))
+                (done&&attacker.PreviousState!=AttackState))
                 throw new ArgumentException("Actual recovery attacker clock drift.");
-            var contactAttacker=attacker with{State=200,Animation=200,AirTime=_activationTick+1,
+            var contactAttacker=attacker with{State=AttackState,Animation=AttackState,AirTime=_activationTick+1,
                 Attack=new(hit.Boundary.Frame-_activationTick,_juggle,_priority,_hitSite,true,hit.Boundary.Frame)};
             var contactReceiver=to with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Hit=null};
             if(FindContactBoundary(hit.Boundary.Attacker==0?contactAttacker:contactReceiver,hit.Boundary.Attacker==0?contactReceiver:contactAttacker,hit.Boundary.Frame)!=hit.Boundary)

@@ -28,8 +28,8 @@ public sealed partial class SourceActualNeutralProgram
         {
             int id=a.GetProperty("action").GetInt32();
             int[] durations=a.GetProperty("durations").EnumerateArray().Select(v=>v.GetInt32()).ToArray();
-            if((id is not(0 or 200)&&!(_sessionWalk&&id is 20 or 21))||durations.Length is <1 or >128||durations.Any(v=>v is <1 or >600)||
-                durations.Sum()!=Duration(id)||id==200&&!durations.SequenceEqual(_attackDurations))
+            if((id!=0&&id!=AttackState&&!(_sessionWalk&&id is 20 or 21))||durations.Length is <1 or >128||durations.Any(v=>v is <1 or >600)||
+                durations.Sum()!=Duration(id)||id==AttackState&&!durations.SequenceEqual(_attackDurations))
                 throw new ArgumentException("Unproved contact AIR timing.");
             LocalBox[][] Boxes(string key)=>a.GetProperty(key).EnumerateArray().Select(frame=>frame.EnumerateArray().Select(box=>
             {
@@ -39,25 +39,25 @@ public sealed partial class SourceActualNeutralProgram
             }).ToArray()).ToArray();
             var attacks=Boxes("attack");var hurts=Boxes("hurt");
             if(attacks.Length!=durations.Length||hurts.Length!=durations.Length||hurts.Any(x=>x.Length is <1 or >32)||
-                attacks.Any(x=>x.Length>32)||id!=200&&attacks.Any(x=>x.Length!=0)||!_contactAir.TryAdd(id,new(durations,attacks,hurts)))
+                attacks.Any(x=>x.Length>32)||id!=AttackState&&attacks.Any(x=>x.Length!=0)||!_contactAir.TryAdd(id,new(durations,attacks,hurts)))
                 throw new ArgumentException("Unproved contact AIR ownership.");
         }
-        if(_contactAir.Count!=(_sessionWalk?4:2)||!_contactAir[200].Attack.Any(x=>x.Length>0))throw new ArgumentException("Incomplete contact AIR.");
+        if(_contactAir.Count!=(_sessionWalk?4:2)||!_contactAir[AttackState].Attack.Any(x=>x.Length>0))throw new ArgumentException("Incomplete contact AIR.");
     }
     internal int MinimumActualGap=>HasContactGeometry?72:80;
     private void RequireStationaryContact(SourceActualNeutralFrame a,SourceActualNeutralFrame b,HashSet<string> x,HashSet<string> y)
     {
         if(!HasContactGeometry)return;
-        if(HasContactSession&&a.Attack==null&&b.Attack==null&&!x.Contains("x")&&!y.Contains("x"))
+        if(HasContactSession&&a.Attack==null&&b.Attack==null&&!x.Contains(AttackEdge)&&!y.Contains(AttackEdge))
         {
             if(new[]{a,b}.Any(f=>f.State is not(0 or 20)||!_contactAir.ContainsKey(f.Animation))||
                 x.Concat(y).Any(s=>s is not("holdfwd" or "holdback")))
                 throw new ArgumentException("Unproved actual session walk scope.");
             return;
         }
-        if(new[]{a,b}.Any(f=>f.State is not(0 or 200)||f.Animation!=f.State||F(f.VelocityX)!=0)||
-            x.Concat(y).Any(s=>s is not("x" or "hold_x"))||
-            (a.Attack is not null||x.Contains("x"))&&(b.Attack is not null||y.Contains("x")))
+        if(new[]{a,b}.Any(f=>f.State!=0&&f.State!=AttackState||f.Animation!=f.State||F(f.VelocityX)!=0)||
+            x.Concat(y).Any(s=>s!=AttackEdge&&s!=AttackHold)||
+            (a.Attack is not null||x.Contains(AttackEdge))&&(b.Attack is not null||y.Contains(AttackEdge)))
             throw new ArgumentException("Unproved moving, guard or trade contact scope.");
     }
     // actionRun commits CurrentFrame before collision detection; tick() advances

@@ -41,11 +41,15 @@ public sealed partial class SourceActualNeutralProgram
     internal int BackTapWindow {get;}
     internal bool HasHorizontalInputProof {get;}
     internal bool HasNormalAttack {get;}
+    internal int AttackState {get;private set;}=200;
+    internal string AttackEdge=>AttackState==230?"a":"x";
+    internal string AttackHold=>"hold_"+AttackEdge;
+    internal int AttackProfile=>AttackState==230?230:0;
     internal int QuietFrames {get;}
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
     private const string AnimationSource="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2";
-    private int Duration(int a)=>a==200&&HasNormalAttack?_attackDurations.Sum():_walk.Duration(a);
+    private int Duration(int a)=>a==AttackState&&HasNormalAttack?_attackDurations.Sum():_walk.Duration(a);
     internal string Owner=>_owner;
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float F(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -100,8 +104,11 @@ public sealed partial class SourceActualNeutralProgram
         if(d.TryGetProperty("normalAttack",out var normal))
         {
             var header=normal.GetProperty("header");
+            AttackState=header.GetProperty("state").GetInt32();
+            if(AttackState is not(200 or 230)||(AttackState==230?(!normal.TryGetProperty("attackButton",out var button)||button.GetString()!="a"):normal.TryGetProperty("attackButton",out _)))
+                throw new ArgumentException("Unproved actual attack profile.");
             if(!HasHorizontalInputProof||normal.GetProperty("animationSourceSha256").GetString()!=AnimationSource||normal.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
-                header.GetProperty("state").GetInt32()!=200||header.GetProperty("animation").GetInt32()!=200||header.GetProperty("ctrl").GetBoolean()||
+                header.GetProperty("animation").GetInt32()!=AttackState||header.GetProperty("ctrl").GetBoolean()||
                 header.GetProperty("powerAdd").GetInt32()!=0||!header.GetProperty("velocity").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{0,0})||
                 normal.GetProperty("maxAttackReach").GetInt32() is <1 or >120||normal.GetProperty("maxHurtReach").GetInt32() is <1 or >120||
                 normal.GetProperty("maxAttackReach").GetInt32()+normal.GetProperty("maxHurtReach").GetInt32()>=240||
@@ -114,8 +121,8 @@ public sealed partial class SourceActualNeutralProgram
             QuietFrames=normal.GetProperty("quietFrames").GetInt32();
             var cmd=normal.GetProperty("commands").EnumerateArray().ToArray();
             if(QuietFrames is <16 or >301||!cmd.Select(x=>x.GetProperty("name").GetString()!).ToHashSet(StringComparer.Ordinal).SetEquals(_commands)||
-                cmd.Count(x=>x.GetProperty("kind").GetString()=="edge"&&x.GetProperty("name").GetString()=="x")!=1||
-                cmd.Count(x=>x.GetProperty("kind").GetString()=="hold"&&x.GetProperty("name").GetString()=="hold_x")!=1||
+                cmd.Count(x=>x.GetProperty("kind").GetString()=="edge"&&x.GetProperty("name").GetString()==AttackEdge)!=1||
+                cmd.Count(x=>x.GetProperty("kind").GetString()=="hold"&&x.GetProperty("name").GetString()==AttackHold)!=1||
                 cmd.Any(x=>x.GetProperty("kind").GetString() is not("edge" or "hold" or "direction" or "other-button")))
                 throw new ArgumentException("Unproved isolated x command inventory.");
             HasNormalAttack=true;
@@ -123,7 +130,7 @@ public sealed partial class SourceActualNeutralProgram
         foreach(var row in d.GetProperty("states").EnumerateArray())
         {
             int id=row.GetProperty("state").GetInt32();
-            if((id is not(-3 or -2 or -1 or 0)&&!(HasNormalAttack&&id==200))||!Hash(row.GetProperty("sha256").GetString())||row.GetProperty("line").GetInt32()<1||
+            if((id is not(-3 or -2 or -1 or 0)&&!(HasNormalAttack&&id==AttackState))||!Hash(row.GetProperty("sha256").GetString())||row.GetProperty("line").GetInt32()<1||
                 !_states.TryAdd(id,row.GetProperty("controllers").Clone()))throw new ArgumentException("Unproved source state inventory.");
             var sites=_states[id];
             if(sites.GetArrayLength() is <1 or >512)throw new ArgumentException("Unproved source controller inventory.");
@@ -139,7 +146,7 @@ public sealed partial class SourceActualNeutralProgram
         if(_states.Count!=(HasNormalAttack?5:4))throw new ArgumentException("Missing earlier root phase.");
         if(HasNormalAttack)
         {
-            var a=_states[200];if(a.GetArrayLength()!=2||a[0].GetProperty("kind").GetString()!="hitdef"||a[1].GetProperty("kind").GetString()!="changestate")
+            var a=_states[AttackState];if(a.GetArrayLength()!=2||a[0].GetProperty("kind").GetString()!="hitdef"||a[1].GetProperty("kind").GetString()!="changestate")
                 throw new ArgumentException("Unproved normal attack body.");
             var h=a[0];var g=h.GetProperty("groups");
             if(h.GetProperty("all").GetArrayLength()!=0||g.GetArrayLength()!=1||g[0].GetArrayLength()!=1)throw new ArgumentException("Unproved HitDef activation.");
@@ -162,6 +169,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(d.GetProperty("normalAttack").TryGetProperty("settlement",out var settlement))ParseSettlement(settlement,authored,d);
             }
         }
+        if(AttackState==230&&!HasContactSession)throw new ArgumentException("Alternate attack requires proved session.");
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
@@ -174,19 +182,19 @@ public sealed partial class SourceActualNeutralProgram
             if(f.Owner!=_owner||f.Facing is not(-1 or 1)||f.Variables is not {Count:60}||f.Variables[20]!=0||!SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600)throw new ArgumentException("Invalid actual hit root.");
             ValidateActualHit(f);return;
         }
-        if(f.ContactFreeze<0||f.ContactFreeze>0&&!HasContactSettlement||f.Owner!=_owner||(f.State is not(0 or 20)&&!(HasNormalAttack&&f.State==200))||f.PreviousState<0||f.Time<0||f.Time>1000000||f.Facing is not(-1 or 1)||
+        if(f.ContactFreeze<0||f.ContactFreeze>0&&!HasContactSettlement||f.Owner!=_owner||(f.State is not(0 or 20)&&!(HasNormalAttack&&f.State==AttackState))||f.PreviousState<0||f.Time<0||f.Time>1000000||f.Facing is not(-1 or 1)||
             f.Variables is not {Count:60}||f.Variables[20]!=0||f.Variables.Any(x=>x is < -1000000 or >1000000)||f.Power is <0 or >3000||!SourceFloat32.Finite(f.PositionX)||
             !SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600||Math.Abs(F(f.VelocityX))>32||
             f.AirTime<0||f.AirTime>Duration(f.Animation)||
-            (f.State==200?(f.Attack is not {} a||a.Juggle!=_juggle||a.SpritePriority!=_priority||a.HitDefSite!=_hitSite||f.Animation!=200||f.Time!=f.AirTime||
+            (f.State==AttackState?(f.Attack is not {} a||a.Juggle!=_juggle||a.SpritePriority!=_priority||a.HitDefSite!=_hitSite||f.Animation!=AttackState||f.Time!=f.AirTime||
                 a.EntryFrame<0||a.HitDefActive!=(f.Time>_activationTick)||a.ActivatedFrame!=(a.HitDefActive?a.EntryFrame+_activationTick:(int?)null)):
-                f.Attack is not null||f.Animation==200))throw new ArgumentException("Unproved controlled actual neutral cursor.");
+                f.Attack is not null||f.Animation==AttackState))throw new ArgumentException("Unproved controlled actual neutral cursor.");
     }
     private SourceActualNeutralFrame Prepare(SourceActualNeutralFrame f,HashSet<string> input)
     {
         Validate(f);if(input.Any(x=>!_commands.Contains(x)))throw new ArgumentException("Unowned command observation.");
         bool back=input.Contains("holdback"),forward=input.Contains("holdfwd");
-        if(f.State==200){if(back||forward||input.Contains("x"))throw new ArgumentException("Unproved attack cancel.");return f;}
+        if(f.State==AttackState){if(back||forward||input.Contains(AttackEdge))throw new ArgumentException("Unproved attack cancel.");return f;}
         if(back!=forward&&f.State!=20)return f with{State=20,PreviousState=f.State,Time=0};
         if(back==forward&&f.State==20)return f with{State=0,PreviousState=20,Time=0};
         return f;
@@ -202,7 +210,7 @@ public sealed partial class SourceActualNeutralProgram
         Validate(f1);Validate(f2);
         foreach(var f in new[]{f1,f2})if(f.Attack is {} attackFrame&&pair.Frame!=attackFrame.EntryFrame+f.Time+(HasContactRecovery&&pending!=null?Math.Min(pending.Clock.ActiveTicks,_pause-1):0))
             throw new ArgumentException("Actual attack frame drift.");
-        bool actionRequested=f1.Attack!=null||f2.Attack!=null||input1.Contains("x")||input2.Contains("x");
+        bool actionRequested=f1.Attack!=null||f2.Attack!=null||input1.Contains(AttackEdge)||input2.Contains(AttackEdge);
         if(actionRequested&&(!HasNormalAttack||!HasContactGeometry&&F(f2.PositionX)-F(f1.PositionX)<240||
             input1.Contains("holdfwd")||input1.Contains("holdback")||input2.Contains("holdfwd")||input2.Contains("holdback")||f1.State==20||f2.State==20))
             throw new ArgumentException("Unproved far whiff source scope.");
@@ -226,10 +234,10 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
                     "anim"=>(float)f.Animation,"animtime"=>(float)(f.Hit!=null&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
-                    "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State is 200 or 5000 or 5001?0f:1f,
-                    "statetype" or "p2statetype"=>"S","movetype"=>f.State==200?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==200?"A":enemy.State is 5000 or 5001?"H":"I",
+                    "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State==AttackState||f.State is 5000 or 5001?0f:1f,
+                    "statetype" or "p2statetype"=>"S","movetype"=>f.State==AttackState?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==AttackState?"A":enemy.State is 5000 or 5001?"H":"I",
                     "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-2*SourceFront),
-                    "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==200?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
+                    "p2stateno"=>(float)enemy.State,"movehit" or "movecontact"=>pending!=null&&seat==pending.Boundary.Attacker&&f.State==AttackState?1f+Math.Max(0,pending.Clock.ActiveTicks-(_pause-1)):0f,"projcontact7350" or "projhit"=>0f,
                     "roundstate"=>2f,"power"=>(float)f.Power,"facing"=>(float)f.Facing,
                     "random"=>Draw(),_=>throw new ArgumentException("Reached unsupported source symbol.")
                 };
@@ -264,7 +272,7 @@ public sealed partial class SourceActualNeutralProgram
                         "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
                         "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
                 }
-                if(kind=="legacy-animelem"&&f.Animation==200&&HasNormalAttack)
+                if(kind=="legacy-animelem"&&f.Animation==AttackState&&HasNormalAttack)
                 {
                     int elem=(int)Num(E(0)),offset=(int)Num(E(1));
                     if(elem<1||elem>_attackDurations.Length||key!="=")throw new ArgumentException("Unproved attack AnimElem.");
@@ -306,19 +314,19 @@ public sealed partial class SourceActualNeutralProgram
                             break;
                         case "changestate":
                             int target=effect.GetProperty("value").GetInt32();
-                            if(HasNormalAttack&&state==-1&&f.State==0&&target==200&&input.Contains("x"))
+                            if(HasNormalAttack&&state==-1&&f.State==0&&target==AttackState&&input.Contains(AttackEdge))
                             {
-                                f=f with{State=200,PreviousState=0,Time=0,Animation=200,AirTime=0,VelocityX=0,
+                                f=f with{State=AttackState,PreviousState=0,Time=0,Animation=AttackState,AirTime=0,VelocityX=0,
                                     Attack=new(pair.Frame,_juggle,_priority,_hitSite)};
-                                transfers++;animWrites++;requests.Add(new(seat,200,lastSite,"start"));return;
+                                transfers++;animWrites++;requests.Add(new(seat,AttackState,lastSite,"start"));return;
                             }
-                            if(HasNormalAttack&&state==200&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==Duration(200))
+                            if(HasNormalAttack&&state==AttackState&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==Duration(AttackState))
                             {
-                                f=f with{State=0,PreviousState=200,Time=0,Attack=null};transfers++;Run(0);return;
+                                f=f with{State=0,PreviousState=AttackState,Time=0,Attack=null};transfers++;Run(0);return;
                             }
                             throw new ArgumentException("Reached unlinked source state transfer.");
                         case "playsnd":
-                            if(!HasNormalAttack||f.State is not(200 or 5000 or 5001)||state!=-3)throw new ArgumentException("Unlinked source sound request.");
+                            if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3)throw new ArgumentException("Unlinked source sound request.");
                             int sample=effect.GetProperty("sample").GetInt32();
                             if(effect.TryGetProperty("randomModulo",out var mod))
                             {
@@ -327,9 +335,9 @@ public sealed partial class SourceActualNeutralProgram
                             }
                             requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
                         case "hitdef":
-                            if(!HasNormalAttack||state!=200||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
+                            if(!HasNormalAttack||state!=AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
                                 throw new ArgumentException("Unproved ordinary HitDef activation.");
-                            f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=pair.Frame}};requests.Add(new(seat,200,lastSite,"hitdef"));break;
+                            f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=pair.Frame}};requests.Add(new(seat,AttackState,lastSite,"hitdef"));break;
                         default:throw new ArgumentException("Reached unlinked source controller.");
                     }
                 }
@@ -359,7 +367,7 @@ public sealed partial class SourceActualNeutralProgram
                     PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
             }
             if(f.State==0)Run(0);
-            else if(f.State==200)Run(200);
+            else if(f.State==AttackState)Run(AttackState);
             else
             {
                 var w=_walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
@@ -367,8 +375,8 @@ public sealed partial class SourceActualNeutralProgram
                 if(w.Animation!=f.Animation)animWrites++;
                 f=f with{Animation=w.Animation,AirTime=w.AnimTime+_walk.Duration(w.Animation),VelocityX=w.VelocityX};
             }
-            var motion=f.State==200?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,true),Bits(1));
-            int clock=f.AirTime>=Duration(f.Animation)?(f.Animation==200?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
+            var motion=f.State==AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,true),Bits(1));
+            int clock=f.AirTime>=Duration(f.Animation)?(f.Animation==AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
             var world=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
             f=f with{Time=checked(f.Time+1),AirTime=clock+1,PositionX=SourceFloat32.Add(f.PositionX,world),VelocityX=motion.VelocityAfterX};
             Validate(f);return f;

@@ -43,7 +43,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             var terminal=bound.Step(clock,false);
             if(terminal.Reaction.ReturnState!=0||terminal.After!=h.Clock)throw new ArgumentException("Completed recovery clock drift.");
-            var contactA=attacker with{State=200,Animation=200,AirTime=_activationTick+1,PositionX=origin.AttackerX,
+            var contactA=attacker with{State=AttackState,Animation=AttackState,AirTime=_activationTick+1,PositionX=origin.AttackerX,
                 Attack=new(c.Frame-_activationTick,_juggle,_priority,_hitSite,true,c.Frame)};
             var contactD=receiver with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Attack=null};
             if(FindContactBoundary(c.Attacker==0?contactA:contactD,c.Attacker==0?contactD:contactA,c.Frame)!=c)
