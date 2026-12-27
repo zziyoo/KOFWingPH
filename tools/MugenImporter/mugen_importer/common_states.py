@@ -242,3 +242,21 @@ def record(library, report):
         for key in ('parsed', 'generated', 'parsedAllSourceStates'):
             report['coverage'][key] = sorted(set(report['coverage'][key]) | {n})
         report['unroutedStates'] = sorted(set(report['unroutedStates']) | {n})
+
+
+def compile_jump_start(sources, raw_air):
+    """Generate the actual selected public State 40 as an isolated product.
+
+    The ordinary full-character compiler is deliberately unchanged until
+    the nested program has a proved host and snapshot contract.
+    """
+    from .common_jump_start import program as jump_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'jump source requires an explicit verified external library')
+    source=sources.native_common
+    p=jump_program(source,library,ir,require,PIN[FILE])
+    return dict(program=p,dependency=dict(target=50,kind='changestate',line=115,file=FILE,
+                provider='ikemen-common-zss' if 50 in library['selected'] else 'archive',
+                dependencyClosed=False,finalLinked=False),dependencyClosed=False,finalLinked=False)
