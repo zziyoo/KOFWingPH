@@ -1,0 +1,588 @@
+{
+  "base": "a876eab8638d16964e4a7f890c9c767c53eb2171",
+  "scope": {
+    "base": "a876eab8638d16964e4a7f890c9c767c53eb2171",
+    "donor": "2e9e83406b8bd69fa7ef22ecfd5eac4c9868ed8e",
+    "start": "5254f61ce0a3a550a7dc87a6020ecd69c668a1a2",
+    "donorCorePaths": 17,
+    "adaptationPaths": 8,
+    "coreTree": "67e165bb95679348a977904d1cda3b0e9a1b79c8",
+    "testsTree": "895d1368cf350115407a1632ba84e5f1a6f0e90c",
+    "unchangedRoster": true
+  },
+  "evidence": {
+    "nativeSHA256": "ad09a2739393a0f765e644ac3a1d340d4400e584ece294cd4fe083db82244a90",
+    "generatedSHA256": "3c6c44d1cc34edede33fe962924353fd21656554ef15ecf7aaca31c2a5fa9502",
+    "productReceiptSHA256": "d47230b5263b4c846c0e6a5ad8aa44f1ecb3105d2bad84cc4d3243c877b9fe9e",
+    "controls": {
+      "before": "e596238f8ded49ebd6004f8f8aa9467b443a12d1",
+      "borrowed": {
+        "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6TargetStateRejectsUnprovedOrdinaryAcquisitionRecording(seat: 0)": 1,
+        "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6TargetStateRejectsUnprovedOrdinaryAcquisitionRecording(seat: 1)": 1
+      },
+      "detached": 5,
+      "fingerprints": 2,
+      "recorderChecksRemoved": 2
+    },
+    "readerSHA256": "3a2e0d625fcc8f95a6a9d97c09b19f6725af72dd3c93ae4a0e2dd0c34e9f40c4",
+    "readerCopies": 9,
+    "minimumFreeBytes": 13139697664,
+    "exportReleaseSHA256": "480f72b749c5c998b477c29ee7e7054d1fb927fd8bcbd2c08c41b2b300d26e32"
+  },
+  "core": {
+    "q5": 6966,
+    "passed": 7107,
+    "missing": 0,
+    "failed": 0,
+    "skipped": 0,
+    "added": 141,
+    "addedGroups": {
+      "HiddenSequenceTests": 26,
+      "Q6AdmissionTests": 7,
+      "HiddenRouteTests": 36,
+      "ReflectionHelperTests": 49,
+      "ReflectionSourceTests": 17,
+      "R19CommandBranchTests": 6
+    },
+    "addedSHA256": "954899dca0f47dd595881e7fdcce1faecb8195e1b155e1a719374ddde1d04d73",
+    "addedNames": [
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"23x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"26x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"36x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"6x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"block\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"cd\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"hit\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"late1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"late6\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"late7\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"late8\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"late9\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"six_cancel\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 0, label: \"whiff\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"23x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"6x\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"block\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"guard215\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"hit\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.FixedRosterMatchesEachNativeRouteThroughEntry(seat: 1, label: \"six_cancel\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"hit_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"hit_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"miss_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"miss_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"pause_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"pause_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"repeat_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"repeat_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"strike_late_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"strike_late_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"strike_p1\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.PhysicalMotionAgainstEveryOriginalProjectileTrial(name: \"strike_p2\")",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.UnsupportedInputsKeepTheOriginalOutcome(label: \"236a\", nativeId: 1400)",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.UnsupportedInputsKeepTheOriginalOutcome(label: \"236b\", nativeId: 1400)",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.UnsupportedInputsKeepTheOriginalOutcome(label: \"236y\", nativeId: 1100)",
+      "NewKOF.BattleCore.Tests.HiddenRouteTests.UnsupportedInputsKeepTheOriginalOutcome(label: \"623x\", nativeId: 1200)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.AnOccupiedTargetCannotBeConvertedToASequenceHit",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.ClampLethalDebitOnceAndRetireBothParticipants",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.ClosedWithoutTheExactHiddenOptIn",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.NativeSameTickAndEverySavedSuffix(seat: 0)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.NativeSameTickAndEverySavedSuffix(seat: 1)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.NoUnmeasuredTradesOrDistances",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.PauseBetweenOverrideAndSpawnAndRoundCleanup(seat: 0)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.PauseBetweenOverrideAndSpawnAndRoundCleanup(seat: 1)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_left_crouch\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_left_hit\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_left_stand\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_left_whiff\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_right_crouch\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_right_hit\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_right_stand\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p1_right_whiff\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_left_crouch\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_left_hit\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_left_stand\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_left_whiff\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_right_crouch\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_right_hit\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_right_stand\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RealSixSegments(name: \"cz1000_p2_right_whiff\")",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RejectConflictingAndForgedWorlds(seat: 0)",
+      "NewKOF.BattleCore.Tests.HiddenSequenceTests.RejectConflictingAndForgedWorlds(seat: 1)",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.CannotAddEffectsToAnOtherwiseIdenticalShot(name: \"joint_p1\")",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.CannotAddEffectsToAnOtherwiseIdenticalShot(name: \"joint_p2\")",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.CannotDetachWhiffOrRoundingFromTheHiddenLink(whiff: False)",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.CannotDetachWhiffOrRoundingFromTheHiddenLink(whiff: True)",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.CopiedMovesCannotInstallHiddenControllers",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.OldCommandFingerprint(seat: 0, key: \"240BEF1D1983A6B7E007335617C5DB81B0B2B8933473FE8561\"\u00b7\u00b7\u00b7)",
+      "NewKOF.BattleCore.Tests.Q6AdmissionTests.OldCommandFingerprint(seat: 1, key: \"E6B8E56AB88AEB1564C76EFB7D9DE1D6BF02460DF76EA7E8D9\"\u00b7\u00b7\u00b7)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6RejectOverlappingOwnersBeforeAnySettlement(seat: 0)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6RejectOverlappingOwnersBeforeAnySettlement(seat: 1)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6RejectsUnverifiedPeerAndReturnIdentity(seat: 0)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6RejectsUnverifiedPeerAndReturnIdentity(seat: 1)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6TargetStateRejectsUnprovedOrdinaryAcquisitionRecording(seat: 0)",
+      "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q6TargetStateRejectsUnprovedOrdinaryAcquisitionRecording(seat: 1)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.AnotherShotCanKoTheParentBeforeItsReturnHits(outro: False)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.AnotherShotCanKoTheParentBeforeItsReturnHits(outro: True)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.DifferentDefinitionControlsVelocityDamageAndPower",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.FirstContactConsumesOneIdAndSpawnsOneNewIdFromTheSnapshot",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.LethalReturnAndNextRound(name: \"hit_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.LethalReturnAndNextRound(name: \"hit_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.LoaderOptsInExplicitlyAndRejectsUnsupportedCombinations",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"hit_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"hit_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"miss_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"miss_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"pause_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"pause_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"repeat_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"repeat_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"strike_late_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"strike_late_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"strike_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.NativeDifferential(name: \"strike_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.RejectsContradictoryOwnersAndAReusedIncomingId",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 28)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 31)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 32)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 34)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 40)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.TimeOverClearsListeningQueuedFlyingAndPendingStates(tick: 43)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"already-reflected\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"moving-away\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"non-reflectable\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"outside\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"timeline\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.UnsupportedIncomingCannotTrigger(kind: \"vertical\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"hit_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"hit_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"miss_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"miss_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"pause_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"pause_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"repeat_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"repeat_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"strike_late_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"strike_late_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"strike_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WithoutOptInTheNativeContactDoesNotReflect(name: \"strike_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WorldFreezePreservesStateAndOldVersionsRejectNewData(frame: 27)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WorldFreezePreservesStateAndOldVersionsRejectNewData(frame: 32)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WorldFreezePreservesStateAndOldVersionsRejectNewData(frame: 34)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WorldFreezePreservesStateAndOldVersionsRejectNewData(frame: 42)",
+      "NewKOF.BattleCore.Tests.ReflectionHelperTests.WorldFreezePreservesStateAndOldVersionsRejectNewData(frame: 44)",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.RejectIncompleteOrAmbiguousSensorTimeline",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SensorFollowsAirAcrossElementBoundary(tick: 36, height: 125, contact: False)",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SensorFollowsAirAcrossElementBoundary(tick: 36, height: 65, contact: True)",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SensorFollowsAirAcrossElementBoundary(tick: 37, height: 125, contact: True)",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SensorFollowsAirAcrossElementBoundary(tick: 37, height: 65, contact: False)",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"hit_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"hit_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"miss_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"miss_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"pause_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"pause_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"repeat_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"repeat_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"strike_late_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"strike_late_p2\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"strike_p1\")",
+      "NewKOF.BattleCore.Tests.ReflectionSourceTests.SourceAgainstNativeAndSerializedContinuation(name: \"strike_p2\")"
+    ],
+    "priorSHA256": "8ab68611d2bd684f7194c01bb97f3b566aa3f53d673683dc040ba20a321fb0f5",
+    "resultsSHA256": "a1e58466cb1f9a7a7b39bb29a7e83da5139ef2341fe185f35dfa413276ca22e5",
+    "runs": {
+      "c.trx": {
+        "q5": 79,
+        "count": 79,
+        "added": 0,
+        "sha256": "8dcd4b0bd5795bbd73b42c8d1644b38c0044e600b4c5e4ba207301323b845c9f"
+      },
+      "e.trx": {
+        "q5": 518,
+        "count": 518,
+        "added": 0,
+        "sha256": "251aaf0558150f4217ce444be29c661071c52d26a724398144d858f93b958285"
+      },
+      "f.trx": {
+        "q5": 921,
+        "count": 921,
+        "added": 0,
+        "sha256": "4feafa849fd43ed80288c5a56650e2452bd1f9fdea7777356ff1a5418356426c"
+      },
+      "f55.trx": {
+        "q5": 58,
+        "count": 58,
+        "added": 0,
+        "sha256": "d2f4f4f64b221b3d5ec0d1da27a06579a9cc894cdedc48c13ccc4e346ead177d"
+      },
+      "legacy.trx": {
+        "q5": 4643,
+        "count": 4778,
+        "added": 135,
+        "sha256": "ea0bc3eda68f7df53b8eb8891c35073be5c3eeadb562508e623830fbed559375"
+      },
+      "shared.trx": {
+        "q5": 747,
+        "count": 753,
+        "added": 6,
+        "sha256": "72e6d9ba0937b73072f0fea24a4c0a979470d04d65758e995755d12391170f73"
+      }
+    }
+  },
+  "o2": {
+    "revision": "93322a93ace8f33f82431fedf5d4b15142dcdef1",
+    "files": {
+      "legacy-off.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "legacy-on.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "n2-off.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-on.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-off.checkpoints": {
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "n2-on.jsonl.poses": {
+        "bytes": 298556,
+        "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+      },
+      "roster.bin": {
+        "bytes": 11386899,
+        "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+      }
+    },
+    "fixtures": {
+      "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+      "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+    },
+    "frames": {
+      "N": 1466,
+      "N2": 7202,
+      "roster": 316087
+    },
+    "total": 324755,
+    "rounds": 162,
+    "events": 12138,
+    "outcomes": 14,
+    "rejected": 12
+  },
+  "trajectory": {
+    "zeroRise": {
+      "rise": 0,
+      "frames": 316087,
+      "events": 12138,
+      "eventsByType": {
+        "AttackActive": 2385,
+        "Blocked": 646,
+        "BlockstunStarted": 646,
+        "DoubleKnockout": 1,
+        "Hit": 1552,
+        "HitstunStarted": 1552,
+        "Knockout": 129,
+        "MoveStarted": 3632,
+        "ProjectileBlocked": 245,
+        "ProjectileClash": 8,
+        "ProjectileHit": 468,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 201,
+        "ThrowDamage": 144,
+        "ThrowHit": 155,
+        "ThrowRelease": 135,
+        "ThrowTech": 44,
+        "TimeOver": 32
+      },
+      "counters": 345,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 30,
+        "Hit.Startup.P1": 86,
+        "Hit.Startup.P2": 73,
+        "ProjectileHit.Active.P1": 8,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 47
+      }
+    },
+    "explicitRise": {
+      "rise": 20,
+      "frames": 316839,
+      "events": 12184,
+      "eventsByType": {
+        "AttackActive": 2404,
+        "Blocked": 642,
+        "BlockstunStarted": 642,
+        "DoubleKnockout": 1,
+        "Hit": 1558,
+        "HitstunStarted": 1558,
+        "Knockout": 129,
+        "MoveStarted": 3654,
+        "ProjectileBlocked": 251,
+        "ProjectileClash": 8,
+        "ProjectileHit": 472,
+        "RoundEnded": 162,
+        "StrikeClash": 1,
+        "ThrowAttempt": 197,
+        "ThrowDamage": 144,
+        "ThrowHit": 153,
+        "ThrowRelease": 135,
+        "ThrowTech": 41,
+        "TimeOver": 32
+      },
+      "counters": 344,
+      "counterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 31,
+        "Hit.Startup.P1": 89,
+        "Hit.Startup.P2": 68,
+        "ProjectileHit.Active.P1": 9,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 46
+      }
+    },
+    "summary": {
+      "baselineSha256": "982F706D9BF3B9D25AF237C2D30E73AE016D6EE6B2DD1C41E4DCF0B99A6ECED0",
+      "fighters": 9,
+      "rounds": 162,
+      "exact": 155,
+      "automaticRise": 7,
+      "mismatchedP1": 4,
+      "mismatchedP2": 3,
+      "verifiedDefaultPrefixFrames": 313051,
+      "verifiedO2PathFrames": 316087,
+      "defaultFrames": 316839,
+      "defaultCounterEvents": {
+        "Hit.Active.P1": 41,
+        "Hit.Active.P2": 31,
+        "Hit.Startup.P1": 89,
+        "Hit.Startup.P2": 68,
+        "ProjectileHit.Active.P1": 9,
+        "ProjectileHit.Active.P2": 2,
+        "ProjectileHit.Startup.P1": 58,
+        "ProjectileHit.Startup.P2": 46
+      }
+    },
+    "sha256": "b52c00ba8070738e2f35da87a9d2acd493b72dc0edd1d52ee42c6e6dd18b8cce"
+  },
+  "rendering": {
+    "frames": [
+      12,
+      12
+    ],
+    "settings": 22,
+    "checks": 36,
+    "recordedFrames": 85,
+    "shutdown": []
+  },
+  "rollback": {
+    "cases": 16,
+    "confirmed": 768,
+    "replayed": 232
+  },
+  "d13": {
+    "d12": {
+      "accepted": 0,
+      "refused": 16
+    },
+    "off": {
+      "accepted": 0,
+      "refused": 16
+    },
+    "on": {
+      "accepted": 16,
+      "refused": 0
+    }
+  },
+  "logSHA256": {
+    "opt-checked": "87237763f4a05612fefc57a990c58eebbbc295628bd34ce56684b9084cda902e",
+    "snapshots": "3583230026f895b39f57e417978396bae8117043ecf82a29f840e0d5ec07409e",
+    "old": "d8765f1303f5e767b712605cf6eb0db5791de4cffb4af0617d401855bb4f4695",
+    "f9-native": "8ee4db287a58d338ddde593749b1407042bd9b6d22daa6c055d4a54030744a92",
+    "r19e": "d06f10623e90708260ed44692b3ffd9783c6fd555d6ace369c90b276ba758ea4",
+    "wall": "cba24b9065513c97ba8eee519f642bc261bcf63f10cd8c1060fbc3ce288a7a4e",
+    "source": "1843779f8ca337c027396f8bfae0cc721221fc721e003ba008455ce03fa88b16",
+    "godot-Debug": "22e544fdacb69f4db0eb9c98ed23e6e7c73eb0aa5f00c1e10ccffe2684281536",
+    "godot-Release": "62d9205bb69ae58f8d3994de08d034f938b3dd74eb8313a9a1e2946ae99a9bed",
+    "godot-Acceptance": "fb73daa4680e36c3cd93c0a59779005052925a07ea501e0e771ff76013ac15ed"
+  },
+  "checkpoint": {
+    "legacyFiles": 156,
+    "branchDigestsEqual": true,
+    "d13": {
+      "source": "b4f6be1d2704bf4145a8eaf79e3d3afb4777fb20",
+      "steps": {
+        "near1": 422,
+        "near2": 422,
+        "nearGuard1": 422,
+        "nearGuard2": 422,
+        "control1": 440,
+        "control2": 440,
+        "pause1": 447,
+        "pause2": 447,
+        "super1": 447,
+        "super2": 447,
+        "miss1": 446,
+        "miss2": 446,
+        "nearWall1": 422,
+        "nearWall2": 422,
+        "nearGuardWall1": 422,
+        "nearGuardWall2": 422
+      },
+      "transitions": 6936,
+      "commonInitialStates": 16,
+      "differentWirePairs": 6936,
+      "nextStepRejections": 32,
+      "originalWireAndOutputsSHA256": {
+        "near1": "cdf2341538fac662f1a7dc107831e0e515198f008ee94637dbb60e6383fc1339",
+        "near2": "5c3150ae643f268cc38cb89c1729b1264c500204478450beceb7e1ed7d5ae402",
+        "nearGuard1": "bf8ebc824032aa0045e4a73969be3aa6e617f88b26a9e063d596042a58914dd2",
+        "nearGuard2": "a85a58793be7fc9d210ccc362ac3687818b66b017c2e53bebe406411dfefb555",
+        "control1": "50753a76174182bae678a295ae6cad56dc85366fe6f549970602d8e827801daf",
+        "control2": "bfca109ed4042ec1517b2b8f8a7e1ad049c2089c4cd1334e4df86d3f7621c9e2",
+        "pause1": "f37b680304560f49e0f3013c9ff9acbc127d9c525d305b3dba5c213cec9227cc",
+        "pause2": "4191264581bd15c55eb4063e00096101c7a7c39cbe54f672372efe7701779ebe",
+        "super1": "32c3f954dae2cd6b8d9f9136c13791347fe9da200ede51c1f4fe703f91d4bc1b",
+        "super2": "3e90aa7d757b330955ebd2a7b06e143e8aebaa1dd9233951a2bbc3b92a2acf5e",
+        "miss1": "021cd296598c7bd8bbcef468923e2bc1c653827bc54c07c7b92432087ceebf67",
+        "miss2": "12bc78e06aaa0e11d846545a5773450c0d45c2f64da95dca1a4ec3340753540c",
+        "nearWall1": "a141ec6a7e69f0a09533897234f75832b3dabf5ac830009685846ac730a1a601",
+        "nearWall2": "9a670d91526b52a0502c746173690b13f8f6a6af9c22a5ad66b3a85a46e01f97",
+        "nearGuardWall1": "46e9e4873fcafc2b35192b3e1afec163948053bdb07f286bd97b28342ce695c7",
+        "nearGuardWall2": "32399a8a880cac369c22cd22e96f80b29379ccf3f04767a8ddb1f750c1727657"
+      }
+    },
+    "branches": {
+      "D11": {
+        "transitions": 888,
+        "restores": 14
+      },
+      "D12": {
+        "transitions": 892,
+        "restores": 18
+      },
+      "F8": {
+        "transitions": 436,
+        "restores": 18
+      },
+      "F9": {
+        "transitions": 2854,
+        "restores": 68
+      }
+    }
+  },
+  "f9": {
+    "repeatSHA256": "4633d51f02ddfcb539efd4bc684d573015b66d3be6a7ebbc70da249f891e8d7b",
+    "dashSHA256": "3455e75952fe25df2a407c2e252281914b2512511ef44144f7e252a8c0ef59df",
+    "pairs": 24,
+    "frames": 9652,
+    "payments": 52,
+    "blocked215": 4,
+    "contacts216": 20,
+    "casesWith216": 18,
+    "dashPairs": 8,
+    "dashFrames": 5268,
+    "dashPayments": 12,
+    "reacquired375": 4
+  },
+  "matrix": {
+    "blob": "b8905dcc1f7a00683f1143580ffe023a6351fbd1",
+    "rows": 14,
+    "groups": {
+      "standard": {
+        "rows": 5,
+        "gaps": 3109
+      },
+      "ordered": {
+        "rows": 5,
+        "gaps": 4493
+      },
+      "neutral": {
+        "rows": 4,
+        "gaps": 2728
+      }
+    },
+    "cases": [
+      [
+        "standard",
+        "Terry98",
+        1084
+      ],
+      [
+        "standard",
+        "CloneZero2000",
+        451
+      ],
+      [
+        "standard",
+        "KyoOrochiType",
+        379
+      ],
+      [
+        "standard",
+        "Rugal2002",
+        861
+      ],
+      [
+        "standard",
+        "Krizalid",
+        334
+      ],
+      [
+        "ordered",
+        "Terry98",
+        1455
+      ],
+      [
+        "ordered",
+        "CloneZero2000",
+        671
+      ],
+      [
+        "ordered",
+        "KyoOrochiType",
+        535
+      ],
+      [
+        "ordered",
+        "Rugal2002",
+        1238
+      ],
+      [
+        "ordered",
+        "Krizalid",
+        594
+      ],
+      [
+        "neutral",
+        "Terry98",
+        1082
+      ],
+      [
+        "neutral",
+        "CloneZero2000",
+        451
+      ],
+      [
+        "neutral",
+        "Rugal2002",
+        861
+      ],
+      [
+        "neutral",
+        "Krizalid",
+        334
+      ]
+    ]
+  }
+}

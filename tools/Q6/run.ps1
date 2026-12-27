@@ -1,7 +1,7 @@
 # Independent Q6 compatibility batches, same-machine Q5 inputs on D:.
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Work,
-    [ValidateSet('all','native','inputs','o2','history','core','godot','verify')][string]$Part = 'all')
+    [ValidateSet('all','native','controls','inputs','snapshots','o2','legacy','history','core','godot','render','verify')][string]$Part = 'all')
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
@@ -46,6 +46,9 @@ try {
         Invoke-Checked native @('python','-B','tools/Q6/Native/replay.py','--archive',$zero,'--work',"$w/native",
             '--build','D:/KOF-E4/repo/build','--state1000','D:/KOF-Q/q6run/native/state1000')
     }
+    if ($Part -in 'all','controls') {
+        Invoke-Checked controls @('python','-B','tools/Q6/negative.py','--work',"$w/controls")
+    }
     if ($Part -in 'all','inputs') {
         Invoke-Checked clocks @('python','-B','tools/Q4/clocks.py',$env:NEWKOF_D12_NATIVE,$env:NEWKOF_Q3_NATIVE,
             '--out',"$logs/clocks.json")
@@ -58,6 +61,9 @@ try {
         Invoke-Checked matrix (@('python','-B','tools/R19E/batch_blocker_matrix.py','--archives') + $archives + @('--output',"$logs/matrix.csv"))
         Invoke-Checked packages (@('python','-B','tools/Q6/Matrix/replay.py','--archives') + $archives + @('--output',"$w/packages"))
         Invoke-Checked r19e @('python','-B','-m','unittest','discover','-s','tools/R19E','-v')
+    }
+    # The historical probe writes a temporary .cs file. Finish it before building the six batches.
+    if ($Part -in 'all','inputs','snapshots') {
         Invoke-Checked snapshots @('python','-B',"$tool/snapshots.py",'.','--a2')
     }
     if ($Part -in 'all','o2') {
@@ -69,6 +75,7 @@ try {
         if (!(Test-Path $env:NEWKOF_HIDDEN_SEQUENCE)) { throw 'Run the native observer first' }
         (Get-FileHash $env:NEWKOF_HIDDEN_SEQUENCE).Hash | Set-Content "$logs/core-input.sha256"
         Invoke-Checked core-build @('dotnet','build',$test,'-c','Release','-v:q')
+        (Get-FileHash $dll).Hash | Set-Content "$logs/core.sha256"
         $parts=[ordered]@{
             legacy='FullyQualifiedName!~.R19'
             shared='FullyQualifiedName~.R19&FullyQualifiedName!~.R19CNative&FullyQualifiedName!~.R19CRoot&FullyQualifiedName!~.R19E&FullyQualifiedName!~.R19F'
@@ -82,10 +89,12 @@ try {
                 '--logger',"trx;LogFileName=$key.trx",'--results-directory',"$w/parts")
         }
     }
-    if ($Part -in 'all','history') {
+    if ($Part -in 'all','history','legacy') {
         if (!(Test-Path $dll)) { throw 'Run the core build first' }
         Invoke-Checked opt-checked @('python','-B',"$tool/command_branch_regression.py",'D:/KOF-D8/d12','--pair',"$w/pair-checked")
         Invoke-Checked old @('python','-B','tools/Q/compare.py','--work',"$w/checked/old",'--reader',$dll,'--program',$env:R19_REAL_PROGRAM)
+    }
+    if ($Part -in 'all','history') {
         Invoke-Checked branches @('python','-B','tools/Q3/compare.py','--work',"$w/checked/branches",'--reader',$dll)
         Invoke-Checked d13 @('python','-B','tools/Q4/compare_d13.py','--work',"$w/checked/d13",'--reader',$dll)
         Invoke-Checked f9-native @('python','-B','tools/R19RootThrowReal/verify_f9_native.py','D:/KOF-F8','D:/KOF-F6','D:/KOF-F8/out/f9')
@@ -94,6 +103,19 @@ try {
         Invoke-Checked repeat @('dotnet',$probe,'repeat',$env:R19_NORMAL_PROGRAM,'D:/KOF-F8/out/f9/native',"$logs/repeat.json")
         Invoke-Checked dash @('dotnet',$probe,'--image',$env:R19_REAL_PROGRAM,'dash','D:/KOF-F8/out/f9/dash/tapes',"$logs/dash.json")
         Invoke-Checked rollback @('dotnet','run','--project','tests/MechanicsRollback','-c','Release')
+    }
+    if ($Part -in 'all','render') {
+        Invoke-Checked imports @('python','-B','tools/Q5/link_imports.py','D:/KOF-P/src')
+        $build=@('dotnet','build','NewKOF.csproj','-v:q','-c')
+        Invoke-Checked godot-probe ($build + @('Debug','-p:NewKofMechanicsAcceptance=true'))
+        foreach ($dir in 'fixed','repeat') {
+            $name=if($dir -eq 'fixed'){'fixed'}else{'render-repeat'}
+            Invoke-Checked $name @($gd,'--path','.','--audio-driver','Dummy','--fixed-fps','10','--disable-vsync',
+                '--rendering-method','gl_compatibility','--rendering-driver','opengl3','--log-file',"$logs/$dir.godot.log",
+                'res://tests/GodotHudAcceptance/MechanicsProbe.tscn','--',"--output=$w/$dir")
+        }
+        Invoke-Checked menu @('python','-B','tools/GodotUiAcceptance/training_menu.py','--godot',$gd,'--out',"$w/menu2")
+        Invoke-Checked godot-reset ($build + 'Debug')
     }
     if ($Part -in 'all','godot') {
         $build=@('dotnet','build','NewKOF.csproj','-v:q','-c')
