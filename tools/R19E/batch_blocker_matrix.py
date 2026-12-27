@@ -15,6 +15,16 @@ from mugen_importer.source_ir import build_ir
 
 ROOT = batch.ROOT
 BASE = '4e3d684e58e17c00830f6599ea54c7892ab9f1e8'
+C2 = '5bc102c386b900cfa2777f630bafb5b89cc414d2'
+# Independent pins from the five-archive Q4 replay, including the F7 and G2 CLI.
+Q_COMPILER = '3e3558e16868b6b997923bae1f3d7519738c6e8567227b7067cae64443a17ba9'
+Q_POLICIES = {
+    'Terry98': '809c117b45f153abf4992cf5fef1b11ce0d290a28f1d7644e8c5748023dc3430',
+    'CloneZero2000': '4ad448667ee87f0289f0b3720f2eda797ffcd03cf9ec7e82f13193889417a546',
+    'KyoOrochiType': 'e23f8a10f8be4828ff0958e1ff74192538f25b642cebb7783d111323ad6bb97b',
+    'Rugal2002': '7569c39082fbc37c18ffef55655b2e7e5bae7dc9539e5e0d4d3a1938f5fb4f86',
+    'Krizalid': '80f790e9e2cc015e9770349bd64b196b12d46c3b2575e2b79631022b84ef00bc',
+}
 MODES = {'standard': 5, 'ordered': 5, 'neutral': 4}
 PROFILES = {
     'Terry98': 'MugenImporter/profiles/terry98',
@@ -41,17 +51,36 @@ def config_sha(value):
     return sha((json.dumps(value, sort_keys=True, indent=2) + '\n').encode('ascii'))
 
 
-def references():
-    files = list((ROOT / 'tools/MugenImporter/mugen_importer').glob('*.py'))
-    files += [ROOT / 'tools/R19E' / s for s in ('batch_import_audit.py', 'coverage_report.py')]
+def compiler_sha(sources):
     fingerprint = hashlib.sha256()
-    for path in sorted(files, key=lambda p: p.as_posix().lower()):
-        fingerprint.update(path.relative_to(ROOT).as_posix().encode('ascii') + b'\0')
-        fingerprint.update(bytes.fromhex(sha(path.read_bytes().replace(b'\r\n', b'\n'))))
-    # A2 is newer than the published C2 receipts. Pin its LF-normalized
-    # compiler separately and retain every E20 reference case and summary.
-    require(fingerprint.hexdigest() == 'c58717ff2bc55ebf638226c838d23486a62669a3e217a6d4bbc69e584b25a6a8',
+    for name in sorted(sources, key=str.lower):
+        fingerprint.update(name.encode('ascii') + b'\0')
+        fingerprint.update(bytes.fromhex(sha(sources[name].replace(b'\r\n', b'\n'))))
+    return fingerprint.hexdigest()
+
+
+def verify_compilers():
+    package = 'tools/MugenImporter/mugen_importer'
+    audits = ['tools/R19E/batch_import_audit.py', 'tools/R19E/coverage_report.py']
+    files = list((ROOT / package).glob('*.py')) + [ROOT / name for name in audits]
+    current = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in files}
+    require(compiler_sha(current) == Q_COMPILER, 'compiler differs from Q integration')
+    # Recompute the original A2 pin independently. Match all common files byte
+    # for byte after LF normalization, including the actual lowering code.
+    data = subprocess.check_output(['git', 'archive', '--format=zip', C2, package, *audits], cwd=ROOT)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        original = {s: archive.read(s) for s in archive.namelist()
+                    if s in audits or (str(Path(s).parent.as_posix()) == package and s.endswith('.py'))}
+    require(compiler_sha(original) == 'c58717ff2bc55ebf638226c838d23486a62669a3e217a6d4bbc69e584b25a6a8',
             'compiler differs from integrated A2')
+    changed = {name for name in original
+               if name not in current or original[name].replace(b'\r\n', b'\n') != current[name].replace(b'\r\n', b'\n')}
+    require(changed == {package + '/__main__.py', package + '/component_assets.py'},
+            'unreviewed change to A2 sources')
+
+
+def references():
+    verify_compilers()
     refs = {}
     for mode, size in MODES.items():
         blob = f'{BASE}:docs/r19-e20-five-case/{mode}-receipt.json'
@@ -76,15 +105,22 @@ def read(name):
     return json.loads((ROOT / name).read_bytes())
 
 
-def policy_for(label):
+def policy_for(label, *, current=False):
     policy = read('tests/fixtures/generic-import/policy.json')
     native = read('tools/R19D/native-combat-policy.json')
     native.pop('note')
     policy.update(native)
-    binding = read('tools/' + PROFILES[label] + '.binding.json')
-    for key in ('moves', 'moveSounds', 'effects'):
-        binding.pop(key, None)
-    policy['binding'] = binding
+    name = 'tools/' + PROFILES[label] + '.binding.json'
+    live = read(name)
+    original = json.loads(subprocess.check_output(['git', 'show', C2 + ':' + name], cwd=ROOT))
+    require(dict(original, clips=live['clips']) == live, 'unexpected non-clip change')
+    for binding in (original, live):
+        for key in ('moves', 'moveSounds', 'effects'):
+            binding.pop(key, None)
+    require(config_sha(dict(policy, binding=live)) == Q_POLICIES[label], 'Q reaction policy drift')
+    # D10's command slices and the published CSV use the C2 policies. The
+    # archive replay below also runs the actual Q policies on the same input.
+    policy['binding'] = live if current else original
     return policy
 
 
@@ -241,7 +277,16 @@ def replay(paths):
             batch.apply_archive_gaps(fighter, binding, report, missing)
             actual = batch.measure(report)
             require(all(expected[k] == value for k, value in actual.items()), 'E20 measurement drift')
-            rows[mode].append(project(mode, label, members, ir, missing, fighter, report, actual))
+            row = project(mode, label, members, ir, missing, fighter, report, actual)
+            current = policy_for(label, current=True)
+            q_fighter, q_binding, q_report = batch.compile_character(
+                sources, air, current, label, label.lower(), source_domain=domain_for(mode))
+            batch.apply_archive_gaps(q_fighter, q_binding, q_report, missing)
+            measured = batch.measure(q_report)
+            require(measured == actual, 'Q measurement drift')
+            require(project(mode, label, members, ir, missing, q_fighter, q_report, measured) == row,
+                    'Q blocker row drift')
+            rows[mode].append(row)
         print(label, 'verified', flush=True)
     for mode, group in rows.items():
         require([r['caseId'] for r in group] == list(refs[mode]), 'incomplete matrix')
