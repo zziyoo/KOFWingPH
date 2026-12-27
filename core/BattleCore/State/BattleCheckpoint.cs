@@ -73,12 +73,14 @@ public static class BattleCheckpoint
     private const int SourceOpeningFormatOffset=2560000, GlobalBarsFormatOffset=5120000, HeldExplodFormatOffset=10240000, ScreenExplodFormatOffset=20480000;
     private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000, LocalPaletteFormatOffset=655360000;
     private const long SourceGameTimeFormatOffset=1310720000L, NativeOpeningHostFormatOffset=2621440000L, DistinctOpeningStateFormatOffset=5242880000L, AuthoredOpeningExitFormatOffset=10485760000L, AnimationEndExitFormatOffset=20971520000L, PositiveOpeningSuccessorFormatOffset=41943040000L, OpeningBranchFormatOffset=83886080000L, OpeningBranchReturnFormatOffset=167772160000L;
+    private const long CommandLaunchFormatOffset = 10737418240000L;
     private const long SourceCommandFormatOffset = 5368709120000L;
     private const long RootCommandHelperFormatOffset=2684354560000L;
     private const long RootReversalFormatOffset = 1342177280000L;
     private const long HitContextFormatOffset=671088640000L;
     private const long LiteralRootFormatOffset=335544320000L;
     private static long FormatFor(BattleState state) => BaseFormat(state)+
+        (state.Fighters.Any(f => f.RootReversal?.SourceCommands is { Launch: not null } or { LaunchHold: not null }) ? CommandLaunchFormatOffset : 0)+
         (state.Fighters.Any(f=>f.RootReversal?.SourceCommands!=null)?SourceCommandFormatOffset:0)+
         (state.Fighters.Any(f=>f.RootReversal?.CommandHelpers!=null)?RootCommandHelperFormatOffset:0)+
         (state.Fighter(0).RootReversal != null || state.Fighter(1).RootReversal != null ? RootReversalFormatOffset : 0)+
@@ -177,6 +179,8 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
+        if (format == CommandLaunchFormatOffset + SourceCommandFormatOffset + RootReversalFormatOffset + Format)
+            format -= CommandLaunchFormatOffset;
         if (format == SourceCommandFormatOffset + RootReversalFormatOffset + Format) format -= SourceCommandFormatOffset;
         if (format == RootCommandHelperFormatOffset+RootReversalFormatOffset+Format)format-=RootCommandHelperFormatOffset;
         if (format == RootReversalFormatOffset + Format) format -= RootReversalFormatOffset;

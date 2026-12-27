@@ -429,6 +429,8 @@ public sealed partial class BattleSimulation
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
+        if (ReversalPlan != null && (state.SuperPause.IsActive || state.ScriptedPause.IsActive))
+            result = AdvanceCommandStop(ReversalPlan, state, input, result);
         ReversalPlan?.Require(result.State);
         var nativeOpening=state.SourceOpening is {NativeRootExecution:true}?state.SourceOpening:null;
         if(!state.SourceGameTimeBase.HasValue && nativeOpening is null)return result;
@@ -1522,6 +1524,7 @@ public sealed partial class BattleSimulation
             // Direct idle command helpers (including births) run after both
             // root bodies and before this tick's collision and hitstop.
             foreach (var root in roots) root.ExecuteCommandHelpers();
+            foreach (var root in roots) root.CheckCommandLaunch(nextFighters);
         }
         AdvanceDamageScripts(state, nextFighters);
         AdvanceHitDefPayloads(nextFighters, frozenThisFrame);

@@ -1,0 +1,244 @@
+{
+  "baseline": "5d3a30836529da271ac2731bc7729cf41654d6f0",
+  "enabledByDefault": false,
+  "native": {
+    "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "captureBinarySha256": "7eae95195c830acd57679e82a2152a8ce87a0dfd684e94ee7959fa71ee8f9106",
+    "trials": 14,
+    "frames": 6412,
+    "rngDraws": 22248,
+    "d10OverlapFrames": 1764,
+    "sharedRngAndAiPrefixFrames": 1784,
+    "checksThroughFirstContact": 50,
+    "hits": 10,
+    "guards": 2,
+    "extraFrozenTicks": 28,
+    "audioPlaybackVerified": false,
+    "renderVerified": false
+  },
+  "projection": {
+    "inputLF": {
+      "d10": "9bf2410e30694b1958efe1b666bc7529983a7a36bcb7c9249f83e9a0149f4922",
+      "d11": "92627d2b6eba088ad9eb733566a32be5381445be2bafeb374cc40d6c7648b4f6"
+    },
+    "matchedTestSourceSha256": "39e33ce183a44f3c340489565940bf5fc7f5aa286019c09d4970bbaed06364e5",
+    "launchAt52": {
+      "base": {
+        "Failed": 2,
+        "total": 2
+      },
+      "unbound": {
+        "Failed": 2,
+        "total": 2
+      },
+      "enabled": {
+        "Passed": 2,
+        "total": 2
+      }
+    },
+    "restoreChecks": 1776,
+    "suspendedRestoreChecks": 28,
+    "nativeRowsT39Through58": 80,
+    "lastParentTickCommitted": 58,
+    "firstOverlapRejected": 59,
+    "impactResolutionInstalled": false
+  },
+  "core": {
+    "sdk": "10.0.403",
+    "framework": "net8.0",
+    "baseline": {
+      "Failed": 100,
+      "Passed": 6139,
+      "total": 6239
+    },
+    "candidate": {
+      "Failed": 100,
+      "Passed": 6152,
+      "total": 6252
+    },
+    "authorizedD10D11": {
+      "Passed": 26,
+      "total": 26
+    },
+    "publicD9ThroughD11": {
+      "Passed": 30,
+      "total": 30
+    },
+    "pairedSupplement": [
+      {
+        "Passed": 183,
+        "total": 183
+      },
+      {
+        "Passed": 183,
+        "total": 183
+      }
+    ],
+    "oldFailureNamesSha256": "7108ef5accdf4c7b32028e96b98a196cc3536262ec94abc2c27bc528ab9b5a3a",
+    "unchangedCauseHashes": 100,
+    "E20": "05316d8ff6bc6c4aaf80a4b78443ddd7beb62f35defa82b385b0db111e5673dc",
+    "A2C2": "93511bff5ea520fa94d9bb1075bab97c65b6c196baebaee1b9104ce0891887dd"
+  },
+  "python": {
+    "version": "3.11.9",
+    "r19e": {
+      "baseline": {
+        "suites": 1,
+        "discovered": 48,
+        "run": 48,
+        "passed": 48,
+        "skipped": 0,
+        "errors": 0,
+        "setupErrors": 0,
+        "notStarted": 0,
+        "idDigest": "2c834805ae868839024e9566b532cab1950b9c7e18bfcbc932905cb99bfd8183"
+      },
+      "candidate": {
+        "suites": 1,
+        "discovered": 60,
+        "run": 60,
+        "passed": 60,
+        "skipped": 0,
+        "errors": 0,
+        "setupErrors": 0,
+        "notStarted": 0,
+        "idDigest": "5e0cb20b6186ceab3980166906be1c717eff7bce68c3447475a7ef59b7f11f26"
+      }
+    },
+    "unchangedBothTrees": {
+      "importer": {
+        "suites": 159,
+        "discovered": 704,
+        "run": 704,
+        "passed": 657,
+        "skipped": 47,
+        "errors": 0,
+        "setupErrors": 0,
+        "notStarted": 0,
+        "idDigest": "1fb10770ee04c984d4ab4a3b32edd6b90bb8f102e2e7061a1916d0acb667107e"
+      },
+      "other": {
+        "suites": 22,
+        "discovered": 204,
+        "run": 183,
+        "passed": 154,
+        "skipped": 27,
+        "errors": 2,
+        "setupErrors": 6,
+        "notStarted": 21,
+        "idDigest": "d79b42f137cfe2f5678547fd8a3c6b239f883fe146ab36f396507d1c12067ff7"
+      },
+      "supp": {
+        "suites": 5,
+        "discovered": 35,
+        "run": 35,
+        "passed": 35,
+        "skipped": 0,
+        "errors": 0,
+        "setupErrors": 0,
+        "notStarted": 0,
+        "idDigest": "d3eb38397a96d6d00cae252b24247d5020a95b6ae81d2d4fc7dfb98625bd7b59"
+      }
+    },
+    "separateSkippedInputRecoveryPerTree": {
+      "importer": 43,
+      "stage32": 5,
+      "r19c": 8,
+      "stillSkipped": 18
+    }
+  },
+  "godot": {
+    "debugBuild": "pass",
+    "priorWarning": "CS8602 BattleSimulation.SourceObjects.cs:152",
+    "scenesRun": false
+  },
+  "matrixBothTrees": {
+    "coverage.csv": "e1ed567116826a119a893f9ae662a1174af3dd98925c18e55d7271386d1ec86e",
+    "sites.csv": "c35402871e3a1bf6ba44659b763c015869896b01dcef2541500b5c67f05a57c4",
+    "standard": {
+      "n": 5,
+      "stats": {
+        "parsedRoot": 794,
+        "parsedObject": 70,
+        "locallyGeneratedRoot": 0,
+        "locallyGeneratedObject": 1,
+        "dependencyClosedRoot": 0,
+        "dependencyClosedObject": 0,
+        "finalLinkedRoot": 0,
+        "finalLinkedObject": 0
+      },
+      "runtime": {
+        "unverified": 5
+      }
+    },
+    "ordered": {
+      "n": 5,
+      "stats": {
+        "parsedRoot": 794,
+        "parsedObject": 70,
+        "locallyGeneratedRoot": 0,
+        "locallyGeneratedObject": 1,
+        "dependencyClosedRoot": 0,
+        "dependencyClosedObject": 0,
+        "finalLinkedRoot": 0,
+        "finalLinkedObject": 0
+      },
+      "runtime": {
+        "unverified": 5
+      }
+    },
+    "neutral": {
+      "n": 4,
+      "stats": {
+        "parsedRoot": 687,
+        "parsedObject": 61,
+        "locallyGeneratedRoot": 0,
+        "locallyGeneratedObject": 1,
+        "dependencyClosedRoot": 0,
+        "dependencyClosedObject": 0,
+        "finalLinkedRoot": 0,
+        "finalLinkedObject": 0
+      },
+      "runtime": {
+        "unverified": 4
+      }
+    },
+    "Rugal2002": {
+      "n": 3,
+      "stats": {
+        "parsedRoot": 588,
+        "parsedObject": 48,
+        "locallyGeneratedRoot": 0,
+        "locallyGeneratedObject": 0,
+        "dependencyClosedRoot": 0,
+        "dependencyClosedObject": 0,
+        "finalLinkedRoot": 0,
+        "finalLinkedObject": 0
+      },
+      "runtime": {
+        "unverified": 3
+      }
+    },
+    "all": {
+      "n": 14,
+      "stats": {
+        "parsedRoot": 2275,
+        "parsedObject": 201,
+        "locallyGeneratedRoot": 0,
+        "locallyGeneratedObject": 3,
+        "dependencyClosedRoot": 0,
+        "dependencyClosedObject": 0,
+        "finalLinkedRoot": 0,
+        "finalLinkedObject": 0
+      },
+      "runtime": {
+        "unverified": 14
+      }
+    }
+  },
+  "addedFormal": {
+    "generated": 0,
+    "dependencyClosed": 0,
+    "finalLinked": 0
+  }
+}

@@ -140,6 +140,8 @@ internal sealed class RootBank
                 peer.SourceBirth != null || peer.CommandHelpers != null ||
                 peer._lists.Any(list => list.Length != 0) || peer._headers.Count != 0)
                 throw new NotSupportedException("Unproved command, mirror or competing source domain.");
+            if (birth.Launch is {} launch)
+                return new { Root = ordinary, SourceBirth, Launch = launch.Program };
             return new { Root = ordinary, SourceBirth };
         }
         return CommandHelpers is null ? ordinary : new { Root = ordinary, CommandHelpers };
@@ -197,6 +199,8 @@ internal sealed class RootReversalPlan
 
     internal void Require(BattleState state)
     {
+        if (state.RoundTimerRemainingFrames.HasValue && _banks.Any(b => b.SourceBirth?.Launch != null))
+            throw new NotSupportedException("Timeout during an unresolved command launch is not supported.");
         if (state.Frame == 0)
         {
             if (state.Round.IsFinished || state.ScriptedPause != default || state.SuperPause != default ||
@@ -213,7 +217,12 @@ internal sealed class RootReversalPlan
         RootReversalState.Validate(state);
         if (_banks.Any(b => b.CommandHelpers is not null || b.SourceBirth is not null) &&
             (state.ScriptedPause.IsActive || state.SuperPause.IsActive))
-            throw new NotSupportedException("Global freezes are not proved for command helpers.");
+        {
+            int seat = Array.FindIndex(_banks, b => b.SourceBirth?.Launch != null);
+            if (seat < 0)
+                throw new NotSupportedException("Global freezes are not proved for command helpers.");
+            Bank(seat).SourceBirth!.Launch!.RequireStop(state, seat);
+        }
         foreach (var f in state.Fighters)
         {
             var root = f.RootReversal!;
@@ -223,6 +232,8 @@ internal sealed class RootReversalPlan
             if ((source is null) != (root.SourceCommands is null))
                 throw new ArgumentException("Missing or unexpected command object domain.");
             source?.Require(root, state.Frame);
+            if (root.SourceCommands?.Launch is {} flight)
+                source!.Launch!.RequireHistory(flight, state.Fighter(1-root.Seat));
             var helper=Bank(root.Seat).CommandHelpers;
             if((helper is null)!=(root.CommandHelpers is null))throw new ArgumentException("Missing or unexpected root command-helper state.");
             if(helper is not null)helper.Validate(root.CommandHelpers!,state.Frame,state.Round.IsFinished);

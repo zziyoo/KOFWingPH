@@ -23,6 +23,7 @@ public sealed partial class SourceObjectPlan
     internal sealed class CommandBirth
     {
         public CommandBirthSlice Slice { get; }
+        internal CommandShotPlan? Launch { get; }
         public int StartWait { get; }
         public int IntroTicks { get; }
         private readonly SourceOpeningTimeline _opening;
@@ -31,7 +32,7 @@ public sealed partial class SourceObjectPlan
         private const string Definition = "root-command";
         private const string IdCell = "var(27)", Parent = "var(12)", Local = "var(1)", Timer = "var(2)";
 
-        internal CommandBirth(ReadOnlySpan<byte> json, int startWait, int introTicks)
+        internal CommandBirth(ReadOnlySpan<byte> json, int startWait, int introTicks, byte[]? launch = null)
         {
             var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
             var tree = JsonNode.Parse(json) as JsonObject ?? throw new JsonException("Expected one source slice.");
@@ -54,6 +55,12 @@ public sealed partial class SourceObjectPlan
                 introTicks is < 1 or > SourceOpeningTimeline.MaxOrderedIntroTicks)
                 throw new ArgumentOutOfRangeException(nameof(startWait));
             Slice = s;
+            if (launch != null)
+            {
+                if (startWait != 30 || introTicks != 356)
+                    throw new NotSupportedException("The launch audit requires the measured opening.");
+                Launch = new(launch, s);
+            }
             StartWait = startWait;
             IntroTicks = introTicks;
             _opening = new(startWait - 1, introTicks, 1, 0, 0);
@@ -98,19 +105,23 @@ public sealed partial class SourceObjectPlan
             var objects = new SourceObjectsState(key, next, instances, rootVariables: banks, pauseClockModel: true);
             int remaining = RootCommandHelperPlan.SampleBuffer(last?.CommandRemaining ?? 0,
                 Slice.BufferFrames, recognized, hitPause);
-            return new(objects, remaining, recognized ? frame : last?.LastRecognitionFrame ?? -1, pause);
+            return new(objects, remaining, recognized ? frame : last?.LastRecognitionFrame ?? -1, pause)
+            {
+                Launch = last?.Launch,
+                LaunchHold = last?.LaunchHold
+            };
         }
 
         // Existing instances and newborns have one late action in allocator
         // order. All parent reads see earlier writes in this same transaction.
         internal SourceCommandState Execute(SourceCommandState state, int seat, int frame, bool ctrl,
-            bool firstBody, List<RootParentWrite> writes)
+            bool firstBody, List<RootParentWrite> writes, SourceObjectPause freeze = SourceObjectPause.None)
         {
             var domain = state.Objects;
             var banks = CopyBanks(domain);
             var bank = banks[seat];
             var actors = domain.Instances.ToArray();
-            var pause = state.OpeningPauseRemaining > 0 ? SourceObjectPause.Scripted : SourceObjectPause.None;
+            var pause = state.OpeningPauseRemaining > 0 ? SourceObjectPause.Scripted : freeze;
             for (int index = 0; index < actors.Length; index++)
             {
                 var item = actors[index];
@@ -152,6 +163,8 @@ public sealed partial class SourceObjectPlan
             // reached selector and CountOwned above, never by this invariant.
             bool second = Phase(frame - 1) != 0;
             var domain = state.Objects;
+            if (Launch == null && (state.Launch != null || state.LaunchHold != null))
+                throw new ArgumentException("Unbound command projectile.");
             if (Phase(frame - 1) != 2 && (root.Number != 0 || root.Contact != RootContact.Fresh ||
                     root.Pose != RootPose.Standing || root.Time != frame || !root.Ctrl) ||
                 domain.Instances.Count != (second ? 2 : 1) ||

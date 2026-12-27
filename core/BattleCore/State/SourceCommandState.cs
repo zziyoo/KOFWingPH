@@ -4,6 +4,12 @@ namespace NewKOF.BattleCore.State;
 // domain, where it would be ticked a second time by an unrelated plan.
 internal sealed record SourceCommandState(SourceObjectsState Objects, int CommandRemaining, int LastRecognitionFrame, int OpeningPauseRemaining)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CommandLaunchState? Launch { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CommandLaunchHold? LaunchHold { get; init; }
+
     internal const int Hitstop = 10;
     internal const int IntroPause = 120;
     internal int Parent(int seat) => Objects.RootVariables![seat].GetValueOrDefault("var(12)");
@@ -12,6 +18,8 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
     {
         int seat = root.Seat;
         var o = Objects;
+        Launch?.Validate(battle, root);
+        LaunchHold?.Validate(battle, root);
         if (o == null || root.CommandHelpers != null || o.PlanFingerprint != root.Program ||
             o.RootVariables is not {} banks || banks[1-seat].Count != 0 ||
             o.NextInstanceId != o.Instances.Count + 1 || o.Instances.Count is < 1 or > 2 ||
@@ -24,7 +32,9 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
             root.Pending || root.CodeOwner != seat || root.AnimationOwner != seat ||
             root.Number is not (0 or 200 or 1100) ||
             root.Number == 1100 && (root.Previous != 0 || root.Ctrl || root.Animation != 1100 ||
-                root.Time is < 1 or > 13 || root.AnimationTime != root.Time || LastRecognitionFrame < 0 ||
+                root.Time < 1 || root.Time > 13 && Launch == null ||
+                root.Pose != RootPose.Standing || root.Contact.Count != 0 || Parent(seat) != 0 ||
+                root.AnimationTime != root.Time || LastRecognitionFrame < 0 ||
                 root.Time > battle.Frame - LastRecognitionFrame || CommandRemaining != 0) ||
             OpeningPauseRemaining != Math.Max(0, IntroPause - (o.Instances[0].StateTicks - 1)) ||
             CommandRemaining is < 0 or > 12 || LastRecognitionFrame < -1 || LastRecognitionFrame >= battle.Frame ||
@@ -50,7 +60,8 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
             if (item.InstanceId != i+1 || item.SourceId != (i == 0 ? 10000 : 31250) ||
                 item.OwnerSeat != seat || item.RootFighterId != seat || item.ParentInstanceId != null ||
                 item.StateNumber != 12000 || item.DefinitionId != "root-command" || item.SpawnSite != 0 ||
-                item.PauseClock != new SourceHelperClock(int.MaxValue - spent, int.MaxValue) ||
+                item.PauseClock != new SourceHelperClock(int.MaxValue - spent - (LaunchHold is { Super: false } h ? h.Spent : 0),
+                    int.MaxValue - (LaunchHold is { Super: true } sh ? sh.Spent : 0)) ||
                 (item.CreatedFrame == 0) != (i == 0) || item.StateTicks < 1 ||
                 !battle.Round.IsFinished && item.StateTicks != battle.Frame - item.CreatedFrame ||
                 item.Execution.StateType != "S" || item.Execution.FiredTicks.Count != 0 ||

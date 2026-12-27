@@ -1,0 +1,118 @@
+[
+  {
+    "case": "parent",
+    "seat": 1,
+    "frames": 446,
+    "rngDraws": 1698,
+    "stream": "13956b9424ed2ce472f373dfe3e6e7812cb25a792e1b7147e24d0a84f5a61fd8",
+    "prefix": "d4b7b782bf6211a9bd95a9697ed40800877d308e793ba4f1ae908a13eec690a1",
+    "aiLocalClear": [
+      8
+    ],
+    "reads": [
+      {
+        "t": 52,
+        "incoming": 832846254,
+        "draws": [
+          348579832,
+          245847408,
+          198849428,
+          577781664
+        ],
+        "v50": 96
+      }
+    ],
+    "rolls52to60": [
+      96,
+      105,
+      105,
+      102,
+      99,
+      105,
+      95,
+      95,
+      101
+    ]
+  },
+  {
+    "case": "parent",
+    "seat": 2,
+    "frames": 446,
+    "rngDraws": 1698,
+    "stream": "14da79a57a764cd929ccfca2562730f9ff9285ce6b4f4ecace8369d1e62bde3e",
+    "prefix": "f9fad05f37a0d4df8ae0bd30df9db416b170c27055bd388e9f646e78ae0d1fab",
+    "aiLocalClear": [
+      8
+    ],
+    "reads": [
+      {
+        "t": 52,
+        "incoming": 832846254,
+        "draws": [
+          348579832,
+          245847408,
+          198849428,
+          577781664
+        ],
+        "v50": 96
+      }
+    ],
+    "rolls52to60": [
+      96,
+      105,
+      105,
+      102,
+      99,
+      105,
+      95,
+      95,
+      101
+    ]
+  },
+  {
+    "case": "late",
+    "seat": 1,
+    "frames": 446,
+    "rngDraws": 1697,
+    "stream": "b00822dcb42ef844ba46ecee1db1cf0f8789092516e66b6c8aa197e502340599",
+    "prefix": "d4b7b782bf6211a9bd95a9697ed40800877d308e793ba4f1ae908a13eec690a1",
+    "aiLocalClear": [
+      8
+    ],
+    "reads": [],
+    "rolls52to60": [
+      96,
+      105,
+      105,
+      102,
+      99,
+      105,
+      95,
+      95,
+      101
+    ]
+  },
+  {
+    "case": "late",
+    "seat": 2,
+    "frames": 446,
+    "rngDraws": 1697,
+    "stream": "583be9b67128d40088d0e8587c2e3cd097521bd4b7fec536485166e625fe612c",
+    "prefix": "0f37551a50cd7094061c432d44463afc0f0a20e33b04d0a096ff9f4b32dbc390",
+    "aiLocalClear": [
+      8
+    ],
+    "reads": [],
+    "rolls52to60": [
+      96,
+      96,
+      95,
+      103,
+      101,
+      104,
+      100,
+      105,
+      99
+    ]
+  }
+]
