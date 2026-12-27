@@ -388,7 +388,7 @@ public sealed partial class RecognitionState
         int? actionBufferFrames = null,
         bool actionInputLocked = false,
         bool airActionInputLocked = false,
-        bool sourceObjectHistory = false)
+        bool sourceHistory = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
@@ -518,11 +518,11 @@ public sealed partial class RecognitionState
                 buffer.RemoveAt(i);
         }
 
-        // Source object clocks predate explicit air provenance. Their historical
+        // Source simulations have a separate history contract. Their legacy
         // snapshots compact a redundant denial after pruning. Ordinary command
         // history must retain the sampled false value, including in Last.
         var lastObserved = Last;
-        if (sourceObjectHistory)
+        if (sourceHistory)
         {
             bool RedundantDenial(CommandMatch command) => command.AirInputUnlocked == false &&
                 command.RecognizedFrame < frame && !presses.Any(p => p.Frame == command.ButtonFrame);

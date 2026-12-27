@@ -62,6 +62,27 @@ public sealed class Q2ReplayTests
         }
     }
 
+    // The same pruning boundary has a distinct contract on the standalone
+    // D10 host. Hashes come from integration-q/legacy-steps.json, before Q2.
+    [Theory]
+    [InlineData(0, "612A388F65AF26568DA8D90E1ECFBB07A656D053C9A54FDAC61CDE3A11F65774")]
+    [InlineData(1, "3C357428E6E75E81D37427A7C9C6DE43AC6B750FE9AB58841ABE9654C54F0106")]
+    public async Task StandaloneLiteralRetainsD10StepNine(int seat, string digest)
+    {
+        var fixture = new R19LiteralLiveTests();
+        await fixture.InitializeAsync();
+        var roster = fixture.Roster("override", seat);
+        var sim = new BattleSimulation(roster, experimentalLiteralRoot: true);
+        var state = R19LiteralLiveTests.Birth();
+        for (int t = 0; t < 9; t++)
+            state = sim.Step(state, R19LiteralLiveTests.Input(t, seat)).State;
+        var input = R19LiteralLiveTests.Input(9, seat);
+        var loaded = BattleCheckpoint.Read(BattleCheckpoint.WriteHistorical(state));
+        var fork = new BattleSimulation(roster, experimentalLiteralRoot: true).Step(loaded, input);
+        Assert.Equal(BattleCheckpoint.Write(sim.Step(state, input).State), BattleCheckpoint.Write(fork.State));
+        Assert.Equal(digest, Convert.ToHexString(SHA256.HashData(BattleCheckpoint.WriteHistorical(fork.State))));
+    }
+
     [Fact]
     public void PassivePairHasExactlyTheImplicitEmptyFirstRoundDomain()
     {

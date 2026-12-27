@@ -67,7 +67,7 @@ public sealed partial class BattleSimulation
             var f = fighters[i];
             var def = _roster.Fighter(i);
             var recognition = f.RecognitionState.Advance(input.ForPlayer(i), f.Facing, state.Frame, i,
-                def.Commands, def.UseCommandPriority, globalPaused: old.PauseRemaining > 0, actionInputLocked: true);
+                def.Commands, def.UseCommandPriority, globalPaused: old.PauseRemaining > 0, actionInputLocked: true, sourceHistory: true);
             fighters[i] = f with { Recognition = recognition };
         }
         var events = new List<BattleEvent>();

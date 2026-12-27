@@ -164,7 +164,7 @@ public sealed partial class BattleSimulation
             else stepped=neutral.Step(cursor,bank,random,writeRoot);
             var recognized=before.RecognitionState.Advance(input.ForPlayer(seat),before.Facing,state.Frame,seat,definition.Commands,
                 useCommandPriority:definition.UseCommandPriority,globalPaused:true,actionBufferFrames:_roster.ActionBufferFramesFor(seat),
-                actionInputLocked:true,airActionInputLocked:true);
+                actionInputLocked:true,airActionInputLocked:true, sourceHistory: true);
             // The admitted Turn is the last controller in the actual State 0.
             // Current pre-FIGHT native states retain ctrl=0 by their source
             // entries, whereas FIGHT grants ctrl before ordinary actionRun.

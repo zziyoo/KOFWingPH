@@ -283,7 +283,7 @@ public sealed partial class BattleSimulation
             var f=fighters[i];
             var definition=_roster.Fighter(i);
             var recognition=f.RecognitionState.Advance(input.ForPlayer(i),f.Facing,s.Frame,i,
-                definition.Commands,definition.UseCommandPriority,globalPaused:e.Pause>0,actionInputLocked:true);
+                definition.Commands,definition.UseCommandPriority,globalPaused:e.Pause>0,actionInputLocked:true, sourceHistory: true);
             fighters[i]=f with { Recognition=recognition };
         }
         var next=Project(s.Frame+1,fighters,s,round,e,outcome);

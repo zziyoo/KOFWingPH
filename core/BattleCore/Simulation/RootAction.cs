@@ -57,7 +57,7 @@ internal sealed class RootAction
         {
             var definition=plan.Roster.Fighter(seat);
             var sampled=actor.RecognitionState.Advance(bits,actor.Facing,state.Frame,seat,definition.Commands,
-                useCommandPriority:definition.UseCommandPriority,inHitPause:_hitPause);
+                useCommandPriority:definition.UseCommandPriority,inHitPause:_hitPause, sourceHistory: true);
             string command = Own.CommandHelpers?.CommandId ?? SourceObjectPlan.CommandBirth.Motion;
             recognized = sampled.Buffer.Any(b => b.Match.CommandId == command && b.Match.RecognizedFrame == _frame);
             if (Own.CommandHelpers is {} helper)

@@ -151,7 +151,7 @@ public sealed partial class BattleSimulation
                 fighter.Facing, state.Frame, seat, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority, globalPaused: true,
                 actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true,
-                sourceObjectHistory: _sourceObjects != null) };
+                sourceHistory: UsesSourceHistory) };
         }
         var openingObjects=_sourceObjects?.AdvanceOpeningPalette(state,input,_stage,timeline?.PhaseAt(state.Frame)??1,ages,random)??state.SourceObjects;
         int version=ReferenceEquals(openingObjects,state.SourceObjects)?state.StateVersion:openingObjects?.SnapshotVersion??state.StateVersion;
@@ -206,6 +206,11 @@ public sealed partial class BattleSimulation
     private readonly SourceMatchContext _sourceMatch;
     private readonly int? _sourceRandomSeed;
     private readonly int? _literalSeat;
+
+    // Literal dispatch is explicitly standalone and has no SourceObjectPlan.
+    // Automatic target tracking alone does not opt an ordinary roster into this format.
+    private bool UsesSourceHistory => _sourceObjects != null || _hasSourcePrograms ||
+        _literalSeat.HasValue || _hitProbe != null || ReversalPlan != null;
 
     private BattleState InitializeSourceGameTime(BattleState state){
         if(_sourceObjects?.RequiresSourceGameTime!=true){
@@ -631,7 +636,7 @@ public sealed partial class BattleSimulation
                     inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
                     keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
-                    sourceObjectHistory: _sourceObjects != null);
+                    sourceHistory: UsesSourceHistory);
                 RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
                     RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
                 fighters[seat] = fighter with
@@ -697,7 +702,7 @@ public sealed partial class BattleSimulation
                     inSuperPause: true, keepMaxActivationInputs: true,
                     actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
-                    sourceObjectHistory: _sourceObjects != null);
+                    sourceHistory: UsesSourceHistory);
                 RecoveryBufferedInput? pausedRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
                     fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame);
                 candidates[i] = new FighterCandidate
@@ -763,7 +768,7 @@ public sealed partial class BattleSimulation
                     useCommandPriority: definition.UseCommandPriority, inHitPause: fighter.HitstopRemainingFrames > 0,
                     keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
-                    sourceObjectHistory: _sourceObjects != null);
+                    sourceHistory: UsesSourceHistory);
 
                 RecoveryBufferedInput? frozenRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
                     fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame);
@@ -840,7 +845,7 @@ public sealed partial class BattleSimulation
                 airActionInputLocked: actionFrames.HasValue &&
                     (fighter.LogicState is not (FighterLogicState.Airborne or FighterLogicState.PreJump) ||
                         fighter.AirAttackUsed),
-                sourceObjectHistory: _sourceObjects != null);
+                sourceHistory: UsesSourceHistory);
             // 终局演出：不再消费任何已缓冲指令，只让当前动作/受击继续推进。
             if (roundOutroPending)
                 recognition = recognition.WithoutBufferedResults();
@@ -2470,7 +2475,7 @@ public sealed partial class BattleSimulation
                 before.Facing, state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
                 inHitPause: before.HitstopRemainingFrames > 0, globalPaused: true, inMaxActivationPause: true,
                 actionBufferFrames: actionFrames, actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
-                sourceObjectHistory: _sourceObjects != null);
+                sourceHistory: UsesSourceHistory);
             RecoveryBufferedInput? recoveryInput = RecoveryInputCapture.Observe(
                 before, definition, actionFrames, recognition, resolved, state.Frame);
             MovementInputState? movementInput = TrackRecoveryMovementDuringPause(before, actionFrames, resolved, state.Frame);
