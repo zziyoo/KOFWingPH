@@ -160,6 +160,7 @@ public sealed partial class SourceRootNeutralProgram
             actor.Facing==Facing.Right?1:-1);
     }
     internal bool AdmitsMotion(FighterState fighter) =>
+        fighter.SourceNeutral?.CommonBackdashCursor.HasValue==true?AdmitsBackdashCursor(fighter):
         HasPublicCrouch && fighter.SourceNeutral is {State:10 or 11 or 12} ?
             fighter.Health>0 && fighter.LogicState==(fighter.SourceNeutral.State==12?FighterLogicState.Standing:FighterLogicState.Crouching) &&
             fighter.MoveId is null && fighter.PositionY==FixedPoint.Zero && fighter.VelocityX==FixedPoint.Zero &&
@@ -176,7 +177,7 @@ public sealed partial class SourceRootNeutralProgram
 
     internal void Validate(SourceRootNeutralState active)
     {
-        if(active.CommonDescentStartTick.HasValue && !(HasDescendingFlight&&active.State==50) || active.CommonRunVelocityBits.HasValue && !HasPublicRun || active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
+        if(active.CommonBackdashCursor.HasValue&&!HasPublicBackdash || active.CommonDescentStartTick.HasValue && !(HasDescendingFlight&&active.State==50) || active.CommonRunVelocityBits.HasValue && !HasPublicRun || active.CommonWalkVelocityBits.HasValue && !HasPublicWalk || active.CommonJumpDirection.HasValue && !(HasPublicJump && active.State==40) || active.Fingerprint!=_fingerprint || (IsCommon ? !ValidCommonClock(active) : active.State!=State) ||
             !_air.TryGetValue(active.Animation,out var air) || active.AnimationTick<0 || active.AnimationTick>=air.Total ||
             SourceAirClock!=active.AirControlTick.HasValue || active.AirControlTick is int clock &&
                 (clock<0 || clock>air.Total || clock!=active.AnimationTick+1 &&

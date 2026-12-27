@@ -26,7 +26,9 @@ RETURN_HOST = 'controlled-posture-common-crouch-return-v1'
 MOTION_HOST = 'controlled-motion-common-crouch-return-v1'
 RUN_HOST = 'controlled-motion-common-run-v1'
 DESCENT_HOST = 'controlled-motion-common-run-descent-v1'
-RUN_HOSTS = (RUN_HOST, DESCENT_HOST)
+BACKDASH_HOST = 'controlled-motion-common-run-backdash-v1'
+DESCENT_HOSTS = (DESCENT_HOST, BACKDASH_HOST)
+RUN_HOSTS = (RUN_HOST, *DESCENT_HOSTS)
 MOTION_HOSTS = (MOTION_HOST, *RUN_HOSTS)
 RETURN_HOSTS = (RETURN_HOST, *MOTION_HOSTS)
 WALK_HOSTS = (WALK_HOST, *RETURN_HOSTS)
@@ -139,26 +141,27 @@ def authored_jump(row, ir, policy):
     return dict(state=40,animation=40,ticks=ticks,velocity=[0,int(vf['y'])],target=50)
 
 
-def run_entry(ir, library):
+def run_entry(ir, library, *, backdash=False):
     # Separate direction-only route, not a fabricated attack CommandDefinition.
     rows=[x for x in ir['states'] if x['number']<0]
     require(len(rows)==1 and rows[0]['number']==-1,'run needs one owned global route table')
-    candidates=[(c,dict(c['entries'])) for c in ir['commands'] if dict(c['entries']).get('command') in ('F,F','F, F')]
-    require(len(candidates)==1 and 100 in library['selected'],'missing unique selected FF route')
+    direction='B' if backdash else 'F'; target=105 if backdash else 100
+    candidates=[(c,dict(c['entries'])) for c in ir['commands'] if dict(c['entries']).get('command') in (f'{direction},{direction}',f'{direction}, {direction}')]
+    require(len(candidates)==1 and target in library['selected'],'missing unique selected directional route')
     cmd,fields=candidates[0];name=fields.get('name','').strip('"')
     require(name and len(fields)==len(cmd['entries']) and set(fields)=={'name','command','time'} and
             re.fullmatch(r'[1-9][0-9]{0,2}',fields['time']) and 2<=int(fields['time'])<=120,
             'unproved F,F source command')
-    matches=[r for r in rows[0]['controllers'] if r['type']=='changestate' and r['stateDependencies']==[100]
+    matches=[r for r in rows[0]['controllers'] if r['type']=='changestate' and r['stateDependencies']==[target]
              and controlled_input(r,name,'S')]
-    require(len(matches)==1 and sum(r['stateDependencies']==[100] for r in rows[0]['controllers'])==1,
+    require(len(matches)==1 and sum(r['stateDependencies']==[target] for r in rows[0]['controllers'])==1,
             'requires one controlled literal run transfer')
     route=matches[0];rf=dict(route['entries'])
     require(sum(dict(c['entries']).get('name','').strip('"')==name for c in ir['commands'])==1 and
             len(rf)==len(route['entries']) and set(rf)=={'type','triggerall','trigger1','value'},
             'duplicate run name or unsupported run transfer fields')
     require(cmd['file']==route['file']==ir['sourceInfo']['commandMember'],'foreign FF route')
-    return dict(name=name,directions=['Forward','Neutral','Forward'],time=int(fields['time']),
+    return dict(name=name,directions=['Back','Neutral','Back'] if backdash else ['Forward','Neutral','Forward'],time=int(fields['time']),
                 file=cmd['file'],commandLine=cmd['line'],routeLine=route['line']),cmd,route
 
 
@@ -182,11 +185,15 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
             'requires owned CMD routes without competing globals')
     routes = globals_[0]['controllers']
     commands = ir['commands']
-    run=None
+    run=None;backdash=None
     if host in RUN_HOSTS:
         run,run_cmd,run_route=run_entry(ir,library)
         commands=[c for c in commands if c is not run_cmd]
         routes=[r for r in routes if r is not run_route]
+        if host==BACKDASH_HOST:
+            backdash,bb_cmd,bb_route=run_entry(ir,library,backdash=True)
+            commands=[c for c in commands if c is not bb_cmd]
+            routes=[r for r in routes if r is not bb_route]
     count = len(commands)
     require((count == 1 if host not in SET_HOSTS else 2 <= count <= (8 if host in POSTURE_HOSTS else 4)) and len(routes) == count and
             all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
@@ -226,6 +233,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         if host in MOTION_HOSTS:entries[-1].update(directions=directions,time=int(command['time']))
     if host in MOTION_HOSTS:require(any(e['directions'] for e in entries),'requires owned motion')
     if host in RUN_HOSTS:require(run['time']<=max(e['time'] for e in entries),'FF time exceeds owned direction history')
+    if host==BACKDASH_HOST:require(backdash['time']<=max(e['time'] for e in entries),'BB time exceeds owned direction history')
     if host in POSTURE_HOSTS:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
@@ -319,6 +327,25 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 kind='changestate',line=185,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False),
                 dependencyClosed=False,finalLinked=False)
             needed.add(100)
+            if host==BACKDASH_HOST:
+                from copy import deepcopy
+                bb=library['backdashProgram']['program']
+                x=value(bb['constants']['velocity.run.back.x']);y=value(bb['constants']['velocity.run.back.y'])
+                gravity=value(bb['movement']['yaccel']);py=0.
+                for _ in range(300):
+                    require(all((v*65536).is_integer() for v in (x,y,py)),'backdash flight cannot round-trip through host fixed-point')
+                    py=f32(py+y);y=f32(y+gravity)
+                    if y>0 and py>=0:break
+                require(all((v*65536).is_integer() for v in (y,py)),'backdash contact cannot round-trip through host fixed-point')
+                for _ in range(13):
+                    require((x*65536).is_integer(),'backdash stop cannot round-trip through host fixed-point')
+                    x=f32(x*friction)
+                    if abs(x)<1:x=0
+                neutral['commonBackdashEntry']=backdash
+                neutral['commonBackdash']=dict(program=deepcopy(bb),standingProgram=body,
+                    dependencies=[dict(source=a,target=b,kind='changestate',line=line,file=FILE,provider='ikemen-common-zss',dependencyClosed=False,finalLinked=False) for a,b,line in ((105,106,198),(106,0,214))],
+                    dependencyClosed=False,finalLinked=False)
+                needed.update((105,47))
     return neutral, needed, [], None, birth, clock
 
 
@@ -332,7 +359,7 @@ def dispatch(library, report, ir, linked, landing_row):
             return dict(provider='archive', **winners[n])
         if n in library['selected']:
             return dict(provider='ikemen-common-zss', file=FILE, line=library['declarations'][str(n)],
-                        generated=n in generated or ('crouchProgram' in library and n in (10,11,12)))
+                        generated=n in generated or ('crouchProgram' in library and n in (10,11,12)) or ('backdashProgram' in library and n in (105,106)))
         return dict(provider='missing')
 
     edges = []
@@ -421,6 +448,14 @@ def dispatch(library, report, ir, linked, landing_row):
                               destination=destination(0),finalLinked=linked))
         except ValueError:
             pass
+    if host==BACKDASH_HOST:
+        try:
+            entry,_,_=run_entry(ir,library,backdash=True)
+            edges.append(dict(kind='owned-BB-entry',source=-1,target=105,file=entry['file'],line=entry['routeLine'],
+                              destination=destination(105),finalLinked=linked))
+            for a,b,line in ((105,106,198),(106,0,214)):
+                edges.append(dict(kind='changestate',source=a,target=b,file=FILE,line=line,destination=destination(b),finalLinked=linked))
+        except ValueError:pass
     library['dispatch'] = dict(owner=report['fighterId'], library='executing-root', edges=edges,
                                host=report['sourceDomain'].get('commonRootHost'), finalLinked=linked,
                                wholeLibraryLinked=False)
@@ -431,7 +466,11 @@ def dispatch(library, report, ir, linked, landing_row):
             product.update(dependencyClosed=True, finalLinked=True)
     if host in PUBLIC_CROUCH_HOSTS:
         library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
+    if host==BACKDASH_HOST:library['backdashProgram'].update(dependencyClosed=True,finalLinked=True)
     for row in report['states']:
+        if host==BACKDASH_HOST and row['state'] in (105,106):
+            row['closed']=True
+            for dep in row['dependencies']:dep.update(dependencyClosed=True,finalLinked=True)
         if host in PUBLIC_CROUCH_HOSTS and row['state'] in (10,11,12):
             row['closed']=True
             for dep in row['dependencies']:
@@ -449,6 +488,7 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in PUBLIC_CROUCH_HOSTS:roots.update((10,11,12))
     if host in WALK_HOSTS:roots.add(20)
     if host in RUN_HOSTS:roots.add(100)
+    if host==BACKDASH_HOST:roots.update((105,106))
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
@@ -456,6 +496,8 @@ def dispatch(library, report, ir, linked, landing_row):
     if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
     if host in WALK_HOSTS:report['unroutedStates'].remove(20)
     if host in RUN_HOSTS:report['unroutedStates'].remove(100)
+    if host==BACKDASH_HOST:
+        for n in (105,106):report['unroutedStates'].remove(n)
     if host in PUBLIC_CROUCH_HOSTS:
         for n in (10,11,12):report['unroutedStates'].remove(n)
 
@@ -468,6 +510,7 @@ def revoke(report):
     for edge in lib['dispatch']['edges']:
         edge['finalLinked'] = False
         edge.pop('excludedByHost', None)
+    if 'backdashProgram' in lib:lib['backdashProgram'].update(dependencyClosed=False,finalLinked=False)
     if 'crouchProgram' in lib:lib['crouchProgram'].update(dependencyClosed=False,finalLinked=False)
     for product in lib['products']:
         product.update(dependencyClosed=False, finalLinked=False)

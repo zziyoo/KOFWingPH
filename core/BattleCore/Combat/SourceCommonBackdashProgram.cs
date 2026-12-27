@@ -125,9 +125,25 @@ public sealed class SourceCommonBackdashProgram
     public int FlightTicks=>_flight.Count;
     public int AnimationDuration(int id)=>_air[id].Total;
     public int AnimationLoopTick(int id)=>_air[id].Loop;
-    int Tick(int id,int time)
+    internal int Tick(int id,int time)
     {
         var a=_air[id];return time<a.Total?time:a.Loop+(time-a.Total)%(a.Total-a.Loop);
+    }
+    internal bool ExactHostVelocities
+    {
+        get
+        {
+            bool Exact(uint v)=>SourceFloat32.FromFixed(SourceFloat32.Project(v))==v;
+            if(!Exact(_x)||!Exact(_y)||!Exact(_gravity))return false;
+            if(_flight.Any(f=>!Exact(f.Y)||!Exact(f.Vy)))return false;
+            uint vx=_x;
+            for(int t=0;t<12;t++)
+            {
+                if(!Exact(vx))return false;
+                vx=StandTick(vx,t<7?t:t-7,t>=7);
+            }
+            return true;
+        }
     }
     public SourceCommonBackdashFrame Enter(int systemVariable1=0)=>new(105,0,105,0,0,0,0,false,systemVariable1);
     uint Friction(uint vx)

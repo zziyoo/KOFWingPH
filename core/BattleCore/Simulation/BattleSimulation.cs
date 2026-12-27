@@ -997,7 +997,8 @@ public sealed partial class BattleSimulation
             bool literalStanding = literal != null && literalNext is { Ctrl:true };
             bool rootOverride = roots?[i] is { } action && (action.Interrupt ||
                 action.LocksAction && !fighter.IsInMove && fighter.StunRemainingFrames == 0 && !HasHitMoveType(fighter.LogicState));
-            FighterActionTick tick = rootOverride
+            bool publicBackdashActive=definition.SourceNeutral?.OwnsPublicBackdash(fighter,recognition,bits,state.Frame)==true;
+            FighterActionTick tick = publicBackdashActive?new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null) : rootOverride
                 ? new(fighter.IsAirborne ? FighterLogicState.Airborne : FighterLogicState.Standing, null, 0, recognition, null)
                 : literalStanding || nativeEntryTick
                 ? new(FighterLogicState.Standing,null,0,recognition,null)
@@ -1047,8 +1048,8 @@ public sealed partial class BattleSimulation
                 resolved=default;
             }
             var walkRoot=definition.SourceNeutral;
-            bool publicRunActive=walkRoot?.OwnsPublicRun(fighter,recognition,bits,state.Frame)==true;
-            bool publicWalkActive=!publicRunActive && walkRoot is {HasPublicWalk:true} &&
+            bool publicRunActive=!publicBackdashActive&&walkRoot?.OwnsPublicRun(fighter,recognition,bits,state.Frame)==true;
+            bool publicWalkActive=!publicBackdashActive&&!publicRunActive && walkRoot is {HasPublicWalk:true} &&
                 (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
                  !resolved.Up&&!resolved.Down&&walkRoot.OwnsPublicWalk(fighter,resolved.Back,resolved.Forward));
             if(publicWalkActive&&walkRoot!.HasMotionCommand(definition.FindMoveByIdOrNull(tick.MoveId)))publicWalkActive=false;
@@ -1177,7 +1178,17 @@ public sealed partial class BattleSimulation
             LaunchReactionState? enteredGroundTech = null;
             HitRecoveryState hitRecovery = fighter.RecoveryAfterHit;
 
-            if (tick.State == FighterLogicState.AirAttack &&
+            if(publicBackdashActive)
+            {
+                if(fighter.PositionX==opponent.PositionX||(fighter.Facing==Facing.Right)!=(fighter.PositionX<opponent.PositionX))
+                    throw new ArgumentException("Unproved public backdash facing.");
+                var dash=definition.SourceNeutral!.StepPublicBackdash(fighter,state.Frame);
+                publicWalkCursor=dash.State;x+=dash.Displacement;y=dash.Height;
+                if(x<_stage.MinX||x>_stage.MaxX)throw new ArgumentException("Unproved public backdash stage clamp.");
+                logic=dash.State.State==105?FighterLogicState.BackDash:dash.State.State==106?FighterLogicState.BackDashLanding:FighterLogicState.Standing;
+                stunRemaining=dash.State.State==106?8-dash.State.Ticks:0;
+            }
+            else if (tick.State == FighterLogicState.AirAttack &&
                 definition.FindMoveById(tick.MoveId!)?.SourceProgram?.UsesAirPhysics == true)
             {
                 // Source controllers update velocity before this same native integral.
@@ -2289,7 +2300,9 @@ public sealed partial class BattleSimulation
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)
             if(nextFighters[i].SourceNeutral is not null &&
-                ((nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
+                ((nextFighters[i].SourceNeutral?.State==105 ? nextFighters[i].LogicState!=FighterLogicState.BackDash :
+                 nextFighters[i].SourceNeutral?.State==106 ? nextFighters[i].LogicState!=FighterLogicState.BackDashLanding :
+                 nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
                  _roster.Fighter(i).SourceNeutral?.HasAuthoredJump==true && nextFighters[i].SourceNeutral?.State==40 ? nextFighters[i].LogicState!=FighterLogicState.PreJump :
                  _roster.Fighter(i).SourceNeutral?.HasPublicCrouch==true && nextFighters[i].SourceNeutral?.State is 10 or 11 ? nextFighters[i].LogicState!=FighterLogicState.Crouching :
                  nextFighters[i].LogicState!=FighterLogicState.Standing) || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||

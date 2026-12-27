@@ -49,6 +49,8 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public uint? CommonWalkVelocityBits {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public uint? CommonRunVelocityBits {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? CommonDescentStartTick {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommonBackdashFrame? CommonBackdashCursor {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceCommonDustRequest? CommonBackdashDust {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningAnimExitReceipt? NativeOpeningExitReceipt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningBranchReceipt? NativeOpeningBranchReceipt {get;init;}
 
@@ -58,6 +60,11 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
         if(Fingerprint is not {Length:64} || Fingerprint.Any(c=>!(c is >='0' and <='9' or >='A' and <='F')) ||
             State<0 || Ticks<0 || EntryFrame<0 || Animation<0 || AnimationTick is <0 or >3599 || AirControlTick is <0 or >3600)
             throw new ArgumentException("Invalid source root-neutral snapshot.");
+        if(CommonBackdashCursor is {} bb &&
+            (State is not (105 or 106 or 0)||bb.State!=State||bb.Time!=Ticks||CommonRunVelocityBits.HasValue||CommonWalkVelocityBits.HasValue||
+                CommonBackdashDust!=(State==106&&Ticks==3?new SourceCommonDustRequest(106,2,0,0,1):(SourceCommonDustRequest?)null))||
+            CommonBackdashDust.HasValue&&!CommonBackdashCursor.HasValue)
+            throw new ArgumentException("Invalid public backdash checkpoint receipt.");
         if(CommonDescentStartTick is int d && (State!=50||d<1||d>Ticks))
             throw new ArgumentException("Invalid descent animation origin.");
         if(CommonRunVelocityBits.HasValue && (State is not (0 or 100)||CommonWalkVelocityBits.HasValue))
