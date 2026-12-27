@@ -65,7 +65,7 @@ public sealed class CommandMatch
     // Null means no player-action-buffer provenance was captured.
     internal bool? AirInputUnlocked { get; }
 
-    internal CommandMatch WithAirInputUnlocked(bool value) => AirInputUnlocked == value ? this :
+    internal CommandMatch WithAirInputUnlocked(bool? value) => AirInputUnlocked == value ? this :
         new CommandMatch(CommandId, PlayerIndex, RecognizedFrame, SequenceStartFrame, SequenceEndFrame,
             ButtonFrame, Priority, SequenceLength, ExpiresAtFrame, DirectionFrames.ToArray(), value);
 

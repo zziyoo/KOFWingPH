@@ -167,8 +167,8 @@ public readonly partial struct BufferedResult
     internal BufferedResult Consume() =>
         new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
             SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
-    internal BufferedResult WithAirInputUnlocked() =>
-        new(Match.WithAirInputUnlocked(true), Consumed, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
+    internal BufferedResult WithAirInputUnlocked(bool? value = true) =>
+        new(Match.WithAirInputUnlocked(value), Consumed, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
             SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
 
 
@@ -517,6 +517,16 @@ public sealed partial class RecognitionState
                 buffer.RemoveAt(i);
         }
 
+        // After a locked edge has left the history, IsDelayedAction(air)
+        // still rejects the older gesture by construction. Canonicalize only
+        // that redundant denial. A positive permission must survive pruning.
+        bool RedundantDenial(CommandMatch command) => command.AirInputUnlocked == false &&
+            command.RecognizedFrame < frame && !presses.Any(p => p.Frame == command.ButtonFrame);
+        for (int i = 0; i < buffer.Count; i++)
+            if (RedundantDenial(buffer[i].Match))
+                buffer[i] = buffer[i].WithAirInputUnlocked(null);
+        var lastObserved = Last != null && RedundantDenial(Last) ? Last.WithAirInputUnlocked(null) : Last;
+
         bool HoldCutInEdge(CommandMatch match) => inMaxActivationPause ||
             keepMaxActivationInputs && presses.Any(press => press.Frame == match.ButtonFrame && press.PressedDuringMaxActivation);
 
@@ -585,7 +595,7 @@ public sealed partial class RecognitionState
                 new ReadOnlyCollection<BufferedResult>(buffer),
                 new ReadOnlyCollection<int>(consumedEndFrames),
                 new ReadOnlyCollection<ChargePending>(pendings),
-                Last, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
+                lastObserved, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
         }
 
         // 蓄力是一次性资源（D53）：产生过候选的蓄力指令其释放挂起立即作废。
