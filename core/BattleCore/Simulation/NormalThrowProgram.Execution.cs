@@ -36,6 +36,13 @@ public sealed partial class NormalThrowProgram
         {
             if(!Touches(r))
                 throw new NotSupportedException("No certified 800 hit. Fallback strikes have no linked body.");
+            // Admission budget only. The pinned survival trace needs 82
+            // ticks to SelfState and three after standing to clear slot 1.
+            // Execute still uses the actual velocity and position for landing.
+            var body=_image.Recovery;
+            int tail=82+body.FloorTicks+body.BounceTicks+body.DownTicks+body.RiseTicks+3;
+            if (frame+tail>=MaxTicks)
+                throw new NotSupportedException("Insufficient time for a complete normal throw.");
             return r with { Contact=frame,
                 Actor=a with { State=_bind.Issuer,Time=0,Control=false },
                 Target=b with { State=_bind.Receiver,Owner=a.Owner,Time=0,Control=false } };
@@ -110,7 +117,7 @@ public sealed partial class NormalThrowProgram
                 Direction=turn ? Math.Sign(b.X-a.X) : a.Direction };
         }
 
-        // Borrowed ChangeAnim2 runs on the target's own AIR clock.
+        // ChangeAnim2 selects the issuer's AIR, with a cursor on the receiver.
         if(b.State==_bind.Receiver)
         {
             if(b.Time==h.TurnAt)

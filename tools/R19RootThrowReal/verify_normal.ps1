@@ -28,3 +28,13 @@ $result = Join-Path $Output 'replay.json'
 dotnet "$project/bin/Release/net8.0/ContractReplay.dll" normal $env:R19_NORMAL_PROGRAM $result @Rooms
 if ($LASTEXITCODE -ne 0) { throw 'Native and Core comparison failed' }
 & "$root/tools/R19RootThrowImport/K2/run.ps1" -Checkout $K2 -Work "$Output/k2" -NormalReceipts $result
+# The lower-level CLI also accepts subsets for diagnosis. Acceptance
+# requires all 22 inputs in the documented order and both receipt sets.
+function Confirm-NormalReceipt([string] $Candidate, [string] $Published) {
+    $actual = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Candidate).Path).Replace("`r`n", "`n")
+    $expected = [IO.File]::ReadAllText("$root/docs/r19-root-throw-real/$Published").Replace("`r`n", "`n")
+    if ($actual -cne $expected) { throw "Missing or changed observations for $Published" }
+}
+Confirm-NormalReceipt $result 'normal-replay.json'
+Confirm-NormalReceipt "$Output/k2/k2-normal.json" 'normal-k2.json'
+Write-Output 'Verified 12 complete routes, 10 refused prefixes and 12 isolated K2 settlements.'
