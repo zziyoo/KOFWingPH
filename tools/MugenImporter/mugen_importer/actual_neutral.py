@@ -10,14 +10,15 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
-    require(not quiet_source or not normal200,'quiet source entry only')
+    require(not quiet_attack or quiet_source and quiet_walk and normal200,'quiet attack scope')
+    require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
     attack_state=201 if attack201 else 230 if attack230 else 200
     attack_button='a' if attack230 else 'x'
-    attack_hold='hold_'+attack_button
+    attack_hold=('hold' if quiet_attack else 'hold_')+attack_button
     require(not session200 or recover200,'session requires recovery proof')
     require(not recover200 or settle200,'recovery requires actual payment proof')
     require(not settle200 or contact200,'settlement requires contact proof')
@@ -31,7 +32,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
     require(not any(s['number']==-4 for s in ir['states']),'unproved earlier global state')
     require(sources.native_common.guard_bytecode is not None,'native trigger bytecode proof')
     rows=[]
-    for n in ((-3,-2,-1) if quiet_source else (-3,-2,-1,0,attack_state) if normal200 else (-3,-2,-1,0)):
+    for n in ((-3,-2,-1,attack_state) if quiet_attack else (-3,-2,-1) if quiet_source else (-3,-2,-1,0,attack_state) if normal200 else (-3,-2,-1,0)):
         found=[s for s in ir['states'] if s['number']==n]
         require(len(found)==1,'unique source neutral/global body')
         row=found[0];head=dict(row['entries'])
@@ -105,7 +106,11 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 effect={'slot':slot,'value':val}
             elif kind in ('changeanim','changestate') and set(fields)-common=={'value'}:
                 if re.fullmatch(r'\d{1,7}',fields['value']):effect={'value':number(fields['value'])}
-            elif normal200 and kind=='playsnd' and (set(fields)-common=={'value','channel'} or settle200 and set(fields)-common=={'value','channel','lowpriority'} and fields['lowpriority']=='0'):
+            elif quiet_attack and n==attack_state and kind=='playsnd' and set(fields)-common in ({'value'},{'value','channel'}):
+                snd=re.fullmatch(r'([0-9]{1,4})\s*,\s*([0-9]{1,4})',fields['value'])
+                if snd and re.fullmatch(r'[0-9]{1,2}|-1',fields.get('channel','-1')):
+                    effect=dict(group=int(snd[1]),sample=int(snd[2]),channel=int(fields.get('channel','-1')))
+            elif normal200 and kind=='playsnd'  and (set(fields)-common=={'value','channel'} or settle200 and set(fields)-common=={'value','channel','lowpriority'} and fields['lowpriority']=='0'):
                 snd=re.fullmatch(r'[sS]([0-9]{1,4})\s*,\s*([0-9]{1,4})',fields['value'])
                 if settle200:
                     voice=re.fullmatch(r'[sS]([0-9]{1,4})\s*,\s*([0-9]{1,4})\s*\+\s*\(\s*random\s*%\s*([0-9]{1,2})\s*\)',fields['value'],re.I)
@@ -138,7 +143,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 all=all_,groups=[groups[i] for i in sorted(groups)],effect=effect,
                 persistent=int(fields.get('persistent','1')),ignoreHitPause=fields.get('ignorehitpause','0')=='1'))
         if n==attack_state:
-            require([x['kind'] for x in controllers]==['hitdef','changestate'] and
+            require([x['kind'] for x in controllers]==(['hitdef','playsnd','playsnd','changestate'] if quiet_attack else ['hitdef','changestate']) and
                     all(x['effect'] is not None for x in controllers),'unproved normal attack control body')
         rows.append(dict(state=n,line=row['line'],file=row['file'],sha256=ir['sourceFiles'][row['file']],controllers=controllers))
     names=[]
@@ -178,6 +183,14 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 elif name in ('AI7','AI9','AI25','AI27') and len(terms)>=18 and len(set(terms))==1 and terms[0] in ('F','B') and d.get('time')=='0':kind='repeated-ai'
                 else:raise ValueError('unproved quiet horizontal command')
                 row.update(kind=kind,time=int(d['time']) if 'time' in d else None)
+            if quiet_attack:
+                if terms==[attack_button] and name==attack_button and d.get('time')=='1':xkind='edge'
+                elif terms==['/$'+attack_button] and name==attack_hold and d.get('time')=='1':xkind='hold'
+                elif any(re.search(r'[FBUD]',t) for t in terms):xkind='direction'
+                elif any(re.search(r'[abcyzs]',t) for t in terms):xkind='other-button'
+                elif name in ('AI3','AI13','AI21','AI31') and terms==['x']*19 and d.get('time')=='0':xkind='repeated-ai-x'
+                else:raise ValueError('unproved quiet x command exclusion '+name)
+                normal_commands.append(dict(name=name,kind=xkind))
             command_rows.append(row)
             continue
         require(terms and all(re.fullmatch(r'[/~$]*[FBUD]{1,2}|[/~$]*[abcxyzs](?:\+[abcxyzs])*',t) for t in terms),'unproved CMD token')
@@ -235,7 +248,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')
@@ -255,8 +268,12 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         require(max_hit>0 and max_hurt>0 and max_hit+max_hurt<240 and attack_dist+carrier['front']*2<240,'unproved far whiff geometry')
         require(sum(c['kind']=='edge' for c in normal_commands)==sum(c['kind']=='hold' for c in normal_commands)==1,'unique x recognition')
         result['normalAttack']=dict(header=attack_header,durations=dur,maxAttackReach=max_hit,maxHurtReach=max_hurt,attackDistance=attack_dist,
-            quietFrames=max([c['time'] or 15 for c in command_rows])+1,commands=normal_commands,
+            quietFrames=36 if quiet_attack else max([c['time'] or 15 for c in command_rows])+1,commands=normal_commands,
             animationSourceSha256=sources.native_common.held_animation_source,versionSourceSha256=sources.native_common.mugen_version_source)
+        if quiet_attack:
+            pins={'src/compiler_functions.go':'9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96','src/sound.go':'8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925'}
+            require(ikemen_root is not None and all(sha256((ikemen_root/p).read_bytes()).hexdigest()==h for p,h in pins.items()),'native own sound default proof')
+            result['normalAttack']['ownSoundProof']=pins
         if attack230 or attack201:result['normalAttack']['attackButton']=attack_button
         require(result['normalAttack']['animationSourceSha256'] is not None and result['normalAttack']['versionSourceSha256'] is not None,'native animation/version clock proof')
     if contact200:

@@ -23,6 +23,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public bool QuietSource {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool QuietWalk {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool QuietAttack {get;init;}
     internal FighterState Project(int id,int life)=>FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
@@ -33,8 +35,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     internal void ValidateProjection(FighterState fighter)
     {
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
-            QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0)||QuietSource&&(Punch!=null||ContactGeometry||
-                (QuietWalk?(Root.State is not(0 or 20)||Frame>112):(Root.State!=0||Frame>30)))||AttackProfile is not(0 or 201 or 230 or 48 or 49)||AttackProfile!=0&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile is 201 or 230?AttackProfile:200)&&!(AttackProfile is 48 or 49&&Root.State==230)&&!(AttackProfile==49&&Root.State==201)||
+            QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0)||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry||
+                (QuietWalk?(Root.State is not(0 or 20)&&!(QuietAttack&&Root.State==200)||Frame>112):(Root.State!=0||Frame>30)))||AttackProfile is not(0 or 201 or 230 or 48 or 49)||AttackProfile!=0&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile is 201 or 230?AttackProfile:200)&&!(AttackProfile is 48 or 49&&Root.State==230)&&!(AttackProfile==49&&Root.State==201)||
             (Root.State is 5000 or 5001)!=(Root.Hit is {Clock.Reaction.TerminalRequested:false})||Root.Hit is {Clock.Reaction.TerminalRequested:true}&&(!ContactRecovery||Root.State!=0)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||(Root.State==(AttackProfile is 201 or 230?AttackProfile:200)||AttackProfile is 48 or 49&&Root.State==230||AttackProfile==49&&Root.State==201)&&Punch is null||
             Punch is {} punch&&(AttackProfile is 48 or 49?(punch.LastPressFrame>=0?punch.LastProfile is not(200 or 230):punch.LastProfile!=0):punch.LastProfile!=0)||
             AttackProfile is 48 or 49&&Root.Attack is {} active&&(Punch?.LastProfile!=(Root.State==201?200:Root.State)||Punch?.LastPressFrame!=active.EntryFrame)||

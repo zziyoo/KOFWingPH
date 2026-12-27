@@ -49,6 +49,7 @@ public sealed record BattleState
             Fighters[0].SourceActualNeutralHost!.ContactSession!=Fighters[1].SourceActualNeutralHost!.ContactSession||
             Fighters[0].SourceActualNeutralHost!.AttackProfile!=Fighters[1].SourceActualNeutralHost!.AttackProfile||
             Fighters[0].SourceActualNeutralHost!.QuietSource!=Fighters[1].SourceActualNeutralHost!.QuietSource||
+            Fighters[0].SourceActualNeutralHost!.QuietAttack!=Fighters[1].SourceActualNeutralHost!.QuietAttack||
             Fighters[0].SourceActualNeutralHost!.QuietWalk!=Fighters[1].SourceActualNeutralHost!.QuietWalk)
             throw new ArgumentException("Mixed actual contact host ownership.");
         foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
