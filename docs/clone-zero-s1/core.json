@@ -1,0 +1,294 @@
+{
+  "image": "29F8DBADE6D26A379CDEACBB0BCE3DE6D98D4E79A33185AC1136E943314F241A",
+  "casesSha256": "1547FC00E7F543F2FAB280EBC49DA4E200B50DCA963320C9898E5FABC0AC30A1",
+  "results": [
+    {
+      "name": "sequence",
+      "seat": 0,
+      "frames": 220,
+      "cuts": 221,
+      "replayed": 24310,
+      "stateEventsSha256": "603014FFD162C9D97FB81C52A4CB5F846A5BFB842140EE4E0DE080F2F29247BF"
+    },
+    {
+      "name": "sequence",
+      "seat": 1,
+      "frames": 220,
+      "cuts": 221,
+      "replayed": 24310,
+      "stateEventsSha256": "E5FE151DDC7539E38B224CDB52F312D963F103FFB31AFB9C2D7A8696BE3B4C0E"
+    },
+    {
+      "name": "idle",
+      "seat": 0,
+      "frames": 28,
+      "cuts": 29,
+      "replayed": 406,
+      "stateEventsSha256": "5A5E83622C4324EAD90B66AB7535656C95B74A349BFA5E89758288A7516495EF"
+    },
+    {
+      "name": "idle",
+      "seat": 1,
+      "frames": 28,
+      "cuts": 29,
+      "replayed": 406,
+      "stateEventsSha256": "D4E57A25C43012A3A02985C03C8F6975E48E23778B8D7139CB55576394D652D9"
+    },
+    {
+      "name": "crouch",
+      "seat": 0,
+      "frames": 32,
+      "cuts": 33,
+      "replayed": 528,
+      "stateEventsSha256": "9DDC34620A3FDE26BCB71CCCE0FBC74A5D1041E7F49DB7B4A4D54A07ED33B483"
+    },
+    {
+      "name": "crouch",
+      "seat": 1,
+      "frames": 32,
+      "cuts": 33,
+      "replayed": 528,
+      "stateEventsSha256": "0C3EC46989B99AD95FAC4C3D7DA807D5B609005AA2CEC92D1DC0F72844F9CE91"
+    },
+    {
+      "name": "walk",
+      "seat": 0,
+      "frames": 30,
+      "cuts": 31,
+      "replayed": 465,
+      "stateEventsSha256": "C267EF1859F77A406E0E6652828C3A2D2720DC6559C3A536E8E59391DBD5541F"
+    },
+    {
+      "name": "walk",
+      "seat": 1,
+      "frames": 30,
+      "cuts": 31,
+      "replayed": 465,
+      "stateEventsSha256": "D6CED1D7345377A33331CAA112DCD2FAB72C94D5105B92292D51A8C10A97188B"
+    },
+    {
+      "name": "stop",
+      "seat": 0,
+      "frames": 40,
+      "cuts": 41,
+      "replayed": 820,
+      "stateEventsSha256": "6FFA4F44E53F8B07DA697A5B696580D7D96C3F38A6EB3E6FB4DD6908881F391C"
+    },
+    {
+      "name": "stop",
+      "seat": 1,
+      "frames": 40,
+      "cuts": 41,
+      "replayed": 820,
+      "stateEventsSha256": "D2DD928B566E0ADC326024C4905EFCBD44155BF55D5AFEFFE2B5EC76B7D2C34E"
+    },
+    {
+      "name": "retreat",
+      "seat": 0,
+      "frames": 42,
+      "cuts": 43,
+      "replayed": 903,
+      "stateEventsSha256": "31985DDFEAFABF183C05384F754B216F8D69105F828C3DA6F4C7ECCDFB1F4D1D"
+    },
+    {
+      "name": "retreat",
+      "seat": 1,
+      "frames": 42,
+      "cuts": 43,
+      "replayed": 903,
+      "stateEventsSha256": "7B4E3D957E63A9AD73899BD5A94E89E9A0FC8026C28350F1340777CC86F35F80"
+    },
+    {
+      "name": "jump",
+      "seat": 0,
+      "frames": 60,
+      "cuts": 61,
+      "replayed": 1830,
+      "stateEventsSha256": "AC85063D701ABE19A390DFC1EAA02DA62FF1C3C3F9E27D838D93937C11BA6772"
+    },
+    {
+      "name": "jump",
+      "seat": 1,
+      "frames": 60,
+      "cuts": 61,
+      "replayed": 1830,
+      "stateEventsSha256": "A707B6DBC74169FDF7F060C79E0AB1DB86B8A1D7D7C065A9D150151E6E6A9E78"
+    },
+    {
+      "name": "hop",
+      "seat": 0,
+      "frames": 52,
+      "cuts": 53,
+      "replayed": 1378,
+      "stateEventsSha256": "DE2B4F0423119B5F4E7D0A329A64224E666F38BED8CF57C121611CF4BD4C483F"
+    },
+    {
+      "name": "hop",
+      "seat": 1,
+      "frames": 52,
+      "cuts": 53,
+      "replayed": 1378,
+      "stateEventsSha256": "7D3A3B9CC5FB8351353F1F5941C343DCDCEA075E1B22CF25A44415F43EB31A08"
+    },
+    {
+      "name": "diagonal",
+      "seat": 0,
+      "frames": 62,
+      "cuts": 63,
+      "replayed": 1953,
+      "stateEventsSha256": "C1D8A8D1F59B717675BA0A42B2821305CFF06DF3FEFB1895D26A4492A8F83BAF"
+    },
+    {
+      "name": "diagonal",
+      "seat": 1,
+      "frames": 62,
+      "cuts": 63,
+      "replayed": 1953,
+      "stateEventsSha256": "0E736B3820651685AF1E189259BD8898616B4001E14A86E563A7DC515D485534"
+    },
+    {
+      "name": "long",
+      "seat": 0,
+      "frames": 65,
+      "cuts": 66,
+      "replayed": 2145,
+      "stateEventsSha256": "FFFB8E8EE99514603EFB5DA7CBD84D008C4D279B81AB27227507E3247D6C2E7D"
+    },
+    {
+      "name": "long",
+      "seat": 1,
+      "frames": 65,
+      "cuts": 66,
+      "replayed": 2145,
+      "stateEventsSha256": "042E35F0D432D487351ACA8B0D13E419C83922D6F12AFCADBD5D42B5BE231C48"
+    },
+    {
+      "name": "runjump",
+      "seat": 0,
+      "frames": 67,
+      "cuts": 68,
+      "replayed": 2278,
+      "stateEventsSha256": "B32CFFBBF3ECF17076DA0E8B6B1A1A80E3C5E0C2149703CCF1E2E8689FBE8C94"
+    },
+    {
+      "name": "runjump",
+      "seat": 1,
+      "frames": 67,
+      "cuts": 68,
+      "replayed": 2278,
+      "stateEventsSha256": "C2DF05DD9878B0CCD976510F449F128630EEE65C2ABA6129540DA15851F0695D"
+    },
+    {
+      "name": "start",
+      "seat": 0,
+      "frames": 46,
+      "cuts": 47,
+      "replayed": 1081,
+      "stateEventsSha256": "4E12512837CEA4B6508FA7F552D58DD12E0C833B71632BE018656954D905E4D1"
+    },
+    {
+      "name": "start",
+      "seat": 1,
+      "frames": 46,
+      "cuts": 47,
+      "replayed": 1081,
+      "stateEventsSha256": "4178CC8DE5D0BF6219B136C746B926974AD569E7997906985BA5EEB89960F84D"
+    },
+    {
+      "name": "limit",
+      "seat": 0,
+      "frames": 44,
+      "cuts": 45,
+      "replayed": 990,
+      "stateEventsSha256": "41E878C43E4CAB358852C122DC5220FC8BCEE2DFADEF17B61840FE5078C7FE57"
+    },
+    {
+      "name": "limit",
+      "seat": 1,
+      "frames": 44,
+      "cuts": 45,
+      "replayed": 990,
+      "stateEventsSha256": "26A937C272C519A38586EB2BECA2163DDB25E514C43186980ECD086E3E5A46B7"
+    },
+    {
+      "name": "late",
+      "seat": 0,
+      "frames": 42,
+      "cuts": 43,
+      "replayed": 903,
+      "stateEventsSha256": "D575CCD9DA8CA398306686BB72D1EE88D86AAF33F09FE2EABB41AD553186BA58"
+    },
+    {
+      "name": "late",
+      "seat": 1,
+      "frames": 42,
+      "cuts": 43,
+      "replayed": 903,
+      "stateEventsSha256": "FDC44792B4EEEC1DF928CEF4EB0B0883829F484637D62882008A5FA2E51D3B1A"
+    },
+    {
+      "name": "interrupt",
+      "seat": 0,
+      "frames": 38,
+      "cuts": 39,
+      "replayed": 741,
+      "stateEventsSha256": "7E049900601EBB8BA2EE2622F55611B69BCFE16B21A624C75EC783573BEA8FEC"
+    },
+    {
+      "name": "interrupt",
+      "seat": 1,
+      "frames": 38,
+      "cuts": 39,
+      "replayed": 741,
+      "stateEventsSha256": "CA473CD8BC00BDD160769559B220F5C154395DB7AECAD914BCBF5DEB7CFF0817"
+    },
+    {
+      "name": "negativeJump",
+      "seat": 0,
+      "frames": 65,
+      "cuts": 66,
+      "replayed": 2145,
+      "stateEventsSha256": "5E363FE7261264C3CE24B5032A8C02171B864B0F78724AC942C066FC33804572"
+    },
+    {
+      "name": "negativeJump",
+      "seat": 1,
+      "frames": 65,
+      "cuts": 66,
+      "replayed": 2145,
+      "stateEventsSha256": "38F2AE51F86FAE3FAD1DD1D0913F70AF99723BFD4F4EC59E00B3AC806FFB5C0B"
+    },
+    {
+      "name": "first",
+      "seat": 0,
+      "frames": 38,
+      "cuts": 39,
+      "replayed": 741,
+      "stateEventsSha256": "F48C9C506DD1303D232743D42A4B338AD869C84BD81C59DD125669FFB8EF13FC"
+    },
+    {
+      "name": "first",
+      "seat": 1,
+      "frames": 38,
+      "cuts": 39,
+      "replayed": 741,
+      "stateEventsSha256": "4584A48BD4D445DEB2E5886EE2FBC2716CDE283A44A1116C6D121E489A623909"
+    }
+  ],
+  "crossCheck": {
+    "cuts": 1976,
+    "replayed": 87234,
+    "opening": 4182,
+    "frames": 6124,
+    "requests": 290,
+    "rootSites": 65904,
+    "helperSites": 194452,
+    "controlled": 1942,
+    "arms": [
+      "ordinary",
+      "restore"
+    ],
+    "projectionSha256": "88aafb8ca057d8d82e67bb785a748fb881aa869d086c5e30481b65b2335f7e6a",
+    "coreJsonlSha256": "49ed03ec264d424e1bfe1e28bb5c2c3aaae1b8b98b7f7d353c709f3d62cf5f36"
+  }
+}

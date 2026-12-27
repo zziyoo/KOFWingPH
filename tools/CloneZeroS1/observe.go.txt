@@ -1,0 +1,285 @@
+package main
+
+import (
+	"compress/gzip"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+)
+
+var s1 struct {
+	file                   *os.File
+	zip                    *gzip.Writer
+	log                    *json.Encoder
+	seat, frame, t, mask   int
+	active, restore        bool
+	keys                   []int
+	slots                  map[string]string
+	pre                    json.RawMessage
+	before                 map[string]any
+	commands               map[string][]string
+	sites, phases, changes [][]any
+}
+
+func s0Start() {
+	s1.seat, _ = strconv.Atoi(os.Getenv("S1_SEAT"))
+	s1.restore = os.Getenv("S1_RESTORE") == "1"
+	if err := json.Unmarshal([]byte(os.Getenv("S1_KEYS")), &s1.keys); err != nil {
+		panic(err)
+	}
+	if err := json.Unmarshal([]byte(os.Getenv("S1_SLOTS")), &s1.slots); err != nil {
+		panic(err)
+	}
+	f, err := os.OpenFile(os.Getenv("S1_TRACE"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		panic(err)
+	}
+	s1.file = f
+	s1.zip = gzip.NewWriter(f)
+	s1.log = json.NewEncoder(s1.zip)
+}
+func s1Log(row any) {
+	if err := s1.log.Encode(row); err != nil {
+		panic(err)
+	}
+}
+func s0Load(pn int, kind, path string) {
+	if s1.log == nil || pn != s1.seat {
+		return
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	s1Log([]any{"load", kind, filepath.Base(path), fmt.Sprintf("%x", sha256.Sum256(data))})
+}
+func s0Def(pn int, path string, n int32, line int, taken bool) {
+	if s1.log != nil && pn == s1.seat {
+		s1Log([]any{"def", filepath.Base(path), n, line, taken})
+	}
+}
+func s0Reset() {
+	if s1.frame != 0 {
+		panic("unexpected extra round")
+	}
+	s1.t = -1
+}
+func s0Begin() {
+	s1.active = true
+	if s1.frame == 0 {
+		Srand(191702)
+		c := sys.chars[s1.seat][0]
+		if c.controller != s1.seat || c.gi().palno != 1 || !sys.ignoreMostErrors {
+			panic("wrong human / palette / compiler")
+		}
+	}
+	if sys.roundState() == 2 {
+		s1.t++
+	}
+	s1.sites, s1.phases, s1.changes = [][]any{}, [][]any{}, [][]any{}
+	s1.mask = -1
+	s1.pre = s1Snap()
+}
+func s0Keys(c *Char, raw [14]bool) [14]bool {
+	if c == nil || c.playerNo < 0 || c.playerNo > 1 {
+		return raw
+	}
+	var keys [14]bool
+	if s1.active && c.playerNo == s1.seat {
+		mask := 0
+		if s1.t >= 0 {
+			mask = s1.keys[s1.t]
+		}
+		if c.helperIndex == 0 {
+			s1.mask = mask
+		}
+		for i := range keys {
+			keys[i] = (mask & (1 << i)) != 0
+		}
+	}
+	return keys
+}
+
+func s1Point(c *Char) []any {
+	owner := -1
+	if c.ss.sb != nil {
+		owner = c.ss.sb.playerNo
+	}
+	elem, age, draw := int32(0), int32(0), int32(0)
+	if c.anim != nil {
+		elem = c.anim.curelem + 1
+		age = c.anim.curelemtime
+		draw = c.anim.drawidx + 1
+	}
+	return []any{c.ss.no, c.ss.time, c.ctrl(), c.facing, c.animNo, elem, age, c.animTime(), owner, c.animPN, draw, c.ss.prevno, c.stchtmp}
+}
+func s1Bits(n float32) int32 { return int32(math.Float32bits(n)) }
+
+func s1Commands() (map[string][]string, map[string]any) {
+	cmds, clocks := map[string][]string{}, map[string]any{}
+	root := sys.chars[s1.seat][0]
+	for _, c := range sys.chars[s1.seat] {
+		if c == nil || c.helperIndex < 0 || c.csf(CSF_destroy) || len(c.cmd) == 0 || !c.keyctrl[0] {
+			continue
+		}
+		if c != root && &c.cmd[0] == &root.cmd[0] {
+			continue
+		}
+		id := strconv.Itoa(int(c.helperId))
+		cl := &c.cmd[c.playerNo]
+		b := cl.Buffer
+		if b == nil {
+			continue
+		}
+		names := []string{}
+		active := [][]any{}
+		for i, group := range cl.Commands {
+			found := false
+			for j, cm := range group {
+				if cm.curbuftime > 0 && !found {
+					names = append(names, cm.name)
+					found = true
+				}
+				partial := false
+				for _, done := range cm.completed {
+					if done {
+						partial = true
+						break
+					}
+				}
+				if partial || cm.curbuftime > 0 || cm.curtime > 0 {
+					active = append(active, []any{i, j, cm.curbuftime, cm.curtime, cm.completed, cm.stepTimers})
+				}
+			}
+		}
+		sort.Strings(names)
+		cmds[id] = names
+		clocks[id] = []any{c.fbFlip, c.keyctrl, c.facing, b.Ub, b.Db, b.Lb, b.Rb, b.Fb, b.Bb, b.Nb, b.sb, active}
+	}
+	return cmds, clocks
+}
+func s1Input() {
+	if !s1.active {
+		return
+	}
+	s1.commands, s1.before = s1Commands()
+}
+func s1Snap() json.RawMessage {
+	c := sys.chars[s1.seat][0]
+	helpers, effects := [][]any{}, [][]any{}
+	for _, h := range sys.chars[s1.seat][1:] {
+		if h != nil && h.helperIndex > 0 && !h.csf(CSF_destroy) {
+			helpers = append(helpers, []any{h.helperId, h.id, s1Point(h), h.cnsvar, h.cnsfvar})
+		}
+	}
+	for _, e := range sys.explods[s1.seat] {
+		if e.id >= 0 {
+			effects = append(effects, []any{e.id, e.ownerId, s1Bits(e.scale[0]), e.time})
+		}
+	}
+	row, err := json.Marshal(map[string]any{
+		"Root": s1Point(c), "Seed": sys.randseed, "Integers": c.cnsvar, "Floats": c.cnsfvar, "Sys": c.cnssysvar,
+		"Kind":    []string{c.ss.stateType.TriggerValue(), c.ss.moveType.TriggerValue(), c.ss.physics.TriggerValue()},
+		"Motion":  []int32{s1Bits(c.pos[0]), s1Bits(c.pos[1]), s1Bits(c.vel[0]), s1Bits(c.vel[1])},
+		"Helpers": helpers, "Explods": effects,
+	})
+	if err != nil {
+		panic(err)
+	}
+	return row
+}
+func s0Site(c *Char, b *StateBlock, i int, sc StateController) {
+	if !s1.active || c.playerNo != s1.seat {
+		return
+	}
+	if _, wrapper := sc.(*StateBlock); wrapper {
+		return
+	}
+	key := b.s0Site
+	if i < len(b.s0Sites) {
+		key = b.s0Sites[i]
+	}
+	if key == "" {
+		return
+	}
+	name := filepath.Base(key)
+	role, ok := s1.slots[name[:lastAt(name)]]
+	if !ok {
+		panic("unexpected source site")
+	}
+	var v any
+	if n, exists := c.cnsvar[59]; exists {
+		v = n
+	}
+	s1.sites = append(s1.sites, []any{c.helperId, role + name[lastAt(name):], c.ss.no, c.ss.time, v})
+}
+func lastAt(s string) int {
+	for i := len(s) - 1; i >= 0; i-- {
+		if s[i] == '@' {
+			return i
+		}
+	}
+	panic("controller without line")
+}
+func s0Event(c *Char, kind string) {
+	if s1.active && c.playerNo == s1.seat {
+		s1.changes = append(s1.changes, []any{c.helperId, kind, s1Point(c)})
+	}
+}
+func s1Phase(c *Char, sb *StateBytecode) {
+	if !s1.active || c.playerNo != s1.seat {
+		return
+	}
+	n := c.ss.no
+	if c.minus != 0 {
+		n = int32(c.minus)
+		if n == -4 && sb == c.gi().states[-10] {
+			n = -10
+		}
+	}
+	s1.phases = append(s1.phases, []any{c.helperId, n, c.ss.no, c.ss.time, c.ctrl(), c.stchtmp})
+}
+func s0End() {
+	if !s1.active {
+		return
+	}
+	s1.active = false
+	if s1.mask < 0 {
+		panic("no physical input sample")
+	}
+	end := s1Snap()
+	_, state := s1Commands()
+	row := map[string]any{"t": s1.t, "f": s1.frame, "mask": s1.mask, "cmd": s1.commands, "input": s1.before,
+		"pre": s1.pre, "sites": s1.sites, "phases": s1.phases, "changes": s1.changes, "end": end, "buffers": state}
+	if s1.restore {
+		id := s1.frame % 2
+		sys.savePool.curStateID = id
+		sys.savePool.Free(id)
+		gs := NewGameState()
+		gs.SaveState(id)
+		sys.loadPool.curStateID = id
+		sys.loadPool.Free(id)
+		gs.LoadState(id)
+		row["restored"] = s1Snap()
+		_, row["restoredBuffers"] = s1Commands()
+	}
+	s1Log(row)
+	s1.frame++
+	if s1.frame > 1600 {
+		panic("no control boundary")
+	}
+	if s1.t == len(s1.keys)-1 {
+		if err := s1.zip.Close(); err != nil {
+			panic(err)
+		}
+		if err := s1.file.Close(); err != nil {
+			panic(err)
+		}
+		os.Exit(0)
+	}
+}
