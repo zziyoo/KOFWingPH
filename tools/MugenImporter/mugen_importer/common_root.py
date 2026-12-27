@@ -1,7 +1,8 @@
 """Opt-in, live standing root in the actor's own ST/CMD/BASE library.
 
-This is a NewKOF battle host. It never grants authorization for an Ikemen
-intro, KO, jump, helper, target library, global controller or roster entry.
+This is a restricted NewKOF battle host. Only explicitly selected jump
+contracts are admitted; no arbitrary intro, KO, helper, target library,
+global controller or roster entry is authorized.
 """
 from collections import Counter
 import re
@@ -16,10 +17,14 @@ HOST = 'controlled-standing-v1'
 SET_HOST = 'controlled-standing-set-v1'
 AIR_HOST = 'controlled-standing-air-v1'
 JUMP_HOST = 'controlled-standing-authored-jump-v1'
+JUMP_SET_HOST = 'controlled-standing-authored-jump-set-v1'
+SET_HOSTS = (SET_HOST, JUMP_SET_HOST)
+JUMP_HOSTS = (JUMP_HOST, JUMP_SET_HOST)
+AIR_HOSTS = (AIR_HOST, *JUMP_HOSTS)
 
 
 def validate_domain(domain):
-    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST, AIR_HOST, JUMP_HOST) and
+    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST, *AIR_HOSTS) and
             domain.get('rootNeutralState') == 0 and
             not set(domain) - {'schemaVersion', 'entryPostures', 'nativeTerminals', 'rootNeutralState',
                                'commonRootHost'}, 'requires the isolated controlled standing domain')
@@ -139,7 +144,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     routes = globals_[0]['controllers']
     commands = ir['commands']
     count = len(commands)
-    require((count == 1 if host != SET_HOST else 2 <= count <= 4) and len(routes) == count and
+    require((count == 1 if host not in SET_HOSTS else 2 <= count <= 4) and len(routes) == count and
             all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
     entries, names, buttons, targets = [], set(), set(), set()
     for raw in commands:
@@ -161,7 +166,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         targets.add(entry)
         entries.append(dict(state=entry, button=button))
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
-    require(local in ((Counter(targets | {40,52}),) if host == JUMP_HOST else (Counter(targets), Counter(targets | {52}))),
+    require(local in ((Counter(targets | {40,52}),) if host in JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
             'requires exactly the controlled actions and at most one authored host landing')
     for entry in targets:
         action, = (s for s in ir['states'] if s['number'] == entry)
@@ -179,7 +184,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     # no extra command, duplicated button, fallback or unowned state is admitted.
     neutral = dict(state=0, initialAnimation=birth['action'], inheritAnimation=True, sourceAirClock=True,
                    commonProgram=body, commonOwner=fighter_id, commonHost=host)
-    if host != SET_HOST:
+    if host not in SET_HOSTS:
         neutral['commonEntry'] = entries[0]
     else:
         neutral['commonEntries'] = sorted(entries, key=lambda e: e['state'])
@@ -189,13 +194,13 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         row, = (s for s in ir['states'] if s['number'] == 52)
         neutral['commonLanding'] = landing(row, ir)
         needed.add(neutral['commonLanding']['animation'])
-    if host in (AIR_HOST, JUMP_HOST):
+    if host in AIR_HOSTS:
         require(52 in local and 50 in library['selected'], 'flight requires an authored landing and selected external State 50')
         flight = [p['program'] for p in library['products'] if p['program']['state'] == 50]
         require(len(flight) == 1, 'flight State 50 does not have a compiled source body')
         neutral['commonFlight'] = flight[0]
         needed.update((41, 42, 43))
-    if host == JUMP_HOST:
+    if host in JUMP_HOSTS:
         row, = (s for s in ir['states'] if s['number'] == 40)
         neutral['authoredJump'] = authored_jump(row, ir, policy)
         needed.add(40)
@@ -217,8 +222,8 @@ def dispatch(library, report, ir, linked, landing_row):
 
     edges = []
     host = report['sourceDomain'].get('commonRootHost')
-    jump = host == JUMP_HOST
-    flight = host in (AIR_HOST, JUMP_HOST)
+    jump = host in JUMP_HOSTS
+    flight = host in AIR_HOSTS
     jump_row = next((s for s in ir['states'] if s['number']==40), None) if jump else None
     if landing_row:
         # This is an owned host entry. Never turn the landing into a CMD move

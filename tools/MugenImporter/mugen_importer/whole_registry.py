@@ -318,19 +318,18 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     # Native round birth has a separate stronger full-table proof: it must
     # see every authored AIR header (including equivalent duplicates).
     # Do not let a resource-only normalization bypass that lifecycle gate.
-    from . import common_states
+    from . import common_states, common_root
     raw_air=air
     air_selection=None
     if not domain.get('nativeRoundEntry'):
         air,air_selection=select_equivalent_air_blocks(air)
     raw_ir=build_ir(sources,air)
     common_host='commonRootHost' in domain
-    common_air=domain.get('commonRootHost') in ('controlled-standing-air-v1','controlled-standing-authored-jump-v1')
+    common_air=domain.get('commonRootHost') in common_root.AIR_HOSTS
     library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
     if library:
-        from . import common_root
         raw_ir=common_root.compiler_scope(raw_ir,library)
     if library and not common_host and not isinstance(domain.get('sourceObjects'),dict):
         raise ValueError('external common states require the unified source object domain')

@@ -27,8 +27,9 @@ public sealed partial class SourceRootNeutralProgram
     private SourceRootNeutralProgram(JsonElement row, JsonElement common)
     {
         string? host = row.GetProperty("commonHost").GetString();
-        bool setHost = host == "controlled-standing-set-v1";
-        bool jumpHost = host == "controlled-standing-authored-jump-v1";
+        bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
+        bool setHost = jumpSetHost || host == "controlled-standing-set-v1";
+        bool jumpHost = jumpSetHost || host == "controlled-standing-authored-jump-v1";
         bool airHost = jumpHost || host == "controlled-standing-air-v1";
         string[] fields = ["state", "initialAnimation", "inheritAnimation", "sourceAirClock", "animations",
             "commonProgram", "commonHost", "commonOwner", setHost ? "commonEntries" : "commonEntry"];
@@ -70,7 +71,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
