@@ -47,22 +47,22 @@ public sealed partial class BattleSimulation
     {
         if(source.HasQuietSource&&!source.HasQuietWalk){if(raw!=InputBits.None)throw new ArgumentException("Quiet input scope.");return([],prior with{Frame=frame+1});}
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
-        bool x=source.HasNormalSet?raw is InputBits.LightPunch or InputBits.LightKick:raw==(source.AttackProfile==230?InputBits.LightKick:InputBits.LightPunch);
+        bool x=source.HasNormalSet&&!source.HasQuietAttack?raw is InputBits.LightPunch or InputBits.LightKick:raw==(source.AttackProfile==230?InputBits.LightKick:InputBits.LightPunch);
         int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
             if(!source.HasNormalAttack||prior.Punch is not {} punch||prior.LastForwardFrame>=0&&frame-prior.LastForwardFrame<=source.QuietFrames||
                 prior.LastBackFrame>=0&&frame-prior.LastBackFrame<=source.QuietFrames||prior.Root.State==20||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
-            if(source.HasNormalSet&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
+            if(source.HasNormalSet&&!source.HasQuietAttack&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
                 (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
                 throw new ArgumentException("Unproved cross-profile command history.");
             string edge=source.HasNormalSet?(profile==230?"a":"x"):source.AttackEdge;
             if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=source.QuietFrames)throw new ArgumentException("Unproved repeated quiet attack.");
-            string hold=source.HasNormalSet?"hold_"+edge:source.AttackHold;
+            string hold=source.HasNormalSet&&!source.HasQuietAttack?"hold_"+edge:source.AttackHold;
             string[] cmd=punch.Held?[hold]:[edge,hold];
             return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)
-                {LastProfile=source.HasNormalSet?profile:0}});
+                {LastProfile=source.HasNormalSet&&!source.HasQuietAttack?profile:0}});
         }
         if(source.HasQuietAttack&&raw!=InputBits.None&&prior.Punch is {LastPressFrame:>=0} past&&(past.Held||frame-past.LastPressFrame<=source.QuietFrames))throw new ArgumentException("Unproved mixed quiet command history.");
         if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");

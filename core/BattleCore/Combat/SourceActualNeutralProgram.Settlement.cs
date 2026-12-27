@@ -26,7 +26,7 @@ public sealed partial class SourceActualNeutralProgram
         if(!HasContactGeometry||!HasQuietSettlement&&document.GetProperty("version").GetString()?.ToLowerInvariant()!="06,14,2003b"||
             proof.GetProperty("constantsSha256").GetString()!="bc05f649e5403c28754ad06880c2cae18ba7354063e02f3d1e2b1234c48b5081"||
             proof.GetProperty("attack").GetInt32()!=100||proof.GetProperty("defence").GetInt32()!=100||
-            payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||(AttackState==200?(payload["hitflag"]!.ToUpperInvariant()!="MAF"||
+            payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||(AttackState==200||HasQuietNear?(payload["hitflag"]!.ToUpperInvariant()!="MAF"||
             payload["ground.type"]!.ToLowerInvariant()!="high"||payload["animtype"]!.ToLowerInvariant()!="light"||
             payload["priority"]!.Split(',')[1].Trim().ToLowerInvariant()!="hit"):
             (AttackState==201?(payload.ContainsKey("hitflag")||!int.TryParse(payload["priority"],out int priority)||priority is <1 or >7||
@@ -34,14 +34,14 @@ public sealed partial class SourceActualNeutralProgram
             (payload.ContainsKey("hitflag")||payload.ContainsKey("priority")||payload["ground.type"]!.ToLowerInvariant()!="low"||
             payload["animtype"]!.ToLowerInvariant()!="medium"))))
             throw new ArgumentException("Unproved normal contact settlement proof.");
-        if(AttackState!=200&&!payload.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(new[]{
+        if(AttackState!=200&&!HasQuietNear&&!payload.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(new[]{
             "attr","animtype","damage","guardflag","pausetime","sparkno","guard.sparkno","sparkxy","hitsound","guardsound",
             "ground.type","ground.slidetime","ground.hittime","ground.velocity","air.velocity","air.hittime"}.Concat(AttackState==201?new[]{"priority"}:Array.Empty<string>())))
             throw new ArgumentException("Unproved alternate HitDef field inventory.");
         int[] Pair(string key)=>payload[key]!.Split(',').Select(v=>int.Parse(v.Trim(),CultureInfo.InvariantCulture)).ToArray();
         int Scalar(string key)=>int.Parse(payload[key]!,CultureInfo.InvariantCulture);
         _groundType=AttackState==230?2:1;_animType=AttackState==230?1:0;
-        var dmg=AttackState!=200?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
+        var dmg=AttackState!=200&&!HasQuietNear?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
         _damage=dmg[0];_pause=pause[0];_shake=pause[1];_hitTime=checked(Scalar("ground.hittime")+1);_slide=Scalar("ground.slidetime");
         var velocity=payload["ground.velocity"]!.Split(',');
         if(HasQuietSettlement&&(velocity.Length!=2||float.Parse(velocity[1],CultureInfo.InvariantCulture)!=0))throw new ArgumentException("Unproved quiet ground vertical velocity.");

@@ -10,13 +10,14 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,ikemen_root=None):
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,quiet_source=False,quiet_walk=False,quiet_attack=False,quiet_near205=False,ikemen_root=None):
     require(not quiet_walk or quiet_source,'walk requires quiet source proof')
     require(not quiet_attack or quiet_source and quiet_walk and normal200 and not session200,'quiet attack scope')
     require(not quiet_source or not normal200 or quiet_attack,'quiet source entry only')
+    require(not quiet_near205 or quiet_attack and recover200 and not(attack230 or attack201),'quiet near normal requires recovery proof')
     require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
     require(not(attack230 and attack201),'ambiguous selected attack')
-    attack_state=201 if attack201 else 230 if attack230 else 200
+    attack_state=205 if quiet_near205 else 201 if attack201 else 230 if attack230 else 200
     attack_button='a' if attack230 else 'x'
     attack_hold=('hold' if quiet_attack else 'hold_')+attack_button
     require(not session200 or recover200,'session requires recovery proof')
@@ -255,7 +256,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         for n in (6000,6001):
             aa=[x for x in ir['actions'] if x['action']==n]
             require(len(aa)==1 and aa[0]['loop_start'] is None and [f['time'] for f in aa[0]['frames']]==[2],'unproved quiet effect AIR')
-        result['quietInput']=dict(scope='human-stationary-normal-recovery-v1' if quiet_attack and recover200 else 'human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
+        result['quietInput']=dict(scope='human-stationary-near-normal-recovery-v1' if quiet_near205 else 'human-stationary-normal-recovery-v1' if quiet_attack and recover200 else 'human-stationary-normal-settlement-v1' if quiet_attack and settle200 else 'human-stationary-normal-contact-v1' if quiet_attack and contact200 else 'human-horizontal-normal-public-stand-walk-v1' if quiet_attack else 'human-horizontal-public-stand-walk-v1' if quiet_walk else 'human-empty-input-public-stand-v1',versionSourceSha256=sources.native_common.mugen_version_source,
             inputSha256=sources.native_common.horizontal_input_source,commands=command_rows,carrier=carrier,standing=standing[0],effectAir=[6000,6001])
     if normal200:
         require(field('size','xscale')==1 and field('size','yscale')==1,'unproved unit normal collision scale')

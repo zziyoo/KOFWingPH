@@ -47,6 +47,7 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasQuietContact {get;private set;}
     internal bool HasQuietSettlement {get;private set;}
     internal bool HasQuietRecovery {get;private set;}
+    internal bool HasQuietNear {get;private set;}
     private int QuietTickLimit=>HasQuietWalk?112:30;
     private SourceCommonStateProgram? _quietStand;
     private int _quietPowerLimit;
@@ -54,7 +55,7 @@ public sealed partial class SourceActualNeutralProgram
     internal int AttackState {get;private set;}=200;
     internal string AttackEdge=>AttackState==230?"a":"x";
     internal string AttackHold=> (HasQuietAttack?"hold":"hold_")+AttackEdge;
-    internal int AttackProfile=>HasNormalSet?(_profiles!.ContainsKey(201)?49:48):AttackState==200?0:AttackState;
+    internal int AttackProfile=>HasNormalSet?(HasQuietRecovery?56:_profiles!.ContainsKey(201)?49:48):AttackState==200?0:AttackState;
     internal int QuietFrames {get;}
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
@@ -82,7 +83,8 @@ public sealed partial class SourceActualNeutralProgram
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
         {
-            HasQuietRecovery=quiet.GetProperty("scope").GetString()=="human-stationary-normal-recovery-v1";
+            HasQuietNear=quiet.GetProperty("scope").GetString()=="human-stationary-near-normal-recovery-v1";
+            HasQuietRecovery=HasQuietNear||quiet.GetProperty("scope").GetString()=="human-stationary-normal-recovery-v1";
             HasQuietSettlement=HasQuietRecovery||quiet.GetProperty("scope").GetString()=="human-stationary-normal-settlement-v1";
             HasQuietContact=HasQuietSettlement||quiet.GetProperty("scope").GetString()=="human-stationary-normal-contact-v1";
             HasQuietAttack=HasQuietContact||quiet.GetProperty("scope").GetString()=="human-horizontal-normal-public-stand-walk-v1";
@@ -161,7 +163,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var header=normal.GetProperty("header");
             AttackState=header.GetProperty("state").GetInt32();
-            if(AttackState is not(200 or 201 or 230)||(AttackState!=200?(!normal.TryGetProperty("attackButton",out var button)||button.GetString()!=AttackEdge):normal.TryGetProperty("attackButton",out _)))
+            if(AttackState is not(200 or 201 or 230)&&!(HasQuietNear&&AttackState==205)||((AttackState!=200&&!HasQuietNear)?(!normal.TryGetProperty("attackButton",out var button)||button.GetString()!=AttackEdge):normal.TryGetProperty("attackButton",out _)))
                 throw new ArgumentException("Unproved actual attack profile.");
             if(!HasHorizontalInputProof&&!HasQuietAttack||normal.GetProperty("animationSourceSha256").GetString()!=AnimationSource||normal.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
                 header.GetProperty("animation").GetInt32()!=AttackState||header.GetProperty("ctrl").GetBoolean()||
@@ -184,7 +186,7 @@ public sealed partial class SourceActualNeutralProgram
             if(HasQuietAttack)
             {
                 var proof=normal.GetProperty("ownSoundProof");
-                if(normal.TryGetProperty("contactGeometry",out _)!=HasQuietContact||normal.TryGetProperty("settlement",out _)!=HasQuietSettlement||QuietFrames!=36||AttackState!=200||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
+                if(normal.TryGetProperty("contactGeometry",out _)!=HasQuietContact||normal.TryGetProperty("settlement",out _)!=HasQuietSettlement||QuietFrames!=36||AttackState!=(HasQuietNear?205:200)||proof.GetProperty("src/compiler_functions.go").GetString()!="9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96"||proof.GetProperty("src/sound.go").GetString()!="8648f1a497f1e2795b83f740de58e204b77152fbe386629247b17178a3b75925"||cmd.Count(x=>x.GetProperty("kind").GetString()=="repeated-ai-x")!=4)throw new ArgumentException("Unproved quiet attack input/sound defaults.");
             }
             HasNormalAttack=true;
         }
@@ -235,7 +237,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(d.GetProperty("normalAttack").TryGetProperty("settlement",out var settlement))ParseSettlement(settlement,authored,d);
             }
         }
-        if(AttackState!=200&&!HasContactSession)throw new ArgumentException("Alternate attack requires proved session.");
+        if(AttackState!=200&&!HasQuietNear&&!HasContactSession)throw new ArgumentException("Alternate attack requires proved session.");
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
@@ -246,7 +248,7 @@ public sealed partial class SourceActualNeutralProgram
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
         if(HasQuietSource&&((HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
-            (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==200?(!HasQuietAttack||f.Animation!=200||f.Variables[22]!=SourceLife):
+            (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
                 (f.State!=0||f.Animation!=0||f.VelocityX!=0||f.Variables[22]!=(f.Time>=2?SourceLife:0)))))
