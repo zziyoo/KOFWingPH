@@ -5,13 +5,13 @@ from .source_float import bits
 from .state200 import collision_boxes
 
 
-def instructions(lines, require, *, run_flags=False, backdash=False, guard=False):
+def instructions(lines, require, *, run_flags=False, backdash=False, guard=False, guardhit=False):
     """Preserve source order and nested if/else; reject every unknown statement."""
     rows=[(n,code.partition('#')[0].strip()) for n,code in lines]
     rows=[r for r in rows if r[1]]
     def expr(raw):
-        if re.fullmatch(r'\$[a-z][a-z0-9_]*',raw):
-            return ['local',raw[1:]]
+        if re.fullmatch(r'\$[a-z][a-z0-9_]*',raw,re.I if guardhit else 0):
+            return ['local',raw[1:].lower() if guardhit else raw[1:]]
         def node(e):return [e.kind,e.value,*[node(a) for a in e.args]]
         return node(parse_expression(raw))
     def statement(i,depth):
@@ -43,6 +43,18 @@ def instructions(lines, require, *, run_flags=False, backdash=False, guard=False
                     fields.append([name,[expr(v.strip()) for v in pair]])
                 else:fields.append([name,expr(value)])
             require(len({k for k,_ in fields})==len(fields),'duplicated backdash operand')
+            return [line,m[1].lower(),fields],i+1
+        if guardhit and (m:=re.fullmatch(r'call (IkSys_GuardShaking|IkSys_GuardKnockedBack)\(([0-9]+)\);',code)):
+            return [line,'call',m[1],expr(m[2])],i+1
+        if guardhit and (m:=re.fullmatch(r'(hitVelSet|ctrlSet|forceFeedback)\{(.+)\}',code)):
+            fields=[]
+            for field in m[2].split(';'):
+                name,sep,value=field.strip().partition(':');value=value.strip()
+                require(sep and name in ('x','value','waveform','time'),'unknown guard hit operand')
+                if name=='waveform':
+                    require(value=='square','unproved feedback waveform');fields.append([name,value])
+                else:fields.append([name,expr(value)])
+            require(len({k for k,_ in fields})==len(fields),'duplicated guard hit operand')
             return [line,m[1].lower(),fields],i+1
         if guard and (m:=re.fullmatch(r'call (IkSys_HiToLoAndLoToHi|IkSys_StopGuarding)\(\);',code)):
             return [line,'call',m[1]],i+1

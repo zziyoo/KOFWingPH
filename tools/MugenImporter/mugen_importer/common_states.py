@@ -400,3 +400,14 @@ def compile_guard(sources, raw_air, ikemen_root):
     require(library is not None,'guard requires verified external library')
     p=guard_program(sources.native_common,library,ir,sources,ikemen_root,require,PIN[FILE])
     return dict(program=p,dependencyClosed=False,finalLinked=False)
+
+
+def compile_guard_hit(sources, raw_air, ikemen_root):
+    """Selected 150/151/152/153; external hit timing and live host unlinked."""
+    from .common_guard_hit import program as hit_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'guard hit requires verified external library')
+    p=hit_program(sources.native_common,library,ir,sources,ikemen_root,require,PIN[FILE])
+    return dict(program=p,dependencyClosed=False,finalLinked=False)
