@@ -152,6 +152,12 @@ public readonly record struct BattleEvent(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? SourceObjectId { get; init; }
 
+    /// <summary>Only Hit and ProjectileHit can interrupt a live startup or active phase.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public Combat.CounterHitPhase CounterPhase { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CounterHit => CounterPhase != Combat.CounterHitPhase.None;
+
     // VisualAudit serializes these events into frozen authority logs.
     private bool PrintMembers(StringBuilder builder)
     {

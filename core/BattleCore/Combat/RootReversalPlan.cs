@@ -230,6 +230,12 @@ internal sealed class RootReversalPlan
             (roster.Player1.OutgoingDamageMultiplier != 1m || roster.Player1.IncomingDamageMultiplier != 1m ||
              roster.Player2.OutgoingDamageMultiplier != 1m || roster.Player2.IncomingDamageMultiplier != 1m))
             throw new NotSupportedException("Command impact requires the measured unit multipliers.");
+        if (_banks.Any(b => b.SourceBirth?.Impact != null) &&
+            new[] { roster.Player1, roster.Player2 }.Any(f => f.Movement.AutomaticAirTechRise.RawValue != 0 ||
+                f.Moves.Any(m => m.GuardThreatBox != null || m.Attacks.Any(a => a.CounterHitBonus != null) ||
+                    m.Projectiles.Any(p => p.Timeline?.GuardThreatBox != null || p.Hit.CounterHitBonus != null ||
+                        p.Timeline?.HitSpans.Any(s => s.Hit.CounterHitBonus != null) == true))))
+            throw new NotSupportedException("Command impact does not admit alternate guard, counter or recovery settings.");
         for (int i = 0; i < 2; ++i)
             Bank(i).SourceBirth?.Impact?.RequireBodies(roster.Fighter(i), roster.Fighter(1-i));
         // Compatibility check, never a whitelist or a source of controller results.

@@ -126,7 +126,8 @@ public sealed record FighterAuthoringView(
         movement.ShortHopInitialVelocity.ToDouble(), movement.ShortHopCanGuard,
         movement.HighJumpInitialVelocity.ToDouble(), movement.JumpGravity.ToDouble(),
         movement.HorizontalJumpSpeed.ToDouble(), movement.VelocityBeforeGravity,
-        movement.AdvancedMovement is not null, movement.GroundReaction is not null, movement.NoAirGuard);
+        movement.AdvancedMovement is not null, movement.GroundReaction is not null, movement.NoAirGuard)
+        { AutomaticAirTechRise = movement.AutomaticAirTechRise.ToDouble() };
 
     private static AuthoringBody ToBody(FighterDefinition definition)
     {
@@ -220,7 +221,12 @@ public sealed record FighterAuthoringView(
         attack.GroundReaction.ToString(), attack.LaunchOnAirborneOnly, attack.RejectsFallingTargets,
         attack.RejectsLyingTargets, attack.RetainsGroundGuardOnFollowup, attack.GroundGuardOnly,
         attack.ContactGroup, attack.GetPowerHit, attack.GetPowerGuard, attack.GivePowerHit, attack.GivePowerGuard,
-        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown, attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(), attack.HitPriority);
+        ToLaunchReaction(attack.LaunchReaction), attack.UniversalFollowUp, attack.ForceKnockdown,
+        attack.MaxModeImpactSpeedBonus.ToDouble(), attack.GroundLaunchSpeedY?.ToDouble(), attack.HitPriority,
+        attack.CounterHitBonus is { } bonus ? new AuthoringCounterHitBonus(
+            bonus.ExtraDamage, bonus.ExtraHitstunFrames, bonus.ExtraHitstopFrames,
+            bonus.Launch?.VelocityX.ToDouble(), bonus.Launch?.VelocityY.ToDouble(),
+            bonus.Launch?.KnockdownFrames, bonus.Launch?.WakeupFrames) : null);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -301,7 +307,11 @@ public sealed record AuthoringMovement(
     double ShortHopInitialVelocity, bool ShortHopCanGuard, double HighJumpInitialVelocity,
     double JumpGravity, double HorizontalJumpSpeed, bool VelocityBeforeGravity,
     bool HasAdvancedMovement, bool HasGroundReaction,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoAirGuard = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool NoAirGuard = false)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double AutomaticAirTechRise { get; init; } = MovementDefinition.DefaultAutomaticAirTechRise;
+}
 
 public sealed record AuthoringBody(
     double? GroundBodyFront, double? GroundBodyBack, double? AirBodyFront, double? AirBodyBack,
@@ -377,7 +387,11 @@ public sealed record AuthoringAttack(
     bool GroundGuardOnly, int ContactGroup, int GetPowerHit, int GetPowerGuard,
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
-    double? GroundLaunchSpeedY = null, int? HitPriority = null);
+    double? GroundLaunchSpeedY = null, int? HitPriority = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringCounterHitBonus? CounterHitBonus = null);
+
+public sealed record AuthoringCounterHitBonus(int ExtraDamage, int ExtraHitstunFrames, int ExtraHitstopFrames,
+    double? VelocityX, double? VelocityY, int? KnockdownFrames, int? WakeupFrames);
 
 public sealed record AuthoringCancel(
     string TargetMoveId, int WindowFirstFrame, int WindowLastFrame, string[] Phases,

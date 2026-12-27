@@ -67,7 +67,8 @@ public sealed class ProjectileTimeline
     public ProjectileTimeline(int movementFrames, IReadOnlyList<ProjectileHitSpan> hitSpans,
         bool requestPauseOnHit = false, int? guardThreatFrames = null, bool respectsAirFollowupRestriction = false,
         bool contactOnSpawnFrame = false, bool removeAfterFirstContact = false, bool projectileClash = false,
-        bool latchesDynamicDamageAtSpawn = false)
+        bool latchesDynamicDamageAtSpawn = false,
+        FixedRect? guardThreatBox = null)
     {
         ArgumentNullException.ThrowIfNull(hitSpans);
         if (movementFrames < 1)
@@ -91,6 +92,7 @@ public sealed class ProjectileTimeline
         HitSpans = Array.AsReadOnly(spans);
         RequestPauseOnHit = requestPauseOnHit;
         GuardThreatFrames = guardThreatFrames;
+        GuardThreatBox = GuardThreat.ValidateBox(guardThreatBox, guardThreatFrames);
         RespectsAirFollowupRestriction = respectsAirFollowupRestriction;
         ContactOnSpawnFrame = contactOnSpawnFrame;
         RemoveAfterFirstContact = removeAfterFirstContact;
@@ -102,6 +104,9 @@ public sealed class ProjectileTimeline
     public IReadOnlyList<ProjectileHitSpan> HitSpans { get; }
     public bool RequestPauseOnHit { get; }
     public int? GuardThreatFrames { get; }
+    /// <summary>Optional local guard-entry area, replacing the horizontal distance during the same window.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public FixedRect? GuardThreatBox { get; }
     public bool RespectsAirFollowupRestriction { get; }
 
     /// <summary>

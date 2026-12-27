@@ -1,0 +1,168 @@
+{
+  "baseline": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+  "core": "73d1012f",
+  "summary": {
+    "baselineSha256": "982F706D9BF3B9D25AF237C2D30E73AE016D6EE6B2DD1C41E4DCF0B99A6ECED0",
+    "fighters": 9,
+    "rounds": 162,
+    "exact": 155,
+    "automaticRise": 7,
+    "mismatchedP1": 4,
+    "mismatchedP2": 3,
+    "verifiedDefaultPrefixFrames": 313051,
+    "verifiedO2PathFrames": 316087,
+    "defaultFrames": 316839,
+    "defaultCounterEvents": {
+      "Hit.Active.P1": 41,
+      "Hit.Active.P2": 31,
+      "Hit.Startup.P1": 89,
+      "Hit.Startup.P2": 68,
+      "ProjectileHit.Active.P1": 9,
+      "ProjectileHit.Active.P2": 2,
+      "ProjectileHit.Startup.P1": 58,
+      "ProjectileHit.Startup.P2": 46
+    }
+  },
+  "firstDifferences": [
+    {
+      "label": "TerryStrongRisingTackleMode2/Kai/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 349,
+      "firstDifference": 349,
+      "differences": [
+        {
+          "seat": 1,
+          "oldVy": -340784,
+          "newVy": 328990,
+          "y": 157320,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 355,
+      "baselineFrames": 698,
+      "defaultFrames": 1248,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "TerryStrongRisingTackleMode1/Kai/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 349,
+      "firstDifference": 349,
+      "differences": [
+        {
+          "seat": 1,
+          "oldVy": -340784,
+          "newVy": 328990,
+          "y": 157320,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 355,
+      "baselineFrames": 683,
+      "defaultFrames": 831,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "KyoOrochiType/Kai/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 331,
+      "firstDifference": 331,
+      "differences": [
+        {
+          "seat": 1,
+          "oldVy": -340784,
+          "newVy": 328990,
+          "y": 157320,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 337,
+      "baselineFrames": 584,
+      "defaultFrames": 737,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "Krizalid/Kai/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 104,
+      "firstDifference": 104,
+      "differences": [
+        {
+          "seat": 1,
+          "oldVy": -269996,
+          "newVy": 296366,
+          "y": 1023814,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 113,
+      "baselineFrames": 605,
+      "defaultFrames": 764,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "Kai/TerryStrongRisingTackleMode1/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 92,
+      "firstDifference": 92,
+      "differences": [
+        {
+          "seat": 2,
+          "oldVy": -340784,
+          "newVy": 328990,
+          "y": 157320,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 98,
+      "baselineFrames": 977,
+      "defaultFrames": 662,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "Kai/Krizalid/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 446,
+      "firstDifference": 446,
+      "differences": [
+        {
+          "seat": 2,
+          "oldVy": -209704,
+          "newVy": 296366,
+          "y": 1533660,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 457,
+      "baselineFrames": 637,
+      "defaultFrames": 711,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    },
+    {
+      "label": "Kai/CloneZero2000/playerRules=True",
+      "category": "automatic-air-tech-velocity-only",
+      "firstTech": 111,
+      "firstDifference": 111,
+      "differences": [
+        {
+          "seat": 2,
+          "oldVy": -327664,
+          "newVy": 325856,
+          "y": 295080,
+          "hitstop": 4
+        }
+      ],
+      "firstAiDifference": 118,
+      "baselineFrames": 634,
+      "defaultFrames": 617,
+      "baselineEnd": "Knockout",
+      "defaultEnd": "Knockout"
+    }
+  ]
+}

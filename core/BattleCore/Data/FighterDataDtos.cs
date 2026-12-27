@@ -343,6 +343,9 @@ public sealed class MovementDto
     [JsonPropertyName("jumpGravity")]
     public FractionDto? JumpGravity { get; set; }
 
+    [JsonPropertyName("automaticAirTechRise")]
+    public FractionDto? AutomaticAirTechRise { get; set; }
+
     [JsonPropertyName("horizontalJumpSpeed")]
     public FractionDto? HorizontalJumpSpeed { get; set; }
 
@@ -638,6 +641,9 @@ public sealed class MoveDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
 
     [JsonPropertyName("hurtboxTimeline")]
     public List<MoveHurtboxSpanDto>? HurtboxTimeline { get; set; }
@@ -990,6 +996,9 @@ public sealed class AttackDto
     [JsonPropertyName("counterDamage")]
     public int? CounterDamage { get; set; }
 
+    [JsonPropertyName("counterHitBonus")]
+    public CounterHitBonusDto? CounterHitBonus { get; set; }
+
     [JsonPropertyName("contactGroup")]
     public int ContactGroup { get; set; }
 
@@ -1019,6 +1028,30 @@ public sealed class AttackDto
 
     [JsonPropertyName("givePowerGuard")]
     public int? GivePowerGuard { get; set; }
+}
+
+public sealed class CounterHitBonusDto
+{
+    [JsonPropertyName("extraDamage")]
+    public int ExtraDamage { get; set; }
+    [JsonPropertyName("extraHitstunFrames")]
+    public int ExtraHitstunFrames { get; set; }
+    [JsonPropertyName("extraHitstopFrames")]
+    public int ExtraHitstopFrames { get; set; }
+    [JsonPropertyName("launch")]
+    public CounterLaunchDto? Launch { get; set; }
+}
+
+public sealed class CounterLaunchDto
+{
+    [JsonPropertyName("velocityX")]
+    public FractionDto? VelocityX { get; set; }
+    [JsonPropertyName("velocityY")]
+    public FractionDto? VelocityY { get; set; }
+    [JsonPropertyName("knockdownFrames")]
+    public int? KnockdownFrames { get; set; }
+    [JsonPropertyName("wakeupFrames")]
+    public int WakeupFrames { get; set; }
 }
 
 public sealed class HitstopByOutcomeDto
@@ -1309,6 +1342,9 @@ public sealed class ProjectileTimelineDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
 
     [JsonPropertyName("contactOnSpawnFrame")]
     public bool ContactOnSpawnFrame { get; set; }

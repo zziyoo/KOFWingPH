@@ -37,6 +37,21 @@ public partial class DebugBoxDrawer : Node2D
         }
     }
 
+    private bool _showGuardThreats;
+
+    /// <summary>Independent training overlay. Clear cached geometry immediately when switched off.</summary>
+    public bool ShowGuardThreats
+    {
+        get => _showGuardThreats;
+        set
+        {
+            if (_showGuardThreats == value)
+                return;
+            _showGuardThreats = value;
+            QueueRedraw();
+        }
+    }
+
     public float OriginX { get; set; } = 640f;
     public float GroundY { get; set; } = 560f;
 
@@ -50,13 +65,13 @@ public partial class DebugBoxDrawer : Node2D
     /// <summary>权威状态变化后由场景调用（触发一次重绘）；关闭判定框时避免无谓重绘。</summary>
     public void Refresh()
     {
-        if (Enabled)
+        if (Enabled || ShowGuardThreats)
             QueueRedraw();
     }
 
     public override void _Draw()
     {
-        if (!Enabled || _session is null || _roster is null)
+        if ((!Enabled && !ShowGuardThreats) || _session is null || _roster is null)
             return;
 
         BattleState state = _session.CurrentState;
@@ -64,6 +79,11 @@ public partial class DebugBoxDrawer : Node2D
         {
             FighterState fighter = state.Fighter(i);
             FighterDefinition definition = _roster.Fighter(i);
+
+            if (ShowGuardThreats)
+                DrawGuardThreat(GuardThreat.ForMove(fighter, definition));
+            if (!Enabled)
+                continue;
 
             // Hurtbox：蓝色半透明（受击面）。
             if (!BattleSimulation.IsMoveInvulnerable(definition, fighter, HitImmunity.Strike) ||
@@ -93,6 +113,12 @@ public partial class DebugBoxDrawer : Node2D
             if (definition is null)
                 continue;
 
+            if (ShowGuardThreats)
+                DrawGuardThreat(GuardThreat.ForProjectile(projectile, definition,
+                    _roster.Fighter(projectile.OwnerFighterId).ForwardGuardDistance));
+            if (!Enabled)
+                continue;
+
             FixedRect? hitbox = BattleSimulation.ProjectileHitboxForDisplay(projectile, definition);
             if (_projectileBoxAudit)
             {
@@ -110,7 +136,7 @@ public partial class DebugBoxDrawer : Node2D
         // A single-use HitDef may be spent before Godot draws its commit.
         // Show the exact contact geometry for that logic frame only, as an
         // outline rather than pretending the spent effect is still active.
-        if (_session.LastCommittedStep is { } step && step.FrameAfter == state.Frame)
+        if (Enabled && _session.LastCommittedStep is { } step && step.FrameAfter == state.Frame)
         {
             foreach (AttackContactBox contact in step.ContactBoxes)
             {
@@ -139,6 +165,27 @@ public partial class DebugBoxDrawer : Node2D
                         filled: false, width: 2f);
             }
         }
+    }
+
+    private void DrawGuardThreat(GuardThreatArea? threat)
+    {
+        if (threat is not { } area)
+            return;
+        var cyan = new Color(0.1f, 1f, 0.92f);
+        if (area.Box is { } box)
+        {
+            Rect2 screen = ToScreenRect(box);
+            DrawRect(screen, new Color(cyan, 0.14f));
+            DrawRect(screen, cyan, filled: false, width: 2f);
+            return;
+        }
+
+        // A distance-only threat has no Y bounds. Mark the two ends of its open interval.
+        var start = new Vector2(OriginX + (float)area.X.ToDouble(), GroundY - (float)area.Y.ToDouble());
+        var end = start + Vector2.Right * (float)area.Distance.ToDouble() * (area.Facing == Facing.Left ? -1 : 1);
+        DrawDashedLine(start, end, cyan, 2f, 8f);
+        DrawCircle(start, 4f, cyan, filled: false, width: 2f);
+        DrawCircle(end, 4f, cyan, filled: false, width: 2f);
     }
 
     /// <summary>按来源身份查投掷物定义（只读展示用；规则仍在内核）。</summary>

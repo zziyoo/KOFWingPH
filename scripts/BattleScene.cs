@@ -208,6 +208,8 @@ public partial class BattleScene : Node2D
     }
 
     internal Action<PresentationFrame, FightRoster>? TrainingFrame;
+    internal Action<PresentationFrame>? HudFrame;
+    internal Action? HudReset;
     internal Action? TrainingReset;
     internal Action? TrainingPresented;
     internal Func<FrameInput, FrameInput>? LessonInput
@@ -218,6 +220,7 @@ public partial class BattleScene : Node2D
     internal Action<PresentationFrame, FrameInput>? LessonObserved;
     private bool _stepAudit;
     internal bool DebugBoxesVisible => _showDebugBoxes;
+    internal bool GuardThreatBoxesVisible => _debugBoxes.ShowGuardThreats;
     public bool IsTeamBattle => TeamActive;
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
@@ -922,6 +925,8 @@ public partial class BattleScene : Node2D
         _trainingP2X = FixedPoint.FromRaw((long)Math.Round(p2 * FixedPoint.Scale));
     }
 
+    public void SetGuardThreatBoxes(bool enabled) => _debugBoxes.ShowGuardThreats = enabled;
+
     public void SetDebugBoxes(bool enabled)
     {
         _showDebugBoxes = enabled;
@@ -1046,6 +1051,7 @@ public partial class BattleScene : Node2D
         _groundY = StageRuntime.WorldGroundY;
         _showDebugBoxes = false;
         _debugBoxes.Enabled = false;
+        _debugBoxes.ShowGuardThreats = false;
         foreach (string nodeName in new[] { "Background", "Sky", "Ground", "GroundLine", "Hud", "Result" })
             if (GetNodeOrNull<CanvasItem>(nodeName) is { } legacy)
                 legacy.Visible = false;
@@ -1104,7 +1110,7 @@ public partial class BattleScene : Node2D
         // Use one presentation sample for both fighters and the follow camera.
         // Paused, diagnostic, and nonconsecutive states use their exact coordinates.
         (double P1, double P2)? travel = null;
-        if (_highRefreshTravel && !_paused && !_showDebugBoxes &&
+        if (_highRefreshTravel && !_paused && !_showDebugBoxes && !GuardThreatBoxesVisible &&
             _groundTravelBefore is { } before && ReferenceEquals(_groundTravelAfter, state) &&
             scheduler is { IsPaused: false })
         {
@@ -2401,6 +2407,7 @@ public partial class BattleScene
             ApplySourceRoundFade(frame);
             ApplySourceObjectSounds(frame);
             if (_objectAudit) PrintSourceObjectAudit(frame);
+            HudFrame?.Invoke(frame);
             if (_trainingMode && _trainingStats is not null)
             {
                 _trainingStats.Observe(frame);
@@ -2576,8 +2583,7 @@ public partial class BattleScene
     }
 
     /// <summary>
-    /// 拉后防御姿态（E5-r7）：走位被非拳脚招式/飞行道具的防御威胁冻结时播放防御动作；
-    /// 普通拳脚、未被冻结的后退步态保持原表现。只读取权威状态，不参与判定。
+    /// 拉后走位被招式或飞行道具的防御威胁冻结时播放防御动作。只读取权威状态，不参与判定。
     /// </summary>
     private bool ResolveGuardStance(in PresentationFrame frame, int seat)
     {
@@ -2592,7 +2598,8 @@ public partial class BattleScene
             roster.Fighter(1 - seat).ForwardGuardDistance,
             frame.StateBefore.Projectiles,
             entity => roster.Fighter(entity.DefinitionOwner).FindMoveById(entity.SourceMoveId)?.Projectiles
-                .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId));
+                .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId),
+            roster.Fighter(seat));
     }
 
     private static void PrintReversalAudit(in PresentationFrame frame, FightRoster roster)
@@ -2772,6 +2779,7 @@ public partial class BattleScene
         _sourceObjectVisuals?.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
+        HudReset?.Invoke();
         _groundTravelBefore = _groundTravelAfter = null;
         _fx.Clear();
         _shake.Reset();

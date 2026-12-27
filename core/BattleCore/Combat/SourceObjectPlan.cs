@@ -1219,7 +1219,7 @@ public sealed partial class SourceObjectPlan
             var rootAttacks=rootMoves.SelectMany(m=>m.Attacks);
             var objectAttacks=_defs.Values.Where(d=>d.Combat is not null).SelectMany(d=>d.Combat!.Phases).SelectMany(p=>p.Attacks);
             if(rootAttacks.Concat(objectAttacks).Any(a=>a.DynamicDamage is not null || a.DynamicGuardDamage is not null ||
-                    a.RetainedHitDef is not null || a.DamageAfterPriorContact.HasValue || a.CounterDamage.HasValue))
+                    a.RetainedHitDef is not null || a.DamageAfterPriorContact.HasValue || a.CounterDamage.HasValue || a.CounterHitBonus != null))
                 throw new ArgumentException("Own pre-contact NotHitBy does not admit legacy damage adapters.");
         }
         if(_defs.Values.Any(d=>d.UsesPreContactOwnFilter || d.Combat?.Phases.Any(p=>p.SourceNotHitBy!=null)==true))

@@ -37,7 +37,7 @@ internal static class ReplayV29
         [typeof(ScriptedPauseState)] = ["BufferSourceCommandsThisTick"],
         [typeof(SuperPauseState)] = ["EndCommandBufferFrames"],
         [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
-        [typeof(BattleEvent)] = ["SourceObjectId"],
+        [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase"],
         [typeof(AttackContactBox)] = ["SourceObjectId"],
         [typeof(EventAnchor)] = ["SourceObjectId"]
     };
@@ -105,6 +105,12 @@ internal static class ReplayV29
             var extension = field.GetValue(value);
             bool inactive = field.Name switch
             {
+                // Phase is new feedback on an existing event. Never remove an event,
+                // amount or state field. Verify phases independently on both paths.
+                "<CounterPhase>k__BackingField" when value is BattleEvent e =>
+                    extension is CounterHitPhase.None ||
+                    (e.Type is BattleEventType.Hit or BattleEventType.ProjectileHit &&
+                     extension is CounterHitPhase.Startup or CounterHitPhase.Active),
                 "<SourceTargets>k__BackingField" or "<SourceTargetedBy>k__BackingField" when passivePair =>
                     extension is IReadOnlyList<SourceTargetRelation> { Count: 0 },
                 "<SourceTargetRoundSerial>k__BackingField" when passivePair => extension is 1,

@@ -96,14 +96,7 @@ public static class FighterBoxes
 
         var world = new FixedRect[local.Count];
         for (int i = 0; i < local.Count; i++)
-        {
-            FixedRect box = local[i];
-            bool right = fighter.Facing == Facing.Right;
-            world[i] = new FixedRect(
-                fighter.PositionX + (right ? box.MinX : -box.MaxX),
-                fighter.PositionX + (right ? box.MaxX : -box.MinX),
-                fighter.PositionY + box.MinY, fighter.PositionY + box.MaxY);
-        }
+            world[i] = local[i].ToWorld(fighter.PositionX, fighter.PositionY, fighter.Facing);
         return world;
     }
 

@@ -255,6 +255,7 @@ public sealed class PersistentHitDefTests
             FighterState.Create(1, 1000, 40, Facing.Left)], state.StateVersion);
         var result = sim.Step(state, new FrameInput(state.Frame, InputBits.None, InputBits.None));
         Assert.Equal(50, Assert.Single(result.Events, e => e.Type == BattleEventType.Hit).Amount);
+        Assert.DoesNotContain(result.Events, e => e.CounterHit); // Executed against an attack, landed on idle.
     }
 
     [Fact]

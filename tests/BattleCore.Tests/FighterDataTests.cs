@@ -534,6 +534,7 @@ public class FighterDataTests
             int basis = expectedCounter ? 20 : 16;
             int expected = ((basis - variance) * 1923 / 200 * 4 + 2) / 5;
             Assert.Equal(expectedCounter ? attackAt + 2 : 0, age);
+            Assert.DoesNotContain(result.Events, e => e.CounterHit); // Script grace can outlive the attack.
             Assert.Equal(expected, Assert.Single(result.Events, e => e.Type == BattleEventType.Hit).Amount);
         }
     }
@@ -550,6 +551,7 @@ public class FighterDataTests
         BattleStepResult step = simulation.Step(state, F(1, InputBits.None));
         BattleEvent[] hits = step.Events.Where(e => e.Type == BattleEventType.Hit).ToArray();
         Assert.Equal(distance == 60 ? 2 : 1, hits.Length);
+        Assert.All(hits, hit => Assert.True(hit.CounterHit));
         Assert.Equal(1, step.State.Fighter(0).DamageScript.CounterAge + (knockout ? 1 : 0));
         Assert.Equal(1, step.State.Fighter(1).DamageScript.CounterAge + (knockout ? 1 : 0));
         Assert.Null(step.State.Fighter(0).MoveId);

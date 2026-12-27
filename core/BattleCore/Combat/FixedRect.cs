@@ -1,4 +1,5 @@
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -45,6 +46,11 @@ public readonly record struct FixedRect
         MinY = minY;
         MaxY = maxY;
     }
+
+    /// <summary>Project a local box into world coordinates, mirroring only its horizontal axis.</summary>
+    internal FixedRect ToWorld(FixedPoint x, FixedPoint y, Facing facing) =>
+        new(x + (facing == Facing.Left ? -MaxX : MinX),
+            x + (facing == Facing.Left ? -MinX : MaxX), y + MinY, y + MaxY);
 
     /// <summary>由中心与半宽半高构造（攻击框数据的人体工学入口；校验同主构造）。</summary>
     public static FixedRect FromCenter(FixedPoint centerX, FixedPoint centerY, FixedPoint halfWidth, FixedPoint halfHeight) =>

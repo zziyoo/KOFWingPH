@@ -389,7 +389,9 @@ public static class FighterDataLoader
                 : null, shortHopCanGuard: dto.ShortHopCanGuard,
             velocityBeforeGravity: dto.VelocityBeforeGravity,
             advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source),
-            noAirGuard: dto.NoAirGuard),
+            noAirGuard: dto.NoAirGuard,
+            automaticAirTechRise: dto.AutomaticAirTechRise is { } rise
+                ? Fraction(rise, source, "movement.automaticAirTechRise") : null),
         source, "movement");
 
     private static AdvancedMovementDefinition? BuildAdvancedMovement(AdvancedMovementDto? dto, string source)
@@ -487,7 +489,9 @@ public static class FighterDataLoader
                 ? BuildArray(timeline, source, path + ".hurtboxTimeline", BuildMoveHurtboxSpan) : null,
             maximumStartBodyDistance: dto.MaximumStartBodyDistance is { } bodyDistance
                 ? Fraction(bodyDistance, source, path + ".maximumStartBodyDistance") : null,
-            guardThreatFrames: dto.GuardThreatFrames, returnsToCrouch: dto.ReturnsToCrouch,
+            guardThreatFrames: dto.GuardThreatFrames,
+            guardThreatBox: dto.GuardThreatBox is { } guardBox ? BuildHurtbox(guardBox, source, path + ".guardThreatBox") : null,
+            returnsToCrouch: dto.ReturnsToCrouch,
             reservedCancels: dto.ReservedCancels is { } reserved
                 ? BuildArray(reserved, source, path + ".reservedCancels", BuildReservedCancel) : null,
             walkOnCrouchRecovery: dto.WalkOnCrouchRecovery,
@@ -636,6 +640,8 @@ public static class FighterDataLoader
                 : null,
             contactOnEdge: dto.ContactOnEdge,
             counterDamage: dto.CounterDamage,
+            counterHitBonus: dto.CounterHitBonus is { } counter
+                ? BuildCounterHitBonus(counter, source, path + ".counterHitBonus") : null,
             contactGroup: dto.ContactGroup,
             damageAfterPriorContact: dto.DamageAfterPriorContact,
             dynamicDamage: BuildDynamicDamage(dto.DynamicDamage, source, path + ".dynamicDamage"),
@@ -666,6 +672,14 @@ public static class FighterDataLoader
             maxModeImpactSpeedBonus: dto.MaxModeImpactSpeedBonus is { } bonus
                 ? Fraction(bonus, source, path + ".maxModeImpactSpeedBonus") : FixedPoint.Zero, sourceHitAttr:dto.SourceHitAttr, hitPriority:dto.HitPriority),
         source, path);
+
+    private static CounterHitBonus BuildCounterHitBonus(CounterHitBonusDto dto, string source, string path) => Guard(
+        () => new CounterHitBonus(dto.ExtraDamage, dto.ExtraHitstunFrames, dto.ExtraHitstopFrames,
+            dto.Launch is { } launch ? new CounterLaunch(
+                Fraction(launch.VelocityX, source, path + ".launch.velocityX"),
+                Fraction(launch.VelocityY, source, path + ".launch.velocityY"),
+                RequiredInt(launch.KnockdownFrames, source, path + ".launch.knockdownFrames"),
+                launch.WakeupFrames) : null), source, path);
 
     private static DynamicAttackDamage? BuildDynamicDamage(DynamicAttackDamageDto? damage, string source, string path) =>
         damage is null ? null : new DynamicAttackDamage(
@@ -806,7 +820,8 @@ public static class FighterDataLoader
                 BuildArray(timeline.HitSpans, source, path + ".timeline.hitSpans", BuildProjectileHitSpan),
                 timeline.RequestPauseOnHit, timeline.GuardThreatFrames, timeline.RespectsAirFollowupRestriction,
                 timeline.ContactOnSpawnFrame, timeline.RemoveAfterFirstContact,
-                timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn) : null,
+                timeline.ProjectileClash, timeline.LatchesDynamicDamageAtSpawn,
+                timeline.GuardThreatBox is { } guardBox ? BuildHurtbox(guardBox, source, path + ".timeline.guardThreatBox") : null) : null,
             edgeBound: dto.EdgeBound is { } edge ? Fraction(edge, source, path + ".edgeBound") : null,
             interaction: dto.Interaction is { } interaction ? new ProjectileInteractionProfile(
                 interaction.Reflectable, interaction.DestructibleByStrikes, interaction.ClashesWithProjectiles,

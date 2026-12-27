@@ -7,9 +7,34 @@ namespace NewKOF.BattleCore.Combat;
 
 internal static class PlayerHitRecovery
 {
-    // World units per 60 Hz tick. Automatic rolls inherit the previous trajectory,
-    // but not a launcher's full terminal plunge. Manual AirTechProfile stays authored.
+    // Limit descent during the finite roll only. Manual AirTechProfile stays authored.
     internal static readonly FixedPoint AutomaticAirTechMaxFallSpeed = FixedPoint.FromInt(4);
+
+    // Only the accepted hit enters here. Pauses, pose ticks and restored snapshots
+    // all consume the committed velocity, even while AutomaticAirTechTicks == 1.
+    internal static FighterState BeginAutomaticAirTech(FighterState recovery, MovementDefinition movement,
+        FixedPoint? hitGravity) => recovery with
+    {
+        VelocityY = movement.AutomaticAirTechRise == FixedPoint.Zero ? recovery.VelocityY
+            : InitialVelocity(movement.AutomaticAirTechRise, hitGravity ?? movement.JumpGravity, hitGravity.HasValue),
+        HitLaunchGravity = hitGravity,
+        LaunchReaction = null,
+        LandingKnockdownFrames = 0,
+        LandingWakeupFrames = 0,
+        RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: 1),
+    };
+
+    // Invert AirborneMovement's 60 Hz sum in raw Q16.16 units. For n rising ticks,
+    // H = n * firstStep - g * n * (n - 1) / 2. Choose n so step n+1 is nonpositive.
+    // The 96-unit height bound and minimum gravity of one raw unit imply n <= 3547.
+    private static FixedPoint InitialVelocity(FixedPoint rise, FixedPoint gravity, bool velocityBeforeGravity)
+    {
+        long g = gravity.RawValue;
+        long n = 1;
+        while (g * n * (n + 1) / 2 < rise.RawValue) ++n;
+        long firstStep = (rise.RawValue + g * n * (n - 1) / 2 + n / 2) / n;
+        return FixedPoint.FromRaw(velocityBeforeGravity ? firstStep : firstStep + g);
+    }
 
     // Existing State 5201 / AIR 5200 evidence and five-tick latch (Stage 24).
     // Only GroundTech is read for an unscripted fall that successfully rolls.

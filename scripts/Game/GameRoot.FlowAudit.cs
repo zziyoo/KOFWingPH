@@ -58,6 +58,7 @@ public sealed partial class GameRoot
             meterAdv = _frameMeter?.History.AdvantageP1,
             lessons = LessonsOpen, lessonRunning = LessonRunning,
             framePaused = _battle?.FramePaused, debugBoxes = _battle?.DebugBoxesVisible,
+            guardThreatBoxes = _battle?.GuardThreatBoxesVisible,
             slot = clips?.SelectedSlot, recordDirection = clips?.Current.DirectionMode.ToString(), recordFrames = clips?.Current.FrameCount,
             preview = clips?.PreviewIndex, delay = clips?.StartDelayFrames, remainingDelay = clips?.RemainingDelayFrames,
             recording = clips?.Current.Recording, playing = clips?.Current.Playing,

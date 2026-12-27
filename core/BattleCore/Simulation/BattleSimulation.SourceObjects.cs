@@ -149,7 +149,7 @@ public sealed partial class BattleSimulation
                             MoveStartedFrame=-1,MaxModeRemainingFrames=0};
                         var settled=ResolveAttack(attack,item.DefinitionId,origin,defender,
                             candidates[target].BackHeld,candidates[target].DownHeld,0,0,null,_roster.Fighter(target),
-                            IsAttacking(defender,_roster.Fighter(target)),item.Execution.EvaluatedHitDef,hitDefense.For(target)) with {
+                            item.Execution.EvaluatedHitDef,hitDefense.For(target)) with {
                                 SourceObjectId=item.InstanceId,ForceKnockdown=attack.ForceKnockdown,
                                 ContactBox=new AttackContactBox(owner,item.DefinitionId,box,SourceObjectId:item.InstanceId),
                             };

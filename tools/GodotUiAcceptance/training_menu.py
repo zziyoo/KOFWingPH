@@ -1,4 +1,4 @@
-"""Drive all 21 training options in a built and imported Godot source project."""
+"""Drive all 22 training options in a built and imported Godot source project."""
 
 import argparse
 import json
@@ -10,10 +10,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 IDS = """Stance Guard AiDifficulty AiTactic HealthRegen PowerRegen PowerP1 PowerP2
-         InfinitePower RestorePower ResetPower Scenario ResetPosition Data Hitboxes
+         InfinitePower RestorePower ResetPower Scenario ResetPosition Data Hitboxes GuardThreat
          Record PlayOnce PlayLoop RecordDirection ClearRecording Back""".split()
 LABELS = """stance guard aiDifficulty aiTactic regen powerRegen powerP1 powerP2
-            infinitePower restorePower resetPower scenario resetPos data hitbox
+            infinitePower restorePower resetPower scenario resetPos data hitbox guardThreat
             record playOnce playLoop recordDir clearRecord backPause""".split()
 
 
@@ -52,7 +52,9 @@ def inputs():
     sample("positionLive", "Enter", play=45)
     sample("data", *menu("Data"), "Enter")
     sample("boxes", "Down", "Enter")
-    sample("record", "Down", "Enter")
+    sample("both", "Down", "Enter")
+    sample("guardOnly", "Up", "Enter")
+    sample("record", "Down", "Down", "Enter")
     sample("recordLive", *resume, play=65)
     sample("stop", *menu("Record"), "Enter")
     sample("once", "Down", "Enter")
@@ -87,7 +89,7 @@ def check(text, points):
         first = state["trainingScroll"]
         assert first <= state["trainingIndex"] < first + 14, state
         offsets.add(first)
-    assert offsets == set(range(8)), offsets
+    assert offsets == set(range(len(IDS) - 14 + 1)), offsets
 
     def menu(point, selected, **values):
         state = snapshots[point]
@@ -108,7 +110,13 @@ def check(text, points):
     menu("scenario", "Scenario", Scenario="投技训练")
     menu("position", "ResetPosition", ResetPosition="右侧", Stance="站立", Guard="不防御")
     menu("data", "Data", Data="关", Hitboxes="关")
-    menu("boxes", "Hitboxes", Data="关", Hitboxes="开")
+    menu("boxes", "Hitboxes", Data="关", Hitboxes="开", GuardThreat="关")
+    menu("both", "GuardThreat", Hitboxes="开", GuardThreat="开")
+    menu("guardOnly", "Hitboxes", Hitboxes="关", GuardThreat="开")
+    for point, boxes, threats in [("top", False, False), ("boxes", True, False),
+                                  ("both", True, True), ("guardOnly", False, True),
+                                  ("recordLive", False, True)]:
+        assert snapshots[point]["debugBoxes"] == boxes and snapshots[point]["guardThreatBoxes"] == threats, point
     menu("record", "Record", Record="停止录制 · 0 帧")
     recorded = re.search(r"\[MvpTraining\] record-stop frames=(\d+) full=false", text)
     assert recorded and int(recorded[1]) > 30, "no live recording"
