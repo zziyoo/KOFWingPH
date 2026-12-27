@@ -17,12 +17,22 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record LocalBox(int L,int T,int R,int B);
     private sealed record ContactAir(int[] Durations,LocalBox[][] Attack,LocalBox[][] Hurt);
     private string _contactPayloadSha="";
+    private bool _sizeDisjoint;
     private readonly Dictionary<int,ContactAir> _contactAir=[];
     internal bool HasContactGeometry=>_contactAir.Count!=0;
     private void ParseContactGeometry(JsonElement geometry)
     {
         if(geometry.GetProperty("systemSha256").GetString()!="cf7331b9aacde0bed8c939b2be61b70c251a6e5cbab7bd8efc7fa20451198fc1")
             throw new ArgumentException("Unproved native collision implementation.");
+        if(geometry.TryGetProperty("sizeDisjoint",out var size))
+        {
+            if(AttackState!=201||size.GetProperty("charSha256").GetString()!="57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed"||
+                size.GetProperty("front").GetInt32()!=SourceFront||size.GetProperty("back").GetInt32()!=SourceBack||
+                size.GetProperty("height").GetInt32() is <1 or >300||!Hash(size.GetProperty("ownerSha256").GetString()))
+                throw new ArgumentException("Unproved native standing size.");
+            _sizeDisjoint=true;
+        }
+        if(AttackState==201&&!_sizeDisjoint)throw new ArgumentException("Near normal without standing size proof.");
         _sessionWalk=geometry.TryGetProperty("sessionWalk",out var walk)&&walk.GetBoolean();
         foreach(var a in geometry.GetProperty("actions").EnumerateArray())
         {
@@ -44,7 +54,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(_contactAir.Count!=(_sessionWalk?4:2)||!_contactAir[AttackState].Attack.Any(x=>x.Length>0))throw new ArgumentException("Incomplete contact AIR.");
     }
-    internal int MinimumActualGap=>HasContactGeometry?72:80;
+    internal int MinimumActualGap=>_sizeDisjoint?2*SourceFront+1:HasContactGeometry?72:80;
     private void RequireStationaryContact(SourceActualNeutralFrame a,SourceActualNeutralFrame b,HashSet<string> x,HashSet<string> y)
     {
         if(!HasContactGeometry)return;
@@ -83,7 +93,12 @@ public sealed partial class SourceActualNeutralProgram
         if(!HasContactGeometry)return null;
         int ai=ContactElement(a),bi=ContactElement(b);
         var aa=_contactAir[a.Animation];var bb=_contactAir[b.Animation];
-        if(aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
+        // Native pushDetection checks the standing size boxes first.
+        // In the explicit disjoint-size domain, overlapping AIR hurt
+        // rectangles cannot cause player push by themselves.
+        if(_sizeDisjoint&&F(b.PositionX)-F(a.PositionX)<MinimumActualGap)
+            throw new ArgumentException("Unproved overlapping native size boxes.");
+        if(!_sizeDisjoint&&aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
             throw new ArgumentException("Unproved player push scope.");
         if(a.Attack?.HitDefActive==true)return Contact(a,b,aa,bb,ai,bi,0);
         if(b.Attack?.HitDefActive==true)return Contact(b,a,bb,aa,bi,ai,1);

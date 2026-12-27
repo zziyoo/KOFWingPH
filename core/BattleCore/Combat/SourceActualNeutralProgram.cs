@@ -44,7 +44,7 @@ public sealed partial class SourceActualNeutralProgram
     internal int AttackState {get;private set;}=200;
     internal string AttackEdge=>AttackState==230?"a":"x";
     internal string AttackHold=>"hold_"+AttackEdge;
-    internal int AttackProfile=>HasNormalSet?48:AttackState==230?230:0;
+    internal int AttackProfile=>HasNormalSet?(_profiles!.ContainsKey(201)?49:48):AttackState==200?0:AttackState;
     internal int QuietFrames {get;}
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
@@ -105,7 +105,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var header=normal.GetProperty("header");
             AttackState=header.GetProperty("state").GetInt32();
-            if(AttackState is not(200 or 230)||(AttackState==230?(!normal.TryGetProperty("attackButton",out var button)||button.GetString()!="a"):normal.TryGetProperty("attackButton",out _)))
+            if(AttackState is not(200 or 201 or 230)||(AttackState!=200?(!normal.TryGetProperty("attackButton",out var button)||button.GetString()!=AttackEdge):normal.TryGetProperty("attackButton",out _)))
                 throw new ArgumentException("Unproved actual attack profile.");
             if(!HasHorizontalInputProof||normal.GetProperty("animationSourceSha256").GetString()!=AnimationSource||normal.GetProperty("versionSourceSha256").GetString()!="1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b"||
                 header.GetProperty("animation").GetInt32()!=AttackState||header.GetProperty("ctrl").GetBoolean()||
@@ -166,10 +166,11 @@ public sealed partial class SourceActualNeutralProgram
             {
                 _contactPayloadSha=payloadHash;
                 ParseContactGeometry(contact);
+                if(_sizeDisjoint&&contact.GetProperty("sizeDisjoint").GetProperty("ownerSha256").GetString()!=d.GetProperty("horizontalInput").GetProperty("carrier").GetProperty("sha256").GetString())throw new ArgumentException("Actual standing size owner drift.");
                 if(d.GetProperty("normalAttack").TryGetProperty("settlement",out var settlement))ParseSettlement(settlement,authored,d);
             }
         }
-        if(AttackState==230&&!HasContactSession)throw new ArgumentException("Alternate attack requires proved session.");
+        if(AttackState!=200&&!HasContactSession)throw new ArgumentException("Alternate attack requires proved session.");
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {

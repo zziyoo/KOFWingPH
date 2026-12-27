@@ -10,9 +10,10 @@ from .source_ir import build_ir
 from .expressions import parse_expression,ExpressionError
 from .state200 import collision_boxes,read_sections
 
-def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,ikemen_root=None):
-    require(not attack230 or session200,'alternate attack requires session proof')
-    attack_state=230 if attack230 else 200
+def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,settle200=False,recover200=False,session200=False,attack230=False,attack201=False,ikemen_root=None):
+    require(not (attack230 or attack201) or session200,'alternate attack requires session proof')
+    require(not(attack230 and attack201),'ambiguous selected attack')
+    attack_state=201 if attack201 else 230 if attack230 else 200
     attack_button='a' if attack230 else 'x'
     attack_hold='hold_'+attack_button
     require(not session200 or recover200,'session requires recovery proof')
@@ -90,14 +91,15 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
                 allowed={'attr','damage','animtype','guardflag','hitflag','priority','pausetime','sparkno','guard.sparkno','sparkxy','hitsound','guardsound','ground.type','ground.slidetime','ground.hittime','ground.velocity','airguard.velocity','air.type','air.velocity','air.hittime'}
                 payload={k:v for k,v in fields.items() if k not in common}
                 if attack230:allowed-={'hitflag','priority','airguard.velocity','air.type'}
+                if attack201:allowed-={'hitflag','airguard.velocity','air.type'}
                 require(set(payload)==allowed and payload['attr'].replace(' ','').upper()=='S,NA' and
                         all(re.fullmatch(r'[-+0-9., sSaA-Za-z]+',x) for x in payload.values()),'unproved literal normal HitDef activation')
-                if attack230:require(re.fullmatch(r'[0-9]{1,4}',payload['damage']) is not None,'unproved scalar damage')
-                for key in (('pausetime',) if attack230 else ('damage','pausetime')):
+                if attack230 or attack201:require(re.fullmatch(r'[0-9]{1,4}',payload['damage']) is not None,'unproved scalar damage')
+                for key in (('pausetime',) if attack230 or attack201 else ('damage','pausetime')):
                     require(re.fullmatch(r'[0-9]{1,4}\s*,\s*[0-9]{1,4}',payload[key]) is not None,'unproved literal pair')
                 for key in ('ground.slidetime','ground.hittime','air.hittime'):
                     require(re.fullmatch(r'[0-9]{1,4}',payload[key]) is not None,'unproved hit clock')
-                for key in (('ground.velocity','air.velocity') if attack230 else ('ground.velocity','air.velocity','airguard.velocity')):
+                for key in (('ground.velocity','air.velocity') if attack230 or attack201 else ('ground.velocity','air.velocity','airguard.velocity')):
                     require(re.fullmatch(r'-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:\s*,\s*-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))?',payload[key]) is not None,'unproved literal hit velocity')
                 effect=dict(payload=payload,sourcePayloadSha256=sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest())
             elif kind=='velset'  and set(fields)-common in ({'x'},{'y'},{'x','y'}):
@@ -195,7 +197,7 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         result['normalAttack']=dict(header=attack_header,durations=dur,maxAttackReach=max_hit,maxHurtReach=max_hurt,attackDistance=attack_dist,
             quietFrames=max([c['time'] or 15 for c in command_rows])+1,commands=normal_commands,
             animationSourceSha256=sources.native_common.held_animation_source,versionSourceSha256=sources.native_common.mugen_version_source)
-        if attack230:result['normalAttack']['attackButton']=attack_button
+        if attack230 or attack201:result['normalAttack']['attackButton']=attack_button
         require(result['normalAttack']['animationSourceSha256'] is not None and result['normalAttack']['versionSourceSha256'] is not None,'native animation/version clock proof')
     if contact200:
         require(sources.native_common.collision_system_source is not None,'native collision system proof')
@@ -211,6 +213,11 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
         require(not any(actions[0]['attack']) and all(actions[0]['hurt']) and all(actions[1]['hurt']),'unproved stationary collision ownership')
         geometry=dict(systemSha256=sources.native_common.collision_system_source,actions=actions)
         if session200:geometry['sessionWalk']=True
+        if attack201:
+            ss=dict(size['entries'])
+            require(len(ss)==len(size['entries']) and field('size','height')>0 and set(ss)<={'xscale','yscale','ground.back','ground.front','air.back','air.front','height','attack.dist','proj.attack.dist','proj.doscale','head.pos','mid.pos','shadowoffset','draw.offset'},'unproved standing size override')
+            geometry['sizeDisjoint']=dict(charSha256=PIN['src/char.go'],front=carrier['front'],back=carrier['back'],
+                height=field('size','height'),ownerSha256=carrier['sha256'])
         result['normalAttack']['contactGeometry']=geometry
     if settle200:
         from pathlib import Path
@@ -230,7 +237,9 @@ def compile_neutral(sources,air,provenance,*,normal200=False,contact200=False,se
             require(len(v)==1,'native normal power multiplier')
             pay[k]=float(v[0])
         payload=next(s for s in rows if s['state']==attack_state)['controllers'][0]['effect']['payload']
-        if attack230:
+        if attack201:
+            require('hitflag' not in payload and re.fullmatch(r'[0-9]+',payload['priority']) and payload['ground.type'].lower()=='high' and payload['animtype'].lower()=='light','unproved near normal defaults')
+        elif attack230:
             require('hitflag' not in payload and 'priority' not in payload and payload['ground.type'].lower()=='low' and
                 payload['animtype'].lower()=='medium','unproved alternate normal defaults')
         else:

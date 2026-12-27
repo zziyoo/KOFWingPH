@@ -29,17 +29,19 @@ public sealed partial class SourceActualNeutralProgram
             payload["attr"]!.Replace(" ","").ToUpperInvariant()!="S,NA"||(AttackState==200?(payload["hitflag"]!.ToUpperInvariant()!="MAF"||
             payload["ground.type"]!.ToLowerInvariant()!="high"||payload["animtype"]!.ToLowerInvariant()!="light"||
             payload["priority"]!.Split(',')[1].Trim().ToLowerInvariant()!="hit"):
+            (AttackState==201?(payload.ContainsKey("hitflag")||!int.TryParse(payload["priority"],out int priority)||priority is <1 or >7||
+                payload["ground.type"]!.ToLowerInvariant()!="high"||payload["animtype"]!.ToLowerInvariant()!="light"):
             (payload.ContainsKey("hitflag")||payload.ContainsKey("priority")||payload["ground.type"]!.ToLowerInvariant()!="low"||
-            payload["animtype"]!.ToLowerInvariant()!="medium")))
+            payload["animtype"]!.ToLowerInvariant()!="medium"))))
             throw new ArgumentException("Unproved normal contact settlement proof.");
-        if(AttackState==230&&!payload.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(new[]{
+        if(AttackState!=200&&!payload.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(new[]{
             "attr","animtype","damage","guardflag","pausetime","sparkno","guard.sparkno","sparkxy","hitsound","guardsound",
-            "ground.type","ground.slidetime","ground.hittime","ground.velocity","air.velocity","air.hittime"}))
+            "ground.type","ground.slidetime","ground.hittime","ground.velocity","air.velocity","air.hittime"}.Concat(AttackState==201?new[]{"priority"}:Array.Empty<string>())))
             throw new ArgumentException("Unproved alternate HitDef field inventory.");
         int[] Pair(string key)=>payload[key]!.Split(',').Select(v=>int.Parse(v.Trim(),CultureInfo.InvariantCulture)).ToArray();
         int Scalar(string key)=>int.Parse(payload[key]!,CultureInfo.InvariantCulture);
         _groundType=AttackState==230?2:1;_animType=AttackState==230?1:0;
-        var dmg=AttackState==230?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
+        var dmg=AttackState!=200?new[]{Scalar("damage"),0}:Pair("damage");var pause=Pair("pausetime");
         _damage=dmg[0];_pause=pause[0];_shake=pause[1];_hitTime=checked(Scalar("ground.hittime")+1);_slide=Scalar("ground.slidetime");
         _hitVelocity=float.Parse(payload["ground.velocity"]!,CultureInfo.InvariantCulture);
         var power=proof.GetProperty("multipliers");
