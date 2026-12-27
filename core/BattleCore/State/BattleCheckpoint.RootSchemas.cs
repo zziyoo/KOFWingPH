@@ -14,10 +14,12 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
+        bool guardReaction=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
         foreach (var fighter in fighters)
         {
+            guardReaction |= fighter.SourceGuardReaction is not null;
             literal |= fighter.SourceLiteral != null;
             hit |= fighter.HitContext != null;
             reversal |= fighter.RootReversal != null;
@@ -32,10 +34,11 @@ public static partial class BattleCheckpoint
 
         // Each of these hosts owns the same two roots. Guessing precedence
         // would silently lose one host's state on the next Step.
-        int owners = (sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
+        int owners = (guardReaction?1:0)+(sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if (guardReaction) return "Q31/C/SourceGuardReaction";
         if (sequence) return "Q6/E/GroundReflection";
         if (literal) return "Q1/D/LiteralRoot";
         if (hit) return "Q1/D/HitContext";

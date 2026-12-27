@@ -127,6 +127,8 @@ public readonly record struct FighterState(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRootNeutralState? SourceNeutral {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardReactionState? SourceGuardReaction {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PendingNativeRoundAir {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeRoundBirthKey? PendingNativeRoundContext {get;init;}
@@ -248,6 +250,13 @@ public readonly record struct FighterState(
     {
         SourceAction?.Validate();
         SourceNeutral?.Validate();
+        if(SourceGuardReaction is {} guardHit && (LogicState!=FighterLogicState.Blockstun||SourceNeutral!=null||MoveId!=null||
+            HitstopRemainingFrames!=0||PositionY!=FixedPoint.Zero||VelocityX!=FixedPoint.Zero||VelocityY!=FixedPoint.Zero||
+            StunRemainingFrames!=guardHit.ProjectionStun||GroundGuardCrouching!=(guardHit.Clock.Reaction.Posture=="C")||
+            guardHit.AttackerSeat!=1-Id||guardHit.Clock.ActiveTicks is <0 or >1201||guardHit.Clock.Shake is <0 or >600||guardHit.Clock.Hit is <-1 or >599||
+            guardHit.Clock.Reaction.TerminalRequested||guardHit.ContactFrame<guardHit.AttackStartFrame||guardHit.AttackStartFrame<0||
+            guardHit.Clock.Reaction.State is <150 or >153))
+            throw new ArgumentException("Invalid source guard reaction projection.");
         SourceLocalPaletteFx?.Validate();
         if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.CommonGuardCursor is {} guard ? LogicState!=(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing) || PositionY!=FixedPoint.Zero
             : neutral.State==105 ? LogicState!=FighterLogicState.BackDash || neutral.Ticks<=0

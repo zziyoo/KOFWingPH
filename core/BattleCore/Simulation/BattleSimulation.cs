@@ -449,6 +449,8 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(state.Fighters.Any(f=>f.SourceGuardReaction is not null)&&(_normalThrow!=null||_import!=null||_livePair!=null||_hasReflection||ReversalPlan!=null||_hitProbe!=null||_literalSeat!=null))
+            throw new ArgumentException("Source guard reaction requires its exclusive ordinary host.");
         // Check before any D/F host can consume, advance or replace a root.
         if (_hasReflection || state.StateVersion == BattleState.StrikeSequenceVersion)
         {
@@ -585,6 +587,7 @@ public sealed partial class BattleSimulation
     private BattleStepResult StepCore(BattleState state, FrameInput input,SourceTargetFrame? targets,SourceRandomFrame? random,SourceRootNeutralState?[]? nativeBoundarySeeds)
     {
         ArgumentNullException.ThrowIfNull(state);
+        var sourceGuardAdvance=PrepareSourceGuardReaction(state,input);
         if ((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
             (!_playRoundEndOutro || _sourceObjects is null || state.RoundOutro.SelectorDomain && _training is not null))
             throw new ArgumentException("Winner presentation checkpoint requires its opted-in plan and round mode.");
@@ -2332,11 +2335,37 @@ public sealed partial class BattleSimulation
                     var bound=own.Bind(program.State,target);
                     var reaction=bound.Enter(contactGuard.Posture=="C",
                         state.Fighter(i).Facing==Facing.Right?1:-1);
+                    if(own.IsZeroPayment(program.State)&&blocked.Damage==0&&blocked.AttackerPower==0&&blocked.DefenderPower==0&&
+                        sourceGuardAdvance is null&&AdmitsSourceGuardHost(state)&&!nextRound.IsFinished&&!nextOutro.IsActive&&
+                        state.Fighter(other).HitstopRemainingFrames==0&&
+                        nextFighters[i].PositionX==state.Fighter(i).PositionX&&nextFighters[other].PositionX==state.Fighter(other).PositionX)
+                    {
+                        var pendingGuard=new SourceGuardReactionState(other,blocked.MoveId,program.State,action.ActiveHitDef,
+                            blocked.AttackStartFrame,state.Frame,reaction);
+                        nextFighters[i]=nextFighters[i] with {SourceNeutral=null,SourceGuardReaction=pendingGuard,
+                            HitstopRemainingFrames=0,StunRemainingFrames=pendingGuard.ProjectionStun,
+                            GroundGuardCrouching=reaction.Reaction.Posture=="C"};
+                        nextFighters[other]=nextFighters[other] with {HitstopRemainingFrames=bound.InitialAttackerPause-1};
+                        continue;
+                    }
                     throw new SourceGuardContactBoundaryException(state.Frame,other,program.State,action.ActiveHitDef,
                         bound.InitialAttackerPause,blocked.Damage,blocked.AttackerPower,blocked.DefenderPower,reaction);
                 }
                 throw new ArgumentException("Unproved source guard contact/reaction.");
             }
+        if(sourceGuardAdvance is {} guardAdvance)
+        {
+            int seat=guardAdvance.Seat;
+            var prior=state.Fighter(seat);var after=nextFighters[seat];var pendingGuard=guardAdvance.Next;
+            if(outcomes.Any(o=>o.HasValue)||nextRound.IsFinished||nextOutro.IsActive||
+                after.LogicState!=FighterLogicState.Blockstun||after.MoveId!=null||after.HitstopRemainingFrames!=0||
+                after.PositionX!=prior.PositionX||after.PositionY!=prior.PositionY||after.Facing!=prior.Facing||
+                after.Health!=prior.Health||after.Power!=prior.Power||
+                nextFighters[1-seat].PositionX!=state.Fighter(1-seat).PositionX)
+                throw new ArgumentException("Competing source guard continuation.");
+            nextFighters[seat]=after with {SourceGuardReaction=pendingGuard,SourceNeutral=null,
+                StunRemainingFrames=pendingGuard.ProjectionStun,GroundGuardCrouching=pendingGuard.Clock.Reaction.Posture=="C"};
+        }
         // Real post-source contacts can interrupt the neutral program on either seat.
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)

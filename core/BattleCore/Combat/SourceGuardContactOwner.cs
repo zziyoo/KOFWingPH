@@ -67,6 +67,7 @@ internal sealed class SourceGuardContactOwner
                 throw new ArgumentException("Guard receipt differs from actual generated contact.");
         }
     }
+    internal bool IsZeroPayment(int state)=>new[]{"guardDamage","attackerPower","receiverPower"}.All(k=>_attacks[state].GetProperty(k).GetInt32()==0);
     internal int Site(int state)=>_attacks[state].GetProperty("controllerIndex").GetInt32();
     internal SourceCommonGuardContactProgram Bind(int state,SourceGuardContactOwner receiver)
     {
