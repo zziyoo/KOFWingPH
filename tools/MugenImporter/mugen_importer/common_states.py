@@ -411,3 +411,14 @@ def compile_guard_hit(sources, raw_air, ikemen_root):
     require(library is not None,'guard hit requires verified external library')
     p=hit_program(sources.native_common,library,ir,sources,ikemen_root,require,PIN[FILE])
     return dict(program=p,dependencyClosed=False,finalLinked=False)
+
+
+def compile_ground_hit(sources, raw_air, ikemen_root):
+    """Selected public 5000/5001/5010/5011; no live contact or host link."""
+    from .common_ground_hit import program as hit_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'normal hit requires verified external library')
+    p=hit_program(sources.native_common,library,ir,sources,ikemen_root,require,PIN[FILE])
+    return dict(program=p,dependencyClosed=False,finalLinked=False)

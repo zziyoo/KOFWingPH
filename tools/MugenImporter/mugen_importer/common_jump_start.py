@@ -5,14 +5,27 @@ from .source_float import bits
 from .state200 import collision_boxes
 
 
-def instructions(lines, require, *, run_flags=False, backdash=False, guard=False, guardhit=False):
+def instructions(lines, require, *, run_flags=False, backdash=False, guard=False, guardhit=False, normalhit=False):
     """Preserve source order and nested if/else; reject every unknown statement."""
     rows=[(n,code.partition('#')[0].strip()) for n,code in lines]
     rows=[r for r in rows if r[1]]
+    if normalhit:
+        joined=[]
+        for n,code in rows:
+            if joined and joined[-1][1].startswith('if ') and not joined[-1][1].endswith('{'):
+                first,prefix=joined[-1];joined[-1]=(first,prefix+' '+code)
+            else:joined.append((n,code))
+        rows=joined
     def expr(raw):
         if re.fullmatch(r'\$[a-z][a-z0-9_]*',raw,re.I if guardhit else 0):
             return ['local',raw[1:].lower() if guardhit else raw[1:]]
-        def node(e):return [e.kind,e.value,*[node(a) for a in e.args]]
+        if normalhit:
+            raw=re.sub(r'\$([a-zA-Z][a-zA-Z0-9_]*)',lambda m:'q36local_'+m[1].lower(),raw)
+        def node(e):
+            if normalhit and e.kind=='symbol' and e.value.startswith('q36local_'):
+                require(e.value[9:] in ('lanim','nextstate'),'unproved normal hit parameter')
+                return ['local',e.value[9:]]
+            return [e.kind,e.value,*[node(a) for a in e.args]]
         return node(parse_expression(raw))
     def statement(i,depth):
         line,code=rows[i]
@@ -43,6 +56,25 @@ def instructions(lines, require, *, run_flags=False, backdash=False, guard=False
                     fields.append([name,[expr(v.strip()) for v in pair]])
                 else:fields.append([name,expr(value)])
             require(len({k for k,_ in fields})==len(fields),'duplicated backdash operand')
+            return [line,m[1].lower(),fields],i+1
+        if normalhit and (m:=re.fullmatch(r'call (IkSys_GetHitShaking|IkSys_GetHitKnockedBack)\((.+)\);',code)):
+            args=expr('q36args('+m[2]+')')
+            require(args[:2]==['call','q36args'] and len(args)==(3 if m[1]=='IkSys_GetHitShaking' else 4),'unproved normal hit arguments')
+            return [line,'call',m[1],args[2:]],i+1
+        if normalhit and (m:=re.fullmatch(r'(hitVelSet|forceFeedback|DefenceMulSet)\{(.+)\}',code)):
+            fields=[]
+            for field in m[2].split(';'):
+                name,sep,value=field.strip().partition(':');value=value.strip()
+                require(sep and name in ('x','value','time','waveform','ampl'),'unknown normal hit operand')
+                if name=='waveform':
+                    require(value in ('square','sinesquare'),'unproved normal hit waveform')
+                    fields.append([name,value])
+                elif name=='ampl':
+                    args=expr('q36args('+value+')')
+                    require(3<=len(args)<=5,'unproved normal hit feedback amplitude')
+                    fields.append([name,args[2:]])
+                else:fields.append([name,expr(value)])
+            require(len({k for k,_ in fields})==len(fields),'duplicate normal hit operand')
             return [line,m[1].lower(),fields],i+1
         if guardhit and (m:=re.fullmatch(r'call (IkSys_GuardShaking|IkSys_GuardKnockedBack)\(([0-9]+)\);',code)):
             return [line,'call',m[1],expr(m[2])],i+1
