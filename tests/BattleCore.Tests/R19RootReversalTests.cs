@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19RootReversalTests
 {
-    private static BattleState Birth() => new(0, [FighterState.Create(0, 1000, -40, Facing.Right),
+    internal static BattleState Birth() => new(0, [FighterState.Create(0, 1000, -40, Facing.Right),
         FighterState.Create(1, 1000, 40, Facing.Left)], BattleState.CurrentStateVersion);
 
     private static FrameInput Buttons(int t, int seat, InputBits actor, InputBits peer) =>
@@ -56,7 +56,7 @@ public sealed class R19RootReversalTests
         Assert.Null(s.Fighter(seat).MoveId);
     }
 
-    private static RootReversalPlan Original(int seat, int palette = 12, int damage = 10, int stop = 11, int step = 0,
+    internal static RootReversalPlan Original(int seat, int palette = 12, int damage = 10, int stop = 11, int step = 0,
         RootHeader[]? headers = null, RootRule[]? minus2 = null, RootRule[]? minus1 = null)
     {
         var a = new RootBank(palette, [new("Jab", 710, 712)],

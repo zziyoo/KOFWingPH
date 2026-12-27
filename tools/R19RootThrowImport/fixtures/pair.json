@@ -1,0 +1,156 @@
+{
+  "format": 1,
+  "hidden": true,
+  "round": 73,
+  "edge": 260,
+  "spawn": 31,
+  "gap": 18,
+  "roots": [
+    {
+      "bank": "reed",
+      "maxLife": 873,
+      "life": 736,
+      "defense": 100,
+      "entry": "grab",
+      "states": {
+        "grab": {
+          "number": 101,
+          "type": "HitDef",
+          "attr": "S,ST",
+          "hitId": 53,
+          "damage": 0,
+          "startup": 2,
+          "recovery": 4,
+          "range": 90,
+          "p1": "act",
+          "p2": "held"
+        },
+        "act": {
+          "number": 205,
+          "type": "Issuer",
+          "controllers": [
+            {
+              "type": "TargetBind",
+              "at": 0,
+              "time": 3,
+              "x": 36,
+              "y": 14
+            },
+            {
+              "type": "TargetLifeAdd",
+              "at": 1,
+              "value": -100,
+              "kill": false,
+              "pause": 2
+            },
+            {
+              "type": "TargetState",
+              "at": 4,
+              "value": "sent"
+            }
+          ]
+        },
+        "held": {
+          "number": 412,
+          "type": "Borrowed"
+        },
+        "sent": {
+          "number": 703,
+          "type": "SelfState",
+          "at": 2,
+          "slot": "impact"
+        },
+        "land": {
+          "number": 19,
+          "type": "Own",
+          "slot": "impact",
+          "ticks": 3,
+          "rise": "recover",
+          "ko": "end"
+        },
+        "recover": {
+          "number": 333,
+          "type": "Rise",
+          "ticks": 2
+        },
+        "end": {
+          "number": 511,
+          "type": "KO"
+        }
+      }
+    },
+    {
+      "bank": "quill",
+      "maxLife": 1247,
+      "life": 431,
+      "defense": 200,
+      "entry": "grab",
+      "states": {
+        "grab": {
+          "number": 804,
+          "type": "HitDef",
+          "attr": "S,ST",
+          "hitId": 94,
+          "damage": 0,
+          "startup": 4,
+          "recovery": 6,
+          "range": 111,
+          "p1": "act",
+          "p2": "held"
+        },
+        "act": {
+          "number": 19,
+          "type": "Issuer",
+          "controllers": [
+            {
+              "type": "TargetBind",
+              "at": 0,
+              "time": 1,
+              "x": 42,
+              "y": 0
+            },
+            {
+              "type": "TargetLifeAdd",
+              "at": 3,
+              "value": -73,
+              "kill": true,
+              "pause": 1
+            },
+            {
+              "type": "TargetState",
+              "at": 5,
+              "value": "sent"
+            }
+          ]
+        },
+        "held": {
+          "number": 333,
+          "type": "Borrowed"
+        },
+        "sent": {
+          "number": 511,
+          "type": "SelfState",
+          "at": 3,
+          "slot": "impact"
+        },
+        "land": {
+          "number": 205,
+          "type": "Own",
+          "slot": "impact",
+          "ticks": 5,
+          "rise": "recover",
+          "ko": "end"
+        },
+        "recover": {
+          "number": 412,
+          "type": "Rise",
+          "ticks": 3
+        },
+        "end": {
+          "number": 703,
+          "type": "KO"
+        }
+      }
+    }
+  ]
+}

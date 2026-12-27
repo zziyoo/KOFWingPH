@@ -70,18 +70,18 @@ public sealed class R19HitContextTests : IAsyncLifetime
         return seat==0 ? new(recipient,attacker) : new(attacker,recipient);
     }
 
-    private static BattleState Birth(int halfGap = 30) => new(0, [
+    internal static BattleState Birth(int halfGap = 30) => new(0, [
         FighterState.Create(0,1000,-halfGap,Facing.Right),
         FighterState.Create(1,1000,halfGap,Facing.Left)
     ],BattleState.CurrentStateVersion);
 
-    private static FrameInput Keys(int seat,int frame,InputBits recipient=0)
+    internal static FrameInput Keys(int seat,int frame,InputBits recipient=0)
     {
         var attacker = frame==0 ? InputBits.LightPunch : 0;
         return seat==0 ? new(frame,recipient,attacker) : new(frame,attacker,recipient);
     }
 
-    private HitContextProbe Probe(int seat,int palette)
+    internal HitContextProbe Probe(int seat,int palette)
     {
         var poses=new Dictionary<(int,int),FighterDefinition>();
         if (_source!=null)

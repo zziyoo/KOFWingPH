@@ -1,0 +1,100 @@
+{
+  "Format": 1,
+  "Hidden": true,
+  "Round": 73,
+  "Edge": 260,
+  "Spawn": 31,
+  "Gap": 18,
+  "Left": {
+    "Key": "reed",
+    "MaxLife": 873,
+    "Life": 736,
+    "Defense": 100,
+    "Entry": {
+      "Number": 101,
+      "HitId": 53,
+      "Startup": 2,
+      "Recovery": 4,
+      "Range": 90,
+      "P1": 205,
+      "P2": 412
+    },
+    "Sequence": {
+      "Action": 205,
+      "Hold": 412,
+      "Bind": {
+        "At": 0,
+        "Duration": 3,
+        "X": 36,
+        "Y": 14
+      },
+      "Debit": {
+        "At": 1,
+        "Request": -100,
+        "Kill": false,
+        "Pause": 2
+      },
+      "TargetAt": 4,
+      "Target": 703
+    },
+    "Transfer": {
+      "Number": 703,
+      "ReturnAt": 2,
+      "Slot": "impact"
+    },
+    "Own": {
+      "Slot": "impact",
+      "Landing": 19,
+      "Down": 3,
+      "Rise": 333,
+      "RiseTicks": 2,
+      "KO": 511
+    }
+  },
+  "Right": {
+    "Key": "quill",
+    "MaxLife": 1247,
+    "Life": 431,
+    "Defense": 200,
+    "Entry": {
+      "Number": 804,
+      "HitId": 94,
+      "Startup": 4,
+      "Recovery": 6,
+      "Range": 111,
+      "P1": 19,
+      "P2": 333
+    },
+    "Sequence": {
+      "Action": 19,
+      "Hold": 333,
+      "Bind": {
+        "At": 0,
+        "Duration": 1,
+        "X": 42,
+        "Y": 0
+      },
+      "Debit": {
+        "At": 3,
+        "Request": -73,
+        "Kill": true,
+        "Pause": 1
+      },
+      "TargetAt": 5,
+      "Target": 511
+    },
+    "Transfer": {
+      "Number": 511,
+      "ReturnAt": 3,
+      "Slot": "impact"
+    },
+    "Own": {
+      "Slot": "impact",
+      "Landing": 205,
+      "Down": 5,
+      "Rise": 412,
+      "RiseTicks": 3,
+      "KO": 703
+    }
+  }
+}

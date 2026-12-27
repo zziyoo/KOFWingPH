@@ -9,7 +9,7 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19RootCommandHelperTests
 {
-    private static RootReversalPlan Plan(int seat, bool twoHelpers=true)
+    internal static RootReversalPlan Plan(int seat, bool twoHelpers=true)
     {
         // A real press and hit create the root's busy window; no externally
         // injected command flag, variable, or attack history.

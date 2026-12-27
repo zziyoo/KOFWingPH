@@ -40,7 +40,7 @@ public sealed class R19LiteralLiveTests : IAsyncLifetime
         return json.RootElement.Clone();
     });
 
-    private FightRoster Roster(string name, int seat)
+    internal FightRoster Roster(string name, int seat)
     {
         var doc = _documents.GetProperty(name);
         var actor = FighterDataLoader.LoadExperimentalLiteralRoot(doc.GetRawText(),name).Definition;
@@ -48,11 +48,11 @@ public sealed class R19LiteralLiveTests : IAsyncLifetime
         return seat == 0 ? new(actor, peer) : new(peer, actor);
     }
 
-    private static BattleState Birth() => new(0, [
+    internal static BattleState Birth() => new(0, [
         FighterState.Create(0,1000,-55,Facing.Right), FighterState.Create(1,1000,55,Facing.Left)
     ], BattleState.CurrentStateVersion);
 
-    private static FrameInput Input(int frame, int seat) => frame != 8 ? FrameInput.Empty(frame) :
+    internal static FrameInput Input(int frame, int seat) => frame != 8 ? FrameInput.Empty(frame) :
         new(frame,seat==0 ? InputBits.LightPunch : 0,seat==1 ? InputBits.LightPunch : 0);
 
     [Fact]

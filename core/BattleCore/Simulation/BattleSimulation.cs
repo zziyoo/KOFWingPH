@@ -426,6 +426,19 @@ public sealed partial class BattleSimulation
             _roster.Fighter(seat).LiteralRoot!.RequireFrame(state,seat,input);
         else if (state.Fighter(0).SourceLiteral != null || state.Fighter(1).SourceLiteral != null)
             throw new ArgumentException("Literal root checkpoint requires its opted-in roster.");
+        if (state.ImportedThrow != null && state.RootThrow != null)
+            throw new ArgumentException("Multiple owners of the same root throw.");
+        if (_import != null) return StepImported(state, input);
+        if (state.ImportedThrow != null)
+            throw new NotSupportedException("Imported root states require their linked simulator.");
+        if (_livePair != null) return StepLive(state, input);
+        if (state.RootThrow != null)
+            throw new NotSupportedException("The hidden root match requires its own simulator.");
+        return StepOrdinary(state, input);
+    }
+
+    private BattleStepResult StepOrdinary(BattleState state, FrameInput input)
+    {
         state=InitializeSourceGameTime(InitializeSourceRandom(state));
         var random=state.SourceRandom is {} seed?new SourceRandomFrame(seed):null;
         var result=CommitSourceRandom(StepWithSourceRandom(state,input,random),random);
@@ -1000,6 +1013,17 @@ public sealed partial class BattleSimulation
             bool authoredAirMotion = false;
             Facing facing = fighter.Facing;
 
+            // A confirmed strike capture switches to its ground finisher before the
+            // outgoing motion receives its landing tick. Consume that landing first.
+            if (fighter.AuthoredAirMotion && fighter.PositionY > 0 && fighter.HitConfirmFrame >= 0 &&
+                tick.State == FighterLogicState.Startup && tick.MoveStartedFrame == state.Frame &&
+                definition.FindMoveByIdOrNull(fighter.MoveId) is { StrikeCapture: { } capture,
+                    AirMotion: { } flightOut, ContactTransition: { } branch } &&
+                fighter.MoveElapsedFrames + 1 == flightOut.LandingFrame && tick.MoveId == branch.TargetMoveId &&
+                fighter.LastContactMoveTick >= capture.FirstHitTick &&
+                state.Fighter(1-i).LastHitAttackStartFrame == fighter.MoveStartedFrame)
+                y = FixedPoint.Zero;
+
             if (tick.MoveId is { } runningMove && definition.FindMoveById(runningMove) is { } authoredMove)
             {
                 // CMD has already consumed input relative to the prior facing.
@@ -1441,11 +1465,15 @@ public sealed partial class BattleSimulation
         // 「双方都在地面」= 双方都不是空中状态（D94 统一判定：Airborne | AirHitstun）。
         bool bothGroundAtFrameStart =
             !state.Fighters[0].IsAirborne && !state.Fighters[1].IsAirborne;
-        if (_useOriginalPush)
-            ApplyOriginalPush(state, candidates, sourceTicks);
-        else
-            ApplySeparation(candidates, bothGroundAtFrameStart,
-                state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
+        // A committed fixture bind owns the positions through the release step.
+        if (_boxFixture is null || state.ThrowLock is null)
+        {
+            if (_useOriginalPush)
+                ApplyOriginalPush(state, candidates, sourceTicks);
+            else
+                ApplySeparation(candidates, bothGroundAtFrameStart,
+                    state.Fighters[0].PositionX, state.Fighters[1].PositionX, frozenThisFrame);
+        }
 
         // 屏幕边界不是物理墙，不重复触发板边反推。先解完双方运动，再统一截断向外增量。
         if (_stage.MaximumFighterSeparation.HasValue)
@@ -1678,7 +1706,18 @@ public sealed partial class BattleSimulation
         }
 
         if (throwResolution.Lock is { } committedLock)
-            throwLock = committedLock;
+        {
+            if (_boxFixture?.Kind == FixtureGrabKind.Air)
+            {
+                // This original one-pose grab releases on contact, without carrying
+                // an AirAttack in the ground-only ThrowLock checkpoint domain.
+                ThrowLockStep immediate = AdvanceThrowLock(state.Frame, input, state, nextFighters, committedLock);
+                if (immediate.Next != null || immediate.Tech)
+                    throw new InvalidOperationException("Unexpected air throw timeline.");
+                timelineEvents.AddRange(immediate.Events);
+            }
+            else throwLock = committedLock;
+        }
         if (!lockActiveThisFrame && (throwResolution.Hit || throwResolution.Clash || tech))
             LimitThrowTravel(candidates, nextFighters);
 
@@ -2959,7 +2998,7 @@ public sealed partial class BattleSimulation
     /// 目标状态可投（<see cref="ThrowDefinition.AllowsTarget"/>，空中/倒地/起身一律不可）+
     /// 目标在投技者<b>面前</b>且水平距离 ≤ 范围 + 本实例尚未抓过该目标（D81 同构去重）。</para>
     /// </summary>
-    private static ThrowAttempt[] CollectThrowAttempts(
+    private ThrowAttempt[] CollectThrowAttempts(
         FighterState[] fighters, FightRoster roster, bool[] frozenThisFrame, FighterCandidate[] candidates)
     {
         var attempts = new ThrowAttempt[fighters.Length];
@@ -2970,14 +3009,19 @@ public sealed partial class BattleSimulation
                 continue; // 冻结帧不推进动作时间，生效帧会重复成立。
 
             FighterState attacker = fighters[i];
-            if (attacker.LogicState != FighterLogicState.Active || attacker.MoveId is null)
+            bool airGrab = _boxFixture?.Kind == FixtureGrabKind.Air;
+            if (attacker.LogicState != (airGrab ? FighterLogicState.AirAttack : FighterLogicState.Active)
+                || attacker.MoveId is null)
                 continue;
 
             MoveDefinition? move = roster.Fighter(i).FindMoveById(attacker.MoveId);
             if (move is null || move.Throws.Count == 0)
                 continue;
 
-            int elapsed = move.ActiveFrames - attacker.PhaseRemainingFrames;
+            int elapsed = airGrab ? attacker.MoveElapsedFrames - move.StartupFrames
+                : move.ActiveFrames - attacker.PhaseRemainingFrames;
+            if (airGrab && (elapsed < 0 || elapsed >= move.ActiveFrames))
+                continue;
 
             ThrowDefinition? definition = null;
             int firstActive = int.MaxValue;
@@ -2999,10 +3043,15 @@ public sealed partial class BattleSimulation
 
             int target = 1 - i;
             FighterState defender = fighters[target];
-            bool inRange = !candidates[target].ProtectWakeup && definition.AllowsTarget(defender.LogicState)
+            bool inRange = !candidates[target].ProtectWakeup
                 && defender.LastThrowStartFrame != attacker.MoveStartedFrame
                 && !IsMoveInvulnerable(roster.Fighter(target), defender, HitImmunity.Throw)
-                && IsWithinThrowReach(attacker, defender, definition.Range);
+                && (_boxFixture is {} fixture
+                    ? fixture.Touches(attacker, defender, definition)
+                    : _contract?.Route.Source is {} program
+                    ? program.Touches(attacker,defender)
+                    : definition.AllowsTarget(defender.LogicState)
+                       && IsWithinThrowReach(attacker, defender, definition.Range));
 
             attempts[i] = new ThrowAttempt(
                 Active: true,

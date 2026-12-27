@@ -11,14 +11,14 @@ namespace NewKOF.BattleCore.Tests;
 
 public sealed class R19CommandBirthTests
 {
-    private static BattleState Start() => new(0,
+    internal static BattleState Start() => new(0,
         [FighterState.Create(0, 1000, -40, Facing.Right), FighterState.Create(1, 1000, 40, Facing.Left)],
         BattleState.CurrentStateVersion);
 
     private static byte[] Slice() => File.ReadAllBytes(Environment.GetEnvironmentVariable("NEWKOF_D10_SLICE")
         ?? Path.Combine(AppContext.BaseDirectory, "../../../../../docs/r19-root-command-helper-source-birth/slice.json"));
 
-    private static RootReversalPlan Plan(int seat, int wait = 30, int intro = 356, int? onGuard = null)
+    internal static RootReversalPlan Plan(int seat, int wait = 30, int intro = 356, int? onGuard = null)
     {
         var birth = new SourceObjectPlan.CommandBirth(Slice(), wait, intro);
         var jab = new MoveDefinition("Jab", "jab", 6, 1, 13, MoveAllowedStates.Standing,
@@ -222,7 +222,7 @@ public sealed class R19CommandBirthTests
         Assert.Throws<ArgumentException>(() => BattleSimulation.ForRootReversal(Plan(0, 35))
             .Step(state, FrameInput.Empty(state.Frame)));
         Assert.Throws<ArgumentException>(() => new BattleSimulation().Step(state, FrameInput.Empty(state.Frame)));
-        var encoded = BattleCheckpoint.Write(state);
+        var encoded = BattleCheckpoint.WriteHistorical(state);
         Assert.Equal(6710886400001L, JsonNode.Parse(encoded)!["Format"]!.GetValue<long>());
         foreach (var mutate in new Action<JsonNode>[] {
             n => n["Format"] = 4026531840001L,

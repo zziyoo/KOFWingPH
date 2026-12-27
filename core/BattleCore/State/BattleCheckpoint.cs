@@ -9,7 +9,7 @@ namespace NewKOF.BattleCore.State;
 
 /// <summary>Trusted local replay checkpoints; requires the same roster/rules. Historical in-memory
 /// states were never written in this format. Reject unknown versions and incomplete checkpoints.</summary>
-public static class BattleCheckpoint
+public static partial class BattleCheckpoint
 {
     private const int Format = 1, ObjectFormat = 2, ObjectInputFormat = 3, ObjectCombatFormat=4, ObjectGlobalsFormat=5, ObjectClockFormat=6, ObjectSpaceFormat=7, ObjectMachineFormat=8, SourceFloatFormat=9, WinnerOutroFormat=10, WinnerSelectorFormat=11, SupportedStateVersion = 30;
     private sealed record FighterWire(FighterState State, bool InputFollowUpLatched, FixedPoint FollowUpCarryX,
@@ -32,7 +32,10 @@ public static class BattleCheckpoint
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] bool? SourceTargetSelection,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningTimeline? SourceOpening,
         [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceRandomState? SourceRandom,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SourceGameTimeBase);
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? SourceGameTimeBase,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.RootThrowRound? RootThrow,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] Simulation.ImportedThrowRound? ImportedThrow,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RootSchema);
 
     private sealed record MatchWire(string CommandId, int PlayerIndex, int RecognizedFrame, int SequenceStartFrame,
         int SequenceEndFrame, int ButtonFrame, int Priority, int SequenceLength, int ExpiresAtFrame, int[] DirectionFrames);
@@ -73,17 +76,8 @@ public static class BattleCheckpoint
     private const int SourceOpeningFormatOffset=2560000, GlobalBarsFormatOffset=5120000, HeldExplodFormatOffset=10240000, ScreenExplodFormatOffset=20480000;
     private const int SourceRandomFormatOffset=40960000, NativeRootBirthFormatOffset=81920000, SparseRootFormatOffset=163840000, EntryLifeFormatOffset=327680000, LocalPaletteFormatOffset=655360000;
     private const long SourceGameTimeFormatOffset=1310720000L, NativeOpeningHostFormatOffset=2621440000L, DistinctOpeningStateFormatOffset=5242880000L, AuthoredOpeningExitFormatOffset=10485760000L, AnimationEndExitFormatOffset=20971520000L, PositiveOpeningSuccessorFormatOffset=41943040000L, OpeningBranchFormatOffset=83886080000L, OpeningBranchReturnFormatOffset=167772160000L;
-    private const long SourceCommandFormatOffset = 5368709120000L;
-    private const long RootCommandHelperFormatOffset=2684354560000L;
-    private const long RootReversalFormatOffset = 1342177280000L;
-    private const long HitContextFormatOffset=671088640000L;
-    private const long LiteralRootFormatOffset=335544320000L;
     private static long FormatFor(BattleState state) => BaseFormat(state)+
-        (state.Fighters.Any(f=>f.RootReversal?.SourceCommands!=null)?SourceCommandFormatOffset:0)+
-        (state.Fighters.Any(f=>f.RootReversal?.CommandHelpers!=null)?RootCommandHelperFormatOffset:0)+
-        (state.Fighter(0).RootReversal != null || state.Fighter(1).RootReversal != null ? RootReversalFormatOffset : 0)+
-        (state.Fighter(0).HitContext!=null || state.Fighter(1).HitContext!=null ? HitContextFormatOffset : 0)+
-        (state.Fighters.Any(f=>f.SourceLiteral != null) ? LiteralRootFormatOffset : 0)+state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
+        state.SourceAttackSampleMask*SourceEdgeFormatOffset+state.SourceClockMask*1000+
         (state.TargetAcquisitions is null ? 0 : AcquisitionFormatOffset)+(state.SourceTargets is null?0:20000)+(state.SourceTargetRoundSerial is null?0:40000)+(state.SourceTargetSelection is null?0:80000)+
         (state.SourceObjects?.Instances.Any(i=>i.PendingTransfer is not null || i.Flow?.BorrowedCorpus is not null)==true?160000:0)+
         (state.SourceObjects?.Instances.Any(i=>i.Flow is not null && i.Combat is not null && i.Execution.MoveType=="A")==true?320000:0)+(state.SourceObjects?.Instances.Any(i=>i.TargetBinding is not null)==true?640000:0)+(state.Fighters.Any(f=>f.SourceNeutral is not null)?1280000:0)+
@@ -106,11 +100,13 @@ public static class BattleCheckpoint
         not null=>ObjectFormat,_=>Format };
     private static Wire Capture(BattleState s) => new(FormatFor(s), s.StateVersion, s.Frame,
         s.Fighters.Select(FighterWire.From).ToArray(), s.Round, s.Projectiles.ToArray(), s.NextProjectileId,
-            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase);
+            s.RoundTimerRemainingFrames, s.PendingThrow, s.ScriptedPause, s.ThrowLock, s.SuperPause, s.RoundOutro, s.SourceObjects, s.TargetAcquisitions,s.SourceTargets,s.SourceTargetedBy,s.SourceTargetRoundSerial,s.SourceTargetSelection,s.SourceOpening,s.SourceRandom,s.SourceGameTimeBase,s.RootThrow,s.ImportedThrow,SchemaFor(s));
 
     public static byte[] Write(BattleState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        state.ImportedThrow?.Validate(state);
+        state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();
         state.ValidateSourceGameTime();
         state.TargetAcquisitions?.Validate(state.Frame);
@@ -121,16 +117,33 @@ public static class BattleCheckpoint
         return JsonSerializer.SerializeToUtf8Bytes(Capture(state), Options);
     }
 
-    public static BattleState Read(ReadOnlySpan<byte> bytes)
+    public static BattleState Read(ReadOnlySpan<byte> bytes) => ReadLinked(bytes,null);
+
+    internal static BattleState ReadLinked(ReadOnlySpan<byte> bytes, Simulation.RealThrowProgram? program)
     {
         var tree = JsonNode.Parse(bytes) ?? throw new JsonException("Empty battle checkpoint.");
-        CheckVersion((long?)tree["Format"], (int?)tree["StateVersion"]);
+        // The two untagged branches used overlapping format ranges. Never guess
+        // their meaning from the magnitude. Check the base version independently.
+        bool tagged = tree.AsObject().ContainsKey("RootSchema");
+        long? format = (long?)tree["Format"];
+        if (!tagged && format is null or < LegacyUnit)
+            CheckVersion(format, (int?)tree["StateVersion"]);
         var c = tree.Deserialize<Wire>(Options) ?? throw new JsonException("Empty battle checkpoint.");
+        var schema = SchemaFor(c.Fighters.Select(f => f.State), c.RootThrow, c.ImportedThrow);
+        if (tagged && (schema is null || schema != c.RootSchema))
+            throw new JsonException("Missing, unknown or inconsistent Q root schema.");
+        if (!tagged && schema != null && c.Format < LegacyUnit)
+            throw new JsonException("A root extension requires a schema or a matching historical format.");
+        if (!tagged && schema == null && c.Format >= LegacyUnit)
+            throw new JsonException("Historical root format without an owner.");
+        if (program!=null) c=c with { RootThrow=program.Attach(c.RootThrow) };
         var state = new BattleState(c.Frame, c.Fighters.Select(f => f.Restore()).ToArray(), c.StateVersion,
             c.Round, c.Projectiles, c.NextProjectileId, c.RoundTimerRemainingFrames, c.PendingThrow,
             c.ScriptedPause, c.ThrowLock, c.SuperPause, c.RoundOutro, c.SourceObjects) { TargetAcquisitions = c.TargetAcquisitions,
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
-                SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase };
+                SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase,RootThrow=c.RootThrow,ImportedThrow=c.ImportedThrow };
+        state.ImportedThrow?.Validate(state);
+        state.RootThrow?.Validate(state);
         state.SourceRandom?.Validate();
         state.ValidateSourceGameTime();
         state.TargetAcquisitions?.Validate(state.Frame);
@@ -139,7 +152,10 @@ public static class BattleCheckpoint
         ValidateOpening(state);
         // Do not quietly accept missing snapshot fields (and their implicit defaults). Only used
         // on explicit restores, never in Step; comparison ignores property ordering.
-        if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(Capture(state), Options)))
+        var canonical = Capture(state);
+        CheckVersion(canonical.Format, canonical.StateVersion);
+        if (!tagged && schema != null) canonical = Historical(canonical);
+        if (!JsonNode.DeepEquals(tree, JsonSerializer.SerializeToNode(canonical, Options)))
             throw new JsonException("Incomplete or inconsistent battle checkpoint.");
         return state;
     }
@@ -177,11 +193,6 @@ public static class BattleCheckpoint
 
     private static void CheckVersion(long? format, int? stateVersion)
     {
-        if (format == SourceCommandFormatOffset + RootReversalFormatOffset + Format) format -= SourceCommandFormatOffset;
-        if (format == RootCommandHelperFormatOffset+RootReversalFormatOffset+Format)format-=RootCommandHelperFormatOffset;
-        if (format == RootReversalFormatOffset + Format) format -= RootReversalFormatOffset;
-        if(format==HitContextFormatOffset+Format)format-=HitContextFormatOffset;
-        if(format is >=335544320001L and <=671088633313L)format-=LiteralRootFormatOffset;
         if(format is >=167772160001L and <=335544313313L)format-=OpeningBranchReturnFormatOffset;
         if(format is >=83886080001L and <=167772153313L)format-=OpeningBranchFormatOffset;
         if(format is >=41943040001L and <=83886073313L)format-=PositiveOpeningSuccessorFormatOffset;

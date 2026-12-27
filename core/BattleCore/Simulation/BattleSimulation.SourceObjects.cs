@@ -220,8 +220,8 @@ public sealed partial class BattleSimulation
                     bool blocked=canReact && hitOverride is null && guardEligible && held.Back && allowedHeight;
                     var computedStop=attack.ResolveMeleeHitstop(blocked);
                     var stop=captured?.ApplyStop(computedStop,blocked)??computedStop;
-                    int damage=Math.Min(live.Health,blocked?captured?.GuardDamage??attack.GuardDamage:captured?.Damage??attack.Damage);
-                    int hp=live.Health-damage;
+                    int native = blocked ? captured?.GuardDamage ?? attack.GuardDamage : captured?.Damage ?? attack.Damage;
+                    var (hp, damage) = _roster.SettleAttackDamage(target, owner, live.Health, native);
                     view.Bodies[item.InstanceId]=live with {Health=hp,IncomingAttackStart=defender.MoveStartedFrame,
                         IncomingGroups=mask|bit,IncomingContactEpoch=epoch,HitstopRemaining=Math.Max(live.HitstopRemaining,stop.DefenderFrames)};
                     view.Receipts.Add(ObjectImpact(item,target,owner,true,blocked,damage,hp==0 && !canReact,strike.Box,hurt));
