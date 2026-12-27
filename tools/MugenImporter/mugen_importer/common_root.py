@@ -18,8 +18,10 @@ SET_HOST = 'controlled-standing-set-v1'
 AIR_HOST = 'controlled-standing-air-v1'
 JUMP_HOST = 'controlled-standing-authored-jump-v1'
 JUMP_SET_HOST = 'controlled-standing-authored-jump-set-v1'
-SET_HOSTS = (SET_HOST, JUMP_SET_HOST)
-JUMP_HOSTS = (JUMP_HOST, JUMP_SET_HOST)
+PUBLIC_JUMP_HOST = 'controlled-standing-common-jump-set-v1'
+SET_HOSTS = (SET_HOST, JUMP_SET_HOST, PUBLIC_JUMP_HOST)
+AUTHORED_JUMP_HOSTS = (JUMP_HOST, JUMP_SET_HOST)
+JUMP_HOSTS = (*AUTHORED_JUMP_HOSTS, PUBLIC_JUMP_HOST)
 AIR_HOSTS = (AIR_HOST, *JUMP_HOSTS)
 
 
@@ -166,7 +168,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         targets.add(entry)
         entries.append(dict(state=entry, button=button))
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
-    require(local in ((Counter(targets | {40,52}),) if host in JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
+    require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host==PUBLIC_JUMP_HOST else (Counter(targets), Counter(targets | {52}))),
             'requires exactly the controlled actions and at most one authored host landing')
     for entry in targets:
         action, = (s for s in ir['states'] if s['number'] == entry)
@@ -200,9 +202,25 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         require(len(flight) == 1, 'flight State 50 does not have a compiled source body')
         neutral['commonFlight'] = flight[0]
         needed.update((41, 42, 43))
-    if host in JUMP_HOSTS:
+    if host in AUTHORED_JUMP_HOSTS:
         row, = (s for s in ir['states'] if s['number'] == 40)
         neutral['authoredJump'] = authored_jump(row, ir, policy)
+        needed.add(40)
+    if host==PUBLIC_JUMP_HOST:
+        jump=[p['program'] for p in library['products'] if p['program']['state']==40]
+        require(len(jump)==1 and policy['fighter']['movement'].get('preJumpFrames')==
+                dict(numerator=sum(jump[0]['durations']),denominator=1) and
+                not policy['fighter']['movement'].get('advancedMovement'),
+                'public jump requires exact AIR 40 host duration')
+        # The local evaluator preserves binary32; this host additionally
+        # requires lossless 16.16 projection (including the zero sign).
+        import struct
+        def exact(bits):
+            value=struct.unpack('<f',struct.pack('<I',bits))[0]
+            return bits!=0x80000000 and (value*65536).is_integer()
+        require(all(exact(v) for v in jump[0]['constants'].values()),
+                'public jump velocity cannot round-trip through the host fixed-point representation')
+        neutral['commonJumpStart']=jump[0]
         needed.add(40)
     return neutral, needed, [], None, birth, clock
 
@@ -228,7 +246,7 @@ def dispatch(library, report, ir, linked, landing_row):
     if landing_row:
         # This is an owned host entry. Never turn the landing into a CMD move
         # or silently grant the uncompiled source jump an executable route.
-        if jump and jump_row:
+        if jump and (jump_row or host==PUBLIC_JUMP_HOST):
             edges.append(dict(kind='NewKOF-up-entry', source='free-jump-preparation', target=40,
                               destination=destination(40), finalLinked=linked))
         elif flight:
@@ -277,7 +295,10 @@ def dispatch(library, report, ir, linked, landing_row):
             edges.append(dict(kind='after-posUpdate', source=50, target=52, file='src/char.go', line=12525,
                               sourceSha256=PIN['src/char.go'], destination=destination(52),
                               condition='physics=A, velY>0, at or below ground, state!=105', finalLinked=linked and flight and bool(landing_row)))
-        for line, _, guard, ops in p['blocks']:
+        if p['state']==40 and 'instructions' in p:
+            edges.append(dict(kind='changestate',source=40,target=50,file=FILE,line=115,
+                              destination=destination(50),condition='animTime=0',finalLinked=linked and jump))
+        for line, _, guard, ops in p.get('blocks',[]):
             for kind, *fields in ops:
                 if kind != 'changestate':
                     continue
@@ -291,13 +312,13 @@ def dispatch(library, report, ir, linked, landing_row):
     if not linked:
         return
     for product in library['products']:
-        if product['program']['state'] == 0 or flight and product['program']['state'] == 50:
+        if product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host==PUBLIC_JUMP_HOST and product['program']['state']==40:
             product.update(dependencyClosed=True, finalLinked=True)
     for row in report['states']:
-        if row['state'] == 0 or flight and row['state'] == 50:
+        if row['state'] == 0 or flight and row['state'] == 50 or host==PUBLIC_JUMP_HOST and row['state']==40:
             row['closed'] = True
             for dep in row['dependencies']:
-                dep['excludedByHost'] = 'live-standing-only'
+                if row['state']!=40:dep['excludedByHost'] = 'live-standing-only'
         for dep in row['dependencies']:
             if dep.get('provider') == 'ikemen-common-zss' and (dep['target'] == 0 or jump and row['state']==40 and dep['target']==50):
                 dep.update(dependencyClosed=True, finalLinked=True)
@@ -308,6 +329,7 @@ def dispatch(library, report, ir, linked, landing_row):
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
     if flight: report['unroutedStates'].remove(50)
+    if host==PUBLIC_JUMP_HOST: report['unroutedStates'].remove(40)
 
 
 def revoke(report):

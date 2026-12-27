@@ -1168,7 +1168,7 @@ public sealed partial class BattleSimulation
             {
                 JumpLaunch? launch = tick.Launch;
                 if(launch is {} proposed && definition.SourceNeutral is {HasAuthoredJump:true} authoredJump)
-                    launch=authoredJump.AuthoredDeparture(fighter,proposed);
+                    launch=authoredJump.AuthoredDeparture(fighter,proposed,resolved.Back,resolved.Forward);
                 if (launch is not null)
                     airAttackUsed = false;
                 AirborneTick air = AirborneMovement.Integrate(
@@ -2388,7 +2388,15 @@ public sealed partial class BattleSimulation
                 if(rootNeutral.HasAuthoredJump && c.LogicState==FighterLogicState.PreJump && c.MoveId is null)
                 {
                     if(neutralEligible && !frozen[i])
-                        fighter=fighter with {SourceNeutral=rootNeutral.StepAuthoredPrep(before.SourceNeutral,state.Frame,c.PhaseRemainingFrames)};
+                    {
+                        if(rootNeutral.HasPublicJump && before.SourceNeutral?.State!=40 &&
+                           (before.LogicState!=FighterLogicState.Standing || before.SourceNeutral is not {State:0} ||
+                            before.MoveId is not null || before.PositionX==target.PositionX ||
+                            (before.Facing==Facing.Right)!=(before.PositionX<target.PositionX)))
+                            throw new ArgumentException("Public jump entry requires proven stationary root and facing.");
+                        fighter=fighter with {SourceNeutral=rootNeutral.StepAuthoredPrep(before.SourceNeutral,state.Frame,c.PhaseRemainingFrames,
+                            c.MovementInput.BackHeld,c.MovementInput.ForwardHeld)};
+                    }
                     else if(before.SourceNeutral?.State!=40) fighter=fighter with {SourceNeutral=null};
                 }
                 else if(rootNeutral.HasCommonFlight && c.LogicState==FighterLogicState.Airborne && c.MoveId is null &&

@@ -45,6 +45,7 @@ public sealed record NativeOpeningBranchReceipt {
 public sealed record SourceRootNeutralState(string Fingerprint,int State,int Ticks,int Animation,int AnimationTick,int EntryFrame)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? AirControlTick {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? CommonJumpDirection {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningAnimExitReceipt? NativeOpeningExitReceipt {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeOpeningBranchReceipt? NativeOpeningBranchReceipt {get;init;}
 
@@ -54,6 +55,8 @@ public sealed record SourceRootNeutralState(string Fingerprint,int State,int Tic
         if(Fingerprint is not {Length:64} || Fingerprint.Any(c=>!(c is >='0' and <='9' or >='A' and <='F')) ||
             State<0 || Ticks<0 || EntryFrame<0 || Animation<0 || AnimationTick is <0 or >3599 || AirControlTick is <0 or >3600)
             throw new ArgumentException("Invalid source root-neutral snapshot.");
+        if(CommonJumpDirection is <-1 or >1 || CommonJumpDirection.HasValue && State!=40)
+            throw new ArgumentException("Invalid public jump direction cursor.");
         if(NativeOpeningExitReceipt is {} receipt &&
             (State==receipt.FromState || State is >9_999_999 or 5900 || receipt.FromState is <=0 or >9_999_999 or 5900 || receipt.AtFrame!=EntryFrame ||
              receipt.Animation<0 || receipt.ControlTick is <1 or >3600))

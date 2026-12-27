@@ -21,6 +21,7 @@ public sealed class SourceCommonJumpStartProgram
     private readonly JsonElement _instructions;
     private readonly Dictionary<string,uint> _constants=new(StringComparer.Ordinal);
     public int Duration {get;}
+    internal bool ExactHostVelocities => _constants.Values.All(v=>SourceFloat32.FromFixed(SourceFloat32.Project(v))==v);
 
     private static void Fields(JsonElement item,params string[] names)
     {

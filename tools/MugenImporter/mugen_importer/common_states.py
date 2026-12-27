@@ -160,7 +160,7 @@ def program(number, begin, end, lines, ir, source):
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir, *, standing_only=False):
+def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -202,9 +202,15 @@ def compile_library(sources, raw_air, ir, *, standing_only=False):
             end = headers[i+1][1] if i+1 < len(headers) else len(lines)+1
             body = program(number, line, end, lines, ir, source)
             products.append(dict(program=body, dependencyClosed=False, finalLinked=False))
-    return dict(engine=ENGINE, file=FILE, sha256=PIN[FILE], order=order, selected=sorted(effective),
-                declarations={str(n): line for n, line in headers}, shadowed=shadowed,
-                repeatedPositiveDefinitions=repeated, products=products)
+    library=dict(engine=ENGINE, file=FILE, sha256=PIN[FILE], order=order, selected=sorted(effective),
+                 declarations={str(n): line for n, line in headers}, shadowed=shadowed,
+                 repeatedPositiveDefinitions=repeated, products=products)
+    if public_jump:
+        from .common_jump_start import program as jump_program
+        body=jump_program(source,library,ir,require,PIN[FILE])
+        products.append(dict(program=body,dependencyClosed=False,finalLinked=False))
+        products.sort(key=lambda p:p['program']['state'])
+    return library
 
 
 def bind(library, dependency, kind):
@@ -229,7 +235,11 @@ def record(library, report):
         n = p['state']
         require(n not in report['coverage']['parsed'], 'local root shadowed by common')
         edges = []
-        for line, _, _, commands in p['blocks']:
+        if n==40 and 'instructions' in p:
+            dependency=dict(target=50,adapter=None,file=FILE,line=115)
+            bind(library,dependency,'changestate')
+            edges.append(dependency)
+        for line, _, _, commands in p.get('blocks',[]):
             for kind, *fields in commands:
                 if kind == 'changestate':
                     target = dict(fields)['value']

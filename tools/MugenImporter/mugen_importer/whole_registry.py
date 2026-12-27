@@ -326,7 +326,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     raw_ir=build_ir(sources,air)
     common_host='commonRootHost' in domain
     common_air=domain.get('commonRootHost') in common_root.AIR_HOSTS
-    library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air)
+    library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air,
+                                          public_jump=domain.get('commonRootHost')==common_root.PUBLIC_JUMP_HOST)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
     if library:
