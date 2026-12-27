@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
     <!-- 只引用纯 C# 核心模块；测试不依赖 Godot。 -->
     <ProjectReference Include="..\..\core\BattleCore\BattleCore.csproj" />
     <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />

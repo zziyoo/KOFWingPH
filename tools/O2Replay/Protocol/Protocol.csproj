@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>NewKOF.O2.Protocol</AssemblyName>
+  </PropertyGroup>
+  <!-- The unmodified offline checksum visitor inspects the types in its own
+       assembly. Give it only the historical wire types, never a second Core. -->
+  <ItemGroup>
+    <Compile Include="$(L2Root)/core/BattleCore/State/BattleCheckpoint.cs" Link="BattleCheckpoint.cs" />
+  </ItemGroup>
+</Project>

@@ -17,7 +17,7 @@ var roster = new FightRoster(fighter, fighter, usePlayerRecoveryRules: true);
 using var output = File.Create(args[1]);
 void Record<T>(T value)
 {
-    output.Write(JsonSerializer.SerializeToUtf8Bytes(value));
+    output.Write(JsonSerializer.SerializeToUtf8Bytes(value, NewKOF.O2.ReplayV29.Trace));
     output.WriteByte((byte)'\n');
 }
 

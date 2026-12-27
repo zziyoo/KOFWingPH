@@ -1,3 +1,6 @@
+#if !L2_CONFIRM
+extern alias o2;
+#endif
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NewKOF;
@@ -25,7 +28,11 @@ int batches = 0, replayed = 0;
 #endif
 void Record<T>(T item)
 {
+#if L2_CONFIRM
     trace.Write(JsonSerializer.SerializeToUtf8Bytes(item));
+#else
+    trace.Write(JsonSerializer.SerializeToUtf8Bytes(item, NewKOF.O2.ReplayV29.Trace));
+#endif
     trace.WriteByte(10);
 }
 
@@ -147,7 +154,12 @@ foreach (var (stage, first, second) in new[]
                 input.Frame + 1 == frameCount && ReferenceEquals(last?.StateAfter, step.State) &&
                 step.Events.SequenceEqual(last.Value.Events) && step.EventAnchors.SequenceEqual(last.Value.EventAnchors),
                 $"Frame mismatch at {round}/{input.Frame}");
+#if L2_CONFIRM
             var hash = BattleCheckpoint.ComputeHash(step.State).ToString("X16");
+#else
+            var stored = JsonSerializer.SerializeToUtf8Bytes(step.State, NewKOF.O2.ReplayV29.Fields);
+            var hash = o2::NewKOF.O2.ProtocolOne.ComputeHash(stored).ToString("X16");
+#endif
             if (reported.HasValue) Check(hash == reported.Value.ToString("X16"), "L2 hash changed after presentation");
             checkpoints?.WriteLine(hash);
             Record(new { round, input, step, match = match.State, hash });

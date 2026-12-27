@@ -15,6 +15,7 @@
        The confirmation test links the separate L2 Core in place of the offline Core. -->
   <ItemGroup Condition="'$(Confirmations)'!='true'">
     <Compile Include="$(L2Root)/core/BattleCore/Netplay/TerryDemo.cs" Link="TerryDemo.cs" />
-    <Compile Include="$(L2Root)/core/BattleCore/State/BattleCheckpoint.cs" Link="BattleCheckpoint.cs" />
+    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
+    <ProjectReference Include="../../tools/O2Replay/Protocol/Protocol.csproj" Aliases="o2" />
   </ItemGroup>
 </Project>

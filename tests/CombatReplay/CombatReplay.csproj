@@ -10,5 +10,6 @@
     <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
     <Compile Include="../../scripts/CombatVisuals/CombatVisualClock.cs" Link="CombatVisualClock.cs" />
     <Compile Include="../../scripts/CombatVisuals/CombatVisualPlan.cs" Link="CombatVisualPlan.cs" />
+    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
   </ItemGroup>
 </Project>
