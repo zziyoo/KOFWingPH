@@ -108,6 +108,32 @@ Clsn1[0]=3,-53,65,-16
             'art.sff': sprite((214, 97, 25) if key == 'x' else (59, 111, 176))}
 
 
+def landing_inputs(name, ticks=3):
+    files = inputs(name)
+    files['body.cns'] += """
+[Statedef 52]
+type=S
+movetype=I
+physics=S
+ctrl=0
+velset=0,0
+anim=47
+[State 52, return after the last element]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+"""
+    files['art.air'] += f"""
+[Begin Action 47]
+Clsn2Default:1
+Clsn2[0]=-15,-37,15,0
+7,0,0,1,1
+7,0,0,0,{ticks}
+"""
+    return files
+
+
 def package(path, files):
     with zipfile.ZipFile(path, 'x') as archive:
         for member, data in files.items():
@@ -149,3 +175,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
     for label in CASES:
         generate(args.out.resolve() / label, args.ikemen_root.resolve(), label)
+        generate(args.out.resolve() / (label + 'Landing'), args.ikemen_root.resolve(), label,
+                 files=landing_inputs(label, CASES[label][4]))

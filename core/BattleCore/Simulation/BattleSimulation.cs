@@ -390,6 +390,7 @@ public sealed partial class BattleSimulation
         public bool AuthoredAirMotion;
         public bool SourceNoAutoTurn;
         public bool AutomaticRootReturn;
+        public bool SourceLanding;
         public Facing Facing;
         public bool UpHeld;
         public bool BackHeld;
@@ -908,7 +909,9 @@ public sealed partial class BattleSimulation
                 recognition = recognition.WithoutBufferedResults();
 
             // 2) 动作状态机 + 起跳 + 指令消费（D58/D60/D67/D68）；硬直倒计时（D78）。
-            RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
+            bool commonLocked = definition.SourceNeutral?.IsCommon == true &&
+                (fighter.IsInMove || fighter.SourceNeutral?.State == 52);
+            RelativeInput resolved = commonLocked ? default : DirectionResolver.Resolve(bits, fighter.Facing);
             MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
             RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
                 RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
@@ -1402,6 +1405,8 @@ public sealed partial class BattleSimulation
             candidates[i] = new FighterCandidate
             {
                 AutomaticRootReturn = automaticReturn,
+                SourceLanding = landedThisFrame && tick.State == FighterLogicState.Airborne &&
+                    fighter.LogicState == FighterLogicState.Airborne && definition.SourceNeutral?.HasCommonLanding == true,
                 SourceNoAutoTurn = automaticReturn,
                 LogicState = logic,
                 MoveId = logic == FighterLogicState.Landing ? null : tick.MoveId,
@@ -2375,9 +2380,9 @@ public sealed partial class BattleSimulation
                 else if(neutralEligible && !frozen[i]) {
                     // Native walking is still Standing; use committed directional
                     // intent, not displacement (which may come from push or clamp).
-                    if(!c.AutomaticRootReturn && c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
-                        c.CrouchReturnTicks>0 || c.PositionY!=FixedPoint.Zero || c.VelocityX!=FixedPoint.Zero ||
-                        before.LogicState.IsAirborneLike() || !rootNeutral.AdmitsMotion(fighter)) {
+                    if(!c.SourceLanding && (!c.AutomaticRootReturn && c.MovementInput.HasStandingWalkIntent(before.LogicState,c.LogicState,c.PositionY) ||
+                        before.LogicState.IsAirborneLike()) || c.CrouchReturnTicks>0 || c.PositionY!=FixedPoint.Zero ||
+                        c.VelocityX!=FixedPoint.Zero || !rootNeutral.AdmitsMotion(fighter)) {
                         fighter=fighter with {SourceNeutral=null};
                         result[i]=fighter;targets?.Roots(result);
                         continue;
@@ -2387,7 +2392,8 @@ public sealed partial class BattleSimulation
                     // not the synthetic visual standing clip. Startup/native returns
                     // outside an authored motion use the explicitly linked birth AIR.
                     var leaving=before.MoveId is string priorMove?definition.FindMoveByIdOrNull(priorMove)?.SourceProgram:null;
-                    var idle=before.SourceNeutral??nativeBoundarySeeds?[i]??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
+                    var idle=c.SourceLanding ? rootNeutral.SeedCommonLanding(state.Frame) :
+                        before.SourceNeutral??nativeBoundarySeeds?[i]??(entryAir?[i] is int activeAir?rootNeutral.SeedAfterEntryAnimation(state.Frame,activeAir):rootNeutral.Seed(state.Frame,leaving?.Animation,before.MoveElapsedFrames));
                     if(rootNeutral.NativeStandingTurn is not null) {
                         // Only the actual completed native opening grants this
                         // source control path. Current admitted authored returns
@@ -2400,7 +2406,7 @@ public sealed partial class BattleSimulation
                             throw new InvalidOperationException("Ctrl=1 cannot run the admitted source Turn.");
                     }
                     if(!pauseStarting) {
-                        var progress = rootNeutral.IsCommon ? rootNeutral.StepCommon(idle, fighter)
+                        var progress = rootNeutral.IsCommon ? rootNeutral.StepCommon(idle, fighter, state.Frame)
                             : rootNeutral.Step(idle, sourceDomain?.RootVariables?[i]);
                         idle=progress.State;
                         if(progress.StopVelocity)c.VelocityX=c.VelocityY=FixedPoint.Zero;

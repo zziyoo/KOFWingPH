@@ -104,4 +104,64 @@ var seeded = Simulation(0).Step(Start(160), FrameInput.Empty(0)).State;
 try { Simulation(1).Step(BattleCheckpoint.Read(BattleCheckpoint.Write(seeded)), FrameInput.Empty(1)); }
 catch (ArgumentException) { rejected++; }
 Check(rejected == 10, "foreign checkpoint admitted");
-Console.WriteLine(JsonSerializer.Serialize(new { steps, restores, entries, returns, frozen, hits, rejected }));
+
+int landings = 0, landingTicks = 0, landingReturns = 0, nextInputs = 0;
+var landingActors = new[] { "Amber", "Slate" }.Select(id =>
+    FighterDataLoader.LoadDocument(Read(id + "Landing"), id).Definition).ToArray();
+for (int first = 0; first < 2; first++)
+for (int seat = 0; seat < 2; seat++)
+{
+    BattleSimulation Make() => new(new FightRoster(landingActors[first], landingActors[1-first]),
+        new StageDefinition(-640, 640, 0, 1));
+    var sim = Make();
+    var state = Start(160);
+    int id = first ^ seat, count = 0, returnedAt = -1;
+    bool jumped = false, started = false;
+    for (int t = 0; t < 44; t++)
+    {
+        var before = state.Fighter(seat);
+        var inputBits = t == 1 ? InputBits.Up : before.SourceNeutral?.State == 52
+            ? count == periods[id] ? buttons[id] : InputBits.Right | InputBits.Up | InputBits.Down
+            : returnedAt >= 0 && t == returnedAt + 2 ? buttons[id] : InputBits.None;
+        var input = new FrameInput(t, seat == 0 ? inputBits : 0, seat == 1 ? inputBits : 0);
+        var next = sim.Step(state, input).State;
+        var replay = Make().Step(BattleCheckpoint.Read(BattleCheckpoint.Write(state)), input).State;
+        Check(BattleCheckpoint.Write(next).AsSpan().SequenceEqual(BattleCheckpoint.Write(replay)), "landing restore");
+        steps++; restores++;
+        var after = next.Fighter(seat);
+        if (after.LogicState == FighterLogicState.Airborne)
+        {
+            Check(after.SourceNeutral == null, "unowned air program");
+            jumped = true;
+        }
+        if (after.SourceNeutral is { State: 52 } clock)
+        {
+            if (count == 0)
+            {
+                Check(jumped && before.LogicState == FighterLogicState.Airborne, "not a real landing");
+                landings++;
+            }
+            count++; landingTicks++;
+            Check(clock.Ticks == count && clock.Animation == 47 && clock.AnimationTick == count - 1 &&
+                  clock.AirControlTick == count && after.MoveId == null && after.PositionX == before.PositionX &&
+                  after.LogicState == FighterLogicState.Standing, "bad landing clock or permission");
+        }
+        else if (before.SourceNeutral?.State == 52)
+        {
+            Check(count == periods[id] && after.SourceNeutral is { State: 0, Ticks: 1, Animation: 0, AnimationTick: 0 }
+                  && after.SourceNeutral.EntryFrame == t && after.MoveId == null, "bad controlled 52 -> 0 boundary");
+            returnedAt = t;
+            landingReturns++;
+        }
+        if (after.MoveId != null && !started)
+        {
+            Check(returnedAt > 0 && t == returnedAt + 2, "stolen or delayed landing input");
+            nextInputs++; started = true;
+        }
+        state = next;
+    }
+    Check(started && count == periods[id], "missing post-landing command");
+}
+Check(landings == 4 && landingReturns == 4 && nextInputs == 4, "missing landing");
+Console.WriteLine(JsonSerializer.Serialize(new { steps, restores, entries, returns, frozen, hits, rejected,
+    landings, landingTicks, landingReturns, nextInputs }));

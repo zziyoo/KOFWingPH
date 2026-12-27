@@ -484,6 +484,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     binding.update(visualId=visual_id,moves={},moveSounds={},effects={})
     rows={};products={};claims=defaultdict(set)
     neutral_state=domain.get('rootNeutralState');source_neutral=None;neutral_air=set();neutral_excluded=[];neutral_standing=None;neutral_birth=None;neutral_clock=None
+    common_landing=None
     if neutral_state is not None:
         from .root_neutral import lower as lower_neutral, air_data
         source=[common_root.origin(library)] if common_host else states.get(neutral_state,[])
@@ -508,6 +509,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                         raise SourceGap(source[0],'anim','native opening-to-standing transfer requires both exact finite AIR clocks')
                     neutral_air.update(a['animation'] for a in intro['animations'])
             air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None)  # local proof before lowering dependent moves
+            if common_host and 'commonLanding' in source_neutral:
+                common_landing,=states.pop(source_neutral['commonLanding']['state'])
         except (SourceGap,ValueError) as e:
             source_neutral=None
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
@@ -842,7 +845,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     if object_link:object_link.finish(fighter,binding,report)
     common_states.record(library,report)
     if library:
-        common_root.dispatch(library,report,original_ir,common_host and bool(neutral_animations) and not report['gaps'])
+        linked=common_host and bool(neutral_animations) and not report['gaps']
+        common_root.dispatch(library,report,original_ir,linked,common_landing)
     if neutral_state is not None:
         if report['gaps']:
             fighter.pop('sourceNeutral',None)

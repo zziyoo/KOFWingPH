@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from archive import CASES, domain, generate, inputs, package, policy
+from archive import CASES, domain, generate, inputs, landing_inputs, package, policy
 from mugen_importer.combat import archive_inputs, compile_character, apply_archive_gaps
 from mugen_importer.common_states import FILE
 
@@ -134,6 +134,27 @@ class CommonRootTests(unittest.TestCase):
         files['actor.def'] = files['actor.def'].replace('st1=', 'st02=')
         with self.assertRaisesRegex(ValueError, 'ambiguous state-file ordering'):
             self.compile(files)
+
+    def test_real_landing_is_host_only_and_never_a_move(self):
+        for label, (entry, action, *_rest) in CASES.items():
+            files = landing_inputs(label)
+            f, b, r = self.compile(files)
+            self.assertFalse(r['gaps'])
+            self.assertEqual([0, 52, entry], r['phaseCoverage']['finalLinked']['root'])
+            self.assertEqual([entry], [m['sourceProgram']['state'] for m in f['moves']])
+            self.assertEqual(1, len(f['commands']))
+            self.assertEqual(47, f['sourceNeutral']['commonLanding']['animation'])
+            self.assertEqual(47, b['clips']['sourceNeutral_47']['action'])
+            by_source = {e['source']: e for e in r['nativeCommon']['dispatch']['edges']}
+            self.assertEqual(52, by_source['free-jump-landing']['target'])
+            self.assertEqual(0, by_source[52]['target'])
+            self.assertTrue(by_source[52]['finalLinked'])
+            self.assertNotIn(50, r['phaseCoverage']['finalLinked']['root'])
+            for old, new in (('velset=0,0', 'velset=1,0'), ('physics=S', 'physics=A'),
+                             ('AnimTime=0', 'Time=3'), ('anim=47', 'anim=46'),
+                             ('[State 52,', '[State 52, early]\ntype=CtrlSet\ntrigger1=time=1\nvalue=1\n[State 52,')):
+                with self.subTest(case=label, change=old):
+                    self.blocked(*self.compile({**files, 'body.cns': files['body.cns'].replace(old, new)}))
 
     def test_external_50_has_implicit_landing_even_without_a_change_state_instruction(self):
         files = inputs('Amber')

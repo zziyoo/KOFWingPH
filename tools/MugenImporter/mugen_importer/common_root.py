@@ -4,8 +4,9 @@ This is a NewKOF battle host. It never grants authorization for an Ikemen
 intro, KO, jump, helper, target library, global controller or roster entry.
 """
 from collections import Counter
+import re
 
-from .common_states import FILE, PIN, require
+from .common_states import FILE, PIN, bind, require
 from .expressions import Expr, parse_expression, trigger_expression
 from .root_neutral import standing_birth
 from .source_coordinates import base_mugen1
@@ -47,6 +48,38 @@ def controlled_input(route, name):
                for ctrl in ('ctrl', 'ctrl=1'))
 
 
+def landing(row, ir):
+    # Only enter from the NewKOF free-jump contact. The host already clamped Y
+    # and the actual header clears both velocities. No aerial action inherits it.
+    from .state200 import collision_boxes
+    from .whole_registry import SourceGap
+
+    def check(ok, at, message):
+        if not ok:
+            raise SourceGap(at, 'commonLanding', message)
+
+    head = dict(row['entries'])
+    check(len(head) == len(row['entries']) and
+          not set(head) - {'type', 'movetype', 'physics', 'ctrl', 'velset', 'anim'} and
+          head.get('type') == 'S' and head.get('movetype', 'I') == 'I' and head.get('physics') == 'S' and
+          head.get('ctrl') == '0' and re.fullmatch(r'0\s*,\s*0', head.get('velset', '')) and
+          re.fullmatch(r'[1-9][0-9]{0,6}', head.get('anim', '')), row, 'unproved authored landing header')
+    animation = int(head['anim'])
+    actions = [a for a in ir['actions'] if a['action'] == animation]
+    check(animation != 5 and len(actions) == 1 and actions[0]['loop_start'] is None and
+          not any(collision_boxes(actions[0], 1, normalize_edges=True)),
+          row, 'landing requires a unique finite nonattacking AIR')
+    check(len(row['controllers']) == 1, row, 'landing needs one controlled end-of-AIR transfer')
+    ctl, = row['controllers']
+    fields = dict(ctl['entries'])
+    check(ctl['type'] == 'changestate' and len(fields) == len(ctl['entries']) and
+          set(fields) == {'type', 'trigger1', 'value', 'ctrl'} and fields['value'] == '0' and
+          fields['ctrl'] == '1' and trigger_expression(ctl['entries']) == parse_expression('animtime=0'),
+          ctl, 'landing target must be the owned external 0 with ctrl=1 at AnimTime=0')
+    return dict(state=row['number'], animation=animation, entryCtrl=False, velocity=[0, 0],
+                onAnimEnd=dict(target=int(fields['value']), ctrl=True))
+
+
 def standing(library, ir, policy, fighter_id):
     info = ir['sourceInfo']
     base_mugen1(info)
@@ -77,9 +110,10 @@ def standing(library, ir, policy, fighter_id):
             controlled_input(route, command.get('name', '').strip('"')),
             'requires an owned literal entry')
     entry, = route['stateDependencies']
+    local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and
-            [s['number'] for s in ir['states'] if s['number'] >= 0] == [entry],
-            'one complete, controlled action must own every selected local state')
+            local in (Counter([entry]), Counter([entry, 52])),
+            'requires a controlled action and at most one authored host landing')
     action, = (s for s in ir['states'] if s['number'] == entry)
     head = dict(action['entries'])
     require(head.get('ctrl') == '0' and head.get('type') == 'S' and head.get('movetype') == 'A' and
@@ -97,10 +131,15 @@ def standing(library, ir, policy, fighter_id):
                    commonProgram=body, commonOwner=fighter_id, commonHost=HOST,
                    commonEntry=dict(state=entry, button=policy['buttons'][command['command']]))
     clock = dict(model='finite-owned-air/control-before-advance', rootModeSlots=[])
-    return neutral, {0, 5}, [], None, birth, clock
+    needed = {0, 5}
+    if 52 in local:
+        row, = (s for s in ir['states'] if s['number'] == 52)
+        neutral['commonLanding'] = landing(row, ir)
+        needed.add(neutral['commonLanding']['animation'])
+    return neutral, needed, [], None, birth, clock
 
 
-def dispatch(library, report, ir, linked):
+def dispatch(library, report, ir, linked, landing_row):
     """Post-compile dependencies. Do not conflate a selected file with a linked state."""
     generated = {p['program']['state'] for p in library['products']}
     winners = {v['state']: v['winner'] for v in library['shadowed']}
@@ -114,6 +153,22 @@ def dispatch(library, report, ir, linked):
         return dict(provider='missing')
 
     edges = []
+    if landing_row:
+        # This is an owned host entry. Never turn the landing into a CMD move
+        # or silently grant the uncompiled source jump an executable route.
+        edges.append(dict(kind='NewKOF-ground-contact', source='free-jump-landing', target=52,
+                          destination=destination(52), finalLinked=linked))
+        ctl, = landing_row['controllers']
+        dep = dict(target=0, file=ctl['file'], line=ctl['line'])
+        require(bind(library, dep, 'changestate'), 'landing lost its selected common program')
+        dep['adapter'] = 'source-root-neutral'
+        report['states'].append(dict(state=52, file=landing_row['file'], line=landing_row['line'],
+                                     capability='authored-ground-landing', generated=True, closed=linked,
+                                     dependencies=[dep], localSemantics=True))
+        for field in ('parsed', 'generated', 'parsedAllSourceStates'):
+            report['coverage'][field] = sorted(set(report['coverage'][field]) | {52})
+        if not linked:
+            report['unroutedStates'] = sorted(set(report['unroutedStates']) | {52})
     for row in ir['states']:
         for ctl in row['controllers']:
             if ctl['type'] != 'changestate' or len(ctl['stateDependencies']) != 1:
@@ -154,8 +209,9 @@ def dispatch(library, report, ir, linked):
         for dep in row['dependencies']:
             if dep.get('provider') == 'ikemen-common-zss' and dep['target'] == 0:
                 dep.update(dependencyClosed=True, finalLinked=True)
-    report['coverage']['dependencyClosed'].insert(0, 0)
-    report['installedInFighter'].insert(0, 0)
+    roots = {0, 52} if landing_row else {0}
+    report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
+    report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
 
 
