@@ -121,9 +121,18 @@ internal sealed partial class RootAction
     {
         if (live.Receipt is not { Time: 0 } hit || launch.Projectile.RemainingHits != 0 || PaidShot == null)
             throw new NotSupportedException("Unproved projectile disposal.");
+        // The ordinary D12 wire already records the spent 8110 slot in
+        // its receipt. Do not add a branch or a draw clock to that wire.
+        var spent = live.Branch == null ? CommandProjectileTail.Flying.Contact() : live.Branch.Tail;
+        if (spent is not { Status: 1, Action: 8110 } || hit.Action != spent.Action)
+            throw new NotSupportedException("Missing contact before projectile retirement.");
+        var retired = spent.Advance(launch, out var moved);
         _s = _s with { SourceCommands = cmd with {
-            Launch = launch with { Age = launch.Age + 1 },
-            Impact = live with { Receipt = hit with { Time = 1, Action = 8111, Velocity = 0 } }
+            Launch = moved,
+            Impact = live with {
+                Receipt = hit with { Time = 1, Action = retired.Action, Velocity = 0 },
+                Branch = live.Branch == null ? null : live.Branch with { Tail = retired }
+            }
         } };
         _path.Add("projectile:retire");
     }

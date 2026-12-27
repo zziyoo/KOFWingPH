@@ -67,6 +67,7 @@ internal sealed record CommandBranchState(CommandBranch Kind, bool Guard, bool? 
             new RootContact(RootContactKind.Hit, jab + opening, t == jab ? -1 :
                 punching ? 1 + Math.Max(0,t-jab-10) : 0, punching ? 1 + Math.Max(0,t-jab-10) : 0);
         if (root.Number != expected || root.Animation != expected || root.Time != time || root.AnimationTime != time ||
+            owner.BlockConfirmFrame != -1 || owner.HitConfirmFrame != (punching && t >= jab ? opening + jab : -1) ||
             root.Contact != contact || root.Ctrl != (expected == 0) ||
             root.Previous != (t < 8 ? -1 : punching ? 0 : t < enter || near ? punch : 0) ||
             !punching && owner.LogicState != FighterLogicState.Standing)

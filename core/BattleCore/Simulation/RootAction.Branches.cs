@@ -76,45 +76,40 @@ internal sealed partial class RootAction
             peer.Facing == owner.Facing || owner.PositionX != launch.Effect.X ||
             (peer.PositionX - owner.PositionX) * (int)owner.Facing <= 0)
             throw new NotSupportedException("Unproved contact pair.");
+        if (active.Receipt != null)
+        {
+            Retire(launch, commands, active);
+            return;
+        }
         var tail = lane.Tail ?? (launch.Age == 0 ? CommandProjectileTail.Flying :
             throw new InvalidOperationException("Missing launch history."));
         tail = tail.Advance(launch, out var moved);
-        if (active.Receipt is {} hit)
+        if (!tail.CanCollide) throw new NotSupportedException("Outside the proved flight.");
+        if (peer.IsAirborne)
         {
-            if (hit.Time != 0 || PaidShot == null || tail is not { Status: 1, Action: 8111 })
-                throw new NotSupportedException("Unproved removal tick.");
-            active = active with { Receipt = hit with { Time = 1, Velocity = 0, Action = tail.Action } };
-            _path.Add("projectile:retire");
+            if (lane.Kind != CommandBranch.Jump || peer.PositionY <= 0 || peer.JumpKind != JumpKind.HighJump)
+                throw new NotSupportedException("Unproved aerial branch.");
+            _path.Add("projectile:air-ineligible"); // hitflag M
         }
         else
         {
-            if (!tail.CanCollide) throw new NotSupportedException("Outside the proved flight.");
-            if (peer.IsAirborne)
+            if (peer.LogicState != FighterLogicState.Standing || peer.PositionY != 0)
+                throw new NotSupportedException("Invalid grounded collision.");
+            // The committed FighterState still has the prior tick's header here.
+            // Read the live body which may have entered 130 this very tick.
+            bool guarded = other.SourceGuard && other._s is { Number: 130, Animation: 130, Pending: false };
+            if (guarded != lane.Guard || !guarded && other._s.Number != 0)
+                throw new NotSupportedException("Unproved collision pose.");
+            bool overlap = plan.BranchOverlap(moved.Projectile, peer, lane.Kind, guarded);
+            _launchCheck = new(peer.Id, moved.Projectile.X, overlap);
+            _path.Add("projectile:check");
+            if (overlap)
             {
-                if (lane.Kind != CommandBranch.Jump || peer.PositionY <= 0 || peer.JumpKind != JumpKind.HighJump)
-                    throw new NotSupportedException("Unproved aerial branch.");
-                _path.Add("projectile:air-ineligible"); // hitflag M
+                tail = tail.Contact();
+                moved = moved with { Projectile = moved.Projectile with { RemainingHits = 0 } };
             }
-            else
-            {
-                if (peer.LogicState != FighterLogicState.Standing || peer.PositionY != 0)
-                    throw new NotSupportedException("Invalid grounded collision.");
-                // The committed FighterState still has the prior tick's header here.
-                // Read the live body which may have entered 130 this very tick.
-                bool guarded = other.SourceGuard && other._s is { Number: 130, Animation: 130, Pending: false };
-                if (guarded != lane.Guard || !guarded && other._s.Number != 0)
-                    throw new NotSupportedException("Unproved collision pose.");
-                bool overlap = plan.BranchOverlap(moved.Projectile, peer, lane.Kind, guarded);
-                _launchCheck = new(peer.Id, moved.Projectile.X, overlap);
-                _path.Add("projectile:check");
-                if (overlap)
-                {
-                    tail = tail.Contact();
-                    moved = moved with { Projectile = moved.Projectile with { RemainingHits = 0 } };
-                }
-            }
-            moved = moved with { CheckedPeerX = peer.PositionX };
         }
+        moved = moved with { CheckedPeerX = peer.PositionX };
         _s = _s with { SourceCommands = commands with {
             Launch = moved, Impact = active with { Branch = lane with { Tail = tail } }
         } };
