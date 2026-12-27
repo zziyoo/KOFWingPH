@@ -13,10 +13,11 @@ from .source_coordinates import base_mugen1
 
 
 HOST = 'controlled-standing-v1'
+SET_HOST = 'controlled-standing-set-v1'
 
 
 def validate_domain(domain):
-    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] == HOST and
+    require(type(domain.get('schemaVersion')) is int and domain['commonRootHost'] in (HOST, SET_HOST) and
             domain.get('rootNeutralState') == 0 and
             not set(domain) - {'schemaVersion', 'entryPostures', 'nativeTerminals', 'rootNeutralState',
                                'commonRootHost'}, 'requires the isolated controlled standing domain')
@@ -80,7 +81,7 @@ def landing(row, ir):
                 onAnimEnd=dict(target=int(fields['value']), ctrl=True))
 
 
-def standing(library, ir, policy, fighter_id):
+def standing(library, ir, policy, fighter_id, *, host=HOST):
     info = ir['sourceInfo']
     base_mugen1(info)
     require(0 in library['selected'], 'a local definition shadows BASE State 0')
@@ -96,40 +97,55 @@ def standing(library, ir, policy, fighter_id):
     globals_ = [s for s in ir['states'] if s['number'] < 0]
     cmd = info['commandMember']
     require(len(globals_) == 1 and globals_[0]['number'] == -1 and globals_[0]['file'] == cmd and
-            len(globals_[0]['controllers']) == 1 and not globals_[0]['entries'] and
-            sum(row['member'] == cmd for row in library['order']) == 1,
-            'requires one owned CMD route without competing globals')
-    require(len(ir['commands']) == 1 and ir['commands'][0]['file'] == cmd,
-            'requires one owned, unambiguous input')
-    command = dict(ir['commands'][0]['entries'])
-    require(command.get('time') == '1' and command.get('command') in ('x', 'y', 'z', 'a', 'b', 'c') and
-            policy['buttons'].get(command['command']) in ('LightPunch','HeavyPunch','LightKick','HeavyKick'),
-            'requires a single mapped attack button and a one-tick command')
-    route = globals_[0]['controllers'][0]
-    require(route['type'] == 'changestate' and len(route['stateDependencies']) == 1 and
-            controlled_input(route, command.get('name', '').strip('"')),
-            'requires an owned literal entry')
-    entry, = route['stateDependencies']
+            not globals_[0]['entries'] and sum(row['member'] == cmd for row in library['order']) == 1,
+            'requires owned CMD routes without competing globals')
+    routes = globals_[0]['controllers']
+    commands = ir['commands']
+    count = len(commands)
+    require((count == 1 if host == HOST else 2 <= count <= 4) and len(routes) == count and
+            all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
+    entries, names, buttons, targets = [], set(), set(), set()
+    for raw in commands:
+        command = dict(raw['entries'])
+        name = command.get('name', '').strip('"')
+        button = policy['buttons'].get(command.get('command'))
+        require(name and name not in names and len(command) == len(raw['entries']) and
+                command.get('time') == '1' and command.get('command') in ('x', 'y', 'z', 'a', 'b', 'c') and
+                button in ('LightPunch','HeavyPunch','LightKick','HeavyKick') and button not in buttons,
+                'requires distinct single mapped attack buttons and one-tick commands')
+        names.add(name)
+        buttons.add(button)
+        matches = [route for route in routes if route['type'] == 'changestate' and
+                   len(route['stateDependencies']) == 1 and controlled_input(route, name)]
+        require(len(matches) == 1, 'requires exactly one owned literal entry per command')
+        entry, = matches[0]['stateDependencies']
+        require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and entry not in targets,
+                'requires distinct controlled root action entries')
+        targets.add(entry)
+        entries.append(dict(state=entry, button=button))
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
-    require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and
-            local in (Counter([entry]), Counter([entry, 52])),
-            'requires a controlled action and at most one authored host landing')
-    action, = (s for s in ir['states'] if s['number'] == entry)
-    head = dict(action['entries'])
-    require(head.get('ctrl') == '0' and head.get('type') == 'S' and head.get('movetype') == 'A' and
-            head.get('physics') == 'N' and len(head) == len(action['entries']) and
-            all(c['type'] in ('hitdef', 'null', 'changestate') for c in action['controllers']),
-            'requires a grounded action with locked control and no unowned effects')
-    transfers = [c for c in action['controllers'] if c['type'] == 'changestate']
-    require(len(transfers) == 1 and transfers[0] is action['controllers'][-1] and
-            transfers[0]['stateDependencies'] == [0] and dict(transfers[0]['entries']).get('ctrl') == '1' and
-            trigger_expression(transfers[0]['entries']) == parse_expression('animtime=0'),
-            'requires an exact controlled AIR-end return to the selected common root')
-    # The normal adapter independently validates the complete route, all
-    # controller fields, command, action duration, hitboxes and damage.
+    require(local in (Counter(targets), Counter(targets | {52})),
+            'requires exactly the controlled actions and at most one authored host landing')
+    for entry in targets:
+        action, = (s for s in ir['states'] if s['number'] == entry)
+        head = dict(action['entries'])
+        require(head.get('ctrl') == '0' and head.get('type') == 'S' and head.get('movetype') == 'A' and
+                head.get('physics') == 'N' and len(head) == len(action['entries']) and
+                all(c['type'] in ('hitdef', 'null', 'changestate') for c in action['controllers']),
+                'requires a grounded action with locked control and no unowned effects')
+        transfers = [c for c in action['controllers'] if c['type'] == 'changestate']
+        require(len(transfers) == 1 and transfers[0] is action['controllers'][-1] and
+                transfers[0]['stateDependencies'] == [0] and dict(transfers[0]['entries']).get('ctrl') == '1' and
+                trigger_expression(transfers[0]['entries']) == parse_expression('animtime=0'),
+                'requires an exact controlled AIR-end return to the selected common root')
+    # Every source entry independently passes the existing action adapter;
+    # no extra command, duplicated button, fallback or unowned state is admitted.
     neutral = dict(state=0, initialAnimation=birth['action'], inheritAnimation=True, sourceAirClock=True,
-                   commonProgram=body, commonOwner=fighter_id, commonHost=HOST,
-                   commonEntry=dict(state=entry, button=policy['buttons'][command['command']]))
+                   commonProgram=body, commonOwner=fighter_id, commonHost=host)
+    if host == HOST:
+        neutral['commonEntry'] = entries[0]
+    else:
+        neutral['commonEntries'] = sorted(entries, key=lambda e: e['state'])
     clock = dict(model='finite-owned-air/control-before-advance', rootModeSlots=[])
     needed = {0, 5}
     if 52 in local:

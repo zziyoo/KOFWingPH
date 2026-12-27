@@ -13,8 +13,7 @@ public sealed partial class SourceRootNeutralProgram
 {
     private readonly SourceCommonStateProgram? _common;
     private readonly string? _owner;
-    private readonly int _action;
-    private readonly InputBits _button;
+    private readonly IReadOnlyDictionary<int, InputBits> _commonEntries = new ReadOnlyDictionary<int, InputBits>(new Dictionary<int, InputBits>());
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
 
@@ -22,27 +21,42 @@ public sealed partial class SourceRootNeutralProgram
     // neutral CNS instructions or fallback when an external transfer fails.
     private SourceRootNeutralProgram(JsonElement row, JsonElement common)
     {
+        string? host = row.GetProperty("commonHost").GetString();
+        bool setHost = host == "controlled-standing-set-v1";
         string[] fields = ["state", "initialAnimation", "inheritAnimation", "sourceAirClock", "animations",
-            "commonProgram", "commonHost", "commonOwner", "commonEntry"];
+            "commonProgram", "commonHost", "commonOwner", setHost ? "commonEntries" : "commonEntry"];
         bool landing = row.TryGetProperty("commonLanding", out var landingBody);
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         _common = SourceCommonStateProgram.Parse(common);
         _owner = row.GetProperty("commonOwner").GetString();
-        var entry = row.GetProperty("commonEntry");
-        Fields(entry, "state", "button");
-        _action = entry.GetProperty("state").GetInt32();
-        _button = entry.GetProperty("button").GetString() switch {
-            "LightPunch" => InputBits.LightPunch, "HeavyPunch" => InputBits.HeavyPunch,
-            "LightKick" => InputBits.LightKick, "HeavyKick" => InputBits.HeavyKick,
-            _ => throw new ArgumentException("Invalid common root button.")
-        };
+        JsonElement[] entries = setHost ? row.GetProperty("commonEntries").EnumerateArray().ToArray() :
+            [row.GetProperty("commonEntry")];
+        if (setHost && entries.Length is < 2 or > 4)
+            throw new ArgumentException("Common entry set requires two to four distinct buttons.");
+        var bindings = new Dictionary<int, InputBits>();
+        var seenButtons = new HashSet<InputBits>();
+        foreach (var entry in entries)
+        {
+            Fields(entry, "state", "button");
+            int action = entry.GetProperty("state").GetInt32();
+            var button = entry.GetProperty("button").GetString() switch {
+                "LightPunch" => InputBits.LightPunch, "HeavyPunch" => InputBits.HeavyPunch,
+                "LightKick" => InputBits.LightKick, "HeavyKick" => InputBits.HeavyKick,
+                _ => throw new ArgumentException("Invalid common root button.")
+            };
+            if (action is <= 0 or > 9_999_999 or 40 or 50 or 52 or 5900 ||
+                !bindings.TryAdd(action, button) || !seenButtons.Add(button))
+                throw new ArgumentException("Ambiguous or unproved common root entry.");
+        }
+        if (setHost && !bindings.Keys.SequenceEqual(bindings.Keys.Order()))
+            throw new ArgumentException("Common entry set must use canonical state order.");
+        _commonEntries = new ReadOnlyDictionary<int, InputBits>(bindings);
         State = row.GetProperty("state").GetInt32();
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (row.GetProperty("commonHost").GetString() != "controlled-standing-v1" ||
-            string.IsNullOrEmpty(_owner) || _action is <= 0 or > 9_999_999 or 40 or 50 or 52 or 5900 ||
-            State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1") ||
+            string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
         RootModeSlots = [];
@@ -90,34 +104,46 @@ public sealed partial class SourceRootNeutralProgram
         IReadOnlyList<MoveDefinition> moves)
     {
         if (!IsCommon) return;
-        if (_owner != fighterId || moves.Count != 1 || commands.Count != 1)
-            throw new ArgumentException("Common root must have one owned action and command.");
-        var move = moves[0];
-        var cmd = commands[0];
-        if (move.SourceProgram is not {} p || p.State != _action || p.RootNeutralReturn != State ||
-            p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != "S" ||
-            p.Controllers.Any(c => c.Kind is not ("hitdef" or "null")) || move.Attacks.Count == 0 ||
-            !_air.TryGetValue(p.Animation, out var action) || action.Total != move.TotalFrames ||
-            !p.FrameStarts.SequenceEqual(action.Starts) || action.LoopStart.HasValue ||
-            !_air.Keys.ToHashSet().SetEquals(new[] { 0, 5, p.Animation, _landingAir ?? 0 }) ||
-            move.MoveId != fighterId + "State" + _action.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
-            move.AllowedFrom != MoveAllowedStates.Standing || move.CommandId != move.MoveId ||
-            move.Cancels.Count != 0 || move.ReservedCancels.Count != 0 || move.IsFollowUp ||
-            move.ControlReturnsAt.HasValue || move.ContactTransition != null || move.InputFollowUp != null ||
-            move.GuardCancel != null || move.SuperPause != null || move.AirMotion != null ||
-            move.Throws.Count != 0 || move.Projectiles.Count != 0 || move.Reversals.Count != 0 ||
-            !move.ExcludeFromActionBuffer || move.ActionBufferFrames.HasValue ||
-            cmd.CommandId != move.CommandId || cmd.AliasOf != null || cmd.RequiredButtons != _button ||
-            !cmd.ExactButtons || cmd.DirectionSequence.Count != 0 || cmd.MatchHeldChord ||
-            cmd.MaxSequenceFrames != 1 || cmd.BufferLifetimeFrames != 0 || cmd.ButtonToleranceFrames != 0 ||
-            cmd.BufferPolicy != null || cmd.ReserveGroundInput)
-            throw new ArgumentException("Unproved external root action, input permission or return.");
+        if (_owner != fighterId || moves.Count != _commonEntries.Count || commands.Count != _commonEntries.Count)
+            throw new ArgumentException("Common root needs exactly the owned actions and commands.");
+        var seen = new HashSet<int>();
+        var seenCommands = new HashSet<string>(StringComparer.Ordinal);
+        var expectedAir = new HashSet<int> { 0, 5, _landingAir ?? 0 };
+        foreach (var move in moves)
+        {
+            if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
+                !seen.Add(p.State) || p.RootNeutralReturn != State ||
+                p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != "S" ||
+                p.Controllers.Any(c => c.Kind is not ("hitdef" or "null")) || move.Attacks.Count == 0 ||
+                !_air.TryGetValue(p.Animation, out var action) || action.Total != move.TotalFrames ||
+                !p.FrameStarts.SequenceEqual(action.Starts) || action.LoopStart.HasValue ||
+                move.MoveId != fighterId + "State" + p.State.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
+                move.AllowedFrom != MoveAllowedStates.Standing || move.CommandId != move.MoveId ||
+                move.Cancels.Count != 0 || move.ReservedCancels.Count != 0 || move.IsFollowUp ||
+                move.ControlReturnsAt.HasValue || move.ContactTransition != null || move.InputFollowUp != null ||
+                move.GuardCancel != null || move.SuperPause != null || move.AirMotion != null ||
+                move.Throws.Count != 0 || move.Projectiles.Count != 0 || move.Reversals.Count != 0 ||
+                !move.ExcludeFromActionBuffer || move.ActionBufferFrames.HasValue)
+                throw new ArgumentException("Unproved external root action, input permission or return.");
+            expectedAir.Add(p.Animation);
+            var matching = commands.Where(cmd => cmd.CommandId == move.CommandId).ToArray();
+            if (matching.Length != 1 || !seenCommands.Add(move.CommandId))
+                throw new ArgumentException("Missing or duplicated owned common command.");
+            var cmd = matching[0];
+            if (cmd.AliasOf != null || cmd.RequiredButtons != button || !cmd.ExactButtons ||
+                cmd.DirectionSequence.Count != 0 || cmd.MatchHeldChord || cmd.MaxSequenceFrames != 1 ||
+                cmd.BufferLifetimeFrames != 0 || cmd.ButtonToleranceFrames != 0 || cmd.BufferPolicy != null ||
+                cmd.ReserveGroundInput)
+                throw new ArgumentException("Unproved external root action, input permission or return.");
+        }
+        if (!_air.Keys.ToHashSet().SetEquals(expectedAir))
+            throw new ArgumentException("Unowned common root AIR inventory.");
     }
 
     // Check permission before the FSM advances recovery. A button pressed on
     // the outgoing action's final boundary cannot steal the returning Time=0.
     internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits) =>
-        bits == _button && (frame == 0 || fighter.SourceNeutral is { State: 0, Ticks: > 0 }) &&
+        _commonEntries.Values.Contains(bits) && (frame == 0 || fighter.SourceNeutral is { State: 0, Ticks: > 0 }) &&
         fighter.LogicState == FighterLogicState.Standing && fighter.MoveId == null && AdmitsMotion(fighter);
 
     internal bool HasCommonLanding => _landingAir.HasValue;

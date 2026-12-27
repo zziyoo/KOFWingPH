@@ -496,7 +496,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
             if common_host:
-                neutral=common_root.standing(library,ir,policy,fighter_id)
+                neutral=common_root.standing(library,ir,policy,fighter_id,host=domain['commonRootHost'])
             else:
                 neutral=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
                                       native_standing_turn=domain.get('nativeStandingTurn') is True)
