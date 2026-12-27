@@ -16,6 +16,8 @@ public sealed record RootThrowContract(string Left, string Right, int LeftLife=1
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ProgramId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? DashIssuer { get; init; }
     internal RootThrowRoute Route { get; init; } = RootThrowRoute.Mirror;
     internal int Envelope => View==RootThrowView.Wide ? 385 : 295;
     internal int FirstGameTime => Opening switch {
