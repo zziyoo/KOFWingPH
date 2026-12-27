@@ -1,0 +1,19 @@
+# Q40 — actual Krizalid authored neutral and ordered global-prefix execution
+
+Base Q39. Generic restricted lowering of the actual authorized Krizalid archive, not a fixture replacement. It binds its selected authored State 0 and actual public State 20, the selected archive's complete -3/-2/-1 inventories (20/5/95) and explicit date-version/default coordinate scope. No proprietary source or generated product is committed.
+
+Compiler translates separately ordered triggerall fields and numbered groups, retains all controller sites and per-file digests, and records a digest-only opaque predicate for each unsupported expression. A reached opaque predicate or unlinked controller/transfer throws; the original engine's ability to compile these opaque expressions is not asserted by this product. No AI or attack command is accepted. Initial own integer bank and recognized command names are explicit caller observations, not a fabricated command recognizer or opening state. C# dispatch consumes two roots' shared SourceRandomFrame, executes actual -3/-2/-1 in order, source-owned literal VarSet and authored State0, and selected public State20. Native actionPrepare (char.go 12224–12280) precedes global actionRun (12429–12463), and stateChange1 writes PreviousStateNo and Time=0. Native CNS boolean operators within a single field are eager (compiler.go 5971–6045); separate triggerall and numbered fields short circuit (7406–7445). This matters: a late global sound predicate consumes Random every active idle/walk tick even though it never reaches its body; two earlier sound predicates consume extra draws on StateTime 1. Default coordinates 320x240 come from native char.go 3498/4248. Physics is local source unit-scale position-before-friction and cutoff (10120–10135), exact binary32. No collision, wall, guard, global pause, or native title-screen/lifecycle assertion; standing/walk only in opposite-facing no-contact geometry.
+
+## Actual evidence
+
+Original archive SHA-256 matches frozen Krizalid. Product is generated locally by `tools/Q40/product.py`, then interpreted using `tools/Q40/ActualNeutralCheck`. Red absent compiler, then actual unsupported nearest-enemy facing operand; implemented explicit singleton-opponent redirected facing in this slice. Green: four seeds, 448 paired steps and snapshot restores, 896 actor phases (192 walking,704 idle), 110336 controller sites,434237 expression visits,4488 local writes,1104 shared random draws,96 native entry/brake transfers,96 AIR changes,16 rejected CPU, attack, FF and unowned command entries. Extended idle crosses Time 40 and executes timed variable reset. No state mutation on replay. Q38 authored-fixture live regression 16 contacts/payments/returns/next attacks,528 restored steps; Q8 82 Python passed; existing CS8602 warning only.
+
+This creates a **source-local two-root controller execution**, not BattleSimulation/Ikemen native match. Whole-character/install closure remains 0/5; Q39 actual 28-row baseline is unchanged by design because this is a separate explicit product, but matrix not rerun in Q40. Next integrate a real opt-in BattleSimulation root host at pre-global actionPrepare, shared random/state snapshot, explicit command observation and stage/geometry boundary, without substituting a Standing adapter. Then prove actual command FF/BB, normal attacks, common guard/receive, opening and jump chains.
+
+## Reproduction
+```sh
+python3 -B tools/Q40/product.py --archives <private-original-directory> --engine <pinned-ikemen> --out <private-product.json>
+dotnet run --project tools/Q40/ActualNeutralCheck/ActualNeutralCheck.csproj -c Release -- <private-product.json>
+```
+
+Private product digest: `f8e65c1a54da25b0c3a9469d9c034efc6d4ca18f97914b80515c936b665b5e42`. 79 distinct authored command names; six opaque trigger fields, none reached in successful controlled observations.
