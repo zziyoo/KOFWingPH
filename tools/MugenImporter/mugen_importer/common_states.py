@@ -270,3 +270,19 @@ def compile_jump_start(sources, raw_air):
     return dict(program=p,dependency=dict(target=50,kind='changestate',line=115,file=FILE,
                 provider='ikemen-common-zss' if 50 in library['selected'] else 'archive',
                 dependencyClosed=False,finalLinked=False),dependencyClosed=False,finalLinked=False)
+
+
+def compile_crouch(sources, raw_air):
+    """Generate selected public 10/11/12, without claiming a live host."""
+    from .common_crouch import program as crouch_program
+    from .source_ir import build_ir
+    ir=build_ir(sources,raw_air)
+    library=compile_library(sources,raw_air,ir,standing_only=True)
+    require(library is not None,'crouch source requires an explicit verified external library')
+    p=crouch_program(sources.native_common,library,ir,require,PIN[FILE])
+    dependencies=[]
+    for source,target,line in ((10,11,49),(12,0,68)):
+        dependencies.append(dict(source=source,target=target,kind='changestate',line=line,file=FILE,
+            provider='ikemen-common-zss' if target in library['selected'] else 'archive',
+            dependencyClosed=False,finalLinked=False))
+    return dict(program=p,dependencies=dependencies,dependencyClosed=False,finalLinked=False)

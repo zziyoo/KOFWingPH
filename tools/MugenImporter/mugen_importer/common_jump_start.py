@@ -23,7 +23,7 @@ def instructions(lines, require):
             return [line,'sysvar',expr(m[1]),expr(m[2])],i+1
         if m:=re.fullmatch(r'let ([a-z][a-z0-9_]*) = (.+);',code):
             return [line,'let',m[1],expr(m[2])],i+1
-        if m:=re.fullmatch(r'(velSet|changeState)\{(.+)\}',code):
+        if m:=re.fullmatch(r'(velSet|velMul|changeState|changeAnim)\{(.+)\}',code):
             fields=[]
             for field in m[2].split(';'):
                 name,sep,value=field.strip().partition(':')
