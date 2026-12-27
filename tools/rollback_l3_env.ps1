@@ -1,5 +1,6 @@
 # Dot-source before invoking any L3 tool in this PowerShell session.
-$root = 'D:\KOF-L3'
+param([ValidateSet('D:\KOF-L3','D:\KOF-L4')][string]$RollbackRoot = 'D:\KOF-L3')
+$root = $RollbackRoot
 foreach ($name in 'tmp','home','cache','roaming','local','nuget','proof','out','bin') {
     New-Item -ItemType Directory -Force -Path "$root\$name" | Out-Null
 }

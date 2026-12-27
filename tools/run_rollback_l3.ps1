@@ -2,13 +2,17 @@
 param(
     [ValidateSet('Baseline','Grid','Soak','Audit','Cold','Parity')][string]$Suite = 'Grid',
     [switch]$RequireIdle,
+    [switch]$L4,
     [ValidateRange(1,50)][int]$Matches = 10,
     [ValidateRange(1024,65534)][int]$Port = 29731,
     [string]$Tag = (Get-Date -Format yyyyMMdd-HHmmss-fff)
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\rollback_l3_env.ps1"
+if ($L4) {
+    if ($Suite -in 'Baseline','Parity') { throw 'L4 uses traced runs.' }
+    . "$PSScriptRoot\rollback_l4_env.ps1"
+} else { . "$PSScriptRoot\rollback_l3_env.ps1" }
 if (![regex]::IsMatch($Tag, '^[a-zA-Z0-9_-]+$')) { throw 'Use a simple run tag.' }
 $failed = @()
 function Invoke-FriendTrial([string]$Network,[int]$Delay,[int]$Count=1,[string]$Fault='none') {
@@ -38,7 +42,11 @@ function Invoke-FriendTrial([string]$Network,[int]$Delay,[int]$Count=1,[string]$
     try {
         & "$PSScriptRoot\run_rollback_pair.ps1" @params *> "$evidence.log"
         if ($Fault -eq 'none') {
-            & python.exe -B "$PSScriptRoot\rollback_l3_summary.py" $evidence >> "$evidence.log"
+            if ($L4) {
+                & python.exe -B "$PSScriptRoot\rollback_l4_summary.py" --out "$evidence\summary" --require-post $evidence >> "$evidence.log"
+            } else {
+                & python.exe -B "$PSScriptRoot\rollback_l3_summary.py" $evidence >> "$evidence.log"
+            }
             if ($LASTEXITCODE) { throw 'Trace or offline reference validation failed.' }
         }
     }

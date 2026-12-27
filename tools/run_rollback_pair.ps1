@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Godot,
-    [string]$Evidence = "D:\KOF-L3\proof\$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
+    [string]$Evidence = "$(Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)\proof\$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
     [ValidateRange(1024,65535)][int]$Port = 27863,
     [ValidateRange(0,8)][int]$Delay = 2,
     [ValidateRange(1,24)][int]$Window = 8,
@@ -28,6 +28,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($Exported -and ($Build -or $Import)) { throw 'Build and import require the editor.' }
+if ($KeyProbe -and (!$Trace -or $Headless)) { throw 'Key probe requires a traced graphical trial.' }
+if ($Network -eq 'gap' -and $Transport -ne 'redundant') { throw 'Gap fixture requires redundant inputs.' }
 if ($RequireIdle) { $MeasureLoad = $true }
 if ($MeasureLoad) { . "$PSScriptRoot\rollback_l3_load.ps1" }
 if ($Ffmpeg) {

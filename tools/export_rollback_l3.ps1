@@ -1,12 +1,15 @@
 [CmdletBinding()]
-param([ValidateSet('baseline','candidate')][string]$Kind = 'candidate')
+param([ValidateSet('baseline','candidate')][string]$Kind = 'candidate', [switch]$L4)
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\rollback_l3_env.ps1"
+if ($L4) {
+    if ($Kind -ne 'candidate') { throw 'Use the L3 export for the comparison.' }
+    . "$PSScriptRoot\rollback_l4_env.ps1"
+} else { . "$PSScriptRoot\rollback_l3_env.ps1" }
 $project = if ($Kind -eq 'baseline') { "$root\base" } else { "$root\src" }
 $export = "$root\out\$Kind"
 $log = "$root\proof\export-$Kind-$(Get-Date -Format yyyyMMdd-HHmmss-fff)"
 if (Test-Path "$export\NewKOF.exe") { throw "Preserve existing output first: $export" }
-if (!(Test-Path $gd) -or !(Test-Path "$root\bin\Godot\_sc_")) { throw 'Use the self-contained Godot .NET editor under D:\KOF-L3.' }
+if (!(Test-Path $gd) -or !(Test-Path "$root\bin\Godot\_sc_")) { throw "Use the self-contained Godot .NET editor under $root." }
 if (!(Test-Path "$project\data\characters\terry98-mvp-d-default\default.fighter.json")) {
     throw 'Missing local Terry data. See docs/ROLLBACK_L3.md.'
 }
