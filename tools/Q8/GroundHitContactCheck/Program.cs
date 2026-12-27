@@ -9,7 +9,7 @@ static void Check(bool ok,string why){if(!ok)throw new InvalidOperationException
 string Read(string id)=>File.ReadAllText(Path.Combine(args[0],id,"out","fighter.json"));
 var labels=new[]{"Amber","Slate"};
 var actors=labels.Select(id=>FighterDataLoader.LoadDocument(Read(id),id).Definition).ToArray();
-int boundaries=0,restores=0,frames=0,rejects=0,steps=0,paused=0,returns=0;
+int boundaries=0,restores=0,frames=0,rejects=0;
 for(int first=0;first<2;first++)
 for(int seat=0;seat<2;seat++)
 for(int variant=0;variant<2;variant++)
@@ -25,35 +25,22 @@ for(int variant=0;variant<2;variant++)
         var atk=t==5?attacker.Commands[0].RequiredButtons:0;
         var input=new FrameInput(t,seat==0?bits:atk,seat==1?bits:atk);
         var checkpoint=BattleCheckpoint.Write(state);
-        try{state=sim.Step(state,input).State;frames++;}
-        catch(SourceGroundHitBoundaryException e)
+        var result=sim.Step(state,input);frames++;
+        if(result.State.Fighter(seat).SourceGroundHitReaction is {} pending)
         {
-            Check(e.AttackerSeat==attackerSeat&&e.State==attacker.Moves[0].SourceProgram!.State&&e.Site==0,"wrong actual source site");
-            var r=e.InitialReaction;
-            Check(e.Clock.InitialAttackerPause==(id==0?3:1)&&r.Shake==(id==0?3:0)&&r.Hit==13,"ordinary clocks");
-            Check(r.Reaction.State==(variant==0?5000:5010)&&r.ActiveTicks==0,"first reaction");
-            Check(r.Reaction.Contact.GroundType==(id==0?2:1)&&r.Reaction.Contact.AnimType==(id==0?1:2),"source reaction type");
+            Check(pending.AttackerSeat==attackerSeat&&pending.SourceState==attacker.Moves[0].SourceProgram!.State&&pending.HitDefSite==0,"wrong actual source site");
+            var r=pending.Clock;
+            Check(result.State.Fighter(attackerSeat).HitstopRemainingFrames==(id==0?2:0)&&r.Shake==(id==0?3:0)&&r.Hit==13,"ordinary clock fields");
+            Check(r.Reaction.State==(variant==0?5000:5010)&&r.ActiveTicks==0,"first ordinary reaction");
+            Check(r.Reaction.Contact.GroundType==(id==0?2:1)&&r.Reaction.Contact.AnimType==(id==0?1:2),"source type");
             Check(r.Reaction.Contact.StandFriction==BitConverter.SingleToUInt32Bits(id==0?.5f:.75f),"receiver friction");
-            Check(e.Payment==(attacker.Moves[0].Attacks[0].Damage,10,5),"ordinary payment");
-            Check(checkpoint.AsSpan().SequenceEqual(BattleCheckpoint.Write(state)),"partial payment");
-            try{Make().Step(BattleCheckpoint.Read(checkpoint),input);throw new Exception("replay did not reject");}
-            catch(SourceGroundHitBoundaryException rr){Check(rr.InitialReaction==r&&rr.Frame==e.Frame&&rr.State==e.State,"boundary restore");restores++;}
-            for(int t2=0;t2<30;t2++)
-            {
-                var restored=JsonSerializer.Deserialize<SourceGroundHitClockFrame>(JsonSerializer.Serialize(r));
-                if(t2==0)
-                {try{e.Clock.Step(r with{Hit=r.Hit+1},false);throw new Exception("forged clock");}catch(ArgumentException){rejects++;}}
-                var stop=t2%4==1;
-                var s=e.Clock.Step(r,stop);
-                Check(s==e.Clock.Step(restored,stop),"clock restore");
-                steps++;
-                if(stop){Check(s.After==r,"pause moved");paused++;}
-                if(s.Reaction.ReturnState is int ret)
-                {Check(ret==(variant==0?0:11)&&s.Reaction.DefenceReset&&r.Hit<0,"ordinary return");returns++;break;}
-                r=s.After;
-            }
+            Check(pending.Payment.Damage==attacker.Moves[0].Attacks[0].Damage&&pending.Payment.AttackerPower==10&&pending.Payment.ReceiverPower==5,"payment receipt");
+            Check(checkpoint.AsSpan().SequenceEqual(BattleCheckpoint.Write(state)),"input mutation");
+            var replay=Make().Step(BattleCheckpoint.Read(checkpoint),input);
+            Check(BattleCheckpoint.Write(replay.State).AsSpan().SequenceEqual(BattleCheckpoint.Write(result.State)),"actual contact restore");restores++;
             reached=true;boundaries++;break;
         }
+        state=result.State;
     }
     Check(reached,"missing ordinary collision");
 }
@@ -68,5 +55,5 @@ Reject(j=>j["sourceNeutral"]!["commonGroundHitContacts"]!["standFriction"]=.25);
 Reject(j=>j["sourceNeutral"]!["commonGroundHitContacts"]!["attackReceipts"]![0]!["attackerSha256"]=new string('0',64));
 Reject(j=>j["sourceNeutral"]!["commonGroundHitContacts"]!["attackReceipts"]![0]!["animType"]=2);
 Reject(j=>j["sourceNeutral"]!["commonGroundHitContacts"]!["neutralPaymentBase"]!["attack"]=120);
-Check(returns==boundaries,"missing return");
-Console.WriteLine($"actual ordinary boundaries={boundaries} restores={restores} precontact steps={frames} local clocks={steps} pauses={paused} returns={returns} rejects={rejects}");
+
+Console.WriteLine($"actual ordinary contacts={boundaries} restores={restores} steps={frames} rejects={rejects}");

@@ -668,6 +668,25 @@ public sealed partial class SourceRootNeutralProgram
         Validate(next);return next;
     }
 
+    internal SourceRootNeutralState StepGroundHitReturn(FighterState actor,int frame,SourceGroundHitFrame terminal,int target)
+    {
+        if(GroundHitContactOwner is null||actor.SourceGroundHitReaction is null||!terminal.TerminalRequested||!terminal.Control||
+            actor.LogicState!=FighterLogicState.Hitstun||actor.SourceNeutral is not null||!AdmitsMotion(actor)||
+            terminal.VelocityX!=0||actor.MoveId is not null)
+            throw new ArgumentException("Unproved ordinary source return owner.");
+        if(target==11&&terminal.Posture=="C")return ReturnToPublicCrouch(actor,frame);
+        if(target!=0||terminal.Posture!="S"||terminal.Animation is <5000 or >5027)
+            throw new ArgumentException("Unproved ordinary source return.");
+        // State 0's actual body selects 0 from the incoming non-5 AIR.
+        // The branch does not read AnimTime on that input. Commit exactly
+        // one new AIR tick, rather than a preseeded idle approximation.
+        var tick=_common!.Execute(new(0,terminal.Animation,0,0,0,true,true,0));
+        if(tick.RequestedState.HasValue||!tick.After.Control||tick.After.Animation!=0||tick.After.VelocityX!=0||tick.After.VelocityY!=0)
+            throw new ArgumentException("Unproved ordinary standing return body.");
+        var seed=Seed(frame,null,0);
+        return CommitPreparedFinite(seed,new(0,0,0,true)).State;
+    }
+
     internal bool OwnsPublicBackdash(FighterState fighter,RecognitionState recognition,InputBits raw,int frame)
     {
         if(!HasPublicBackdash||fighter.MoveId is not null)return false;

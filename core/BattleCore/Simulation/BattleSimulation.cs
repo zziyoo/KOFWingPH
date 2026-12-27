@@ -449,7 +449,7 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if(state.Fighters.Any(f=>f.SourceGuardReaction is not null)&&(_normalThrow!=null||_import!=null||_livePair!=null||_hasReflection||ReversalPlan!=null||_hitProbe!=null||_literalSeat!=null))
+        if(state.Fighters.Any(f=>f.SourceGuardReaction is not null||f.SourceGroundHitReaction is not null)&&(_normalThrow!=null||_import!=null||_livePair!=null||_hasReflection||ReversalPlan!=null||_hitProbe!=null||_literalSeat!=null))
             throw new ArgumentException("Source guard reaction requires its exclusive ordinary host.");
         // Check before any D/F host can consume, advance or replace a root.
         if (_hasReflection || state.StateVersion == BattleState.StrikeSequenceVersion)
@@ -588,6 +588,7 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(state);
         var sourceGuardAdvance=PrepareSourceGuardReaction(state,input);
+        var sourceGroundAdvance=PrepareSourceGroundHit(state,input);
         if ((state.RoundOutro.WinnerTick.HasValue || state.RoundOutro.SelectorDomain) &&
             (!_playRoundEndOutro || _sourceObjects is null || state.RoundOutro.SelectorDomain && _training is not null))
             throw new ArgumentException("Winner presentation checkpoint requires its opted-in plan and round mode.");
@@ -1191,6 +1192,11 @@ public sealed partial class BattleSimulation
                 // Native guarded recoil enters the ordinary geometry phase
                 // before stage clamp, push and contact; legacy friction stays zero.
                 x=sourceGuardMotion.ExpectedX;
+            }
+            else if(sourceGroundAdvance is {} sourceGroundMotion&&sourceGroundMotion.Seat==i)
+            {
+                if(logic!=FighterLogicState.Hitstun||tick.MoveId!=null||x!=fighter.PositionX||y!=fighter.PositionY||vx!=FixedPoint.Zero||vy!=FixedPoint.Zero)
+                    throw new ArgumentException("Competing ordinary hit movement.");
             }
             else if(publicGuardActive)
             {
@@ -2205,7 +2211,7 @@ public sealed partial class BattleSimulation
         IReadOnlyList<BattleEvent> events = CollectEvents(
             state.Frame, nextFighters, candidates, outcomes, attackActive,
             throwAttempts, throwResolution, timelineEvents, strikeClash,
-            projectileStep.Events, state.Round, nextRound, timeOverThisFrame, tech, reversed, reversingMoveId,sourceGuardAdvance?.PayNow);
+            projectileStep.Events, state.Round, nextRound, timeOverThisFrame, tech, reversed, reversingMoveId,sourceGuardAdvance?.PayNow,sourceGroundAdvance?.PayNow);
 
         // ── 第 9 阶段：朝向更新（D72）——基于结算后的最终状态与位置；
         //    被命中进入硬直的角色朝向冻结（非待机不转向）。
@@ -2318,7 +2324,7 @@ public sealed partial class BattleSimulation
             snapshotVersion = Math.Max(snapshotVersion,nextObjects.SnapshotVersion);
         if(nextObjects?.Explods is not null)snapshotVersion=BattleState.SourceExplodsVersion;
         if(nextObjects?.PhaseModel==true)snapshotVersion=BattleState.SourceObjectPhasesVersion;
-        RejectUnlinkedGroundHit(state,candidates,outcomes,nextFighters);
+        CommitGroundHit(state,candidates,outcomes,nextFighters,sourceGroundAdvance,nextRound.IsFinished||nextOutro.IsActive);
         for(int i=0;i<nextFighters.Length;i++)
             if(outcomes[i] is not null&&(state.Fighter(i).SourceNeutral?.CommonGuardCursor is not null||
                 candidates[i].PublicWalkCursor?.CommonGuardCursor is not null))
@@ -3153,9 +3159,10 @@ public sealed partial class BattleSimulation
                 : ComboState.AfterHit(defenderState.Combo, attacker, defenderState.LogicState.IsHitReaction());
 
             var deferred=TryDeferSourceGuardPayment(state,fighters,candidates,outcomes,defender,settled);
-            var (healthAfter, appliedDamage) = deferred is not null ? (defenderState.Health,0) : _roster.SettleAttackDamage(
+            var ordinaryDeferred=TryDeferGroundHitPayment(state,fighters,candidates,outcomes,defender,settled);
+            var (healthAfter, appliedDamage) = deferred is not null || ordinaryDeferred is not null ? (defenderState.Health,0) : _roster.SettleAttackDamage(
                 attacker, defender, defenderState.Health, settled.Damage);
-            outcomes[defender] = settled with { Damage = appliedDamage, SourceGuardPayment=deferred };
+            outcomes[defender] = settled with { Damage = appliedDamage, SourceGuardPayment=deferred,SourceGroundHitPayment=ordinaryDeferred };
             if (settled.Blocked)
             {
                 fighters[defender] = defenderState with
@@ -3295,8 +3302,11 @@ public sealed partial class BattleSimulation
                     _roster.Fighter(defender).Movement,
                     settled.Launch ? recovery.HitLaunchGravity : defenderState.HitLaunchGravity);
             }
-            fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
-            fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
+            if(ordinaryDeferred is null)
+            {
+                fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
+                fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
+            }
         }
 
         // 每人取自己收到的最大停顿；D81 去重保证每个攻击实例只结算一次。
@@ -5093,7 +5103,7 @@ public sealed partial class BattleSimulation
         bool throwTech = false,
         MoveReversalContact? reversed = null,
         string? reversingMoveId = null,
-        SourceGuardReactionState? sourceGuardPayNow=null)
+        SourceGuardReactionState? sourceGuardPayNow=null,SourceGroundHitReactionState? sourceGroundPayNow=null)
     {
         List<BattleEvent>? events = null;
         int seq = 0;
@@ -5170,6 +5180,9 @@ public sealed partial class BattleSimulation
         if(sourceGuardPayNow?.Payment is {Damage:>0} guardDebit)
             Add(BattleEventType.SourceGuardDamage,sourceGuardPayNow.AttackerSeat,1-sourceGuardPayNow.AttackerSeat,
                 sourceGuardPayNow.MoveId,guardDebit.Damage);
+
+        if(sourceGroundPayNow?.Payment is {Damage:>0} ordinaryDebit)
+            Add(BattleEventType.SourceGroundHitDamage,sourceGroundPayNow.AttackerSeat,1-sourceGroundPayNow.AttackerSeat,sourceGroundPayNow.MoveId,ordinaryDebit.Damage);
 
         // ⑤ 攻击相杀（D98）：双方攻击在空中对撞 → 一条事件，无伤害。
         if (strikeClash)
@@ -5282,7 +5295,8 @@ public sealed partial class BattleSimulation
         int AcquisitionContactGroup = 0,
         int? AcquisitionHitDefController = null,
         int? HitPriority = null,
-        SourceGuardPayment? SourceGuardPayment = null);
+        SourceGuardPayment? SourceGuardPayment = null,
+        SourceGroundHitPayment? SourceGroundHitPayment = null);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

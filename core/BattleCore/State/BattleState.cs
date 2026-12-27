@@ -168,6 +168,12 @@ public sealed record BattleState
                     throw new ArgumentException("Literal checkpoint requires exactly one linked player root.");
                 literal.Validate(Fighters[seat],seat,frame);
             }
+        for(int seat=0;seat<2;seat++)if(Fighters[seat].SourceGroundHitReaction is {} ordinary)
+        {
+            if(stateVersion!=CurrentStateVersion||Fighters[1-seat].SourceGroundHitReaction!=null||Fighters[1-seat].SourceGuardReaction!=null||
+                round?.IsFinished==true||roundOutro?.IsActive==true||frame!=ordinary.ContactFrame+1+ordinary.Clock.ActiveTicks)
+                throw new ArgumentException("Ordinary source reaction requires its exclusive active frame.");
+        }
         foreach(var fighter in Fighters)if(fighter.SourceNeutral is {} neutral) {
             if(stateVersion<30 || round?.IsFinished==true || roundOutro?.IsActive==true)
                 throw new ArgumentException("Source root-neutral clock requires regular battle state.");

@@ -14,11 +14,12 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
-        bool guardReaction=false,guardPayment=false,guardMotion=false;
+        bool ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
         foreach (var fighter in fighters)
         {
+            ordinaryHit |= fighter.SourceGroundHitReaction is not null;
             guardReaction |= fighter.SourceGuardReaction is not null;
             guardPayment |= fighter.SourceGuardReaction?.Payment is not null;
             guardMotion |= fighter.SourceGuardReaction?.Motion is not null;
@@ -36,10 +37,11 @@ public static partial class BattleCheckpoint
 
         // Each of these hosts owns the same two roots. Guessing precedence
         // would silently lose one host's state on the next Step.
-        int owners = (guardReaction?1:0)+(sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
+        int owners = (ordinaryHit?1:0)+(guardReaction?1:0)+(sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if (ordinaryHit) return "Q38/C/SourceGroundHitReaction";
         if (guardReaction) return guardMotion?(guardPayment?"Q34/C/SourceGuardMotion+Payment":"Q34/C/SourceGuardMotion"):
             guardPayment?"Q33/C/SourceGuardPayment":"Q31/C/SourceGuardReaction";
         if (sequence) return "Q6/E/GroundReflection";

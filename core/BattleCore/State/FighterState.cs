@@ -129,6 +129,8 @@ public readonly record struct FighterState(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardReactionState? SourceGuardReaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGroundHitReactionState? SourceGroundHitReaction {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PendingNativeRoundAir {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeRoundBirthKey? PendingNativeRoundContext {get;init;}
@@ -260,6 +262,15 @@ public readonly record struct FighterState(
             Health!=debit.InitialLife-(guardHit.Clock.ActiveTicks>0?debit.Damage:0)||
             Power!=Math.Min(MaxPower,debit.InitialReceiverPower+(guardHit.Clock.ActiveTicks>0?debit.ReceiverPower:0)))))
             throw new ArgumentException("Invalid source guard reaction projection.");
+        if(SourceGroundHitReaction is {} gh && (LogicState!=FighterLogicState.Hitstun||SourceNeutral!=null||MoveId!=null||SourceGuardReaction!=null||
+            HitstopRemainingFrames!=0||PositionY!=FixedPoint.Zero||VelocityX!=FixedPoint.Zero||VelocityY!=FixedPoint.Zero||
+            GroundReaction!=default||StunRemainingFrames!=gh.ProjectionStun||gh.AttackerSeat!=1-Id||gh.Payment is null||!gh.Payment.Valid||
+            gh.Clock.ActiveTicks is <0 or >1200||gh.Clock.Shake is <0 or >600||gh.Clock.Hit is <-1 or >599||
+            gh.Clock.Reaction.TerminalRequested||gh.Clock.Reaction.State is not(5000 or 5001 or 5010 or 5011)||
+            gh.ContactFrame<gh.AttackStartFrame||gh.AttackStartFrame<0||gh.Payment.InitialLife>MaxHealth||
+            Health!=gh.Payment.InitialLife-(gh.Clock.ActiveTicks>0?gh.Payment.Damage:0)||
+            Power!=Math.Min(MaxPower,gh.Payment.InitialReceiverPower+(gh.Clock.ActiveTicks>0?gh.Payment.ReceiverPower:0))))
+            throw new ArgumentException("Invalid source ordinary hit projection.");
         SourceLocalPaletteFx?.Validate();
         if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.CommonGuardCursor is {} guard ? LogicState!=(guard.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing) || PositionY!=FixedPoint.Zero
             : neutral.State==105 ? LogicState!=FighterLogicState.BackDash || neutral.Ticks<=0

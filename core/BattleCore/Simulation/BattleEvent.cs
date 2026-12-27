@@ -120,6 +120,8 @@ public enum BattleEventType
     ProjectileDestroyed = 23,
     /// <summary>Deferred source guard chip actually debited; distinct from the earlier Blocked contact.</summary>
     SourceGuardDamage = 24,
+    /// <summary>Deferred ordinary source damage actually debited.</summary>
+    SourceGroundHitDamage = 25,
 }
 
 /// <summary>
