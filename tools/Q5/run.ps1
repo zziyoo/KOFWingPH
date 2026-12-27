@@ -34,11 +34,13 @@ try {
     if (Test-Path build/validation) {
         if ((Get-Item build/validation).LinkType) { throw 'Use a local D: build/validation directory' }
     }
+    New-Item -ItemType Directory -Force build/wall | Out-Null
     foreach ($seat in 'p1','p2') {
         if (!(Test-Path "build/wall/$seat")) {
             New-Item -ItemType Junction "build/wall/$seat" -Target "D:/KOF-D8/d13/build/wall/$seat" | Out-Null
         }
     }
+    # Q4's original launcher checks capacity for the simultaneous N/N2 output files.
     Invoke-Checked o2 @('pwsh','-NoProfile','-File','tools/Q4/replay_o2.ps1','-Work',"$w/o2",'-Reference',$ref)
     Invoke-Checked trajectory @('dotnet','run','--project','tools/Q5/Trajectory','-c','Release','--','.',
         "$ref/history/record.bin","$logs/trajectory.json")
@@ -53,7 +55,19 @@ try {
     Invoke-Checked matrix (@('python','-B','tools/R19E/batch_blocker_matrix.py','--archives') + $archives + @('--output',"$logs/matrix.csv"))
     Invoke-Checked r19e @('python','-B','-m','unittest','discover','-s','tools/R19E','-v')
     Invoke-Checked snapshots @('python','-B',"$tool/snapshots.py",'.','--a2')
-    Invoke-Checked full @('dotnet','test',$test,'-c','Release','--logger','trx;LogFileName=core.trx','--results-directory',$w)
+    Invoke-Checked core-build @('dotnet','build',$test,'-c','Release','-v:q')
+    $parts=[ordered]@{
+        legacy='FullyQualifiedName!~.R19'
+        shared='FullyQualifiedName~.R19&FullyQualifiedName!~.R19CNative&FullyQualifiedName!~.R19CRoot&FullyQualifiedName!~.R19E&FullyQualifiedName!~.R19F'
+        e='FullyQualifiedName~.R19E'
+        c='FullyQualifiedName~.R19CNative|FullyQualifiedName~.R19CRoot'
+        f='FullyQualifiedName~.R19F&FullyQualifiedName!~.R19F55'
+        f55='FullyQualifiedName~.R19F55'
+    }
+    foreach ($key in $parts.Keys) {
+        Invoke-Checked "core-$key" @('dotnet','test',$test,'-c','Release','--no-build','--filter',$parts[$key],
+            '--logger',"trx;LogFileName=$key.trx",'--results-directory',"$w/parts")
+    }
     Invoke-Checked opt-checked @('python','-B',"$tool/command_branch_regression.py",'D:/KOF-D8/d12','--pair',"$w/pair-checked")
     Invoke-Checked old @('python','-B','tools/Q/compare.py','--work',"$w/checked/old",'--reader',$dll,'--program',$env:R19_REAL_PROGRAM)
     Invoke-Checked branches @('python','-B','tools/Q3/compare.py','--work',"$w/checked/branches",'--reader',$dll)

@@ -40,8 +40,10 @@ def scope():
                   "tests/BattleCore.Tests/Q5MechanicsTests.cs", "tools/O2Replay/ReplayV29.cs"))
     require(all(p in extra or p.startswith(("tools/Q5/", "docs/integration-q5/")) for p in own - paths),
             "unrelated source or roster change")
-    require(not git("diff", "HEAD", "--name-only", "--", "core", "scripts", "data", "tests", "tools"),
-            "dirty implementation")
+    require(not git("status", "--porcelain", "--untracked-files=all", "--", "core", "scripts", "data",
+                    "tests", "tools", "NewKOF.csproj", "docs/integration-q4", "docs/integration-q3",
+                    "docs/integration-q", "docs/guard-counter-airtech", "docs/r19-root-command-first-hit"),
+            "dirty implementation or evidence")
     exact = []
     for path in sorted(paths & own):
         if git("rev-parse", P + ":" + path) == git("rev-parse", "HEAD:" + path):
@@ -49,12 +51,20 @@ def scope():
     require(all("docs/guard-counter-airtech/" + p in exact for p in ("frames.json", "replay.json")),
             "altered P evidence")
     return dict(q4=Q4, base=BASE, p=P, core=git("rev-parse", "HEAD:core/BattleCore"),
-                exact=len(exact), adapted=sorted(paths & own - set(exact)), support=sorted(extra))
+                exact=len(exact), adapted=sorted((paths & own) - set(exact)), support=sorted(extra))
 
 
 def inventory(old_path, p_path, new_path):
     require(sha(old_path) == FROZEN["core"]["candidateTRX"], "expected frozen Q4 test run")
-    old, new = q4.outcomes(old_path), q4.outcomes(new_path)
+    old = q4.outcomes(old_path)
+    files = [new_path] if new_path.exists() else sorted((new_path.parent / "parts").glob("*.trx"))
+    new = Counter()
+    runs = {}
+    for trx in files:
+        rows = q4.outcomes(trx)
+        require(rows and not (new & rows), f"empty or overlapping test run {trx}")
+        new.update(rows)
+        runs[trx.name] = dict(count=rows.total(), sha256=sha(trx))
     require(old.total() == 6921 and not old-new, f"missing results: {(old-new).most_common(12)}")
     require(all(status == "Passed" for _, status in new), "failed or skipped test")
     added = new-old
@@ -75,7 +85,7 @@ def inventory(old_path, p_path, new_path):
     digest = lambda cases: hashlib.sha256(json.dumps(sorted(cases.elements())).encode()).hexdigest()
     require(digest(old) == FROZEN["core"]["outcomesSHA256"], "Q4 test identity")
     return dict(q4=old.total(), p=p_extra.total(), q5=local.total(), manualOptions=2, missing=0, failed=0, skipped=0, added=groups, passed=new.total(),
-                priorSHA256=digest(old), resultsSHA256=digest(new), trxSHA256=sha(new_path))
+                priorSHA256=digest(old), resultsSHA256=digest(new), runs=runs)
 
 
 def render(directory):
