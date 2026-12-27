@@ -11,13 +11,17 @@ internal static class NormalComparison
     {
         if(rooms.Length==0) throw new ArgumentException("Missing private ordinary traces.");
         var rows=new List<object>();
+        var refusals=new List<object>();
         foreach(string room in rooms)
         {
             var label=Path.GetFileName(room).Split('-');
             if(label.Length!=3 || label[2]!="0" ||
-               label[0] is not ("near" or "low" or "ko" or "wall" or "inside" or "break"))
+               label[0] is not ("near" or "low" or "ko" or "wall" or "inside" or
+                   "outside" or "break" or "air" or "clash" or "early" or "pursue"))
                 throw new ArgumentException("Unregistered ordinary input.");
             var name=label[0];
+            int? boundary=name switch {
+                "outside" or "clash"=>51, "air"=>43, "break"=>52, "early" or "pursue"=>130, _=>null };
             int a=int.Parse(label[1]),b=1-a;
             var tape=JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(room,"input.json")));
             var inputs=tape.GetProperty("inputs");
@@ -46,10 +50,30 @@ internal static class NormalComparison
                 InputBits Keys(int seat)
                 {
                     int keys=inputs[t][seat].GetInt32();
-                    Check((keys&~268)==0,"unexpected raw button");
-                    return (InputBits)(keys&12)|((keys&256)!=0 ? InputBits.HeavyPunch : 0);
+                    Check((keys&~269)==0,"unexpected raw button");
+                    return (InputBits)(keys&13)|((keys&256)!=0 ? InputBits.HeavyPunch : 0);
                 }
                 var pad=new FrameInput(t,Keys(0),Keys(1));
+                if (t==boundary)
+                {
+                    // This is a refused input, never an inferred throw miss or tech.
+                    // The independent native audit checks what happened afterwards.
+                    var before=BattleCheckpoint.Write(run.CurrentState);
+                    foreach(var session in new[]{run,replay})
+                    {
+                        try
+                        {
+                            session.StepExact(1,_=>pad);
+                            throw new InvalidDataException("Unproved normal input was accepted.");
+                        }
+                        catch(NotSupportedException)
+                        {
+                            Check(before.AsSpan().SequenceEqual(BattleCheckpoint.Write(session.CurrentState)),
+                                "partial mutation on refusal");
+                        }
+                    }
+                    break;
+                }
                 run.StepExact(1,_=>pad);
                 replay.StepExact(1,_=>pad);
                 var step=run.LastCommittedStep!;
@@ -131,14 +155,42 @@ internal static class NormalComparison
                 markers+=program.Cues(state).Count();
                 frames++;
             }
+            if(boundary!=null)
+            {
+                if(frames!=boundary || length<=frames) throw new InvalidDataException("Missing boundary input.");
+                refusals.Add(new {name,issuer=a,pairedPrefix=frames,refusedAt=boundary,
+                    digest=Convert.ToHexString(digest.GetHashAndReset())});
+                Console.WriteLine($"REFUSED {name}/{a} at {frames}");
+                continue;
+            }
             if(acquired==null || debit==null || binds!=35 || returned==null || released==null || markers!=7 ||
                run.CurrentState.SourceTargets!=null || (stood==null)!=run.CurrentState.Round.IsFinished)
                 throw new InvalidDataException("Incomplete normal throw.");
-            rows.Add(new {name,issuer=a,receiver=b,frames,slots,acquired,binds,markers,debit,returned,released,stood,
+            bool restarted=run.CurrentState.Round.IsFinished;
+            if (restarted)
+            {
+                var rematch=settings with { Round=settings.Round+1 };
+                var fresh=program.Open(true,rematch);
+                if(fresh.CurrentState.SourceTargets!=null || fresh.CurrentState.NormalThrow!.Payment!=null ||
+                    fresh.CurrentState.Fighter(b).Health!=settings.TargetLife || fresh.CurrentState.Round.IsFinished)
+                    throw new InvalidDataException("Stale KO or payment in rematch.");
+                // Repeat the actual same input prefix with a new round serial.
+                for(int t=0;t<=debit.Frame;t++)
+                {
+                    int raw=inputs[t][a].GetInt32();
+                    var key=(InputBits)(raw&12)|((raw&256)!=0 ? InputBits.HeavyPunch : 0);
+                    fresh.StepExact(1,_=>new FrameInput(t,a==0 ? key : 0,a==1 ? key : 0));
+                }
+                var state=program.Restore(BattleCheckpoint.Write(fresh.CurrentState));
+                if(state.SourceTargetRoundSerial!=rematch.Round || state.NormalThrow!.Payment!=debit ||
+                    fresh.LastCommittedStep!.Events.Count(e=>e.Type==BattleEventType.ThrowDamage)!=1)
+                    throw new InvalidDataException("Round identity or payment did not restart.");
+            }
+            rows.Add(new {name,issuer=a,receiver=b,frames,slots,acquired,binds,markers,debit,returned,released,stood,restarted,
                 ko=run.CurrentState.Round.IsFinished,digest=Convert.ToHexString(digest.GetHashAndReset())});
             Console.WriteLine($"PASS {name}/{a} {frames} ticks");
         }
-        File.WriteAllText(output,JsonSerializer.Serialize(new {image=NormalThrowProgram.ImageSha256,rows},
+        File.WriteAllText(output,JsonSerializer.Serialize(new {image=NormalThrowProgram.ImageSha256,rows,refusals},
             new JsonSerializerOptions{WriteIndented=true})+"\n");
     }
 }

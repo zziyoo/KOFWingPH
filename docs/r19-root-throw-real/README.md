@@ -1,5 +1,7 @@
 # F6 · 从原包生成的 1500 根投技
 
+后续 F8 候选另见[普通投 800 的转换与执行](normal.md)、[原生样本](normal-native.md)、[跑动 1500 边界](dash.md)和[回归核验](gates8.md)。本页保留 F6 原始口径。
+
 基线为 `fe06ff43c0ddc1232997a043577973b9e77e3759`。独立分支 `audit/r19-root-throw-real-1500` 在隐藏双根镜像中，从授权 ZIP 生成并链接一条地面 A 键投技路径。入口只接受固定版本、双方同源、已验证的开场与舞台配置。没有向角色表登记动作。正式角色、可见性、State1000 B/E 与 K2 均未改动。
 
 [转换与原始依赖](compiler.md) · [逐控制器登记](compiler.json) · [本轮原生重跑](native.md) · [Core 逐场回执](replay.json) · [配对验收](gates.md) · [旧图回放](old-graphs.json)
