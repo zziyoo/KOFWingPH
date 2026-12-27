@@ -596,6 +596,9 @@ public sealed partial class BattleSimulation
         for (int seat = 0; seat < state.Fighters.Count; seat++)
         {
             FighterState fighter = state.Fighters[seat];
+            if(_roster.Fighter(seat).SourceNeutral is {HasPublicCrouch:true} &&
+                fighter.LogicState==FighterLogicState.Crouching && fighter.SourceNeutral?.State is not (10 or 11))
+                throw new ArgumentException("Public crouch checkpoint lost its source owner.");
             if(_roster.Fighter(seat).SourceNeutral is {HasAuthoredJump:true} &&
                 fighter.LogicState==FighterLogicState.PreJump && fighter.SourceNeutral?.State!=40)
                 throw new ArgumentException("Authored preparation checkpoint lost its source owner.");
@@ -1031,6 +1034,16 @@ public sealed partial class BattleSimulation
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames,
                 horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right));
+            // The explicit source crouch clock owns posture and input lock.
+            // Preserve sampled Down in movementInput; no walk or Up transition
+            // may replace 10/11/12 before its source boundary.
+            if(definition.SourceNeutral is {HasPublicCrouch:true} && fighter.SourceNeutral is {State:10 or 11 or 12} crouch)
+            {
+                var posture=crouch.State==10 || crouch.State==11&&resolved.Down
+                    ? FighterLogicState.Crouching : FighterLogicState.Standing;
+                tick=new(posture,null,0,recognition.WithoutBufferedResults(),null);
+                resolved=default;
+            }
             if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);
             if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
             if(objectChoices is not null)
@@ -2252,6 +2265,7 @@ public sealed partial class BattleSimulation
             if(nextFighters[i].SourceNeutral is not null &&
                 ((nextFighters[i].SourceNeutral?.State==50 ? nextFighters[i].LogicState!=FighterLogicState.Airborne :
                  _roster.Fighter(i).SourceNeutral?.HasAuthoredJump==true && nextFighters[i].SourceNeutral?.State==40 ? nextFighters[i].LogicState!=FighterLogicState.PreJump :
+                 _roster.Fighter(i).SourceNeutral?.HasPublicCrouch==true && nextFighters[i].SourceNeutral?.State is 10 or 11 ? nextFighters[i].LogicState!=FighterLogicState.Crouching :
                  nextFighters[i].LogicState!=FighterLogicState.Standing) || nextFighters[i].MoveId is not null || nextRound.IsFinished || nextOutro.IsActive ||
                  !_roster.Fighter(i).SourceNeutral!.AdmitsMotion(nextFighters[i])))
                 nextFighters[i]=nextFighters[i] with {SourceNeutral=null};
@@ -2385,7 +2399,20 @@ public sealed partial class BattleSimulation
                 fighter=RetireSource(fighter);
             if(definition.SourceNeutral is {} rootNeutral) {
                 ref var c=ref candidates[i];
-                if(rootNeutral.HasAuthoredJump && c.LogicState==FighterLogicState.PreJump && c.MoveId is null)
+                if(rootNeutral.HasPublicCrouch && c.MoveId is null &&
+                    (before.SourceNeutral?.State is 10 or 11 or 12 && c.LogicState is FighterLogicState.Crouching or FighterLogicState.Standing ||
+                     before.SourceNeutral?.State==0 && before.LogicState==FighterLogicState.Standing && c.LogicState==FighterLogicState.Crouching))
+                {
+                    if(neutralEligible&&!frozen[i])
+                    {
+                        var updated=rootNeutral.StepPublicCrouch(before.SourceNeutral,fighter,state.Frame,c.MovementInput.DownHeld);
+                        fighter=fighter with{SourceNeutral=updated};
+                        c.LogicState=updated.State is 10 or 11?FighterLogicState.Crouching:FighterLogicState.Standing;
+                    }
+                }
+                else if(rootNeutral.HasPublicCrouch && c.LogicState==FighterLogicState.Crouching && c.MoveId is null && neutralEligible&&!frozen[i])
+                    throw new ArgumentException("Public crouch entry requires an owned stationary standing root.");
+                else if(rootNeutral.HasAuthoredJump && c.LogicState==FighterLogicState.PreJump && c.MoveId is null)
                 {
                     if(neutralEligible && !frozen[i])
                     {

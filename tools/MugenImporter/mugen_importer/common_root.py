@@ -19,9 +19,11 @@ AIR_HOST = 'controlled-standing-air-v1'
 JUMP_HOST = 'controlled-standing-authored-jump-v1'
 JUMP_SET_HOST = 'controlled-standing-authored-jump-set-v1'
 PUBLIC_JUMP_HOST = 'controlled-standing-common-jump-set-v1'
-SET_HOSTS = (SET_HOST, JUMP_SET_HOST, PUBLIC_JUMP_HOST)
+PUBLIC_CROUCH_HOST = 'controlled-standing-common-crouch-jump-set-v1'
+PUBLIC_JUMP_HOSTS = (PUBLIC_JUMP_HOST, PUBLIC_CROUCH_HOST)
+SET_HOSTS = (SET_HOST, JUMP_SET_HOST, *PUBLIC_JUMP_HOSTS)
 AUTHORED_JUMP_HOSTS = (JUMP_HOST, JUMP_SET_HOST)
-JUMP_HOSTS = (*AUTHORED_JUMP_HOSTS, PUBLIC_JUMP_HOST)
+JUMP_HOSTS = (*AUTHORED_JUMP_HOSTS, *PUBLIC_JUMP_HOSTS)
 AIR_HOSTS = (AIR_HOST, *JUMP_HOSTS)
 
 
@@ -163,12 +165,12 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                    len(route['stateDependencies']) == 1 and controlled_input(route, name)]
         require(len(matches) == 1, 'requires exactly one owned literal entry per command')
         entry, = matches[0]['stateDependencies']
-        require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and entry not in targets,
+        require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and (host!=PUBLIC_CROUCH_HOST or entry not in (10,11,12)) and entry not in targets,
                 'requires distinct controlled root action entries')
         targets.add(entry)
         entries.append(dict(state=entry, button=button))
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
-    require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host==PUBLIC_JUMP_HOST else (Counter(targets), Counter(targets | {52}))),
+    require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
             'requires exactly the controlled actions and at most one authored host landing')
     for entry in targets:
         action, = (s for s in ir['states'] if s['number'] == entry)
@@ -206,7 +208,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         row, = (s for s in ir['states'] if s['number'] == 40)
         neutral['authoredJump'] = authored_jump(row, ir, policy)
         needed.add(40)
-    if host==PUBLIC_JUMP_HOST:
+    if host in PUBLIC_JUMP_HOSTS:
         jump=[p['program'] for p in library['products'] if p['program']['state']==40]
         require(len(jump)==1 and policy['fighter']['movement'].get('preJumpFrames')==
                 dict(numerator=sum(jump[0]['durations']),denominator=1) and
@@ -222,6 +224,12 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 'public jump velocity cannot round-trip through the host fixed-point representation')
         neutral['commonJumpStart']=jump[0]
         needed.add(40)
+    if host==PUBLIC_CROUCH_HOST:
+        p=library.get('crouchProgram',{}).get('program')
+        require(p and {a['action'] for a in p['animations']}=={10,11,12},
+                'stationary crouch host does not admit external guard AIR6')
+        neutral['commonCrouch']=p
+        needed.update((10,11,12))
     return neutral, needed, [], None, birth, clock
 
 
@@ -235,7 +243,7 @@ def dispatch(library, report, ir, linked, landing_row):
             return dict(provider='archive', **winners[n])
         if n in library['selected']:
             return dict(provider='ikemen-common-zss', file=FILE, line=library['declarations'][str(n)],
-                        generated=n in generated)
+                        generated=n in generated or ('crouchProgram' in library and n in (10,11,12)))
         return dict(provider='missing')
 
     edges = []
@@ -246,7 +254,7 @@ def dispatch(library, report, ir, linked, landing_row):
     if landing_row:
         # This is an owned host entry. Never turn the landing into a CMD move
         # or silently grant the uncompiled source jump an executable route.
-        if jump and (jump_row or host==PUBLIC_JUMP_HOST):
+        if jump and (jump_row or host in PUBLIC_JUMP_HOSTS):
             edges.append(dict(kind='NewKOF-up-entry', source='free-jump-preparation', target=40,
                               destination=destination(40), finalLinked=linked))
         elif flight:
@@ -306,16 +314,28 @@ def dispatch(library, report, ir, linked, landing_row):
                 edges.append(dict(kind=kind, source=p['state'], target=n, file=FILE, line=line,
                                   destination=destination(n), condition=guard, finalLinked=False,
                                   excludedByHost='live-standing-only' if linked else None))
+    if host==PUBLIC_CROUCH_HOST:
+        for source,target,line,kind in ((0,10,None,'NewKOF-down-entry'),(10,11,49,'changestate'),
+                                          (11,12,None,'NewKOF-down-release'),(12,0,68,'changestate')):
+            edge=dict(kind=kind,source=source,target=target,destination=destination(target),finalLinked=linked)
+            if line is not None:edge.update(file=FILE,line=line,condition='animTime=0')
+            edges.append(edge)
     library['dispatch'] = dict(owner=report['fighterId'], library='executing-root', edges=edges,
                                host=report['sourceDomain'].get('commonRootHost'), finalLinked=linked,
                                wholeLibraryLinked=False)
     if not linked:
         return
     for product in library['products']:
-        if product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host==PUBLIC_JUMP_HOST and product['program']['state']==40:
+        if product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
             product.update(dependencyClosed=True, finalLinked=True)
+    if host==PUBLIC_CROUCH_HOST:
+        library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
     for row in report['states']:
-        if row['state'] == 0 or flight and row['state'] == 50 or host==PUBLIC_JUMP_HOST and row['state']==40:
+        if host==PUBLIC_CROUCH_HOST and row['state'] in (10,11,12):
+            row['closed']=True
+            for dep in row['dependencies']:
+                dep.update(dependencyClosed=True,finalLinked=True)
+        if row['state'] == 0 or flight and row['state'] == 50 or host in PUBLIC_JUMP_HOSTS and row['state']==40:
             row['closed'] = True
             for dep in row['dependencies']:
                 if row['state']!=40:dep['excludedByHost'] = 'live-standing-only'
@@ -325,11 +345,14 @@ def dispatch(library, report, ir, linked, landing_row):
     roots = {0, 52} if landing_row else {0}
     if flight: roots.add(50)
     if jump: roots.add(40)
+    if host==PUBLIC_CROUCH_HOST:roots.update((10,11,12))
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
     if flight: report['unroutedStates'].remove(50)
-    if host==PUBLIC_JUMP_HOST: report['unroutedStates'].remove(40)
+    if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
+    if host==PUBLIC_CROUCH_HOST:
+        for n in (10,11,12):report['unroutedStates'].remove(n)
 
 
 def revoke(report):
@@ -340,6 +363,7 @@ def revoke(report):
     for edge in lib['dispatch']['edges']:
         edge['finalLinked'] = False
         edge.pop('excludedByHost', None)
+    if 'crouchProgram' in lib:lib['crouchProgram'].update(dependencyClosed=False,finalLinked=False)
     for product in lib['products']:
         product.update(dependencyClosed=False, finalLinked=False)
     for row in report['states']:

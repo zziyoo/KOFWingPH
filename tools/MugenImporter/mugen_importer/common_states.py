@@ -160,7 +160,7 @@ def program(number, begin, end, lines, ir, source):
                 movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
 
 
-def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False):
+def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=False, public_crouch=False):
     source = getattr(sources, 'native_common', None)
     if source is None:
         require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
@@ -210,6 +210,10 @@ def compile_library(sources, raw_air, ir, *, standing_only=False, public_jump=Fa
         body=jump_program(source,library,ir,require,PIN[FILE])
         products.append(dict(program=body,dependencyClosed=False,finalLinked=False))
         products.sort(key=lambda p:p['program']['state'])
+    if public_crouch:
+        from .common_crouch import program as crouch_program
+        library['crouchProgram']=dict(program=crouch_program(source,library,ir,require,PIN[FILE]),
+                                      dependencyClosed=False,finalLinked=False)
     return library
 
 
@@ -218,7 +222,7 @@ def bind(library, dependency, kind):
     n = dependency['target']
     if not library or kind != 'changestate' or n not in library['selected']:
         return None
-    generated = any(p['program']['state'] == n for p in library['products'])
+    generated = any(p['program']['state'] == n for p in library['products']) or ('crouchProgram' in library and n in (10,11,12))
     dependency.update(adapter=None, provider='ikemen-common-zss',
                       definitionLine=library['declarations'][str(n)], sourceSha256=library['sha256'],
                       generated=generated, dependencyClosed=False, finalLinked=False)
@@ -252,6 +256,17 @@ def record(library, report):
         for key in ('parsed', 'generated', 'parsedAllSourceStates'):
             report['coverage'][key] = sorted(set(report['coverage'][key]) | {n})
         report['unroutedStates'] = sorted(set(report['unroutedStates']) | {n})
+    if 'crouchProgram' in library:
+        for row in library['crouchProgram']['program']['states']:
+            n=row['state'];deps=[]
+            if n in (10,12):
+                dep=dict(target=11 if n==10 else 0,adapter=None,file=FILE,line=49 if n==10 else 68)
+                bind(library,dep,'changestate');deps.append(dep)
+            report['states'].append(dict(state=n,file=FILE,line=row['line'],capability='ikemen-common-zss-crouch',
+                                         dependencies=deps,generated=True,closed=False,localSemantics=True))
+            for key in ('parsed','generated','parsedAllSourceStates'):
+                report['coverage'][key]=sorted(set(report['coverage'][key]) | {n})
+            report['unroutedStates']=sorted(set(report['unroutedStates']) | {n})
 
 
 def compile_jump_start(sources, raw_air):

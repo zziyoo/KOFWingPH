@@ -252,6 +252,7 @@ public readonly record struct FighterState(
         if(SourceNeutral is {} neutral && (MoveId is not null || (neutral.State==50
             ? LogicState!=FighterLogicState.Airborne || PositionY<=FixedPoint.Zero || neutral.Ticks<=0
             : neutral.State==40 && LogicState==FighterLogicState.PreJump ? PositionY!=FixedPoint.Zero || neutral.Ticks<=0
+            : neutral.State is 10 or 11 && LogicState==FighterLogicState.Crouching ? PositionY!=FixedPoint.Zero || neutral.Ticks<=0
             : LogicState!=FighterLogicState.Standing)))
             throw new ArgumentException("Source root-neutral data requires its matching root posture outside an action.");
         if(SourceAction is { MoveId: not null } source && (!IsInMove || source.MoveId!=MoveId || source.StartedFrame!=MoveStartedFrame))

@@ -22,6 +22,8 @@ public sealed partial class SourceRootNeutralProgram
     private readonly int _authoredJumpVelocity;
     private readonly SourceCommonJumpStartProgram? _publicJump;
     internal bool HasPublicJump => _publicJump is not null;
+    private readonly SourceCommonCrouchProgram? _publicCrouch;
+    internal bool HasPublicCrouch => _publicCrouch is not null;
     internal bool HasAuthoredJump => _authoredJumpTicks>0;
 
     // Disjoint wire dialect. The ZSS body itself executes, with no fabricated
@@ -30,7 +32,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool publicJumpHost = host == "controlled-standing-common-jump-set-v1";
+        bool crouchHost = host == "controlled-standing-common-crouch-jump-set-v1";
+        bool publicJumpHost = crouchHost || host == "controlled-standing-common-jump-set-v1";
         bool setHost = publicJumpHost || jumpSetHost || host == "controlled-standing-set-v1";
         bool jumpHost = jumpSetHost || host == "controlled-standing-authored-jump-v1";
         bool airHost = publicJumpHost || jumpHost || host == "controlled-standing-air-v1";
@@ -40,6 +43,7 @@ public sealed partial class SourceRootNeutralProgram
         if (airHost) fields = [..fields, "commonFlight"];
         if (jumpHost) fields = [..fields,"authoredJump"];
         if (publicJumpHost) fields = [..fields,"commonJumpStart"];
+        if (crouchHost) fields = [..fields,"commonCrouch"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         if (airHost)
         {
@@ -75,13 +79,19 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
         RootModeSlots = [];
         Automatic = [];
         PrefixCopies = [];
+        if(crouchHost)
+        {
+            _publicCrouch=SourceCommonCrouchProgram.Parse(row.GetProperty("commonCrouch"));
+            if(_publicCrouch.HasAnimation(6))throw new ArgumentException("The stationary crouch host does not admit guard recovery.");
+            if(_commonEntries.Keys.Any(x=>x is 10 or 11 or 12))throw new ArgumentException("Crouch states cannot be command actions.");
+        }
         var air = ReadAir(row);
         foreach (var a in common.GetProperty("animations").EnumerateArray())
         {
@@ -147,6 +157,24 @@ public sealed partial class SourceRootNeutralProgram
                 clock+=durations[i].GetInt32();
             }
         }
+        if(crouchHost)
+        {
+            foreach(var action in row.GetProperty("commonCrouch").GetProperty("animations").EnumerateArray())
+            {
+                int id=action.GetProperty("action").GetInt32();
+                var durations=action.GetProperty("durations");
+                if(!air.TryGetValue(id,out var timeline)||timeline.Held!=(id==11)||timeline.LoopStart.HasValue||
+                    timeline.Starts.Length!=durations.GetArrayLength())
+                    throw new ArgumentException("Missing owned public crouch AIR.");
+                int clock=0;
+                for(int i=0;i<timeline.Starts.Length;i++)
+                {
+                    if(timeline.Starts[i]!=clock)throw new ArgumentException("Public crouch AIR element drift.");
+                    clock+=durations[i].GetInt32()==-1?1:durations[i].GetInt32();
+                }
+                if(timeline.Total!=clock)throw new ArgumentException("Public crouch AIR duration drift.");
+            }
+        }
         if (landing)
         {
             Fields(landingBody, "state", "animation", "entryCtrl", "velocity", "onAnimEnd");
@@ -190,6 +218,7 @@ public sealed partial class SourceRootNeutralProgram
                 expectedAir.Add(40);
             }
         }
+        if(HasPublicCrouch)expectedAir.UnionWith([10,11,12]);
         foreach (var move in moves)
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
@@ -233,6 +262,11 @@ public sealed partial class SourceRootNeutralProgram
     {
         if (active.NativeOpeningExitReceipt != null || active.NativeOpeningBranchReceipt != null)
             return false;
+        if(HasPublicCrouch && active.State is 10 or 11 or 12)
+            return active.Animation==active.State && _air.TryGetValue(active.Animation,out var crouch) &&
+                (active.State==11 ? active.AnimationTick==Math.Min(Math.Max(0,active.Ticks-1),crouch.Total-1) :
+                    active.Ticks<=crouch.Total && active.AnimationTick==Math.Max(0,active.Ticks-1)) &&
+                active.AirControlTick==Math.Min(active.Ticks,crouch.Total);
         if(active.State==40)
             return HasAuthoredJump && active.Animation==40 && active.Ticks>=0 && active.Ticks<=_authoredJumpTicks &&
                 active.AirControlTick==active.Ticks && active.AnimationTick==Math.Max(0,active.Ticks-1) &&
@@ -286,6 +320,34 @@ public sealed partial class SourceRootNeutralProgram
             return new JumpLaunch(proposed.Kind,before.Facing==Facing.Right?x:-x,-y);
         }
         return new JumpLaunch(proposed.Kind,FixedPoint.Zero,FixedPoint.FromInt(_authoredJumpVelocity));
+    }
+
+    private SourceRootNeutralState SeedPublicCrouch(int state,int frame) =>
+        new(_fingerprint,state,0,state,0,frame){AirControlTick=0};
+
+    internal SourceRootNeutralState StepPublicCrouch(SourceRootNeutralState? prior,FighterState actor,int frame,bool down)
+    {
+        if(_publicCrouch is null || actor.Health<=0 || actor.PositionY!=FixedPoint.Zero ||
+            actor.VelocityX!=FixedPoint.Zero || actor.VelocityY!=FixedPoint.Zero || actor.MoveId is not null)
+            throw new ArgumentException("Public crouch requires its stationary host.");
+        var current=prior is {State:10 or 11 or 12} ? prior : SeedPublicCrouch(10,frame);
+        if(current.State==11&&!down)current=SeedPublicCrouch(12,frame);
+        Validate(current);
+        SourceCommonCrouchTick Execute(SourceRootNeutralState s) =>
+            _publicCrouch.Execute(new(s.State,s.Ticks,s.Animation,
+                s.State==11?checked(s.Ticks+1):s.AirControlTick!.Value-_air[s.Animation].Total,0,true));
+        var tick=Execute(current);
+        if(tick.RequestedState==11)
+        {
+            current=SeedPublicCrouch(11,frame);
+            tick=Execute(current);
+        }
+        else if(tick.RequestedState==0)
+            return StepCommon(Seed(frame,current.Animation,current.AnimationTick),actor,frame).State;
+        if(tick.RequestedState.HasValue||!tick.After.Control||tick.After.VelocityX!=0||tick.After.Animation!=current.Animation||
+            _publicCrouch.AdvanceClock(tick).VelocityX!=0)
+            throw new InvalidOperationException("Unproved public crouch controller result.");
+        return CommitPreparedFinite(current,new(current.Animation,current.AnimationTick,current.AirControlTick!.Value,true)).State;
     }
 
     internal SourceRootNeutralState SeedCommonFlight(int frame) => HasCommonFlight
