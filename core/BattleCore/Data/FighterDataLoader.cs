@@ -356,7 +356,9 @@ public static class FighterDataLoader
                     source, "movement.groundReaction")
                 : null, shortHopCanGuard: dto.ShortHopCanGuard,
             velocityBeforeGravity: dto.VelocityBeforeGravity,
-            advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source)),
+            advancedMovement: BuildAdvancedMovement(dto.AdvancedMovement, source),
+            automaticAirTechRise: dto.AutomaticAirTechRise is { } rise
+                ? Fraction(rise, source, "movement.automaticAirTechRise") : null),
         source, "movement");
 
     private static AdvancedMovementDefinition? BuildAdvancedMovement(AdvancedMovementDto? dto, string source)

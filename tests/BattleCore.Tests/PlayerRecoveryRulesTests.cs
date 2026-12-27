@@ -8,6 +8,7 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.Game;
 using Xunit;
 
 namespace NewKOF.BattleCore.Tests;
@@ -153,6 +154,165 @@ public sealed class PlayerRecoveryRulesTests
     }
 
     [Theory]
+    [InlineData(0, 1, true)]
+    [InlineData(0, -1, false)]
+    [InlineData(1, 1, false)]
+    [InlineData(1, -1, true)]
+    public void AutomaticRollAtEitherWallRisesTwentyFromContactOnlyOnce(int seat, int side, bool launched)
+    {
+        var (sim, initial) = Game();
+        FighterState[] fighters = initial.Fighters.ToArray();
+        fighters[seat] = fighters[seat] with {
+            Facing = side == 1 ? Facing.Left : Facing.Right,
+            PositionX = 640 * side, VelocityX = 2 * side,
+            LogicState = launched ? FighterLogicState.AirHitstun : FighterLogicState.Airborne,
+            PositionY = launched ? 32 : 20, VelocityY = launched ? -13 : 8,
+            HitLaunchGravity = launched ? FixedPoint.FromFraction(1, 2) : null,
+            JumpKind = launched ? JumpKind.None : JumpKind.HighJump
+        };
+        fighters[1 - seat] = fighters[1 - seat] with {
+            Facing = side == 1 ? Facing.Right : Facing.Left, PositionX = 578 * side
+        };
+        var state = new BattleState(initial.Frame, fighters, initial.StateVersion);
+        state = Step(sim, state, seat == 0 ? InputBits.None : A, seat == 0 ? A : InputBits.None).State;
+        var legacy = new BattleSimulation(new FightRoster(sim.Roster.Player1, sim.Roster.Player2));
+        FighterState original = Step(legacy, state).State.Fighter(seat);
+        Assert.False(original.IsInAirTech);
+        var hit = Step(sim, state);
+        state = hit.State;
+        var contact = state.Fighter(seat);
+        Assert.Equal(1, contact.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(original.PositionY, contact.PositionY); // No teleport on contact.
+        Assert.Equal(original.VelocityX, contact.VelocityX);
+        Assert.Equal(FixedPoint.FromRaw(launched ? 276708 : 309476), contact.VelocityY);
+        Assert.Equal(2, contact.HitstopRemainingFrames);
+        var peak = contact.PositionY;
+        for (int frame = 1; frame <= 80; ++frame)
+        {
+            var before = state.Fighter(seat);
+            var step = Step(sim, state);
+            state = step.State;
+            var after = state.Fighter(seat);
+            Assert.DoesNotContain(step.Events, e => e.Type == BattleEventType.Hit);
+            Assert.Equal(640 * side, after.PositionX);
+            if (frame <= 2)
+            {
+                Assert.Equal(contact.PositionY, after.PositionY);
+                Assert.Equal(contact.VelocityY, after.VelocityY);
+                Assert.Equal(1, after.RecoveryAfterHit.AutomaticAirTechTicks);
+                continue;
+            }
+            if (after.PositionY == FixedPoint.Zero) break;
+            Assert.Equal(before.VelocityY - FixedPoint.FromFraction(1, 2), after.VelocityY);
+            Assert.Equal(frame - 1, after.RecoveryAfterHit.AutomaticAirTechTicks);
+            if (after.PositionY > peak) peak = after.PositionY;
+            if (frame == 2 + 9) Assert.Equal(peak, after.PositionY);
+        }
+        Assert.InRange((peak - contact.PositionY).RawValue, 20 * FixedPoint.Scale - 4, 20 * FixedPoint.Scale + 4);
+        var landed = state.Fighter(seat);
+        Assert.Equal(FighterLogicState.Standing, landed.LogicState);
+        Assert.Equal(default, landed.RecoveryAfterHit);
+        Assert.Equal(FixedPoint.Zero, landed.VelocityY);
+        Assert.Null(landed.HitLaunchGravity);
+    }
+
+    [Fact]
+    public void RecordedJabAndRollbackDuringHitstopProduceTheSameAutomaticFlight()
+    {
+        var (sim, initial) = Game();
+        var start = WithAirborneDefender(initial);
+        var recording = new TrainingRecordings();
+        recording.StartRecording(start.Frame);
+        var state = start;
+        var steps = new List<BattleStepResult>();
+        for (int i = 0; i < 50; ++i)
+        {
+            InputBits bits = i == 0 ? A : InputBits.None;
+            recording.Current.Record(bits, state.Fighter(0).Facing);
+            steps.Add(Step(sim, state, bits));
+            state = steps[^1].State;
+        }
+        recording.StopRecording();
+        Assert.True(steps[1].State.Fighter(1).VelocityY > 0);
+        Assert.True(steps[2].State.Fighter(1).HitstopRemainingFrames > 0);
+        Assert.Equal(FighterLogicState.Standing, state.Fighter(1).LogicState);
+        foreach (int cursor in new[] { 0, 1, 3, 10 })
+        {
+            Assert.True(recording.StartPlayback(loop: false));
+            Assert.True(recording.Seek(cursor));
+            var replay = new BattleSimulation(sim.Roster);
+            state = cursor == 0 ? start : steps[cursor - 1].State;
+            for (int i = cursor; i < steps.Count; ++i)
+            {
+                Assert.True(recording.TryNext(state.Fighter(0).Facing, out var input));
+                var next = Step(replay, state, input);
+                Assert.Equal(steps[i].State.Fighters, next.State.Fighters);
+                Assert.Equal(steps[i].Events, next.Events);
+                state = next.State;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false, 25, 2)]
+    [InlineData(true, 25, 2)]
+    [InlineData(false, 0, 1)]
+    [InlineData(true, 0, 1)]
+    public void RiseIsDefenderAuthoredAndZeroKeepsTheOriginalVelocity(bool launcher, int numerator, int denominator)
+    {
+        var (_, initial) = Game();
+        var file = Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json");
+        var document = JsonNode.Parse(File.ReadAllText(file))!;
+        Assert.Equal(20, FighterDataLoader.Load(document.ToJsonString()).Movement.AutomaticAirTechRise);
+        var movement = document["movement"]!;
+        movement["automaticAirTechRise"] = new JsonObject { ["numerator"] = numerator, ["denominator"] = denominator };
+        movement["jumpGravity"] = new JsonObject { ["numerator"] = 56, ["denominator"] = 100 };
+        movement["velocityBeforeGravity"] = true; // Only applies while jumping, not in AirHitstun.
+        var target = FighterDataLoader.Load(document.ToJsonString());
+        var expected = FixedPoint.FromFraction(numerator, denominator);
+        Assert.Equal(expected.ToDouble(), FighterAuthoring.FromDefinition(target).Movement.AutomaticAirTechRise);
+        var attack = new AttackDefinition(40, 40, 70, 110, damage: 20, launchVelocityY: launcher ? 8 : 0,
+            launchGravity: launcher ? FixedPoint.FromFraction(3, 4) : null, knockdownFrames: launcher ? 7 : 0);
+        var source = new FighterDefinition("JabProbe", [new CommandDefinition("A", [], A)],
+            [new MoveDefinition("Jab", "A", 1, 1, 1, attacks: [attack])]);
+        var sim = new BattleSimulation(new FightRoster(source, target, usePlayerRecoveryRules: true));
+        var state = Step(sim, WithAirborneDefender(initial), A).State;
+        var baseline = Step(new BattleSimulation(new FightRoster(source, target)), state).State.Fighter(1);
+        state = Step(sim, state).State;
+        var contact = state.Fighter(1);
+        Assert.Equal(1, contact.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(baseline.PositionY, contact.PositionY);
+        Assert.Equal(baseline.HitLaunchGravity, contact.HitLaunchGravity);
+        Assert.Equal(0, contact.LandingKnockdownFrames);
+        if (expected == FixedPoint.Zero)
+        {
+            Assert.Equal(baseline.VelocityY, contact.VelocityY);
+            return;
+        }
+        var peak = contact.PositionY;
+        for (int tick = 1; tick <= 80 && state.Fighter(1).IsAirborne; ++tick)
+        {
+            state = Step(sim, state).State;
+            if (state.Fighter(1).PositionY > peak) peak = state.Fighter(1).PositionY;
+        }
+        Assert.InRange((peak - contact.PositionY - expected).RawValue, -4L, 4L);
+        Assert.False(state.Fighter(1).IsAirborne);
+    }
+
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(97, 1)]
+    [InlineData(20, 0)]
+    public void InvalidAutomaticRiseFailsAtLoad(int numerator, int denominator)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json");
+        var document = JsonNode.Parse(File.ReadAllText(path))!;
+        document["movement"]!["automaticAirTechRise"] =
+            new JsonObject { ["numerator"] = numerator, ["denominator"] = denominator };
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(document.ToJsonString()));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void AirTechUsesActualSurvivalInPracticeAcrossLandingAndASecondJump(bool preventKnockout)
@@ -172,10 +332,12 @@ public sealed class PlayerRecoveryRulesTests
         if (!preventKnockout)
         {
             Assert.False(state.Fighter(1).IsInAirTech);
+            Assert.True(state.Fighter(1).VelocityY < FixedPoint.Zero);
             return;
         }
 
         Assert.Equal(1, state.Fighter(1).RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.True(state.Fighter(1).VelocityY > FixedPoint.Zero);
         Assert.Equal(0, AirTechPose.Resolve(state.Fighter(1), true, false)?.Tick);
         for (int i = 0; i < 90 && (state.Fighter(0).IsInMove || state.Fighter(1).IsAirborne); i++)
             state = Step(sim, state).State;
@@ -218,8 +380,8 @@ public sealed class PlayerRecoveryRulesTests
             Assert.Equal(7, contact.State.Fighter(1).LandingKnockdownFrames);
     }
 
-    // R17-Q live traces: 626A/C -> close 5C and jumping into 5A. Reuse their
-    // precise contact heights and velocities; the 13 hitstop ticks are not flight.
+    // Restore old R17-Q snapshots (626A/C -> close 5C and jumping into 5A).
+    // Already in the roll: never inject velocity again, even at pose zero in hitstop.
     [Theory]
     [InlineData(1605632, -753664, true, 3, 7)]  // 24.5 high, falling at 11.5
     [InlineData(393216, -851968, true, 1, 2)]   // 6 high, falling at 13
@@ -486,6 +648,7 @@ public sealed class PlayerRecoveryRulesTests
         Assert.Equal("StandLight", Assert.Single(second.Events, e => e.Type == BattleEventType.Hit).MoveId);
         Assert.True(target.LastHitAttackStartFrame > first.State.Fighter(1).LastHitAttackStartFrame);
         Assert.Equal(1, target.RecoveryAfterHit.AutomaticAirTechTicks);
+        Assert.Equal(first.State.Fighter(1).VelocityY, target.VelocityY);
         Assert.Equal(0, AirTechPose.Resolve(target, true, false)?.Tick);
     }
 

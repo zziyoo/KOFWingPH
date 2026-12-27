@@ -2102,17 +2102,10 @@ public sealed class BattleSimulation
             // still receives air recovery; damage accounting keeps using the raw result.
             if (_roster.UsePlayerRecoveryRules && settled.CanAutoAirTech && SurvivesHit(healthAfter))
             {
-                // Take the successful hit and its hitstop, then use the existing fixed-point flight.
-                // The old knockdown plan cannot resume after the automatic roll.
                 FighterState recovery = fighters[defender];
-                fighters[defender] = recovery with
-                {
-                    HitLaunchGravity = settled.Launch ? recovery.HitLaunchGravity : defenderState.HitLaunchGravity,
-                    LaunchReaction = null,
-                    LandingKnockdownFrames = 0,
-                    LandingWakeupFrames = 0,
-                    RecoveryAfterHit = new HitRecoveryState(AutomaticAirTechTicks: 1),
-                };
+                fighters[defender] = PlayerHitRecovery.BeginAutomaticAirTech(recovery,
+                    _roster.Fighter(defender).Movement,
+                    settled.Launch ? recovery.HitLaunchGravity : defenderState.HitLaunchGravity);
             }
             fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
             fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);

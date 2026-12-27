@@ -38,12 +38,17 @@ public class R17RecoveryTests
     private static AirTechProfile Air(int minimum = 0, int protection = 2, bool descending = false) =>
         new(AB, minimum, 20, 5, protection, 3, 2, 1, descending);
 
-    [Fact]
-    public void AirTechUsesExplicitPermissionAndReturnsToNormalAirborneState()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AirTechUsesExplicitPermissionAndReturnsToNormalAirborneState(bool playerRules)
     {
         var (sim, state) = Setup(Air());
+        if (playerRules)
+            sim = new BattleSimulation(new FightRoster(sim.Roster.Player1, sim.Roster.Player2, usePlayerRecoveryRules: true));
         var next = Step(sim, state, AB | InputBits.Right);
         Assert.Equal(LaunchReactionPhase.AirTech, next.Fighter(0).LaunchReaction?.Phase);
+        Assert.Equal(default, next.Fighter(0).RecoveryAfterHit);
         Assert.Equal(3, next.Fighter(0).VelocityX.ToDouble());
         Assert.Equal(2, next.Fighter(0).VelocityY.ToDouble());
         Assert.Empty(next.Fighter(0).RecognitionState.Buffer);

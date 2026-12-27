@@ -334,6 +334,9 @@ public sealed class MovementDto
     [JsonPropertyName("jumpGravity")]
     public FractionDto? JumpGravity { get; set; }
 
+    [JsonPropertyName("automaticAirTechRise")]
+    public FractionDto? AutomaticAirTechRise { get; set; }
+
     [JsonPropertyName("horizontalJumpSpeed")]
     public FractionDto? HorizontalJumpSpeed { get; set; }
 

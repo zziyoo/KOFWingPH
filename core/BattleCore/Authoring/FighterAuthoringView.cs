@@ -126,7 +126,8 @@ public sealed record FighterAuthoringView(
         movement.ShortHopInitialVelocity.ToDouble(), movement.ShortHopCanGuard,
         movement.HighJumpInitialVelocity.ToDouble(), movement.JumpGravity.ToDouble(),
         movement.HorizontalJumpSpeed.ToDouble(), movement.VelocityBeforeGravity,
-        movement.AdvancedMovement is not null, movement.GroundReaction is not null);
+        movement.AdvancedMovement is not null, movement.GroundReaction is not null)
+        { AutomaticAirTechRise = movement.AutomaticAirTechRise.ToDouble() };
 
     private static AuthoringBody ToBody(FighterDefinition definition)
     {
@@ -304,7 +305,10 @@ public sealed record AuthoringMovement(
     double WalkForwardSpeed, double WalkBackwardSpeed, int PreJumpFrames,
     double ShortHopInitialVelocity, bool ShortHopCanGuard, double HighJumpInitialVelocity,
     double JumpGravity, double HorizontalJumpSpeed, bool VelocityBeforeGravity,
-    bool HasAdvancedMovement, bool HasGroundReaction);
+    bool HasAdvancedMovement, bool HasGroundReaction)
+{
+    public double AutomaticAirTechRise { get; init; } = MovementDefinition.DefaultAutomaticAirTechRise;
+}
 
 public sealed record AuthoringBody(
     double? GroundBodyFront, double? GroundBodyBack, double? AirBodyFront, double? AirBodyBack,
