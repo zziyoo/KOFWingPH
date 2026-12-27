@@ -1,0 +1,219 @@
+{
+  "archives": {
+    "Krizalid": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+    "KyoOrochiType": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb"
+  },
+  "audit": "fd902324d49f0dffdced7578800fca804f4efe2c",
+  "binary": "6d6d7fda4d38adcddec1f3be83652a03a41efb047c6f59437ca43078b7b91586",
+  "cases": [
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo",
+      "entries": 2,
+      "executedSha256": "e8e0e5a2dd0bee628432ea0b53fac9ba13f37a37223fb1b5cd58b4d1ac695c50",
+      "executions": 312,
+      "seat": 1,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo1F",
+      "entries": 2,
+      "executedSha256": "86e13df6c99cadf41cfc7bf508dd810eddcf879a7e715687f2a10e8429905c87",
+      "executions": 312,
+      "seat": 1,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo1B",
+      "entries": 2,
+      "executedSha256": "6b9fd3c766802a867b8d0d44bed638b451c30f5f9007dfe0ede738d50213d062",
+      "executions": 312,
+      "seat": 1,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "walk1",
+      "entries": 2,
+      "executedSha256": "fbbd8ca88043d77d7ad3e37d611ef5226f2ec37e6bb9af4f97aca2e61f0a87fe",
+      "executions": 337,
+      "seat": 1,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "cross1",
+      "entries": 1,
+      "executedSha256": "af64fd35439aa5fd060334e40ce83b0e41fa5e1ac9ddb0ca75e13ab41ceec726",
+      "executions": 353,
+      "seat": 1,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo2N",
+      "entries": 2,
+      "executedSha256": "e4705ba923f7273e79750225bee77790545a93f3786058a1a43c19c3f11d6e80",
+      "executions": 312,
+      "seat": 2,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo2F",
+      "entries": 2,
+      "executedSha256": "0f68004d118c32c1ff628fbeb4dbe2d7240e5bc8b8b86c42033b43bda244df44",
+      "executions": 312,
+      "seat": 2,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "kyo2B",
+      "entries": 2,
+      "executedSha256": "1c43eee69b6819d713339b3af497e819c618a32b604869da206d69cee0d70960",
+      "executions": 312,
+      "seat": 2,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "walk2",
+      "entries": 2,
+      "executedSha256": "222f29f3e9cf168af700a163613e2cdacbff3c1de505e6d69e754bc9caaeecca",
+      "executions": 337,
+      "seat": 2,
+      "state": 0
+    },
+    {
+      "actor": "KyoOrochiType",
+      "case": "cross2",
+      "entries": 1,
+      "executedSha256": "e17139037206e9e92061f2d9c4dec0897547c7d8b916a7becc493498ff864281",
+      "executions": 353,
+      "seat": 2,
+      "state": 0
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz",
+      "entries": 1,
+      "executedSha256": "dea930c17d44bd7e41385887c06f0d364dbb66ebec44a51cc86d0deea1b2cc72",
+      "executions": 38,
+      "seat": 1,
+      "state": 50
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz1F",
+      "entries": 1,
+      "executedSha256": "45f316b4d69b966fd2f633e3a67aa6119facafc39923efa70ff31850faebe405",
+      "executions": 38,
+      "seat": 1,
+      "state": 50
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz1B",
+      "entries": 1,
+      "executedSha256": "f6863e45cc24746ecd465f9ffd61f4b9ee7349012876bc574526cf469dea775f",
+      "executions": 38,
+      "seat": 1,
+      "state": 50
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz2N",
+      "entries": 1,
+      "executedSha256": "99752594062849ee054f283c4be88d28f1ba0a15ee2ad0584e5728cc99f74da8",
+      "executions": 38,
+      "seat": 2,
+      "state": 50
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz2F",
+      "entries": 1,
+      "executedSha256": "0e2b443ea0e060cd7b388ebf4c3b80ce9fd6479f5f6690e65a76197a1ca1f968",
+      "executions": 38,
+      "seat": 2,
+      "state": 50
+    },
+    {
+      "actor": "Krizalid",
+      "case": "kriz2B",
+      "entries": 1,
+      "executedSha256": "a39d565453b46023ca2acea09d350865491cfbcdc029ce7613d339e1e7afbd45",
+      "executions": 38,
+      "seat": 2,
+      "state": 50
+    }
+  ],
+  "common": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+  "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "executions": {
+    "Krizalid": 228,
+    "KyoOrochiType": 3252
+  },
+  "observer": "63e865563feda94eebf206f4cec5d79cd94c563d53695f93fc477737714a5415",
+  "registration": {
+    "Krizalid": {
+      "absent": [
+        121
+      ],
+      "commonSelected": 42,
+      "commonShadowed": 11,
+      "laterDuplicateDefinitions": 59,
+      "order": [
+        "ST",
+        "ST",
+        "ST2",
+        "ST3",
+        "ST4",
+        "CMD",
+        "BASE"
+      ],
+      "root0": {
+        "Line": 1060,
+        "Role": "ST",
+        "State": 0
+      },
+      "root50": {
+        "Line": 145,
+        "Role": "BASE",
+        "State": 50
+      },
+      "selectedSha256": "a4916da64e4493cce7753ac920a01aab5a7c57ae9975ea1fcf81bf8868b7ebcb"
+    },
+    "KyoOrochiType": {
+      "absent": [
+        121
+      ],
+      "commonSelected": 40,
+      "commonShadowed": 13,
+      "laterDuplicateDefinitions": 0,
+      "order": [
+        "ST",
+        "ST1",
+        "ST2",
+        "ST3",
+        "ST4",
+        "CMD",
+        "BASE"
+      ],
+      "root0": {
+        "Line": 23,
+        "Role": "BASE",
+        "State": 0
+      },
+      "root50": {
+        "Line": 628,
+        "Role": "ST",
+        "State": 50
+      },
+      "selectedSha256": "681a039e377dec1854307d9e28051eae371a2cac85f925cf82c40ec0b69c47a7"
+    }
+  }
+}

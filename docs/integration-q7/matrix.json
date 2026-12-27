@@ -1,0 +1,408 @@
+{
+  "base": "b097eb22e0be51bc719b1f0fed8f9e1215357942",
+  "baselineSha256": "8da38c3128185c9f8ade281eefb70007cbb92ec4268b7f87f409a93bf33df346",
+  "globalSites": 13,
+  "matrixSha256": "f90b1b4a6e3d19ec2b3bd300a3c0ba278fb220550dbe74e76e7a0212cd36534b",
+  "packages": {
+    "CloneZero2000": {
+      "archiveSha256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+      "commonDeclaredOnly": 0,
+      "gaps": {
+        "neutral": 451,
+        "ordered": 671,
+        "standard": 451
+      },
+      "generated": {
+        "object": [],
+        "root": []
+      },
+      "graphs": 7,
+      "path": "zip",
+      "phases": {
+        "dependencyClosed": {
+          "object": 0,
+          "root": 0
+        },
+        "finalLinked": {
+          "object": 0,
+          "root": 0
+        },
+        "locallyGenerated": {
+          "object": 0,
+          "root": 0
+        },
+        "parsed": {
+          "object": 7,
+          "root": 121
+        }
+      },
+      "products": {},
+      "standardBlockers": {
+        "component": [
+          9000
+        ],
+        "firstDependency": {
+          "line": 2728,
+          "owner": 800,
+          "reason": "dynamic-ChangeState"
+        },
+        "incompletePrograms": [
+          9000
+        ],
+        "incompleteSpriteReferences": [
+          9000
+        ],
+        "routeGaps": [
+          {
+            "line": 3550,
+            "reason": "inherited-clock",
+            "state": 1005
+          },
+          {
+            "line": 3590,
+            "reason": "inherited-clock",
+            "state": 1006
+          },
+          {
+            "line": 3625,
+            "reason": "inherited-clock",
+            "state": 1007
+          },
+          {
+            "line": 1189,
+            "reason": "no-literal-CMD",
+            "state": 9001
+          }
+        ],
+        "targetStateFrom1000": [
+          {
+            "issues": 5,
+            "line": 3496,
+            "pairLinked": false,
+            "receiverRequirements": [
+              5100
+            ],
+            "status": "unresolved",
+            "target": 1005
+          },
+          {
+            "issues": 5,
+            "line": 3505,
+            "pairLinked": false,
+            "receiverRequirements": [],
+            "status": "unresolved",
+            "target": 1006
+          },
+          {
+            "issues": 5,
+            "line": 3515,
+            "pairLinked": false,
+            "receiverRequirements": [],
+            "status": "unresolved",
+            "target": 1007
+          }
+        ],
+        "unloweredCreators": [
+          {
+            "line": 3525,
+            "owner": 1000,
+            "reason": "palette-at-birth",
+            "target": 9000
+          }
+        ]
+      },
+      "zipState0": 1
+    },
+    "Krizalid": {
+      "archiveSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+      "commonDeclaredOnly": 41,
+      "gaps": {
+        "neutral": 334,
+        "ordered": 594,
+        "standard": 334
+      },
+      "generated": {
+        "object": [],
+        "root": [
+          50
+        ]
+      },
+      "graphs": 6,
+      "path": "ikemen-common",
+      "phases": {
+        "dependencyClosed": {
+          "object": 0,
+          "root": 0
+        },
+        "finalLinked": {
+          "object": 0,
+          "root": 0
+        },
+        "locallyGenerated": {
+          "object": 0,
+          "root": 1
+        },
+        "parsed": {
+          "object": 8,
+          "root": 143
+        }
+      },
+      "products": {
+        "definitionLine": 145,
+        "dependencyClosed": false,
+        "finalLinked": false,
+        "line": 917,
+        "owner": 40,
+        "programSha256": "83535572c6436b37f8db77ea6839e371aadf1bc461eaefb8cbc468e757690e4f",
+        "repeated": 59,
+        "selectedDeclarations": 42,
+        "shadowed": 11,
+        "target": 50
+      },
+      "standardBlockers": {
+        "firstDependency": {
+          "line": 323,
+          "owner": 191,
+          "reason": "creator-10193"
+        }
+      },
+      "zipState0": 1
+    },
+    "KyoOrochiType": {
+      "archiveSha256": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+      "commonDeclaredOnly": 39,
+      "gaps": {
+        "ordered": 535,
+        "standard": 379
+      },
+      "generated": {
+        "object": [],
+        "root": [
+          0
+        ]
+      },
+      "graphs": 9,
+      "path": "ikemen-common",
+      "phases": {
+        "dependencyClosed": {
+          "object": 0,
+          "root": 0
+        },
+        "finalLinked": {
+          "object": 0,
+          "root": 0
+        },
+        "locallyGenerated": {
+          "object": 0,
+          "root": 1
+        },
+        "parsed": {
+          "object": 9,
+          "root": 108
+        }
+      },
+      "products": {
+        "definitionLine": 23,
+        "dependencyClosed": false,
+        "finalLinked": false,
+        "line": 712,
+        "owner": 52,
+        "programSha256": "389666cf5cf3289d95167f53261c2cc2b9d6ceae6b41f92a251833f88f2ab4ef",
+        "repeated": 0,
+        "selectedDeclarations": 40,
+        "shadowed": 13,
+        "target": 0
+      },
+      "standardBlockers": {
+        "firstDependency": {
+          "line": 205,
+          "owner": 2010,
+          "reason": "creator-2020"
+        }
+      },
+      "zipState0": 0
+    },
+    "Rugal2002": {
+      "archiveSha256": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+      "commonDeclaredOnly": 0,
+      "gaps": {
+        "neutral": 861,
+        "ordered": 1238,
+        "standard": 861
+      },
+      "generated": {
+        "object": [],
+        "root": []
+      },
+      "graphs": 14,
+      "path": "zip",
+      "phases": {
+        "dependencyClosed": {
+          "object": 0,
+          "root": 0
+        },
+        "finalLinked": {
+          "object": 0,
+          "root": 0
+        },
+        "locallyGenerated": {
+          "object": 0,
+          "root": 0
+        },
+        "parsed": {
+          "object": 16,
+          "root": 196
+        }
+      },
+      "products": {},
+      "standardBlockers": {
+        "component": [
+          20000
+        ],
+        "firstDependency": {
+          "line": 1297,
+          "owner": 191,
+          "reason": "creator-20000"
+        },
+        "incompletePrograms": [
+          20000
+        ],
+        "incompleteSpriteReferences": [
+          9999
+        ],
+        "unloweredCreators": [
+          {
+            "line": 1297,
+            "owner": 191,
+            "reason": "dynamic-id",
+            "target": 20000
+          },
+          {
+            "line": 1347,
+            "owner": 192,
+            "reason": "dynamic-id",
+            "target": 20000
+          }
+        ]
+      },
+      "zipState0": 1
+    },
+    "Terry98": {
+      "archiveSha256": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "commonDeclaredOnly": 0,
+      "gaps": {
+        "neutral": 1080,
+        "ordered": 1453,
+        "standard": 1082
+      },
+      "generated": {
+        "object": [
+          185,
+          186,
+          187
+        ],
+        "root": []
+      },
+      "graphs": 23,
+      "path": "def-default",
+      "phases": {
+        "dependencyClosed": {
+          "object": 0,
+          "root": 0
+        },
+        "finalLinked": {
+          "object": 0,
+          "root": 0
+        },
+        "locallyGenerated": {
+          "object": 3,
+          "root": 0
+        },
+        "parsed": {
+          "object": 30,
+          "root": 228
+        }
+      },
+      "products": {
+        "blockedOwners": [
+          181,
+          183
+        ],
+        "objects": [
+          {
+            "controllers": 2,
+            "programSha256": "fb3c85375a577169a40990c57f83dd031bedab196afe6d37911faaaafccc3d98",
+            "state": 185
+          },
+          {
+            "controllers": 2,
+            "programSha256": "7dd8a8b544f4dc3f222aeeb238b253331ba9d21c1af0d7df11d6cac0e1c39b58",
+            "state": 186
+          },
+          {
+            "controllers": 1,
+            "programSha256": "cb7b8d9c107edefcd37d63d9ebafa1b03595a4adf85fee3a59a9f1f41ebb4c8b",
+            "state": 187
+          }
+        ],
+        "sites": [
+          {
+            "birthDependencyClosed": true,
+            "compiledSiteSha256": "f5efa680b9a9b38b2ca8fb85cd64e51922a22991acb2d6feee9330558aee71a2",
+            "element": 5,
+            "finalLinked": false,
+            "line": 170,
+            "owner": 181,
+            "slot": 4,
+            "target": 185,
+            "tick": 32
+          },
+          {
+            "birthDependencyClosed": true,
+            "compiledSiteSha256": "9771db89de5f347fbb8faaa1ac36a012b7e2ba903ed53f9bf45b3cd8f76d007f",
+            "element": 8,
+            "finalLinked": false,
+            "line": 443,
+            "owner": 183,
+            "slot": 4,
+            "target": 186,
+            "tick": 50
+          }
+        ]
+      },
+      "standardBlockers": {
+        "component": [
+          185,
+          186,
+          187
+        ],
+        "firstDependency": {
+          "line": 34,
+          "owner": 1000,
+          "reason": "creator-1020"
+        },
+        "incompletePrograms": [],
+        "incompleteSpriteReferences": [],
+        "unloweredCreators": []
+      },
+      "zipState0": 1
+    }
+  },
+  "rows": 14,
+  "sitesSha256": "061b4f155b5429658700b86407aea06b3c3dd0ff68f2bfb4bce42e4a48807829",
+  "standardTotals": {
+    "birthSitesClosed": 2,
+    "closedGraphs": 0,
+    "dependencyClosedObject": 0,
+    "dependencyClosedRoot": 0,
+    "finalLinkedObject": 0,
+    "finalLinkedRoot": 0,
+    "graphs": 59,
+    "linkedGraphs": 0,
+    "locallyGeneratedObject": 3,
+    "locallyGeneratedRoot": 2,
+    "parsedObject": 70,
+    "parsedRoot": 796,
+    "wholeLinked": 0
+  }
+}
