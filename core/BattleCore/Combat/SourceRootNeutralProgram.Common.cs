@@ -14,6 +14,8 @@ public sealed partial class SourceRootNeutralProgram
     private readonly SourceCommonStateProgram? _common;
     private readonly string? _owner;
     private readonly IReadOnlyDictionary<int, InputBits> _commonEntries = new ReadOnlyDictionary<int, InputBits>(new Dictionary<int, InputBits>());
+    private readonly HashSet<int> _commonCrouchEntries=[];
+    private readonly bool _postureEntries;
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
     private readonly SourceCommonStateProgram? _commonFlight;
@@ -32,7 +34,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool crouchHost = host == "controlled-standing-common-crouch-jump-set-v1";
+        _postureEntries=host=="controlled-posture-common-crouch-jump-set-v1";
+        bool crouchHost = _postureEntries || host == "controlled-standing-common-crouch-jump-set-v1";
         bool publicJumpHost = crouchHost || host == "controlled-standing-common-jump-set-v1";
         bool setHost = publicJumpHost || jumpSetHost || host == "controlled-standing-set-v1";
         bool jumpHost = jumpSetHost || host == "controlled-standing-authored-jump-v1";
@@ -55,23 +58,32 @@ public sealed partial class SourceRootNeutralProgram
         _owner = row.GetProperty("commonOwner").GetString();
         JsonElement[] entries = setHost ? row.GetProperty("commonEntries").EnumerateArray().ToArray() :
             [row.GetProperty("commonEntry")];
-        if (setHost && entries.Length is < 2 or > 4)
-            throw new ArgumentException("Common entry set requires two to four distinct buttons.");
+        if (setHost && (entries.Length<2 || entries.Length>(_postureEntries?8:4)))
+            throw new ArgumentException("Common entry set requires a bounded distinct posture/button inventory.");
         var bindings = new Dictionary<int, InputBits>();
-        var seenButtons = new HashSet<InputBits>();
+        var seenButtons = new HashSet<(string Pose,InputBits Button)>();
         foreach (var entry in entries)
         {
-            Fields(entry, "state", "button");
+            if(_postureEntries)Fields(entry,"state","button","posture");
+            else Fields(entry, "state", "button");
             int action = entry.GetProperty("state").GetInt32();
             var button = entry.GetProperty("button").GetString() switch {
                 "LightPunch" => InputBits.LightPunch, "HeavyPunch" => InputBits.HeavyPunch,
                 "LightKick" => InputBits.LightKick, "HeavyKick" => InputBits.HeavyKick,
                 _ => throw new ArgumentException("Invalid common root button.")
             };
+            string? posture=_postureEntries?entry.GetProperty("posture").GetString():"S";
+            if(posture is not ("S" or "C"))throw new ArgumentException("Unsupported common command posture.");
             if (action is <= 0 or > 9_999_999 or 40 or 50 or 52 or 5900 ||
-                !bindings.TryAdd(action, button) || !seenButtons.Add(button))
+                !bindings.TryAdd(action, button) || !seenButtons.Add((posture,button)))
                 throw new ArgumentException("Ambiguous or unproved common root entry.");
+            if(_postureEntries)
+            {
+                if(posture=="C")_commonCrouchEntries.Add(action);
+            }
         }
+        if(_postureEntries&&(_commonCrouchEntries.Count==0||_commonCrouchEntries.Count==bindings.Count))
+            throw new ArgumentException("Both controlled ground postures are required.");
         if (setHost && !bindings.Keys.SequenceEqual(bindings.Keys.Order()))
             throw new ArgumentException("Common entry set must use canonical state order.");
         _commonEntries = new ReadOnlyDictionary<int, InputBits>(bindings);
@@ -79,7 +91,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -223,12 +235,12 @@ public sealed partial class SourceRootNeutralProgram
         {
             if (move.SourceProgram is not {} p || !_commonEntries.TryGetValue(p.State, out var button) ||
                 !seen.Add(p.State) || p.RootNeutralReturn != State ||
-                p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != "S" ||
+                p.InitialMoveType != "A" || p.InitialPhysics != "N" || p.InitialStateType != (_commonCrouchEntries.Contains(p.State)?"C":"S") ||
                 p.Controllers.Any(c => c.Kind is not ("hitdef" or "null")) || move.Attacks.Count == 0 ||
                 !_air.TryGetValue(p.Animation, out var action) || action.Total != move.TotalFrames ||
                 !p.FrameStarts.SequenceEqual(action.Starts) || action.LoopStart.HasValue ||
                 move.MoveId != fighterId + "State" + p.State.ToString(System.Globalization.CultureInfo.InvariantCulture) ||
-                move.AllowedFrom != MoveAllowedStates.Standing || move.CommandId != move.MoveId ||
+                move.AllowedFrom != (_commonCrouchEntries.Contains(p.State)?MoveAllowedStates.Crouching:MoveAllowedStates.Standing) || move.CommandId != move.MoveId ||
                 move.Cancels.Count != 0 || move.ReservedCancels.Count != 0 || move.IsFollowUp ||
                 move.ControlReturnsAt.HasValue || move.ContactTransition != null || move.InputFollowUp != null ||
                 move.GuardCancel != null || move.SuperPause != null || move.AirMotion != null ||
@@ -252,9 +264,17 @@ public sealed partial class SourceRootNeutralProgram
 
     // Check permission before the FSM advances recovery. A button pressed on
     // the outgoing action's final boundary cannot steal the returning Time=0.
-    internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits) =>
-        _commonEntries.Values.Contains(bits) && (frame == 0 || fighter.SourceNeutral is { State: 0, Ticks: > 0 }) &&
-        fighter.LogicState == FighterLogicState.Standing && fighter.MoveId == null && AdmitsMotion(fighter);
+    internal bool HasCrouchCommand(MoveDefinition? move) =>
+        _postureEntries && move?.SourceProgram is {} program && _commonCrouchEntries.Contains(program.State);
+
+    internal bool AllowsCommonInput(FighterState fighter, int frame, InputBits bits)
+    {
+        if(fighter.MoveId!=null||!AdmitsMotion(fighter))return false;
+        if(_postureEntries&&fighter.SourceNeutral is {State:11,Ticks:>0}&&fighter.LogicState==FighterLogicState.Crouching)
+            return _commonEntries.Any(e=>_commonCrouchEntries.Contains(e.Key)&&bits==(InputBits.Down|e.Value));
+        return fighter.LogicState==FighterLogicState.Standing && (frame==0||fighter.SourceNeutral is {State:0,Ticks:>0}) &&
+            _commonEntries.Any(e=>!_commonCrouchEntries.Contains(e.Key)&&e.Value==bits);
+    }
 
     internal bool HasCommonLanding => _landingAir.HasValue;
 

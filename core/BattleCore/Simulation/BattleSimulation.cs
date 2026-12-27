@@ -1037,7 +1037,8 @@ public sealed partial class BattleSimulation
             // The explicit source crouch clock owns posture and input lock.
             // Preserve sampled Down in movementInput; no walk or Up transition
             // may replace 10/11/12 before its source boundary.
-            if(definition.SourceNeutral is {HasPublicCrouch:true} && fighter.SourceNeutral is {State:10 or 11 or 12} crouch)
+            if(definition.SourceNeutral is {HasPublicCrouch:true} crouchRoot && fighter.SourceNeutral is {State:10 or 11 or 12} crouch &&
+                !(crouch.State==11&&crouchRoot.AllowsCommonInput(fighter,state.Frame,bits)&&crouchRoot.HasCrouchCommand(definition.FindMoveByIdOrNull(tick.MoveId))))
             {
                 var posture=crouch.State==10 || crouch.State==11&&resolved.Down
                     ? FighterLogicState.Crouching : FighterLogicState.Standing;

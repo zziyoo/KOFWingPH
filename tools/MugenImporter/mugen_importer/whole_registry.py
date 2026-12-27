@@ -129,7 +129,7 @@ def _scope(domain):
         raise ValueError('invalid bounded loop observation budget')
     if 'rootNeutralState' in domain:
         n=domain['rootNeutralState']
-        if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=['S'] or domain.get('sourceObjects',{}).get('targetStateRuntime'):
+        if type(n) is not int or not 0<=n<=9_999_999 or terminals!={str(n):'Standing'} or postures!=(['S','C'] if domain.get('commonRootHost')=='controlled-posture-common-crouch-jump-set-v1' else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
     if 'commonRootHost' in domain:
         from .common_root import validate_domain
@@ -328,7 +328,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     common_air=domain.get('commonRootHost') in common_root.AIR_HOSTS
     library=common_states.compile_library(sources,raw_air,raw_ir,standing_only=common_host and not common_air,
                                           public_jump=domain.get('commonRootHost') in common_root.PUBLIC_JUMP_HOSTS,
-                                          public_crouch=domain.get('commonRootHost')==common_root.PUBLIC_CROUCH_HOST)
+                                          public_crouch=domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
     if library:
@@ -510,7 +510,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     if neutral_clock is None:
                         raise SourceGap(source[0],'anim','native opening-to-standing transfer requires both exact finite AIR clocks')
                     neutral_air.update(a['animation'] for a in intro['animations'])
-            air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43) if domain.get('commonRootHost')==common_root.PUBLIC_CROUCH_HOST else (41,42,43) if common_air else ())  # local proof before lowering dependent moves
+            air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())  # local proof before lowering dependent moves
             if common_host and 'commonLanding' in source_neutral:
                 common_landing,=states.pop(source_neutral['commonLanding']['state'])
             if common_host and 'authoredJump' in source_neutral:
@@ -781,7 +781,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             for n in closed:
                 move=products[n][0]['moves'][0]
                 p=move.get('sourceProgram',{})
-                if p.get('initialStateType')!='S' or p.get('initialPhysics','N') not in ('N','S') or not any(
+                if p.get('initialStateType') not in (('S','C') if domain.get('commonRootHost')==common_root.POSTURE_HOST else ('S',)) or p.get('initialPhysics','N') not in ('N','S') or not any(
                    d['adapter']=='source-root-neutral' for d in rows[n]['dependencies']):
                     raise SourceGap(states[n][0],'dependency','source neutral requires a grounded source program and its actual authored return')
                 if any(int(v)!=0 for v in p.get('initialVelocity',{}).values()) or any(
@@ -792,7 +792,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 m.get('superPause',{}).get('movetime',0)>0 for n in closed for m in products[n][0]['moves']):
                 raise SourceGap(states[neutral_state][0],'pause','source neutral modes require nonmovable SuperPause')
             neutral_animations=air_data(source[0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed},
-                                        finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43) if domain.get('commonRootHost')==common_root.PUBLIC_CROUCH_HOST else (41,42,43) if common_air else ())
+                                        finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())
         except (SourceGap,ValueError) as e:
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
     if neutral_state is not None and not neutral_animations:

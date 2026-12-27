@@ -20,7 +20,9 @@ JUMP_HOST = 'controlled-standing-authored-jump-v1'
 JUMP_SET_HOST = 'controlled-standing-authored-jump-set-v1'
 PUBLIC_JUMP_HOST = 'controlled-standing-common-jump-set-v1'
 PUBLIC_CROUCH_HOST = 'controlled-standing-common-crouch-jump-set-v1'
-PUBLIC_JUMP_HOSTS = (PUBLIC_JUMP_HOST, PUBLIC_CROUCH_HOST)
+POSTURE_HOST = 'controlled-posture-common-crouch-jump-set-v1'
+PUBLIC_CROUCH_HOSTS = (PUBLIC_CROUCH_HOST, POSTURE_HOST)
+PUBLIC_JUMP_HOSTS = (PUBLIC_JUMP_HOST, *PUBLIC_CROUCH_HOSTS)
 SET_HOSTS = (SET_HOST, JUMP_SET_HOST, *PUBLIC_JUMP_HOSTS)
 AUTHORED_JUMP_HOSTS = (JUMP_HOST, JUMP_SET_HOST)
 JUMP_HOSTS = (*AUTHORED_JUMP_HOSTS, *PUBLIC_JUMP_HOSTS)
@@ -45,7 +47,7 @@ def origin(library):
     return dict(file=FILE, line=library['declarations']['0'])
 
 
-def controlled_input(route, name):
+def controlled_input(route, name, posture='S'):
     # A positive example at S/ctrl=1 does not exclude a second, crouching
     # or uncontrolled branch. Match the full source conjunction instead.
     def terms(node):
@@ -56,7 +58,7 @@ def controlled_input(route, name):
             yield node
     guard = Counter(terms(trigger_expression(route['entries'])))
     command = Expr('binary', '=', (Expr('symbol', 'command'), Expr('string', name)))
-    return any(guard == Counter((parse_expression('statetype=S'), parse_expression(ctrl), command))
+    return any(guard == Counter((parse_expression('statetype='+posture), parse_expression(ctrl), command))
                for ctrl in ('ctrl', 'ctrl=1'))
 
 
@@ -148,7 +150,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     routes = globals_[0]['controllers']
     commands = ir['commands']
     count = len(commands)
-    require((count == 1 if host not in SET_HOSTS else 2 <= count <= 4) and len(routes) == count and
+    require((count == 1 if host not in SET_HOSTS else 2 <= count <= (8 if host==POSTURE_HOST else 4)) and len(routes) == count and
             all(c['file'] == cmd for c in commands), 'requires one owned route per unambiguous input')
     entries, names, buttons, targets = [], set(), set(), set()
     for raw in commands:
@@ -157,25 +159,29 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
         button = policy['buttons'].get(command.get('command'))
         require(name and name not in names and len(command) == len(raw['entries']) and
                 command.get('time') == '1' and command.get('command') in ('x', 'y', 'z', 'a', 'b', 'c') and
-                button in ('LightPunch','HeavyPunch','LightKick','HeavyKick') and button not in buttons,
+                button in ('LightPunch','HeavyPunch','LightKick','HeavyKick'),
                 'requires distinct single mapped attack buttons and one-tick commands')
         names.add(name)
-        buttons.add(button)
-        matches = [route for route in routes if route['type'] == 'changestate' and
-                   len(route['stateDependencies']) == 1 and controlled_input(route, name)]
+        matches = [(route,pose) for route in routes for pose in (('S','C') if host==POSTURE_HOST else ('S',))
+                   if route['type'] == 'changestate' and len(route['stateDependencies']) == 1 and controlled_input(route,name,pose)]
         require(len(matches) == 1, 'requires exactly one owned literal entry per command')
-        entry, = matches[0]['stateDependencies']
-        require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and (host!=PUBLIC_CROUCH_HOST or entry not in (10,11,12)) and entry not in targets,
+        route,pose=matches[0]
+        key=(pose,button) if host==POSTURE_HOST else button
+        require(key not in buttons,'competing command button in one posture')
+        buttons.add(key)
+        entry, = route['stateDependencies']
+        require(0 < entry <= 9_999_999 and entry not in (40, 50, 52, 5900) and (host not in PUBLIC_CROUCH_HOSTS or entry not in (10,11,12)) and entry not in targets,
                 'requires distinct controlled root action entries')
         targets.add(entry)
-        entries.append(dict(state=entry, button=button))
+        entries.append(dict(state=entry, button=button, posture=pose) if host==POSTURE_HOST else dict(state=entry, button=button))
+    if host==POSTURE_HOST:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
             'requires exactly the controlled actions and at most one authored host landing')
     for entry in targets:
         action, = (s for s in ir['states'] if s['number'] == entry)
         head = dict(action['entries'])
-        require(head.get('ctrl') == '0' and head.get('type') == 'S' and head.get('movetype') == 'A' and
+        require(head.get('ctrl') == '0' and head.get('type') == next(e.get('posture','S') for e in entries if e['state']==entry) and head.get('movetype') == 'A' and
                 head.get('physics') == 'N' and len(head) == len(action['entries']) and
                 all(c['type'] in ('hitdef', 'null', 'changestate') for c in action['controllers']),
                 'requires a grounded action with locked control and no unowned effects')
@@ -224,7 +230,7 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 'public jump velocity cannot round-trip through the host fixed-point representation')
         neutral['commonJumpStart']=jump[0]
         needed.add(40)
-    if host==PUBLIC_CROUCH_HOST:
+    if host in PUBLIC_CROUCH_HOSTS:
         p=library.get('crouchProgram',{}).get('program')
         require(p and {a['action'] for a in p['animations']}=={10,11,12},
                 'stationary crouch host does not admit external guard AIR6')
@@ -314,7 +320,7 @@ def dispatch(library, report, ir, linked, landing_row):
                 edges.append(dict(kind=kind, source=p['state'], target=n, file=FILE, line=line,
                                   destination=destination(n), condition=guard, finalLinked=False,
                                   excludedByHost='live-standing-only' if linked else None))
-    if host==PUBLIC_CROUCH_HOST:
+    if host in PUBLIC_CROUCH_HOSTS:
         for source,target,line,kind in ((0,10,None,'NewKOF-down-entry'),(10,11,49,'changestate'),
                                           (11,12,None,'NewKOF-down-release'),(12,0,68,'changestate')):
             edge=dict(kind=kind,source=source,target=target,destination=destination(target),finalLinked=linked)
@@ -328,10 +334,10 @@ def dispatch(library, report, ir, linked, landing_row):
     for product in library['products']:
         if product['program']['state'] == 0 or flight and product['program']['state'] == 50 or host in PUBLIC_JUMP_HOSTS and product['program']['state']==40:
             product.update(dependencyClosed=True, finalLinked=True)
-    if host==PUBLIC_CROUCH_HOST:
+    if host in PUBLIC_CROUCH_HOSTS:
         library['crouchProgram'].update(dependencyClosed=True,finalLinked=True)
     for row in report['states']:
-        if host==PUBLIC_CROUCH_HOST and row['state'] in (10,11,12):
+        if host in PUBLIC_CROUCH_HOSTS and row['state'] in (10,11,12):
             row['closed']=True
             for dep in row['dependencies']:
                 dep.update(dependencyClosed=True,finalLinked=True)
@@ -345,13 +351,13 @@ def dispatch(library, report, ir, linked, landing_row):
     roots = {0, 52} if landing_row else {0}
     if flight: roots.add(50)
     if jump: roots.add(40)
-    if host==PUBLIC_CROUCH_HOST:roots.update((10,11,12))
+    if host in PUBLIC_CROUCH_HOSTS:roots.update((10,11,12))
     report['coverage']['dependencyClosed'] = sorted(set(report['coverage']['dependencyClosed']) | roots)
     report['installedInFighter'] = sorted(set(report['installedInFighter']) | roots)
     report['unroutedStates'].remove(0)
     if flight: report['unroutedStates'].remove(50)
     if host in PUBLIC_JUMP_HOSTS: report['unroutedStates'].remove(40)
-    if host==PUBLIC_CROUCH_HOST:
+    if host in PUBLIC_CROUCH_HOSTS:
         for n in (10,11,12):report['unroutedStates'].remove(n)
 
 

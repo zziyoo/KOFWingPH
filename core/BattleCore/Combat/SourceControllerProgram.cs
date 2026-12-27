@@ -155,7 +155,7 @@ public sealed class SourceControllerProgram
         }
         if(_document.TryGetProperty("rootNeutralReturn",out var rootReturn)) {
             int n=rootReturn.GetInt32();
-            if(_objectProgram || neutralProgram || n is <0 or >9_999_999 || n==State || InitialStateType!="S" || InitialPhysics is not ("S" or "N"))
+            if(_objectProgram || neutralProgram || n is <0 or >9_999_999 || n==State || !(InitialStateType=="S" && InitialPhysics is "S" or "N" || InitialStateType=="C" && InitialPhysics=="N" && n==0))
                 throw new ArgumentException("Unproved source-neutral return state.");
             RootNeutralReturn=n;
         }
