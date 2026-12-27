@@ -1,0 +1,390 @@
+{
+  "delta": {
+    "base": "64eb2b8402fb9f71bef3e5cb84ae16a3cc1c5872",
+    "start": "c2da00f763cdfc2e9eaaa07abccf0972b6a0c456",
+    "source": "b4f6be1d2704bf4145a8eaf79e3d3afb4777fb20",
+    "coreTree": "66ad49d0c08a1548b0df45f6c4617aae75ee84ea",
+    "unchanged": 19,
+    "files": [
+      {
+        "path": "core/BattleCore/Combat/CommandImpactPlan.Branches.cs",
+        "source": "fc048df198c41a2c4b3e335c67db618dad91802b",
+        "target": "core/BattleCore/Combat/CommandImpactPlan.Branches.cs",
+        "candidate": "fc048df198c41a2c4b3e335c67db618dad91802b"
+      },
+      {
+        "path": "core/BattleCore/Combat/CommandImpactPlan.cs",
+        "source": "7c2c64d69d25b7396e11428312f720fd3a306c1f",
+        "target": "core/BattleCore/Combat/CommandImpactPlan.cs",
+        "candidate": "7c2c64d69d25b7396e11428312f720fd3a306c1f"
+      },
+      {
+        "path": "core/BattleCore/Combat/CommandImpactRandom.cs",
+        "source": "b6114d1779b9fdcb66f92cfab29ee447aaf05ca6",
+        "target": "core/BattleCore/Combat/CommandImpactRandom.cs",
+        "candidate": "b6114d1779b9fdcb66f92cfab29ee447aaf05ca6"
+      },
+      {
+        "path": "core/BattleCore/Combat/CommandShotPlan.cs",
+        "source": "10c34a441a3b39c7f372aa0890176d64d759fcaf",
+        "target": "core/BattleCore/Combat/CommandShotPlan.cs",
+        "candidate": "10c34a441a3b39c7f372aa0890176d64d759fcaf"
+      },
+      {
+        "path": "core/BattleCore/Combat/RootReversalPlan.cs",
+        "source": "00dd3f986b8aff2092733da52719dfe852678645",
+        "target": "core/BattleCore/Combat/RootReversalPlan.cs",
+        "candidate": "206c8639c67889cba0d4b3413ac29e4a4f669669"
+      },
+      {
+        "path": "core/BattleCore/Combat/SourceObjectPlan.CommandBirth.cs",
+        "source": "b0406d058bf5cf15a888604c275e2014022f2d9a",
+        "target": "core/BattleCore/Combat/SourceObjectPlan.CommandBirth.cs",
+        "candidate": "b0406d058bf5cf15a888604c275e2014022f2d9a"
+      },
+      {
+        "path": "core/BattleCore/Simulation/BattleSimulation.CommandShot.cs",
+        "source": "3c335d8c24e5fba3c94708ed7b1e7b827013d4b0",
+        "target": "core/BattleCore/Simulation/BattleSimulation.CommandShot.cs",
+        "candidate": "3c335d8c24e5fba3c94708ed7b1e7b827013d4b0"
+      },
+      {
+        "path": "core/BattleCore/Simulation/BattleSimulation.cs",
+        "source": "f62f834bbabbec760ae36aa97e18671977c450a0",
+        "target": "core/BattleCore/Simulation/BattleSimulation.cs",
+        "candidate": "162d435c3277e056ae932e5d7b3a174bc2d9e662"
+      },
+      {
+        "path": "core/BattleCore/Simulation/RootAction.Branches.cs",
+        "source": "c09e46fe521f22997ebb99d3e4cadda8f92f2b09",
+        "target": "core/BattleCore/Simulation/RootAction.Branches.cs",
+        "candidate": "6ec36aa377348758d7c7dabcc46520d1eb6f66a8"
+      },
+      {
+        "path": "core/BattleCore/Simulation/RootAction.Impact.cs",
+        "source": "9259441f5ac9aacc8060d576b0e9923e1660bbcd",
+        "target": "core/BattleCore/Simulation/RootAction.Impact.cs",
+        "candidate": "db72c3c8483d93c388339e2cb850b1db41fe92e6"
+      },
+      {
+        "path": "core/BattleCore/Simulation/RootAction.cs",
+        "source": "0e065e878aa7944134e4fd515802c01d526a7ef7",
+        "target": "core/BattleCore/Simulation/RootAction.cs",
+        "candidate": "b7a59df2b8080eb008e3f6d6f23fc1679977d5e1"
+      },
+      {
+        "path": "core/BattleCore/State/BattleCheckpoint.cs",
+        "source": "f40728232d150fc7a7cfe9741c51463e6ef2b781",
+        "target": "core/BattleCore/State/BattleCheckpoint.RootSchemas.cs",
+        "candidate": "b13a12958ccaed991b427c5c921b86b017d9df1f"
+      },
+      {
+        "path": "core/BattleCore/State/CommandBranchState.cs",
+        "source": "8bf4caee75c3b8a535a944ee7a62827cd8c7abb0",
+        "target": "core/BattleCore/State/CommandBranchState.cs",
+        "candidate": "ef8ca55836ad6ff729a861d116d77e82f89edf4a"
+      },
+      {
+        "path": "core/BattleCore/State/CommandImpactState.cs",
+        "source": "38b094509ba6daa583d8124757910a4e0bacb2d1",
+        "target": "core/BattleCore/State/CommandImpactState.cs",
+        "candidate": "f576d5bcb40d442082aaf0c8963d2b770d6e1e0a"
+      },
+      {
+        "path": "core/BattleCore/State/CommandProjectileTail.cs",
+        "source": "14446c9f3e8377e326acadea6de669fd3d654154",
+        "target": "core/BattleCore/State/CommandProjectileTail.cs",
+        "candidate": "14446c9f3e8377e326acadea6de669fd3d654154"
+      },
+      {
+        "path": "core/BattleCore/State/SourceCommandState.cs",
+        "source": "13cb4ee42095b7a160bc423a42155491dcf04fcf",
+        "target": "core/BattleCore/State/SourceCommandState.cs",
+        "candidate": "13cb4ee42095b7a160bc423a42155491dcf04fcf"
+      },
+      {
+        "path": "docs/r19-root-command-first-hit/README.md",
+        "source": "3115c5c7e4b93568c5bba6d5fc801cc8e7aacec5",
+        "target": "docs/r19-root-command-first-hit/README.md",
+        "candidate": "3115c5c7e4b93568c5bba6d5fc801cc8e7aacec5"
+      },
+      {
+        "path": "docs/r19-root-command-first-hit/edge.json",
+        "source": "4296f7dfd6f1ae7f6280caaabeeb190c19d40507",
+        "target": "docs/r19-root-command-first-hit/edge.json",
+        "candidate": "4296f7dfd6f1ae7f6280caaabeeb190c19d40507"
+      },
+      {
+        "path": "docs/r19-root-command-first-hit/random.json",
+        "source": "ab3586fffa5ae207363986d6ed0d24e1fb8679f3",
+        "target": "docs/r19-root-command-first-hit/random.json",
+        "candidate": "ab3586fffa5ae207363986d6ed0d24e1fb8679f3"
+      },
+      {
+        "path": "docs/r19-root-command-first-hit/source.json",
+        "source": "7d3f998dcc9e59e9d3f246515878f51f869e042f",
+        "target": "docs/r19-root-command-first-hit/source.json",
+        "candidate": "7d3f998dcc9e59e9d3f246515878f51f869e042f"
+      },
+      {
+        "path": "tests/BattleCore.Tests/R19CommandBranchRejectionTests.cs",
+        "source": "f5fc28111cfdfae521767574a06db43cd28fb11b",
+        "target": "tests/BattleCore.Tests/R19CommandBranchRejectionTests.cs",
+        "candidate": "f5fc28111cfdfae521767574a06db43cd28fb11b"
+      },
+      {
+        "path": "tests/BattleCore.Tests/R19CommandBranchReplayTests.cs",
+        "source": "dbdc07339c4d22e45abb7474bb7329ab2b65849a",
+        "target": "tests/BattleCore.Tests/R19CommandBranchReplayTests.cs",
+        "candidate": "dbdc07339c4d22e45abb7474bb7329ab2b65849a"
+      },
+      {
+        "path": "tests/BattleCore.Tests/R19CommandBranchTests.cs",
+        "source": "f4493dd668d1395b960411291923ace38d6d57a5",
+        "target": "tests/BattleCore.Tests/R19CommandBranchTests.cs",
+        "candidate": "f4493dd668d1395b960411291923ace38d6d57a5"
+      },
+      {
+        "path": "tests/BattleCore.Tests/R19CommandProjectileTailTests.cs",
+        "source": "3620106e48f940547b02e07f0a758a5f25e58d22",
+        "target": "tests/BattleCore.Tests/R19CommandProjectileTailTests.cs",
+        "candidate": "4ca83988737f0849928f73df898a2635bc84dd03"
+      },
+      {
+        "path": "tools/R19E/literal_dispatch/command_branch_edge.py",
+        "source": "20f4b839884764bac77f991c8243b89e2694506a",
+        "target": "tools/R19E/literal_dispatch/command_branch_edge.py",
+        "candidate": "20f4b839884764bac77f991c8243b89e2694506a"
+      },
+      {
+        "path": "tools/R19E/literal_dispatch/command_branch_random.py",
+        "source": "a7a27e32d0dd0352c1787fc3d9f3767d6744cc4f",
+        "target": "tools/R19E/literal_dispatch/command_branch_random.py",
+        "candidate": "a7a27e32d0dd0352c1787fc3d9f3767d6744cc4f"
+      },
+      {
+        "path": "tools/R19E/literal_dispatch/command_branch_regression.py",
+        "source": "2712d46e8ae0cf4e692a59c1e70d0d05d950f1db",
+        "target": "tools/R19E/literal_dispatch/command_branch_regression.py",
+        "candidate": "c78f306d7f088538b61e20455143c2ecdb4fb260"
+      },
+      {
+        "path": "tools/R19E/literal_dispatch/command_branch_source.py",
+        "source": "79ccf0f2d1744ac89193158ab8ca678eaef4d129",
+        "target": "tools/R19E/literal_dispatch/command_branch_source.py",
+        "candidate": "79ccf0f2d1744ac89193158ab8ca678eaef4d129"
+      },
+      {
+        "path": "tools/R19E/test_command_branch_source.py",
+        "source": "a7d26d2ab46dac3dd8db0aa6ab5022a1db3c00b1",
+        "target": "tools/R19E/test_command_branch_source.py",
+        "candidate": "a7d26d2ab46dac3dd8db0aa6ab5022a1db3c00b1"
+      }
+    ]
+  },
+  "probes": {
+    "optIn": {
+      "d12": {
+        "accepted": 0,
+        "refused": 16
+      },
+      "off": {
+        "accepted": 0,
+        "refused": 16
+      },
+      "on": {
+        "accepted": 16,
+        "refused": 0
+      }
+    },
+    "logSHA256": {
+      "opt-checked": "ad67af77fc720b29ecac6fdf286a2c1a8724b0f403223496ba0802b1c403a167",
+      "snapshots": "3820a99aed8942f7e4329adcf045194d7edc77505333a98e1bfe03a529968170",
+      "old": "1612199126d06e397f6b3bb93a5f2ccce89c8aa145bb296b8f9a2087620b4667",
+      "f9-native": "cde39dfc1cb2bd47c84a8bb705419c144685521181107b85d85588e03b595a0b",
+      "r19e": "e682a81af59e5494738cbab11c9ff2e53eccdc551c943ecf48275382d8aa4303",
+      "wall": "22a380ea752da144e15a50c06d0b410e2a8af18cc9eb6c7e846b00ee4ec968b3",
+      "source": "b84b482a14952a38e6b9bdc862b6dbecbb750565d6651522858c9a567b9a8866",
+      "godot-Debug": "8a7d7f4de8057a9d704e985f063347b962c5f6d0264ab9a8fd608bea4d1182ea",
+      "godot-Release": "b71237086ff933ebe5cfd8b56b39755261d28603b0fe4df18cef5973650660ac",
+      "godot-Acceptance": "685704d138cb16c6307c3c53a65168dfa1cffc32ab43dabfc771685fde6dac39"
+    }
+  },
+  "core": {
+    "q3": 6849,
+    "d13": 62,
+    "q4": 10,
+    "passed": 6921,
+    "missing": 0,
+    "failed": 0,
+    "skipped": 0,
+    "q3TRX": "de08fbc1e6016a7c27648f6fafd4d2247da4232bf77c04b4ef51e82ca98e24f4",
+    "d13TRX": "4ae8b0d558744a3245652408118fef3d743554bee87524a10fb37e5b48225199",
+    "candidateTRX": "f6a832b5ce8af20c28c11584215bc5316f8ec61ad4a47d5c481035f23179fb95",
+    "outcomesSHA256": "3e519898a6547912cc94bb18c456bc83fd61538ee463e2cc088989a8014b8379"
+  },
+  "checkpoint": {
+    "legacyFiles": 156,
+    "branchDigestsEqual": true,
+    "d13": {
+      "source": "b4f6be1d2704bf4145a8eaf79e3d3afb4777fb20",
+      "steps": {
+        "near1": 422,
+        "near2": 422,
+        "nearGuard1": 422,
+        "nearGuard2": 422,
+        "control1": 440,
+        "control2": 440,
+        "pause1": 447,
+        "pause2": 447,
+        "super1": 447,
+        "super2": 447,
+        "miss1": 446,
+        "miss2": 446,
+        "nearWall1": 422,
+        "nearWall2": 422,
+        "nearGuardWall1": 422,
+        "nearGuardWall2": 422
+      },
+      "transitions": 6936,
+      "commonInitialStates": 16,
+      "differentWirePairs": 6936,
+      "nextStepRejections": 32,
+      "originalWireAndOutputsSHA256": {
+        "near1": "cdf2341538fac662f1a7dc107831e0e515198f008ee94637dbb60e6383fc1339",
+        "near2": "5c3150ae643f268cc38cb89c1729b1264c500204478450beceb7e1ed7d5ae402",
+        "nearGuard1": "bf8ebc824032aa0045e4a73969be3aa6e617f88b26a9e063d596042a58914dd2",
+        "nearGuard2": "a85a58793be7fc9d210ccc362ac3687818b66b017c2e53bebe406411dfefb555",
+        "control1": "50753a76174182bae678a295ae6cad56dc85366fe6f549970602d8e827801daf",
+        "control2": "bfca109ed4042ec1517b2b8f8a7e1ad049c2089c4cd1334e4df86d3f7621c9e2",
+        "pause1": "f37b680304560f49e0f3013c9ff9acbc127d9c525d305b3dba5c213cec9227cc",
+        "pause2": "4191264581bd15c55eb4063e00096101c7a7c39cbe54f672372efe7701779ebe",
+        "super1": "32c3f954dae2cd6b8d9f9136c13791347fe9da200ede51c1f4fe703f91d4bc1b",
+        "super2": "3e90aa7d757b330955ebd2a7b06e143e8aebaa1dd9233951a2bbc3b92a2acf5e",
+        "miss1": "021cd296598c7bd8bbcef468923e2bc1c653827bc54c07c7b92432087ceebf67",
+        "miss2": "12bc78e06aaa0e11d846545a5773450c0d45c2f64da95dca1a4ec3340753540c",
+        "nearWall1": "a141ec6a7e69f0a09533897234f75832b3dabf5ac830009685846ac730a1a601",
+        "nearWall2": "9a670d91526b52a0502c746173690b13f8f6a6af9c22a5ad66b3a85a46e01f97",
+        "nearGuardWall1": "46e9e4873fcafc2b35192b3e1afec163948053bdb07f286bd97b28342ce695c7",
+        "nearGuardWall2": "32399a8a880cac369c22cd22e96f80b29379ccf3f04767a8ddb1f750c1727657"
+      }
+    }
+  },
+  "f9": {
+    "repeatSHA256": "4633d51f02ddfcb539efd4bc684d573015b66d3be6a7ebbc70da249f891e8d7b",
+    "dashSHA256": "3455e75952fe25df2a407c2e252281914b2512511ef44144f7e252a8c0ef59df",
+    "pairs": 24,
+    "frames": 9652,
+    "payments": 52,
+    "blocked215": 4,
+    "contacts216": 20,
+    "casesWith216": 18,
+    "dashPairs": 8,
+    "dashFrames": 5268,
+    "dashPayments": 12,
+    "reacquired375": 4
+  },
+  "matrix": {
+    "blob": "b8905dcc1f7a00683f1143580ffe023a6351fbd1",
+    "rows": 14,
+    "groups": {
+      "standard": {
+        "rows": 5,
+        "gaps": 3109
+      },
+      "ordered": {
+        "rows": 5,
+        "gaps": 4493
+      },
+      "neutral": {
+        "rows": 4,
+        "gaps": 2728
+      }
+    }
+  },
+  "rawK": {
+    "sameAsQ3ExceptAssemblies": true,
+    "record": "ACC5319A7D1DEDE6E8138E8843C65F12F861FC21C453BCBE70CBD7C88E4B8450",
+    "frames": 316087,
+    "rawShaDifferences": 316087,
+    "nonVersionBusinessDifferences": 0
+  },
+  "o2": {
+    "revision": "2f77a6d1f5973018bf8fee9cefe9ff74826e29fa",
+    "files": {
+      "legacy-off.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "legacy-on.jsonl": {
+        "bytes": 24967078,
+        "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+      },
+      "n2-off.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-on.jsonl": {
+        "bytes": 147776434,
+        "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+      },
+      "n2-off.checkpoints": {
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "n2-on.jsonl.poses": {
+        "bytes": 298556,
+        "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+      },
+      "roster.bin": {
+        "bytes": 11386899,
+        "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+      }
+    },
+    "fixtures": {
+      "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+      "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+    },
+    "frames": {
+      "N": 1466,
+      "N2": 7202,
+      "roster": 316087
+    },
+    "total": 324755,
+    "rounds": 162,
+    "events": 12138,
+    "outcomes": 14,
+    "rejected": 12
+  },
+  "fields": {
+    "prior": 1218,
+    "current": 1233,
+    "removed": 0,
+    "added": 15,
+    "unguarded": 0,
+    "groups": {
+      "FighterState.RootReversal": [
+        "NewKOF.BattleCore.Combat.CommandImpactRandom+Tick.Back : System.Boolean",
+        "NewKOF.BattleCore.Combat.CommandImpactRandom+Tick.Branch : System.Nullable`1[NewKOF.BattleCore.Combat.CommandBranch]",
+        "NewKOF.BattleCore.Combat.CommandImpactRandom+Tick.Guarded : System.Boolean",
+        "NewKOF.BattleCore.Combat.CommandImpactRandom+Tick.Up : System.Boolean",
+        "NewKOF.BattleCore.State.CommandBranchState.CornerSpeed : NewKOF.BattleCore.Numerics.FixedPoint",
+        "NewKOF.BattleCore.State.CommandBranchState.Guard : System.Boolean",
+        "NewKOF.BattleCore.State.CommandBranchState.Kind : NewKOF.BattleCore.Combat.CommandBranch",
+        "NewKOF.BattleCore.State.CommandBranchState.Super : System.Nullable`1[System.Boolean]",
+        "NewKOF.BattleCore.State.CommandBranchState.Tail : NewKOF.BattleCore.State.CommandProjectileTail",
+        "NewKOF.BattleCore.State.CommandBranchState.Wall : System.Boolean",
+        "NewKOF.BattleCore.State.CommandImpactState.Branch : NewKOF.BattleCore.State.CommandBranchState",
+        "NewKOF.BattleCore.State.CommandProjectileTail.Action : System.Int32",
+        "NewKOF.BattleCore.State.CommandProjectileTail.Cursor : System.Int32",
+        "NewKOF.BattleCore.State.CommandProjectileTail.Released : System.Boolean",
+        "NewKOF.BattleCore.State.CommandProjectileTail.Status : System.Int32"
+      ]
+    }
+  },
+  "repeat": {
+    "revision": "047719a2d1db0f6f00e188e5e995f8291ce6599e",
+    "o2Equal": true,
+    "d13Equal": true
+  }
+}
