@@ -136,7 +136,11 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
             receiver.Sample(frame, 0, ms); // both peers keep sampling until the window fills
             sender.Sample(frame, (ulong)(frame % 64), ms);
             sender.Link.Repair(ms, 120);
-            if (frame < missing) sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+            if (frame < missing)
+            {
+                sender.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+                receiver.Receive(Control, new DuelPacket(DuelOp.Hash, 1, frame));
+            }
             if (frame >= missing && frame < missing + 5) continue; // all channel-1 copies in burst
             foreach (var packet in sender.Sent.Where(x => x.Channel == Inputs))
                 receiver.Receive(Inputs, packet.Packet);
