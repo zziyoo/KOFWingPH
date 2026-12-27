@@ -148,4 +148,66 @@ public class R19NormalPursuitTests
         Assert.Equal(after,run.CurrentState.Fighter(b).Health);
         Assert.Equal(after==0,run.CurrentState.Round.IsFinished);
     }
+
+    [PursuitTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void RejectStaleReceiptsAndEarlyRematches(int a)
+    {
+        var p=Program();
+        var config=new NormalThrowSettings(a,187){Pursue=true};
+        var session=p.Open(true,config);
+        session.StepExact(267,t=>Tape(t,a));
+        Assert.Throws<ArgumentException>(()=>p.NextPlayableRound(session.CurrentState));
+        var save=BattleCheckpoint.Write(session.CurrentState);
+        void Reject(Action<JsonNode> edit)
+        {
+            var wire=JsonNode.Parse(save)!;
+            edit(wire["NormalThrow"]!);
+            Assert.ThrowsAny<ArgumentException>(()=>p.Restore(Encoding.UTF8.GetBytes(wire.ToJsonString())));
+        }
+        Reject(n=>n["Pursuit"]!["History"]!["Contact"]=216);
+        Reject(n=>n["Pursuit"]!["History"]!["HitId"]=800);
+        Reject(n=>n["Pursuit"]!["History"]!["Paid"]!["Before"]=90);
+        Reject(n=>n["Pursuit"]!["Camera"]!["Center"]=0);
+        Reject(n=>n["Payment"]=n["Pursuit"]!["History"]!["Paid"]!.DeepClone());
+        Reject(n=>n["Payment"]=null);
+        Reject(n=>n["Target"]!["Time"]=49);
+        Reject(n=>n["Settings"]!["Round"]=2);
+        session.StepExact(58,FrameInput.Empty);
+        var terminal=p.Restore(BattleCheckpoint.Write(session.CurrentState));
+        Assert.Throws<ArgumentException>(()=>session.StepExact(1));
+        var next=p.NextPlayableRound(terminal);
+        var reopened=next.CurrentState.NormalThrow!.Settings;
+        Assert.Equal(2,reopened.Round);
+        Assert.Throws<ArgumentException>(()=>p.Open(true,reopened));
+        Assert.Throws<ArgumentException>(()=>p.Open(true,reopened,terminal));
+        Assert.Null(next.CurrentState.NormalThrow.Pursuit!.History);
+        Assert.Null(next.CurrentState.SourceTargets);
+        next.StepExact(267,t=>Tape(t,a));
+        Assert.Equal(1126,next.CurrentState.Fighter(1-a).Health);
+        Assert.Equal(2,next.CurrentState.SourceTargetRoundSerial);
+        Assert.Equal(216,Assert.Single(next.CurrentState.SourceTargets!).AcquiredFrame);
+        Assert.Equal(2,next.CurrentState.NormalThrow!.Pursuit!.History!.Round);
+    }
+
+    [PursuitTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void DenyUnsupportedEdgesEvenDuringTheSecondBorrow(int a)
+    {
+        var p=Program();
+        var config=new NormalThrowSettings(a){Pursue=true};
+        foreach(int tick in new[]{190,217,264,266,430})
+        {
+            var run=p.Open(true,config);
+            run.StepExact(tick,t=>Tape(t,a,216,true));
+            var prior=run.CurrentState;
+            var pad=Tape(51,1-a) with {Frame=tick};
+            Assert.Throws<NotSupportedException>(()=>run.StepExact(1,_=>pad));
+            Assert.Same(prior,run.CurrentState);
+            if(tick==190)
+                Assert.Throws<NotSupportedException>(()=>run.StepExact(1,i=>Tape(i,a,190)));
+        }
+    }
 }

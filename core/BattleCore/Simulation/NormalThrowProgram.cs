@@ -24,6 +24,9 @@ public sealed record NormalThrowRound(string ImageId,NormalThrowSettings Setting
 {
     public bool Pending => Contact.HasValue && Target.Time==0;
     internal bool Dead => Payment is {} p && p.Damage==p.Before;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NormalPursuit? Pursuit {get;init;}
+    internal int Before => Pursuit?.History is {} last ? last.Paid.Before-last.Paid.Damage : Settings.TargetLife;
 
     // The stamp references one immutable frame without its own stamp. It is
     // never serialized or inherited by the next frame. It prevents reusing
@@ -85,16 +88,20 @@ public sealed partial class NormalThrowProgram
 
     private BattleState Start(NormalThrowSettings settings)
     {
-        if (settings is not { Issuer:0 or 1, TargetLife:1 or 200 or 1500, Round:>0 })
+        if (settings is not { Issuer:0 or 1, Round:>0 } ||
+            !(settings.Pursue ? settings is {Round:1,TargetLife:1500 or 200 or 187 or 188} or
+                {Round:2,TargetLife:1500} : settings.TargetLife is 1 or 200 or 1500))
             throw new ArgumentException("Unobserved normal throw settings.");
         int a=settings.Issuer, dir=a==0 ? 1 : -1;
         var roots=new FighterState[2];
         for(int i=0;i<2;i++)
             roots[i]=FighterState.Create(i,_image.Motion.Life,i==0 ? -70 : 70,i==0 ? Facing.Right : Facing.Left)
                 with { Health=i==a ? _image.Motion.Life : settings.TargetLife };
-        // Seven committed idle ticks precede the first pad of this host.
+        // On a native rematch idle starts afresh but keeps 5900's AIR cursor.
+        int idle=settings is {Pursue:true,Round:2} ? 0 : 7;
         return Stamp(new BattleState(0,roots,BattleState.CurrentStateVersion),
-            new(ImageSha256,settings,"",new(0,a,7,dir,true,-70*dir),new(0,1-a,7,-dir,true,70*dir)));
+            new(ImageSha256,settings,"",new(0,a,idle,dir,true,-70*dir),new(0,1-a,idle,-dir,true,70*dir))
+                {Pursuit=settings.Pursue ? new() : null});
     }
 
     private static BattleState Stamp(BattleState state,NormalThrowRound round)
@@ -106,6 +113,8 @@ public sealed partial class NormalThrowProgram
     public BattleSession Open(bool hidden,NormalThrowSettings settings,BattleState? restore=null)
     {
         if (!hidden) throw new ArgumentException("Hidden sessions only.");
+        if (restore==null && settings is {Pursue:true,Round:2})
+            throw new ArgumentException("Start the next playable round from the verified KO.");
         var state=restore ?? Start(settings);
         if(state.NormalThrow is not {} r || r.ImageId!=ImageSha256 || r.Settings!=settings)
             throw new ArgumentException("Wrong normal throw round or program.");
@@ -143,6 +152,8 @@ public sealed partial class NormalThrowProgram
         }
         var key=code switch {
             '.'=>InputBits.None, '>'=>forward, 'Y'=>forward|InputBits.HeavyPunch,
+            '<'=>a==0 ? InputBits.Left : InputBits.Right,
+            'B'=>(a==0 ? InputBits.Left : InputBits.Right)|InputBits.HeavyPunch,
             _=>throw new ArgumentException("Unknown normal throw input.")
         };
         return new(frame,a==0 ? key : 0,a==1 ? key : 0);
@@ -160,11 +171,14 @@ public sealed partial class NormalThrowProgram
         if(r.Pending)
         {
             action=actor ? "Entry" : "Idle";
-            t=actor ? 0 : state.Frame+7;
+            t=actor ? 0 : r.Pursuit?.PendingIdle ?? state.Frame+7;
         }
+        else if(root.State==_image.Hit.Entry) action="Entry";
         else if(root.State==0)
         {
             action="Idle";
+            if (r.Settings is {Pursue:true,Round:2} && r.Contact==null &&
+                (!actor || !r.Inputs.Contains('>'))) t+=8;
             if (actor && r.Contact!=null)
             {
                 int delay=r.Dead ? 1 : 0;
@@ -172,6 +186,15 @@ public sealed partial class NormalThrowProgram
                 if (t>delay && t<=delay+turn) { action="Turn"; t-=delay; }
                 else if(t>delay+turn) t-=delay+turn;
             }
+        }
+        else if(root.State==20 && r.Contact!=null)
+        {
+            // The first step is backward before auto-turn. Only its first tick is linked.
+            if(t==1) return new(21,1,1);
+            t--;
+            int duration=_image.Air["Turn"].Ticks.Sum();
+            action=t<=duration ? "Turn" : "Walk";
+            if(t>duration) t-=duration;
         }
         else if(root.State==20) action="Walk";
         else if(root.State==_bind.Issuer) action="Issuer";

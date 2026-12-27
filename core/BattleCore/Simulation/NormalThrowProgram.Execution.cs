@@ -11,7 +11,7 @@ public sealed partial class NormalThrowProgram
 
     // Standing command distance, the M- gate and the actual Clsn1/Clsn2
     // overlap are independent. No standby protection based on a state range.
-    private bool Touches(NormalThrowRound r)
+    private bool StandingOverlap(NormalThrowRound r)
     {
         var h=_image.Hit;
         var actor=r.Actor;
@@ -19,7 +19,7 @@ public sealed partial class NormalThrowProgram
         float gap=(target.X-actor.X)*actor.Direction;
         float body=gap-2*_image.Motion.Front;
         if (!actor.Control || actor.Y!=0 || target.Y!=0 || !target.Control ||
-            target.State!=0 || target.Direction==actor.Direction || r.Mask.BlocksThrow ||
+            target.State!=0 || target.Direction==actor.Direction ||
             body>h.Distance || Math.Abs(body)>h.Distance) return false;
         static FixedRect Box(NormalThrowRoot root,int[] rect) => new(
             Grid(root.X)+(root.Direction==1 ? rect[0] : -rect[2]),
@@ -34,7 +34,7 @@ public sealed partial class NormalThrowProgram
         var b=r.Target;
         if(pad=='Y')
         {
-            if(!Touches(r))
+            if(r.Mask.BlocksThrow || !StandingOverlap(r))
                 throw new NotSupportedException("No certified 800 hit. Fallback strikes have no linked body.");
             // Admission budget only. The pinned survival trace needs 82
             // ticks to SelfState and three after standing to clear slot 1.
@@ -93,8 +93,9 @@ public sealed partial class NormalThrowProgram
         int? bound=null;
         if(a.State==_bind.Issuer && t<_bind.Duration)
         {
+            var camera=r.Pursuit?.Camera ?? new NormalView();
             a=a with { Time=t+1,Control=t+1==_bind.Duration && !r.Dead,
-                X=Math.Clamp(a.X,-OpeningEdge+h.Width,OpeningEdge-h.Width) };
+                X=Math.Clamp(a.X,camera.Min+h.Width,camera.Max-h.Width) };
             if(_bind.At(a.State,b.State,t) is {} window)
             {
                 var pos=RootBindSchedule.Position(window,Grid(a.X),FixedPoint.Zero,a.Direction);
@@ -105,7 +106,7 @@ public sealed partial class NormalThrowProgram
             {
                 if(paid!=null || r.Released || b.Owner!=a.Owner)
                     throw new InvalidOperationException("Repeated or unowned debit.");
-                paid=Pay(frame,r.Settings.TargetLife);
+                paid=Pay(frame,r.Before);
             }
         }
         else
@@ -188,7 +189,7 @@ public sealed partial class NormalThrowProgram
         return old with {
             Recognition=old.RecognitionState.Advance(input.ForPlayer(old.Id),old.Facing,input.Frame,old.Id,
                 [],false,actionInputLocked:!p.Control),
-            Health=actor ? old.Health : r.Settings.TargetLife-(r.Payment?.Damage ?? 0),
+            Health=actor ? old.Health : r.Before-(r.Payment?.Damage ?? 0),
             PositionX=Grid(p.X), PositionY=Grid(Math.Max(0,-p.Y)), Facing=(Facing)p.Direction,
             VelocityX=flying ? Grid(p.VX) : 0,VelocityY=flying ? Grid(-p.VY) : 0,
             LogicState=logic,LogicStateTicks=p.Time,
@@ -211,12 +212,15 @@ public sealed partial class NormalThrowProgram
         char pad=input==Decode(s.Frame,a,'.') ? '.' : input==Decode(s.Frame,a,'>') ? '>' :
             input==Decode(s.Frame,a,'Y') ? 'Y' :
             old.Pending && input==Decode(s.Frame,a,'T') ? 'T' :
+            old.Pursuit!=null && input==Decode(s.Frame,a,'<') ? '<' :
+            old.Pursuit!=null && input==Decode(s.Frame,a,'B') ? 'B' :
             throw new NotSupportedException("Unproved normal throw input.");
         // A one-tick receiver forward+y on the first 820 body call was
         // observed to leave the bind intact. No general tech rule follows.
-        if(old.Contact!=null && pad is not ('.' or 'T'))
+        if(old.Pursuit==null && old.Contact!=null && pad is not ('.' or 'T'))
             throw new NotSupportedException("Unproved pursuit or escape.");
-        var r=old.Contact==null ? Approach(old,s.Frame,pad) : Execute(old,s.Frame);
+        var r=old.Pursuit!=null ? Pursue(old,s.Frame,pad) :
+            old.Contact==null ? Approach(old,s.Frame,pad) : Execute(old,s.Frame);
         r=r with { Inputs=old.Inputs+pad };
         var events=new List<BattleEvent>();
         void Emit(BattleEventType type,int amount=0,int? target=null) =>
