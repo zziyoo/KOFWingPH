@@ -2309,7 +2309,34 @@ public sealed partial class BattleSimulation
         for(int i=0;i<nextFighters.Length;i++)
             if(outcomes[i] is not null&&(state.Fighter(i).SourceNeutral?.CommonGuardCursor is not null||
                 candidates[i].PublicWalkCursor?.CommonGuardCursor is not null))
+            {
+                // The opt-in audit can identify the true site and materialize
+                // its first native reaction cursor, but never commits a
+                // partial/legacy Blockstun frame as a linked source reaction.
+                var blocked=outcomes[i]!.Value;
+                int other=1-i;
+                var attacker=_roster.Fighter(other);
+                var contactReceiver=_roster.Fighter(i);
+                var own=attacker.SourceNeutral?.GuardContactOwner;
+                var target=contactReceiver.SourceNeutral?.GuardContactOwner;
+                if(blocked.Blocked&&blocked.SourceObjectId is null&&outcomes[other] is null&&
+                    own is not null&&target is not null&&blocked.KnockbackX==FixedPoint.Zero&&
+                    candidates[i].PublicWalkCursor?.CommonGuardCursor is {} contactGuard&&blocked.ContactBox.HasValue&&
+                    state.Fighter(i).PositionY==FixedPoint.Zero&&nextFighters[i].Health>0&&
+                    state.Fighter(i).Facing!=state.Fighter(other).Facing&&
+                    attacker.FindMoveById(blocked.MoveId)?.SourceProgram is {} program&&
+                    nextFighters[other].SourceAction is {} action&&action.MoveId==blocked.MoveId&&
+                    action.StartedFrame==blocked.AttackStartFrame&&action.ActiveHitDef==own.Site(program.State)&&
+                    blocked.AcquisitionHitDefController==action.ActiveHitDef)
+                {
+                    var bound=own.Bind(program.State,target);
+                    var reaction=bound.Enter(contactGuard.Posture=="C",
+                        state.Fighter(i).Facing==Facing.Right?1:-1);
+                    throw new SourceGuardContactBoundaryException(state.Frame,other,program.State,action.ActiveHitDef,
+                        bound.InitialAttackerPause,blocked.Damage,blocked.AttackerPower,blocked.DefenderPower,reaction);
+                }
                 throw new ArgumentException("Unproved source guard contact/reaction.");
+            }
         // Real post-source contacts can interrupt the neutral program on either seat.
         // Do not retain its visual/clock while the native reaction owns the root.
         for(int i=0;i<nextFighters.Length;i++)

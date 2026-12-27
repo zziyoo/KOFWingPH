@@ -120,7 +120,7 @@ def _scope(domain):
     postures=domain.get('entryPostures')
     if not isinstance(postures,list) or not postures or any(p not in ('S','C','A') for p in postures):
         raise ValueError('explicit supported entry postures required')
-    terminal_return_host=domain.get('commonRootHost') in ('controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1','controlled-motion-common-run-descent-v1','controlled-motion-common-run-backdash-v1','controlled-motion-common-ground-guard-v1')
+    terminal_return_host=domain.get('commonRootHost') in ('controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1','controlled-motion-common-run-descent-v1','controlled-motion-common-run-backdash-v1','controlled-motion-common-ground-guard-v1','controlled-motion-common-ground-guard-contact-v1')
     terminals=domain.get('nativeTerminals')
     if not isinstance(terminals,dict) or any(not re.fullmatch(r'\d+',k) or v not in (('Standing','Landing','Crouching') if terminal_return_host else ('Standing','Landing'))
                                               for k,v in terminals.items()):
@@ -130,7 +130,7 @@ def _scope(domain):
         raise ValueError('invalid bounded loop observation budget')
     if 'rootNeutralState' in domain:
         n=domain['rootNeutralState']
-        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1','controlled-motion-common-run-descent-v1','controlled-motion-common-run-backdash-v1','controlled-motion-common-ground-guard-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
+        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1','controlled-motion-common-run-v1','controlled-motion-common-run-descent-v1','controlled-motion-common-run-backdash-v1','controlled-motion-common-ground-guard-v1','controlled-motion-common-ground-guard-contact-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
     if 'commonRootHost' in domain:
         from .common_root import validate_domain
@@ -334,7 +334,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                                           public_run=domain.get('commonRootHost') in common_root.RUN_HOSTS,
                                           descending=domain.get('commonRootHost') in common_root.DESCENT_HOSTS,
                                           public_backdash=domain.get('commonRootHost') in common_root.BACKDASH_HOSTS,
-                                          public_guard=domain.get('commonRootHost')==common_root.GROUND_GUARD_HOST)
+                                          public_guard=domain.get('commonRootHost') in common_root.GROUND_GUARD_HOSTS)
     if common_host and not library:
         raise ValueError('commonRootHost requires an explicit verified external state library')
     if library:
@@ -525,7 +525,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                     if neutral_clock is None:
                         raise SourceGap(source[0],'anim','native opening-to-standing transfer requires both exact finite AIR clocks')
                     neutral_air.update(a['animation'] for a in intro['animations'])
-            air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43,44,45,46,130,131) if domain.get('commonRootHost')==common_root.GROUND_GUARD_HOST else (11,41,42,43,44,45,46) if domain.get('commonRootHost') in common_root.DESCENT_HOSTS else (11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())  # local proof before lowering dependent moves
+            air_data(source[0],actions,neutral_air,finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43,44,45,46,130,131) if domain.get('commonRootHost') in common_root.GROUND_GUARD_HOSTS else (11,41,42,43,44,45,46) if domain.get('commonRootHost') in common_root.DESCENT_HOSTS else (11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())  # local proof before lowering dependent moves
             if common_host and 'commonLanding' in source_neutral:
                 common_landing,=states.pop(source_neutral['commonLanding']['state'])
             if common_host and 'authoredJump' in source_neutral:
@@ -808,8 +808,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             if neutral_clock and neutral_clock['rootModeSlots'] and any(
                 m.get('superPause',{}).get('movetime',0)>0 for n in closed for m in products[n][0]['moves']):
                 raise SourceGap(states[neutral_state][0],'pause','source neutral modes require nonmovable SuperPause')
+            if domain.get('commonRootHost')==common_root.GUARD_CONTACT_HOST:
+                from .common_guard_contact import compile_owner
+                source_neutral['commonGuardContacts']=compile_owner(sources,raw_air,sorted(closed))
             neutral_animations=air_data(source[0],actions,neutral_air|{int(dict(states[n][0]['entries'])['anim']) for n in closed},
-                                        finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43,44,45,46,130,131) if domain.get('commonRootHost')==common_root.GROUND_GUARD_HOST else (11,41,42,43,44,45,46) if domain.get('commonRootHost') in common_root.DESCENT_HOSTS else (11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())
+                                        finite_clock=neutral_clock is not None, allowed_held=(11,41,42,43,44,45,46,130,131) if domain.get('commonRootHost') in common_root.GROUND_GUARD_HOSTS else (11,41,42,43,44,45,46) if domain.get('commonRootHost') in common_root.DESCENT_HOSTS else (11,41,42,43) if domain.get('commonRootHost') in common_root.PUBLIC_CROUCH_HOSTS else (41,42,43) if common_air else ())
         except (SourceGap,ValueError) as e:
             gaps.append({**(e.gap if isinstance(e,SourceGap) else SourceGap(source[0],'anim',str(e)).gap),'state':neutral_state})
     if neutral_state is not None and not neutral_animations:
@@ -824,12 +827,12 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             fighter['sourceNeutral']['automaticEntries']=auto
             if object_link.prefix_copies:
                 fighter['sourceNeutral']['minusOnePrefix']=[{k:r[k] for k in ('slot','source','order')} for r in object_link.prefix_copies]
-        if domain.get('commonRootHost')==common_root.GROUND_GUARD_HOST:
+        if domain.get('commonRootHost') in common_root.GROUND_GUARD_HOSTS:
             fighter['forwardGuardDistance']=dict(numerator=source_neutral['commonGuardDistance']['front'],denominator=1)
         for n in closed:
             returning=products[n][0]['moves'][0]
             returning['sourceProgram']['rootNeutralReturn']=next(e['returnState'] for e in source_neutral['commonEntries'] if e['state']==n) if domain.get('commonRootHost') in common_root.RETURN_HOSTS else neutral_state
-            if domain.get('commonRootHost')==common_root.GROUND_GUARD_HOST:
+            if domain.get('commonRootHost') in common_root.GROUND_GUARD_HOSTS:
                 returning['guardThreatFrames']=sum(returning[k] for k in ('startupFrames','activeFrames','recoveryFrames'))
             if common_host:
                 returning.pop('actionBufferFrames',None)

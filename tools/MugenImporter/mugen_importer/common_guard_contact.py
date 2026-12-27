@@ -71,3 +71,39 @@ def compile_contact(attacker,attacker_air,receiver,receiver_air,state,root):
             standFriction='hitdef' if 'stand.friction' in row else 'receiver',
             crouchFriction='hitdef' if 'crouch.friction' in row else 'receiver')),
         guardHit=hit,dependencyClosed=False,finalLinked=False)
+
+
+def compile_owner(sources, air, states):
+    """Emit independent attacker receipts and receiver material from one actual
+    source archive. No policy-provided operands and no opponent assumptions."""
+    ir=build_ir(sources,air)
+    records=[]
+    owner=None
+    for n in states:
+        p=compile_contact(sources,air,sources,air,n,None)
+        r=p['receipt']
+        hit=next(c for s in ir['states'] if s['number']==n for c in s['controllers'] if c['type']=='hitdef')
+        fields=unique(hit['entries'])
+        def pair(name):
+            vals=[integer(x.strip()) for x in fields[name].split(',')]
+            require(len(vals)==2,'explicit guard payment pair required')
+            return vals
+        # Initial live host only admits no move-induced push/launch and
+        # independently verifies the lowered structural guard payment.
+        require(r['guardVelocity']==0 and r['hitTime']>0,'initial contact owner needs zero velocity and positive hit time')
+        damage=pair('damage');get=pair('getpower');give=pair('givepower')
+        r.update(triggerTime=int(fields['trigger1'].split('=')[1].strip()),
+                 guardDamage=damage[1],attackerPower=get[1],receiverPower=give[1])
+        mov=next(x for x in ir['otherSections'] if x['title']=='movement' and x['file']==r['receiverFile'])
+        m=unique(mov['entries'])
+        require('stand.friction' in m and 'crouch.friction' in m,'receiver movement friction required independently of HitDef override')
+        stand=scalar(m['stand.friction'],1);crouch=scalar(m['crouch.friction'],1)
+        require(stand>0 and crouch>0,'unproved receiver base friction')
+        current=dict(format=1,charSha256=p['charSha256'],receiverFile=r['receiverFile'],
+                     receiverLine=r['receiverLine'],receiverSha256=r['receiverSha256'],
+                     standFriction=stand,crouchFriction=crouch,guardHit=p['guardHit'])
+        if owner is None:owner=current
+        require(current==owner,'unstable receiver source owner')
+        records.append(r)
+    require(owner is not None,'missing selected guard contact actions')
+    return {**owner,'attackReceipts':records,'dependencyClosed':False,'finalLinked':False}

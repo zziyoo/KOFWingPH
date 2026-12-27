@@ -22,6 +22,7 @@ public sealed partial class SourceRootNeutralProgram
     private readonly SourceCommonBackdashProgram? _publicBackdash;
     private readonly SourceCommonGuardProgram? _publicGuard;
     private readonly int _guardDistance;
+    internal SourceGuardContactOwner? GuardContactOwner {get;}
     internal bool HasPublicGuard => _publicGuard is not null;
     private readonly int _backdashWindow;
     internal bool HasPublicBackdash=>_publicBackdash is not null;
@@ -50,7 +51,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        bool guardHost=host=="controlled-motion-common-ground-guard-v1";
+        bool guardContactHost=host=="controlled-motion-common-ground-guard-contact-v1";
+        bool guardHost=guardContactHost||host=="controlled-motion-common-ground-guard-v1";
         bool bbHost=guardHost||host=="controlled-motion-common-run-backdash-v1";
         HasDescendingFlight=bbHost||host=="controlled-motion-common-run-descent-v1";
         bool runHost=HasDescendingFlight||host=="controlled-motion-common-run-v1";
@@ -74,6 +76,7 @@ public sealed partial class SourceRootNeutralProgram
         if(runHost)fields=[..fields,"commonRun","commonRunEntry"];
         if(bbHost)fields=[..fields,"commonBackdash","commonBackdashEntry"];
         if(guardHost)fields=[..fields,"commonGuard","commonGuardDistance"];
+        if(guardContactHost)fields=[..fields,"commonGuardContacts"];
         Fields(row, landing ? [.. fields, "commonLanding"] : fields);
         if (airHost)
         {
@@ -142,7 +145,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1" or "controlled-motion-common-run-descent-v1" or "controlled-motion-common-run-backdash-v1" or "controlled-motion-common-ground-guard-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1" or "controlled-motion-common-run-v1" or "controlled-motion-common-run-descent-v1" or "controlled-motion-common-run-backdash-v1" or "controlled-motion-common-ground-guard-v1" or "controlled-motion-common-ground-guard-contact-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -173,6 +176,8 @@ public sealed partial class SourceRootNeutralProgram
                 _commonEntries.Keys.Any(n=>n is 120 or 130 or 131 or 140))
                 throw new ArgumentException("Unproved owned source guard distance.");
         }
+        if(guardContactHost)GuardContactOwner=new(row.GetProperty("commonGuardContacts"),_common.StandFrictionBits,
+            row.GetProperty("commonCrouch").GetProperty("movement").GetProperty("crouch.friction").GetUInt32());
         var air = ReadAir(row);
         if(guardHost)
         {
@@ -414,6 +419,7 @@ public sealed partial class SourceRootNeutralProgram
                 cmd.ReserveGroundInput)
                 throw new ArgumentException("Unproved external root action, input permission or return.");
         }
+        GuardContactOwner?.ValidateMoves(moves);
         if (!_air.Keys.ToHashSet().SetEquals(expectedAir))
             throw new ArgumentException("Unowned common root AIR inventory.");
     }
