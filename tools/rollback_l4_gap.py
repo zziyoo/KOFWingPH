@@ -92,16 +92,36 @@ def trace(folder, rd, receiver, frame, sample):
 
         def blocked(t):
             if t["blocked"] == "inputs":
-                return int(t["entryNext"]), int(t["entryConfirmed"])
+                return int(t["entryNext"]), int(t["entryConfirmed"]), "inputs"
+            if t["blocked"] == "hashes":
+                return int(t["entryNext"]), int(t["entryVerified"]), "hashes"
 
         for key, group in groupby(stream, blocked):
             if key is None:
                 continue
             part = list(group)
             start, end = part[0], part[-1]
+            if key[2] == "hashes":
+                # A receiver may be waiting for a frame the sender could not
+                # sample yet. Its 128-hash guard can lift in the very poll that
+                # emits the first copy. Compare against poll exit, not entry.
+                finish = ms(end) + float(end["updateMs"])
+                if seat != sender or finish < 0 or ms(start) > stop:
+                    continue
+                missing = key[1] + 1
+                add(ms(start), seat, f"hash guard: next={key[0]} verified={key[1]} waiting Hash F{missing}")
+                for source in (sender, receiver):
+                    for w in wire[source]:
+                        if (w["op"] == "Hash" and int(w["frame"]) == missing and
+                                w["dir"] == ("rx" if source == sender else "tx")):
+                            add(ms(w), source, f"#{w['seq']} {w['dir']} Hash F{missing}={w['value']}",
+                                int(w["localUs"]) / 1000)
+                add(finish, seat, f"hash guard exit verified={end['verified']} unblocked={end['unblocked']} "
+                    f"sum(period)={sum(float(t['periodMs']) for t in part):.4f} ms")
+                continue
             if seat == receiver and key[1] + 1 != frame:
                 continue
-            if seat == sender and (ms(end) < 0 or ms(start) > stop):
+            if seat == sender and (ms(end) + float(end["updateMs"]) < 0 or ms(start) > stop):
                 continue
             window_seen |= seat == receiver
             add(ms(start), seat, f"window at entry: next={key[0]} confirmed={key[1]} "

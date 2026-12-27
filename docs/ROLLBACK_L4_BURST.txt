@@ -1,0 +1,34 @@
+final-Grid-jitter-4-none R1 F248 P2 -> P1  t0 QPC=20594570847 Hz=10000000
+Same Windows host only. # = per-process application trace ordinal, not a packet ID.
+tx before ENet send, rx after ENet read. Repeated bundles cannot be paired uniquely.
+~ = mapped between QPC and process-local Godot time using median wire offset.
+P1 Godot @t0 ~18915.619 ms, paired clock residual p99/max 0.0035/0.0239 ms
+P2 Godot @t0 ~12548.756 ms, paired clock residual p99/max 0.0025/0.1654 ms
+   QPC (ms)     Godot (ms)  observation
+     +0.000  P2    12548.755  #1245 tx ch1 bundle end F248 slot=0 original bits=0000
+     +0.138  P2    12548.894  #1247 tx ch1 bundle end F249 slot=1 copy bits=0000
+     +0.459  P2    12549.215  #1249 tx ch1 bundle end F250 slot=2 copy bits=0000
+     +0.546  P2    12549.302  #1250 tx ch1 bundle end F251 slot=3 copy bits=0000
+   ~+33.150  P1    18948.769  script sample F253 -> target F257 (right)
+    +65.923  P2   ~12614.679  window at entry: next=255 confirmed=246 verified=242 waiting F247
+    +66.594  P2    12615.350  #1280 tx ch0 hash F248=D79F9D55E4A8B8CD
+    +67.260  P2   ~12616.015  last blocked poll: 1 entries, sum(period)=16.6711 ms pollConfirmed=254 unblocked=1 repairFirst=0 copyFirst=0
+    +67.964  P2   ~12616.720  update exit confirmed through F248: next=256 confirmed=255 verified=246
+    +82.579  P1   ~18998.198  window at entry: next=256 confirmed=247 verified=246 waiting F248
+   +166.164  P1    19081.784  #1284 rx ch0 hash F248=D79F9D55E4A8B8CD
+   +282.576  P2   ~12831.331  window at entry: next=268 confirmed=259 verified=247 waiting F260
+   +416.132  P2    12964.888  #1332 tx ch0 reliable repair F248 bits=0000
+   +466.136  P2    13014.892  #1345 tx ch1 bundle end F251 slot=3 repeat bits=0000
+   +666.191  P2    13214.947  #1373 tx ch1 bundle end F251 slot=3 repeat bits=0000
+   +699.373  P1    19614.993  #1328 rx ch1 bundle end F251 slot=3 bits=0000 FIRST COVERING RX
+   +699.618  P1    19615.238  #1329 tx ch0 hash F248=D79F9D55E4A8B8CD
+   +700.238  P1   ~19615.857  last blocked poll: 38 entries, sum(period)=633.2974 ms pollConfirmed=255 unblocked=1 repairFirst=0 copyFirst=2
+   +700.651  P1   ~19616.270  update exit confirmed,verified through F248: next=257 confirmed=256 verified=256
+  ~+716.159  P1    19631.778  target confirmed, sample +683.009 ms
+  ~+716.366  P1    19631.985  submitted F257 walk#0, sample +683.216 ms
+  ~+719.252  P1    19634.871  PostDraw corrected=0, sample +686.102 ms
+   +732.784  P1    19648.404  #1342 rx ch0 reliable repair F248 bits=0000
+   +749.661  P2   ~13298.416  last blocked poll: 29 entries, sum(period)=483.3232 ms pollConfirmed=260 unblocked=1 repairFirst=0 copyFirst=0
+   +782.781  P2    13331.537  #1381 rx ch0 hash F248=D79F9D55E4A8B8CD
+   +783.714  P2   ~13332.469  update exit verified through F248: next=270 confirmed=264 verified=256
+Window sum uses entry intervals including a possible resolving poll, distinct from TrackWait.
