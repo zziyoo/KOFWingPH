@@ -6,14 +6,26 @@
       "trxSha256": "c1e79b97a8e7bb29153150f050d8c5a4f00a186bbd2fbe6adbbcbcee0c7bcfa7",
       "passed": 5262,
       "outcomesSha256": "5cd02988a2437892318fb46e1c31f53db1af6593d5cbad350d1527f1abc8308d"
+    },
+    {
+      "file": "ef.trx",
+      "trxSha256": "70633cb64f15bfd2e337894fba35828a9c61a5bf68e71ae7a08a513687d055d3",
+      "passed": 1497,
+      "outcomesSha256": "6ee83cf2f4d708010d1e1ac145c241fcd2f82ee49942f70ec9df88119b440c44"
+    },
+    {
+      "file": "c.trx",
+      "trxSha256": "ab26067cef0b33de52ed46420add31b9ca42e9bedb1695354e770548f75162ea",
+      "passed": 132,
+      "outcomesSha256": "8ef2cf13fac1eee690b46ca2ea178868ef22951014cf2580354ec7c7032b687b"
     }
   ],
-  "passed": 5262,
+  "passed": 6891,
   "s1": 35,
-  "old": 5227,
-  "remaining": 1629,
-  "coveredBaseSha256": "8884ac011ecc47abbe5a521bbdd63257a4d88f9b2ae0e8e3500d602b2a862798",
+  "old": 6856,
+  "remaining": 0,
+  "coveredBaseSha256": "8d7ca176f5214c303250493490d0d8c191b060049c8f5f42fe32abb8485af514",
   "failed": 0,
   "skipped": 0,
-  "outcomesSha256": "5cd02988a2437892318fb46e1c31f53db1af6593d5cbad350d1527f1abc8308d"
+  "outcomesSha256": "9fa70e9def627eab4ac5a310964ed263720587f7de09892fc1f89b7c699d20f4"
 }

@@ -9,7 +9,7 @@
 - 从首控前到末尾的 1,976 个 Core 切点全部恢复，逐个重算完整剩余输入，共 87,234 次动作。每步核对序列化动作、控制器顺序和下一份存档的字节，并核对最后一个空后缀的存档。开场根逻辑另有 [S0 的恢复证据](../clone-zero-s0/core.json)。
 - [回归收据](regression.json)保留 TRX 和按显示名、结果排序的摘要，重名按次数计。S0 全量 6,856 项通过。S1 定向 42 项通过，含 S0 的 7 项和 S1 的 35 项。另有 6 项原生观察器及 3 项比较器反例通过。
 
-**S1 旧测试覆盖限制**　D 盘低于 3 GiB 时自动停止了额外的 S1 全量运行。分组复跑完成 5,262 项，0 失败，0 跳过，含全部 35 项新增测试，另 5,227 项与 S0 同名结果逐项相符。R19E/F 组再遇空间下限，R19C 组未单独启动。两次中断均不计成绩。S1 尚缺这三组共 1,629 项旧测试的完整结果。上面的 42 项与已完成组有重叠，不累加。
+**S1 冻结**　代码基线为 `17784d671ab818b47595d0e64998bc080a5a3be1`。保留原 `rest.trx` 的 5,262 项，按原过滤器补跑 R19E/F 1,497 项和 R19C 132 项。三组汇总通过 6,891 项，失败、跳过、缺项均为 0。旧 6,856 项按显示名和结果保留重数，摘要与 S0 一致。另有 35 项 S1 新增测试。此前因空间中断的运行及重叠的定向运行均未重复计入。冻结提交只更新本文和回归收据。
 
 ## 运行边界与入口
 
@@ -73,7 +73,7 @@ $env:NEWKOF_S1_PROGRAM="$d/entry.json"
 dotnet test $test -c Release --no-restore -m:1 --filter "FullyQualifiedName~SourceMotion|FullyQualifiedName~SourceIntroProgramTests"
 ```
 
-低空间分组按下列过滤器互斥划分。已有 `rest.trx` 时用第二行复核已完成组。后三行适用于空间充足后补验。最后一条要求完整覆盖 S0 的 6,856 条结果及 35 项新增结果，漏项、重跑计入两次、跳过或中断均拒绝。
+在冻结代码上按下列过滤器互斥划分。已有 `rest.trx` 时用第二行复核已完成组。最后一条要求完整覆盖 S0 的 6,856 条结果及 35 项新增结果，漏项、重跑计入两次、跳过或中断均拒绝。新运行的 TRX 自带时间和实例 ID，复核应比较结果摘要。
 
 ```powershell
 dotnet test $test -c Release --no-build --no-restore -m:1 --filter 'FullyQualifiedName!~R19F&FullyQualifiedName!~R19E&FullyQualifiedName!~R19C' --logger "trx;LogFileName=$d/rest.trx"
