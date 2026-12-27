@@ -25,15 +25,16 @@ internal sealed class MugenSpriteVisual
     private sealed class PaletteSlot { public SpritePalette? Current; }
     private readonly PaletteSlot _palette;
     private readonly bool _effect;
-    private readonly (string? Sff,string? Act) _assetIdentity;
+    private readonly record struct AssetIdentity(string? Sff, string? Act, SourceBirthPalette? Selected);
+    private readonly AssetIdentity _assetIdentity;
     private readonly Dictionary<int, Texture2D> _textures = new();
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
     private sealed record ActionData(JsonElement[] Frames, int LoopStart, bool HasExplicitLoopStart,bool Ambiguous=false);
-    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions,(string? Sff,string? Act) Sources);
+    private sealed record ManifestData(int Localcoord, JsonElement[] Sprites, Dictionary<int, ActionData> Actions,AssetIdentity Sources);
     private sealed record SpriteTemplate(float Scale, SpriteBinding Binding,
-        Dictionary<int, ActionData> Actions, JsonElement[] Sprites,(string? Sff,string? Act) Sources);
+        Dictionary<int, ActionData> Actions, JsonElement[] Sprites,AssetIdentity Sources);
     private static readonly object TemplateLock = new();
     private static readonly Dictionary<string, (ulong ManifestTime, ulong BindingTime,
         long ManifestSize, long BindingSize, SpriteTemplate Template)> TemplateByDirectory =
@@ -247,7 +248,7 @@ internal sealed class MugenSpriteVisual
     }
 
     private MugenSpriteVisual(Node2D root, string directory, float scale,
-        SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites,(string? Sff,string? Act) sources, Func<string, Texture2D?> loadTexture)
+        SpriteBinding binding, Dictionary<int, ActionData> actions, JsonElement[] sprites,AssetIdentity sources, Func<string, Texture2D?> loadTexture)
     {
         _directory = directory; _scale = scale * (float)binding.Scale; _binding = binding; _sprites = sprites; _assetIdentity=sources; _loadTexture = loadTexture;
         _palette = new PaletteSlot();
@@ -268,17 +269,27 @@ internal sealed class MugenSpriteVisual
             action.LoopStart, clip.Loop, clip.FirstFrame, clip.LastFrame);
     }
 
-    private MugenSpriteVisual(Node2D root, MugenSpriteVisual source, bool additive)
+    private MugenSpriteVisual(Node2D root, MugenSpriteVisual source, bool additive, bool independent = false)
     {
         _directory = source._directory;
         _scale = source._scale;
         _binding = source._binding;
         _sprites = source._sprites; _assetIdentity=source._assetIdentity;
-        _palette = source._palette;
+        // The selected ACT is already baked into the original atlas. A direct ownpal=1
+        // birth must never acquire subsequent editor replacements or a local root effect.
+        _palette = independent ? new PaletteSlot() : source._palette;
         _effect = true;
         _loadTexture = source._loadTexture;
         _clips = source._clips;
         (_sprite, _originalMaterial) = CreateSprite(root, additive);
+    }
+
+    internal MugenSpriteVisual CreateObjectCompanion(Node2D root, SourceBirthPalette? selected)
+    {
+        if (selected is null) return CreateCompanion(root);
+        if (_assetIdentity.Selected != selected || _palette.Current is not null)
+            throw new InvalidOperationException("Object birth palette differs from the selected source atlas.");
+        return new(root, this, additive: false, independent: true);
     }
 
     internal void SetPalette(SpritePalette? palette) =>
@@ -556,7 +567,15 @@ internal sealed class MugenSpriteVisual
             }
             string? Asset(string k)=>rootData.TryGetProperty("sources",out var info) && info.ValueKind==JsonValueKind.Object &&
                 info.TryGetProperty(k,out var value) && value.ValueKind==JsonValueKind.String?value.GetString():null;
-            manifest = new ManifestData(localcoord,sprites,actions,(Asset("sff_sha256"),Asset("act_sha256")));
+            string? sff = Asset("sff_sha256"), act = Asset("act_sha256");
+            SourceBirthPalette? selected = null;
+            if (sff is not null && act is not null && rootData.TryGetProperty("paletteSelection", out var selection) &&
+                selection.GetProperty("palettePolicy").GetString() == "sff-v1-base-remap" &&
+                selection.GetProperty("runtimeRemap").ValueKind == JsonValueKind.False &&
+                selection.GetProperty("actSha256").GetString() == act &&
+                rootData.GetProperty("options").GetProperty("palette_policy").GetString() == "source-v1-selected")
+                selected = new(selection.GetProperty("slot").GetInt32(), act, sff);
+            manifest = new ManifestData(localcoord,sprites,actions,new(sff, act, selected));
             lock (TemplateLock)
             {
                 ManifestByHash[manifestHash] = manifest;

@@ -147,4 +147,8 @@ public sealed class SourceObjectCombatProfile
 /// <summary>Read-only data for the renderer. Exact authored state and animation timeline, world pose and boxes.</summary>
 public sealed record SourceObjectPose(int InstanceId,int OwnerSeat,string DefinitionId,int SourceState,
     int Animation,int AnimationTick,Facing Facing,FixedPoint X,FixedPoint Y,int Health,
-    int HitstopRemaining,IReadOnlyList<FixedRect> AttackBoxes,IReadOnlyList<FixedRect> HurtBoxes);
+    int HitstopRemaining,IReadOnlyList<FixedRect> AttackBoxes,IReadOnlyList<FixedRect> HurtBoxes)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceBirthPalette? BirthPalette { get; init; }
+}

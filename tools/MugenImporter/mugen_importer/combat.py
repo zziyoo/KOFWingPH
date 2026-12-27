@@ -120,11 +120,16 @@ class SourceInputs(dict):
         self.sprite_source=sprite_source
         self.external_palette_fields=external_palette_fields
         self.act_selection=act_selection
+        # Retain the selection read with the DEF. A replaced slot must not reuse its proof.
+        self._archive_act=act_selection
+        self._archive_sprite=sprite_source
         self.root_identity=root_identity
 
 
-def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
+def archive_inputs(path, definition=None, *, act_request=None, act_occupied=(), ikemen_root=None):
     """Follow DEF references inside the authorized ZIP, without extracting paths."""
+    if act_request is None and (type(act_occupied) not in (tuple, list) or act_occupied):
+        raise ValueError('occupied slots require explicit def-default selection')
     with zipfile.ZipFile(path) as archive:
         members={}
         if sum(x.file_size for x in archive.infolist())>512*1024*1024:raise ValueError('archive exceeds size limit')
@@ -224,15 +229,26 @@ def archive_inputs(path, definition=None, *, act_request=None, act_occupied=()):
         selected=select_act(archive,members,chosen,sections,act_request,act_occupied) if act_request is not None else None
         from .source_root_identity import from_definition
         identity=from_definition(info_sections,properties)
-        return SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,
+        source=SourceInputs({n:decode(b) for n,b in inputs.items()}, info=properties,
                             sprite_source=sprite_source,external_palette_fields=palette_fields,act_selection=selected,
-                            root_identity=identity),decode(anim),missing,{
+                            root_identity=identity)
+        air=decode(anim)
+        if selected is not None:
+            # Retain immutable inputs, including an independent snapshot of nested DEF metadata.
+            source._birth_inputs=(tuple(source.items()), air, json.dumps(properties, sort_keys=True))
+        if ikemen_root is not None:
+            from .common_states import resolve
+            source.native_common=source._archive_common=resolve(ikemen_root,source,air,members,dependencies,missing)
+            missing=[]
+        return source,air,missing,{
             'zipSha256':hashlib.sha256(path.read_bytes()).hexdigest(),'definition':chosen.filename,'dependencies':dependencies,
             'definitionSha256':hashlib.sha256(archive.read(chosen)).hexdigest(),
             'memberSha256':{n:hashlib.sha256(b).hexdigest() for n,b in [*inputs.items(),(dependencies['anim'],anim)]}}
 
 
 def compile_character(sources, air_text, policy, fighter_id, visual_id, *, source_domain=None):
+    if source_domain is None and getattr(sources,'_archive_common',None) is not None:
+        raise ValueError('external common states require the unified source domain')
     if source_domain is not None:
         from .whole_registry import compile_registered_character
         return compile_registered_character(sources, air_text, policy, source_domain, fighter_id, visual_id)
@@ -709,6 +725,8 @@ def apply_archive_gaps(fighter, binding, report, missing):
         r['dependencyClosed']=r['finalLinked']=[]
         binding['clips']={k:v for k,v in binding['clips'].items() if not k.startswith('sourceNeutral_')}
     report.pop('sourceObjectPlan',None)
+    for product in report.get('objectBirthProducts',()):
+        product.update(birthDependencyClosed=False,finalLinked=False)
     if 'nativePositiveEntryCoverage' in report:report['nativePositiveEntryCoverage'].update(dependencyClosed=False,finalLinked=False)
     if 'rootIdentityCoverage' in report:report['rootIdentityCoverage'].update(dependencyClosed=False,finalLinked=False)
     if 'rootPaletteCoverage' in report:report['rootPaletteCoverage'].update(dependencyClosed=False,finalLinked=False,intraArchiveDependencyClosed=False)
@@ -742,8 +760,9 @@ def main():
     p.add_argument('--def-file',help='unique DEF suffix inside archive')
     p.add_argument('--fighter-id',required=True);p.add_argument('--visual-id',required=True)
     p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--act-selection',help='resolved external ACT slot 1..12, or def-default for an authored unoccupied default')
-    p.add_argument('--act-occupied',action='append',type=int,default=[],help='already occupied slots for the same character in the default selection only')
+    p.add_argument('--ikemen-root',type=Path,help='explicit pinned source tree for missing common1.cns and its real ZSS alternate')
+    p.add_argument('--act-selection',action='append',help='resolved external ACT slot 1..12, or def-default for an authored unoccupied default')
+    p.add_argument('--act-occupied',action='append',choices=[str(i) for i in range(1,13)],default=[],help='already occupied slots for the same character in the default selection only')
     p.add_argument('--load-resources',action='store_true',help='decode and verify all whole-character resources from the same DEF archive')
     p.add_argument('--emit-source-ir',action='store_true',help='retain inert AST, source locations and all controller dependencies in the private output')
     p.add_argument('--source-domain', type=Path, help='character-level native terminals and entry poses; use the unified capability registry')
@@ -751,15 +770,20 @@ def main():
     if a.output.exists():p.error('output must be new; official configurations are never overwritten')
     if bool(a.archive)==bool(a.source) or (not a.archive and a.air is None):p.error('choose archive or source files plus AIR')
     if a.load_resources and not (a.archive and a.source_domain):p.error('resource closure requires an archive and the unified character domain')
+    if a.ikemen_root is not None and not (a.archive and a.source_domain):p.error('external state resolution requires an archive and the unified source domain')
+    if a.act_selection is not None:
+        if len(a.act_selection)!=1:p.error('supply exactly one ACT selection')
+        a.act_selection=a.act_selection[0]
     if a.act_selection is not None and not a.load_resources:p.error('ACT selection requires the unified archive resource decode')
-    if a.act_occupied and (a.act_selection!='def-default' or any(v<1 or v>12 for v in a.act_occupied)):
+    a.act_occupied=[int(n) for n in a.act_occupied]
+    if a.act_occupied and a.act_selection!='def-default':
         p.error('ACT occupied slots apply only to def-default and must be 1..12')
     policy=json.loads(decode(a.policy.read_bytes()))
     if a.archive:
         try:
-            sources,air,missing,provenance=archive_inputs(a.archive,a.def_file,act_request=a.act_selection,act_occupied=a.act_occupied)
+            sources,air,missing,provenance=archive_inputs(a.archive,a.def_file,act_request=a.act_selection,act_occupied=a.act_occupied,ikemen_root=a.ikemen_root)
         except ValueError as error:
-            if a.act_selection is None:raise
+            if a.act_selection is None and a.ikemen_root is None:raise
             p.error(str(error))
     else:
         sources={str(path):decode(path.read_bytes()) for path in a.source};air=decode(a.air.read_bytes());missing=[]
@@ -774,14 +798,18 @@ def main():
         r['sourceCoordinates']=coordinate_receipt(sources.source_info)
     apply_archive_gaps(f,b,r,missing)
     from .source_ir import build_ir, summarize_gaps
-    r['gapSummary']=summarize_gaps(r['gaps'])
     a.output.mkdir(parents=True)
     rejected_pair=r.get('targetStatePairing')=='rejected-source-domain'
-    if a.load_resources and not rejected_pair:
+    if a.load_resources and (r.get('objectBirthProducts') or r.get('nativeCommon')) and r['gaps']:
+        # The character-wide export cannot start until the upstream root
+        # programs also close. Do not conflate that with a local asset error.
+        r['resourceExport']='blocked-by-source'
+    elif a.load_resources and not rejected_pair:
         from .component_assets import export
         try:export(a.archive,a.output/'visual',sources,provenance,f,b,r)
         except (ValueError,KeyError) as error:
             apply_archive_gaps(f,b,r,[{'file':'resources','line':None,'field':'resourceClosure','reason':str(error)}])
+    r['gapSummary']=summarize_gaps(r['gaps'])
     for name,value in [('fighter.json',f),('binding.json',b),('import-report.json',r)]:
         (a.output/name).write_text(json.dumps(value,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if 'sourceObjectPlan' in r:

@@ -1,0 +1,243 @@
+"""Optional, digest-bound Ikemen state-file resolution for an isolated DEF.
+
+The normal ZIP-only route never guesses an engine or state. This adapter uses
+the engine's real data/common1.cns.zss, after authored STs and CMD. It does
+not convert the whole library, install a root, or assume an empty native body.
+"""
+from collections import Counter
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
+import re
+
+from .expressions import parse_expression
+from .source_float import bits
+
+ENGINE = '5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0'
+FILE = 'data/common1.cns.zss'
+PIN = {
+    FILE: 'd801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0',
+    'src/compiler.go': '34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb',
+    'src/char.go': '57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed',
+}
+
+
+@dataclass(frozen=True)
+class CommonSource:
+    text: str
+    threshold: str
+    order: tuple
+    archive: tuple
+    air: str
+    info: tuple
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError('Ikemen common: ' + message)
+
+
+def content(source):
+    return tuple((k, sha256(v.encode('utf-8')).hexdigest()) for k, v in source.items())
+
+
+def resolve(directory, source, air, members, dependencies, missing):
+    """Require an explicit pinned engine and an unambiguous isolated search domain."""
+    info = source.source_info
+    require(not info.get('coordinateScopeError') and len(missing) == 1 and
+            missing[0]['field'] == 'stcommon' and missing[0]['expression'].strip('"').lower() == 'common1.cns'
+            and 'stcommon' not in dependencies and 'commandMember' in info and 'characterCnsMember' in info,
+            'expected one missing DEF stcommon = common1.cns and otherwise complete source inputs')
+    require(not info.get('ikemenversion') and info.get('localcoord', '320').replace(' ', '') in ('320', '320,240'),
+            'only the verified native coordinate scale is supported')
+    root = Path(directory).resolve()
+    shadows = ('common1.cns', 'common1.cns.zss', 'data/common1.cns')
+    require(not any(PurePosixPath(key).name.lower() in shadows[:2] for key in members)
+            and not any((root / path).exists() for path in shadows),
+            'an earlier search candidate could shadow the common state file')
+    files = {}
+    for path, digest in PIN.items():
+        entry = root / path
+        require(entry.resolve().is_relative_to(root) and entry.is_file() and entry.stat().st_size < 4 * 1024**2,
+                'missing verified engine input ' + path)
+        raw = entry.read_bytes().replace(b'\r\n', b'\n')
+        require(sha256(raw).hexdigest() == digest, 'unexpected source digest ' + path)
+        files[path] = raw.decode('utf-8-sig')
+    threshold, = re.findall(r'(?m)^\s*cm\.stand\.friction_threshold = ([0-9.]+)$', files['src/char.go'])
+    ranked = []
+    for key in dependencies:
+        if not re.fullmatch(r'st[0-9]*', key):
+            continue
+        suffix = key[2:] or '0'
+        require(len(suffix) <= 10 and int(suffix) <= 2147483647, 'state index overflow')
+        ranked.append((int(suffix), key))
+    require(ranked and len(set(n for n, _ in ranked)) == len(ranked), 'ambiguous state-file ordering')
+    order = tuple((role, dependencies[role]) for role in [k for _, k in sorted(ranked)] + ['cmd'])
+    require(all(name in source and name.lower().endswith(('.cns', '.cmd')) for _, name in order),
+            'unverified authored state-file dialect')
+    return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
+                        tuple(info.items()))
+
+
+def parse_blocks(lines):
+    """Parse the two proved, flat conditional ZSS bodies into ordered typed instructions.
+
+    Preserve the actual expression tree, including cond vs ifElse, the interval,
+    persistent(0) at block scope and the sysVar assignment before changeAnim.
+    No CNS surrogate or literal target substitution is created.
+    """
+    def expression(raw):
+        def node(e):
+            return [e.kind, e.value, *[node(a) for a in e.args]]
+        return node(parse_expression(raw))
+
+    blocks = []
+    active = None
+    for line_number, row in lines:
+        code = row.partition('#')[0].strip()
+        if not code:
+            continue
+        if active is None:
+            start = re.fullmatch(r'(persistent\(0\) )?if (.+) \{', code)
+            require(start, 'unsupported ZSS block')
+            active = [line_number, bool(start[1]), expression(start[2]), []]
+        elif code == '}':
+            require(active[3], 'empty ZSS body')
+            blocks.append(active)
+            active = None
+        elif (assign := re.fullmatch(r'sysVar\(([0-9]+)\) := (.+);', code)):
+            active[3].append(['sysvar', ['index', expression(assign[1])], ['value', expression(assign[2])]])
+        else:
+            controller = re.fullmatch(r'(changeAnim|velSet|changeState)\{(.+)\}', code)
+            require(controller, 'unsupported ZSS instruction')
+            operation = [controller[1].lower()]
+            for field in controller[2].split(';'):
+                name, sep, raw = field.strip().partition(':')
+                require(sep and name in ('x', 'y', 'ctrl', 'value'), 'unknown ZSS operand')
+                operation.append([name, expression(raw.strip())])
+            active[3].append(operation)
+    require(active is None and blocks, 'partial state program')
+    return blocks
+
+
+def movement(ir, default_threshold):
+    owner = ir['sourceInfo']['characterCnsMember']
+    tables = [s for s in ir['otherSections'] if s['file'] == owner and
+              (s['title'] == 'movement' or s['title'].endswith('.movement'))]
+    require(len(tables) == 1 and tables[0]['title'] == 'movement', 'ambiguous movement source')
+    row, = tables
+    receipt = {}
+    for key in ('stand.friction', 'stand.friction.threshold', 'yaccel'):
+        values = [v for k, v in row['entries'] if k == key]
+        if not values and key == 'stand.friction.threshold':
+            values = [default_threshold]
+        require(len(values) == 1, 'unresolved movement constant ' + key)
+        receipt[key] = bits(values[0], row, key)
+        require(0 < float(values[0]) <= (1 if key == 'stand.friction' else 16), 'unproved ' + key)
+    return receipt
+
+
+def program(number, begin, end, lines, ir, source):
+    header = re.fullmatch(r'\[StateDef ([0-9]+); type: ([SA]); physics: ([SA]);(?: sprpriority: (0);)?\]',
+                          lines[begin-1].strip())
+    require(header and int(header[1]) == number and header[2] == header[3], 'unknown ZSS header')
+    blocks = parse_blocks(enumerate(lines[begin:end-1], begin+1))
+    clocks = []
+    for animation in ((0, 5) if number == 0 else range(41, 47)):
+        entries = [r for r in ir['actions'] if r['action'] == animation]
+        # In this verified domain, the optional descending AIRs are absent.
+        # Never add a missing action or map it to its ascending counterpart.
+        if animation in (44, 45, 46):
+            require(not entries, 'unverified descending animation')
+            continue
+        require(len(entries) == 1 and entries[0]['loop_start'] is None, 'missing or nondefault AIR clock')
+        durations = [frame['time'] for frame in entries[0]['frames']]
+        require(0 < len(durations) <= 1024 and all(0 < v <= 3600 for v in durations[:-1]) and
+                (durations[-1] == -1 if number == 50 else 0 < durations[-1] <= 3600), 'unproved AIR duration')
+        clocks.append(dict(action=animation, durations=durations))
+    return dict(format=1, sourceSha256=PIN[FILE], line=begin, state=number, stateType=header[2],
+                physics=header[3], spritePriority=int(header[4]) if header[4] is not None else None,
+                movement=movement(ir, source.threshold), animations=clocks, blocks=blocks)
+
+
+def compile_library(sources, raw_air, ir):
+    source = getattr(sources, 'native_common', None)
+    if source is None:
+        require(getattr(sources, '_archive_common', None) is None, 'lost archive state source')
+        return None
+    require(source is getattr(sources, '_archive_common', None) and isinstance(source, CommonSource) and
+            source.archive == content(sources) and source.air == sha256(raw_air.encode()).hexdigest() and
+            source.info == tuple(sources.source_info.items()), 'source changed after archive resolution')
+    members = {member for _, member in source.order}
+    require(all(s['file'] in members for s in ir['states']), 'state outside native compiler inputs')
+    declared = Counter()
+    selected = {}
+    order = []
+    repeated = 0
+    for role, member in source.order:
+        # Preserve repeated ST occurrences. Only the first positive definition
+        # wins. A second read is not a second actor or a second root program.
+        entries = [(s['number'], s['line']) for s in ir['states'] if s['file'] == member and s['number'] >= 0]
+        raw = [(int(m[1]), i) for i, row in enumerate(sources[member].split('\n'), 1)
+               if (m := re.fullmatch(r'\s*\[statedef\s+([0-9]{1,9})\s*\]\s*',
+                                     row.partition(';')[0], re.I))]
+        require(entries == raw, 'unproved CNS state inventory')
+        order.append(dict(role=role, member=member, repeated=declared[member] > 0))
+        if declared[member]:
+            repeated += len(entries)
+        for n, line in entries:
+            selected.setdefault(n, dict(role=role, file=member, line=line))
+        declared[member] += 1
+    lines = source.text.splitlines()
+    headers = [(int(m[1]), i) for i, row in enumerate(lines, 1)
+               if (m := re.match(r'^\[StateDef\s+([0-9]+);', row, re.I))]
+    require(len(headers) == len(set(n for n, _ in headers)) == 53, 'incomplete common state inventory')
+    effective, shadowed, products = [], [], []
+    for i, (number, line) in enumerate(headers):
+        if number in selected:
+            shadowed.append(dict(state=number, line=line, winner=selected[number]))
+            continue
+        effective.append(number)
+        if number in (0, 50):
+            end = headers[i+1][1] if i+1 < len(headers) else len(lines)+1
+            body = program(number, line, end, lines, ir, source)
+            products.append(dict(program=body, dependencyClosed=False, finalLinked=False))
+    return dict(engine=ENGINE, file=FILE, sha256=PIN[FILE], order=order, selected=sorted(effective),
+                declarations={str(n): line for n, line in headers}, shadowed=shadowed,
+                repeatedPositiveDefinitions=repeated, products=products)
+
+
+def bind(library, dependency, kind):
+    """Return None for an ordinary source edge. Never resolve an opponent StateDef or helper."""
+    n = dependency['target']
+    if not library or kind != 'changestate' or n not in library['selected']:
+        return None
+    generated = any(p['program']['state'] == n for p in library['products'])
+    dependency.update(adapter=None, provider='ikemen-common-zss',
+                      definitionLine=library['declarations'][str(n)], sourceSha256=library['sha256'],
+                      generated=generated, dependencyClosed=False, finalLinked=False)
+    return generated
+
+
+def record(library, report):
+    if not library:
+        return
+    report['nativeCommon'] = library
+    for entry in library['products']:
+        p = entry['program']
+        n = p['state']
+        require(n not in report['coverage']['parsed'], 'local root shadowed by common')
+        edges = []
+        for line, _, _, commands in p['blocks']:
+            for kind, *fields in commands:
+                if kind == 'changestate':
+                    target = dict(fields)['value']
+                    require(target[0] == 'number', 'unsupported state transfer')
+                    dependency = dict(target=int(target[1]), adapter=None, file=FILE, line=line)
+                    bind(library, dependency, kind)
+                    edges.append(dependency)
+        report['states'].append(dict(state=n, file=FILE, line=p['line'], capability='ikemen-common-zss',
+                                     dependencies=edges, generated=True, closed=False, localSemantics=True))
+        for key in ('parsed', 'generated', 'parsedAllSourceStates'):
+            report['coverage'][key] = sorted(set(report['coverage'][key]) | {n})
+        report['unroutedStates'] = sorted(set(report['unroutedStates']) | {n})

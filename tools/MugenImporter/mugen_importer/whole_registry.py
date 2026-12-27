@@ -315,10 +315,15 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
     # Native round birth has a separate stronger full-table proof: it must
     # see every authored AIR header (including equivalent duplicates).
     # Do not let a resource-only normalization bypass that lifecycle gate.
+    from . import common_states
+    raw_air=air
     air_selection=None
     if not domain.get('nativeRoundEntry'):
         air,air_selection=select_equivalent_air_blocks(air)
     raw_ir=build_ir(sources,air)
+    library=common_states.compile_library(sources,raw_air,raw_ir)
+    if library and not isinstance(domain.get('sourceObjects'),dict):
+        raise ValueError('external common states require the unified source object domain')
     defense_site,defense_receipt,defense_gap=inspect_defense(raw_ir, domain.get(noair_flag) is True) if domain.get(defense_flag) else (None,None,None)
     noair_site,noair_receipt,noair_gap=inspect_noair(raw_ir, domain.get(defense_flag) is True) if domain.get(noair_flag) else (None,None,None)
     ir,source_selection=select_archive_positive_states(raw_ir)
@@ -551,6 +556,15 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 shadowing=native is not None and target in states and not neutral_return
                 dependency=dict(target=target,adapter='source-root-neutral' if neutral_return else None if shadowing else native,line=c['line'],file=c['file'])
                 row['dependencies'].append(dependency)
+                common=common_states.bind(library,dependency,c['type'])
+                if common is not None:
+                    if native is not None:
+                        raise SourceGap(c,'dependency','native adapter would shadow the selected common state '+str(target))
+                    if not common:
+                        raise SourceGap(c,'dependency','selected ZSS state has no converted program '+str(target))
+                    # The target is known, but its entry and exit owners still
+                    # need actual root links. It is not a native terminal.
+                    continue
                 if shadowing:
                     dependency['blockedNativeAdapter']=native
                     raise SourceGap(c,'dependency','native adapter would shadow source state '+str(target))
@@ -580,6 +594,8 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                         r['kind']=='automatic' and r['row']==c for r in by_source.get(n,[]))])
                 for route in by_source.get(n,[]):
                     if route['target'] not in states:
+                        if library and route['target'] in library['selected']:
+                            raise SourceGap(route['row'],'dependency','ordered route to unlinked common state '+str(route['target']))
                         raise SourceGap(route['row'],'dependency','missing source state '+str(route['target']))
                     if not any(d['target']==route['target'] and not d['adapter'] for d in row['dependencies']):
                         row['dependencies'].append(dict(target=route['target'],adapter=None,
@@ -727,6 +743,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 gaps.append({**SourceGap(states[n][0],'dependency',
                     'competing or upstream ordered route is not closed; native input fallback would change').gap,'state':n})
     neutral_animations={}
+    if library:
+        # The remaining effective declarations are inventoried, not lowered.
+        # Preserve the whole-character veto even if every ZIP-local route closes.
+        gaps.append(dict(file=library['file'],line=None,field='commonStateLink',
+                         reason='unconverted common programs or unlinked native root lifecycle'))
     if source_neutral is not None and not gaps and closed and all(n in closed or n==neutral_state for n in states):
         try:
             if auto:
@@ -800,6 +821,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
            (r['source'] is None or r['source'] in closed)) for r in route_rows]
     from .object_evidence import collect
     if object_link:object_link.finish(fighter,binding,report)
+    common_states.record(library,report)
     if neutral_state is not None:
         if report['gaps']:
             fighter.pop('sourceNeutral',None)

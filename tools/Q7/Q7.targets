@@ -1,0 +1,10 @@
+<Project>
+  <!-- Opt in only for the private real-source/oracle gate. Default test discovery is unchanged. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BattleCore.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)CommonTests.cs" Link="Q7/CommonTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)BirthTests.cs" Link="Q7/BirthTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'NewKOF'">
+    <Compile Include="$(MSBuildThisFileDirectory)BirthRender.cs" Link="Q7/BirthRender.cs" />
+  </ItemGroup>
+</Project>

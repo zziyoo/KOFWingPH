@@ -467,8 +467,26 @@ public static class SourceObjectPlanLoader
                     bool independent=version==2 && r.TryGetProperty("paletteOwnership",out _);
                     if(independent && Text(r,"paletteOwnership")!="independent")
                         throw new ArgumentException("Only explicit independent Helper palette ownership is proved.");
+                    SourceBirthPalette? selected = null;
+                    SourceBirthClock? birthClock = null;
+                    if (version == 2 && r.TryGetProperty("birthPalette", out var palette))
+                    {
+                        if (!independent || phase != "RootController")
+                            throw new ArgumentException("A selected bank requires an independent root controller.");
+                        Fields(palette, "slot", "actSha256", "sffSha256");
+                        selected = new(Int(palette, "slot"), Text(palette, "actSha256"), Text(palette, "sffSha256"));
+                        var gate = r.GetProperty("birthClock");
+                        Fields(gate, "state", "animation", "durations", "x", "y", "ignoreHitPause");
+                        var durations = gate.GetProperty("durations");
+                        if (durations.GetArrayLength() is < 1 or > 1024)
+                            throw new ArgumentException("Unbounded birth clock.");
+                        birthClock = new(Int(gate, "state"), Int(gate, "animation"),
+                            durations.EnumerateArray().Select(d => d.GetInt32()).ToArray(),
+                            Int(gate, "x"), Int(gate, "y"), gate.GetProperty("ignoreHitPause").GetBoolean());
+                    }
                     void SiteFields(params string[] keys)=>Fields(r,[..keys,..(clock.HasValue?new[]{"pauseClock"}:Array.Empty<string>()),
                         ..(space.HasValue?new[]{"space"}:Array.Empty<string>()),
+                        ..(selected is not null ? new[]{"birthPalette","birthClock"} : Array.Empty<string>()),
                         ..(independent?new[]{"paletteOwnership"}:Array.Empty<string>())]);
                     switch(phase) {
                         case "RoundStart":
@@ -518,7 +536,7 @@ public static class SourceObjectPlanLoader
                     }
                     if(space.HasValue)rules[^1]=rules[^1].WithSpace(space.Value);
                     if(clock.HasValue)rules[^1]=rules[^1].WithPauseClock(clock.Value);
-                    if(independent)rules[^1]=rules[^1].WithIndependentPalette();
+                    if(independent)rules[^1]=rules[^1].WithIndependentPalette(selected, birthClock);
                 }
                 foreach(var r in Items(root,"commandRoutes")) {
                     Fields(r,"sourceId","slot","commandId");

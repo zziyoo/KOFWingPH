@@ -7,7 +7,7 @@ namespace NewKOF;
 /// <summary>Read-only projection of isolated combat objects. Never infers velocity, active frames or lifespan.</summary>
 internal sealed partial class SourceObjectVisualLayer : Node2D
 {
-    private sealed record Entry(Node2D Root,MugenSpriteVisual Sprite);
+    private sealed record Entry(Node2D Root, MugenSpriteVisual Sprite, MugenSpriteVisual Source, SourceBirthPalette? Palette);
     private readonly Dictionary<int,Entry> _entries=new();
     private sealed record EffectEntry(Node2D Root,MugenSpriteVisual Sprite,MugenSpriteVisual Source,int Animation,SourceScreenLeftTop? Projection);
     private readonly Dictionary<int,EffectEntry> _explods=new();
@@ -30,11 +30,23 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
         foreach(int id in _entries.Keys.Where(id=>!poses.Any(p=>p.InstanceId==id)).ToArray())Remove(id);
         foreach(var p in poses) {
             string clip=$"sourceObject_{p.Animation}";
+            var source = p.OwnerSeat == 0 ? p1 : p2;
+            // An ID is local to one timeline. A restore/new round may reuse it
+            // with another source or selected slot, even for byte-identical ACTs.
+            if (_entries.TryGetValue(p.InstanceId, out var prior) &&
+                (!ReferenceEquals(source, prior.Source) || prior.Palette != p.BirthPalette))
+                Remove(p.InstanceId);
             if(!_entries.TryGetValue(p.InstanceId,out var entry)) {
-                var source=p.OwnerSeat==0?p1:p2;
                 if(source is null || !source.HasClip(clip))throw new InvalidOperationException($"Object {p.DefinitionId} requires authored clip {clip} in its owner's visual binding.");
                 var root=new Node2D {Name=$"SourceObject{p.InstanceId}"};
-                AddChild(root); _entries.Add(p.InstanceId,entry=new(root,source.CreateCompanion(root)));
+                try {
+                    var child = source.CreateObjectCompanion(root, p.BirthPalette);
+                    AddChild(root);
+                    _entries.Add(p.InstanceId, entry = new(root, child, source, p.BirthPalette));
+                } catch {
+                    root.Free();
+                    throw;
+                }
             }
             var sprite=entry.Sprite;
             entry.Root.Position=origin+new Vector2((float)p.X.ToDouble(),-(float)p.Y.ToDouble());
@@ -82,7 +94,7 @@ internal sealed partial class SourceObjectVisualLayer : Node2D
     }
     private void Remove(int id)
     {
-        var root=_entries[id].Root;root.Hide();root.QueueFree();_entries.Remove(id);
+        var root=_entries[id].Root;root.Hide();RemoveChild(root);root.QueueFree();_entries.Remove(id);
     }
     public void Clear() {
         foreach(int id in _entries.Keys.ToArray())Remove(id);

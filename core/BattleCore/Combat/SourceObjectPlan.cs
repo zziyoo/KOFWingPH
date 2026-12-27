@@ -117,7 +117,41 @@ public sealed class SourceObjectDefinition
 }
 
 /// <summary>Raw signed, per-creation-site native Helper allowances. An omitted policy selects legacy behavior.</summary>
-public sealed record SourceActionCreation(int Seat,string MoveId,int Site,FighterState Creator);
+public sealed record SourceActionCreation(int Seat,string MoveId,int Site,FighterState Creator)
+{
+    internal SourceBirthInvocation? Invocation { get; init; }
+
+    internal static SourceActionCreation AtSite(int seat, string move, int site, FighterState fighter,
+        FixedPoint dx, FixedPoint dy, SourceBirthInvocation call)
+    {
+        int x = call.X, y = call.Y, facing = call.Facing;
+        int sign = fighter.Facing == Facing.Right ? 1 : -1;
+        var pose = fighter with {
+            PositionX = fighter.PositionX + dx * sign + FixedPoint.FromInt(x) * sign,
+            PositionY = fighter.PositionY - dy - FixedPoint.FromInt(y),
+            Facing = facing == 1 ? fighter.Facing : fighter.Facing == Facing.Right ? Facing.Left : Facing.Right
+        };
+        return new(seat, move, site, pose) { Invocation = call };
+    }
+}
+
+/// <summary>Immutable selected bank. Slot identity matters even when two ACTs have identical bytes.</summary>
+public sealed record SourceBirthPalette
+{
+    public int Slot { get; }
+    public string ActSha256 { get; }
+    public string SffSha256 { get; }
+
+    public SourceBirthPalette(int slot, string actSha256, string sffSha256)
+    {
+        static bool Digest(string s) => s is { Length: 64 } && s.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+        if (slot is < 1 or > 12 || !Digest(actSha256) || !Digest(sffSha256))
+            throw new ArgumentException("Invalid selected birth palette identity.");
+        Slot = slot;
+        ActSha256 = actSha256;
+        SffSha256 = sffSha256;
+    }
+}
 
 public readonly record struct SourceSpawnSpace(int X,int Y,int FacingFactor=1);
 
@@ -163,9 +197,17 @@ public sealed class SourceObjectSpawnRule
     /// <summary>Explicit independently owned color on the actual direct Helper birth.
     /// Absence does not prove independence when the root has local PalFX.</summary>
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? PaletteOwnership {get;private set;}
-    internal SourceObjectSpawnRule WithIndependentPalette()
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceBirthPalette? BirthPalette {get;private set;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceBirthClock? BirthClock {get;private set;}
+    internal SourceObjectSpawnRule WithIndependentPalette(SourceBirthPalette? selection = null, SourceBirthClock? clock = null)
     {
-        var result=(SourceObjectSpawnRule)MemberwiseClone();result.PaletteOwnership="independent";return result;
+        var result=(SourceObjectSpawnRule)MemberwiseClone();
+        result.PaletteOwnership="independent";
+        if ((selection is null) != (clock is null))
+            throw new ArgumentException("Selected independent birth requires its own AIR clock.");
+        result.BirthPalette=selection;
+        result.BirthClock=clock;
+        return result;
     }
 
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public SourceSpawnSpace? Space {get;private set;}
@@ -423,13 +465,27 @@ public sealed partial class SourceObjectPlan
         if(list.Any(d=>d.Programs.Select(p=>p.SourceFloatMotion).Distinct().Count()>1))throw new ArgumentException("A source object corpus must use one numeric model.");
         _spaceModel=ordered.Any(rule=>rule.Space.HasValue);
         if(_pauseClockModel || _spaceModel)for(int i=0;i<ordered.Length;i++)_clockSites.TryAdd(ordered[i],i);
+        var selections = new Dictionary<int, SourceBirthPalette>();
         foreach(var rule in ordered) {
             if(!_defs.ContainsKey(rule.TargetDefinitionId))
                 throw new ArgumentException("Unresolved literal source object target: "+rule.TargetDefinitionId);
             var target=_defs[rule.TargetDefinitionId];
+            if (rule.BirthPalette is { } selected)
+            {
+                if (rule.OwnerSeat is not int seat || rule.PaletteOwnership != "independent" ||
+                    rule.Phase != SourceObjectSpawnRule.Timing.RootController || HasRootPalette(seat) ||
+                    rule.Space is not { X: 0, Y: 0, FacingFactor: 1 } ||
+                    rule.PauseClock is not { PauseMoveTime: 0, SuperMoveTime: 0 } ||
+                    target.Input is not null || !target.Presentation ||
+                    target.Programs.Any(p => p.Controllers.Any(c => c.Kind is not
+                        ("posset" or "posadd" or "velset" or "veladd" or "velmul" or "turn" or "changestate" or "null"))) ||
+                    selections.TryGetValue(seat, out var prior) && prior != selected)
+                    throw new ArgumentException("Unproved direct selected-palette birth.");
+                selections[seat] = selected;
+            }
             if(rule.PaletteOwnership is not null &&
                 (rule.PaletteOwnership!="independent" || rule.OwnerSeat is not int paletteOwner ||
-                 !HasRootPalette(paletteOwner) || rule.ParentDefinitionId is not null ||
+                 (rule.BirthPalette is null && !HasRootPalette(paletteOwner)) || rule.ParentDefinitionId is not null ||
                  rule.Phase is not (SourceObjectSpawnRule.Timing.GlobalTick or SourceObjectSpawnRule.Timing.RootController or SourceObjectSpawnRule.Timing.RootMoveEntry) ||
                  target.Combat is not null || target.Programs.Any(p=>p.Controllers.Any(c=>c.Kind=="explod"))))
                 throw new ArgumentException("Unproved independently colored direct Helper birth.");
@@ -1235,6 +1291,7 @@ public sealed partial class SourceObjectPlan
             var program=roster.Fighter(rule.OwnerSeat!.Value).FindMoveById(rule.RootMoveId!)?.SourceProgram;
             if(program is null || !program.Controllers.Any(c=>c.Kind=="helper" && int.Parse(c.Values["site"].GetProperty("value").GetString()!)==rule.ControllerSite))
                 throw new ArgumentException("Source creation rule has no executing controller.");
+            rule.BirthClock?.ValidateLink(program, rule.ControllerSite!.Value);
         }
         for(int seat=0;seat<2;seat++){
             var scope=_scopes.GetValueOrDefault(seat);
@@ -1502,7 +1559,9 @@ public sealed partial class SourceObjectPlan
                 visualTick=Math.Max(0,item.Flow!.Value.CompletedTicks-1);
             if(definition.WinnerUntilRoundEnd)visualTick=Math.Min(visualTick,program.TotalFrames-1);
             poses.Add(new(item.InstanceId,item.OwnerSeat,item.DefinitionId,item.StateNumber,program.Animation,
-                visualTick,item.Facing,pose.X,pose.Y,0,0,[],[]));
+                visualTick,item.Facing,pose.X,pose.Y,0,0,[],[]) {
+                BirthPalette = item.SpawnSite is int site ? _rules[site].BirthPalette : null
+            });
         }
         return poses.OrderBy(p=>p.InstanceId).ToArray();
     }
@@ -1664,6 +1723,9 @@ public sealed partial class SourceObjectPlan
         foreach(var request in actionCreations??[]) {
             var rule=_rules.SingleOrDefault(r=>r.Phase==SourceObjectSpawnRule.Timing.RootController && r.OwnerSeat==request.Seat && r.RootMoveId==request.MoveId && r.ControllerSite==request.Site)
                 ??throw new InvalidOperationException("Unresolved executed source creation site.");
+            if (rule.BirthClock is { } clock &&
+                (request.Invocation is not { } call || !clock.Accepts(call)))
+                throw new ArgumentException("Selected birth does not match its source controller.");
             Create(rule,request.Seat,request.Creator,null);
         }
         if(winnerFrame is {} winner)foreach(var rule in _winnerRules[winner.Seat]) {

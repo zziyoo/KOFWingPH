@@ -21,6 +21,12 @@ class ActSelection:
 
 def select_act(archive, members, definition, sections, request, occupied):
     """Caller input is a resolved palette number, not a button/keymap request."""
+    if type(request) is not str:
+        raise ValueError('ACT selection must be a canonical slot string or def-default')
+    if (type(occupied) not in (tuple, list) or len(occupied) > 12 or
+            any(type(v) is not int or not 1 <= v <= 12 for v in occupied) or
+            len(set(occupied)) != len(occupied)):
+        raise ValueError('occupied ACT slots must be distinct integers in 1..12')
     slots={}
     defaults=[]
     for section in sections:
@@ -37,11 +43,13 @@ def select_act(archive, members, definition, sections, request, occupied):
             if not m or int(m[1]) in slots:
                 raise ValueError('duplicate or unproved external DEF palette slot')
             slots[int(m[1])]=src
+    if len(defaults) > 1:
+        raise ValueError('ambiguous authored Pal.Defaults declaration')
     if request=='def-default':
         if len(defaults)!=1:
             raise ValueError('default ACT selection requires one authored Pal.Defaults list')
         numbers=[x.strip() for x in defaults[0].split(',')]
-        if not numbers or any(not re.fullmatch(r'[1-9]|1[0-2]',n) for n in numbers):
+        if len(set(numbers)) != len(numbers) or not numbers or any(not re.fullmatch(r'[1-9]|1[0-2]',n) for n in numbers):
             raise ValueError('invalid authored Pal.Defaults slot list')
         slot=next((int(n) for n in numbers if int(n) not in occupied),None)
         if slot is None:
@@ -64,7 +72,7 @@ def select_act(archive, members, definition, sections, request, occupied):
         raise ValueError('selected DEF-relative ACT member is missing')
     if item.file_size not in (768,772):
         raise ValueError('selected ACT member is not a 256-color table')
-    return ActSelection(selection,slot,item.filename,archive.read(item),tuple(sorted(set(occupied))))
+    return ActSelection(selection,slot,item.filename,archive.read(item),tuple(sorted(occupied)))
 
 
 def sff_v1_base_slots(sprites):

@@ -1101,11 +1101,8 @@ public sealed class SourceControllerProgram
             else if(c.Kind=="helper") {
                 if(create is null)throw new InvalidOperationException("Action creation requires its linked source object plan.");
                 int x=CheckBounds(ctx.Eval(c.Values["x"]).Integer,-1_000_000,1_000_000),y=CheckBounds(ctx.Eval(c.Values["y"]).Integer,-1_000_000,1_000_000);
-                int sign=fighter.Facing==Facing.Right?1:-1;
-                var pose=fighter with {PositionX=fighter.PositionX+dx*sign+FixedPoint.FromInt(x)*sign,
-                    PositionY=fighter.PositionY-dy-FixedPoint.FromInt(y),
-                    Facing=Number(c.Values["facing"])==1?fighter.Facing:fighter.Facing==Facing.Right?Facing.Left:Facing.Right};
-                create(new(ownerSeat,fighter.MoveId!,Number(c.Values["site"]),pose));
+                create(SourceActionCreation.AtSite(ownerSeat, fighter.MoveId!, Number(c.Values["site"]),
+                    fighter, dx, dy, new(State, Animation, tick, x, y, Number(c.Values["facing"]))));
             }
             else if(c.Kind=="targetbind") {
                 var targetFrame=ctx.Targets??throw new SourceTargetReadException(SourceTargetFault.DomainUnavailable,"TargetBind phase missing");

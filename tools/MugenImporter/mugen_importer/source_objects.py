@@ -235,6 +235,7 @@ class ObjectLink:
     source_locations: dict = field(default_factory=dict)
     clips: dict = field(default_factory=dict)
     local_programs: dict = field(default_factory=dict)
+    birth_palettes: dict = field(default_factory=dict)
     component_audit: tuple | None = None
     action_sites: dict = field(default_factory=dict)
     creator_presentation: dict = field(default_factory=dict)
@@ -648,6 +649,9 @@ class ObjectLink:
                     component['intraArchiveDependencyClosed']=component['dependencyClosed']
                     component.update(dependencyClosed=False,finalLinked=False)
             report["objectComponents"]=components
+        if self.birth_palettes:
+            from .palette_birth import products
+            products(self,report)
         report["objectGraph"]={"schemaVersion":1,"nodes":list(self.nodes.values()),"edges":self.edges,
             "unresolved":list(report["gaps"]),"nativeLifecycleStates":[self.native_state] if self.native_state is not None else [],
             "headerAxes":{str(s["number"]):s["headerAxes"] for s in self.original["states"]
@@ -657,6 +661,7 @@ class ObjectLink:
 def prepare(ir, sources, air, domain, policy, fighter_id):
     from . import global_objects
     from .helper_presentation import HelperPresentation
+    from . import palette_birth
     link=ObjectLink(deepcopy(ir),ir,sources,air)
     link.schema_version=domain["schemaVersion"]
     link.root_only=domain.get("rootOnly") is True
@@ -897,10 +902,16 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     if meta:
                         link.creator_presentation[author_site]=meta
                     if 'ownpal' in value:
-                        meta['paletteMode']=(presentation.independent_root_helper_palette(c,value['ownpal'])
-                            if authored_root_palette else presentation.palette(c,value['ownpal']))
                         selected=getattr(sources,'act_selection',None)
-                        meta['paletteProof']='selected-static-act-sff-v1' if selected else 'embedded-static-sff-v1'
+                        if not authored_root_palette and palette_birth.eligible(link,s,value):
+                            proof=palette_birth.prove(link,s,c,value,state_rows,action_rows,presentation)
+                            link.birth_palettes[author_site]=proof
+                            meta.update(paletteMode='independent', paletteProof='selected-act-copy-at-birth',
+                                        actSha256=proof['palette']['actSha256'])
+                        else:
+                            meta['paletteMode']=(presentation.independent_root_helper_palette(c,value['ownpal'])
+                                if authored_root_palette else presentation.palette(c,value['ownpal']))
+                            meta['paletteProof']='selected-static-act-sff-v1' if selected else 'embedded-static-sff-v1'
                         if selected is not None:
                             meta['actSlot']=selected.slot
                         link.creator_presentation[author_site]=meta
@@ -1068,6 +1079,7 @@ def prepare(ir, sources, air, domain, policy, fighter_id):
                     rule['pauseClock']=pause
                     link.nodes[key]['pauseClock']=pause.copy()
             link.rules.append(rule)
+            palette_birth.bind_site(link,rule,owner,c)
             if not action_site:normalized.add((c["file"],c["line"]))
     by_rule = {r["targetDefinitionId"]:r for r in link.rules}
     link.rules.sort(key=lambda r:{"RoundStart":0,"RootMoveEntry":1,"ParentTick":2,"GlobalTick":3,"RootController":4,"WinnerOutro":5}[r["phase"]])

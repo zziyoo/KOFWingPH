@@ -21,6 +21,17 @@ def export(archive, output, sources, provenance, fighter, binding, report):
     if hashlib.sha256(archive.read_bytes()).hexdigest()!=provenance['zipSha256']:
         raise ValueError('archive changed before resource decode')
     selected=sources.act_selection
+    products=report.get('objectBirthProducts',())
+    sites=[r for r in report.get('sourceObjectPlan',{}).get('spawnRules',()) if 'birthPalette' in r]
+    if sites or products:
+        if (not selected or selected is not sources._archive_act or sources.sprite_source is not sources._archive_sprite or
+                len(sites)!=len(products) or any(not p['birthDependencyClosed'] or p['rule'] not in sites for p in products)):
+            raise ValueError('unproved independent birth dependencies')
+        identity=dict(slot=selected.slot,actSha256=selected.receipt()['actSha256'],
+                      sffSha256=hashlib.sha256(sources.sprite_source[1]).hexdigest())
+        if any(r['birthPalette']!=identity for r in sites):
+            raise ValueError('independent birth palette differs from the selected ACT or SFF')
+
     bootstrap=report.get('sourceObjectPlan',{}).get('rootPaletteBootstrap')
     if bootstrap is not None and (selected is None or selected.slot!=bootstrap['selectedAct'] or
             selected.receipt()['actSha256']!=bootstrap['actSha256'] or binding['visualId']!=bootstrap['visualId']):
