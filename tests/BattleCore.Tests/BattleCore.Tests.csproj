@@ -39,4 +39,10 @@
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../../docs/clone-zero-import/state1000*.json;../../docs/clone-zero-import/state1000.csv;../../tools/CloneZero/State1000Route/*.json"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures/ReflectionSource.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/clone-zero-import/state9001-native.json" Link="data/state9001-native.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

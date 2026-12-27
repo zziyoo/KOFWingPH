@@ -1,0 +1,1748 @@
+{
+  "provenance": {
+    "upstream": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "raw": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
+    "sources": {
+      "bytecode.go": "f98e86e07ea6c16f4d08f0cb9e96fd65002d45188568cfe0a55854d860890039",
+      "char.go": "84da6e61a7d00499b24245f1ba3f95679c09bb042221265046ac82820fa99463",
+      "common.go": "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
+      "compiler.go": "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+      "compiler_functions.go": "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+      "input.go": "34fb8121ca73537f303e32dc432f44840d92784b2f2a740e5ae6275ff326ffdb",
+      "system.go": "5ac6f9d26f947fbd774f9e93f28baeaedf29721cd16a3bac91c78243f633b0a4",
+      "r19t_probe.go": "0e29370c43916a1b93cfcc70f87aa28b1fa15f6a3b44c33defbfea02569e544b"
+    },
+    "patch": "60ce66943ae9c4726b4d1013aab91ab066b6a082c94e413a927b05b03a96ad89",
+    "observedExe": "86b6e1e6e9634687e6c4f086e5f5bf29a560e2e9788206260de71232373112e9"
+  },
+  "rs2FirstFrame": 123,
+  "hitDefs": {
+    "contact": [
+      {
+        "id": 1000,
+        "rel": 25,
+        "element": 8,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1001,
+        "rel": 27,
+        "element": 9,
+        "damage": [
+          42,
+          14
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1002,
+        "rel": 29,
+        "element": 10,
+        "damage": [
+          21,
+          7
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.48
+      },
+      {
+        "id": 1003,
+        "rel": 31,
+        "element": 11,
+        "damage": [
+          7,
+          3
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1004,
+        "rel": 33,
+        "element": 12,
+        "damage": [
+          7,
+          3
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1005,
+        "rel": 36,
+        "element": 13,
+        "damage": [
+          7,
+          3
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": true,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": 1005,
+        "p2Facing": 1,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      }
+    ],
+    "whiff": [
+      {
+        "id": 1000,
+        "rel": 25,
+        "element": 8,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1001,
+        "rel": 27,
+        "element": 9,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1002,
+        "rel": 29,
+        "element": 10,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.48
+      },
+      {
+        "id": 1003,
+        "rel": 31,
+        "element": 11,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1004,
+        "rel": 33,
+        "element": 12,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": false,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": -1,
+        "p2Facing": 0,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      },
+      {
+        "id": 1005,
+        "rel": 36,
+        "element": 13,
+        "damage": [
+          83,
+          28
+        ],
+        "air": [
+          -1,
+          -4,
+          0
+        ],
+        "airFall": 1,
+        "airHit": 60,
+        "attr": 513,
+        "fall": true,
+        "get": [
+          232,
+          232
+        ],
+        "give": [
+          20,
+          20
+        ],
+        "ground": [
+          0,
+          0,
+          0
+        ],
+        "groundHit": 19,
+        "guard": [
+          -12,
+          0,
+          0
+        ],
+        "guardCtrl": 19,
+        "guardPause": [
+          0,
+          1
+        ],
+        "guardSlide": 19,
+        "guardflag": 3,
+        "hitPause": [
+          0,
+          1
+        ],
+        "hitflag": 23,
+        "noChain": 1005,
+        "p2Facing": 1,
+        "priority": 7,
+        "trade": 0,
+        "yaccel": 0.55
+      }
+    ]
+  },
+  "cases": [
+    {
+      "scenario": {
+        "name": "cz1000_p1_right_hit",
+        "seed": 1337,
+        "maxFrames": 335,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -70,
+        -30
+      ],
+      "stageSha256": "a288ef0e194bd5a6bd091c7d3d6cfd575f37a9d29c52a44bcc959efb326bc0e4",
+      "traceSha256": "ae08ad621edda636ba44ad9a87a298eeca3c4c8e3f3711373e75a48b5b38a23f",
+      "frames": 212,
+      "helperEntity": 62,
+      "restoreSha256": "f2879c16519c7787abe44d9c70c6aa5889375da11e2d28a7b5420a35f591b7d2",
+      "restoredAt": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        48,
+        49,
+        55,
+        56,
+        57,
+        88,
+        89,
+        102,
+        103,
+        106,
+        107,
+        125,
+        126,
+        155,
+        156
+      ],
+      "recordsCompared": 3887,
+      "historicalProjection": "a0a27d7a9adcc5d8ce0fbf5dd303e413205bbeec1a570521cc7a907db986c135"
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_right_stand",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "right"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -70,
+        -30
+      ],
+      "stageSha256": "a288ef0e194bd5a6bd091c7d3d6cfd575f37a9d29c52a44bcc959efb326bc0e4",
+      "traceSha256": "3b4ceea9019e45fefa5e7b1e1e9e77c4ca4663c80704449acbd3dbd90852cde8",
+      "frames": 102,
+      "helperEntity": 62,
+      "restoreSha256": "3682db4fd9dd53fb0ed7eabfd2e3584b6b0d74f570d2a02f8de81cdfb6ff15c3",
+      "restoredAt": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        48,
+        49,
+        55,
+        56,
+        57,
+        88,
+        89
+      ],
+      "recordsCompared": 1773,
+      "historicalProjection": "1cb391e745c8318e70c30fb9e33451dbfd12e8233858b57c22de3406d43fa05b"
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_right_crouch",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "right",
+              "down"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -70,
+        -30
+      ],
+      "stageSha256": "a288ef0e194bd5a6bd091c7d3d6cfd575f37a9d29c52a44bcc959efb326bc0e4",
+      "traceSha256": "9b6f13f439d064e81ce7ee1e197d19801c9f0c99d3d289616af61ad919ea316c",
+      "frames": 102,
+      "helperEntity": 62,
+      "restoreSha256": "498a4650500c42c392d2ac9e280431790154c96745ce3593ebc9b840508b0348",
+      "restoredAt": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        48,
+        49,
+        55,
+        56,
+        57,
+        88,
+        89
+      ],
+      "recordsCompared": 1948,
+      "historicalProjection": "a88cc315b1a78b71b2a0f5cda2acb15e21fa17004eb273f3d2dd4a1f8bc81017"
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_right_whiff",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -70,
+        160
+      ],
+      "stageSha256": "544e6d8da5ecfb10fb625954d65456e8a3e3fb5f5428a7c1d65223fa53c089f2",
+      "traceSha256": "de14a12f0195ae89c151b632c54b46e8df7c75869a526895e6c05da6e0cfbf57",
+      "frames": 102,
+      "helperEntity": 62,
+      "restoreSha256": "2cfac1f0bd82162fd3ebcfbccf725fcfd978bfa4aee68b696483c64216611077",
+      "restoredAt": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        48,
+        49,
+        55,
+        56,
+        57,
+        88,
+        89
+      ],
+      "recordsCompared": 1902,
+      "historicalProjection": "b6fcbf0eb11cf6cfee325a7fa96f5c1a3252fc58769d3d6cdc38ad3f46647c93"
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_left_hit",
+        "seed": 1337,
+        "maxFrames": 335,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        30,
+        70
+      ],
+      "stageSha256": "45bdc9564d91b95c6682c7141b3eb84d9285e9e2dd99ce31127765f55e934980",
+      "traceSha256": "dabbc8bb0b1b086964d36fd3f20cdd02bd0d7c0453a736551bbe412b8ffc0a76",
+      "frames": 212,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_left_stand",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "left"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        30,
+        70
+      ],
+      "stageSha256": "45bdc9564d91b95c6682c7141b3eb84d9285e9e2dd99ce31127765f55e934980",
+      "traceSha256": "7d30ef129bc5151ad4825993f2e46c53839c85752b25b3da47a827ca0d009b11",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_left_crouch",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "left",
+              "down"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        30,
+        70
+      ],
+      "stageSha256": "45bdc9564d91b95c6682c7141b3eb84d9285e9e2dd99ce31127765f55e934980",
+      "traceSha256": "2d937c6e3ff45722b62c7c2b070efd9d6e668171fd7c7fe93db240952d7a72c8",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_left_whiff",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -160,
+        70
+      ],
+      "stageSha256": "6dc94f5561f9ee615f3615a4065f3ad7f49c5ca369846b2f23fc710e8add4a3a",
+      "traceSha256": "025fa70f6370da35062650b430c2750f796e39c579e20de63c9a0029a3d482e9",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_left_hit",
+        "seed": 1337,
+        "maxFrames": 335,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        70,
+        30
+      ],
+      "stageSha256": "d8a921da9bbbeb9d2ae7833aa35029fb543c8f14910636219fb114d0f5c65ab7",
+      "traceSha256": "e9ea5ec6bfdd595a959443da9ad4129842ecce8de36601d36a4310c3f819a38c",
+      "frames": 212,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_left_stand",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "left"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        70,
+        30
+      ],
+      "stageSha256": "d8a921da9bbbeb9d2ae7833aa35029fb543c8f14910636219fb114d0f5c65ab7",
+      "traceSha256": "eb14637b295e5468c70dfe8e6d6216f8efb92962bcbbad47841f78896554f0ab",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_left_crouch",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "left",
+              "down"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        70,
+        30
+      ],
+      "stageSha256": "d8a921da9bbbeb9d2ae7833aa35029fb543c8f14910636219fb114d0f5c65ab7",
+      "traceSha256": "dae420e592ea4db225758bf7312da1c0bc81dad0f33372d7984b24df1ddce6d1",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p1_left_whiff",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        70,
+        -160
+      ],
+      "stageSha256": "c1bcef06e84e85918c12cea8ab82051a8666b4209af5ed1722c776fc8a9ea4fe",
+      "traceSha256": "dec0aafb66ad5f775f53d09895d7f811cff991925da5e258e01f8620ba5044f6",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_right_hit",
+        "seed": 1337,
+        "maxFrames": 335,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -30,
+        -70
+      ],
+      "stageSha256": "94800adaf1c358dc6b1f53ad46745858c1f378864e99285b36c96655034cf7ff",
+      "traceSha256": "06170905a638f61a175d827964c0f7e7917f2bae53f6ad1d644944789c6e0c66",
+      "frames": 212,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_right_stand",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "right"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -30,
+        -70
+      ],
+      "stageSha256": "94800adaf1c358dc6b1f53ad46745858c1f378864e99285b36c96655034cf7ff",
+      "traceSha256": "b965e242e270a2a6d682a451449cd89b1c823e182b0356918999a9387ac256dc",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_right_crouch",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 14,
+            "lenRS2": 85,
+            "buttons": [
+              "right",
+              "down"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -30,
+        -70
+      ],
+      "stageSha256": "94800adaf1c358dc6b1f53ad46745858c1f378864e99285b36c96655034cf7ff",
+      "traceSha256": "2616bd910fa2d7ea8a44cf1148a4f21c7af267d0fb15da73e693a0334dd5112f",
+      "frames": 102,
+      "helperEntity": 62
+    },
+    {
+      "scenario": {
+        "name": "cz1000_p2_right_whiff",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        160,
+        -70
+      ],
+      "stageSha256": "703bfb9e5a7f3fdd33eaf0895b33a49f020286c1c4d1388148f07c9224efbab8",
+      "traceSha256": "288a2b262ac7d9c654e7baf1d19e565d602f87acd12fdf2b0ba06941ffa05d93",
+      "frames": 102,
+      "helperEntity": 62
+    }
+  ],
+  "clashes": [
+    {
+      "scenario": {
+        "name": "cz1000_clash_right",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        -70,
+        -30
+      ],
+      "stageSha256": "a288ef0e194bd5a6bd091c7d3d6cfd575f37a9d29c52a44bcc959efb326bc0e4",
+      "traceSha256": "1df68cd6fba01c5b65b6f2b02928291d9039e2eaa42dc408c524ccdab7375176",
+      "frames": 102,
+      "helperEntities": [
+        62,
+        63
+      ]
+    },
+    {
+      "scenario": {
+        "name": "cz1000_clash_left",
+        "seed": 1337,
+        "maxFrames": 225,
+        "inputs": [
+          {
+            "seat": 0,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "left"
+            ]
+          },
+          {
+            "seat": 0,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "left",
+              "x"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 8,
+            "lenRS2": 2,
+            "buttons": [
+              "down"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 10,
+            "lenRS2": 2,
+            "buttons": [
+              "down",
+              "right"
+            ]
+          },
+          {
+            "seat": 1,
+            "startRS2": 12,
+            "lenRS2": 2,
+            "buttons": [
+              "right",
+              "x"
+            ]
+          }
+        ],
+        "assertInputs": [],
+        "suppressAi": true,
+        "p1Power": 0
+      },
+      "startX": [
+        70,
+        30
+      ],
+      "stageSha256": "d8a921da9bbbeb9d2ae7833aa35029fb543c8f14910636219fb114d0f5c65ab7",
+      "traceSha256": "3fa9177c966bfb492d6806715320893b206ac9dfac60f82582c087b6925e9625",
+      "frames": 102,
+      "helperEntities": [
+        62,
+        63
+      ]
+    }
+  ],
+  "csvSha256": "30a103acec986ef30398f59c82dd1dcede21d19006040bb5d1ff4051acfb5eed"
+}

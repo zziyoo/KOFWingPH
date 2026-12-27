@@ -1,0 +1,572 @@
+{
+  "schemaVersion": 2,
+  "fighterId": "CloneZeroReflectionProbe",
+  "displayName": "Reflection probe",
+  "damageRules": {
+    "baseScale": {
+      "numerator": 1000,
+      "denominator": 145
+    },
+    "attackMultiplier": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "defenseMultiplier": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "hitstunDefenseMultiplier": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "varianceMaximum": 0,
+    "counterGraceTicks": 10,
+    "counterAirAttacks": true,
+    "hitDefRounding": "ceil",
+    "throwRounding": "ceil"
+  },
+  "movement": {
+    "walkForwardSpeed": {
+      "numerator": 789,
+      "denominator": 256
+    },
+    "walkBackwardSpeed": {
+      "numerator": 789,
+      "denominator": 256
+    },
+    "preJumpFrames": {
+      "numerator": 5,
+      "denominator": 1
+    },
+    "shortHopInitialVelocity": {
+      "numerator": 33,
+      "denominator": 5
+    },
+    "highJumpInitialVelocity": {
+      "numerator": 44,
+      "denominator": 5
+    },
+    "jumpGravity": {
+      "numerator": 11,
+      "denominator": 20
+    },
+    "horizontalJumpSpeed": {
+      "numerator": 53,
+      "denominator": 20
+    },
+    "velocityBeforeGravity": true,
+    "shortHopCanGuard": false,
+    "groundReaction": {
+      "velocityRetention": {
+        "numerator": 17,
+        "denominator": 20
+      },
+      "lastHitStepScale": {
+        "numerator": 3,
+        "denominator": 5
+      },
+      "crouchGuardVelocityRetention": {
+        "numerator": 41,
+        "denominator": 50
+      },
+      "crouchHitVelocityRetention": {
+        "numerator": 41,
+        "denominator": 50
+      }
+    },
+    "advancedMovement": {
+      "runForwardSpeed": {
+        "numerator": 1621,
+        "denominator": 256
+      },
+      "runStartupFrames": 3,
+      "runStopFrames": 3,
+      "runMinimumFrames": 13,
+      "doubleTapWindowFrames": 10,
+      "backDashHorizontalSpeed": {
+        "numerator": 46,
+        "denominator": 5
+      },
+      "backDashVerticalSpeed": {
+        "numerator": 21,
+        "denominator": 5
+      },
+      "backDashGravity": {
+        "numerator": 3,
+        "denominator": 5
+      },
+      "backDashHorizontalRetention": {
+        "numerator": 473,
+        "denominator": 500
+      },
+      "backDashStartupFrames": 3,
+      "backDashLandingFrames": 5,
+      "downPrefixWindowFrames": 18,
+      "hyperJumpHorizontalMultiplier": {
+        "numerator": 84,
+        "denominator": 53
+      }
+    }
+  },
+  "commands": [
+    {
+      "commandId": "5A",
+      "directions": [],
+      "buttons": [
+        "LightPunch"
+      ],
+      "maxSequenceFrames": 20,
+      "buttonToleranceFrames": 3,
+      "priority": 5,
+      "bufferLifetimeFrames": 8,
+      "chargeHoldFrames": 0,
+      "chargeReleaseToleranceFrames": 3
+    }
+  ],
+  "moves": [
+    {
+      "moveId": "reflection-probe",
+      "displayName": "Reflection probe",
+      "commandId": "5A",
+      "allowedFrom": "Standing",
+      "startupFrames": 13,
+      "activeFrames": 23,
+      "recoveryFrames": 40,
+      "hurtboxTimeline": [
+        {
+          "frames": 21,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 15,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 4,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 31,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 104,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 11,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -16,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 31,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 80,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -12,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 73,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 112,
+                "denominator": 1
+              }
+            }
+          ]
+        },
+        {
+          "frames": 40,
+          "boxes": [
+            {
+              "minX": {
+                "numerator": -12,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 0,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 104,
+                "denominator": 1
+              }
+            },
+            {
+              "minX": {
+                "numerator": -4,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 19,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 98,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 121,
+                "denominator": 1
+              }
+            }
+          ]
+        }
+      ],
+      "powerGainOnStart": 208,
+      "invulnerableFrames": 21,
+      "attacks": [],
+      "cancels": [],
+      "throws": [],
+      "projectiles": [
+        {
+          "projectileTypeId": "9001",
+          "speedX": {
+            "numerator": 12,
+            "denominator": 1
+          },
+          "speedY": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "hit": {
+            "firstActiveFrame": 0,
+            "lastActiveFrame": 0,
+            "height": "Mid",
+            "damage": 0,
+            "offsetForward": {
+              "numerator": 55,
+              "denominator": 1
+            },
+            "offsetUp": {
+              "numerator": 65,
+              "denominator": 1
+            },
+            "halfWidth": {
+              "numerator": 16,
+              "denominator": 1
+            },
+            "halfHeight": {
+              "numerator": 6,
+              "denominator": 1
+            },
+            "groundKnockback": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "groundKnockbackFriction": {
+              "numerator": 0,
+              "denominator": 1
+            },
+            "hitstunFrames": 17,
+            "blockstunFrames": 17,
+            "hitstopFrames": 3,
+            "launchVelocityX": {
+              "numerator": 7,
+              "denominator": 1
+            },
+            "launchVelocityY": {
+              "numerator": 9,
+              "denominator": 1
+            },
+            "launchGravity": {
+              "numerator": 1,
+              "denominator": 2
+            },
+            "knockdownFrames": 1,
+            "wakeupFrames": 0,
+            "getPowerHit": 0,
+            "givePowerHit": 20,
+            "getPowerGuard": 0,
+            "givePowerGuard": 20
+          },
+          "spawnAtActiveFrame": 0,
+          "lifetimeFrames": 60,
+          "maxAlive": 1,
+          "edgeBound": {
+            "numerator": 50,
+            "denominator": 1
+          },
+          "interaction": {
+            "clashesWithProjectiles": false,
+            "freezeDuringSuperPause": true
+          },
+          "timeline": {
+            "movementFrames": 60,
+            "hitSpans": [
+              {
+                "firstFrame": 1,
+                "lastFrame": 59,
+                "localHitbox": {
+                  "minX": {
+                    "numerator": -22,
+                    "denominator": 1
+                  },
+                  "maxX": {
+                    "numerator": 10,
+                    "denominator": 1
+                  },
+                  "minY": {
+                    "numerator": -6,
+                    "denominator": 1
+                  },
+                  "maxY": {
+                    "numerator": 6,
+                    "denominator": 1
+                  }
+                },
+                "hit": {
+                  "firstActiveFrame": 0,
+                  "lastActiveFrame": 0,
+                  "height": "Mid",
+                  "damage": 0,
+                  "offsetForward": {
+                    "numerator": 55,
+                    "denominator": 1
+                  },
+                  "offsetUp": {
+                    "numerator": 65,
+                    "denominator": 1
+                  },
+                  "halfWidth": {
+                    "numerator": 16,
+                    "denominator": 1
+                  },
+                  "halfHeight": {
+                    "numerator": 6,
+                    "denominator": 1
+                  },
+                  "groundKnockback": {
+                    "numerator": 0,
+                    "denominator": 1
+                  },
+                  "groundKnockbackFriction": {
+                    "numerator": 0,
+                    "denominator": 1
+                  },
+                  "hitstunFrames": 17,
+                  "blockstunFrames": 17,
+                  "hitstopFrames": 3,
+                  "launchVelocityX": {
+                    "numerator": 7,
+                    "denominator": 1
+                  },
+                  "launchVelocityY": {
+                    "numerator": 9,
+                    "denominator": 1
+                  },
+                  "launchGravity": {
+                    "numerator": 1,
+                    "denominator": 2
+                  },
+                  "knockdownFrames": 1,
+                  "wakeupFrames": 0,
+                  "getPowerHit": 0,
+                  "givePowerHit": 20,
+                  "getPowerGuard": 0,
+                  "givePowerGuard": 20
+                },
+                "dynamicDamage": {
+                  "normalBase": 16,
+                  "counterBase": 16,
+                  "useContactDivisor": false,
+                  "useVariance": false
+                }
+              }
+            ],
+            "removeAfterFirstContact": true,
+            "latchesDynamicDamageAtSpawn": true
+          },
+          "reflectionHelper": {
+            "sensor": {
+              "minX": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "maxX": {
+                "numerator": 82,
+                "denominator": 1
+              },
+              "minY": {
+                "numerator": 27,
+                "denominator": 1
+              },
+              "maxY": {
+                "numerator": 107,
+                "denominator": 1
+              }
+            },
+            "sensorTimeline": [
+              {
+                "frames": 2,
+                "boxes": [
+                  {
+                    "minX": {
+                      "numerator": 27,
+                      "denominator": 1
+                    },
+                    "maxX": {
+                      "numerator": 82,
+                      "denominator": 1
+                    },
+                    "minY": {
+                      "numerator": 27,
+                      "denominator": 1
+                    },
+                    "maxY": {
+                      "numerator": 107,
+                      "denominator": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "frames": 6,
+                "boxes": [
+                  {
+                    "minX": {
+                      "numerator": 27,
+                      "denominator": 1
+                    },
+                    "maxX": {
+                      "numerator": 82,
+                      "denominator": 1
+                    },
+                    "minY": {
+                      "numerator": 28,
+                      "denominator": 1
+                    },
+                    "maxY": {
+                      "numerator": 108,
+                      "denominator": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "frames": 2,
+                "boxes": [
+                  {
+                    "minX": {
+                      "numerator": 27,
+                      "denominator": 1
+                    },
+                    "maxX": {
+                      "numerator": 82,
+                      "denominator": 1
+                    },
+                    "minY": {
+                      "numerator": 29,
+                      "denominator": 1
+                    },
+                    "maxY": {
+                      "numerator": 109,
+                      "denominator": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "frames": 2,
+                "boxes": [
+                  {
+                    "minX": {
+                      "numerator": 27,
+                      "denominator": 1
+                    },
+                    "maxX": {
+                      "numerator": 82,
+                      "denominator": 1
+                    },
+                    "minY": {
+                      "numerator": 31,
+                      "denominator": 1
+                    },
+                    "maxY": {
+                      "numerator": 111,
+                      "denominator": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "frames": 11,
+                "boxes": [
+                  {
+                    "minX": {
+                      "numerator": -18,
+                      "denominator": 1
+                    },
+                    "maxX": {
+                      "numerator": 71,
+                      "denominator": 1
+                    },
+                    "minY": {
+                      "numerator": 111,
+                      "denominator": 1
+                    },
+                    "maxY": {
+                      "numerator": 143,
+                      "denominator": 1
+                    }
+                  }
+                ]
+              }
+            ],
+            "listeningFrames": 23,
+            "returnFrames": 3
+          }
+        }
+      ]
+    }
+  ]
+}
