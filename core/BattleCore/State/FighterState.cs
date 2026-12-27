@@ -131,6 +131,8 @@ public readonly record struct FighterState(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGroundHitReactionState? SourceGroundHitReaction {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceActualNeutralHostState? SourceActualNeutralHost {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? PendingNativeRoundAir {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeRoundBirthKey? PendingNativeRoundContext {get;init;}
@@ -250,6 +252,7 @@ public readonly record struct FighterState(
     /// <summary>校验基础不变式。用于尽早暴露非法初态，而不是让错误无声传播。</summary>
     public void Validate()
     {
+        SourceActualNeutralHost?.ValidateProjection(this);
         SourceAction?.Validate();
         SourceNeutral?.Validate();
         if(SourceGuardReaction is {} guardHit && (LogicState!=FighterLogicState.Blockstun||SourceNeutral!=null||MoveId!=null||

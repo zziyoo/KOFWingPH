@@ -32,6 +32,7 @@ class CommonSource:
     info: tuple
     guard_bytecode: str | None = None
     held_animation_source: str | None = None
+    horizontal_input_source: str | None = None
 
 
 def require(ok, message):
@@ -87,8 +88,12 @@ def resolve(directory, source, air, members, dependencies, missing):
     animation=root/'src/anim.go';held_proof=None
     if animation.resolve().is_relative_to(root) and animation.is_file() and animation.stat().st_size<4*1024**2:
         if sha256(animation.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==ANIMATION_SOURCE:held_proof=ANIMATION_SOURCE
+    input_source=root/'src/input.go';input_proof=None
+    input_sha='8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37'
+    if input_source.resolve().is_relative_to(root) and input_source.is_file() and input_source.stat().st_size<4*1024**2:
+        if sha256(input_source.read_bytes().replace(b'\r\n',b'\n')).hexdigest()==input_sha:input_proof=input_sha
     return CommonSource(files[FILE], threshold, order, content(source), sha256(air.encode()).hexdigest(),
-                        tuple(info.items()),guard_bytecode,held_proof)
+                        tuple(info.items()),guard_bytecode,held_proof,input_proof)
 
 
 def parse_blocks(lines):

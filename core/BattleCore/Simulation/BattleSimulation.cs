@@ -449,6 +449,9 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(_actualNeutral is not null)return StepActualNeutral(state,input);
+        if(state.Fighters.Any(f=>f.SourceActualNeutralHost is not null))
+            throw new ArgumentException("Actual source neutral checkpoint requires its explicit host.");
         if(state.Fighters.Any(f=>f.SourceGuardReaction is not null||f.SourceGroundHitReaction is not null)&&(_normalThrow!=null||_import!=null||_livePair!=null||_hasReflection||ReversalPlan!=null||_hitProbe!=null||_literalSeat!=null))
             throw new ArgumentException("Source guard reaction requires its exclusive ordinary host.");
         // Check before any D/F host can consume, advance or replace a root.

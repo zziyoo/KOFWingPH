@@ -1,0 +1,17 @@
+# Q41 — actual Krizalid hidden BattleSimulation neutral/walk host
+
+Base Q40 `2ed995d7ead942e38984dadd713923f58f692021`. Explicit `BattleSimulation.ForActualNeutral` with the actual selected source program; the actual archive is not published. This is already-controlled neutral/walk-only source lifetime, not opening/attack/collision/full import. The carrier has actual native life 1200, ground front/back 18, default power ceiling 3000, no legacy moves or recognition.
+
+The actual CMD inventory (84 definitions, 79 names) is classified: 57 require a button, 23 require vertical input, two authored hold entries, two double-taps. The fresh permanently horizontal input domain permits raw Left/Right/None, opposite-facing roots, holds and brake. Unsupported directions/buttons, simultaneous Left+Right, and second same-direction entry inside the authored 10-tick FF/BB window plus conservative one-tick guard refuse before executing. This does not claim full native CMD recognition or actual double-tap implementation. Inputs with unproved remaps/defaults refuse. Pin native input.go git blob `68f7f0bed4d277ee790f0c017d225ee7e3309f39` (SHA256 `8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37` at Ikemen 5dac5caf); 2509–2523 hold-only buffer time 1, 2557–2559 active decrement, 2600–2678 hold vs edge matching, 2690–2708 command completion, 2731–2735 constructor defaults. Both complete command inventory and pinned compiler source are required.
+
+In `BattleSimulation.Step`, native actor cursor, binary32 position and velocity, source animation/time, variable bank and shared random remain authoritative. The fixed-point position/Standing/no-legacy-velocity carrier is a checked projection only; immutable variable banks and raw input-history counters restore through the disjoint Q41/C/ActualNeutralHost checkpoint tag. The explicitly opted-in path refuses mixed domain, missing/forged owner, other movement, walls, body gap <80, or legacy fallback; no actual clash/push/stage/camera or sprite rendering is claimed. No changes to historical default roster or branch formats when this opt-in is absent.
+
+## Validation
+Actual private source product created from authorized original Krizalid, two roots and four independent random seeds. Red build lacked actual host. Green: 448 actual BattleSimulation.Step raw-input ticks and canonical checkpoint/event restores, 192 walk/704 idle actor phases, 96 transfers, 1104 actual source shared Random draws, 52 negative input/host/schema/position/history/geometry checks. Compared every actual cursor field and shared random to Q40 actual-source controller executor using independently supplied recognized hold observations. Q40 previous true-source local oracle: 448 ticks/restores 110336 site visits, 434237 trigger reads, 4488 variable writes; Q38 authored-fixture actual 528 steps/restores; Q8 Python 82 passed, build prior CS8602 warning only. No native executable comparison or Godot scene verification. Whole character closure 0/5, Q39 matrix not rerun.
+
+```sh
+python3 -B tools/Q40/product.py --archives <private-archive-dir> --engine <pinned-ikemen-with-input.go> --out <private-product.json>
+dotnet run --project tools/Q41/ActualNeutralHostCheck/ActualNeutralHostCheck.csproj -c Release -- <private-product.json>
+```
+
+Next objective: actual CMD normal button entry and first real authored attack, then native contact/guard/receive, dash/jump and opening. The horizontal host is not a substitute for original fight engine; the correct imported root cursor is now present in actual BattleSimulation.

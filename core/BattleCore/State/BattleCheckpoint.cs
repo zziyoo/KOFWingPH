@@ -109,6 +109,7 @@ public static partial class BattleCheckpoint
     {
         ArgumentNullException.ThrowIfNull(state);
         state.RequireExclusiveSequence();
+        state.ValidateActualNeutralHost();
         state.NormalThrow?.Validate(state);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);
@@ -154,6 +155,7 @@ public static partial class BattleCheckpoint
                 SourceTargets=c.SourceTargets is null?null:Array.AsReadOnly(c.SourceTargets.ToArray()),
                 SourceTargetedBy=c.SourceTargetedBy is null?null:Array.AsReadOnly(c.SourceTargetedBy.ToArray()),SourceTargetRoundSerial=c.SourceTargetRoundSerial,SourceTargetSelection=c.SourceTargetSelection,SourceOpening=c.SourceOpening,SourceRandom=c.SourceRandom,SourceGameTimeBase=c.SourceGameTimeBase,RootThrow=c.RootThrow,ImportedThrow=c.ImportedThrow };
         state.RequireExclusiveSequence();
+        state.ValidateActualNeutralHost();
         if (normal != null) state = normal.Attach(state, c.NormalThrow!, tree);
         state.ImportedThrow?.Validate(state);
         state.RootThrow?.Validate(state);

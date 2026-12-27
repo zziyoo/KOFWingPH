@@ -1,0 +1,81 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Simulation;
+
+public sealed partial class BattleSimulation
+{
+    private SourceActualNeutralProgram? _actualNeutral {get;init;}
+    /// <summary>Explicit hidden source-controlled horizontal duel. The
+    /// configuration is a carrier with actual source life/body width; it has
+    /// no legacy moves, input recognition or ordinary battle fallback.</summary>
+    public static BattleSimulation ForActualNeutral(SourceActualNeutralProgram source,StageDefinition stage)
+    {
+        ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
+        if(!source.HasHorizontalInputProof||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(80)||
+            SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
+            throw new ArgumentException("Unproved actual neutral input/geometry host.");
+        var carrier=new FighterDefinition("HiddenActualNeutralCarrier",[],[],groundBodyWidths:new GroundBodyWidths(source.SourceFront,source.SourceBack));
+        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_actualNeutral=source};
+    }
+
+    public BattleState CreateActualNeutralStart(float p1X,float p2X,int randomSeed,int[] p1Variables,int[] p2Variables)
+    {
+        if(_actualNeutral is not {} source)throw new ArgumentException("No actual neutral source host.");
+        // An explicitly supplied already-controlled root entry, not an intro
+        // or native birth simulation. Start without historical button edges.
+        var a=new SourceActualNeutralHostState(source.Enter(1,p1X,p1Variables),0);
+        var b=new SourceActualNeutralHostState(source.Enter(-1,p2X,p2Variables),0);
+        var state=new BattleState(0,[a.Project(0,source.SourceLife),b.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
+            {SourceRandom=SourceRandomState.Begin(randomSeed)};
+        state.ValidateActualNeutralHost();RequireActualGeometry(a.Root,b.Root);return state;
+    }
+
+    private void RequireActualGeometry(SourceActualNeutralFrame a,SourceActualNeutralFrame b)
+    {
+        if(_actualNeutral is not {} source||a.Facing!=1||b.Facing!=-1)throw new ArgumentException("Unproved actual neutral facing.");
+        float x=BitConverter.UInt32BitsToSingle(a.PositionX),y=BitConverter.UInt32BitsToSingle(b.PositionX);
+        float min=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MinX)),max=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MaxX));
+        int margin=Math.Max(source.SourceFront,source.SourceBack);
+        // Conservative source-body margin; actual stage/camera/pushing are
+        // not yet linked. Reject rather than clamp either native position.
+        if(x<min+margin||y>max-margin||y-x<80)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
+    }
+    private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
+        SourceActualNeutralHostState prior,InputBits raw,int frame)
+    {
+        if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");
+        int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*prior.Root.Facing;
+        // No vertical or button edge has ever been sampled in this domain.
+        // Explicit authored double-tap routes are conservatively refused on
+        // a second activation within the source window (+1 boundary guard).
+        if(dir!=0&&prior.LastDirection!=dir)
+        {
+            int last=dir==1?prior.LastForwardFrame:prior.LastBackFrame;
+            int window=dir==1?source.ForwardTapWindow:source.BackTapWindow;
+            if(last>=0&&frame-last<=window+1)throw new ArgumentException("Actual double-tap route not linked.");
+        }
+        string[] command=dir==1?["holdfwd"]:dir==-1?["holdback"]:[];
+        return(command,prior with{Frame=frame+1,LastDirection=dir,LastForwardFrame=dir==1?frame:prior.LastForwardFrame,
+            LastBackFrame=dir==-1?frame:prior.LastBackFrame});
+    }
+    private BattleStepResult StepActualNeutral(BattleState state,FrameInput input)
+    {
+        if(_actualNeutral is not {} source||input.Frame!=state.Frame||
+            state.Fighter(0).SourceActualNeutralHost is not {} a||state.Fighter(1).SourceActualNeutralHost is not {} b)
+            throw new ArgumentException("Actual neutral host requires matching root snapshot and input frame.");
+        state.ValidateActualNeutralHost();
+        if(state.Fighters.Any(f=>f.MaxHealth!=source.SourceLife))throw new ArgumentException("Actual carrier life drift.");
+        source.Validate(a.Root);source.Validate(b.Root);
+        RequireActualGeometry(a.Root,b.Root);
+        var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(source,b,input.Player2,state.Frame);
+        var stepped=source.Step(new(a.Root,b.Root,state.SourceRandom!.Value,state.Frame),p1.Commands,p2.Commands);
+        RequireActualGeometry(stepped.After.P1,stepped.After.P2);
+        var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
+        var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,source.SourceLife)],BattleState.CurrentStateVersion)
+            {SourceRandom=stepped.After.Random};
+        next.ValidateActualNeutralHost();
+        return new(state.Frame,next.Frame,input,next);
+    }
+}

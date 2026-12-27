@@ -33,6 +33,19 @@ public sealed record BattleState
     public bool? SourceTargetSelection {get;init;}
     /// <summary>Explicit source pre-fight schedule; a native schedule also remains as the completed host receipt during gameplay.</summary>
     public SourceOpeningTimeline? SourceOpening {get;init;}
+    internal void ValidateActualNeutralHost()
+    {
+        if(Fighters.All(f=>f.SourceActualNeutralHost is null))return;
+        if(StateVersion!=CurrentStateVersion||Round.IsFinished||RoundOutro.IsActive||ScriptedPause.IsActive||SuperPause.IsActive||
+            SourceRandom is not {} rng||rng.Draws<2L*Frame||rng.Draws>6L*Frame||SourceObjects is not null||Projectiles.Count!=0||
+            NextProjectileId!=1||PendingThrow is not null||ThrowLock is not null||RootThrow is not null||ImportedThrow is not null||NormalThrow is not null||
+            TargetAcquisitions is not null||SourceTargets is not null||SourceTargetedBy is not null||SourceTargetRoundSerial is not null||
+            SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
+            Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
+            throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
+        foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
+        rng.Validate();
+    }
     public const int CurrentStateVersion = 30;
     // V32 is the existing source input domain. V43 keeps the entire verified
     // sequence, including independently flying returns and the recovery tail.
@@ -48,7 +61,7 @@ public sealed record BattleState
             Fighters.Any(f => f.RootReversal != null || f.HitContext != null || f.SourceLiteral != null ||
                 f.SourceNeutral != null || f.SourceAction != null || f.SourceCommandClock != null ||
                 f.SourceAttackSamples != null || f.SourceEntryLife != null || f.PendingNativeRoundAir != null ||
-                f.SourceLocalPaletteFx != null))
+                f.SourceLocalPaletteFx != null || f.SourceActualNeutralHost != null))
             throw new NotSupportedException("An E sequence cannot share the two roots with another controller.");
     }
 

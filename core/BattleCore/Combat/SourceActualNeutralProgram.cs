@@ -8,7 +8,10 @@ namespace NewKOF.BattleCore.Combat;
 // Actual source actor, after native command observation. The slice is
 // stationary/control-owned or native walking, no collision or global pause.
 public sealed record SourceActualNeutralFrame(string Owner,int State,int PreviousState,int Time,int Animation,int AirTime,
-    int Facing,uint PositionX,uint VelocityX,int Power,int[] Variables);
+    int Facing,uint PositionX,uint VelocityX,int Power,IReadOnlyList<int> Variables)
+{
+    public IReadOnlyList<int> Variables {get;init;}=Array.AsReadOnly(Variables.ToArray());
+}
 public sealed record SourceActualNeutralPair(SourceActualNeutralFrame P1,SourceActualNeutralFrame P2,SourceRandomState Random,int Frame);
 public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int EvaluatedSites,int TriggerReads,int VariableWrites,int RandomReads,int StateChanges,int AnimationWrites);
 public sealed class SourceActualNeutralProgram
@@ -17,6 +20,13 @@ public sealed class SourceActualNeutralProgram
     private readonly SourceCommonWalkProgram _walk;
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly HashSet<string> _commands;
+    internal int SourceLife {get;}
+    internal int SourceFront {get;}
+    internal int SourceBack {get;}
+    internal int ForwardTapWindow {get;}
+    internal int BackTapWindow {get;}
+    internal bool HasHorizontalInputProof {get;}
+    internal string Owner=>_owner;
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float F(uint x)=>BitConverter.UInt32BitsToSingle(x);
     static bool Hash(string? x)=>x is {Length:64}&&x.All(Uri.IsHexDigit);
@@ -35,6 +45,38 @@ public sealed class SourceActualNeutralProgram
         _walk=SourceCommonWalkProgram.Parse(d.GetProperty("walk"));
         _commands=d.GetProperty("commands").EnumerateArray().Select(x=>x.GetString()!).ToHashSet(StringComparer.Ordinal);
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
+        if(d.TryGetProperty("horizontalInput",out var horizontal))
+        {
+            if(horizontal.GetProperty("inputSha256").GetString()!="8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37")throw new ArgumentException("Unproved native horizontal input source.");
+            var carrier=horizontal.GetProperty("carrier");
+            SourceLife=carrier.GetProperty("life").GetInt32();SourceFront=carrier.GetProperty("front").GetInt32();SourceBack=carrier.GetProperty("back").GetInt32();
+            if(!Hash(carrier.GetProperty("sha256").GetString())||string.IsNullOrWhiteSpace(carrier.GetProperty("file").GetString())||
+                SourceLife is <1 or >10000||SourceFront is <1 or >40||SourceBack is <1 or >40||carrier.GetProperty("power").GetInt32()!=3000)
+                throw new ArgumentException("Unproved actual carrier source.");
+            var recognized=new HashSet<string>(StringComparer.Ordinal);var coords=new HashSet<(string,int)>();
+            int holdF=0,holdB=0,f=0,b=0;
+            foreach(var c in horizontal.GetProperty("commands").EnumerateArray())
+            {
+                string name=c.GetProperty("name").GetString()!;
+                int line=c.GetProperty("line").GetInt32();string file=c.GetProperty("file").GetString()!;
+                if(!_commands.Contains(name)||line<1||string.IsNullOrWhiteSpace(file)||!coords.Add((file,line))||!Hash(c.GetProperty("sha256").GetString()))
+                    throw new ArgumentException("Unproved actual CMD site.");
+                recognized.Add(name);var kind=c.GetProperty("kind").GetString();
+                int? time=c.GetProperty("time").ValueKind==JsonValueKind.Null?null:c.GetProperty("time").GetInt32();
+                switch(kind)
+                {
+                    case "button":case "vertical":break;
+                    case "hold-forward" when name=="holdfwd"&&time==1:holdF++;break;
+                    case "hold-back" when name=="holdback"&&time==1:holdB++;break;
+                    case "double-forward" when time is >=1 and <=120:f=Math.Max(f,time.Value);break;
+                    case "double-back" when time is >=1 and <=120:b=Math.Max(b,time.Value);break;
+                    default:throw new ArgumentException("Unproved actual horizontal recognition.");
+                }
+            }
+            if(!recognized.SetEquals(_commands)||holdF!=1||holdB!=1||f==0||b==0)
+                throw new ArgumentException("Incomplete actual CMD proof.");
+            ForwardTapWindow=f;BackTapWindow=b;HasHorizontalInputProof=true;
+        }
         foreach(var row in d.GetProperty("states").EnumerateArray())
         {
             int id=row.GetProperty("state").GetInt32();
@@ -55,12 +97,12 @@ public sealed class SourceActualNeutralProgram
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
-        var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,bank.ToArray());Validate(f);return f;
+        var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));Validate(f);return f;
     }
-    private void Validate(SourceActualNeutralFrame f)
+    internal void Validate(SourceActualNeutralFrame f)
     {
         if(f.Owner!=_owner||f.State is not(0 or 20)||f.PreviousState<0||f.Time<0||f.Time>1000000||f.Facing is not(-1 or 1)||
-            f.Variables is not {Length:60}||f.Variables[20]!=0||f.Variables.Any(x=>x is < -1000000 or >1000000)||f.Power is <0 or >3000||!SourceFloat32.Finite(f.PositionX)||
+            f.Variables is not {Count:60}||f.Variables[20]!=0||f.Variables.Any(x=>x is < -1000000 or >1000000)||f.Power is <0 or >3000||!SourceFloat32.Finite(f.PositionX)||
             !SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600||Math.Abs(F(f.VelocityX))>32||
             f.AirTime<0||f.AirTime>_walk.Duration(f.Animation))throw new ArgumentException("Unproved controlled actual neutral cursor.");
     }
@@ -84,7 +126,7 @@ public sealed class SourceActualNeutralProgram
         int sites=0,reads=0,writes=0,draws=0,animWrites=0,lastSite=0;
         SourceActualNeutralFrame Act(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input)
         {
-            f=f with{Variables=f.Variables.ToArray()};
+            var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
             object Eval(JsonElement e)
             {
                 reads++;
@@ -157,7 +199,7 @@ public sealed class SourceActualNeutralProgram
                     {
                         case "varset":
                             int slot=effect.GetProperty("slot").GetInt32();if(slot is <0 or >=60)throw new ArgumentException("Invalid source var slot.");
-                            f.Variables[slot]=effect.GetProperty("value").GetInt32();writes++;
+                            bank[slot]=effect.GetProperty("value").GetInt32();writes++;
                             if(f.Variables[20]!=0)throw new ArgumentException("AI entry outside actual human neutral scope.");break;
                         case "changeanim":
                             int a=effect.GetProperty("value").GetInt32();_= _walk.Duration(a);
