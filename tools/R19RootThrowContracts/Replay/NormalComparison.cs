@@ -21,14 +21,17 @@ internal static class NormalComparison
                 throw new ArgumentException("Unregistered ordinary input.");
             var name=label[0];
             int? boundary=name switch {
-                "outside" or "clash"=>51, "air"=>43, "break"=>52, "early" or "pursue"=>130, _=>null };
+                "outside" or "clash"=>51, "air"=>43, "early" or "pursue"=>130, _=>null };
             int a=int.Parse(label[1]),b=1-a;
             var tape=JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(Path.Combine(room,"input.json")));
             var inputs=tape.GetProperty("inputs");
             var trace=File.ReadLines(Path.Combine(room,"trace.jsonl"))
                 .Select(s=>JsonSerializer.Deserialize<JsonElement[]>(s)!).ToArray();
             var end=trace.Where(r=>r[1].GetString()=="end").ToDictionary(r=>(r[0].GetInt32(),r[2].GetInt32()));
-            var operations=trace.Where(r=>r[1].GetString() is "acquire" or "bind" or "paid" or "self")
+            // A later trade of fallback strikes can produce two acquisitions
+            // on one tick. The refused prefix never executes that exchange.
+            var operations=trace.Where(r=>(boundary==null || r[0].GetInt32()<boundary) &&
+                    r[1].GetString() is "acquire" or "bind" or "paid" or "self")
                 .ToDictionary(r=>(r[0].GetInt32(),r[1].GetString()!));
             int length=inputs.GetArrayLength();
             if(tape.GetProperty("frames").GetInt32()!=length || end.Count!=2*length ||

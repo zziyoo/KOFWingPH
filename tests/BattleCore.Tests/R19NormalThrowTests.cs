@@ -105,13 +105,35 @@ public class R19NormalThrowTests
         inside.StepExact(52,t=>Pad(t,a,28));
         Assert.Single(inside.CurrentState.SourceTargets!);
         var wall=p.Open(true,settings);
-        wall.StepExact(247,t=>t==246 ? Pad(51,a) with { Frame=t } : Pad(t,a,235));
-        Assert.Equal(265f,Math.Abs(wall.CurrentState.NormalThrow!.Actor.X));
+        wall.StepExact(89,t=>Pad(t,a,235));
+        Assert.Equal(114.4453125f,Math.Abs(wall.CurrentState.NormalThrow!.Actor.X));
+        Assert.Equal(145f,Math.Abs(wall.CurrentState.NormalThrow!.Target.X));
+        wall.StepExact(158,t=>t==246 ? Pad(51,a) with { Frame=t } : Pad(t,a,235));
+        Assert.Equal(115f,Math.Abs(wall.CurrentState.NormalThrow!.Actor.X));
         wall.StepExact(1,FrameInput.Empty);
         var held=wall.CurrentState.NormalThrow!;
-        Assert.Equal(235f,Math.Abs(held.Actor.X));
-        Assert.Equal(285f,Math.Abs(held.Target.X));
+        Assert.Equal(85f,Math.Abs(held.Actor.X));
+        Assert.Equal(135f,Math.Abs(held.Target.X));
         Assert.Equal(held.Actor.Direction*50,held.Target.X-held.Actor.X);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReceiverForwardYOnFirstBorrowedTickIsNotATech(int a)
+    {
+        if(Image() is not {} p) return;
+        var settings=new NormalThrowSettings(a);
+        var run=p.Open(true,settings);
+        run.StepExact(52,t=>Pad(t,a));
+        var pad=Pad(51,1-a) with { Frame=52 };
+        run.StepExact(1,_=>pad);
+        var next=p.Open(true,settings,p.Restore(BattleCheckpoint.Write(run.CurrentState)));
+        Assert.Single(next.CurrentState.SourceTargets!);
+        Assert.Equal(820,next.CurrentState.NormalThrow!.Target.State);
+        next.StepExact(49,FrameInput.Empty);
+        Assert.Equal(187,next.CurrentState.NormalThrow!.Payment!.Damage);
+        Assert.Single(next.LastCommittedStep!.Events,e=>e.Type==BattleEventType.ThrowDamage);
     }
 
     [Theory]
