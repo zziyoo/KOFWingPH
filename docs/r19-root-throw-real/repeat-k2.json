@@ -1,0 +1,658 @@
+{
+  "k2": "583d2b248b7567d7041994c2c8dd3dab5cbcf887",
+  "independentBefore": true,
+  "outgoing": 1.25,
+  "incoming": 0.5,
+  "calls": 52,
+  "replays": 52,
+  "newRounds": 4,
+  "recaptures": 26,
+  "rejected": [
+    "missing",
+    "duplicate",
+    "oldRound",
+    "oldContact",
+    "wrongId",
+    "scaledInput",
+    "changedDefense",
+    "changedReplay"
+  ],
+  "result": [
+    {
+      "name": "early",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        }
+      ]
+    },
+    {
+      "name": "early",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        }
+      ]
+    },
+    {
+      "name": "earlyhold",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        }
+      ]
+    },
+    {
+      "name": "earlyhold",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        }
+      ]
+    },
+    {
+      "name": "exact",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 187,
+          "native": 97,
+          "scaled": 61,
+          "balance": 126
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 90,
+          "native": 90,
+          "scaled": 56,
+          "balance": 34
+        }
+      ]
+    },
+    {
+      "name": "exact",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 187,
+          "native": 97,
+          "scaled": 61,
+          "balance": 126
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 90,
+          "native": 90,
+          "scaled": 56,
+          "balance": 34
+        }
+      ]
+    },
+    {
+      "name": "hold",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "hold",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "late",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 217,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "late",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 217,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "low",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 200,
+          "native": 97,
+          "scaled": 61,
+          "balance": 139
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 103,
+          "native": 90,
+          "scaled": 56,
+          "balance": 47
+        }
+      ]
+    },
+    {
+      "name": "low",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 200,
+          "native": 97,
+          "scaled": 61,
+          "balance": 139
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 103,
+          "native": 90,
+          "scaled": 56,
+          "balance": 47
+        }
+      ]
+    },
+    {
+      "name": "lowko",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 200,
+          "native": 97,
+          "scaled": 61,
+          "balance": 139
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 103,
+          "native": 90,
+          "scaled": 56,
+          "balance": 47
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "before": 13,
+          "native": 90,
+          "scaled": 13,
+          "balance": 0
+        }
+      ]
+    },
+    {
+      "name": "lowko",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 200,
+          "native": 97,
+          "scaled": 61,
+          "balance": 139
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 103,
+          "native": 90,
+          "scaled": 56,
+          "balance": 47
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "before": 13,
+          "native": 90,
+          "scaled": 13,
+          "balance": 0
+        }
+      ]
+    },
+    {
+      "name": "pursue",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "pursue",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "rematch",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 187,
+          "native": 97,
+          "scaled": 61,
+          "balance": 126
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 90,
+          "native": 90,
+          "scaled": 56,
+          "balance": 34
+        },
+        {
+          "round": 2,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 2,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "rematch",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 187,
+          "native": 97,
+          "scaled": 61,
+          "balance": 126
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 90,
+          "native": 90,
+          "scaled": 56,
+          "balance": 34
+        },
+        {
+          "round": 2,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 2,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "repress",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "repress",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        }
+      ]
+    },
+    {
+      "name": "spare",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 188,
+          "native": 97,
+          "scaled": 61,
+          "balance": 127
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 91,
+          "native": 90,
+          "scaled": 56,
+          "balance": 35
+        }
+      ]
+    },
+    {
+      "name": "spare",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 188,
+          "native": 97,
+          "scaled": 61,
+          "balance": 127
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 91,
+          "native": 90,
+          "scaled": 56,
+          "balance": 35
+        }
+      ]
+    },
+    {
+      "name": "triple",
+      "issuer": 0,
+      "receiver": 1,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "before": 1126,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1009
+        }
+      ]
+    },
+    {
+      "name": "triple",
+      "issuer": 1,
+      "receiver": 0,
+      "trials": [
+        {
+          "round": 1,
+          "contact": 51,
+          "hitId": 0,
+          "before": 1500,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1383
+        },
+        {
+          "round": 1,
+          "contact": 216,
+          "hitId": 0,
+          "before": 1313,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1196
+        },
+        {
+          "round": 1,
+          "contact": 381,
+          "hitId": 0,
+          "before": 1126,
+          "native": 187,
+          "scaled": 117,
+          "balance": 1009
+        }
+      ]
+    }
+  ]
+}
