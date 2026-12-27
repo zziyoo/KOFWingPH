@@ -46,6 +46,8 @@ def export(archive, output, sources, provenance, fighter, binding, report):
         action=clip if type(clip) is int else clip.get('action') if isinstance(clip,dict) else None
         if type(action) is not int:
             raise ValueError('invalid sprite clip action for '+name)
+        if action == 151 and name in ('air_guard', 'air_guard_hurt', binding.get('states', {}).get('AirBlockstun')):
+            raise ValueError('AIR 151 is crouch guard, not an air_guard binding')
         required.add(action)
     air_selection=report.get('sourceAirSelection')
     selection_args={'proved_air_selection':air_selection} if air_selection is not None else {}

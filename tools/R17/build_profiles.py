@@ -13,6 +13,16 @@ from pathlib import Path
 import re
 from PIL import Image
 from import_characters import ROOT, CHARACTERS, save_json, digest
+from mugen_importer.reaction_bindings import from_archive
+
+
+# R17 preview approvals are separate from the character-independent importer.
+APPROVED = {
+    'clone-zero-2000': '1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4',
+    'krizalid': 'f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2',
+    'kyo-orochi': 'f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb',
+    'rugal-2002': '1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390',
+}
 
 
 def number(text):
@@ -98,10 +108,15 @@ def extract_sprite(directory, manifest, key, output):
     image.crop((r['x'], r['y'], r['x'] + r['w'], r['y'] + r['h'])).save(output)
 
 
-def build(visual_id, fighter_id, name):
+def build(visual_id, fighter_id, name, downloads=None):
     directory = ROOT / 'data/characters' / visual_id
     manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
     parsed = json.loads((ROOT / 'local-mugen/r17/parsed' / f'{visual_id}.json').read_text(encoding='utf-8'))
+    if manifest['character'] != visual_id or manifest['sources']['zip_sha256'] != APPROVED[visual_id]:
+        raise ValueError(f'{visual_id}: unreviewed preview source')
+    archive = next(a for v, _, _, a, _ in CHARACTERS if v == visual_id)
+    reactions = from_archive((downloads or Path.home() / 'Downloads') / archive, manifest)
+    save_json(ROOT / 'local-mugen/r17/reactions' / f'{visual_id}.json', reactions)
     source_states = states(parsed)
     actions = {}
     for action in manifest['actions']:
@@ -131,7 +146,8 @@ def build(visual_id, fighter_id, name):
                'clips': {}, 'states': {}, 'moves': {}, 'moveSounds': {}}
     clip_actions = {'idle': 0, 'walk': 20, 'walk_back': 21, 'crouch': 11, 'pre_jump': 40,
         'jump': 41, 'jump_forward': 42, 'jump_back': 43, 'run': 100, 'back_dash': 105,
-        'guard': 150, 'crouch_guard': 151, 'hurt': 5000, 'air_hurt': 5050,
+        'guard': 150, **{key: clip['action'] for key, clip in reactions['clips'].items()},
+        'hurt': 5000, 'air_hurt': 5050,
         'knockdown': 5110, 'wakeup': 5120, 'launch_AirTech': 5210}
     for clip, action_id in clip_actions.items():
         if action_id in actions and any(f['sprite_index'] is not None for f in actions[action_id]['frames']):
@@ -222,6 +238,7 @@ def build(visual_id, fighter_id, name):
         'Hitstun': 'hurt', 'AirHitstun': 'air_hurt', 'Blockstun': 'guard',
         'Knockdown': 'knockdown', 'Wakeup': 'wakeup', 'Startup': 'idle',
         'Active': 'idle', 'Recovery': 'idle'}
+    state_clips.update(reactions['states'])
     presentation = {'schemaVersion': 1, 'fighterId': fighter_id, 'visualId': visual_id,
         'animations': [{'name': clip, 'loop': settings.get('loop', False), 'framesPerStep': 1,
             'frames': [{'width': 40, 'height': 110, 'offsetX': 0, 'offsetY': 0, 'rotation': 0, 'color': '#ff00ff'}]}
@@ -259,8 +276,9 @@ def build(visual_id, fighter_id, name):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--preview-roster', type=Path)
+    ap.add_argument('--downloads', type=Path, default=Path.home() / 'Downloads')
     args = ap.parse_args()
-    entries = [build(v, f, n) for v, f, n, _, _ in CHARACTERS]
+    entries = [build(v, f, n, args.downloads) for v, f, n, _, _ in CHARACTERS]
     roster_path = ROOT / 'data/roster.json'
     roster = json.loads(roster_path.read_text(encoding='utf-8'))
     ids = {e['fighterId'] for e in entries}
