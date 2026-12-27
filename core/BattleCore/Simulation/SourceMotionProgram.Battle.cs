@@ -23,7 +23,10 @@ public sealed partial class SourceMotionProgram
     /// (root, own library, key control, pause) and the physical command buffers.
     /// An unsupported winner stops dispatch even if a later normal could run.
     /// </summary>
-    public BattleChoice Decide(BattleQuery query)
+    public BattleChoice Decide(BattleQuery query) => Decide(query, _image.States[-1].Rows);
+
+    // S3 links the same ordered -1 rows directly, without creating an S0/S1 session.
+    internal static BattleChoice Decide(BattleQuery query, ReadOnlySpan<Row> rows)
     {
         ArgumentNullException.ThrowIfNull(query);
         if (query.Seat is not (0 or 1) || query.State < 0 ||
@@ -38,7 +41,7 @@ public sealed partial class SourceMotionProgram
         if (query.HitPause) return NoRequest;
 
         var facts = new CommandConditions(query);
-        foreach (var row in _image.States[-1].Rows) {
+        foreach (var row in rows) {
             if (!facts.Test(row.Guard)) continue;
             if (row is not { Op: "changestate", Value: { Kind: "number" } } ||
                 !row.Site.StartsWith("CMD@", StringComparison.Ordinal))

@@ -8,10 +8,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from CloneZeroS0.source import load_source, require
-from CloneZeroS1.program import params
+from CloneZeroS1.program import params, row as command_row
 from mugen_importer.state200 import collision_boxes
 
-# -1 links directly to SourceMotionProgram.Decide. The rest of the AI library
+# -1 is compiled separately for SourceMotionProgram.Decide. The rest of the AI library
 # has the mandatory var(59) guard, checked before it can be omitted.
 STATES = (-3, -2, 0, 10, 11, 12, 20, 40, 50, 52, 100, 101, 105, 106, 120, 130, 131,
           140, 150, 151, 152, 153, 180, 181, 182, 190, 195,
@@ -41,7 +41,9 @@ def controller(c):
     require(c["condition"] is not None and fields.get("persistent", "1") in ("0", "1"), site)
     if op == "hitdef":
         require(fields["attr"] in ("S,NA", "A,NA", "C,NA") and fields["hitflag"] == "MAF" and
-                fields["priority"].endswith(",Hit") and fields["guardflag"] in "HLM" and
+                fields["priority"].endswith(",Hit") and fields["guardflag"] in ("H", "L", "M") and
+                re.fullmatch(r"S700[01]", fields["sparkno"]) and
+                re.fullmatch(r"S710[01]", fields["guard.sparkno"]) and
                 fields["ground.cornerpush.veloff"] == fields["air.cornerpush.veloff"] == "0" and
                 fields.get("guard.cornerpush.veloff", "0") == "0", site)
         require(all(k in args for k in ("damage", "ground.velocity", "ground.slidetime",
@@ -82,6 +84,48 @@ def animation(action):
                 hurt=collision_boxes(action, 2, normalize_edges=True))
 
 
+def dispatch(z):
+    controllers = z.state(-1)["controllers"]
+    require(len(controllers) == 42, "negative command row count")
+    rows = []
+    last = 0
+    for c in controllers:
+        row = command_row(c)
+        require(c["file"] == "CMD" and c["line"] > last and row["op"] == "changestate"
+                and row["guard"] and row["value"]["kind"] == "number" and row["ctrl"] is None
+                and dict(c["entries"]).get("ignorehitpause", "0") == "0", row["site"])
+        last = c["line"]
+        rows.append(row)
+    return rows
+
+
+def effect_times(z, states):
+    # Only timings are needed for the observed Explod lifetime. No sprites or sound data.
+    animations = set()
+    for body in states.values():
+        for r in body["rows"]:
+            fields = r["fields"]
+            if r["op"] == "hitdef":
+                animations.update(int(fields[name][1:]) for name in ("sparkno", "guard.sparkno"))
+            if r["op"] != "explod":
+                continue
+            anim = fields["anim"]
+            require(fields["id"] == anim and not ({"vel", "accel", "scale"} & set(fields)), r["site"])
+            if anim.isdigit():
+                require(fields["postype"].lower() in ("left", "right"), r["site"])
+                animations.add(int(anim))
+            else:
+                require(anim == "7300+(sysvar(1)>13)" and fields["pos"] == "0,0", r["site"])
+                animations.update((7300, 7301))
+    timing = {a["action"]: [f["time"] for f in a["frames"]]
+              for a in z.ir["actions"] if a["action"] in animations}
+    require(set(timing) == animations, "unlinked effect animation")
+    for ticks in timing.values():
+        require(ticks and all(t > 0 for t in ticks[:-1]) and
+                (ticks[-1] == -1 or ticks[-1] > 0), "effect duration")
+    return timing
+
+
 def compile_image(z):
     constants = params(z)
     header = z.members["CNS"].lower().partition("[statedef")[0]
@@ -97,7 +141,7 @@ def compile_image(z):
     states = {n: state(z, n) for n in STATES}
     require(all(s["anim"] is None or s["anim"] in air for s in states.values()), "unbound AIR")
     image = dict(version=3, hidden=True, origin=z.receipt, states=states, air=air,
-                 commands=physical(z), constants=constants)
+                 dispatch=dispatch(z), effectTicks=effect_times(z, states), commands=physical(z), constants=constants)
     return json.dumps(image, sort_keys=True, separators=(",", ":")).encode("ascii")
 
 

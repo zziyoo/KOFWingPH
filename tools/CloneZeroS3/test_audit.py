@@ -62,3 +62,32 @@ class ProjectionTests(unittest.TestCase):
             bad = actual | dict(Active=[variant | {key: value}])
             with self.assertRaises(ValueError):
                 compare(command_buffer(native, True), command_buffer(bad, False), "stale tap")
+
+    def test_every_s2_field_and_helper_buffer_is_required(self):
+        from projection import actor, ACTOR, DEF, HIT, WORLD
+        self.assertEqual((22, 70, 14, 17), (len(WORLD) + 3, len(ACTOR) + 3, len(DEF), len(HIT)))
+        body = dict.fromkeys(ACTOR, 0) | dict(Helper=8000, PosBits=[0, 0, 0],
+            GetHit=dict.fromkeys(HIT, 0), HitDef=dict.fromkeys(DEF, 0), Buffer={})
+        self.assertEqual(body, actor(body, True))
+        for parent in (None, "GetHit", "HitDef"):
+            for key in (body if parent is None else body[parent]):
+                bad = deepcopy(body)
+                del (bad if parent is None else bad[parent])[key]
+                with self.assertRaises(ValueError, msg=key):
+                    actor(bad, True)
+        for change in ({"NewField": 5}, {"Buffer": {"Active": []}}, {"X": 2.5}, {"Y": False}):
+            with self.assertRaises(ValueError):
+                actor(body | change, True)
+
+    def test_explod_tuple_keeps_slot_order_owner_and_exact_scale_bits(self):
+        from projection import EFFECT, array
+        item = [1, 60, 4102, 10, 4102, 1, [0, 0, 0], 1031664566, 1065353216]
+        dto = dict(zip(EFFECT, item, strict=True))
+        compare(array(item, EFFECT, True), array(dto, EFFECT, False), "gauge")
+        for key in ("Owner", "Anim", "AnimOwner", "Time", "ScaleXBits"):
+            with self.assertRaises(ValueError):
+                compare(item, array(dto | {key: dto[key]+1}, EFFECT, False), key)
+        with self.assertRaises(ValueError):
+            array(item[:-1], EFFECT, True)
+        with self.assertRaises(ValueError):
+            array(dto | {"Extra": 0}, EFFECT, False)

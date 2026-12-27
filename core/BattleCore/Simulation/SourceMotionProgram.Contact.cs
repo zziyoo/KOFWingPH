@@ -21,7 +21,9 @@ public sealed record BattleReaction(string Kind, bool Grounded, bool Trip, bool 
 
 public sealed partial class SourceMotionProgram
 {
-    public ContactResult Resolve(BattleContact input)
+    public ContactResult Resolve(BattleContact input) => ResolveContact(input);
+
+    internal static ContactResult ResolveContact(BattleContact input)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (input.Kind is not ("S" or "C" or "A" or "L") ||
@@ -57,7 +59,9 @@ public sealed partial class SourceMotionProgram
         }
     }
 
-    public int React(BattleReaction input)
+    public int React(BattleReaction input) => ReactionState(input);
+
+    internal static int ReactionState(BattleReaction input)
     {
         ArgumentNullException.ThrowIfNull(input);
         string kind = input.Kind;

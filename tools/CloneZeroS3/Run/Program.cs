@@ -1,15 +1,13 @@
 using System.Text.Json;
 using NewKOF.BattleCore.Simulation;
 
-if (args.Length is < 3 or > 4 || args.Length == 4 && args[3] != "--check")
-    throw new ArgumentException("Expected S0, S1 and S3 private image paths, optionally --check.");
-var intro = SourceIntroProgram.Link(File.ReadAllBytes(args[0]), hidden: true);
-var motion = SourceMotionProgram.Link(File.ReadAllBytes(args[1]), intro, hidden: true);
-var program = SourceDuelProgram.Link(File.ReadAllBytes(args[2]), motion, hidden: true);
+if (args.Length is < 1 or > 2 || args.Length == 2 && args[1] != "--check")
+    throw new ArgumentException("Expected the private S3 image path, optionally --check.");
+var program = SourceDuelProgram.Link(File.ReadAllBytes(args[0]), hidden: true);
 var session = program.Open();
 var slots = new SourceDuelProgram.Checkpoint?[8];
 
-if (args.Length == 4) {
+if (args.Length == 2) {
     for (int i = 0; i < 130; i++) session.Step(0, 0);
     var neutral = session.Save();
     for (int seat = 0; seat < 2; seat++) {

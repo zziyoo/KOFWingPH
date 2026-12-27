@@ -13,7 +13,7 @@ from edges import probes
 GROUP = "NewKOF.BattleCore.Tests.SourceDuelProgramTests."
 S2 = ROOT / "docs/clone-zero-s2/receipt.json"
 DOC = ROOT / "docs/clone-zero-s3/receipt.json"
-S3_TESTS = 41
+S3_TESTS = 47
 
 
 def load(path):
@@ -48,8 +48,7 @@ def image(out):
     return dict(hidden=True, bytes=len(blob), sha256=sha256(blob).hexdigest(),
                 states=len(data["states"]), animations=len(data["air"]), commands=len(data["commands"]),
                 controllers=sum(len(v["rows"]) for v in data["states"].values()),
-                s0=sha256((out.parent / "s0-final/entry.json").read_bytes()).hexdigest(),
-                s1=sha256((out.parent / "s1/entry.json").read_bytes()).hexdigest())
+                dispatch=len(data["dispatch"]), effects=len(data["effectTicks"]), runtimeImages=1)
 
 
 def camera(out):
@@ -64,6 +63,28 @@ def camera(out):
         count += len(blob) // PACK.size
         digest.update(blob)
     return dict(frames=count, sha256=digest.hexdigest())
+
+
+def deciders(out):
+    result = load(out / "decider.json")
+    same(len(result), 2, "deciding sides")
+    expected = [
+        ("076f77a2ba9c305be8d1d9a06f53fb44946ebaf59ee2995d693daf63b6fbf390",
+         "2d2d42e35ebbef4a11da9c9a1b7211cebaa795dd5d1266a9f356e786d2b0bd25"),
+        ("bdf15568ed8f03f0e39416f43902d42fb90c9d60355900c80a920e754637b576",
+         "e554571d447583ab1c94a84c3ad492f8c89fc562dda4f071532e996fe46befb0")]
+    for side, row in enumerate(result):
+        same((row["source"], row["inputs"]), expected[side], "deciding source or inputs")
+        same([row["frames"], row["winner"], row["terminalRejected"]], [4690, side+1, True], "terminal")
+        same(row["cuts"], [1151, 1622, 2685, 3156, 4219], "deciding cuts")
+        same(row["suffix"], sum(4689 - cut for cut in row["cuts"]), "deciding suffix")
+        same(row["resets"], [[1622, *([240, 1500] if side else [1500, 240])], [3156, 1740, 1740]],
+             "deciding reset")
+        same(row["scores"], [[1160, 1-side, side], [2694, 1, 1], [4228, 2-side, 1+side]], "deciding scores")
+        bits = source(out / "decider", "decider", side).read_bytes()
+        require(len(bits) == row["frames"] * PACK.size, "missing deciding camera")
+        same(row["camera"], sha256(bits).hexdigest(), "deciding camera drift")
+    return result
 
 
 def summary(out):
@@ -105,7 +126,7 @@ def summary(out):
     return dict(baseline="4c140e8669bbbc1086361f01780474a0c3dad4e2", camera=bits,
                 s2Receipt=sha256(S2.read_bytes().replace(b"\r\n", b"\n")).hexdigest(), program=image(out),
                 regression=regression((out / "full.trx").read_bytes(), s2["regression"], S3_TESTS),
-                frozen=result, edges=edges, edgeTotals=totals)
+                frozen=result, edges=edges, edgeTotals=totals, deciders=deciders(out))
 
 
 if __name__ == "__main__":

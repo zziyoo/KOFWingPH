@@ -10,6 +10,7 @@ public sealed partial class SourceDuelProgram
         private const int StartWait = 30, Control = 4, OverWait = 45, HitTime = 10;
         private const int WinTime = 45, OverTime = 120, FadeOut = 30;
         private int Phase => PhaseOf(_w);
+        private float _speed = 100;
         public static int PhaseOf(World w) => w.Intro > Control + 1 ? 0 : w.Intro > 0 ? 1 :
             w.Finish == 0 ? 2 : w.Intro < -OverWait ? 4 : 3;
 
@@ -19,6 +20,10 @@ public sealed partial class SourceDuelProgram
             _w.Intro = StartWait + Control + 1;
             _w.Timer = 99 * 60;
             _w.Slow = 60;
+            _w.Tick = 0;
+            _w.TickTime = 0;
+            _w.NextTime = 1;
+            _w.Effects.Clear();
             _w.Finish = 0;
             _w.Winner = -1;
             _w.Pose = WinTime;
@@ -33,7 +38,7 @@ public sealed partial class SourceDuelProgram
                 Actor? old = previous.Length == 0 ? null : previous[i];
                 var a = _w.Roots[i] = new Actor {
                     Seat = i, Id = 56 + i, Owner = i, AnimOwner = i, Life = (int)Const("life"),
-                    Power = old?.Power ?? 0, Vars = old == null ? new() : new(old.Vars),
+                    RedLife = (int)Const("life"), Power = old?.Power ?? 0, Vars = old == null ? new() : new(old.Vars),
                     Facing = 1 - 2 * i, X = i == 0 ? -60 : 60, Input = new(_data.Commands.Length)
                 };
                 if (old != null) ChangeAnim(a, 0, i);
@@ -85,13 +90,31 @@ public sealed partial class SourceDuelProgram
                     Emit(BattleEventType.RoundEnded, _w.Winner, -1, null, (int)outcome);
                     _w.Done = _w.Wins[_w.Winner] == 2;
                 }
-                if (_w.Slow > 0) --_w.Slow;
+                if (_w.Slow > 0) {
+                    float slow = .25f;
+                    if (_w.Slow < 45) slow += (1 - slow) * ((45 - _w.Slow) / 45f);
+                    _speed *= slow;
+                    --_w.Slow;
+                }
             }
             _w.IntroHeld = _w.HoldWin = false;
         }
 
+        // Logic consumes the queued render increment only when the previous increment
+        // has run out. At this fixed host speed every successful Step is a logic tick.
+        private void AdvanceClock()
+        {
+            if ((int)_w.TickTime <= _w.Tick) {
+                _w.TickTime += _w.NextTime;
+                _w.NextTime = _speed;
+            }
+            if ((int)_w.TickTime <= _w.Tick) throw new InvalidOperationException("Unlinked sub-tick speed.");
+            ++_w.Tick;
+        }
+
         private void Sample(Actor a, int raw)
         {
+            a.Flip = a.Facing < 0;
             if (a.Input == null) return;
             if (_w.Intro <= -OverWait && _w.Pose >= 0) a.Input = new(_data.Commands.Length);
             else a.Input.Sample(raw, a.Facing, a.Pause > 0, _data.Commands);
@@ -180,6 +203,7 @@ public sealed partial class SourceDuelProgram
             var h = a.Hit;
             if (a.Move == "H") {
                 a.Life = Math.Max(0, a.Life - h.Damage);
+                if (!h.Guarded) a.RedLife = a.Life == 0 ? 0 : Math.Max(a.Life, a.RedLife - (int)(h.Raw * .75f));
                 h.Received = h.Guarded ? 0 : h.Received + h.Damage;
                 if (h.Shake > 0) --h.Shake;
                 if (h.Fall) ++h.FallTime;
@@ -192,18 +216,17 @@ public sealed partial class SourceDuelProgram
                 h.Id >>= 31;
                 h.Down = (int)Const("liedown.time");
             }
-            h.Damage = 0;
+            h.Raw = h.Damage = 0;
             if (h.Shake <= 0 && h.Time >= 0) --h.Time;
             if (h.Down > 0 && a.State == 5110) --h.Down;
         }
 
         private void Finish(Actor a)
         {
-            foreach (int key in a.Effects.Keys.ToArray()) {
-                var effect = a.Effects[key];
-                if (effect.Remove > 0 && effect.Time >= effect.Remove) a.Effects.Remove(key);
-                else a.Effects[key] = effect with { Time = effect.Time + 1 };
-            }
+            // These flags describe the actor before this frame's contact pass.
+            a.AttackFlag = Bit(a.Move != "I");
+            a.HitFlag = a.Move == "H" ? (a.Hit.Fall ? 2 : 1) : 0;
+            a.ContactFrame = a.Hit.Frame = false;
             a.InGuardDist = false;
             if (a.Pause > 0) {
                 --a.Pause;
@@ -252,7 +275,9 @@ public sealed partial class SourceDuelProgram
             Finish(second);
             foreach (var h in _w.Helpers) Finish(h);
             Collide(first, second);
+            UpdateEffects();
             UpdateCamera(tracking);
+            AdvanceClock();
             ++_w.Frame;
             _w.Random = _random.State;
         }

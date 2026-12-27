@@ -20,8 +20,8 @@ public sealed record MotionTick(MotionMoment Pre, MotionMoment End, ImmutableArr
 public sealed partial class SourceMotionProgram
 {
     public const string ImageSha256 = "29F8DBADE6D26A379CDEACBB0BCE3DE6D98D4E79A33185AC1136E943314F241A";
-    private sealed record Expr(string Kind, string Value, Expr[] Args);
-    private sealed record Row(string Site, string Op, Expr Guard, int? Slot, Expr? Value,
+    internal sealed record Expr(string Kind, string Value, Expr[] Args);
+    internal sealed record Row(string Site, string Op, Expr Guard, int? Slot, Expr? Value,
         int? Ctrl, Expr? X, Expr? Y, string? Kind, string? Physics, string Flag);
     private sealed record Body(string? Kind, string? Physics, int? Ctrl, int? Anim, bool Reset, Row[] Rows);
     private sealed record Air(int[] Ticks, int Loop)

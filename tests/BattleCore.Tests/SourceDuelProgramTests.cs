@@ -13,18 +13,14 @@ public sealed class SourceDuelProgramTests
     {
         public DuelTheoryAttribute()
         {
-            if (new[] { "NEWKOF_S0_PROGRAM", "NEWKOF_S1_PROGRAM", "NEWKOF_S3_PROGRAM" }
-                .Any(name => Environment.GetEnvironmentVariable(name) == null))
-                Skip = "Generate the private S0, S1 and S3 programs from the authorized package.";
+            if (Environment.GetEnvironmentVariable("NEWKOF_S3_PROGRAM") == null)
+                Skip = "Generate the private S3 program from the authorized package.";
         }
     }
 
     private static byte[] Read(string variable) => File.ReadAllBytes(Environment.GetEnvironmentVariable(variable)!);
-    private static readonly Lazy<SourceMotionProgram> Motion = new(() =>
-        SourceMotionProgram.Link(Read("NEWKOF_S1_PROGRAM"),
-            SourceIntroProgram.Link(Read("NEWKOF_S0_PROGRAM"), true), true));
     private static readonly Lazy<SourceDuelProgram> Program = new(() =>
-        SourceDuelProgram.Link(Read("NEWKOF_S3_PROGRAM"), Motion.Value, hidden: true));
+        SourceDuelProgram.Link(Read("NEWKOF_S3_PROGRAM"), hidden: true));
 
     private static DuelFrame Press(SourceDuelProgram.Session duel, int seat, int a = 0, int b = 0)
     {
@@ -49,7 +45,7 @@ public sealed class SourceDuelProgramTests
         byte[] data = Read("NEWKOF_S3_PROGRAM");
         if (mutation == 1) data[data.Length / 2] ^= 1;
         if (mutation == 2) data = data[..^1];
-        Assert.Throws<InvalidDataException>(() => SourceDuelProgram.Link(data, Motion.Value, hidden));
+        Assert.Throws<InvalidDataException>(() => SourceDuelProgram.Link(data, hidden));
     }
 
     [DuelTheory]
@@ -512,5 +508,113 @@ public sealed class SourceDuelProgramTests
         Reject(result.State.Fighter(1));
         Reject(original with { SourceDuel = result.State.SourceDuel });
         Reject(ordinary with { SourceDuelEvents = result.SourceDuelEvents });
+    }
+
+    [DuelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void HelperBirthRetainsItsOwnSlotInputAndClock(int seat)
+    {
+        var duel = Program.Value.Open();
+        var born = duel.Step(0, 0).End;
+        var root = born.Roots[seat];
+        Assert.Equal(1, born.Tick);
+        Assert.Equal(BitConverter.SingleToInt32Bits(1), born.TickBits);
+        Assert.Equal(BitConverter.SingleToInt32Bits(100), born.NextBits);
+        Assert.Equal(0, root.Index);
+        Assert.Equal(-1, root.Parent);
+        Assert.Equal(seat == 1, root.Flip);
+        Assert.Equal(new[] {58 + seat * 2, 59 + seat * 2}, root.Children);
+        var helpers = born.Helpers.Where(h => h.Seat == seat).ToArray();
+        Assert.Equal(new[] {1, 2}, helpers.Select(h => h.Index));
+        Assert.All(helpers, h => {
+            Assert.Equal(root.Id, h.Parent);
+            Assert.False(h.Flip);
+            Assert.Equal(h.PauseMove, h.SuperMove);
+        });
+        Assert.Equal(new[] {false, false, false, true}, helpers[0].KeyCtrl);
+        Assert.Equal(new[] {true, false, false, true}, helpers[1].KeyCtrl);
+        Assert.Equal(99999999, helpers[0].PauseMove);
+        Assert.Equal(int.MaxValue, helpers[1].SuperMove);
+        Assert.All(duel.Step(0, 0).End.Helpers, h => Assert.Equal(h.Seat == 1, h.Flip));
+    }
+
+    [DuelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ContactRetainsBothTargetDirectionsAndTheSparkExpiresOnItsAirBoundary(int seat)
+    {
+        var duel = Walk(seat, 27);
+        Press(duel, seat);
+        Press(duel, seat, 128);
+        Press(duel, seat);
+        Press(duel, seat);
+        var frame = Press(duel, seat).End;
+        var a = frame.Roots[seat];
+        var b = frame.Roots[1 - seat];
+        Assert.Equal(162, frame.Tick);
+        Assert.Equal(BitConverter.SingleToInt32Bits(201), frame.TickBits);
+        Assert.True(a.ContactFrame && b.GetHit.Frame);
+        Assert.Equal(1, a.ContactTime);
+        Assert.Equal(1, frame.Combo[seat]);
+        Assert.Equal(0, b.Hit);
+        Assert.Equal(65, a.HitDef.Attr);
+        Assert.Equal(65, b.GetHit.Attr);
+        Assert.Equal(3, a.HitDef.GuardFlag);
+        Assert.Equal(56, b.GetHit.Damage);
+        Assert.Equal(1500, b.RedLife);
+        Assert.Equal(a.Id, b.GetHit.Source);
+        Assert.Equal(b.Id, Assert.Single(a.Targets));
+        Assert.Equal(new[] {a.Id, 1}, Assert.Single(b.GetHit.TargetedBy));
+        var spark = Assert.Single(frame.Explods, e => e.Id == -1);
+        Assert.Equal(7000, spark.Anim);
+        Assert.Equal(a.Id, spark.Owner);
+        Assert.Equal(a.PosBits, spark.PosBits);
+        Assert.Equal(1, spark.Time);
+        var cut = duel.Save();
+        spark.PosBits[0] = 0;
+        b.GetHit.TargetedBy[0][0] = -1;
+        for (int age = 2; age <= 13; ++age) {
+            frame = Press(duel, seat).End;
+            var current = Assert.Single(frame.Explods, e => e.Id == -1);
+            Assert.Equal(age, current.Time);
+            Assert.Equal(a.PosBits, current.PosBits);
+            Assert.False(frame.Roots[seat].ContactFrame);
+            Assert.False(frame.Roots[1 - seat].GetHit.Frame);
+            Assert.Equal(1458, frame.Roots[1 - seat].RedLife);
+            Assert.Equal(0, frame.Roots[1 - seat].GetHit.Damage);
+        }
+        Assert.DoesNotContain(Press(duel, seat).End.Explods, e => e.Id == -1);
+        duel.Restore(cut);
+        Assert.Equal(a.PosBits, Assert.Single(duel.Current.Explods, e => e.Id == -1).PosBits);
+        Assert.Equal(a.Id, duel.Current.Roots[1-seat].GetHit.TargetedBy[0][0]);
+    }
+
+    [DuelTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void LowGuardKeepsRawDamageSeparateFromLossAndCombo(int seat)
+    {
+        var duel = Walk(seat, 27);
+        for (int i = 0; i < 35; i++) {
+            var scene = Press(duel, seat, i == 1 ? 34 : 0, 10).End;
+            var a = scene.Roots[seat];
+            if (!a.ContactFrame) continue;
+            var b = scene.Roots[1-seat];
+            Assert.Equal(430, a.State);
+            Assert.Equal(2, a.HitDef.GuardFlag);
+            Assert.Equal(1, a.ContactType);
+            Assert.Equal(152, b.State);
+            Assert.Equal(66, b.GetHit.Attr);
+            Assert.Equal(118, b.GetHit.Damage);
+            Assert.Equal(0, b.PendingDamage);
+            Assert.Equal(0, scene.Combo[seat]);
+            Assert.Contains(scene.Explods, e => e.Anim == 7101 && e.Owner == a.Id);
+            var after = Press(duel, seat, 0, 10).End.Roots[1-seat];
+            Assert.Equal(1500, after.Life);
+            Assert.Equal(1500, after.RedLife);
+            return;
+        }
+        Assert.Fail("The crouching guard never reached its contact frame.");
     }
 }

@@ -192,9 +192,9 @@ public sealed partial class SourceDuelProgram
             var times = new int[20];
             var air = _data.Air[a.Anim];
             for (int i = 1; i < times.Length; ++i) times[i] = air.ElementTime(a.Clock, i);
-            var choice = _motion.Decide(new(a.Seat, a.State, a.Kind, a.Ctrl, Phase,
+            var choice = SourceMotionProgram.Decide(new(a.Seat, a.State, a.Kind, a.Ctrl, Phase,
                 Root(a).Power, a.Contact, BodyDistance(a), a.Vx, 0, a.Pause > 0, a.Vars,
-                a.Input!.Names, times));
+                a.Input!.Names, times), _data.Dispatch);
             if (!choice.Allowed) throw new SourceDuelDeniedException(a.Seat, choice.State, choice.Line);
             if (choice.State == -1) return;
             if (a.Helper != 0) throw new InvalidOperationException("Unsupported helper command.");

@@ -8,14 +8,23 @@ public sealed partial class SourceDuelProgram
         int GuardPause, int GuardShake, int Time, int Slide, int GuardSlide, int GuardCtrl, int AirTime,
         float X, float Y, float AirX, float AirY, float GuardX, float Accel, int GroundType,
         int AnimType, int AirAnimType, bool Fall, bool AirFall, bool Recover, int P2State,
-        int Earn, int GuardEarn, int Give, int GuardGive);
+        int Earn, int GuardEarn, int Give, int GuardGive, int Spark, int GuardSpark)
+    {
+        public int Attr => 64 | (Posture switch {
+            'S' => 1, 'C' => 2, 'A' => 4, _ => throw new InvalidDataException("Unknown attack posture.")
+        });
+        public int GuardMask => GuardFlag switch {
+            "H" => 1, "L" => 2, "M" => 3, _ => throw new InvalidDataException("Unknown guard height.")
+        };
+    }
 
     private sealed class Injury
     {
         public int Id = -1, Time = -1, Down, Shake, Slide, Ctrl, Damage, Power, Received;
         public int AnimType, GroundType, AirType, FallTime, Hits, Guards;
         public float Vx, Vy, Accel, Bounce = -4.5f;
-        public bool Fall, Guarded, Recover;
+        public bool Fall, Guarded, Recover, Frame;
+        public int Attr, Source = -1, Raw;
         public Injury Copy() => (Injury)MemberwiseClone();
     }
 
@@ -64,7 +73,9 @@ public sealed partial class SourceDuelProgram
                 fall, fields.GetValueOrDefault("air.fall") == "1" || fall,
                 fields.GetValueOrDefault("fall.recover") != "0",
                 fields.ContainsKey("p2stateno") ? Integer("p2stateno") : -1,
-                earn, guardEarn, give, guardGive);
+                earn, guardEarn, give, guardGive,
+                int.Parse(fields["sparkno"].AsSpan(1), CultureInfo.InvariantCulture),
+                int.Parse(fields["guard.sparkno"].AsSpan(1), CultureInfo.InvariantCulture));
         }
 
         private float Front(Actor a) => Const(a.Airborne ? "air.front" : "ground.front");
@@ -160,14 +171,15 @@ public sealed partial class SourceDuelProgram
         {
             var d = a.Strike!;
             float defence = Const("defence") * (b.Move == "H" ? b.Defence : 1f) * b.FallDefence / 100f;
-            var verdict = _motion.Resolve(new(b.Kind, b.Guard, false, false, false,
+            var verdict = SourceMotionProgram.ResolveContact(new(b.Kind, b.Guard, false, false, false,
                 d.GuardFlag is "H" or "M", d.GuardFlag is "L" or "M", false,
                 b.Life, d.Damage, 0, true, true, false, false, Const("attack") / 100f, defence, true));
             bool guard = verdict.Blocked;
             bool air = b.Airborne;
             var old = b.Hit;
             var hit = new Injury {
-                Id = d.Id, Damage = verdict.Amount, Guarded = guard,
+                Id = d.Id, Damage = verdict.Amount, Guarded = guard, Frame = true,
+                Attr = d.Attr, Source = a.Id, Raw = d.Damage,
                 GroundType = d.GroundType, AirType = d.GroundType, Accel = d.Accel,
                 Down = (int)Const("liedown.time"), Power = guard ? d.GuardGive : d.Give,
                 Shake = guard ? d.GuardShake : d.Shake, Slide = guard ? d.GuardSlide : d.Slide,
@@ -195,6 +207,8 @@ public sealed partial class SourceDuelProgram
             a.Pause = Math.Max(0, (guard ? d.GuardPause : d.Pause) - 1);
             a.ContactType = guard ? 2 : 1;
             a.Contact = 1;
+            a.ContactFrame = true;
+            SpawnEffect(a, -1, guard ? d.GuardSpark : d.Spark, -2, false);
             if (guard) ++a.GuardCount;
             else ++a.HitCount;
             a.EarnedPower = guard ? d.GuardEarn : d.Earn;
@@ -208,7 +222,7 @@ public sealed partial class SourceDuelProgram
             var hit = b.Hit;
             var reaction = new BattleReaction(b.Kind, b.Y == 0, hit.GroundType == 3, hit.Guarded,
                 hit.Damage >= b.Life, d.Y != 0, false);
-            int state = _motion.React(reaction);
+            int state = SourceMotionProgram.ReactionState(reaction);
             b.Pause = 0;
             b.Move = "H";
             if (!hit.Guarded && d.P2State >= 0) {

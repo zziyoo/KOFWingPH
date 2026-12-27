@@ -65,7 +65,13 @@ public sealed partial class SourceDuelProgram
             int id = (int)Eval(parent, row.Args["id"]);
             if (id is not (8000 or 20000 or 12000) || id != (int)Eval(parent, row.Args["stateno"]))
                 throw new InvalidOperationException($"Unlinked helper {id}.");
+            if (parent.Helper != 0) throw new InvalidOperationException("Nested helpers are not linked.");
+            int slot = 1;
+            while (_w.Helpers.Any(h => h.Seat == parent.Seat && h.Slot == slot)) ++slot;
             var child = new Actor {
+                Slot = slot, RedLife = (int)Const("life"),
+                PauseMove = int.Parse(row.Fields["pausemovetime"], CultureInfo.InvariantCulture),
+                SuperMove = int.Parse(row.Fields["supermovetime"], CultureInfo.InvariantCulture),
                 Seat = parent.Seat, Id = ++_w.LastId, Helper = id, Owner = parent.Seat,
                 AnimOwner = parent.Seat, Life = (int)Const("life"), X = parent.X, Y = parent.Y,
                 Facing = row.Fields.GetValueOrDefault("facing") == "-1" ? -parent.Facing : parent.Facing,
@@ -167,15 +173,14 @@ public sealed partial class SourceDuelProgram
                     case "helper": Spawn(a, r); break;
                     case "destroyself" when a.Helper != 0: a.Destroyed = true; return false;
                     case "explod":
-                        a.Effects[Integer("id")] = new(0, 1, Integer("removetime"));
+                        SpawnEffect(a, Integer("id"), Integer("anim"), Integer("removetime"),
+                            r.Fields.ContainsKey("postype"));
                         break;
                     case "removeexplod":
-                        a.Effects.Remove(Integer("id"));
+                        RemoveEffects(a, Integer("id"));
                         break;
                     case "modifyexplod":
-                        int key = Integer("id");
-                        if (a.Effects.TryGetValue(key, out var gauge))
-                            a.Effects[key] = gauge with { Scale = Eval(a, r.Args["scale"].Args[0]) };
+                        ScaleEffects(a, Integer("id"), r.Args["scale"].Args[0]);
                         break;
                     // No admitted definition has nonzero fall.damage. These
                     // effects have no combat writes. Preserve their dispatch sites.

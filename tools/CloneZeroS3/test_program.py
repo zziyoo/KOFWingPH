@@ -40,6 +40,23 @@ class ImageTests(unittest.TestCase):
         self.assertEqual({"x+a", "z"}, {c["pattern"] for c in self.data["commands"] if c["name"] == "a+b"})
         self.assertEqual(47, len(self.data["commands"]))
 
+    def test_single_image_retains_all_dispatch_winners_even_when_denied(self):
+        rows = self.data["dispatch"]
+        self.assertEqual(42, len(rows))
+        lines = [int(row["site"].split("@")[1]) for row in rows]
+        self.assertEqual(sorted(set(lines)), lines)
+        self.assertTrue(all(r["op"] == "changestate" and r["guard"] and r["value"]["kind"] == "number"
+                            for r in rows))
+        targets = {line: int(r["value"]["value"]) for line, r in zip(lines, rows, strict=True)}
+        self.assertEqual([2100, 1000, 800, 700, 195], [targets[k] for k in (477, 653, 708, 755, 1086)])
+
+    def test_effect_lifetimes_come_from_air(self):
+        timing = self.data["effectTicks"]
+        self.assertEqual([13, 13, 14, 13, 19, 24, 38],
+                         [sum(timing[str(i)]) for i in (7000, 7001, 7100, 7101, 7300, 7301, 7650)])
+        self.assertEqual([-1], timing["4000"])
+        self.assertEqual([1], timing["4102"])
+
 
 if __name__ == "__main__":
     unittest.main()

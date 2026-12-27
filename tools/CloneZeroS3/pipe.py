@@ -1,4 +1,4 @@
-"""The candidate process receives only three private programs, physical masks and slot operations."""
+"""The candidate process receives only one private program, physical masks and slot operations."""
 import json
 import os
 from pathlib import Path
@@ -28,12 +28,9 @@ def stage(out, folder):
     check_dependencies(json.loads((BIN / "Run.deps.json").read_bytes()))
     for name in ASSEMBLIES | {"Run.deps.json", "Run.runtimeconfig.json"}:
         os.link(BIN / name, folder / name)
-    paths = []
-    for version, name in zip(("s0", "s1", "s3"), ("s0-final", "s1", out.name), strict=True):
-        path = folder / f"{version}.json"
-        os.link(out.parent / name / "entry.json", path)
-        paths.append(path)
-    return paths
+    program = folder / "s3.json"
+    os.link(out / "entry.json", program)
+    return [program]
 
 
 class Core:

@@ -94,7 +94,7 @@ public sealed partial class SourceDuelProgram
                             int helper = Index();
                             return _w.Helpers.Count(h => h.Seat == a.Seat && h.Helper == helper && !h.Destroyed);
                         case "numtarget": return Bit(a.Target >= 0 && Other(a).Hit.Id == Index());
-                        case "numexplod": return Bit(a.Effects.ContainsKey(Index()));
+                        case "numexplod": return CountEffects(a, Index());
                         case "gethitvar": return GetHit(a.Hit, args[0].Value);
                         case "projhittime": return -1;
                         case "var": return a.Vars.GetValueOrDefault(Index());
