@@ -34,7 +34,7 @@ public sealed partial class SourceObjectPlan
         private const string IdCell = "var(27)", Parent = "var(12)", Local = "var(1)", Timer = "var(2)";
 
         internal CommandBirth(ReadOnlySpan<byte> json, int startWait, int introTicks, byte[]? launch = null,
-            byte[]? impact = null)
+            byte[]? impact = null, CommandBranch? branch = null)
         {
             var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
             var tree = JsonNode.Parse(json) as JsonObject ?? throw new JsonException("Expected one source slice.");
@@ -64,7 +64,8 @@ public sealed partial class SourceObjectPlan
                 Launch = new(launch, s);
             }
             if (impact != null)
-                Impact = new(impact, launch ?? throw new ArgumentException("Impact requires the launch plan."));
+                Impact = new(impact, launch ?? throw new ArgumentException("Impact requires the launch plan."), branch);
+            else if (branch != null) throw new ArgumentException("A first-hit branch requires both reviewed programs.");
             StartWait = startWait;
             IntroTicks = introTicks;
             _opening = new(startWait - 1, introTicks, 1, 0, 0);
@@ -168,7 +169,7 @@ public sealed partial class SourceObjectPlan
             // reached selector and CountOwned above, never by this invariant.
             bool second = Phase(frame - 1) != 0;
             var domain = state.Objects;
-            if ((Impact == null) != (state.Impact == null))
+            if ((Impact == null) != (state.Impact == null) || Impact?.Branch != state.Impact?.Branch?.Kind)
                 throw new ArgumentException("Impact program mismatch.");
             if (Launch == null && (state.Launch != null || state.LaunchHold != null))
                 throw new ArgumentException("Unbound command projectile.");

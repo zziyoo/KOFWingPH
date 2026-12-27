@@ -60,7 +60,9 @@ internal sealed class RootBank
             minus1 is not [RootBufferedRoute route] || route.Index != birth.Slice.CommandOrdinal ||
             route.Number != birth.Slice.TargetState || headers is not [var only] ||
             only != new RootHeader(route.Number, false, route.Number) ||
-            moves is not [{Number: 200, Animation: 200, BorrowOnHit: null, OwnOnGuard: null}] ||
+            (birth.Impact?.Branch == CommandBranch.Near
+                ? moves is not [{Number: 205, Animation: 205, BorrowOnHit: null, OwnOnGuard: null}]
+                : moves is not [{Number: 200, Animation: 200, BorrowOnHit: null, OwnOnGuard: null}]) ||
             singleHolds is {Length: > 0}))
             throw new NotSupportedException("Cannot mix a reviewed birth slice with unrelated root rules.");
         _singleHolds = (singleHolds ?? []).ToHashSet();
@@ -228,6 +230,8 @@ internal sealed class RootReversalPlan
             (roster.Player1.OutgoingDamageMultiplier != 1m || roster.Player1.IncomingDamageMultiplier != 1m ||
              roster.Player2.OutgoingDamageMultiplier != 1m || roster.Player2.IncomingDamageMultiplier != 1m))
             throw new NotSupportedException("Command impact requires the measured unit multipliers.");
+        for (int i = 0; i < 2; ++i)
+            Bank(i).SourceBirth?.Impact?.RequireBodies(roster.Fighter(i), roster.Fighter(1-i));
         // Compatibility check, never a whitelist or a source of controller results.
         var bound = new {
             P1 = first.Bind(roster.Player1, second), P2 = second.Bind(roster.Player2, first),
@@ -270,14 +274,14 @@ internal sealed class RootReversalPlan
             if (root.Program != Key) throw new ArgumentException("Root checkpoint belongs to a different program.");
             // The two common get-hit states belong exclusively to the live receiver.
             // CommandImpactState validates this pair jointly, including the pending header.
-            if (Bank(1-root.Seat).SourceBirth?.Impact == null ||
-                state.Fighter(1-root.Seat).RootReversal!.SourceCommands?.Impact?.Reaction == null)
+            if (state.Fighter(1-root.Seat).RootReversal!.SourceCommands?.Impact is not
+                ({ Reaction: not null } or { Branch: not null }))
                 Bank(root.CodeOwner).Validate(root, f, state.Round.IsFinished);
             var source = Bank(root.Seat).SourceBirth;
             if ((source is null) != (root.SourceCommands is null))
                 throw new ArgumentException("Missing or unexpected command object domain.");
             source?.Require(root, state.Frame);
-            if (root.SourceCommands?.Launch is {} flight)
+            if (root.SourceCommands is { Launch: {} flight } && source?.Impact?.Branch == null)
                 source!.Launch!.RequireHistory(flight, state.Fighter(1-root.Seat));
             var helper=Bank(root.Seat).CommandHelpers;
             if((helper is null)!=(root.CommandHelpers is null))throw new ArgumentException("Missing or unexpected root command-helper state.");

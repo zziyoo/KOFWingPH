@@ -41,7 +41,8 @@ internal sealed partial class RootAction
     private RootBank Own => _plan.Bank(_seat);
     private bool Owned => _s.CodeOwner == _seat;
     internal bool Interrupt => _commandSelected || _s.Pending && Owned && _s.Contact.MoveReversed > 0;
-    internal bool LocksAction => Interrupt || !Owned || !_s.Ctrl && _s.Number > 0 && !_s.Pending;
+    internal bool LocksAction => Interrupt || !Owned ||
+        !_s.Ctrl && _s.Number > 0 && !_s.Pending && !(_opponent == CommandBranch.Jump && _s.Number == 40);
 
     internal RootAction(RootReversalPlan plan, BattleState state, FrameInput input, int seat)
     {
@@ -53,11 +54,12 @@ internal sealed partial class RootAction
         _s = actor.RootReversal ?? RootReversalState.Birth(plan.Key, seat);
         _hitPause = actor.HitstopRemainingFrames > 0;
         _paused = state.SuperPause.Frozen(seat);
-        if (Own.SourceBirth?.Launch != null && _s.Number == 1100 &&
+        if (Own.SourceBirth is { Launch: not null } && Own.SourceBirth.Impact?.Branch == null && _s.Number == 1100 &&
             (input.ForPlayer(0) != 0 || input.ForPlayer(1) != 0))
             throw new NotSupportedException("Only neutral continuation of the command body is proved.");
         if (_paused) return;
         var bits = input.ForPlayer(seat);
+
         bool recognized = false;
         if (Own.CommandHelpers != null || Own.SourceBirth != null)
         {
@@ -87,6 +89,7 @@ internal sealed partial class RootAction
             _gates.Add(new(-2, birth.Slice.HelperOrdinal, read.Count == 0 ? "create" : "exists", read.Count));
         }
         if (Owned) Run(-1, bits);
+        ObservePeer(state, bits);
     }
 
     private void Run(int list, InputBits bits)
@@ -128,9 +131,11 @@ internal sealed partial class RootAction
                     int expected = Own.SourceBirth?.Slice.ParentValue ?? Own.CommandHelpers!.Value;
                     // The pinned command expression reads both operands even when live.
                     _gates.Add(new(list, rule.Index, live ? "command-live" : "command-expired", parent));
-                    if (_s.Ctrl && _s.Pose != RootPose.Air && (live || parent == expected))
+                    bool cancel = source?.Impact?.Branch?.Kind == CommandBranch.Near && _s.Number == 205 &&
+                        _s.Contact.MoveContact is >= 1 and <= 5 && source.Launch == null;
+                    if ((_s.Ctrl || cancel) && _s.Pose != RootPose.Air && (live || parent == expected))
                     {
-                        if (source != null && (live || _s.Number != 0))
+                        if (source != null && !cancel && (live || _s.Number != 0))
                             throw new NotSupportedException("Only the expired, grounded parent latch has a proved destination.");
                         Select(_seat,route.Number,list,route.Index);
                         _commandSelected=true;
@@ -193,6 +198,7 @@ internal sealed partial class RootAction
             ReceiveBody(_received);
             return;
         }
+        if (PeerBody(candidate)) return;
         if (candidate.MoveId is string id)
         {
             if (!Owned || _s.Pending) throw new NotSupportedException("Unexpected competing command.");
@@ -288,11 +294,16 @@ internal sealed partial class RootAction
 
     // Both roots and the two command children have already acted. Never
     // expose an event or commit the pending objects if contact is unproved.
-    internal void CheckCommandLaunch(FighterState[] fighters)
+    internal void CheckCommandLaunch(FighterState[] fighters, RootAction other)
     {
         if (_s.SourceCommands is not { Launch: {} launch } commands) return;
         if (Own.SourceBirth?.Launch is not {} plan || _paused || _hitPause)
             throw new NotSupportedException("Unproved command projectile context.");
+        if (commands.Impact is { Branch: {} lane } active)
+        {
+            CheckBranch(plan, launch, commands, active, lane, fighters, other);
+            return;
+        }
         if (commands.Impact is { Receipt: not null } live)
         {
             Retire(launch, commands, live);

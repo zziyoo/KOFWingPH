@@ -22,7 +22,8 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
         int seat = root.Seat;
         var o = Objects;
         Impact?.Validate(battle, root);
-        Launch?.Validate(battle, root);
+        if (Impact?.Branch == null) Launch?.Validate(battle, root);
+        bool close = Impact?.Branch?.Kind == Combat.CommandBranch.Near;
         LaunchHold?.Validate(battle, root);
         if (o == null || root.CommandHelpers != null || o.PlanFingerprint != root.Program ||
             o.RootVariables is not {} banks || banks[1-seat].Count != 0 ||
@@ -34,12 +35,12 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
                 "var(27)" => p.Value != 21250, "var(12)" => p.Value is not (0 or 30), _ => true }) ||
             banks[seat].ContainsKey("var(27)") != (o.Instances.Count == 2) ||
             root.Pending || root.CodeOwner != seat || root.AnimationOwner != seat ||
-            root.Number is not (0 or 200 or 1100) ||
-            root.Number == 1100 && (root.Previous != 0 || root.Ctrl || root.Animation != 1100 ||
+            root.Number != 0 && root.Number != 1100 && root.Number != (close ? 205 : 200) ||
+            root.Number == 1100 && (root.Previous != (close ? 205 : 0) || root.Ctrl || root.Animation != 1100 ||
                 root.Time < 1 || root.Time > 13 && Launch == null ||
-                root.Pose != RootPose.Standing || root.Contact.Count != 0 || Parent(seat) != 0 ||
+                root.Pose != RootPose.Standing || root.Contact.Count != 0 || !close && Parent(seat) != 0 ||
                 root.AnimationTime != root.Time || LastRecognitionFrame < 0 ||
-                root.Time > battle.Frame - LastRecognitionFrame || CommandRemaining != 0) ||
+                root.Time > battle.Frame - LastRecognitionFrame || !close && CommandRemaining != 0) ||
             OpeningPauseRemaining != Math.Max(0, IntroPause - (o.Instances[0].StateTicks - 1)) ||
             CommandRemaining is < 0 or > 12 || LastRecognitionFrame < -1 || LastRecognitionFrame >= battle.Frame ||
             CommandRemaining > 0 && LastRecognitionFrame < 0)
@@ -73,7 +74,7 @@ internal sealed record SourceCommandState(SourceObjectsState Objects, int Comman
                 cells.Keys.Any(k => k is not ("var(1)" or "var(2)")) ||
                 cells.ContainsKey("var(1)") != cells.ContainsKey("var(2)") ||
                 cells.ContainsKey("var(1)") != banks[seat].ContainsKey("var(12)") ||
-                Impact != null && root.Number == 1100 && timer != (i == 0 ? 0 : 10) ||
+                Impact != null && !close && root.Number == 1100 && timer != (i == 0 ? 0 : 10) ||
                 value != Parent(seat) || timer is < 0 or > 10 || timer > item.StateTicks || timer > age ||
                 value != 0 && timer == 0 || cells.Count != 0 && LastRecognitionFrame < 0)
                 throw new ArgumentException("Invalid ordered command helper identity, age or local cells.");

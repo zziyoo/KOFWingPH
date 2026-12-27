@@ -92,11 +92,24 @@ internal sealed class CommandShotPlan
     internal bool JabOverlaps(FighterState actor, FighterState peer)
         => Intersects([36, -86, 99, -55], actor.PositionX, 0, actor.Facing, peer);
 
-    private bool Intersects(ReadOnlySpan<int> box, FixedPoint x, int y, Facing facing, FighterState peer)
+    private static readonly int[][] TrainingBoxes = [[-13, -85, 13, 0]];
+    private static readonly int[][] GuardBoxes = [[-4, -106, 8, -92], [-21, -93, 24, 0]];
+
+    internal bool JabOverlaps(FighterState actor, FighterState peer, CommandBranch? branch)
+        => branch == null ? JabOverlaps(actor, peer) :
+            Intersects(branch == CommandBranch.Near ? [28, -108, 59, -61] : [36, -86, 99, -55],
+                actor.PositionX, 0, actor.Facing, peer, branch == CommandBranch.Training ? TrainingBoxes : null);
+
+    internal bool BranchOverlap(LaunchProjectile p, FighterState peer, CommandBranch branch, bool guarding)
+        => Intersects(_op.HitBox, p.X, p.Y, p.Facing, peer,
+            guarding ? GuardBoxes : branch == CommandBranch.Training ? TrainingBoxes : null);
+
+    private bool Intersects(ReadOnlySpan<int> box, FixedPoint x, int y, Facing facing, FighterState peer,
+        int[][]? boxes = null)
     {
         var left = x + (facing == Facing.Right ? box[0] : -box[2]);
         var right = x + (facing == Facing.Right ? box[2] : -box[0]);
-        foreach (var hurt in _op.PeerNeutralBoxes)
+        foreach (var hurt in boxes ?? _op.PeerNeutralBoxes)
         {
             var x1 = peer.PositionX + (peer.Facing == Facing.Right ? hurt[0] : -hurt[2]);
             var x2 = peer.PositionX + (peer.Facing == Facing.Right ? hurt[2] : -hurt[0]);

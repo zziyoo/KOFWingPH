@@ -1,0 +1,50 @@
+[
+  {
+    "case": "near",
+    "seat": 1,
+    "frames": 422,
+    "geometry": "28e7633c06785dc59bddafaab2c96750776fe5f077b9ef249d5a711e3706fe4d",
+    "distances": "ee637998cf1ac66ad88baa9a42c277988fe85893c543368760ab5730aa63c779",
+    "atLaunch": [
+      71.890816,
+      145
+    ],
+    "projection": "11d9708da277c408de8d2e34a9717efb5172e3879677521d9939bffcfc975808"
+  },
+  {
+    "case": "near",
+    "seat": 2,
+    "frames": 422,
+    "geometry": "08fe5b1abaf1d98c37be5a67c16ff782486c356aa65aed24bf082546a23cb2f7",
+    "distances": "8f73fae14382e8f80578dd15f9b51892c534d36db7f5d1380cb803d54f664ca6",
+    "atLaunch": [
+      -71.890816,
+      -145
+    ],
+    "projection": "e8de10e17b9f6eaf7af2df9729fc67805ff36488558844fdf89e142dae2bc50a"
+  },
+  {
+    "case": "nearGuard",
+    "seat": 1,
+    "frames": 422,
+    "geometry": "28e7633c06785dc59bddafaab2c96750776fe5f077b9ef249d5a711e3706fe4d",
+    "distances": "ee637998cf1ac66ad88baa9a42c277988fe85893c543368760ab5730aa63c779",
+    "atLaunch": [
+      71.890816,
+      145
+    ],
+    "projection": "0dc31b6a50012a5f665273797a9b07c13d008b2740bb63a38f229129741acbb3"
+  },
+  {
+    "case": "nearGuard",
+    "seat": 2,
+    "frames": 422,
+    "geometry": "08fe5b1abaf1d98c37be5a67c16ff782486c356aa65aed24bf082546a23cb2f7",
+    "distances": "8f73fae14382e8f80578dd15f9b51892c534d36db7f5d1380cb803d54f664ca6",
+    "atLaunch": [
+      -71.890816,
+      -145
+    ],
+    "projection": "a1615863c028d8144bc2ae60daab25a555847f4af2275992f029510175e96c2f"
+  }
+]
