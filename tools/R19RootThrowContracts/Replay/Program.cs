@@ -17,6 +17,11 @@ if (args is ["--image",var image,.. var rest])
     program=RealThrowProgram.Link(File.ReadAllBytes(image));
     args=rest;
 }
+if (program!=null && args is ["wakeup",var work])
+{
+    WakeupComparison.Verify(program,work);
+    return;
+}
 if (args.Length<3 || args[0] is not ("record" or "verify"))
     throw new ArgumentException("record|verify <checkout> <private-output> [case names...]");
 bool record=args[0]=="record";

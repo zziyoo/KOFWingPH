@@ -57,6 +57,8 @@ def run_match(exe, room, spec, timeout=1800):
     fighter = (room / "definition").read_text()
     cmd = [exe, "-p1", fighter, "-p2", fighter, "-s", "stages/kfm.def",
            "-time", "99", "-rounds", "1", "-windowed", "-nojoy", "-nosound"]
+    if spec.get("speedtest"):
+        cmd.append("-speedtest")
     if "life" in spec:
         cmd += [f"-p{2-spec['seat']}.life", str(spec["life"])]
     with (room / "match.log").open("wb") as log:

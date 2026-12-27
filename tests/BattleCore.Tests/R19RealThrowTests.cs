@@ -145,17 +145,112 @@ public sealed class R19RealThrowTests
     [InlineData(1)]
     public void DoNotAssumeTheWakeupThrowImmunityHasExpired(int a)
     {
-        // Chase the first return and start a second cast before the receiver
-        // rises. Its first active frame would be only 11 ticks after standing.
+        // Do not extrapolate beyond the measured active interval.
         var match=RealThrowProgram.Link(Image()).Open(true,Profile);
-        match.StepExact(292,t=>Pad(t,a,40));
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(390,t=>Pursue(t,a,389)));
+        Assert.Equal(1,match.CurrentState.RootThrow!.Captures);
+    }
+
+    private static FrameInput Pursue(int t,int a,int edge)
+    {
+        if (t<292) return Pad(t,a,40);
         var forward=a==0 ? InputBits.Right : InputBits.Left;
-        FrameInput Chase(int t)
+        if (t<edge-43) return a==0 ? new(t,forward,0) : new(t,0,forward);
+        return Pad(t-edge+94,a,0) with {Frame=t};
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WakeupWalkRecastRestoresAcrossWhiffAndContact(int a)
+    {
+        var program=RealThrowProgram.Link(Image());
+        foreach(int edge in new[] {370,372,373,374,375,380,381,382,383,388})
         {
-            if (t<340) return a==0 ? new(t,forward,0) : new(t,0,forward);
-            return Pad(t-289,a,0) with {Frame=t};
+            var match=program.Open(true,Profile);
+            match.StepExact(327,t=>Pursue(t,a,edge));
+            for (int t=327;t<=edge+3;t++)
+            {
+                match.StepExact(1,tick=>Pursue(tick,a,edge));
+                var state=match.CurrentState;
+                bool hit=edge>=382 && t>=edge;
+                Assert.Equal(hit ? 2 : 1,state.RootThrow!.Captures);
+                Assert.Equal(hit && t==edge,match.LastCommittedStep!.Events.Any(x=>x.Type==BattleEventType.ThrowHit));
+                Assert.Equal(t==345,match.LastCommittedStep.Events.Any(x=>x.Type==BattleEventType.ThrowRelease));
+                if (t>=372 && !hit) Assert.Null(state.SourceTargets);
+                var bytes=BattleCheckpoint.Write(state);
+                var restored=program.Restore(bytes);
+                Assert.Equal(bytes,BattleCheckpoint.Write(restored));
+                match=program.Open(true,Profile,restored);
+            }
         }
-        Assert.Throws<NotSupportedException>(()=>match.StepExact(92,Chase));
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WakeupSlotsAndReceiptSurviveRestore(int a)
+    {
+        var program=RealThrowProgram.Link(Image());
+        var match=program.Open(true,Profile);
+        match.StepExact(345,t=>Pursue(t,a,383));
+        for (int t=345;t<=375;t++)
+        {
+            match.StepExact(1,tick=>Pursue(tick,a,383));
+            var state=match.CurrentState;
+            var restored=program.Restore(BattleCheckpoint.Write(state));
+            var expected=t switch {
+                <371 => new RootWakeupMask(1,false,0),
+                371 => new RootWakeupMask(13,true,4),
+                372 => new RootWakeupMask(1,false,3),
+                373 => new RootWakeupMask(0,false,2),
+                374 => new RootWakeupMask(0,false,1),
+                _ => default
+            };
+            Assert.Equal(expected,program.Wakeup(restored,1-a));
+            Assert.Equal(default,program.Wakeup(restored,a));
+            Assert.Equal(t<375,expected.BlocksThrow);
+            if (t>=372)
+            {
+                // Compare the bounded operator with an in-range attacker.
+                // This does not register a dash or a second move.
+                var receiver=restored.Fighter(1-a);
+                var attacker=restored.Fighter(a) with {
+                    PositionX=receiver.PositionX-40*(a==0 ? 1 : -1),
+                    MoveStartedFrame=t-40, MoveElapsedFrames=40
+                };
+                Assert.Equal(t==375,program.Touches(attacker,receiver));
+                var wire=JsonNode.Parse(BattleCheckpoint.Write(restored))!;
+                wire["RootThrow"]!["Ledger"]![a==0 ? "LastRight" : "LastLeft"]=93;
+                Assert.Throws<ArgumentException>(()=>program.Restore(Encoding.UTF8.GetBytes(wire.ToJsonString())));
+            }
+            match=program.Open(true,Profile,restored);
+        }
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WakeupRequiresTheStationaryReceiverAfterRelease(int a)
+    {
+        var program=RealThrowProgram.Link(Image());
+        var match=program.Open(true,Profile);
+        match.StepExact(373,t=>Pursue(t,a,383));
+        var bytes=BattleCheckpoint.Write(match.CurrentState);
+        match=program.Open(true,Profile,program.Restore(bytes));
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(1,t=>
+            a==0 ? new(t,0,InputBits.Left) : new(t,InputBits.Right,0)));
+        Assert.Equal(bytes,BattleCheckpoint.Write(match.CurrentState));
+    }
+
+    [ImageTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WakeupDashCannotMasqueradeAsVerifiedWalking(int a)
+    {
+        var match=RealThrowProgram.Link(Image()).Open(true,Profile);
+        Assert.Throws<NotSupportedException>(()=>match.StepExact(376,
+            t=>t is 293 or 294 ? FrameInput.Empty(t) : Pursue(t,a,373)));
         Assert.Equal(1,match.CurrentState.RootThrow!.Captures);
     }
 

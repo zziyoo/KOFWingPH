@@ -182,6 +182,8 @@ public sealed partial class BattleSimulation
                 if ((keys & ~supported)!=0 || keys.HasFlag(InputBits.Left|InputBits.Right))
                     throw new NotSupportedException("Input outside the observed ground command domain.");
                 var actor=s.Fighter(seat);
+                if (round.Execution==null && round.Ledger!.SpansWakeup(actor) && input.ForPlayer(1-seat)!=0)
+                    throw new NotSupportedException("Only a stationary receiver was verified across wake-up.");
                 if (round.Execution==null && actor.IsInMove &&
                     s.Frame-actor.MoveStartedFrame>=_contract.Route.Startup &&
                     s.Frame-actor.MoveStartedFrame<_contract.Route.Startup+_contract.Route.Active &&
@@ -312,7 +314,7 @@ public sealed partial class BattleSimulation
         var step=StepOrdinary(new BattleState(s.Frame,roots,s.StateVersion),input);
         var next=step.State.Fighters.ToArray();
         if (_contract?.Route.Source!=null && next[a].IsInMove &&
-            round.Ledger!.CrossesWakeup(e.Grab.Frame,next[a].MoveStartedFrame))
+            round.Ledger!.UnprovedOverlap(e.Grab.Frame,next[a],e.Travel))
             throw new NotSupportedException("Unproved cast across receiver wake-up protection.");
         if (keys==back) next[a]=next[a] with { PositionX=roots[a].PositionX };
         if (next[b].PositionX!=body.PositionX || step.Events.Any(x=>x.Type==BattleEventType.ThrowHit))

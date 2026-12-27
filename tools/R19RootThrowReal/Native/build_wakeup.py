@@ -21,13 +21,34 @@ def extend(src):
         p.write_text(patch(p.read_text(encoding="utf-8")),encoding="utf-8",newline="\n")
     edit("char.go",lambda text:replace(text,
         "if !c.checkHitByAllSlots(getter.playerNo, getter.id, ghd.attr, attrsca, -1, -1) {",
-        'traceThrow("mask-check",c,getter.id,ghd.attr,attrsca)\n\tif !c.checkHitByAllSlots(getter.playerNo, getter.id, ghd.attr, attrsca, -1, -1) {'))
+        'traceThrow("mask-check",c,getter.id,ghd.attr,attrsca,getter.ss.no,throwGeometry(getter,c,ghd))\n\tif !c.checkHitByAllSlots(getter.playerNo, getter.id, ghd.attr, attrsca, -1, -1) {'))
+    edit("char.go",lambda text:replace(text,
+        "c.hitby[i].time--",
+        'traceThrow("mask-decrement",c,i)\n\t\t\t\t\tc.hitby[i].time--'))
     edit("bytecode.go",lambda text:replace(text,
         "hitBy(sc).runSub(c, crun, true)",
         'traceThrow("mask-before",crun)\n\thitBy(sc).runSub(c, crun, true)\n\ttraceThrow("mask-after",crun)'))
     def recorder(text):
         text=replace(text,"c.hitdef.attr,extra}","c.hitdef.attr,extra,hitBySlots(c)}")
         return text+"""
+// attrCheck runs BEFORE the engine filters candidates by depth and boxes.
+// Measure just that geometry on scratch copies. Never run a controller,
+// trigger, slot test or hit result a second time. Unsupported pairs are
+// unknown (null), never evidence of a protected contact.
+func throwGeometry(a, b *Char, hd *HitDef) any {
+ if a.helperIndex!=0 || b.helperIndex!=0 || hd!=&a.hitdef ||
+    (hd.attr!=129 && hd.attr!=1025) || hd.reversal_attr>0 ||
+    hd.p2clsncheck!=2 || b.hasBoxHitBy() ||
+    len(a.flattenClsnProxies())!=1 || len(b.flattenClsnProxies())!=1 {
+  return nil
+ }
+ x,y:=*a,*b
+ x.clsnBuffers,y.clsnBuffers=[4][]ClsnFinal{},[4][]ClsnFinal{}
+ return sys.zAxisOverlap(x.pos[2],hd.attack_depth[0],hd.attack_depth[1],x.localscl,
+    y.pos[2],y.depthPlayer[0],y.depthPlayer[1],y.localscl) &&
+    x.clsnCheckSingle(&y,1,hd.p2clsncheck,true)
+}
+
 // These are existing values, not another call to attribute or trigger evaluation.
 func hitBySlots(c *Char) []any {
  result:=[]any{}

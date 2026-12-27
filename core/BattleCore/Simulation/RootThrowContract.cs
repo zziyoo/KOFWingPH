@@ -128,14 +128,18 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         return Constrain(Math.Min(a,b),Math.Max(a,b))==CenterQuarters;
     }
 
-    private void ValidateAction(FighterState f,int frame)
+    private void ValidateAction(FighterState f,BattleState state,SourceRootThrowExecution? execution)
     {
+        int frame=state.Frame;
         if (!f.IsInMove) return;
         var route=Contract.Route;
         if (route.Source!=null)
         {
             int prior=f.Id==0 ? LastRight : LastLeft;
-            if (prior>=0 && f.MoveStartedFrame>prior && CrossesWakeup(prior,f.MoveStartedFrame))
+            var receiver=state.Fighter(1-f.Id);
+            if (UnprovedOverlap(prior,f,execution?.Travel) ||
+                execution==null && SpansWakeup(f) && (receiver.LogicState!=FighterLogicState.Standing ||
+                    receiver.PositionX*(int)f.Facing!=Contract.Envelope))
                 throw new ArgumentException("Cannot resume an unproved wake-up overlap.");
         }
         int age=frame-1-f.MoveStartedFrame;
@@ -148,14 +152,38 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
             throw new ArgumentException("Unreachable root action phase.");
     }
 
-    // A cast can whiff against a body still down. Starting before the
-    // receiver stands and remaining active after it stands would require
-    // the unlinked NotHitBy carry from the last get-up element.
-    internal bool CrossesWakeup(int contact,int started)
+    internal bool SpansWakeup(FighterState actor)
+    {
+        int contact=actor.Id==0 ? LastRight : LastLeft;
+        var route=Contract.Route;
+        int stand=contact+route.MaxFrames-1;
+        return contact>=0 && actor.IsInMove && actor.MoveStartedFrame>contact &&
+            actor.MoveStartedFrame<=stand && actor.MoveStartedFrame+route.Startup+route.Active>stand;
+    }
+
+    // Preserve the previous refusal outside the measured straight walk.
+    // The same test runs at cast time and on resume, including after
+    // Execution has been released. A double tap can run instead of walking.
+    internal bool UnprovedOverlap(int contact,FighterState actor,string? travel)
     {
         var route=Contract.Route;
         int stand=contact+route.MaxFrames-1;
-        return started<=stand && started+route.Startup+route.Active-1>=stand;
+        int start=actor.MoveStartedFrame, active=start+route.Startup;
+        if (!SpansWakeup(actor)) return false;
+        if (Contract is not { Opening:RootThrowOpening.Short, View:RootThrowView.Standard,
+                LeftLife:1500, RightLife:1500 } || LeftReceived+RightReceived!=1 ||
+            contact!=94 || active>stand+16 || route.Source is not {} source) return true;
+
+        // The opening uses 40 forward samples with symmetric push at the
+        // separation limit. On SelfState the issuer walks again, stopping
+        // three direction samples before the command button.
+        var origin=(route.WalkStep*40-source.Separation)/2;
+        int own=stand-route.RecoveryBody.RiseTicks-route.RecoveryBody.DownTicks-
+            route.RecoveryBody.BounceTicks-route.RecoveryBody.FloorTicks;
+        int walked=start-3-own;
+        if (travel!=null && (travel.Length<walked || travel.AsSpan(0,walked).ContainsAnyExcept('1') ||
+            travel.AsSpan(walked).ContainsAnyExcept('0'))) return true;
+        return actor.PositionX*(int)actor.Facing!=origin+route.WalkStep*walked;
     }
 
     internal RootThrowLedger Acquire(RootGrab g) => g.Issuer==0 ?
@@ -184,7 +212,7 @@ public sealed record RootThrowLedger(RootThrowContract Contract, int LeftReceive
         {
             var f=s.Fighter(seat);
             if (round.Execution==null || round.Execution.Travel!=null && seat==round.Issuer)
-                ValidateAction(f,s.Frame);
+                ValidateAction(f,s,round.Execution);
             bool current=round.Execution!=null && round.Issuer==1-seat;
             int startup=Contract.Route.Startup;
             if (received==0 ? last!=-1 || f.LastThrowStartFrame!=-1 :

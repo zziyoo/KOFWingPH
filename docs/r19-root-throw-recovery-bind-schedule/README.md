@@ -1,10 +1,143 @@
-# F7 cloud increment: finite repeated TargetBind schedules and recovery audit
+# F7 native wake-up audit on Windows
+
+This run extends candidate `72e805954c3f191e3f993a789a40ca347614f2e4`.
+It accepts the receiver's 5120 clock and a bounded walking 1500 recast
+in the hidden mirror. Character visibility, the F6 checkpoint format and
+the 1500 image are unchanged. The original cloud results are preserved
+below as historical context. [Windows counts](windows.json) contain no
+raw inputs, character files, executable or replay.
+
+## When protection expires
+
+Ticks are zero-based. In the standard chase, 1500 captures at 94 and
+debits at 196. SelfState returns the receiver to its own library at 292.
+Both target links clear at 345 on entry to 5120. Control returns at 372.
+
+* At 371 (5120 body time 26) slot 0 gets one all-state tick, then 13
+  NT/ST/HT ticks. Slot 1 gets four all-state ticks.
+* At 372 preparation decrements the slots to 12 and 3. The **next 5120
+  body overwrites slot 0** with one all-state tick before the request
+  for state 0, its initialization and the attribute check. The committed
+  pair is 1 and 3.
+* At 373 and 374 only slot 1 survives, with two ticks and one tick
+  respectively. At 375 both are empty. Close NT and ST attempts can
+  acquire at 375. HT was observed in the mask only.
+
+The observer was built locally from Ikemen GO
+`5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0`. It records the existing
+slots before decrement, around controller execution, at the attribute
+gate, on commit and after load. Ikemen checks attributes before collision.
+For the supported root pair the observer independently measures depth
+and box overlap on scratch copies. It does not re-evaluate a trigger or
+apply a second hit. Two normal-speed controls (NT 373 and ST 383 on
+seat 0) matched the shared observations of the accelerated runs.
+
+## Native results and classification
+
+The 56 original plans and 80 controls ran on both seats in total, giving
+136 ordinary/load pairs (272 runs, 77,630 ticks per stream). Each load
+run saved and restored every tick. All events and both loaded roots
+matched, normalizing only null versus empty target lists. Counts below
+use one stream. Short and extended controls can repeat an opening.
+
+* 30 active ticks never reached the attribute gate. Of 236 active
+  checks, 150 missed geometrically, 24 overlapped and were rejected,
+  and 62 acquired. The 150 misses include 54 with an immunity event.
+  A rejection alone cannot establish contact. Twelve fallback 215
+  strikes are tracked separately.
+* NT entered 800 at 369–371 without reaching the gate, was rejected
+  in range at 372–374 (six checks), and acquired at 375–387. The 26
+  acquisitions supplied 910 new 810/820 bind positions across both
+  seats. All seven source windows matched. At the wall the issuer
+  shifted back 30 units on the first bind in each run, so committed
+  positions must use the issuer at end of tick. The original 70 F3
+  positions still match. The full 800 move remains unregistered.
+* Dash ST supplied the other 18 overlapping rejections. For starts at
+  373 or 374, the same HitDef acquired at 375 on active tick three or
+  two (four cases). Neither the dash nor this late acquisition is
+  enabled in the runtime.
+* With straight walking, first-active ticks 370–381 produced no grab,
+  including out-of-reach checks at 380–381. Ticks 382–388 acquired on
+  both seats. **No straight-walk check proved an overlapping rejection.**
+  The delayed openings and the dash are independent controls.
+
+## Runtime boundary and regression checks
+
+The new crossing is limited to the short standard full-life mirror,
+first contact at 94, an uninterrupted forward walk from SelfState,
+a stationary receiver and first-active ticks 370–388. The receiver's
+two slots are derived from the validated contact and recovery timeline.
+The contact solver uses the existing first-active receipt. Restore
+rechecks the ledger and action position, with no new mutable timer.
+This does not model arbitrary HitBy filters or all issuer states.
+
+The walking replay checked 38 matches and 25,232 ticks against native
+observations, including 52 throws, 14 repeat captures and 1,612 receiver
+slot samples. Continuous and independently restored Core checkpoints and
+events agreed at every tick. The classifier initially failed four of
+five tests. Both walking tests initially failed, as did the two later
+receiver-motion counterexamples. All eight classifier tests and all 80
+focused Core tests now pass. In-range solver tests use a controlled
+position and are separate from the physical walking replay.
+
+* The retained F6 38-match checkpoint set verified for 24,068 ticks
+  (15,734 execution ticks). Fresh records agreed byte for byte. The
+  report counted 58 each of binds, payments, transfers and returns.
+* Full Core passed 6,260 of 6,260. The importer sweep across 162 modules
+  passed 670 of 717 with 47 skips and no failures. Compared by identity
+  and multiplicity against stored same-machine F6 results, all 6,249
+  Core cases and all 714 importer outcomes were retained, including
+  skip reasons. F6 was not rebuilt for this comparison. The eight
+  standalone observer tests are outside the importer count.
+* All 14 rows across five packages compiled (5 standard, 5 ordered,
+  4 neutral). Their gap lists and E20 facts still match F6. All 14
+  remain incomplete, with zero full links, runtime or release approvals.
+* Local Godot Mono Debug and Release builds passed with the existing
+  CS8602 warning. The headless title → menus → selection → versus →
+  active PvP round ran with 12 atlas fallback warnings in the isolated
+  checkout. A temporary import of regenerated pages reached the same
+  round without warnings or errors. Both profiles matched all 2,276
+  sprite regions, but only five of eight page fingerprints matched
+  the historical package (002–004 differed). No release art, visible
+  rendering, export or interactive controller acceptance is claimed.
+
+The smallest remaining runtime gap is the physical 100/101 dash into
+1500 and its second/third-active capture receipt, including restoration
+on both seats. This audit leaves that path rejected.
+
+## Reproduce privately
+
+Use a fresh directory on the same private volume as the pristine F6
+match template, the pinned offline Go/MSYS2 toolchain and the existing
+private images. Keep all caches, temporary paths and output on that
+volume. Run the following from the repository root in the prepared
+PowerShell environment. The probe hard-links static inputs and gives
+each run its own writable configuration and trace. Use strict audit
+mode for acceptance.
+
+```powershell
+$native = 'tools/R19RootThrowReal/Native'
+python -B "$native/build_wakeup.py" $engineGit "$work/engine" $bash
+python -B "$native/wakeup_probe.py" $work --match $match --slot-observer --speedtest --extended
+python -B "$native/audit_wakeup.py" $work --normal-image $env:R19_NORMAL_BIND_IMAGE
+python -B "$native/test_wakeup_probe.py"
+dotnet run --project tools/R19RootThrowContracts/Replay -c Release --no-restore -- --image $env:R19_REAL_PROGRAM wakeup $work
+```
+
+---
+
+## Historical cloud increment at 72e8059
+
+The following text and the original receipts describe the earlier
+cloud run only. The Windows results above supersede its pending checks.
+
+### F7 cloud increment finite repeated TargetBind schedules and recovery audit
 
 Parent `2ca84bedf4792659008fa76d1b9d6707202db70c` (F6). Candidate
 does not expose another playable character, a complete 800 throw, or the
 unproved wake-up overlap. New native runs require the Windows observer.
 
-## Verified source schedule
+### Verified source schedule
 
 The actual 800 S,NT entry links to 810/820, distinct from the earlier
 1500 S,ST. From the intact authorized ZIP, the compiler lowers all seven
@@ -26,7 +159,7 @@ registered as a full move. Arbitrary image bytes, unsupported state
 pairs, overlapping windows and out-of-window ticks are refused, or
 produce no operation. The old 1500 image is unchanged byte-for-byte.
 
-## 5120 recovery boundary
+### 5120 recovery boundary
 
 The real State 5120 has three NotHitBy commands:
 
@@ -54,7 +187,7 @@ observer must additionally capture the two active HitBy slots and
 the timing of reads/writes to certify the precise remaining timer;
 the existing observer only records a rejection, not the slots.
 
-## Reproduction
+### Reproduction
 
 Use a fresh private directory, the authorized ZIP, and no public
 archive or image upload:

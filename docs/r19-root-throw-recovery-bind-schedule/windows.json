@@ -1,0 +1,190 @@
+{
+  "baseF6": "2ca84bedf4792659008fa76d1b9d6707202db70c",
+  "candidateF7": "72e805954c3f191e3f993a789a40ca347614f2e4",
+  "ikemen": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "nativeRerun": true,
+  "originalPlans": 56,
+  "nativeRuns": 272,
+  "countBasis": "one stream per ordinary/restore pair",
+  "native": {
+    "complete": true,
+    "missing": 0,
+    "totals": {
+      "pairs": 136,
+      "frames": 77630,
+      "preGate": 30,
+      "checks": 236,
+      "overlapDenied": 24,
+      "nonoverlapDenied": 54,
+      "geometryMiss": 150,
+      "acquired": 62,
+      "afterDenial": 4,
+      "strike215": 12,
+      "fullSecondST": 22,
+      "bindPositions": 910,
+      "issuerShiftAtBind": 26
+    },
+    "groups": {
+      "wake-nt+0": {
+        "pairs": 38,
+        "frames": 17784,
+        "preGate": 6,
+        "checks": 32,
+        "overlapDenied": 6,
+        "nonoverlapDenied": 0,
+        "geometryMiss": 0,
+        "acquired": 26,
+        "afterDenial": 0,
+        "strike215": 12,
+        "fullSecondST": 0,
+        "bindPositions": 910,
+        "issuerShiftAtBind": 26
+      },
+      "wake-st+0": {
+        "pairs": 18,
+        "frames": 8532,
+        "preGate": 0,
+        "checks": 26,
+        "overlapDenied": 0,
+        "nonoverlapDenied": 0,
+        "geometryMiss": 12,
+        "acquired": 14,
+        "afterDenial": 0,
+        "strike215": 0,
+        "fullSecondST": 0
+      },
+      "wake-st+24": {
+        "pairs": 14,
+        "frames": 6818,
+        "preGate": 6,
+        "checks": 36,
+        "overlapDenied": 0,
+        "nonoverlapDenied": 18,
+        "geometryMiss": 36,
+        "acquired": 0,
+        "afterDenial": 0,
+        "strike215": 0,
+        "fullSecondST": 0
+      },
+      "dash-st+0": {
+        "pairs": 14,
+        "frames": 9212,
+        "preGate": 6,
+        "checks": 26,
+        "overlapDenied": 18,
+        "nonoverlapDenied": 0,
+        "geometryMiss": 0,
+        "acquired": 8,
+        "afterDenial": 4,
+        "strike215": 0,
+        "fullSecondST": 8
+      },
+      "near-st+60": {
+        "pairs": 14,
+        "frames": 10052,
+        "preGate": 6,
+        "checks": 36,
+        "overlapDenied": 0,
+        "nonoverlapDenied": 18,
+        "geometryMiss": 36,
+        "acquired": 0,
+        "afterDenial": 0,
+        "strike215": 0,
+        "fullSecondST": 0
+      },
+      "walk-st+0": {
+        "pairs": 38,
+        "frames": 25232,
+        "preGate": 6,
+        "checks": 80,
+        "overlapDenied": 0,
+        "nonoverlapDenied": 18,
+        "geometryMiss": 66,
+        "acquired": 14,
+        "afterDenial": 0,
+        "strike215": 0,
+        "fullSecondST": 14
+      }
+    }
+  },
+  "standingTick": 372,
+  "firstUnprotectedTick": 375,
+  "coreWalk": {
+    "matches": 38,
+    "ticks": 25232,
+    "throws": 52,
+    "repeatCaptures": 14,
+    "receiverSlotSamples": 1612,
+    "overlappingRejections": 0,
+    "checkpointMismatches": 0
+  },
+  "archivedF6": {
+    "matches": 38,
+    "ticks": 24068,
+    "executionTicks": 15734,
+    "payments": 58,
+    "returns": 58,
+    "freshRecordsEqual": true
+  },
+  "comparison": "stored same-host F6 results",
+  "core": {
+    "f6Passed": 6249,
+    "f7Passed": 6260,
+    "addedPassed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "historicalDistinctNames": 6243,
+    "f7DistinctNames": 6254,
+    "historicalNamesAndCountsSha256": "80f059d1c7945afcdb6bb1e4d328acee3334e999ec518a328d7a2b151624e664",
+    "addedNamesAndCountsSha256": "81d9c46ad1ba7d2cf1a46d1bebd891d9d61792903638099c7388123b19af7831",
+    "f7NamesAndCountsSha256": "8a23da326dc40a65d165e7807a23bcc539db073c3c6391fa3f090edec2904fc7"
+  },
+  "importer": {
+    "f6Total": 714,
+    "f6Passed": 667,
+    "f7Total": 717,
+    "f7Passed": 670,
+    "addedPassed": 3,
+    "skipped": 47,
+    "failed": 0,
+    "historicalOutcomesSha256": "f57ef44109fd30b94ef610484f9dfb7db7f8d984716787b48f9e027d9c10dbff",
+    "addedNamesSha256": "aa54e88a8ceb7d5a76ee6d550ae25be4c87e9dbc0bd0170297ace807bc611fac",
+    "skipReasonsSha256": "481bdc0e50f37f8831fcec4c8b63d6cb2e31683363c30ce9f7465abbcafaa92f",
+    "f7OutcomesSha256": "bcd354b1c182d84d06e89b40eaed12c8daa47da2279d703ab52e02a85c7a0029"
+  },
+  "observerTestsPassed": 8,
+  "focusedCorePassed": 80,
+  "focusedImporterPassed": 20,
+  "matrix": {
+    "packages": 5,
+    "compiledByMode": {
+      "standard": 5,
+      "ordered": 5,
+      "neutral": 4
+    },
+    "gapListsUnchanged": true,
+    "e20FactsUnchanged": true,
+    "incomplete": 14,
+    "fullyLinked": 0,
+    "runtimeVerified": 0,
+    "releaseAccepted": 0
+  },
+  "godot": {
+    "debugBuilt": true,
+    "releaseBuilt": true,
+    "headlessPvpReachedRound": true,
+    "isolatedFallbackWarnings": 12,
+    "temporaryAtlasWarnings": 0,
+    "temporaryAtlasErrors": 0,
+    "historicalPagesMatched": 5,
+    "historicalPagesTotal": 8,
+    "releaseArtVerified": false
+  },
+  "deferred": [
+    "dash 100/101 into 1500",
+    "late active capture and restore",
+    "full 800 runtime",
+    "physical HT"
+  ],
+  "visibilityChanged": false
+}
