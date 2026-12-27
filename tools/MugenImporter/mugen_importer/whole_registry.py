@@ -120,7 +120,7 @@ def _scope(domain):
     postures=domain.get('entryPostures')
     if not isinstance(postures,list) or not postures or any(p not in ('S','C','A') for p in postures):
         raise ValueError('explicit supported entry postures required')
-    terminal_return_host=domain.get('commonRootHost')=='controlled-posture-common-crouch-return-v1'
+    terminal_return_host=domain.get('commonRootHost') in ('controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1')
     terminals=domain.get('nativeTerminals')
     if not isinstance(terminals,dict) or any(not re.fullmatch(r'\d+',k) or v not in (('Standing','Landing','Crouching') if terminal_return_host else ('Standing','Landing'))
                                               for k,v in terminals.items()):
@@ -130,7 +130,7 @@ def _scope(domain):
         raise ValueError('invalid bounded loop observation budget')
     if 'rootNeutralState' in domain:
         n=domain['rootNeutralState']
-        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
+        if type(n) is not int or not 0<=n<=9_999_999 or terminals!=({str(n):'Standing','11':'Crouching'} if terminal_return_host else {str(n):'Standing'}) or postures!=(['S','C'] if domain.get('commonRootHost') in ('controlled-posture-common-crouch-jump-set-v1','controlled-posture-common-walk-crouch-jump-set-v1','controlled-posture-common-crouch-return-v1','controlled-motion-common-crouch-return-v1') else ['S']) or domain.get('sourceObjects',{}).get('targetStateRuntime'):
             raise ValueError('source root neutral needs its explicit bounded standing terminal and a non-paired domain')
     if 'commonRootHost' in domain:
         from .common_root import validate_domain
@@ -574,7 +574,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 target=c['stateDependencies'][0]
                 native=terminals.get(str(target)) if c['type']=='changestate' else None
                 neutral_return=source_neutral is not None and (native=='Standing' and target==neutral_state or
-                    domain.get('commonRootHost')==common_root.RETURN_HOST and native=='Crouching' and target==11 and header.get('type')=='C')
+                    domain.get('commonRootHost') in common_root.RETURN_HOSTS and native=='Crouching' and target==11 and header.get('type')=='C')
                 shadowing=native is not None and target in states and not neutral_return
                 dependency=dict(target=target,adapter='source-root-neutral' if neutral_return else None if shadowing else native,line=c['line'],file=c['file'])
                 row['dependencies'].append(dependency)
@@ -630,7 +630,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
             _body_inputs(state,commands)
             profile={'entryCommand':name,'entryContext':{'command':name,'ctrl':1,'statetype':posture},
                      'stableContext':{},'initialVariables':_variables(state,object_link is not None,object_link.root_ranges if object_link else ()),'terminalStates':terminals}
-            if domain.get('commonRootHost')==common_root.RETURN_HOST:profile['sourceCrouchReturn']=True
+            if domain.get('commonRootHost') in common_root.RETURN_HOSTS:profile['sourceCrouchReturn']=True
             if qualify_contacts and object_link:profile['emitSourceHitAttr']=True
             if object_link:
                 profile['pairedTargetStateEnabled']=object_link.transfer_runtime
@@ -813,7 +813,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 fighter['sourceNeutral']['minusOnePrefix']=[{k:r[k] for k in ('slot','source','order')} for r in object_link.prefix_copies]
         for n in closed:
             returning=products[n][0]['moves'][0]
-            returning['sourceProgram']['rootNeutralReturn']=next(e['returnState'] for e in source_neutral['commonEntries'] if e['state']==n) if domain.get('commonRootHost')==common_root.RETURN_HOST else neutral_state
+            returning['sourceProgram']['rootNeutralReturn']=next(e['returnState'] for e in source_neutral['commonEntries'] if e['state']==n) if domain.get('commonRootHost') in common_root.RETURN_HOSTS else neutral_state
             if common_host:
                 returning.pop('actionBufferFrames',None)
                 returning['excludeFromActionBuffer']=True

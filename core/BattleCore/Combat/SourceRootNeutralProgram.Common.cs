@@ -17,6 +17,8 @@ public sealed partial class SourceRootNeutralProgram
     private readonly HashSet<int> _commonCrouchEntries=[];
     private readonly bool _postureEntries;
     private readonly bool _crouchReturnHost;
+    private readonly bool _motionHost;
+    private readonly Dictionary<int,(CommandDirection[] Directions,int Time)> _ownedMotions=new();
     private readonly Dictionary<int,int> _returnStates=new();
     internal bool IsCommon => _common != null;
     private readonly int? _landingAir;
@@ -38,7 +40,8 @@ public sealed partial class SourceRootNeutralProgram
     {
         string? host = row.GetProperty("commonHost").GetString();
         bool jumpSetHost = host == "controlled-standing-authored-jump-set-v1";
-        _crouchReturnHost=host=="controlled-posture-common-crouch-return-v1";
+        _motionHost=host=="controlled-motion-common-crouch-return-v1";
+        _crouchReturnHost=_motionHost||host=="controlled-posture-common-crouch-return-v1";
         bool walkHost=_crouchReturnHost||host=="controlled-posture-common-walk-crouch-jump-set-v1";
         _postureEntries=walkHost||host=="controlled-posture-common-crouch-jump-set-v1";
         bool crouchHost = _postureEntries || host == "controlled-standing-common-crouch-jump-set-v1";
@@ -71,7 +74,8 @@ public sealed partial class SourceRootNeutralProgram
         var seenButtons = new HashSet<(string Pose,InputBits Button)>();
         foreach (var entry in entries)
         {
-            if(_crouchReturnHost)Fields(entry,"state","button","posture","returnState");
+            if(_motionHost)Fields(entry,"state","button","posture","returnState","directions","time");
+            else if(_crouchReturnHost)Fields(entry,"state","button","posture","returnState");
             else if(_postureEntries)Fields(entry,"state","button","posture");
             else Fields(entry, "state", "button");
             int action = entry.GetProperty("state").GetInt32();
@@ -85,6 +89,21 @@ public sealed partial class SourceRootNeutralProgram
             if (action is <= 0 or > 9_999_999 or 40 or 50 or 52 or 5900 ||
                 !bindings.TryAdd(action, button) || !seenButtons.Add((posture,button)))
                 throw new ArgumentException("Ambiguous or unproved common root entry.");
+            if(_motionHost)
+            {
+                var dirs=entry.GetProperty("directions").EnumerateArray().Select(d=>d.GetString() switch
+                {
+                    "Down"=>CommandDirection.Down,"DownForward"=>CommandDirection.DownForward,
+                    "DownBack"=>CommandDirection.DownBack,"Forward"=>CommandDirection.Forward,
+                    "Back"=>CommandDirection.Back,_=>throw new ArgumentException("Unproved controlled motion.")
+                }).ToArray();
+                int time=entry.GetProperty("time").GetInt32();
+                if(dirs.Length==0?time!=1:posture!="S"||time<2||time>120||
+                    !(dirs is [CommandDirection.Down,CommandDirection.DownForward,CommandDirection.Forward] or
+                        [CommandDirection.Down,CommandDirection.DownBack,CommandDirection.Back]))
+                    throw new ArgumentException("Unproved controlled motion shape or time.");
+                _ownedMotions.Add(action,(dirs,time));
+            }
             if(_postureEntries)
             {
                 if(posture=="C")_commonCrouchEntries.Add(action);
@@ -96,6 +115,7 @@ public sealed partial class SourceRootNeutralProgram
                 _returnStates.Add(action,target);
             }
         }
+        if(_motionHost&&!_ownedMotions.Values.Any(m=>m.Directions.Length>0))throw new ArgumentException("Missing owned controlled motion.");
         if(_postureEntries&&(_commonCrouchEntries.Count==0||_commonCrouchEntries.Count==bindings.Count))
             throw new ArgumentException("Both controlled ground postures are required.");
         if (setHost && !bindings.Keys.SequenceEqual(bindings.Keys.Order()))
@@ -105,7 +125,7 @@ public sealed partial class SourceRootNeutralProgram
         InitialAnimation = row.GetProperty("initialAnimation").GetInt32();
         InheritAnimation = row.GetProperty("inheritAnimation").GetBoolean();
         SourceAirClock = row.GetProperty("sourceAirClock").GetBoolean();
-        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1") ||
+        if (host is not ("controlled-standing-v1" or "controlled-standing-set-v1" or "controlled-standing-air-v1" or "controlled-standing-authored-jump-v1" or "controlled-standing-authored-jump-set-v1" or "controlled-standing-common-jump-set-v1" or "controlled-standing-common-crouch-jump-set-v1" or "controlled-posture-common-crouch-jump-set-v1" or "controlled-posture-common-walk-crouch-jump-set-v1" or "controlled-posture-common-crouch-return-v1" or "controlled-motion-common-crouch-return-v1") ||
             string.IsNullOrEmpty(_owner) || State != 0 || _common.State != State || InitialAnimation is not (0 or 5) ||
             !InheritAnimation || !SourceAirClock)
             throw new ArgumentException("Unsupported external root host or entry.");
@@ -289,8 +309,15 @@ public sealed partial class SourceRootNeutralProgram
             if (matching.Length != 1 || !seenCommands.Add(move.CommandId))
                 throw new ArgumentException("Missing or duplicated owned common command.");
             var cmd = matching[0];
+            var (directions,time)=_motionHost?_ownedMotions[p.State]:(Array.Empty<CommandDirection>(),1);
+            if(_motionHost&&(cmd.MatchHeldMotion||cmd.MatchHeldDirection||cmd.MatchCompletedMotion||
+                cmd.ChargeHoldFrames!=0||cmd.ChargeReleaseToleranceFrames!=0||cmd.ChargeDownDiagonals||
+                cmd.KeyboardOverlapDirections||cmd.KeyboardWing246||cmd.KeyboardWing426||cmd.KeyboardNeutralGapFrames!=0||
+                cmd.NeutralGapFrames!=0||cmd.NeutralGapEntries!=0||cmd.TransitionGapFrames!=0||cmd.TransitionGapEntries!=0||cmd.ChordWindowFrames!=0||cmd.RollingChordFrames!=0||
+                cmd.Priority!=0||cmd.ReserveOnEdgeDirection||cmd.MatchInitialCardinalRelease))
+                throw new ArgumentException("Unproved controlled motion recognizer policy.");
             if (cmd.AliasOf != null || cmd.RequiredButtons != button || !cmd.ExactButtons ||
-                cmd.DirectionSequence.Count != 0 || cmd.MatchHeldChord || cmd.MaxSequenceFrames != 1 ||
+                !cmd.DirectionSequence.SequenceEqual(directions) || cmd.MatchHeldChord || cmd.MaxSequenceFrames != time ||
                 cmd.BufferLifetimeFrames != 0 || cmd.ButtonToleranceFrames != 0 || cmd.BufferPolicy != null ||
                 cmd.ReserveGroundInput)
                 throw new ArgumentException("Unproved external root action, input permission or return.");
@@ -328,8 +355,16 @@ public sealed partial class SourceRootNeutralProgram
         if(_postureEntries&&fighter.SourceNeutral is {State:11,Ticks:>0}&&fighter.LogicState==FighterLogicState.Crouching)
             return _commonEntries.Any(e=>_commonCrouchEntries.Contains(e.Key)&&bits==(InputBits.Down|e.Value));
         return fighter.LogicState==FighterLogicState.Standing && (frame==0||fighter.SourceNeutral is {State:0,Ticks:>0}) &&
-            _commonEntries.Any(e=>!_commonCrouchEntries.Contains(e.Key)&&e.Value==bits);
+            _commonEntries.Any(e=>!_commonCrouchEntries.Contains(e.Key)&&MatchesStandingInput(e.Key,e.Value,bits,fighter.Facing));
     }
+    private bool MatchesStandingInput(int action,InputBits button,InputBits bits,Facing facing)
+    {
+        if(!_motionHost||_ownedMotions[action].Directions.Length==0)return bits==button;
+        bool forward=_ownedMotions[action].Directions[^1]==CommandDirection.Forward;
+        return bits==(button|((facing==Facing.Right)==forward?InputBits.Right:InputBits.Left));
+    }
+    internal bool HasMotionCommand(MoveDefinition? move) =>
+        _motionHost && move?.SourceProgram is {} p && _ownedMotions.TryGetValue(p.State,out var motion) && motion.Directions.Length>0;
 
     internal bool HasCommonLanding => _landingAir.HasValue;
 

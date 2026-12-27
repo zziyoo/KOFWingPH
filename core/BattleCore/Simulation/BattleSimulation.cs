@@ -1050,6 +1050,7 @@ public sealed partial class BattleSimulation
             bool publicWalkActive=walkRoot is {HasPublicWalk:true} &&
                 (fighter.SourceNeutral?.CommonWalkVelocityBits.HasValue==true ||
                  !resolved.Up&&!resolved.Down&&walkRoot.OwnsPublicWalk(fighter,resolved.Back,resolved.Forward));
+            if(publicWalkActive&&walkRoot!.HasMotionCommand(definition.FindMoveByIdOrNull(tick.MoveId)))publicWalkActive=false;
             if(publicWalkActive)
                 tick=new(FighterLogicState.Standing,null,0,recognition.WithoutBufferedResults(),null);
             if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);

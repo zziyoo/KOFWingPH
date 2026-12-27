@@ -23,7 +23,9 @@ PUBLIC_CROUCH_HOST = 'controlled-standing-common-crouch-jump-set-v1'
 POSTURE_HOST = 'controlled-posture-common-crouch-jump-set-v1'
 WALK_HOST = 'controlled-posture-common-walk-crouch-jump-set-v1'
 RETURN_HOST = 'controlled-posture-common-crouch-return-v1'
-WALK_HOSTS = (WALK_HOST, RETURN_HOST)
+MOTION_HOST = 'controlled-motion-common-crouch-return-v1'
+RETURN_HOSTS = (RETURN_HOST, MOTION_HOST)
+WALK_HOSTS = (WALK_HOST, *RETURN_HOSTS)
 POSTURE_HOSTS = (POSTURE_HOST, *WALK_HOSTS)
 PUBLIC_CROUCH_HOSTS = (PUBLIC_CROUCH_HOST, *POSTURE_HOSTS)
 PUBLIC_JUMP_HOSTS = (PUBLIC_JUMP_HOST, *PUBLIC_CROUCH_HOSTS)
@@ -160,16 +162,27 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
     for raw in commands:
         command = dict(raw['entries'])
         name = command.get('name', '').strip('"')
-        button = policy['buttons'].get(command.get('command'))
-        require(name and name not in names and len(command) == len(raw['entries']) and
-                command.get('time') == '1' and command.get('command') in ('x', 'y', 'z', 'a', 'b', 'c') and
-                button in ('LightPunch','HeavyPunch','LightKick','HeavyKick'),
-                'requires distinct single mapped attack buttons and one-tick commands')
+        raw_input=command.get('command','')
+        shape=re.fullmatch(r'D,\s*(DF,F|DB,B),\s*([xyzabc])',raw_input) if host==MOTION_HOST else None
+        if shape:
+            directions=['Down','DownForward','Forward'] if shape[1]=='DF,F' else ['Down','DownBack','Back']
+            key=shape[2]
+            valid_time=re.fullmatch(r'[1-9][0-9]{0,2}',command.get('time','')) and 2<=int(command['time'])<=120
+        else:
+            directions=[]
+            key=raw_input
+            valid_time=command.get('time')=='1' and key in ('x','y','z','a','b','c')
+        button=policy['buttons'].get(key)
+        require(name and name not in names and len(command)==len(raw['entries']) and valid_time and
+                button in ('LightPunch','HeavyPunch','LightKick','HeavyKick') and
+                (host!=MOTION_HOST or set(command)=={'name','command','time'}),
+                'requires distinct exact mapped attack buttons and bounded controlled motions')
         names.add(name)
         matches = [(route,pose) for route in routes for pose in (('S','C') if host in POSTURE_HOSTS else ('S',))
                    if route['type'] == 'changestate' and len(route['stateDependencies']) == 1 and controlled_input(route,name,pose)]
         require(len(matches) == 1, 'requires exactly one owned literal entry per command')
         route,pose=matches[0]
+        require(not directions or pose=='S','motion only admitted from controlled standing')
         key=(pose,button) if host in POSTURE_HOSTS else button
         require(key not in buttons,'competing command button in one posture')
         buttons.add(key)
@@ -178,6 +191,8 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 'requires distinct controlled root action entries')
         targets.add(entry)
         entries.append(dict(state=entry, button=button, posture=pose) if host in POSTURE_HOSTS else dict(state=entry, button=button))
+        if host==MOTION_HOST:entries[-1].update(directions=directions,time=int(command['time']))
+    if host==MOTION_HOST:require(any(e['directions'] for e in entries),'requires owned motion')
     if host in POSTURE_HOSTS:require({e['posture'] for e in entries}=={'S','C'},'requires both controlled ground postures')
     local = Counter(s['number'] for s in ir['states'] if s['number'] >= 0)
     require(local in ((Counter(targets | {40,52}),) if host in AUTHORED_JUMP_HOSTS else (Counter(targets | {52}),) if host in PUBLIC_JUMP_HOSTS else (Counter(targets), Counter(targets | {52}))),
@@ -191,10 +206,10 @@ def standing(library, ir, policy, fighter_id, *, host=HOST):
                 'requires a grounded action with locked control and no unowned effects')
         transfers = [c for c in action['controllers'] if c['type'] == 'changestate']
         require(len(transfers) == 1 and transfers[0] is action['controllers'][-1] and
-                transfers[0]['stateDependencies'] in ([[0],[11]] if host==RETURN_HOST and head.get('type')=='C' else [[0]]) and dict(transfers[0]['entries']).get('ctrl') == '1' and
+                transfers[0]['stateDependencies'] in ([[0],[11]] if host in RETURN_HOSTS and head.get('type')=='C' else [[0]]) and dict(transfers[0]['entries']).get('ctrl') == '1' and
                 trigger_expression(transfers[0]['entries']) == parse_expression('animtime=0'),
                 'requires an exact controlled AIR-end return to the selected common root')
-        if host==RETURN_HOST:next(e for e in entries if e['state']==entry)['returnState']=transfers[0]['stateDependencies'][0]
+        if host in RETURN_HOSTS:next(e for e in entries if e['state']==entry)['returnState']=transfers[0]['stateDependencies'][0]
     # Every source entry independently passes the existing action adapter;
     # no extra command, duplicated button, fallback or unowned state is admitted.
     neutral = dict(state=0, initialAnimation=birth['action'], inheritAnimation=True, sourceAirClock=True,
@@ -320,11 +335,11 @@ def dispatch(library, report, ir, linked, landing_row):
             if ctl['type'] != 'changestate' or len(ctl['stateDependencies']) != 1:
                 continue
             target, = ctl['stateDependencies']
-            if target not in ((0,11,50) if host==RETURN_HOST else (0,50)):
+            if target not in ((0,11,50) if host in RETURN_HOSTS else (0,50)):
                 continue
             edges.append(dict(kind='changestate', source=row['number'], target=target, file=ctl['file'],
                               line=ctl['line'], destination=destination(target),
-                              finalLinked=linked and row['number'] > 0 and (target == 0 or host==RETURN_HOST and target==11 or jump and row['number']==40 and target==50)))
+                              finalLinked=linked and row['number'] > 0 and (target == 0 or host in RETURN_HOSTS and target==11 or jump and row['number']==40 and target==50)))
     for product in library['products']:
         p = product['program']
         if p['state'] == 50:
@@ -372,7 +387,7 @@ def dispatch(library, report, ir, linked, landing_row):
             for dep in row['dependencies']:
                 if row['state']!=40:dep['excludedByHost'] = 'live-standing-only'
         for dep in row['dependencies']:
-            if dep.get('provider') == 'ikemen-common-zss' and (dep['target'] == 0 or host==RETURN_HOST and dep['target']==11 or jump and row['state']==40 and dep['target']==50):
+            if dep.get('provider') == 'ikemen-common-zss' and (dep['target'] == 0 or host in RETURN_HOSTS and dep['target']==11 or jump and row['state']==40 and dep['target']==50):
                 dep.update(dependencyClosed=True, finalLinked=True)
     roots = {0, 52} if landing_row else {0}
     if flight: roots.add(50)
