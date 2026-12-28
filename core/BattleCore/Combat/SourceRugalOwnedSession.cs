@@ -14,6 +14,8 @@ public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceO
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalNormalState? Normal{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? ContactProduct{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalContactBoundary? PendingContact{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool ContinueContact{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? Receiver{get;init;}
 }
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
@@ -22,10 +24,10 @@ public sealed class SourceRugalOwnedSession
     private const string HorizontalDigest="b576d1f94d669ddc90af5cff61588c4dd3a4ffa45827cc6bbb84f89968395337";
     private readonly SourceRugalGlobalPrefix _global;
     private readonly SourceOwnedCommonMotionProgram _motion;
-    private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;private readonly SourceRugalContactProgram? _contact;
-    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null)
-    { _contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
-    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null)
+    private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;private readonly SourceRugalContactProgram? _contact;private readonly bool _continueContact;
+    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null,bool continueContact=false)
+    { _continueContact=continueContact;_contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
+    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null,bool continueContact=false)
     {
         if(Convert.ToHexString(SHA256.HashData(global)).ToLowerInvariant()!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            Convert.ToHexString(SHA256.HashData(horizontal)).ToLowerInvariant()!=HorizontalDigest)
@@ -37,7 +39,8 @@ public sealed class SourceRugalOwnedSession
         int Window(string name)=>int.Parse(commands.Single(c=>c.GetProperty("role").GetString()==name)
             .GetProperty("time").GetString()!,CultureInfo.InvariantCulture);
         var contactProgram=contact is null?null:SourceRugalContactProgram.Parse(normal??throw new ArgumentException("Missing contact attacker."),contact);
-        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram);
+        if(continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
+        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact);
     }
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -47,7 +50,7 @@ public sealed class SourceRugalOwnedSession
             throw new ArgumentException("Unproved owned entry.");
         int facing=seat==0?1:-1;
         var f=new SourceRugalOwnedFrame(_global.Start(seat,seat+100,101-seat,mirror?"RUGAL":"Krizalid",mirror?"fxm508":"Nyankoro",seed),
-            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest};
+            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest,ContinueContact=_continueContact};
         ValidateFrame(f);return f;
     }
     private static uint Gap(SourceRugalOwnedFrame f)
@@ -82,7 +85,7 @@ public sealed class SourceRugalOwnedSession
         }
         else if(f.Global.ExtraDraws!=0)throw new ArgumentException("Unexpected positive draws.");
         if(f.ContactProduct!=null&&(f.ContactProduct!=SourceRugalContactProgram.Digest||f.Normal==null||f.Global.Command.EnemyName!="Krizalid")||
-           f.PendingContact is {} c&&(f.ContactProduct==null||c.Product!=f.ContactProduct||c.Frame!=n-1||c.AttackerSeat!=seat||
+           f.PendingContact is {} c&&f.Receiver is null&&(f.ContactProduct==null||c.Product!=f.ContactProduct||c.Frame!=n-1||c.AttackerSeat!=seat||
            c.AttackerX!=f.Motion.PositionX||c.ReceiverX!=f.PeerX||c.ReceiverFacing!=-f.Motion.Facing||f.Motion.State!=200||f.Motion.AirTime!=7||
            c.Hit!=f.Normal?.ActiveHit||c.Hit.Damage!=78*f.Global.IntBank[50]/100||
            c.Hit.SoundSample!=(f.Global.Random.Seed/(int.MaxValue/1000+1)%2==1?0:10)||
@@ -91,6 +94,16 @@ public sealed class SourceRugalOwnedSession
            c.InitialClock.Reaction.Time!=0||c.InitialClock.Reaction.Control||c.InitialClock.Reaction.VelocityX!=0||c.InitialClock.ActiveTicks!=0||c.InitialClock.Reaction.State!=5000||c.InitialClock.Shake!=11||c.InitialClock.Hit!=10||
            c.AttackerFreeze!=10))
             throw new ArgumentException("Unproved pending contact.");
+        if(f.ContinueContact&&f.ContactProduct==null||f.Receiver is {} rx&&(!f.ContinueContact||f.PendingContact!=rx.Contact||
+           rx.Origin.PendingContact!=rx.Contact||!rx.Origin.ContinueContact||rx.Origin.Receiver!=null||
+           rx.Elapsed is <1 or >22||rx.Contact.Frame+1+rx.Elapsed!=n||rx.PositionX!=f.PeerX||!rx.Paid||
+           rx.Life!=1200-rx.Contact.Hit.Damage||rx.AttackerPower!=59||rx.ReceiverPower!=15||
+           rx.AttackerFreeze!=Math.Max(0,10-rx.Elapsed)||rx.Clock.ActiveTicks!=rx.Elapsed-(rx.Clock.Reaction.TerminalRequested?1:0)||
+           rx.Clock.Reaction.TerminalRequested!=(rx.Elapsed==22)||rx.Clock.Reaction.State!=(rx.Elapsed<=11?5000:5001)||
+           rx.Clock.Shake!=Math.Max(0,11-rx.Elapsed)||rx.Clock.Hit!=Math.Max(-1,10-Math.Max(0,rx.Clock.ActiveTicks-10))||
+           rx.Origin.Global.Random.InitialSeed!=f.Global.Random.InitialSeed||
+           f.Motion!=(rx.Origin.Motion with{Time=7+Math.Max(0,rx.Elapsed-10),AirTime=7+Math.Max(0,rx.Elapsed-10)})||f.Normal?.ActiveHit!=rx.Contact.Hit))
+            throw new ArgumentException("Unproved recovery host cursor.");
         float gap=Float(Gap(f));
         if(gap<80||gap>380||!float.IsFinite(gap)||MathF.Abs(Float(f.Motion.PositionX))>1000||MathF.Abs(Float(f.PeerX))>1000)
             throw new ArgumentException("Unproved contact-free geometry.");
@@ -98,7 +111,12 @@ public sealed class SourceRugalOwnedSession
     public SourceRugalOwnedStep Step(SourceRugalOwnedFrame f,InputBits raw)
     {
         ValidateFrame(f);int n=f.Global.Command.Frame;
-        if(f.PendingContact!=null)throw new ArgumentException("Contact acquired; full two-root continuation unlinked.");
+        if(f.ContinueContact!=_continueContact)throw new ArgumentException("Foreign contact continuation mode.");
+        if(f.PendingContact!=null)
+        {
+            if(!_continueContact||raw!=InputBits.None)throw new ArgumentException("Contact acquired; unsupported continuation.");
+            return StepContactRecovery(f);
+        }
         if((f.ContactProduct!=null)!=(_contact!=null)||n>=600||(f.Normal is not null)!=(_normal is not null)||raw is not(InputBits.None or InputBits.Left or InputBits.Right)&&!(_normal!=null&&raw==InputBits.LightPunch))
             throw new ArgumentException("Unproved horizontal raw input.");
         bool attacking=f.Motion.State==200,press=raw==InputBits.LightPunch;
@@ -129,5 +147,22 @@ public sealed class SourceRugalOwnedSession
         }
         ValidateFrame(next);
         return new(next,result.Global,result.Motion,Array.AsReadOnly(cmd),gap);
+    }
+    private SourceRugalOwnedStep StepContactRecovery(SourceRugalOwnedFrame f)
+    {
+        var prior=f.Receiver??_contact!.Open(f);
+        if(prior.Clock.Reaction.TerminalRequested)throw new ArgumentException("Post-receiver idle continuation not linked.");
+        var receiver=_contact!.StepReceiver(prior).After;
+        // Native seat order: the receiver may run first. Power is paid at
+        // actionRun's tail, hence this root reads its prior own power.
+        var seen=f.Global.Command.Seat==0?prior:receiver;
+        var observed=new SourceRugalPostHitObservation(seen,prior.AttackerPower,prior.Elapsed<=1?0:prior.AttackerPower,1+Math.Max(0,prior.Elapsed-10));
+        uint gap=Gap(f with{PeerX=seen.PositionX});
+        var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
+        var result=_global.StepOwned(f.Global,new(2,prior.AttackerFreeze>0,false,"S",f.Palette,0,0,[]),geometry,_motion,f.Motion,0,_normal,observed);
+        var next=f with{Global=result.Global.After,Motion=result.Motion.After,PeerX=receiver.PositionX,Receiver=receiver,
+            Normal=f.Normal! with{Held=false}};
+        ValidateFrame(next);
+        return new(next,result.Global,result.Motion,Array.Empty<string>(),gap);
     }
 }

@@ -22,6 +22,7 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 /// Quiet human, single owner, first-round, ordinary palettes, no contact
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
+internal sealed record SourceRugalPostHitObservation(SourceRugalReceiverFrame Peer,int Power,int PriorHudPower,int ContactAge);
 public sealed class SourceRugalGlobalPrefix
 {
     private const string Digest="57195d7cbc6549c52cc084029d9655ca1095e4b7f5a0a92c3c7a45c0ae84e03c";
@@ -68,17 +69,17 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _);
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepOwned(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
-        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null)
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null)
     {
-        if(!_all||program.Owner!="Rugal2002"||i.RootHitPause||i.Phase!=2||(!i.Control&&normal is null)||
+        if(!_all||program.Owner!="Rugal2002"||i.RootHitPause&&postHit is null||i.Phase!=2||(!i.Control&&normal is null)||
            geometry.PreciseGap is null||prepared.Time!=geometry.RootTime)
             throw new ArgumentException("Unproved owned Rugal composition.");
-        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal);
+        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal,postHit);
         return(result,motion);
     }
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
@@ -100,10 +101,10 @@ public sealed class SourceRugalGlobalPrefix
             int v=f.IntBank[n];bool ok=n switch
             {
                 12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
-                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>v is -1 or 0,
+                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:v is >=-1 and <=10,
                 _=>v==0
             };
-            float fv=Float(f.FloatBank[n]);bool fok=n switch{20 or 21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
+            float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:fv is 0 or .5f or 1,21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
             if(!ok||!fok)throw new ArgumentException("Unproved quiet prefix bank.");
         }
         foreach(var hud in f.Hud)
@@ -130,22 +131,25 @@ public sealed class SourceRugalGlobalPrefix
                 "id"=>enemy?f.Command.EnemyId:f.Command.RootId,
                 "p2name" when _all&&!enemy=>f.Command.EnemyName,
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
-                "life"=>enemy?(_full?peer.Life:1):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?1:Flag(control),
+                "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Clock.Reaction.Control)):Flag(control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
-                "stateno"=>enemy?0:rootState,"p2stateno"=>0,"statetype" or "p2statetype"=>"S",
+                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" or "p2statetype"=>"S",
                 "movetype" when !enemy&&normal!=null&&rootState==normal.State=>"A",
+                "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
-                "palno"=>i.Palette,"power"=>0,"time"=>enemy?0:positive?prepared.Time:geometry?.RootTime??0,
+                "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?((postHit is null?0:postHit.Peer.Clock.Reaction.TerminalRequested?1:postHit.Peer.Clock.Reaction.Time)):positive?prepared.Time:geometry?.RootTime??0,
                 "animtime" when normal!=null&&!enemy&&rootState==normal.State=>prepared.AirTime-normal.Duration,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
                 "p2bodydist x" when normal!=null&&!enemy=>normal.BodyGap(Float(geometry!.PreciseGap!.Value),f.Command.EnemyName=="RUGAL"),
                 "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>0f,
-                "vel x" or "vel y" when _full&&enemy=>0f,
+                "vel x" when _full&&enemy=>postHit is null?0f:Float(postHit.Peer.Clock.Reaction.VelocityX),
+                "vel y" when _full&&enemy=>0f,
                 "numhelper" when _full&&enemy=>geometry!.EnemyHelpers,"numproj" when _full&&enemy=>0,
                 "numproj" when _all&&!enemy=>0,
                 "inguarddist" when _full=>0,"command" when _full&&!enemy=>i.Commands.ToHashSet(StringComparer.OrdinalIgnoreCase),
                 "hitdefattr" when _full&&enemy=>"idle-hitdef",
-                "numenemy"=>1,"numpartner" or "numtarget"=>0,
+                "numenemy"=>1,"numtarget" when !enemy&&postHit!=null=>1,"numpartner" or "numtarget"=>0,
+                "movehit" or "movecontact" when !enemy&&postHit!=null=>postHit.ContactAge,
                 "movehit" or "moveguarded" or "movecontact" or "movereversed" or "projhit" or "win" or "winko" or "lose" or "ishelper"=>0,
                 "random" when !enemy=>random.Next(),
                 _=>throw new ArgumentException("Unproved prefix symbol: "+key)
@@ -164,6 +168,12 @@ public sealed class SourceRugalGlobalPrefix
                        Int(Eval(destination.GetProperty("args")[0]))==59)return 0;
                     throw new ArgumentException("Unproved helper redirect.");
                 }
+                if(name=="target"&&!enemy&&postHit!=null)
+                {
+                    if(who.GetProperty("kind").GetString()=="call"&&Int(Eval(who.GetProperty("args")[0]))>0)
+                        throw new ArgumentException("Foreign ordinary target id.");
+                    return Eval(a[1],true);
+                }
                 if(name is not("enemy" or "enemynear"))throw new ArgumentException("Unproved prefix redirect: "+name);
                 if(who.GetProperty("kind").GetString()=="call"&&Int(Eval(who.GetProperty("args")[0],enemy))!=0)
                     throw new ArgumentException("Unproved indexed enemy.");
@@ -176,10 +186,17 @@ public sealed class SourceRugalGlobalPrefix
                 // scope has no reversal latch. Other enemy slots refuse.
                 if(_all&&enemy&&key=="var"&&Int(E(0))==11)return geometry!.EnemyVar11;
                 if(key=="fvar"&&!enemy)return Float(fl[Slot(E(0))]);
-                if(key=="numtarget"){_=Int(E(0));return 0;}
+                if(key=="numtarget"){int id=Int(E(0));return !enemy&&postHit!=null&&id<=0?1:0;}
                 if(key is "projhittime" or "projcontacttime"){_=Int(E(0));return -1;}
                 if(key=="numexplod"&&!enemy){int id=Int(E(0));return huds.Count(h=>h.Id==id);}
                 if(key=="numhelper"&&!enemy)return _ids.Count(f.Command.Pool,f.Command.Seat,Int(E(0)));
+                if(key=="gethitvar"&&enemy&&postHit!=null)
+                    return a[0].GetProperty("value").GetString() switch
+                    {
+                        "damage"=>postHit.Peer.Paid?0:postHit.Peer.Contact.Hit.Damage,
+                        "hitcount"=>1,"hittime"=>postHit.Peer.Clock.Hit,
+                        _=>throw new ArgumentException("Unproved reached receiver hit variable.")
+                    };
                 if(key=="gethitvar"&&a[0].GetProperty("value").GetString()=="damage")return 0;
                 if(_full&&enemy&&key=="gethitvar"&&a[0].GetProperty("value").GetString()=="hittime")return -1;
                 if(_full&&enemy&&key=="const"&&a[0].GetProperty("value").GetString()=="movement.yaccel")return peer.YAccel;
@@ -238,7 +255,7 @@ public sealed class SourceRugalGlobalPrefix
                h.Facing!=effect.GetProperty("facing").GetInt32()||h.Priority!=effect.GetProperty("priority").GetInt32()||
                h.OnTop!=effect.GetProperty("onTop").GetInt32()||h.OwnPal!=effect.GetProperty("ownPal").GetInt32()||
                h.Pause!=effect.GetProperty("pause").GetInt32()||h.SuperPause!=effect.GetProperty("superPause").GetInt32()||
-               h.ScaleX!=Bits(h.Id==4530?0:1)||h.ScaleY!=Bits(1))
+               h.ScaleX!=Bits(h.Id==4530?(postHit?.PriorHudPower??0)/1000f:1)||h.ScaleY!=Bits(1))
                 throw new ArgumentException("Unproved retained HUD creation receipt.");
         }
         bool All(JsonElement xs){foreach(var e in xs.EnumerateArray())if(!Truth(Eval(e)))return false;return true;}
@@ -306,7 +323,8 @@ public sealed class SourceRugalGlobalPrefix
         // before the selected child body's turn. The global bank used by
         // State 0 is the bank written this very tick, not a shadow copy.
         long extra=f.ExtraDraws;
-        if(normal!=null&&rootState==normal.State)
+        if(i.RootHitPause&&postHit!=null)motion=new(prepared with{Var10=bank[10],Var30=bank[30]},0,0);
+        else if(normal!=null&&rootState==normal.State)
         {
             positive=true;
             long before=random.State.Draws;
