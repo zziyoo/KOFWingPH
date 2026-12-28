@@ -164,7 +164,7 @@ public sealed class SourceRugalGlobalPrefix
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideNormal(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
         SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
-        SourceRugalNormalSetFrame body,bool entering,SourceOwnedCrouchProgram crouchProgram)
+        SourceRugalNormalSetFrame body,bool entering,SourceOwnedCrouchProgram crouchProgram,SourceRugalPostHitObservation? repeat=null)
     {
         bool crouch=body.OriginalState>=400;
         string button=(body.Raw&~InputBits.Down) switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
@@ -177,8 +177,9 @@ public sealed class SourceRugalGlobalPrefix
            entering&&(before.State!=(crouch?11:0)||body.Time!=0)||
            !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
             throw new ArgumentException("Unproved wide normal scheduler scope.");
+        if(repeat!=null&&(body.OriginalState!=200||repeat.TargetActive||!repeat.Peer.Terminal||repeat.Idle==null||repeat.ContactAge!=0||repeat.Peer.HitCount!=1))throw new ArgumentException("Unproved second normal input history.");
         var pass=new NormalSetPass(normals,body,entering,true,crouchProgram);
-        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,setPass:pass);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:repeat,setPass:pass,freshRepeat:repeat!=null);
         return(result,motion,pass.Receipt??throw new ArgumentException("Wide source body not executed."));
     }
 
@@ -287,7 +288,7 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false,bool farReturn=false,bool wideIdleReturn=false,bool laterHit=false)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false,bool farReturn=false,bool wideIdleReturn=false,bool laterHit=false,bool freshRepeat=false)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
@@ -568,9 +569,10 @@ public sealed class SourceRugalGlobalPrefix
                 throw new ArgumentException("Unproved normal-set source transfer.");
             if(Float(fl[10])!=1f||(postHit==null?Float(fl[20])!=1f:Float(fl[20]) is not(0 or .5f or 1f)&&!(postHit.Peer.HitCount==2&&Float(fl[20])==1f/3f))||Float(fl[35])!=100f||(postHit?.Peer.Trip!=null?bank[9] is not(0 or 1):bank[9]!=0)||bank[52]!=0||bank[59]!=0)
                 throw new ArgumentException("Unproved normal-set body bank.");
+            if(freshRepeat&&Float(fl[20])!=1f)throw new ArgumentException("New action source damage factor is not reset.");
             long before=random.State.Draws;
             var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50],laterHit?Float(fl[20]):1f);
-            if(postHit!=null&&((receipt.HitDefs.Count!=0&&!laterHit||receipt.HitDefs.Count>1)||receipt.After.Returned&&!farReturn))
+            if(postHit!=null&&((receipt.HitDefs.Count!=0&&!laterHit&&!freshRepeat||receipt.HitDefs.Count>1)||receipt.After.Returned&&!farReturn))
                 throw new ArgumentException("Unproved post-contact transfer or further HitDef.");
             setPass.Receipt=receipt;
             random=new SourceRandomFrame(receipt.After.Random);

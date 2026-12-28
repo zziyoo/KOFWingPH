@@ -22,6 +22,8 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? Unified{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? Continuous{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalContinuousTail? Tail{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? RepeatOwned{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalRepeatedNormal? Repeat{get;init;}
 }
 
 public sealed partial class SourceRugalOwnedSession
@@ -35,6 +37,8 @@ public sealed partial class SourceRugalOwnedSession
 
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
+        if(track.RepeatOwned==false||track.RepeatOwned==true&&track.Continuous!=true||track.Repeat!=null&&track.RepeatOwned!=true)throw new ArgumentException("Unproved repeat owner.");
+        if(track.Repeat!=null){ValidateRepeatedNormal(f,track);return;}
         if(track.Continuous==false||track.Continuous==true&&track.Unified!=true||track.Tail!=null&&track.Continuous!=true)throw new ArgumentException("Unproved continuous authority.");
         if(track.Tail!=null){ValidateContinuousTail(f,track);return;}
         if(track.Unified==false)throw new ArgumentException("Invalid unified authority.");
@@ -148,7 +152,7 @@ public sealed partial class SourceRugalOwnedSession
                 var contact=track.Pending!;
                 var initial=contact.InitialClock!.Value;
                 if(rx.Origin.WideNormalSet is not {Settlement:true,Receiver:null,Pending:not null,Cursor:not null} origin||
-                   origin.Continuous!=track.Continuous||origin.Unified!=track.Unified||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
+                   origin.RepeatOwned!=track.RepeatOwned||origin.Continuous!=track.Continuous||origin.Unified!=track.Unified||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
                    rx.Origin.Global.Command.Seat!=seat||rx.Origin.Global.Command.Frame+rx.Elapsed!=n||
                    rx.Origin.Origin!=f.Origin||rx.Origin.Palette!=f.Palette||rx.Origin.PeerX!=f.PeerX||
                    rx.Origin.Global.ExtraDraws!=f.Global.ExtraDraws||rx.Origin.Global.Random.InitialSeed!=f.Global.Random.InitialSeed||
@@ -194,7 +198,7 @@ public sealed partial class SourceRugalOwnedSession
         int hit=Math.Max(-1,initial.Hit-Math.Max(0,clockTicks-Math.Max(0,initial.Shake-1)));
         int finish=10+duration-contact.ContactTime;
         if(track.IdleProduct!=SourceRugalPeerIdleProgram.Digest||rx.Origin.WideNormalSet is not {Settlement:true,Receiver:null,Pending:not null,Cursor:not null} origin||
-           origin.IdleProduct!=track.IdleProduct||origin.EarlyReturn!=track.EarlyReturn||origin.Continuous!=track.Continuous||origin.Unified!=track.Unified||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
+           origin.IdleProduct!=track.IdleProduct||origin.EarlyReturn!=track.EarlyReturn||origin.RepeatOwned!=track.RepeatOwned||origin.Continuous!=track.Continuous||origin.Unified!=track.Unified||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
            rx.Origin.Global.Command.Seat!=f.Global.Command.Seat||rx.Origin.Global.Command.Frame+rx.Elapsed+idleTicks!=f.Global.Command.Frame||
            rx.Origin.Origin!=f.Origin||rx.Origin.Palette!=f.Palette||rx.PositionX!=f.PeerX||
            rx.Origin.Global.Random.InitialSeed!=f.Global.Random.InitialSeed||
@@ -221,10 +225,12 @@ public sealed partial class SourceRugalOwnedSession
     {
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
+        if((track.RepeatOwned==true)!=_wideRepeatOwned)throw new ArgumentException("Foreign repeated normal authority.");
         if((track.Continuous==true)!=_wideContinuous)throw new ArgumentException("Foreign continuous normal authority.");
         if((track.Unified==true)!=_wideUnified)throw new ArgumentException("Foreign unified normal authority.");
         if(!_wideUnified&&((track.TwoHit==true)!=(_wideTwoHitGeometry!=null)||(track.TwoHitSet==true)!=_wideTwoHitSet))throw new ArgumentException("Foreign two-hit authority.");
         if(!_wideUnified&&(track.TripProduct!=null)!=(_wideTrip!=null))throw new ArgumentException("Foreign Trip owner.");
+        if(_wideRepeatOwned&&(track.Repeat!=null||track.Tail!=null&&raw==InputBits.LightPunch))return StepRepeatedNormal(f,raw);
         if(_wideContinuous&&(track.Tail!=null||HasContinuousTerminal(track)))return StepContinuousTail(f,raw);
         if(track.Trip!=null)return StepWideTrip(f,raw);
         if(track.TripProduct!=null&&track.Cursor==null&&raw is not(InputBits.None or InputBits.Down) && raw!=(InputBits.Down|InputBits.HeavyKick))throw new ArgumentException("Unproved Trip command.");

@@ -75,6 +75,16 @@ public sealed partial class BattleSimulation
                 StunRemainingFrames=c.State switch{5070=>c.Shake+1,5110=>Math.Max(1,c.Down),5120=>Math.Max(1,18-c.AirTime),_=>0}};
         }
         if(f.WideNormalSet?.Tail is {} tail)a[1-seat]=a[1-seat] with{LogicState=FighterLogicState.Standing,LogicStateTicks=tail.Peer.Time};
+        if(f.WideNormalSet?.Repeat is {} repeat)
+        {
+            a[seat]=a[seat] with{Power=repeat.AttackerPower,HitstopRemainingFrames=repeat.AttackerFreeze};
+            var clock=repeat.Clock;
+            bool standing=clock==null||clock.Value.Reaction.TerminalRequested;
+            a[1-seat]=a[1-seat] with{Health=repeat.Life,Power=repeat.ReceiverPower,
+                LogicState=standing?FighterLogicState.Standing:FighterLogicState.Hitstun,
+                LogicStateTicks=repeat.Idle?.Time??(clock==null?repeat.Peer.Time:0),
+                StunRemainingFrames=clock is {} cr&&!cr.Reaction.TerminalRequested?2+cr.Shake+Math.Max(0,cr.Hit):0};
+        }
         return a;
     }
     internal static void ValidateRugalOwnedHost(BattleState s)
@@ -118,7 +128,9 @@ public sealed partial class BattleSimulation
         }
         var step=_rugalOwned!.Step(f,input.ForPlayer(seat));
         var next=RugalState(step.After);
-        var events=f.Receiver==null&&step.After.Receiver is {Paid:true} rx?
+        var events=f.WideNormalSet?.Repeat is {Elapsed:0}&&step.After.WideNormalSet?.Repeat is {Elapsed:1,Contact:not null} rep?
+            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-200",rep.Contact.Latch.Hit.Damage)}:
+            f.Receiver==null&&step.After.Receiver is {Paid:true} rx?
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-200",rx.Contact.Hit.Damage)}:
             f.FarNormalSet?.Receiver==null&&step.After.FarNormalSet?.Receiver is {Elapsed:1} paid?
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,

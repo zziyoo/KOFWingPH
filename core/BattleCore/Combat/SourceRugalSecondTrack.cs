@@ -65,7 +65,7 @@ public sealed partial class SourceRugalOwnedSession
     {
         var s=track.Second!;var origin=s.Origin;var o=origin.WideNormalSet;var cursor=track.Cursor;var r=track.Receiver;
         var path=PathFor(cursor?.OriginalState??0,track.TwoHitSet==true)??throw new ArgumentException("Unproved second source route.");
-        if(track.TwoHit!=true||o is not{TwoHit:true,Second:null,Cursor:not null,Receiver:not null}||o.Continuous!=track.Continuous||o.Unified!=track.Unified||o.TwoHitSet!=track.TwoHitSet||o.Cursor.OriginalState!=path.State||o.Cursor.Time!=path.SecondTime||o.Receiver.Elapsed!=path.PriorElapsed||cursor==null||r==null||
+        if(track.TwoHit!=true||o is not{TwoHit:true,Second:null,Cursor:not null,Receiver:not null}||o.RepeatOwned!=track.RepeatOwned||o.Continuous!=track.Continuous||o.Unified!=track.Unified||o.TwoHitSet!=track.TwoHitSet||o.Cursor.OriginalState!=path.State||o.Cursor.Time!=path.SecondTime||o.Receiver.Elapsed!=path.PriorElapsed||cursor==null||r==null||
            s.Latch.Before!=o.Cursor||s.Latch.DamageFactor!=Bits(.5f)||s.Latch.Hit.Site!=3||s.Latch.Scale is <95 or >105||s.Latch.Hit.Damage!=(int)MathF.Ceiling((path.DamageBase*s.Latch.Scale/100)*.5f)||s.Latch.Hit.HitPower!=100||s.Latch.Hit.GivePower!=15||
            s.ContactFrame!=origin.Global.Command.Frame||!s.Geometry.Hit||s.AttackElement!=path.AttackElement||s.ReceiverElement!=path.ReceiverElement||s.InitialClock.Reaction.State!=5000||
            s.Elapsed is <0 or >31||s.Clock.Owner!=s.InitialClock.Owner||s.Clock.Reaction.Contact!=s.InitialClock.Reaction.Contact||
