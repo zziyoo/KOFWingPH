@@ -120,6 +120,11 @@ public sealed class SourceRugalNormalSetProgram
         prefix.Validate();
         return Execute(f with{Random=prefix,Var50=scale},b);
     }
+    internal long PositiveDraws(int state,int time)
+    {
+        if(!_drawPrefix.TryGetValue(state,out var prefix)||time<0||time>=prefix.Length)throw new ArgumentException("Unproved positive draw cursor.");
+        return prefix[time];
+    }
     private Body ValidateBody(SourceRugalNormalSetFrame f)
     {
         var b=Select(f.Raw,f.BodyGap);

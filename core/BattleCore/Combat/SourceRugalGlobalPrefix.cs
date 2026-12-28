@@ -116,6 +116,16 @@ public sealed class SourceRugalGlobalPrefix
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
         SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
         SourceRugalNormalSetFrame body,bool entering)
+        =>StepFarNormalCore(f,i,geometry,program,before,normals,body,entering,210);
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepFarContactSet(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
+        SourceRugalNormalSetFrame body,bool entering)
+        =>StepFarNormalCore(f,i,geometry,program,before,normals,body,entering,80);
+    private (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepFarNormalCore(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
+        SourceRugalNormalSetFrame body,bool entering,int minimumGap)
     {
         bool validState=body.OriginalState is 200 or 210 or 220 or 230;
         string cmd=body.Raw switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
@@ -123,7 +133,7 @@ public sealed class SourceRugalGlobalPrefix
         if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||
            i.RootHitPause||i.Posture!="S"||i.Control!=entering||!validState||!commandValid||before.Owner!="Rugal2002"||
            before.VelocityX!=0||before.Var10!=f.IntBank[10]||before.Var30!=f.IntBank[30]||
-           before.Facing!=body.Facing||geometry.PreciseGap is not uint gap||Float(gap)<210||Float(gap)>400||
+           before.Facing!=body.Facing||geometry.PreciseGap is not uint gap||Float(gap)<minimumGap||Float(gap)>400||
            before.Time!=geometry.RootTime||body.Random!=f.Random||Float(gap)!=body.BodyGap+33-body.Position*body.Facing||
            entering&&(before.State!=0||body.Time!=0||body.BodyGap!=Float(gap)-33)||
            !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
@@ -135,11 +145,11 @@ public sealed class SourceRugalGlobalPrefix
 
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarNormalIdle(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
-        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before)
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,bool contact=false)
     {
         if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||
            i.Posture!="S"||!i.Control||i.Commands.Count!=0||before.State!=0||before.VelocityX!=0||
-           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<210||Float(gap)>400)
+           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<(contact?80:210)||Float(gap)>400)
             throw new ArgumentException("Unproved far normal idle scope.");
         var result=StepCore(f,i,0,geometry,program,before,0,out var motion,farIdle:true);
         return(result,motion);

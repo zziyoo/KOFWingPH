@@ -2,17 +2,23 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceRugalFirstNormalReceipt(InputBits Raw,float InitialGap,int Facing,int Seed,int Scale,int State,
     int ActivationTime,int ContactTime,int Element,int AttackBox,int HurtBox,uint OverlapX,uint OverlapY,SourceRugalNormalSetHit Hit);
 
+public sealed record SourceRugalScheduledLatch(SourceRugalNormalSetFrame Before,int Scale,SourceRugalNormalSetHit Hit);
+public sealed record SourceRugalScheduledContact(int Frame,int State,int ContactTime,int Element,int AttackBox,int HurtBox,
+    uint OverlapX,uint OverlapY,uint AttackerX,uint ReceiverX,int AttackerFreeze,SourceGroundHitClockFrame InitialClock,SourceRugalScheduledLatch Latch);
+
 /// <summary>Bounded first collision against the verified quiet standing peer.
 /// Authored positive body and native display geometry, no actual match scheduler,
 /// no post-contact attacker continuation or payment. Trip requires a separate receiver.</summary>
 public sealed class SourceRugalFirstNormalContact
 {
+    internal const string Product="q100-rugal-normal-set+native-geometry+kriz-ground";
     private readonly SourceRugalNormalSetProgram _body;
     private readonly SourceRugalNormalGeometry _geometry;
     private readonly SourceCommonGroundHitProgram _receiver;
@@ -61,11 +67,67 @@ public sealed class SourceRugalFirstNormalContact
         }
         return null;
     }
+    internal SourceRugalScheduledLatch Latch(SourceRugalNormalSetFrame before,SourceRugalNormalSetStep step)
+    {
+        if(step.HitDefs.Count!=1)throw new ArgumentException("Unproved scheduled HitDef count.");
+        var result=new SourceRugalScheduledLatch(before,step.After.Var50,step.HitDefs[0]);
+        ValidateLatch(step.After,result);
+        return result;
+    }
+    internal void ValidateLatch(SourceRugalNormalSetFrame after,SourceRugalScheduledLatch latch)
+    {
+        var before=latch.Before;
+        if(after.Returned||after.OriginalState!=before.OriginalState||after.Raw!=before.Raw||after.BodyGap!=before.BodyGap||
+           after.Facing!=before.Facing||after.Random.InitialSeed!=before.Random.InitialSeed||
+           after.Time<=before.Time||before.Time!=LatestActivation(after.OriginalState,after.Time)||
+           after.Random.Draws!=before.Random.Draws+3*(after.Time-before.Time)+_body.PositiveDraws(after.OriginalState,after.Time)-_body.PositiveDraws(before.OriginalState,before.Time))
+            throw new ArgumentException("Unproved active source HitDef lifetime.");
+        var random=new SourceRandomFrame(before.Random);
+        // Source quiet negative prefix: ordinal 32 VarRandom v50, then two
+        // other proved draws. The body uses the freshly written v50.
+        int scale=random.NextRange(95,105);random.Next();random.Next();
+        var hit=_body.StepScheduled(before,random.State,scale);
+        if(scale!=latch.Scale||hit.HitDefs.Count!=1||hit.HitDefs[0]!=latch.Hit)
+            throw new ArgumentException("Unproved latched source HitDef.");
+    }
+    internal static int LatestActivation(int state,int afterTime)=>state switch
+    {
+        200 when afterTime>=7=>6,210 when afterTime>=18=>17,220 when afterTime>=8=>7,
+        230 when afterTime>=16=>15,230 when afterTime>=13=>12,_=>-1
+    };
+    internal SourceRugalScheduledContact? ProbeScheduled(SourceRugalOwnedFrame f,SourceRugalScheduledLatch? latch)
+    {
+        if(f.FarNormalSet?.Cursor is not {} body||body.Returned)
+        {
+            if(latch!=null)throw new ArgumentException("Idle body retained HitDef.");
+            return null;
+        }
+        int active=LatestActivation(body.OriginalState,body.Time);
+        if(active<0)
+        {
+            if(latch!=null)throw new ArgumentException("Premature latched HitDef.");
+            return null;
+        }
+        if(latch==null)throw new ArgumentException("Missing latched source HitDef.");
+        ValidateLatch(body,latch);
+        float gap=(BitConverter.UInt32BitsToSingle(f.PeerX)-BitConverter.UInt32BitsToSingle(f.Motion.PositionX))*body.Facing;
+        var overlap=_geometry.FirstAt(body.OriginalState,body.AirTime-1,body.Facing,gap);
+        if(overlap is not {} c)return null;
+        var clock=Bind(body.OriginalState,latch.Hit,-body.Facing,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=latch,Frame=f.Global.Command.Frame-1}))));
+        return new(f.Global.Command.Frame-1,body.OriginalState,body.Time-1,c.Element,c.Attack,c.Hurt,c.Geometry.OverlapX,c.Geometry.OverlapY,
+            f.Motion.PositionX,f.PeerX,clock.InitialAttackerPause-1,clock.Enter(false),latch);
+    }
     public SourceGroundHitClock OpenReceiver(SourceRugalFirstNormalReceipt witness)
     {
         if(ObserveFirst(witness.Raw,witness.InitialGap,witness.Facing,witness.Seed,witness.Scale)!=witness)
             throw new ArgumentException("Unproved first contact receipt.");
-        var row=_rows[witness.State][witness.Hit.Site];
+        return Bind(witness.State,witness.Hit,-witness.Facing,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(witness))));
+    }
+    private SourceGroundHitClock Bind(int state,SourceRugalNormalSetHit hit,int facing,string owner)
+    {
+        var row=_rows[state][hit.Site];
         if(row.GetProperty("kind").GetString()!="hitdef")throw new ArgumentException("Foreign HitDef.");
         var p=row.GetProperty("params");
         string Text(string key)=>p.GetProperty(key).GetString()!;
@@ -77,10 +139,8 @@ public sealed class SourceRugalFirstNormalContact
         var pause=Text("pausetime").Split(',');
         if(pause.Length!=2)throw new ArgumentException("Unproved source pause.");
         int I(string s)=>int.Parse(s,CultureInfo.InvariantCulture);
-        int facing=-witness.Facing;
         var c=new SourceGroundHitContact(ground,anim,Bits(Number(velocity[0])/Number(velocity[1])*facing),facing,
             I(Text("ground.slidetime")),Bits(_stand),Bits(_crouch));
-        string owner=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(witness)));
         return new(_receiver,c,I(pause[1]),I(Text("ground.hittime"))+1,I(pause[0])-1,owner);
     }
 }
