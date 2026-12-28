@@ -8,8 +8,12 @@ public sealed partial class SourceActualNeutralProgram
     private bool _sessionWalk;
     private const int SessionLimit=4;
     private static int Seat(SourceActualNeutralFrame f)=>f.Facing==1?0:1;
-    private static int PriorPower(SourceActualNeutralFrame f)=>Math.Min(3000,(f.Session??[]).Sum(h=>h.Boundary.Attacker==Seat(f)?h.AttackPower:h.ReceivePower));
-    private static int PriorDamage(SourceActualNeutralFrame f)=>(f.Session??[]).Where(h=>h.Boundary.Defender==Seat(f)).Sum(h=>h.Damage);
+    private static int PriorPower(SourceActualNeutralFrame f)=>Math.Min(3000,
+        (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.GivePower:0)+
+        (f.Session??[]).Sum(h=>h.Boundary.Attacker==Seat(f)?h.AttackPower:h.ReceivePower));
+    private static int PriorDamage(SourceActualNeutralFrame f)=>
+        (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.Damage:0)+
+        (f.Session??[]).Where(h=>h.Boundary.Defender==Seat(f)).Sum(h=>h.Damage);
     private void CheckSession(SourceActualNeutralPair pair)
     {
         var a=pair.P1;var b=pair.P2;

@@ -402,7 +402,14 @@ internal sealed partial class SourceOwnedKnockout
             if(!freeze)
             {
                 uint dx=_entry.Facing==1?Vx:SourceFloat32.Negate(Vx);
-                _x=Bits(Math.Clamp(Float(Add(_x,dx)),-160f,160f));
+                uint next=Add(_x,dx);
+                if(Program._publicFall)
+                {
+                    // This host rejects wall interaction and has a wider stage.
+                    SourceFloat32.Bound(next,Bits(600));
+                    _x=next;
+                }
+                else _x=Bits(Math.Clamp(Float(next),-160f,160f));
                 Y=Add(Y,Vy);
             }
             Shake=Math.Max(0,Shake-1);

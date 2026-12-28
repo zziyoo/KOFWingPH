@@ -75,13 +75,29 @@ internal sealed partial class SourceOwnedKnockout
         return new SourceOwnedKnockout(doc.RootElement);
     }
 
-    private SourceOwnedKnockout(JsonElement d,bool peer=false)
+    private readonly bool _publicFall;
+    private SourceOwnedKnockout(JsonElement d,bool peer=false,bool publicFall=false)
     {
         var release=d.GetProperty("release");
         ArchiveSha256=d.GetProperty("resources").GetProperty("archiveSha256").GetString()!;
         AttackerArchiveSha256=release.GetProperty("archive").GetString()!;
         LoadProgram(d);
-        _release=peer?AirborneRelease(release):new(Int(release,"state"),Int(release,"previous"),
+        _publicFall=publicFall;
+        if(publicFall)
+        {
+            // The last 5000 action restarts the shake AIR, then transfers to
+            // 5030 before animation or position update. HitVelSet runs there.
+            if(!peer || release.GetProperty("canRecover").GetBoolean())
+                throw new ArgumentException("Unlinked air recovery branch.");
+            LaunchX=release.GetProperty("velocity")[0].GetUInt32();
+            LaunchY=release.GetProperty("velocity")[1].GetUInt32();
+            ReceiverFront=Int(d.GetProperty("constants"),"front");
+            ReceiverAirFront=Int(d.GetProperty("constants"),"airFront");
+            YAccel=d.GetProperty("constants").GetProperty("yAccel").GetUInt32();
+            _hitTime=Int(release,"hitTime");
+            _release=new(5030,5000,5030,0,true);
+        }
+        else _release=peer?AirborneRelease(release):new(Int(release,"state"),Int(release,"previous"),
             Int(release,"animation"),release.GetProperty("velocity")[0].GetUInt32());
         var c=d.GetProperty("constants");
         _volume=Int(c,"volume");
@@ -95,13 +111,13 @@ internal sealed partial class SourceOwnedKnockout
     private Runner LiveEntry(SourceActualNeutralFrame f)
     {
         var release=_release??throw new ArgumentException("Missing living receiver program.");
-        if(f.Owner!=(release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
+        if(f.Owner!=(_publicFall?SourceMixedOpening.SecondRoot:release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
            f.State!=release.State||f.PreviousState!=release.Previous||f.Time!=0||f.Animation!=release.Animation||
            f.AirTime!=release.AirTime||f.VelocityX!=release.VelocityX||f.Facing is not (-1 or 1)||
            (f.Owned==null)!=release.Peer||f.Session!=null||f.ContactFreeze!=0||f.Hit!=null||f.Attack!=null||
            f.Variables.Count!=60||(release.Peer?f.Variables[20]!=0:f.Variables[59]!=0||f.Variables[30]!=0))
             throw new ArgumentException("Unproved SelfState recovery entry.");
-        SourceFloat32.Bound(f.PositionX,Bits(160));
+        SourceFloat32.Bound(f.PositionX,Bits(_publicFall?600:160));
         return new Runner(this,f);
     }
 
@@ -145,6 +161,7 @@ internal sealed partial class SourceOwnedKnockout
             State=f.State;_previous=f.PreviousState;Animation=f.Animation;Vx=f.VelocityX;
             var release=program._release!;
             Tick=release.AirTime;Y=release.PositionY;Vy=release.VelocityY;
+            if(program._publicFall)Hit=program._hitTime;
             _fallFlag=release.Peer;
             _down=program.LieDownTime;
         }

@@ -17,6 +17,9 @@ public sealed partial class SourceActualNeutralProgram
         if(pair.Frame<0||pair.Frame>=(session?600:112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
             F(pair.P2.PositionX)-F(pair.P1.PositionX)<(contact?69:240))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
+        if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||
+            x.Contains("holdback") || y.Contains("holdback")))
+            return StepStandingGuard(first,second,pair,x,y);
         if(session)
         {
             CheckMixedLedger(first,second,pair);
@@ -43,7 +46,10 @@ public sealed partial class SourceActualNeutralProgram
         if(whiff)
         {
             bool aActive=pair.P1.Attack!=null||x.Contains(first.AttackEdge),bActive=pair.P2.Attack!=null||y.Contains(second.AttackEdge);
-            if(aActive&&bActive||(aActive||bActive)&&(pair.P1.State==20||pair.P2.State==20||contact&&(F(pair.P1.VelocityX)!=0||F(pair.P2.VelocityX)!=0)||x.Concat(y).Any(s=>s is "holdfwd" or "holdback")))
+            bool counter=first.HasCastSession && (first.HasQuietSource
+                ? x.Contains(first.AttackEdge) && pair.P2.Attack!=null
+                : y.Contains(second.AttackEdge) && pair.P1.Attack!=null);
+            if(aActive&&bActive&&!counter||(aActive||bActive)&&(pair.P1.State==20||pair.P2.State==20||contact&&(F(pair.P1.VelocityX)!=0||F(pair.P2.VelocityX)!=0)||x.Concat(y).Any(s=>s is "holdfwd" or "holdback")))
                 throw new ArgumentException("Unproved competing mixed attack or movement.");
         }
         var a=first.Prepare(pair.P1,x);var b=second.Prepare(pair.P2,y);
@@ -53,17 +59,20 @@ public sealed partial class SourceActualNeutralProgram
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         if(F(b.PositionX)-F(a.PositionX)<(contact?69:240))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
-        if(contact&&FindMixedContact(first,second,a,b,pair.Frame) is {} boundary)
+        var collision=contact?FindMixedContact(first,second,a,b,pair.Frame):null;
+        if(a.Attack!=null && b.Attack!=null && collision==null)
+            throw new ArgumentException("Unresolved simultaneous attacks.");
+        if(collision is {} boundary)
         {
             if(!payment)throw new SourceActualContactBoundaryException(boundary);
-            if(session&&(a.Session?.Count??0)>=SessionLimit)throw new ArgumentException("Actual mixed contact session limit reached.");
+            if(session&&ContactCount(a)>=SessionLimit)throw new ArgumentException("Actual mixed contact session limit reached.");
             var attacker=boundary.Attacker==0?a:b;var defender=boundary.Attacker==0?b:a;
             var owner=boundary.Attacker==0?first:second;var receiver=boundary.Attacker==0?second:first;
-            if(!owner.ActualActivationAtContact(attacker,boundary)||defender.State!=0||PriorDamage(defender)+owner._damage>=receiver.SourceLife)
+            if(!owner.ActualActivationAtContact(attacker,boundary)||defender.State!=0&&!Startup(receiver,defender)||PriorDamage(defender)+owner._damage>=receiver.SourceLife)
                 throw new ArgumentException("Unproved mixed payment eligibility.");
             attacker=attacker with{ContactFreeze=owner._pause-1};
-            defender=defender with{State=5000,PreviousState=0,Time=0,Hit=new(boundary,owner.BindActualHit(defender.Facing,receiver).Enter(false),owner._damage,owner._attackPower,owner._receivePower)
-                {Origin=recovery?new(attacker.PositionX,defender.PositionX,defender.AirTime,owner._pause-1):null}};
+            defender=defender with{State=5000,PreviousState=defender.State,Time=0,Attack=null,Hit=new(boundary,owner.BindActualHit(defender.Facing,receiver).Enter(false),owner._damage,owner._attackPower,owner._receivePower)
+                {Origin=recovery?new(attacker.PositionX,defender.PositionX,defender.AirTime,owner._pause-1){Interrupted=defender.State==200}:null}};
             ValidateMixedReceiver(owner,receiver,defender);
             if(owner._publicEntry is {} entry)
             {
@@ -114,7 +123,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Mixed recovery attacker clock drift.");
             contactA=attacker with{State=owner.AttackState,Animation=owner.AttackState,AirTime=contactTick+1,PositionX=origin.AttackerX,
                 Attack=new(c.Frame-contactTick,owner._juggle,owner._priority,owner._hitSite,true,c.Frame-contactTick+owner._activationTick)};
-            contactD=defender with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Hit=null};
+            contactD=AtImpact(receiver,defender,origin);
             if(!owner.ActualActivationAtContact(contactA,c))throw new ArgumentException("Mixed recovery activation drift.");
         }
         else
@@ -146,16 +155,17 @@ public sealed partial class SourceActualNeutralProgram
     private static void CheckMixedLedger(SourceActualNeutralProgram first,SourceActualNeutralProgram second,SourceActualNeutralPair pair)
     {
         var a=pair.P1;var b=pair.P2;var ledger=a.Session??[];
-        if(ledger.Count>SessionLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
+        CheckEpoch(first,second,pair);
+        if(ContactCount(a)>SessionLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
             throw new ArgumentException("Mixed shared ledger drift.");
-        int end=-1;
+        int end=a.PrecedingHelper?.ReturnFrame??-1;
         foreach(var h in ledger)
         {
             if(h.Boundary.Frame<=end||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
             ValidateMixedCompleted(first,second,pair,h,false);end=h.Boundary.Frame+1+h.Clock.ActiveTicks;
         }
         var active=a.Hit??b.Hit;
-        if(active!=null&&(ledger.Count>=SessionLimit||active.Boundary.Frame<=end||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
+        if(active!=null&&(ContactCount(a)>=SessionLimit||active.Boundary.Frame<=end||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
         foreach(var f in new[]{a,b})
         {
             var seat=Seat(f);var program=seat==0?first:second;
@@ -190,7 +200,7 @@ public sealed partial class SourceActualNeutralProgram
         int tick=owner._attackDurations.Take(c.AttackElement-1).Sum();
         var ca=a with{State=owner.AttackState,Animation=owner.AttackState,AirTime=tick+1,PositionX=origin.AttackerX,
             Attack=new(c.Frame-tick,owner._juggle,owner._priority,owner._hitSite,true,c.Frame-tick+owner._activationTick)};
-        var cd=d with{State=0,Animation=0,AirTime=origin.IdleAirTime,PositionX=origin.ReceiverX,Attack=null,Hit=null};
+        var cd=AtImpact(receiver,d,origin);
         if(!owner.ActualActivationAtContact(ca,c)||FindMixedContact(first,second,c.Attacker==0?ca:cd,c.Attacker==0?cd:ca,c.Frame)!=c)
             throw new ArgumentException("Mixed ledger contact geometry drift.");
         if(terminal)
@@ -213,13 +223,13 @@ public sealed partial class SourceActualNeutralProgram
         if(F(b.PositionX)-F(a.PositionX)<=first.SourceFront+second.SourceFront||
             (!first._sizeDisjoint||!second._sizeDisjoint)&&aa.Hurt[ai].Any(x=>bb.Hurt[bi].Any(y=>{var o=Overlap(x,a,y,b);return o.X>=0&&o.Y>=0;})))
             throw new ArgumentException("Unproved mixed player push scope.");
-        if(a.Attack?.HitDefActive==true)return Contact(first,second,a,b,aa,bb,ai,bi,0);
+        if(a.Attack?.HitDefActive==true && !Startup(first,a))return Contact(first,second,a,b,aa,bb,ai,bi,0);
         if(b.Attack?.HitDefActive==true)return Contact(second,first,b,a,bb,aa,bi,ai,1);
         return null;
         SourceActualContactBoundary? Contact(SourceActualNeutralProgram owner,SourceActualNeutralProgram receiver,
             SourceActualNeutralFrame from,SourceActualNeutralFrame to,ContactAir fromAir,ContactAir toAir,int e,int h,int seat)
         {
-            if(to.State!=0||from.Owner!=owner.Owner||to.Owner!=receiver.Owner)
+            if(to.State!=0&&!Startup(receiver,to)&&!(receiver.HasCastSession && to.State is 120 or 130 && to.Block!=null)||from.Owner!=owner.Owner||to.Owner!=receiver.Owner)
                 throw new ArgumentException("Unproved mixed source receiver.");
             var attack=fromAir.Attack[e];var hurt=toAir.Hurt[h];
             for(int i=0;i<attack.Length;i++)for(int j=0;j<hurt.Length;j++)

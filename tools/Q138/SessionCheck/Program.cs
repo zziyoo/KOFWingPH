@@ -1,0 +1,280 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+
+if(args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE");
+var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
+string label="";
+int steps=0,refusals=0,hits=0,counters=0,blocks=0;
+long draws=0;
+void Check(bool valid,string why){if(!valid)throw new InvalidDataException(label+" "+why);}
+void Reject(Action operation)
+{
+    try{operation();}
+    catch(ArgumentException){refusals++;return;}
+    throw new InvalidDataException("Missing rejection "+label);
+}
+// Re-seal both sides so that semantic validation, not a stale digest, rejects the edit.
+static BattleState Alter(BattleState s,Func<SourceActualNeutralFrame,SourceActualNeutralFrame> change)
+{
+    var hosts=s.Fighters.Select(f=>{
+        var h=f.SourceActualNeutralHost!;
+        return h with{PublicRound=h.PublicRound! with{PairDigest=""},Root=change(h.Root)};
+    }).ToArray();
+    var data=new{a=hosts[0],b=hosts[1],random=s.SourceRandom!.Value};
+    var digest=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(data)));
+    var fighters=s.Fighters.Select((f,i)=>f with{SourceActualNeutralHost=hosts[i] with{
+        PublicRound=hosts[i].PublicRound! with{PairDigest=digest}}}).ToArray();
+    return new BattleState(s.Frame,fighters,s.StateVersion){SourceRandom=s.SourceRandom};
+}
+BattleSimulation Load(int seat,bool session=true)
+{
+    var (a,b)=session?SourceActualNeutralProgram.ParseParentCastSession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5]):
+        SourceActualNeutralProgram.ParseParentCastRecovery(docs[0],docs[1],docs[2],docs[3],docs[4],1000);
+    var stage=new StageDefinition(-600,600,0,60);
+    return BattleSimulation.ForActualMixedSession(seat==0?a:b,seat==0?b:a,stage);
+}
+
+static InputBits Input(string route,int role,int t,InputBits fwd,InputBits back)
+{
+    if(role==0 && t<386)return t switch{184 or 197=>fwd,>184 and <197=>back,198=>InputBits.LightPunch,_=>0};
+    bool near=route is "lead" or "guard" or "trade";
+    if(t>=386 && t<386+(near?(role==0?44:59):(role==0?51:52)))return fwd;
+    if(t==474 && (role==0)==(near || route=="whiff"))return InputBits.LightPunch;
+    if(route is "guard" or "reverse" && t is >=475 and <489 && (role==1)==near)return back;
+    if(t==476 && (route=="counter" && role==0 || route=="trade" && role==1))return InputBits.LightPunch;
+    if(role==1 && (route=="lead" && t is >=515 and <523 ||
+        route is "reply" or "repeat" or "counter" && t>=510 && t<(route=="repeat"?518:520)))return fwd;
+    if(role==1 && (t==565 && route=="lead" || t==525 && route=="whiff" || t==562 && route=="repeat") ||
+       role==0 && t==562 && route is "reply" or "counter")return InputBits.LightPunch;
+    return 0;
+}
+
+using var pair=JsonDocument.Parse(docs[0]);
+using var cast=JsonDocument.Parse(docs[3]);
+using var fall=JsonDocument.Parse(docs[4]);
+var air=new Dictionary<int,int[]>[]{new(),new()};
+using var session=JsonDocument.Parse(docs[5]);
+var guardSpark=new int[2];
+var sparks=new int[2];
+for(int i=0;i<2;i++)
+{
+    using var actor=JsonDocument.Parse(docs[i+1]);
+    var root=actor.RootElement;
+    var opening=pair.RootElement.GetProperty("roots")[i];
+    sparks[i]=opening.GetProperty("spark").GetProperty("animation").GetInt32();
+    void Track(int id,JsonElement a)=>air[i][id]=a.GetProperty("durations").Deserialize<int[]>()!;
+    void Tracks(JsonElement animations)
+    {
+        foreach(var a in animations.EnumerateArray())Track(a.GetProperty("action").GetInt32(),a);
+    }
+    var guard=session.RootElement.GetProperty("roots")[i];
+    Tracks(guard.GetProperty("air"));
+    guardSpark[i]=guard.GetProperty("spark").GetProperty("animation").GetInt32();
+    Tracks(root.GetProperty("walk").GetProperty("animations"));
+    foreach(var a in opening.GetProperty("bodies").EnumerateArray())Track(a.GetProperty("state").GetInt32(),a);
+    var normal=root.GetProperty("normalAttack");
+    Track(200,normal);
+    Tracks(normal.GetProperty("settlement").GetProperty("groundHit").GetProperty("program").GetProperty("animations"));
+    Tracks(i==0?cast.RootElement.GetProperty("air"):fall.RootElement.GetProperty("animations"));
+}
+static int Elem(int[] times,int age)
+{
+    for(int i=0;i<times.Length;i++)if(times[i]<0 || (age-=times[i])<0)return i+1;
+    return 1;
+}
+static string Bool(bool x)=>x?"true":"false";
+static int Code(InputBits x)=>x switch{InputBits.Right=>8,InputBits.Left=>4,InputBits.LightPunch=>128,_=>0};
+var damaged=docs[5].ToArray();
+damaged[^1]^=1;
+Reject(()=>SourceActualNeutralProgram.ParseParentCastSession(docs[0],docs[1],docs[2],docs[3],docs[4],damaged));
+Reject(()=>SourceActualNeutralProgram.ParseParentCastSession(docs[0],docs[2],docs[1],docs[3],docs[4],docs[5]));
+var routes=new[]{"reverse","guard","lead","reply","repeat","whiff","counter","trade"};
+foreach(string route in routes)
+for(int seat=0;seat<2;seat++)
+{
+    string key=route+"-"+seat;
+    string[] file=File.ReadAllLines(Path.Combine(args[6],key+".log"));
+    string[][] Table(string name)=>file.Where(x=>x.StartsWith(name+" ")).Select(x=>x.Split(' ')).ToArray();
+    var rows=Table("STEP");
+    var flags=Table("LEDGER");
+    var motion=Table("FALL");
+    var aux=Table("AUX");
+    var bindings=Table("BIND").ToDictionary(x=>int.Parse(x[1]),x=>x[2]);
+    var receipts=Table("HIT").ToDictionary(x=>int.Parse(x[1]),x=>x[2]);
+    var direct=Table("REQUEST").ToLookup(x=>int.Parse(x[1]),x=>x[2]);
+    var operands=Table("OPERAND").ToLookup(x=>int.Parse(x[1]),x=>x[2]);
+    Check(file.Contains("PASS") && new[]{flags,rows,motion,aux}.All(x=>x.Length==600),"native stream");
+    var sim=Load(seat);
+    Reject(()=>sim.CreatePublicOpeningStart(-150,150,1));
+    Reject(()=>sim.CreatePublicOpeningStart(-60,60,2));
+    var s=sim.CreatePublicOpeningStart(-60,60,1);
+    var rng=new SourceRandomFrame(SourceRandomState.Begin(1));
+    int paid=0,binds=0,destroy=0;
+    bool blocking=route is "guard" or "reverse";
+    int stop=route=="trade"?476:600;
+    if(route=="trade")Check(flags[478].Skip(2).All(x=>x.StartsWith("1/1/0/1/")) &&
+        rows[478].Skip(8).Take(2).All(x=>x.StartsWith("5000/200/0/")) &&
+        rows[479][8].Contains("/970/34/") && rows[479][9].Contains("/927/184/"),"native trade");
+    for(int t=0;t<600;t++)
+    {
+        label=$"{key} t{t}";
+        var row=rows[t];
+        var ka=Input(route,0,t,seat==0?InputBits.Right:InputBits.Left,seat==0?InputBits.Left:InputBits.Right);
+        var kd=Input(route,1,t,seat==1?InputBits.Right:InputBits.Left,seat==1?InputBits.Left:InputBits.Right);
+        var input=new FrameInput(t,seat==0?ka:kd,seat==0?kd:ka);
+        Check(row[1]==t.ToString() && row[2]==Code(ka).ToString() && row[3]==Code(kd).ToString(),"keys");
+        var before=BattleCheckpoint.Write(s);
+        if(t==stop)
+        {
+            Reject(()=>sim.Step(s,input));
+            Reject(()=>sim.Step(BattleCheckpoint.Read(before),input));
+            Check(BattleCheckpoint.Write(s).SequenceEqual(before),"rejected transaction");
+            break;
+        }
+        if(t is 0 or 249 or 385 or 386 or 474 or 477 or 502)
+        {
+            Reject(()=>Load(seat,false).Step(s,input));
+            Reject(()=>sim.Step(s,new(t,InputBits.Down,InputBits.Down)));
+        }
+        void RejectAlter(Func<SourceActualNeutralFrame,SourceActualNeutralFrame> change)=>
+            Reject(()=>sim.Step(Alter(s,change),input));
+        if(t==386)
+        {
+            RejectAlter(f=>f with{PrecedingHelper=null,Signals=null});
+            RejectAlter(f=>f with{PrecedingHelper=f.PrecedingHelper! with{PaidFrame=t-1}});
+            RejectAlter(f=>f with{PrecedingHelper=f.PrecedingHelper! with{
+                Payment=f.PrecedingHelper.Payment with{GivePower=0}}});
+            RejectAlter(f=>f with{Signals=f.Signals! with{TargetSeat=1}});
+            Reject(()=>sim.Step(s,new(t,InputBits.LightKick,InputBits.None)));
+        }
+        if(t==477 && route=="lead")
+            RejectAlter(f=>f with{Signals=f.Signals! with{FallTime=f.PrecedingHelper!.FallTime}});
+        if(t==477 && route=="counter")
+            RejectAlter(f=>f with{Signals=f.Signals! with{Countered=0}});
+        if(t==478 && blocking)
+        {
+            RejectAlter(f=>f.Block==null?f:f with{Block=f.Block with{PaidFrame=-1}});
+            RejectAlter(f=>f.Block==null?f:f with{Block=f.Block with{
+                Contact=f.Block.Contact! with{AttackBox=999}}});
+            RejectAlter(f=>f.Block==null?f:f with{Block=f.Block with{
+                Impact=f.Block.Impact!.Value with{ActiveTicks=0}}});
+        }
+        if(t==525 && route=="repeat")
+        {
+            RejectAlter(f=>f with{Session=[f.Session![0],f.Session[0]]});
+            RejectAlter(f=>f with{Session=[f.Session![0] with{Paid=false}]});
+            RejectAlter(f=>f with{Session=[f.Session![0] with{Boundary=f.Session[0].Boundary with{
+                Frame=f.PrecedingHelper!.PaidFrame}}]});
+        }
+        if(t==525 && blocking)
+            Reject(()=>sim.Step(s,new(t,InputBits.LightPunch,InputBits.None)));
+        BattleStepResult result;
+        try{result=sim.Step(s,input);}
+        catch(Exception ex){throw new Exception(label,ex);}
+        var replay=(t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565?Load(seat):sim)
+            .Step(BattleCheckpoint.Read(before),input);
+        var requests=result.PublicOpeningRequests!;
+        Check(BattleCheckpoint.Write(result.State).SequenceEqual(BattleCheckpoint.Write(replay.State)) &&
+            result.Events.SequenceEqual(replay.Events) && requests.SequenceEqual(replay.PublicOpeningRequests!) &&
+            BattleCheckpoint.Write(s).SequenceEqual(before),"replay");
+        s=result.State;
+        var data=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!;
+        int limit=128;
+        while(rng.State.Seed!=int.Parse(row[4]) && limit-->0)rng.Next();
+        Check(s.SourceRandom==rng.State,$"random {s.SourceRandom} native {rng.State}");
+        Check(data.ContinueSession && (data.Recovery!.ReturnFrame>=0)==(t>=385),"control handoff");
+        Check(row[7]==(data.Helper==null?"2":"3") &&
+            aux[t][2]==$"{data.Pause}/{data.Buffer}/{data.MoveTime}/{Bool(data.Pause==1&&data.Buffer==1)}/{Bool(data.Pause>0)}/{data.Flash}","queue");
+        if(data.Helper is {} o)
+        {
+            var durations=air[0][o.State];
+            string expectedHit="-1/250/150/10/-5/-5.5/0/0/-1/0/0/0/0";
+            if(data.Contact is {} hitData)
+            {
+                var victim=s.Fighter(1-seat).SourceActualNeutralHost!.Root;
+                expectedHit=FormattableString.Invariant($"{57-seat}/{hitData.Damage}/{hitData.GivePower}/{hitData.Shake}/{hitData.VelocityX}/{hitData.VelocityY}/{(hitData.Paid?0:hitData.Damage)}/{(victim.State==5000?hitData.Shake-victim.Time:0)}/{hitData.HitTime}/3/1/{victim.Facing*hitData.VelocityX}/{hitData.VelocityY}");
+            }
+            Check(receipts[t]==expectedHit,$"target {receipts[t]} want {expectedHit}");
+            string helper=$"58/{o.Id}/{o.State}/{o.Time}/{o.State}/{Elem(durations,o.Time)}/{o.X:x8}/00000000/{Elem(durations,o.Time-1)}/0/-1/16388/{(data.Contact==null?0:1)}/{Bool(data.Pause>0)}/{(seat==0?1:-1)}/false/{seat}/0";
+            Check(aux[t][5]==helper,$"object {helper} native {aux[t][5]}");
+        }
+        else Check(aux[t].Length==5 && !receipts.ContainsKey(t),"extra helper");
+        var bind=requests.Count(r=>r.Aux?.Kind=="bindtoparent");
+        if(bindings.TryGetValue(t,out var bound))
+            Check(bind==1 && data.Helper!=null && bound==$"58/{56+seat}/{data.Helper.Time-1}/1/60/0/0","parent bind");
+        else Check(bind==0,"unexpected binding");
+        var debug=requests.Where(x=>x.Aux?.Kind=="debug").SelectMany(x=>
+            new[]{x.Aux!.Value.A,x.Aux.Value.B,x.Aux.Value.C}.Select((v,i)=>$"{x.Seat}/{i}/{v}"));
+        Check(debug.SequenceEqual(operands[t]),"debug "+string.Join(',',debug)+" expected "+string.Join(',',operands[t]));
+        var cues=requests.Where(x=>x.Aux?.Kind is "afterimage" or "forcefeedback")
+            .Select(x=>$"{x.Seat}/{x.Aux!.Value.Kind}/{x.Aux.Value.A}");
+        Check(cues.SequenceEqual(direct[t]),"requests "+string.Join(',',cues)+" expected "+string.Join(',',direct[t]));
+        binds+=requests.Count(r=>r.Aux?.Kind=="bindtoparent");
+        destroy+=requests.Count(r=>r.Aux?.Kind=="destroyself");
+        for(int role=0;role<2;role++)
+        {
+            int id=role==0?seat:1-seat;
+            var f=s.Fighter(id);
+            var h=f.SourceActualNeutralHost!;
+            var root=h.Root;
+            var clock=h.PublicRound!;
+            var parts=row[8+role].Split(':');
+            var times=air[role][root.State==191?191:root.Animation];
+            var view=$"{root.State}/{root.PreviousState}/{root.Time}/{root.Animation}/{Bool(clock.Countdown==0 && root.State is 0 or 20 or 120 or 130 or 140)}/{root.PositionX:x8}/{root.VelocityX:x8}/{f.Health}/{root.Power}/{f.HitstopRemainingFrames}/{root.Facing}/{Elem(times,root.AirTime)}/{Elem(times,root.AirTime-1)}";
+            Check(view==parts[0],$"role {role} {view} native {parts[0]}");
+            Check(parts[1]==string.Concat(root.Variables.Select((v,j)=>v==0?"":$"{j}={v},")),"variable bank");
+            var effects=parts[2].Split(',',StringSplitOptions.RemoveEmptyEntries).ToList();
+            if(clock.OverlayAge!=0)Check(effects.Remove($"191=0/{clock.OverlayAge}"),"overlay");
+            if(role==0)for(var e=data.Effects;e!=null;e=e.Next)
+                Check(effects.Remove($"{e.Animation}={e.Id}/{e.Age}"),"cast effect");
+            if(clock.SparkAge!=0)Check(effects.Remove($"{(clock.BlockSparkDuration>0?guardSpark[role]:sparks[role])}=-1/{clock.SparkAge}"),"normal spark");
+            Check(effects.Count==clock.MeterCount && effects.All(x=>x.StartsWith("6000=6000/")),"effects");
+            if(role==1)
+            {
+                var c=data.Recovery!.Cursor;
+                Check(motion[t][3]==$"{c?.PositionY??0:x8}/{c?.VelocityY??0:x8}/3eb33333/c0900000","vertical");
+            }
+            if(!data.ContinueSession || data.Recovery?.ReturnFrame<0)continue;
+            var sig=root.Signals!;
+            var hit=root.Hit;
+            string Target(int target)=>target<0?"0/-1":$"1/{56+target}";
+            int move=hit is {Clock.Reaction.TerminalRequested:false} || root.Block?.Impact!=null?65536:root.State==200?131072:32768;
+            var line=$"{sig.MoveHit}/{sig.MoveHit+sig.MoveGuarded}/{sig.MoveGuarded}/{sig.Countered}/{Bool(sig.InGuardDistance)}/{Bool(sig.Guarded)}/{Target(sig.TargetSeat)}/{Target(sig.TargetedBySeat)}/{(hit is {Paid:false}?hit.Damage:0)}/{sig.ReceivedHits}/{hit?.Clock.Shake??root.Block?.Impact?.Shake??0}/{hit?.Clock.Hit??root.Block?.Impact?.Hit??-1}/1/{move}/{(role==0?0:data.Recovery!.Cursor!.GroundSpeed)}";
+            if(role==1)
+            {
+                var cursor=data.Recovery!.Cursor!;
+                var a=cursor.ThrowImmune;
+                var b=cursor.AllImmune;
+                Check(motion[t][4]==$"{hit?.Clock.Shake??root.Block?.Impact?.Shake??0}/{hit?.Clock.Hit??root.Block?.Impact?.Hit??-1}/{sig.FallTime}/{cursor.FallCount}/false/false/{cursor.DownTime}/{cursor.GroundSpeed}" &&
+                    motion[t][5]==$"1/{move}/{a}/{(a>0?9344:0)}/{b}/{(b>0?7:0)}","fall replacement or immunity");
+            }
+            Check(line==flags[t][2+role],$"role {role} ledger {line} native {flags[t][2+role]}");
+            if(sig.Countered>0 && hit==null && s.Fighter(1-id).SourceActualNeutralHost!.Root.Hit is {Paid:false})counters++;
+        }
+        string sounds=string.Concat(requests.Where(r=>r.Kind=="sound" || r.Aux?.Kind=="commonsound")
+            .Select(r=>r.Aux is {} cue?$"{r.Seat}/{cue.A}/{cue.B}/{cue.C},":$"{r.Seat}/{r.Group}/{r.Sample}/{r.Channel},"));
+        Check(row[10]==sounds+"-","sound "+sounds+" native "+row[10]);
+        var payments=result.Events.Where(e=>e.Type==BattleEventType.Hit).ToArray();
+        int[] loss=Enumerable.Range(0,2).Select(i=>t==0?0:int.Parse(rows[t-1][i+8].Split('/')[7])-int.Parse(row[i+8].Split('/')[7])).ToArray();
+        Check(payments.Length==loss.Count(d=>d>0) && payments.All(p=>p.Amount==loss[p.SourceFighterId==seat?1:0] &&
+            p.Amount>0 && p.MoveId==(t==249?"source-state-2020":"source-state-200")),"settlement");
+        int guarded=result.Events.Count(e=>e.Type==BattleEventType.Blocked);
+        Check(guarded==(blocking && t==476?1:0),"blocked receipt");
+        steps++;paid+=payments.Length;blocks+=guarded;
+    }
+    Check(binds==21 && destroy==1 && paid==(blocking || stop<600?1:route=="whiff"?2:3),"object or payment count");
+    if(stop==600)
+    {
+        Reject(()=>sim.Step(s,FrameInput.Empty(600)));
+        Check(s.Fighters.All(f=>f.SourceActualNeutralHost!.Root is {State:0,Hit:null,Signals:{MoveHit:0,MoveGuarded:0,Countered:0,TargetSeat:-1,TargetedBySeat:-1}} r &&
+            (r.Session?.Count??0)==paid-1),"terminal");
+    }
+    hits+=paid;draws+=rng.State.Draws;
+    Console.WriteLine($"{key} steps={s.Frame} payments={paid} draws={rng.State.Draws}");
+}
+Check(steps==9352 && hits==34 && blocks==4 && counters==2 && draws==240481,"matrix");
+Console.WriteLine($"PASS steps={steps} hits={hits} counters={counters} blocks={blocks} draws={draws} rejects={refusals}");

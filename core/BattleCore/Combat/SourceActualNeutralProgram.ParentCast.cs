@@ -52,7 +52,7 @@ public sealed partial class SourceActualNeutralProgram
 
     // One transaction. Controller expressions use the same ordered/eager CNS evaluator
     // as the root globals, including the actual command comparison and random cursor.
-    private sealed class CastPass(CastBody body,SourcePublicCast prior,SourceRandomFrame random,int seat,int tick,ActualRunTrace trace)
+    private sealed partial class CastPass(CastBody body,SourceOwnedKnockout? fall,SourcePublicCast prior,SourceRandomFrame random,int seat,int tick,ActualRunTrace trace)
     {
         internal SourcePublicCast Data=prior;
         internal SourceActualNeutralFrame? Parent;
@@ -122,6 +122,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")
             {
+                if(fall!=null && ResolveFall(fall,key,f,enemy) is {} resolved)return resolved;
                 if(key=="p2movetype" && enemy.State==2010)return "A";
                 if(key=="p2statetype" && enemy.State==5000 && enemy.Time>0)return "A";
                 if(f.State==5000 && f.Time>0)
@@ -135,7 +136,7 @@ public sealed partial class SourceActualNeutralProgram
                     if(key=="ctrl")return 0f;
                     if(key=="movetype")return Field(state.GetProperty("header"),"movetype");
                     if(key is "movehit" or "movecontact" && Parent!=null && Data.Contact!=null)
-                        return (float)(enemy.Time+1);
+                        return (float)((Data.Recovery?.FallTime??enemy.Time)+1);
                 }
             }
             if(kind=="redirect" && Parent!=null && args[0].GetProperty("value").GetString()=="root" &&
@@ -176,6 +177,11 @@ public sealed partial class SourceActualNeutralProgram
         internal void Execute(SourceActualNeutralProgram actor,ref SourceActualNeutralFrame f,int player,
             Func<JsonElement,object> eval,Func<JsonElement,bool> all)
         {
+            if(fall!=null && (IsFalling(f) || f.State==5000 && f.Time==Data.Contact?.Shake))
+            {
+                AdvanceFall(fall,ref f,player,tick,trace.requests);
+                return;
+            }
             if(f.State==5000)
             {
                 // Pinned common1 IkSys_GetHitShaking, fall anim type Back.
@@ -188,6 +194,7 @@ public sealed partial class SourceActualNeutralProgram
                     Data=Data with{Contact=hit with{Paid=true}};
                 }
                 // char.go decrements hit time on the action that exhausts shake.
+                if(Data.Recovery is {} recovery)Data=Data with{Recovery=recovery with{FallTime=f.Time+1}};
                 if(f.Time+1==hit.Shake)Data=Data with{Contact=Data.Contact! with{HitTime=hit.HitTime-1}};
                 f=f with{Animation=body.ShakeAir,AirTime=1,Time=f.Time+1};
                 trace.requests.Add(new(player,5000,508,"aux"){Aux=new("forcefeedback",508,15,140,0,0)});
@@ -271,7 +278,8 @@ public sealed partial class SourceActualNeutralProgram
                             Data=Data with{Helper=Data.Helper! with{Override=Int(e,"stateno")}};
                             Aux(n,line,kind,Data.Helper.Override);break;
                         case "destroyself":
-                            Data=Data with{Helper=null};Aux(n,line,kind);return;
+                            Data=Data with{Helper=null,Recovery=Data.Recovery is {} live?live with{RetiredFrame=tick}:null};
+                            Aux(n,line,kind);return;
                         case "changestate":
                             int next=Int(e,"value");
                             if(next is not(0 or 2010))throw new ArgumentException("Unlinked alternate exit.");
@@ -342,35 +350,42 @@ public sealed partial class SourceActualNeutralProgram
         var a=seat==0?pair.P1:pair.P2;
         var b=seat==0?pair.P2:pair.P1;
         int tick=pair.Frame;
-        if(data==null || tick>=600 || (seat==0?input.Player2:input.Player1)!=0)
+        var peerKey=seat==0?input.Player2:input.Player1;
+        if(data==null || tick>=600 || data.Recovery==null && peerKey!=0)
             throw new ArgumentException("Unexpected input or cast lifetime.");
         var rng=new SourceRandomFrame(pair.Random);
         var trace=new ActualRunTrace();
-        var pass=new CastPass(owner._cast!,data,rng,seat,tick,trace);
+        var pass=new CastPass(owner._cast!,owner._castFall,data,rng,seat,tick,trace);
         var commands=pass.Sample(seat==0?input.Player1:input.Player2,a.Facing);
+        var peerCommands=data.Recovery==null?[]:peer.SampleAfterRise(ref pass.Data,peerKey,tick,b.Facing);
         pass.Prepare();
         if(!pass.Frozen)
         {
             // Sort existing actors before prepare. A newborn is appended after both roots.
-            bool peerFirst=seat==1 && a.State is not(200 or 2010);
+            bool peerFirst=b.State==200 || seat==1 && a.State is not(200 or 2010) &&
+                b.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110);
             bool queued=data.Helper!=null;
             if(a.State is 0 or 20)a=owner.Prepare(a,commands.Where(x=>x is "holdfwd" or "holdback").ToHashSet());
-            void Peer()=>b=peer.ActRoot(b,a,[],1-seat,tick,null,owner.SourceFront,rng,trace,cast:pass);
+            if(data.Recovery is {ReturnFrame:>=0})b=peer.Prepare(b,peerCommands);
+            int PeerFront()=>owner._castFall is {} fall &&
+                (b.State is 5030 or 5035 or 5050 || b.State==5000 && b.Time>0)?fall.ReceiverAirFront:peer.SourceFront;
+            void Peer()=>b=peer.ActRoot(b,a,peerCommands,1-seat,tick,null,
+                owner.SourceFront+PeerFront()-peer.SourceFront,rng,trace,cast:pass);
             void ObjectSlot()
             {
                 if(pass.Data.Helper is not {} h)return;
                 pass.Parent=a;
                 var child=new SourceActualNeutralFrame(a.Owner,h.State,0,h.Time,h.State,h.Time,a.Facing,h.X,0,0,new int[60]);
-                owner.ActRoot(child,b,[],seat,tick,null,peer.SourceFront,rng,trace,cast:pass);
+                owner.ActRoot(child,b,[],seat,tick,null,PeerFront(),rng,trace,cast:pass);
                 pass.Parent=null;
             }
             if(peerFirst && pass.Data.Pause==0)Peer();
-            a=owner.ActRoot(a,b,commands,seat,tick,null,peer.SourceFront,rng,trace,cast:pass);
+            a=owner.ActRoot(a,b,commands,seat,tick,null,PeerFront(),rng,trace,cast:pass);
             if(queued)ObjectSlot();
             if(!peerFirst && pass.Data.Pause==0)Peer();
             if(!queued)ObjectSlot();
             pass.Collide(peer,a,ref b);
-            if(a.Attack is {HitDefActive:true} && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)
+            if((a.Attack is {HitDefActive:true} || b.Attack is {HitDefActive:true}) && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)
                 throw new ArgumentException("Unproved fallback punch collision.");
         }
         data=pass.Data;
