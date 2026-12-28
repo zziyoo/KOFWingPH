@@ -112,8 +112,17 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     "roundstate"=>(float)round,"gametime"=>(float)frame,"ctrl"=>Data.Control?1f:0f,
                     "life"=>(float)(program.SourceLife-Data.Damage),"teamside"=>(float)(seat+1),
-                    "numenemy" or "palno" or "roundno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
-                    "numpartner" or "roundsexisted" or "hitpausetime" or "winko"=>0f,
+                    "roundno"=>(float)(Data.Match?.Clock.Number??1),
+                    "roundsexisted"=>(float)((Data.Match?.Clock.Number??1)-1),
+                    "winko" or "win"=>round>=3?1f:0f,
+                    "pos y" when Data.Match?.Jump is {} jump=>F(jump.PositionY),
+                    "vel y" when Data.Match?.Jump is {} leap=>F(leap.VelocityY),
+                    "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47=>
+                        (float)program._match!.Jump.AnimTime(f.Animation,f.AirTime),
+                    "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
+                    "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??0),
+                    "numenemy" or "palno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
+                    "numpartner" or "hitpausetime"=>0f,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),
                     "p2statetype" when Session!=null=>Posture(peer()),
@@ -124,6 +133,8 @@ public sealed partial class SourceActualNeutralProgram
                     "teammode"=>"single","turns"=>"turns",
                     "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,
                     "movecontact"=>(float)Data.MoveContact,
+                    "animtime" when Data.Match!=null&&f.Animation is 180 or 181=>
+                        (float)program._match!.Victory.AnimTime(f.Animation,f.AirTime),
                     "animtime" when f.Animation is >=120 and <=151=>(float)(Session?.OwnGuard??lib.Guard).AnimTime(f.Animation,f.AirTime),
                     "animtime"=>(float)(f.Animation>=5000?lib.Receiver.AnimTime(f.Animation,f.AirTime):
                         f.AirTime-lib.Durations[f.Animation].Sum()),
@@ -134,7 +145,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(key=="numhelper")
                 {
                     int h=(int)N(0);
-                    return h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
+                    return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
                 if(key=="numtarget")return N(0)==(f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
@@ -157,7 +168,9 @@ public sealed partial class SourceActualNeutralProgram
                 if(whom is "enemy" or "enemynear" && (!indexed||Number(eval(target.GetProperty("args")[0]))==0))
                     return field switch
                     {
-                        "roundsexisted"=>0f,"name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
+                        "roundsexisted"=>(float)((Data.Match?.Clock.Number??1)-1),
+                        "vel y" when Data.Match!=null=>F(peer().Match!.Knockout?.VelocityY??0),
+                        "name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
                         "life"=>(float)((program.Foreign??program).SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
                         "statetype"=>Posture(peer()),"movetype"=>MoveType(enemy),
                         "facing"=>(float)enemy.Facing,"movehit"=>peer().Guarded?0f:(float)peer().MoveContact,
@@ -174,6 +187,18 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     if(index<0||index>=(Session?.OwnGuard??lib.Guard).Elements(f.Animation))return 0f;
                     tick=(Session?.OwnGuard??lib.Guard).ElementTime(f.Animation,f.AirTime,index+1);
+                }
+                else if(Data.Match?.Jump!=null&&f.Animation is >=40 and <=47)
+                {
+                    var action=program._match!.Jump;
+                    if(index<0||index>=action.Elements(f.Animation))return 0f;
+                    tick=action.ElementTime(f.Animation,f.AirTime,index+1);
+                }
+                else if(Data.Match!=null&&f.Animation is 180 or 181)
+                {
+                    var win=program._match!.Victory;
+                    if(index<0||index>=win.Elements(f.Animation))return 0f;
+                    tick=win.ElementTime(f.Animation,f.AirTime,index+1);
                 }
                 else if(f.Animation>=5000)
                 {
@@ -223,7 +248,8 @@ public sealed partial class SourceActualNeutralProgram
                     int slot=effect.GetProperty("slot").GetInt32();
                     float value=Value();
                     if(effect.GetProperty("bank").GetString()=="fvar" && slot==1 && kind=="varset")float1=Bits(value);
-                    else if(effect.GetProperty("bank").GetString()=="var" && slot is 2 or 5 or 8 or 9 or 10 or 11 or 12 or 13 or 14 &&
+                    else if(effect.GetProperty("bank").GetString()=="var" &&
+                            (slot is 2 or 5 or 8 or 9 or 10 or 11 or 12 or 13 or 14||slot==17&&Data.Match!=null)&&
                             value==MathF.Truncate(value))
                         bank[slot]=checked((kind=="varadd"?bank[slot]:0)+(int)value);
                     else throw new ArgumentException("Unproved global write "+slot);
@@ -243,8 +269,10 @@ public sealed partial class SourceActualNeutralProgram
                     break;
                 case "helper":
                     int id=effect.GetProperty("id").GetInt32();
-                    if(frame!=program.MeterBirth)throw new ArgumentException("Late round helper.");
-                    if(state==5900 && id==lib.Switch.State && !Data.SwitchAlive)Data=Data with{SwitchAlive=true};
+                    if(id==program._match?.FlashId&&state==-2&&Data.Match?.FlashTime==-1&&round>=3)
+                        Data=Data with{Match=Data.Match with{FlashTime=0}};
+                    else if(frame!=(Data.Match?.MeterBirth??program.MeterBirth))throw new ArgumentException("Late round helper.");
+                    else if(state==5900 && id==lib.Switch.State && !Data.SwitchAlive)Data=Data with{SwitchAlive=true};
                     else if(state==-2 && id==program._display!.State && meter==0)meter=id;
                     else throw new ArgumentException("Unproved round child.");
                     spawn(seat,id);
@@ -291,6 +319,23 @@ public sealed partial class SourceActualNeutralProgram
                 f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=Bits(1),DefenseMulDelay=true,
                     NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
             }
+            if(Data.Match is {} match)
+            {
+                if(match.Jump is {} jump)
+                {
+                    var next=program._match!.Jump.Step(ref f,jump,input.Contains("holdup"),seat,requests);
+                    Data=Data with{Control=next?.Control??true,Match=match with{Jump=next}};
+                    if(next!=null)return f;
+                }
+                if(f.State==5900&&match.Clock.Number==2&&Data.Countdown>0)
+                    return f with{Time=f.Time+1,AirTime=f.AirTime+1};
+                if(f.State is 180 or 181 or 182)
+                {
+                    bool asserted=program._match!.Victory.Step(ref f,seat,random,requests);
+                    Data=Data with{HideBar=Data.HideBar||asserted,Match=match with{Clock=match.Clock with{RoundNotOver=asserted}}};
+                    return f;
+                }
+            }
             if(f.State==193)
             {
                 int start=requests.Count;
@@ -307,8 +352,8 @@ public sealed partial class SourceActualNeutralProgram
             if(f.State is 200 or 205)
             {
                 var normal=Normal(f.State);
-                f=normal.Step(f,frame,seat,random,requests,motion,(F(enemy.PositionX)-F(f.PositionX))*f.Facing);
-                Data=Data with{Control=f.State==0||normal.Control(f.Time),
+                f=normal.Step(f,frame,seat,random,requests,motion,(F(enemy.PositionX)-F(f.PositionX))*f.Facing,round>=3);
+                Data=Data with{Control=f.State==0||round<3&&normal.Control(f.Time),
                     MoveContact=f.Attack==null||Data.MoveContact==0?0:Data.MoveContact+1};
                 return f;
             }

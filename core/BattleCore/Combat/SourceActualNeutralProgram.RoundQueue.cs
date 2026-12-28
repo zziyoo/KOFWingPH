@@ -13,10 +13,21 @@ public sealed partial class SourceActualNeutralProgram
         var lib=_battle!;
         int frame=input.Frame;
         _session?.ValidateLedger(a,b);
+        ValidateMatch(a,b);
+        if(a.OwnedRound!.Match?.Clock.Over==true)
+        {
+            a=_match!.Restart(this,a);
+            b=_match.Restart(this,b);
+        }
+        if(_match!=null)
+        {
+            bool peerFirst=a.OwnedRound!.Foreign;
+            var action=peerFirst?input.Player2:input.Player1;
+            var otherKey=peerFirst?input.Player1:input.Player2;
+            if((action==InputBits.Up||(peerFirst?b:a).OwnedRound!.Match!.Jump!=null)&&otherKey!=0)
+                throw new ArgumentException("Unlinked interaction during a jump.");
+        }
         if(HasCrossing)PrepareCrossing(ref a,ref b,input);
-        var previous=new[]{a,b};
-        var roots=new[]{a.Root,b.Root};
-        var hosts=new[]{a,b};
         var cmd=new HashSet<string>[2];
         var pass=new RoundPass[2];
         // Explicit screenpack contract: start.waittime=2, ctrl.time=2,
@@ -28,10 +39,15 @@ public sealed partial class SourceActualNeutralProgram
             if(!(asserted&&remaining==3))remaining--;
         }
         int phase=remaining>3?0:remaining>0?1:2;
+        if(_match!=null)PrepareMatch(ref a,ref b,remaining,out phase);
+        var previous=new[]{a,b};
+        var roots=new[]{a.Root,b.Root};
+        var hosts=new[]{a,b};
+        int birth=a.OwnedRound!.Match?.MeterBirth??MeterBirth;
         var queue=new List<RoundSlot>(6);
         void Append(int seat,int id)
         {
-            if(frame!=MeterBirth||queue.Any(slot=>slot.Seat==seat&&slot.Helper==id))
+            if(frame!=birth&&id!=_match?.FlashId||queue.Any(slot=>slot.Seat==seat&&slot.Helper==id))
                 throw new ArgumentException("Duplicate or late first-round helper.");
             queue.Add(new(seat,id,2,queue.Count));
         }
@@ -48,6 +64,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             queue.Add(new(i,0,root.Attack!=null?5:MoveType(root)=="H"?3:4,i));
             if(root.Owned is {HelperId: not 0})queue.Add(new(i,_display!.State,2,2+i*2));
+            if(hosts[i].OwnedRound!.Match?.FlashTime>=1)queue.Add(new(i,_match!.FlashId,2,3+i*2));
             if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));
         }
         queue.Sort((x,y)=>x.Priority!=y.Priority?y.Priority.CompareTo(x.Priority):x.SpawnOrder.CompareTo(y.SpawnOrder));
@@ -129,17 +146,25 @@ public sealed partial class SourceActualNeutralProgram
                 // action, before the queued meter reads its owner's power.
                 var own=previous[i].OwnedRound!;
                 var other=previous[j].OwnedRound!;
-                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0})
+                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Knockout is {ActiveTicks:0})
                 {
                     bool guarded=own.GuardHit!=null;
                     var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
                     int damage=guarded?0:_session!=null?_session.Contact.Damage(own.Foreign,hit.Damage):
                         own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
+                    if(own.Match?.Knockout is {ActiveTicks:0})
+                    {
+                        int life=Foreign!.SourceLife-p.Data.Damage;
+                        if(life<=0||damage<life)throw new ArgumentException("Unfunded lethal receipt.");
+                        damage=life;
+                        var sound=_match!.Peer.GetProperty("koSound");
+                        requests.Add(new(i,roots[i].State,0,"sound",sound[0].GetInt32(),sound[1].GetInt32(),-1));
+                    }
                     p.Data=p.Data with{Damage=p.Data.Damage+damage};
                     requests.Add(new(j,own.Duel?.OriginState??hit.Id,0,guarded?"block":"payment",damage));
                 }
-                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0})
+                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Knockout is {ActiveTicks:0})
                 {
                     var hit=_session?.Incoming(other)??lib.Normal.HitFor(previous[i].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};
@@ -148,7 +173,8 @@ public sealed partial class SourceActualNeutralProgram
             }
             // The child has no movement prepare. Newborns do not participate
             // in this tick's commandUpdate. Their body runs at their own slot.
-            if(slot.Helper==lib.Switch.State)
+            if(slot.Helper==_match?.FlashId)p.StepFlash();
+            else if(slot.Helper==lib.Switch.State)
             {
                 if(!p.Data.SwitchAlive)throw new ArgumentException("Revived command helper.");
                 var result=lib.Switch.Step(k>=oldCount,phase,cmd[i].ToArray(),k>=oldCount?[]:cmd[i].ToArray(),
@@ -160,9 +186,11 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var f=roots[i];
                 var o=f.Owned!;
-                if(slot.Helper!=o.HelperId||o.HelperTime!=frame-MeterBirth)throw new ArgumentException("Foreign meter slot.");
-                var ids=_display!.StepRound(i,o.DisplayIds.ToArray(),f.Variables.ToArray(),f.Power,phase,f.State,
-                    (line,kind,x,y,z,w)=>p.Aux(slot.Helper,line,kind,x,y,z,w),out _,out _);
+                if(slot.Helper!=o.HelperId||o.HelperTime!=frame-birth)throw new ArgumentException("Foreign meter slot.");
+                void Emit(int line,string kind,int x,int y,int z,int w)=>p.Aux(slot.Helper,line,kind,x,y,z,w);
+                var ids=_match!=null?_match.Victory.StepDisplay(i,o.DisplayIds.ToArray(),f.Variables.ToArray(),
+                    f.Power,phase,f.State,Emit,out _,out _):
+                    _display!.StepRound(i,o.DisplayIds.ToArray(),f.Variables.ToArray(),f.Power,phase,f.State,Emit,out _,out _);
                 roots[i]=f with{Owned=o with{HelperTime=o.HelperTime+1,DisplayIds=Array.AsReadOnly(ids)}};
             }
         }
@@ -224,6 +252,12 @@ public sealed partial class SourceActualNeutralProgram
                 guarded?h.GuardSoundSample:h.SoundSample,-1));
             pass[i].Aux(200,attack.HitDefSite,guarded?"guardspark":"hitspark",
                 guarded?h.GuardSpark:h.Spark,h.SparkX,h.SparkY,j);
+        }
+        if(_match!=null)
+        {
+            int actor=pass[0].Data.Foreign?1:0;
+            var d=pass[1-actor].Data;
+            pass[1-actor].Data=d with{Match=d.Match! with{Clock=pass[actor].Data.Match!.Clock}};
         }
         SourceActualNeutralHostState Commit(int i)=>hosts[i] with{Root=roots[i],OwnedRound=pass[i].Data};
         var first=Commit(0);var second=Commit(1);

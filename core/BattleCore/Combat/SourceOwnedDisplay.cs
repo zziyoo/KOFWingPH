@@ -165,6 +165,16 @@ internal sealed class SourceOwnedDisplay
                     if (!live.Contains(id)) break;
                     var scale = effect.GetProperty("scale");
                     float sx = Eval(scale[0]), sy = Eval(scale[1]);
+                    // Only the separate match entry admits earned stocks.
+                    // The source bar fills again after each whole thousand.
+                    if (power >= 1000)
+                    {
+                        if (power >= 3000 || sx != (power % 1000) / 1000f || sy != 1)
+                            throw new ArgumentException("Unproved remaining gauge scale.");
+                        request?.Invoke(line, "modifyexplod-f32", id,
+                            BitConverter.SingleToInt32Bits(sx), BitConverter.SingleToInt32Bits(sy), 0);
+                        break;
+                    }
                     if (sx != power / 1000f || sy != 1) throw new ArgumentException("Unproved gauge scale.");
                     if (power == 0) request?.Invoke(line, kind, id, (int)sx, (int)sy, 0);
                     else request?.Invoke(line, "modifyexplod-f32", id,
@@ -175,5 +185,17 @@ internal sealed class SourceOwnedDisplay
             }
         }
         return live.Order().ToArray();
+    }
+
+    // The match owner binds the private product and verifies the exact
+    // previous IDs and committed result. Old entry points keep their limits.
+    internal int[] RunMatch(int seat, int[] prior, int[] bank, int power, int phase, int rootState,
+        Action<int,string,int,int,int,int>? request, out int visits, out int fired)
+    {
+        if (seat is not (0 or 1) || prior==null || bank is not {Length:60} ||
+            power is <0 or >=3000 || phase is <0 or >4 || rootState is <0 or 900 or 950 ||
+            bank[12]!=0 || bank[13]!=0 || bank[14]!=0)
+            throw new ArgumentException("Unproved normal-mode match display.");
+        return Run(seat,prior,bank,power,request,out visits,out fired,phase,rootState);
     }
 }

@@ -536,13 +536,13 @@ public sealed partial class SourceActualNeutralProgram
                         }
                         throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                     case "playsnd":
-                        if(!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
+                        if(!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
                         if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
                         if(effect.TryGetProperty("randomModulo",out var mod))
                         {
-                            if(f.State is not(5000 or 5001)||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
+                            if(f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
                             trace.draws++;sample+=random.Next()%mod.GetInt32();
                         }
                         trace.requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
@@ -563,6 +563,8 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(prelude?.Round is {} round)
         {
+            if(round.Data.Match?.Knockout!=null)return round.AdvanceKo(f,trace.requests);
+            if(round.Data.Match?.Clock.Number==2&&f.State==5900)f=round.ReturnEntry(f,trace.requests);
             // The attacker still evaluated eligible ignorehitpause globals.
             if(f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
             if(round.Roll is {} roll&&f.State==roll.State)

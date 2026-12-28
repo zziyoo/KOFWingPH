@@ -25,7 +25,8 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(stage);
-        if(!source.HasBattle||source.Foreign is not {} peer||ownedSeat is not(0 or 1)||
+        if(source.HasMatch&&(stage.MinX!=FixedPoint.FromInt(-160)||stage.MaxX!=FixedPoint.FromInt(160))||
+           !source.HasBattle||source.Foreign is not {} peer||ownedSeat is not(0 or 1)||
            stage.MaximumFighterSeparation!=null||stage.MinimumFighterSeparation>FixedPoint.FromInt(source.HasRoundSession?34:59))
             throw new ArgumentException("Unproved mixed first-round source or geometry.");
         FighterDefinition Carrier(int seat)
@@ -54,13 +55,19 @@ public sealed partial class BattleSimulation
         if(source.HasRoundSession&&x>y)(x,y)=(y,x);
         int minimum=source.SourceFront+(source.Foreign??source).SourceFront+(source.HasRoundSession?1:26);
         bool suppressed=source.HasCrossing&&(a.OwnedRound!.Duel!.Crossing?.NoPush==true||b.OwnedRound!.Duel!.Crossing?.NoPush==true);
-        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||!suppressed&&y-x<minimum ||
+        int margin=a.OwnedRound?.Match?.Knockout!=null||b.OwnedRound?.Match?.Knockout!=null?0:32;
+        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+margin||y>right-margin||!suppressed&&y-x<minimum ||
             x< -600 || y>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
         string digest=SourceOwnedRound.Digest(a,b,random);
         FighterState Seat(SourceActualNeutralHostState h,int id)=>
             (h with{OwnedRound=h.OwnedRound! with{PairDigest=digest}}).Project(id,id==_foreignSeat?source.Foreign!.SourceLife:source.SourceLife);
-        var next=new BattleState(a.Frame,[Seat(a,0),Seat(b,1)],BattleState.CurrentStateVersion){SourceRandom=random};
+        source.ValidateMatch(a,b);
+        var one=Seat(a,0);
+        var two=Seat(b,1);
+        var outcome=a.OwnedRound?.Match?.Clock.Over==true?
+            RoundState.FromFinalHealth(RoundState.InProgress,one.Health,two.Health):RoundState.InProgress;
+        var next=new BattleState(a.Frame,[one,two],BattleState.CurrentStateVersion,outcome){SourceRandom=random};
         next.ValidateActualNeutralHost();
         return next;
     }
@@ -68,14 +75,14 @@ public sealed partial class BattleSimulation
     private BattleStepResult StepOwnedBattle(BattleState state,FrameInput input)
     {
         state.ValidateActualNeutralHost();
-        if(state.Frame!=input.Frame||state.Frame>=600||
+        if(state.Frame!=input.Frame||state.Frame>=(_ownedBattle!.HasMatch?SourceMatchSeat.MaxFrames:600)||
            state.Fighter(0).SourceActualNeutralHost is not {OwnedRound:not null} a ||
            state.Fighter(1).SourceActualNeutralHost is not {OwnedRound:not null} b)
             throw new ArgumentException("Missing first-round pair, bad input frame or time bound.");
         void CheckOwner(SourceActualNeutralHostState h,int seat)
         {
             bool foreign=seat==_foreignSeat;
-            if(_ownedBattle!.HasRoundSession!=(h.OwnedRound!.Duel!=null)||
+            if(_ownedBattle!.HasMatch!=(h.OwnedRound!.Match!=null)||_ownedBattle.HasRoundSession!=(h.OwnedRound.Duel!=null)||
                 _ownedBattle.HasCrossing!=(h.OwnedRound.Duel?.RollOwner!=null)||h.OwnedRound.Foreign!=foreign||_foreignSeat.HasValue!=(h.OwnedRound.MixedOwner!=null)||
                 h.Root.Owner!=(foreign?_ownedBattle!.Foreign!:_ownedBattle!).Owner)
                 throw new ArgumentException("First-round snapshot belongs to another roster.");
@@ -92,8 +99,14 @@ public sealed partial class BattleSimulation
                 "payment"=>BattleEventType.Hit,"block"=>BattleEventType.Blocked,_=>throw new ArgumentException("Unknown battle event.")},
             r.Seat,r.Kind is "payment" or "block"?1-r.Seat:r.Seat,"source-state-"+r.State,r.Kind=="payment"?r.Group:0)
             {ActualSound=r.Kind=="sound"?new ActualSourceSoundCue(r.Group,r.Sample,r.Channel,r.Site):null,
-             ActualAux=r.Aux}).ToArray();
-        if(events.Length>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Source action request capacity.");
+             ActualAux=r.Aux}).ToList();
+        if(next.Round.WinnerFighterId is int winner)
+        {
+            int first=input.Frame*BattleEvent.MaxEventsPerFrame+events.Count;
+            events.Add(new(input.Frame,first,BattleEventType.Knockout,winner,1-winner,null,0));
+            events.Add(new(input.Frame,first+1,BattleEventType.RoundEnded,winner,-1,null,(int)next.Round.Outcome));
+        }
+        if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Source action request capacity.");
         return new(state.Frame,next.Frame,input,next,events:events);
     }
 }

@@ -60,6 +60,7 @@ public sealed partial class SourceActualNeutralProgram
         if(_duel==null)return h;
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
             OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
+                Match=_match==null?null:new(MatchDigest,_match.Start(1,0,0),h.Root.PositionX,facing,[]),
                 Duel=HasRoundSession?new(facing){RollOwner=HasCrossing?SourcePeerRoll.Digest:null}:null}};
     }
 
@@ -109,7 +110,7 @@ public sealed partial class SourceActualNeutralProgram
                 else if(f.Attack!=null)
                     Data=Data with{Control=next.Attack==null,MoveContact=next.Attack==null||Data.MoveContact==0?0:Data.MoveContact+1};
             }
-            if(f.State is 5900 or 192)ApplyIntro(trace.requests);
+            if(f.State is 5900 or 192&&Data.Match?.Clock.Number!=2)ApplyIntro(trace.requests);
             requests.AddRange(trace.requests);
             return next;
         }

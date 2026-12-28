@@ -10,6 +10,14 @@ public sealed partial class SourceActualNeutralProgram
         {
             return name switch
             {
+                "alive" when Data.Match!=null=>Data.Damage<program.Foreign!.SourceLife?1f:0f,
+                "life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-Data.Damage),
+                "roundno" when Data.Match!=null=>(float)Data.Match.Clock.Number,
+                "roundsexisted" when Data.Match!=null=>(float)(Data.Match.Clock.Number-1),
+                "pos y" when Data.Match?.Knockout is {} y=>F(y.PositionY),
+                "vel y" when Data.Match?.Knockout is {} v=>F(v.VelocityY),
+                "animtime" when Data.Match?.Knockout!=null&&f.Animation>=5000=>
+                    (float)program._match!.Knockout.AnimTime(f.Animation,f.AirTime),
                 "statetype"=>Posture(Data),"p2statetype"=>Posture(peer()),
                 "movetype"=>MoveType(f),"p2movetype"=>MoveType(enemy),
                 "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,"movecontact"=>(float)Data.MoveContact,
@@ -38,7 +46,7 @@ public sealed partial class SourceActualNeutralProgram
         if(src.Attack is not {HitDefActive:true} activation)return;
         if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
         if(!geometry.Contact(owned,src,target))return;
-        if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=8)
+        if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(_match==null?8:SourceMatchSeat.MaxContacts))
             throw new ArgumentException("Ground contact count outside the verified domain.");
         var h=geometry.Hit(owned,src.PreviousState,src.State);
         bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat;
@@ -56,10 +64,21 @@ public sealed partial class SourceActualNeutralProgram
             if(target.State!=0 && !(target.State==5001 && defender.Reaction!=null &&
                 pass[i].Data.LastContact<activation.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
-            var clock=owned?Foreign!.ForeignHitClock(this,target.Facing,origin).Enter(false):
-                _battle!.Receiver.Enter(target.Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
             roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
-            pass[j].Data=defender with{Control=false,Reaction=clock,Received=defender.Received+1,Duel=origin};
+            var receipt=defender with{Control=false,Received=defender.Received+1,Duel=origin};
+            if(_match!=null&&defender.Damage+geometry.Damage(owned,h.Damage)>=(owned?Foreign!:this).SourceLife)
+            {
+                if(!owned||target.State!=0||src.State!=200||src.PreviousState!=0)
+                    throw new ArgumentException("No lethal receiver for this contact.");
+                var cursor=_match.Knockout.Enter(roots[j],h);
+                pass[j].Data=receipt with{Match=defender.Match! with{Knockout=cursor}};
+            }
+            else
+            {
+                var clock=owned?Foreign!.ForeignHitClock(this,target.Facing,origin).Enter(false):
+                    _battle!.Receiver.Enter(target.Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
+                pass[j].Data=receipt with{Reaction=clock};
+            }
         }
         // Native WinMUGEN compatibility consumes the first pause tick on
         // collision. The receiver's independent shake clock starts next Step.
@@ -69,6 +88,7 @@ public sealed partial class SourceActualNeutralProgram
             Hits=data.Hits+(guarded?0:1),Blocks=data.Blocks+(guarded?1:0)};
         requests.Add(new(i,src.State,activation.HitDefSite,"sound",guarded?h.GuardSoundGroup:h.SoundGroup,
             guarded?h.GuardSoundSample:h.SoundSample,-1));
+        if(_match!=null)pass[i].Data=_match.Impact(pass[i].Data,guarded?h.GuardSpark:h.Spark,guarded,frame);
         pass[i].Aux(src.State,activation.HitDefSite,guarded?"guardspark":"hitspark",guarded?h.GuardSpark:h.Spark,
             h.SparkX,h.SparkY,j);
     }

@@ -25,12 +25,13 @@ public sealed partial class SourceActualNeutralProgram
                 var y=target.OwnedRound!;
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Knockout is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.GuardHit is {ActiveTicks:0}?1:0);
-                int power=own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
+                int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
                 int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
-                if(x.Damage!=Hits(x)*Contact.Damage(x.Foreign,other.Damage)||actor.Root.Power!=power||
+                if(x.Damage!=Math.Min(x.Foreign?1200:1500,Hits(x)*Contact.Damage(x.Foreign,other.Damage))||
+                    actor.Root.Power!=power||power>=3000||
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
                     x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205):
                         x.Duel.OriginState is not(200 or 201)))
@@ -84,9 +85,9 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Knockout?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
     private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null?"A":
-        f.State is 5000 or 5001 or 150 or 151 or 152 or 153?"H":"I";
+        f.State is 5000 or 5001 or 5030 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
@@ -99,7 +100,7 @@ public sealed partial class SourceActualNeutralProgram
             bool touched=d.LastContact>=attack.EntryFrame;
             int contact=touched?host.Frame-d.LastContact-cursor.AttackPauseTicks:0;
             if(attack.EntryFrame<0||attack.EntryFrame>host.Punch!.LastPressFrame||
-                d.Control!=(!d.Foreign&&s.Contact.Owned(f.State).Control(f.Time))||
+                d.Control!=(!d.Foreign&&d.Match?.Clock.Phase is not(3 or 4)&&s.Contact.Owned(f.State).Control(f.Time))||
                 d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
                 attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched))
                 throw new ArgumentException("Invalid contact, cancellation or control window.");
@@ -148,6 +149,26 @@ public sealed partial class SourceActualNeutralProgram
         var f=host.Root;
         var data=host.OwnedRound!;
         var s=data.Duel!;
+        if(_match!=null&&!data.Foreign&&(raw==InputBits.Up||data.Match!.Jump!=null))
+        {
+            if(phase!=2||raw is not(InputBits.Up or InputBits.None)||host.LastDirection!=0||
+               host.Punch!.Held||opponent.Root.State!=0||opponent.Root.Animation!=0||
+               opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control)
+                throw new ArgumentException("Unlinked jump command or opponent.");
+            var m=data.Match!;
+            if(m.Jump==null)
+            {
+                // char.go:12244 checks the up direction before the negative states.
+                if(!data.Control||f.State!=0||f.Animation!=0||f.VelocityX!=0||
+                   m.LastDown>=0&&frame-m.LastDown<=19)
+                    throw new ArgumentException("Jump requires stationary control.");
+                f=f with{State=40,PreviousState=f.State,Time=0};
+                m=m with{Jump=_match.Jump.Enter(f,(F(opponent.Root.PositionX)-F(f.PositionX))*f.Facing)};
+                commands.Add("up");
+            }
+            if(raw==InputBits.Up)commands.Add("holdup");
+            return host with{Root=f,Frame=frame+1,OwnedRound=data with{Match=m,Intro=false,HideBar=false,ThrowImmunity=false}};
+        }
         if(HasCrossing&&data.Foreign&&raw is Chord or InputBits.SourceZ)
         {
             // Only one neutral edge with a forced release is linked. A
@@ -158,10 +179,11 @@ public sealed partial class SourceActualNeutralProgram
                 OwnedRound=data with{Intro=false,HideBar=false,ThrowImmunity=false}};
         }
         bool punch=raw==InputBits.LightPunch, down=raw.HasFlag(InputBits.Down);
+        if(down&&data.Match!=null)data=data with{Match=data.Match with{LastDown=frame}};
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
-        if(raw!=0 && (phase!=2||data.Reaction!=null||f.ContactFreeze>0||
+        if(raw!=0 && (phase!=2||data.Match?.Knockout!=null||opponent.OwnedRound?.Match?.Knockout!=null||data.Reaction!=null||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
             punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||

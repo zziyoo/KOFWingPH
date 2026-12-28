@@ -113,16 +113,16 @@ internal sealed class SourceOwnedNormal
     }
 
     private static string Kind(JsonElement r)=>r.GetProperty("kind").GetString()!;
-    private bool Enabled(JsonElement r,int time,int previous,float distance,SourceRandomFrame? random)
+    private bool Enabled(JsonElement r,int time,int previous,float distance,SourceRandomFrame? random,bool won=false)
     {
-        bool Pass(JsonElement e)=>Eval(e,time,previous,distance,random)!=0;
+        bool Pass(JsonElement e)=>Eval(e,time,previous,distance,random,won)!=0;
         return r.GetProperty("all").EnumerateArray().All(Pass) && r.GetProperty("group").EnumerateArray().All(Pass);
     }
     // Variable reads are specialized after proving their values in CheckBank.
-    private float Eval(JsonElement e,int time,int previous,float distance,SourceRandomFrame? random)
+    private float Eval(JsonElement e,int time,int previous,float distance,SourceRandomFrame? random,bool won=false)
     {
         var a=e.GetProperty("args");
-        float Arg(int n)=>Eval(a[n],time,previous,distance,random);
+        float Arg(int n)=>Eval(a[n],time,previous,distance,random,won);
         string k=e.GetProperty("value").GetString()!;
         static float Flag(bool b)=>b?1:0;
         switch(e.GetProperty("kind").GetString())
@@ -131,7 +131,7 @@ internal sealed class SourceOwnedNormal
             case "symbol":return k switch
             {
                 "time"=>time,"animtime"=>time-Duration,"prevstateno"=>previous,"p2dist x"=>distance,
-                "win"=>0,"random" when random!=null=>random.Next(),
+                "win"=>Flag(won),"random" when random!=null=>random.Next(),
                 _=>throw new ArgumentException("Unproved normal symbol "+k)
             };
             case "call" when k=="ceil":return MathF.Ceiling(Arg(0));
@@ -197,7 +197,7 @@ internal sealed class SourceOwnedNormal
     }
 
     internal SourceActualNeutralFrame Step(SourceActualNeutralFrame f,int frame,int seat,SourceRandomFrame random,
-        List<SourceActualRequest> requests,SourceOwnedCommonMotionProgram motion,float distance)
+        List<SourceActualRequest> requests,SourceOwnedCommonMotionProgram motion,float distance,bool won=false)
     {
         CheckBank(f);
         if(seat is not (0 or 1) || frame<0 || !float.IsFinite(distance) || distance<=0)
@@ -207,10 +207,10 @@ internal sealed class SourceOwnedNormal
         else Validate(f,frame);
         foreach(var r in _rows.EnumerateArray())
         {
-            if(!Enabled(r,f.Time,f.PreviousState,distance,random))continue;
+            if(!Enabled(r,f.Time,f.PreviousState,distance,random,won))continue;
             int line=r.GetProperty("line").GetInt32();
             var p=r.GetProperty("effect");
-            float Value(string key)=>Eval(p.GetProperty(key),f.Time,f.PreviousState,distance,random);
+            float Value(string key)=>Eval(p.GetProperty(key),f.Time,f.PreviousState,distance,random,won);
             switch(Kind(r))
             {
                 case "velset":
