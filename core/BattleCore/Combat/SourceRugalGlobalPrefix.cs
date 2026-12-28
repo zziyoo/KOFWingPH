@@ -89,11 +89,11 @@ public sealed class SourceRugalGlobalPrefix
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||i.Posture!="S"||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
+           i.Var59!=0||i.Posture!="S"||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(openingReturned&&geometry.PreviousState==191))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==191))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -377,7 +377,7 @@ public sealed class SourceRugalGlobalPrefix
         if(normal!=null)childInput=childInput with{Control=control};
         if(opening!=null)childInput=childInput with{Commands=Array.Empty<string>()};
         var child=opening==null?_slice.Step(f.Command,childInput):
-            _slice.StepOpening(f.Command,childInput,x=>opening.RunRoot(x,bank,fl),opening.RunSwitch);
+            _slice.StepOpening(f.Command,childInput,x=>opening.RunRoot(x,bank,fl),opening.RunSwitch,opening.Special);
         if((child.After.Var27??0)!=bank[27]||child.Births!=birth)
             throw new ArgumentException("Contiguous source/selected child order mismatch.");
         bank[12]=child.After.Parent12??0;

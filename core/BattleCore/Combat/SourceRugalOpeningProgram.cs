@@ -6,15 +6,23 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceRugalAiSwitch(int InstanceId,int Time,int Var59);
 public sealed record SourceRugalOpeningCursor(int State,int Time,int Animation,int AirTime,int PreviousState,bool Control,bool Intro,int RootVisits);
 public sealed record SourceRugalIntroRequest(int State,int Site,string Kind,string Value);
-public sealed record SourceRugalOpeningFrame(SourceRugalPrefixFrame Global,SourceRugalOpeningCursor Cursor,int Palette,int Origin);
+public sealed record SourceRugalIntroPause(int RequestedAt,int Time,int MoveTime,int Remaining);
+public sealed record SourceRugalOpeningFrame(SourceRugalPrefixFrame Global,SourceRugalOpeningCursor Cursor,int Palette,int Origin)
+{
+    // Explicit opt-in ledger for the single owner's authored Pause only;
+    // no peer, screenpack, or actual presentation clock is claimed.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRugalIntroPause? SpecialPause{get;init;}
+}
 public sealed record SourceRugalOpeningStep(SourceRugalOpeningFrame After,IReadOnlyList<SourceRugalIntroRequest> Requests,int SwitchVisits);
 /// <summary>Actual first-round ordinary intro, with externally observed
-/// round phase. The special paused 192 route is deliberately not admitted.</summary>
+/// round phase. An explicit special scheduler observes the sole owner of 192 Pause.</summary>
 public sealed class SourceRugalOpeningProgram
 {
     internal const string Digest="c787c965fc56fcf0d1d45e1bcbfbe64330ce20339eebbaf626707da16adac1bc";
     private readonly Dictionary<int,JsonElement> _states;
     private readonly Dictionary<int,int> _duration;
+    private readonly Dictionary<int,int[]> _airDurations;
     private readonly SourceRugalGlobalPrefix _global;
     private readonly SourceDynamicHelperIds _ids;
     private readonly SourceOwnedCommonMotionProgram _motion;
@@ -23,6 +31,8 @@ public sealed class SourceRugalOpeningProgram
         _states=d.GetProperty("states").EnumerateArray().ToDictionary(x=>x.GetProperty("state").GetInt32(),x=>x.Clone());
         _duration=d.GetProperty("animations").EnumerateArray().Where(x=>x.GetProperty("action").GetInt32()!=9999)
             .ToDictionary(x=>x.GetProperty("action").GetInt32(),x=>x.GetProperty("durations").EnumerateArray().Sum(v=>v.GetInt32()));
+        _airDurations=d.GetProperty("animations").EnumerateArray().Where(x=>x.GetProperty("action").GetInt32()!=9999)
+            .ToDictionary(x=>x.GetProperty("action").GetInt32(),x=>x.GetProperty("durations").EnumerateArray().Select(v=>v.GetInt32()).ToArray());
         _global=g;_ids=ids;_motion=motion;
     }
     public static SourceRugalOpeningProgram Parse(byte[] opening,byte[] global,byte[] slice,byte[] identities,byte[] motion)
@@ -41,27 +51,39 @@ public sealed class SourceRugalOpeningProgram
         return new(_global.Start(seat,100+seat,101-seat,mirror?"RUGAL":"Krizalid",mirror?"fxm508":"Nyankoro",seed),
             new(5900,0,0,0,0,false,false,0),palette,origin);
     }
+    public SourceRugalOpeningFrame StartSpecial(int seat,bool mirror,int palette,int seed,int origin=0)
+    {
+        if(palette is not(1 or 2 or 7 or 8))throw new ArgumentException("Unproved special intro palette.");
+        return Start(seat,mirror,palette,seed,origin) with{SpecialPause=new(-1,0,0,0)};
+    }
     public SourceRugalOpeningStep Step(SourceRugalOpeningFrame f,int phase,string? rootCommand=null,string? childCommand=null)
     {
         int n=f.Global.Command.Frame;
+        bool special=f.SpecialPause!=null;int intro=special?192:191;
+        if(special&&(f.Palette is not(1 or 2 or 7 or 8)||
+             f.SpecialPause!=(n==0?new SourceRugalIntroPause(-1,0,0,0):new SourceRugalIntroPause(0,120,120,Math.Max(0,121-n)))))
+            throw new ArgumentException("Unproved special opening pause ledger.");
         bool valid(string? command)=>command is null or "fwd" or "back" or "up" or "down" or "x" or "y" or "a" or "b" or "c" or "z" or "start";
         if(phase is <0 or >2||phase<f.Global.Phase||n>=500||!valid(rootCommand)||!valid(childCommand)||
            n==0&&phase!=0||phase==2&&f.Cursor.State!=0||
-           phase!=2&&(rootCommand!=null||childCommand!=null)||f.Cursor.State is not(5900 or 191 or 0)||
+           phase!=2&&(rootCommand!=null||childCommand!=null)||f.Cursor.State!=5900&&f.Cursor.State!=intro&&f.Cursor.State!=0||
            f.Cursor.Time<0||f.Cursor.Time>n||f.Cursor.AirTime<0||
-           f.Cursor.State==5900&&(n!=0||f.Cursor.Time!=0)||f.Cursor.State==191&&(f.Cursor.Animation!=191||f.Cursor.Time!=f.Cursor.AirTime||f.Cursor.Time!=n||f.Cursor.Time>_duration[191])||
-           f.Cursor.State==0&&(f.Cursor.Animation!=0||f.Cursor.PreviousState!=191||f.Cursor.Time!=n-_duration[191]||
+           f.Cursor.State==5900&&(n!=0||f.Cursor.Time!=0)||f.Cursor.State==intro&&(f.Cursor.Animation!=intro||f.Cursor.Time!=f.Cursor.AirTime||f.Cursor.Time!=n||f.Cursor.Time>_duration[intro])||
+           f.Cursor.State==0&&(f.Cursor.Animation!=0||f.Cursor.PreviousState!=intro||f.Cursor.Time!=n-_duration[intro]||
                f.Cursor.AirTime!=((f.Cursor.Time-1)%_motion.Duration(0))+1))
             throw new ArgumentException("Unproved opening cursor or screenpack observation.");
         var pass=new Pass(this,f,phase,rootCommand,childCommand);
         var input=new SourceCommandSliceInput(phase,false,phase==2,"S",f.Palette,0,0,rootCommand is null?[]:[rootCommand]);
         var geometry=new SourceRugalQuietGeometry(200,0,f.Origin+n,f.Cursor.Time,f.Cursor.PreviousState);
         var g=_global.StepOpening(f.Global,input,f.Cursor.State,geometry,pass);
-        return new(f with{Global=g,Cursor=pass.Cursor},Array.AsReadOnly(pass.Requests.ToArray()),pass.SwitchVisits);
+        return new(f with{Global=g,Cursor=pass.Cursor,SpecialPause=pass.Pause},Array.AsReadOnly(pass.Requests.ToArray()),pass.SwitchVisits);
     }
     internal sealed class Pass(SourceRugalOpeningProgram owner,SourceRugalOpeningFrame start,int phase,string? rootCommand,string? childCommand)
     {
         internal SourceRugalOpeningCursor Cursor=start.Cursor;
+        internal bool Special=>start.SpecialPause!=null;
+        internal SourceRugalIntroPause? Pause=start.SpecialPause is {} p
+            ?p with{Remaining=Math.Max(0,p.Remaining-1)}:null;
         internal List<SourceRugalIntroRequest> Requests=[];
         internal int SwitchVisits;
         private int[]? _bank;
@@ -78,7 +100,7 @@ public sealed class SourceRugalOpeningProgram
                 if(Cursor.State==0)
                 {
                     var m=new SourceOwnedMotionFrame("Rugal2002",0,Cursor.Time,Cursor.Animation,Cursor.AirTime,1,0,0,bank[10],bank[30]);
-                    var step=Cursor.Animation==191?owner._motion.ReturnFromRugalIntro(m):owner._motion.StepPrepared(m,0);
+                    var step=Cursor.Animation==191?owner._motion.ReturnFromRugalIntro(m):Cursor.Animation==192&&Special?owner._motion.ReturnFromRugalSpecialIntro(m):owner._motion.StepPrepared(m,0);
                     if(step.ImmunityTicks!=0)Requests.Add(new(0,0,"nothitby","SCA"));
                     Cursor=Cursor with{Time=step.After.Time,Animation=step.After.Animation,AirTime=step.After.AirTime};
                     return _frame! with{Var27=bank[27]==0?null:bank[27],Parent12=null};
@@ -102,8 +124,8 @@ public sealed class SourceRugalOpeningProgram
                             else throw new ArgumentException("Foreign opening reset.");break;
                         case "changestate":
                             int target=N("value");
-                            if(target==192)throw new ArgumentException("Unlinked special intro Pause.");
-                            if(target is not(190 or 191 or 0))throw new ArgumentException("Foreign opening target.");
+                            if(target==192&&!Special)throw new ArgumentException("Unlinked special intro Pause.");
+                            if(target is not(190 or 191 or 0 or 192)||target==191&&Special)throw new ArgumentException("Foreign opening target.");
                             Cursor=Cursor with{State=target,PreviousState=prior,Time=0,Control=false};
                             if(owner._states.TryGetValue(target,out var row)&&row.GetProperty("header").TryGetProperty("anim",out var anim))
                                 Cursor=Cursor with{Animation=int.Parse(anim.GetString()!,CultureInfo.InvariantCulture),AirTime=0};
@@ -112,11 +134,16 @@ public sealed class SourceRugalOpeningProgram
                             if(P("flag").ToLowerInvariant()!="intro")throw new ArgumentException("Foreign intro flag.");
                             Cursor=Cursor with{Intro=true};break;
                         case "helper":
-                            if(prior!=191||N("stateno")!=20000||P("id")!="var(27)"||_frame!.AiSwitch!=null)
+                            if(prior!=(Special?192:191)||N("stateno")!=20000||P("id")!="var(27)"||_frame!.AiSwitch!=null)
                                 throw new ArgumentException("Foreign AI helper creation.");
-                            var born=owner._ids.Birth(_frame.Pool,f.Seat,f.RootId,12,191,bank[27],f.Frame);
+                            var born=owner._ids.Birth(_frame.Pool,f.Seat,f.RootId,Special?13:12,prior,bank[27],f.Frame);
                             _frame=_frame with{Pool=born.After,AiSwitch=new(born.Instance.InstanceId,0,0)};
                             Requests.Add(new(prior,index,"helper",born.Instance.SourceId.ToString(CultureInfo.InvariantCulture)));break;
+                        case "pause":
+                            if(!Special||prior!=192||Cursor.Time!=0||f.Frame!=0||Pause is not {RequestedAt:-1}||N("time")!=120||N("movetime")!=120)
+                                throw new ArgumentException("Unproved special pause request.");
+                            Pause=new(f.Frame,N("time"),N("movetime"),N("time"));
+                            Requests.Add(new(prior,index,"pause",P("time")+","+P("movetime")));break;
                         case "explod":Requests.Add(new(prior,index,"explod",P("anim")));break;
                         case "playsnd":Requests.Add(new(prior,index,"playsnd",P("value")));break;
                         default:throw new ArgumentException("Unproved intro effect.");
@@ -125,7 +152,7 @@ public sealed class SourceRugalOpeningProgram
                 }
                 if(changed)continue;
                 int air=Cursor.AirTime+1;
-                if(Cursor.Animation==191&&air>owner._duration[191])throw new ArgumentException("Unproved intro animation end.");
+                if(Cursor.Animation is 191 or 192&&air>owner._duration[Cursor.Animation])throw new ArgumentException("Unproved intro animation end.");
                 Cursor=Cursor with{Time=Cursor.Time+1,AirTime=air};
                 return _frame! with{Var27=bank[27]==0?null:bank[27],Parent12=null};
             }
@@ -181,6 +208,13 @@ public sealed class SourceRugalOpeningProgram
             {
                 int x=Num(E(0)),lo=Num(E(1)),hi=Num(E(2));bool yes=(v!.Contains('[')?x>=lo:x>lo)&&(v.Contains(']')?x<=hi:x<hi);
                 return Flag(v.StartsWith('!')?!yes:yes);
+            }
+            if(k=="legacy-animelem"&&Special&&!_switchScope&&Cursor.Animation==192&&v=="=")
+            {
+                int element=Num(E(0)),offset=Num(E(1));var durations=owner._airDurations[Cursor.Animation];
+                if(element<1||element>durations.Length)throw new ArgumentException("Unproved intro element.");
+                int startTick=durations.Take(element-1).Sum();
+                return Flag(Cursor.AirTime-startTick==offset);
             }
             if(k=="binary")
             {

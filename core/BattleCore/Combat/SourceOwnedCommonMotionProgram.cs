@@ -100,6 +100,12 @@ public sealed class SourceOwnedCommonMotionProgram
             throw new ArgumentException("Foreign intro return animation.");
         return Execute(f,0,true,true,true);
     }
+    internal SourceOwnedMotionStep ReturnFromRugalSpecialIntro(SourceOwnedMotionFrame f)
+    {
+        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=192)
+            throw new ArgumentException("Foreign special intro return animation.");
+        return Execute(f,0,true,true,true);
+    }
     internal SourceOwnedMotionStep ReturnFromRugalNormal(SourceOwnedMotionFrame f)
     {
         if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=200)

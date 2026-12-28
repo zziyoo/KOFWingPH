@@ -65,7 +65,7 @@ public sealed class SourceRugalCommandSlice
             _identities.Start(seat==0?root:enemy,seat==0?enemy:root),Array.AsReadOnly(Array.Empty<SourceCommandSliceChild>()));
         Validate(f);return f;
     }
-    private void Validate(SourceCommandSliceFrame f)
+    private void Validate(SourceCommandSliceFrame f,bool specialOpening=false)
     {
         if(f.Product!=Digest||f.Frame<0||f.Frame>=1000000||f.Seat is not(0 or 1)||f.EnemyName is null||f.EnemyAuthor is null||
            f.EnemyName.Length>256||f.EnemyAuthor.Length>256||!_bank.Contains(f.Var27??0)||!_parent.Contains(f.Parent12??0)||
@@ -82,7 +82,7 @@ public sealed class SourceRugalCommandSlice
         if(f.AiSwitch is {} ai)
         {
             var item=f.Pool.Instances[^1];
-            if(item.InstanceId!=ai.InstanceId||item.TargetState!=20000||item.Site!=12||item.OwnerSeat!=f.Seat||
+            if(item.InstanceId!=ai.InstanceId||item.TargetState!=20000||item.Site!=(specialOpening?13:12)||item.OwnerSeat!=f.Seat||
                ai.Time!=f.Frame-item.CreatedFrame||ai.Time<1||ai.Var59 is <0 or >1)
                 throw new ArgumentException("Unproved AI switch slot.");
         }
@@ -98,12 +98,12 @@ public sealed class SourceRugalCommandSlice
     public SourceCommandSliceStep Step(SourceCommandSliceFrame f,SourceCommandSliceInput i)
         =>StepCore(f,i,null,null);
     internal SourceCommandSliceStep StepOpening(SourceCommandSliceFrame f,SourceCommandSliceInput i,
-        Func<SourceCommandSliceFrame,SourceCommandSliceFrame> root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame> ai)
-        =>StepCore(f,i,root,ai);
+        Func<SourceCommandSliceFrame,SourceCommandSliceFrame> root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame> ai,bool specialOpening=false)
+        =>StepCore(f,i,root,ai,specialOpening);
     private SourceCommandSliceStep StepCore(SourceCommandSliceFrame f,SourceCommandSliceInput i,
-        Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? ai)
+        Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? ai,bool specialOpening=false)
     {
-        Validate(f);
+        Validate(f,specialOpening);
         if(f.AiSwitch!=null&&root==null)throw new ArgumentException("AI switch requires its source scheduler.");
         if(i.Phase is not(0 or 1 or 2)||i.Posture is not("S" or "C" or "A" or "L")||
            i.Palette is <1 or >12||i.Var58 is <0 or >3||i.Var59 is <0 or >11||i.Commands is null||
@@ -226,6 +226,6 @@ public sealed class SourceRugalCommandSlice
         f=f with{Pool=pool,Children=survivors.AsReadOnly()};
         if(ai!=null)f=ai(f);
         f=f with{Frame=checked(f.Frame+1)};
-        Validate(f);return new(f,bankWrites,births,retired,parentBefore,writes.AsReadOnly());
+        Validate(f,specialOpening);return new(f,bankWrites,births,retired,parentBefore,writes.AsReadOnly());
     }
 }
