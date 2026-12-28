@@ -1,0 +1,110 @@
+using System.Diagnostics.CodeAnalysis;
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceOpeningActorClock(int ActorId,int FirstSampleTick,int Facing,SourceOpeningPhysicalState State);
+public sealed record SourceOpeningInputSnapshot(string Program,SourceOpeningSessionSnapshot Session,SourceOpeningActorClock[] Inputs);
+
+/// <summary>One physical level sample per owned root, independently processed
+/// by each existing linked keyctrl actor before the queue runs. A child born
+/// during the pass has a fresh reset command list and first samples next tick,
+/// matching the native CopyList/BufReset and commandUpdate ordering.</summary>
+public sealed class SourceOrderedOpeningInputSession
+{
+    private readonly SourceOrderedOpeningBodySession _body;
+    private readonly SourceOrderedOpeningBodyProgram _opening;
+    private readonly SourceOpeningPhysicalCommandClock _clock;
+    private Dictionary<int,SourceOpeningActorClock> _inputs;
+    private IReadOnlyDictionary<int,SourceOpeningPhysicalSample>? _levels;
+    private readonly HashSet<int> _detectors=new();
+    private bool _executing;
+    public SourceOrderedActorQueue Queue=>_body.Queue;
+    private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
+    private static bool Linked(SourceOrderedActor a)=>a.Key0&&(a.Slot==0||a.Source is 7600 or 99999 or 30000);
+    private static SourceOpeningActorClock Copy(SourceOpeningActorClock a)=>a with {State=a.State with{
+        Ages=(int[])a.State.Ages.Clone(),Cursors=a.State.Cursors.Select(c=>c with {Completed=(bool[])c.Completed.Clone(),Timers=(int[])c.Timers.Clone()}).ToArray()}};
+    public SourceOrderedOpeningInputSession(SourceOrderedOpeningBodyProgram opening,SourceOrderedActorQueue queue,SourceOpeningPhysicalCommandClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        Need(clock.OpeningFingerprint==opening.Fingerprint,"Unlinked opening clock.");
+        _opening=opening;_clock=clock;_body=new(opening,queue);
+        _inputs=queue.Actors.Where(a=>queue.OwnsSource(a.Seat)&&Linked(a)).ToDictionary(a=>a.Id,a=>new SourceOpeningActorClock(a.Id,0,0,clock.Empty(a.Seat)));
+    }
+    public SourceOpeningBank RootBank(int seat)=>_body.RootBank(seat);
+    public SourceOpeningActorBody BodyState(int id)=>_body.BodyState(id);
+    public IReadOnlyList<SourceOrderedActor> CreateFromRoot(int id,SourceOpeningRootBoundary facts)=>_body.CreateFromRoot(id,facts);
+    public void CompleteRoot(int id,SourceOpeningBank bank)=>_body.CompleteRoot(id,bank);
+    public IReadOnlyList<string> NamedForCurrent(int id)
+    {
+        Need(_executing,"Physical command snapshot is committed outside the actor pass.");
+        var a=Queue.Current(id);Need(Queue.OwnsSource(a.Seat),"Foreign physical input owner.");
+        if(!a.Key0)return Array.Empty<string>();
+        Need(Linked(a),"Unproved keyctrl actor command ownership.");
+        if(!_inputs.TryGetValue(id,out var actor)){
+            Need(a.Slot>0,"Missing root command list.");
+            int facing=a.Source==30000?_levels![a.Seat].Facing:_body.BodyState(id).Facing;
+            actor=new(id,checked(Queue.Tick+1),facing,_clock.Empty(a.Seat));
+            _inputs.Add(id,actor);
+        }
+        Need(actor.State.Seat==a.Seat&&actor.State.Samples==checked(Queue.Tick+1-actor.FirstSampleTick),"Stale or foreign actor input clock.");
+        return _clock.Active(actor.State);
+    }
+    public SourceOpeningBodyReceipt RunBody(int id,SourceOpeningBodyFacts facts)
+    {
+        Need(facts.Commands.Count==0,"Caller cannot inject source command truths.");
+        var actor=Queue.Current(id);var names=_opening.NamedCommands(actor.Source);
+        return _body.RunBody(id,facts with {Commands=NamedForCurrent(id).Where(names.Contains).ToArray()});
+    }
+    public SourceOrderedDetectorResult DetectorBody(int id,int phase)
+    {
+        var a=Queue.Current(id);
+        Need(a.Source==30000&&!_detectors.Contains(id),"Foreign or duplicate physical detector.");
+        var names=NamedForCurrent(id).Where(n=>n is "a" or "b" or "c" or "x" or "y" or "z" or "start" or "AI" or "/command").ToArray();
+        var result=Queue.DetectorBody(id,phase,names);
+        _detectors.Add(id);return result;
+    }
+    public SourceOrderedFrameReceipt Execute(IReadOnlyDictionary<int,SourceOpeningPhysicalSample> levels,Action<SourceOrderedOpeningInputSession,SourceOrderedActor> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);ArgumentNullException.ThrowIfNull(levels);
+        Need(!_executing&&levels.Keys.ToHashSet().SetEquals(Queue.Capture().SourceSeats),"Missing or foreign physical owner.");
+        var before=Capture();
+        try{
+            _executing=true;_levels=levels.ToDictionary(x=>x.Key,x=>x.Value);_detectors.Clear();
+            foreach(var (id,actor) in _inputs.ToArray()){
+                var a=Queue.Actor(id);var owner=_levels[a.Seat];
+                int facing=a.Slot==0?owner.Facing:a.Source==30000?actor.Facing:_body.BodyState(id).Facing;
+                _inputs[id]=actor with {Facing=facing,State=_clock.Sample(actor.State,owner with {Facing=facing})};
+            }
+            var r=_body.Execute((_,a)=>action(this,a));
+            Need(r.BeforePrune.Where(a=>a.Source==30000&&Queue.OwnsSource(a.Seat)).All(a=>_detectors.Contains(a.Id)),
+                "Detector was not dispatched with its owned physical clock.");
+            var live=Queue.Actors.Where(a=>Queue.OwnsSource(a.Seat)&&Linked(a)).Select(a=>a.Id).ToHashSet();
+            foreach(int id in _inputs.Keys.Where(i=>!live.Contains(i)).ToArray())_inputs.Remove(id);
+            Need(_inputs.Keys.ToHashSet().SetEquals(live),"Linked keyctrl actor skipped physical command dispatch.");
+            _executing=false;
+            return r;
+        }catch{
+            _executing=false;Restore(before);throw;
+        }finally{_detectors.Clear();_levels=null;}
+    }
+    public SourceOpeningInputSnapshot Capture()
+    {
+        if(_executing)throw new InvalidOperationException("Cannot capture a running physical session.");
+        return new(_clock.Fingerprint,_body.Capture(),_inputs.Values.OrderBy(s=>s.ActorId).Select(Copy).ToArray());
+    }
+    public void Restore(SourceOpeningInputSnapshot snap)
+    {
+        if(_executing)throw new InvalidOperationException("Cannot restore a running physical session.");
+        ArgumentNullException.ThrowIfNull(snap);
+        Need(snap.Session is not null&&snap.Inputs is not null&&snap.Inputs.All(x=>x is not null&&x.State is not null),"Malformed physical session checkpoint.");
+        var q=snap.Session!.Queue;
+        var live=q.Actors.Where(a=>q.SourceSeats.Contains(a.Seat)&&Linked(a)).ToDictionary(a=>a.Id);
+        Need(snap.Program==_clock.Fingerprint&&snap.Inputs!.Select(s=>s.ActorId).SequenceEqual(live.Keys.Order())&&
+            snap.Inputs.All(s=>s.FirstSampleTick>=0&&s.FirstSampleTick<=q.Tick&&s.State.Samples==q.Tick-s.FirstSampleTick&&
+                s.State.Seat==live[s.ActorId].Seat&&(s.Facing is 1 or -1||q.Tick==0&&live[s.ActorId].Slot==0&&s.Facing==0)&&
+                (live[s.ActorId].Slot!=0?s.FirstSampleTick>0:s.FirstSampleTick==0)&&
+                (live[s.ActorId].Source is not(7600 or 99999)||snap.Session.Bodies.Any(b=>b.Id==s.ActorId&&b.Time==s.State.Samples+1))),"Foreign or stale physical actor checkpoint.");
+        foreach(var s in snap.Inputs)_clock.Validate(s.State);
+        var next=snap.Inputs.ToDictionary(s=>s.ActorId,Copy);
+        _body.Restore(snap.Session);_inputs=next;
+    }
+}
