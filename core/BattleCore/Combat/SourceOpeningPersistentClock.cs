@@ -1,0 +1,102 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceOpeningOwnedCursor(int Id,int Seat,int State,int Time,int Anim,int Air,int AnimTime,bool Ctrl);
+public sealed record SourceOpeningPersistentSnapshot(string Program,int Tick,int Intro,int CtrlTime,int InitialIntro,bool OwnedIntro,SourceOpeningOwnedCursor[] Roots);
+public sealed record SourceOpeningPersistentRoundInput(SourceOpeningRoundFacts Observed,bool PeerIntro);
+public sealed record SourceOpeningPersistentFrameReceipt(SourceOrderedFrameReceipt Queue,SourceOpeningRoundReceipt Round,SourceOpeningOwnedCursor[] AfterAction,SourceOpeningOwnedCursor[] AfterAnimation,bool OwnedIntro);
+
+/// <summary>Quiet source-owned round countdown and root state/AIR cursor.
+/// The source result, not the next observation, drives state and clock.
+/// The peer Intro assertion and screen gate remain explicit external inputs.
+/// Other world/physics and global shared RNG domains are not claimed here.</summary>
+public sealed class SourceOpeningPersistentClock
+{
+    private readonly SourceOpeningRootPositiveProgram _positive;
+    private readonly SourceOpeningAuthoredStandingProgram _standing;
+    private readonly int _ctrlTime,_initialIntro;
+    private readonly Dictionary<int,SourceOpeningOwnedCursor> _roots;
+    private readonly Dictionary<int,SourceOpeningOwnedCursor> _bodies=new();
+    private SourceOpeningRoundReceipt? _round;
+    private int _intro,_tick;
+    private bool _ownedIntro,_nextOwnedIntro;
+    private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
+    public const string ProgramFingerprint="opening-persistent-owned-clock-v1:"+SourceOpeningRootPositiveProgram.Fingerprint+":"+SourceOpeningAuthoredStandingProgram.Fingerprint;
+    public SourceOpeningPersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,SourceOrderedActorQueue queue,int initialIntro,int ctrlTime)
+    {
+        ArgumentNullException.ThrowIfNull(positive);ArgumentNullException.ThrowIfNull(standing);
+        Need(queue.Tick==0&&initialIntro>ctrlTime&&ctrlTime>0,"Unproved initial opening clock.");
+        _positive=positive;_standing=standing;_intro=_initialIntro=initialIntro;_ctrlTime=ctrlTime;
+        _roots=queue.Actors.Where(a=>a.Slot==0&&queue.OwnsSource(a.Seat)).ToDictionary(a=>a.Id,a=>new SourceOpeningOwnedCursor(a.Id,a.Seat,5900,0,0,0,standing.AnimTime(0,0),false));
+        Need(_roots.Count==1,"Only one source-owned root is proved.");
+    }
+    bool IsStandingAir(int anim)=>anim is 0 or 1 or 5;
+    int AnimTime(int anim,int air)=>IsStandingAir(anim)?_standing.AnimTime(anim,air):_positive.AnimTime(anim,air);
+    int AdvanceAir(int anim,int air)=>IsStandingAir(anim)?_standing.AdvanceAir(anim,air):_positive.AdvanceAir(anim,air);
+    public IReadOnlyDictionary<int,int> Elements(SourceOpeningOwnedCursor c)
+    {
+        int count=IsStandingAir(c.Anim)?_standing.ElementCount(c.Anim):_positive.ElementCount(c.Anim);
+        return Enumerable.Range(1,count).ToDictionary(i=>i,i=>IsStandingAir(c.Anim)?_standing.ElemTime(c.Anim,c.Air,i):_positive.ElemTime(c.Anim,c.Air,i));
+    }
+    public SourceOpeningOwnedCursor Current(int id)=>_roots.TryGetValue(id,out var c)?c:throw new ArgumentException("Foreign source-owned clock actor.");
+    public SourceOpeningRoundReceipt Begin(SourceOpeningPersistentRoundInput input)
+    {
+        Need(_round==null&&_bodies.Count==0,"Opening clock already running.");
+        var f=input.Observed;bool flag=_ownedIntro||input.PeerIntro;
+        Need(f.Intro==_intro&&f.CtrlTime==_ctrlTime&&f.IntroAsserted==flag,"Observed host intro boundary differs from persistent clock.");
+        var roots=f.Roots.Select(r=>{
+            if(!_roots.TryGetValue(r.Id,out var c))return r;
+            Need(r.Seat==c.Seat&&r.State==c.State&&r.Time==c.Time&&r.Anim==c.Anim&&r.Ctrl==c.Ctrl,"Observed root differs from owned clock before round.");
+            return r with {State=c.State,Time=c.Time,Anim=c.Anim,Ctrl=c.Ctrl};
+        }).ToArray();
+        Need(_roots.Keys.All(id=>roots.Count(r=>r.Id==id)==1),"Missing owned round root.");
+        var round=SourceOpeningRoundClock.Run(f with {Intro=_intro,CtrlTime=_ctrlTime,IntroAsserted=flag,Roots=roots});
+        foreach(var r in round.Roots)if(_roots.TryGetValue(r.Id,out var c)){
+            Need(r.State==c.State&&r.Time==c.Time&&r.Anim==c.Anim,"Unproved global root transition.");
+            _roots[r.Id]=c with {Ctrl=r.Ctrl};
+        }
+        _round=round;_nextOwnedIntro=false;return round;
+    }
+    public void Complete(int id,int state,int time,int anim,int air,int animTime,bool ctrl,bool intro)
+    {
+        Need(_round!=null&&_roots.TryGetValue(id,out var current)&&!_bodies.ContainsKey(id),"Unproved or duplicate owned source result.");
+        var c=_roots[id];
+        Need(animTime==AnimTime(anim,air)&&time>=0&&state is 0 or 190 or 191 or 192 or 193&&ctrl==c.Ctrl,"Unproved source body clock result.");
+        _bodies.Add(id,new(id,c.Seat,state,time,anim,air,animTime,ctrl));
+        _nextOwnedIntro|=intro;
+    }
+    public SourceOpeningPersistentFrameReceipt Finish(SourceOrderedFrameReceipt queue)
+    {
+        Need(_round!=null&&_roots.Keys.ToHashSet().SetEquals(_bodies.Keys)&&queue.Tick==_tick,"Incomplete source-owned frame.");
+        var action=_bodies.Values.OrderBy(x=>x.Id).Select(x=>x with {Time=checked(x.Time+1)}).ToArray();
+        var advanced=action.Select(x=>{int air=AdvanceAir(x.Anim,x.Air);return x with {Air=air,AnimTime=AnimTime(x.Anim,air)};}).ToArray();
+        foreach(var c in advanced)_roots[c.Id]=c;
+        var round=_round!;_intro=round.Intro;_ownedIntro=_nextOwnedIntro;_tick++;
+        _round=null;_bodies.Clear();_nextOwnedIntro=false;
+        return new(queue,round,action,advanced,_ownedIntro);
+    }
+    public bool Running=>_round!=null;
+    public SourceOpeningPersistentSnapshot Capture(){
+        Need(_round==null&&_bodies.Count==0,"Cannot capture running root clock.");
+        return new(ProgramFingerprint,_tick,_intro,_ctrlTime,_initialIntro,_ownedIntro,_roots.Values.OrderBy(x=>x.Id).ToArray());
+    }
+    public void Validate(SourceOpeningPersistentSnapshot snap,SourceOrderedQueueSnapshot queue)
+    {
+        Need(snap!=null&&snap.Program==ProgramFingerprint&&snap.Tick==queue.Tick&&snap.CtrlTime==_ctrlTime&&snap.InitialIntro==_initialIntro&&snap.Intro is >=0&&snap.Intro<=_initialIntro&&snap.Roots!=null&&snap.Roots.Select(x=>x.Id).SequenceEqual(_roots.Keys.Order()),"Foreign persistent root checkpoint.");
+        foreach(var c in snap.Roots){
+            var actor=queue.Actors.SingleOrDefault(x=>x.Id==c.Id);
+            Need(actor!=null&&actor.Slot==0&&actor.Seat==c.Seat&&queue.SourceSeats.Contains(c.Seat)&&c.State is 5900 or 190 or 191 or 192 or 193 or 0&&c.Time>=0&&c.Time<=snap.Tick&&c.Air>=0&&c.Air<=snap.Tick&&c.AnimTime==AnimTime(c.Anim,c.Air)&&(!c.Ctrl||c.State==0&&snap.Intro==0),"Unproved owned root cursor checkpoint.");
+            if(snap.Tick==0)Need(c.State==5900&&c.Time==0&&c.Anim==0&&c.Air==0&&!c.Ctrl&&snap.Intro==_initialIntro&&!snap.OwnedIntro,"Invalid initial root clock.");
+            else {
+                Need(c.Time>0&&c.Air>0&&c.Ctrl==(snap.Intro==0)&&c.State!=5900,"Unproved committed source clock.");
+                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,_=>false},"Unproved committed source state/AIR identity.");
+                _=AdvanceAir(c.Anim,c.Air); // finite AIR cursor range check, no mutation
+            }
+        }
+    }
+    internal void Restore(SourceOpeningPersistentSnapshot snap){
+        _round=null;_bodies.Clear();_nextOwnedIntro=false;_tick=snap.Tick;_intro=snap.Intro;_ownedIntro=snap.OwnedIntro;
+        foreach(var c in snap.Roots)_roots[c.Id]=c;
+    }
+}

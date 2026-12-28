@@ -36,6 +36,8 @@ public sealed class SourceOpeningAuthoredStandingProgram
         Need(_air.TryGetValue(anim,out var frames)&&element>0&&element<=frames.Length&&air>=0,"Unproved standing AIR cursor.");
         return air-frames!.Take(element-1).Sum();
     }
+    public int ElementCount(int anim)=>_air.TryGetValue(anim,out var frames)?frames.Length:throw new ArgumentException("Unproved standing AIR.");
+    public int AdvanceAir(int anim,int air){Need(_air.ContainsKey(anim)&&air>=0&&air<=_air[anim].Sum(),"Unproved finite standing AIR loop.");return air>=_air[anim].Sum()?1:checked(air+1);}
     public int AnimTime(int anim,int air){Need(_air.ContainsKey(anim)&&air>=0,"Unproved standing AIR action.");return air-_air[anim].Sum();}
     public SourceOpeningStandingReceipt Run(SourceOpeningStandingFacts f)
     {
