@@ -54,6 +54,20 @@ public sealed record BattleState
             Fighters[0].SourceActualNeutralHost!.QuietWalk!=Fighters[1].SourceActualNeutralHost!.QuietWalk))
             throw new ArgumentException("Mixed actual contact host ownership.");
         foreach(var f in Fighters)f.SourceActualNeutralHost!.ValidateProjection(f);
+        var left=Fighters[0].SourceActualNeutralHost!;
+        var right=Fighters[1].SourceActualNeutralHost!;
+        if((left.Root.Owner==SourceActualNeutralProgram.OwnedDigest)!=(left.Root.Owned!=null) ||
+            (right.Root.Owner==SourceActualNeutralProgram.OwnedDigest)!=(right.Root.Owned!=null))
+            throw new ArgumentException("Actual owner lost its global state.");
+        if(left.Root.Owned!=null||right.Root.Owned!=null)
+        {
+            if(mixed!=(left.Root.Owned==null||right.Root.Owned==null)||
+                !mixed&&(left.Root.Owner!=right.Root.Owner||rng.Draws!=2L*Frame)||
+                left.Punch!=null||right.Punch!=null)
+                throw new ArgumentException("Owned roots cannot share an unrelated scheduler.");
+            left.Root.Owned?.ValidateHost(left,0,rng.Draws);
+            right.Root.Owned?.ValidateHost(right,1,rng.Draws);
+        }
         rng.Validate();
     }
     public const int CurrentStateVersion = 30;

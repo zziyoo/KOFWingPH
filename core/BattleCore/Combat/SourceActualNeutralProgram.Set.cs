@@ -125,6 +125,7 @@ public sealed partial class SourceActualNeutralProgram
 
     public SourceActualNeutralStep Step(SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands)
     {
+        if(HasOwnedRoot)throw new ArgumentException("Owned globals require the physical battle host.");
         if(_profiles is null)return StepSingle(pair,p1Commands,p2Commands);
         var a=p1Commands.ToArray();var b=p2Commands.ToArray();
         if((pair.P1.Hit??pair.P2.Hit) is {Clock.Reaction.TerminalRequested:true} completed)

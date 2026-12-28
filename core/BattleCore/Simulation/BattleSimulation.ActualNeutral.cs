@@ -64,6 +64,10 @@ public sealed partial class BattleSimulation
         float min=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MinX)),max=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MaxX));
         int margin=Math.Max(source.SourceFront,source.SourceBack);
         var second=_actualNeutralSecond??source;int margin2=Math.Max(second.SourceFront,second.SourceBack);
+        if(source.HasOwnedRoot||second.HasOwnedRoot)
+        {
+            margin=Math.Max(11,margin);margin2=Math.Max(11,margin2);
+        }
         // Conservative source-body margin; actual stage/camera/pushing are
         // not yet linked. Reject rather than clamp either native position.
         if(x<min+margin||y>max-margin2||y-x<(_actualNeutralSecond!=null?(_mixedContact?69:240):source.MinimumActualGap))throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
@@ -103,6 +107,8 @@ public sealed partial class BattleSimulation
             if(last>=0&&frame-last<=window+1)throw new ArgumentException("Actual double-tap route not linked.");
         }
         string[] command=dir==1?["holdfwd"]:dir==-1?["holdback"]:[];
+        if(source.HasOwnedRoot&&dir!=0&&prior.LastDirection!=dir)
+            command=[..command,dir==1?"fwd":"back"];
         return(command,prior with{Frame=frame+1,LastDirection=dir,Punch=prior.Punch is {} p?p with{Held=false}:null,LastForwardFrame=dir==1?frame:prior.LastForwardFrame,
             LastBackFrame=dir==-1?frame:prior.LastBackFrame});
     }
@@ -122,7 +128,9 @@ public sealed partial class BattleSimulation
         RequireActualGeometry(a.Root,b.Root);
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(second,b,input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
-        var stepped=mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
+        var stepped=source.HasOwnedRoot||second.HasOwnedRoot
+            ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage)
+            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)

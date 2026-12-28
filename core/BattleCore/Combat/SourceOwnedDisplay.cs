@@ -1,0 +1,151 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Ordered meter-helper requests in the live single-root 0/20 domain.
+/// The parent admits the exact document and owns creation and retirement.
+/// No sprite playback, collision or global effect ownership is inferred.</summary>
+internal sealed class SourceOwnedDisplay
+{
+    private readonly JsonElement _controllers;
+    private readonly int[][] _stable = new int[2][];
+
+    internal SourceOwnedDisplay(JsonElement document)
+    {
+        var header = document.GetProperty("header");
+        _controllers = document.GetProperty("controllers").Clone();
+        if (document.GetProperty("state").GetInt32() != 8000 || header.GetProperty("ctrl").GetString() != "0" ||
+            header.GetProperty("movetype").GetString() != "I" || header.GetProperty("physics").GetString() != "N" ||
+            _controllers.GetArrayLength() != 69)
+            throw new ArgumentException("Unproved display helper.");
+
+        // A continuing root has no gauge transitions. Derive the permitted
+        // restore set for each seat by executing the authenticated program.
+        int[] bank = new int[60];
+        for (int seat = 0; seat < 2; seat++)
+        {
+            var ids = Run(seat, [], bank, 0, null);
+            if (ids.Length != 2 || !ids.SequenceEqual(Run(seat, ids, bank, 0, null)))
+                throw new ArgumentException("Unproved persistent display set.");
+            _stable[seat] = ids;
+        }
+    }
+
+    internal int[] Step(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int> request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (seat is not (0 or 1) || bank is not { Length: 60 } || power != 0 ||
+            bank[12] != 0 || bank[13] != 0 || bank[14] != 0 || prior == null ||
+            prior.Length != 0 && !prior.SequenceEqual(_stable[seat]))
+            throw new ArgumentException("Unproved owner, display snapshot or power mode.");
+        return Run(seat, prior, bank, power, request);
+    }
+
+    private int[] Run(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int>? request)
+    {
+        // Native NumExplod, RemoveExplod and ModifyExplod match the executing
+        // helper's owner ID. Neither the root nor its opponent shares this set.
+        var live = prior.ToHashSet();
+        static int Number(JsonElement node) =>
+            node.GetProperty("kind").GetString() == "number" &&
+            int.TryParse(node.GetProperty("value").GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out int n)
+                ? n : throw new ArgumentException("Expected literal display operand.");
+        static bool RedirectsRoot(JsonElement target) =>
+            target.GetProperty("kind").GetString() == "symbol" && target.GetProperty("value").GetString() == "root";
+        static int Flag(bool b) => b ? 1 : 0;
+        float Eval(JsonElement node, bool root = false)
+        {
+            string kind = node.GetProperty("kind").GetString()!, op = node.GetProperty("value").GetString()!;
+            var args = node.GetProperty("args");
+            float Arg(int index) => Eval(args[index], root);
+            if (kind == "number") return float.Parse(op, CultureInfo.InvariantCulture);
+            if (kind == "redirect" && !root && RedirectsRoot(args[0])) return Eval(args[1], true);
+            if (kind == "symbol") return op switch
+            {
+                "power" => power, // char.go powerOwner returns the root in singles.
+                "roundstate" => 2,
+                "teamside" => seat + 1,
+                _ => throw new ArgumentException("Unproved display symbol.")
+            };
+            if (kind == "call")
+            {
+                if (op == "var" && root && Number(args[0]) is 12 or 13 or 14) return bank[Number(args[0])];
+                if (op == "numexplod" && !root) return Flag(live.Contains(Number(args[0])));
+                if (op == "ifelse")
+                {
+                    float condition = Arg(0), yes = Arg(1), no = Arg(2);
+                    return condition != 0 ? yes : no;
+                }
+            }
+            if (kind == "unary" && op == "!") return Flag(Arg(0) == 0);
+            if (kind == "binary")
+            {
+                // Fold only comparisons with identical outcomes for both
+                // possible root states. A reachable AnimElem would need the
+                // actual root AIR cursor and remains an explicit rejection.
+                if (op == "=" && args[0].GetProperty("kind").GetString() == "redirect")
+                {
+                    var pair = args[0].GetProperty("args");
+                    if (RedirectsRoot(pair[0]) && pair[1].GetProperty("kind").GetString() == "symbol" &&
+                        pair[1].GetProperty("value").GetString() == "stateno" && Number(args[1]) is not (0 or 20))
+                        return 0;
+                }
+                float x = Arg(0), y = Arg(1);
+                return op switch
+                {
+                    "=" => Flag(x == y), "!=" => Flag(x != y), "<" => Flag(x < y), ">=" => Flag(x >= y),
+                    "&&" => Flag(x != 0 && y != 0), "||" => Flag(x != 0 || y != 0),
+                    "%" when y != 0 => x % y, "/" when y != 0 => x / y,
+                    _ => throw new ArgumentException("Unproved display operator.")
+                };
+            }
+            throw new ArgumentException("Reached unproved display expression.");
+        }
+        bool All(JsonElement group)
+        {
+            foreach (var guard in group.EnumerateArray())
+                if (Eval(guard) == 0) return false;
+            return true;
+        }
+        foreach (var c in _controllers.EnumerateArray())
+        {
+            if (!All(c.GetProperty("all")) || !c.GetProperty("groups").EnumerateArray().Any(All)) continue;
+            if (c.GetProperty("persistent").GetInt32() != 1)
+                throw new ArgumentException("Display requires an unproved one-shot cursor.");
+            int line = c.GetProperty("line").GetInt32();
+            var effect = c.GetProperty("effect");
+            string kind = c.GetProperty("kind").GetString()!;
+            int id = kind == "assertspecial" ? 0 : effect.GetProperty("id").GetInt32();
+            switch (kind)
+            {
+                case "assertspecial":
+                    request?.Invoke(line, kind, Flag(effect.GetProperty("noShadow").GetBoolean()),
+                        Flag(effect.GetProperty("invisible").GetBoolean()), 0, 0);
+                    break;
+                case "explod":
+                    if (effect.GetProperty("removeTime").GetInt32() != -1 ||
+                        effect.GetProperty("anchor").GetString() != (seat == 0 ? "left" : "right") || !live.Add(id))
+                        throw new ArgumentException("Unproved display ownership or lifetime.");
+                    var pos = effect.GetProperty("position");
+                    request?.Invoke(line, kind, id, effect.GetProperty("animation").GetInt32(),
+                        pos[0].GetInt32(), pos[1].GetInt32());
+                    break;
+                case "removeexplod":
+                    if (live.Remove(id)) request?.Invoke(line, kind, id, 0, 0, 0);
+                    break;
+                case "modifyexplod":
+                    // bytecode.go resolves matches before evaluating scale.
+                    if (!live.Contains(id)) break;
+                    var scale = effect.GetProperty("scale");
+                    float sx = Eval(scale[0]), sy = Eval(scale[1]);
+                    if (sx != 0 || sy != 1) throw new ArgumentException("Unproved nonempty gauge scale.");
+                    request?.Invoke(line, kind, id, (int)sx, (int)sy, 0);
+                    break;
+                default:
+                    throw new ArgumentException("Unproved reached display effect.");
+            }
+        }
+        return live.Order().ToArray();
+    }
+}

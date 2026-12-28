@@ -17,6 +17,8 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public SourceActualHit? Hit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int ContactFreeze {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceOwnedGlobalState? Owned {get;init;}
     private IReadOnlyList<SourceActualHit>? _session;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
@@ -33,7 +35,8 @@ public sealed partial class SourceActualNeutralProgram
 {
     private string _owner;
     private readonly string _archiveSha256;
-    private readonly SourceCommonWalkProgram _walk;
+    private readonly SourceCommonWalkProgram? _publicWalk;
+    private SourceCommonWalkProgram _walk => _publicWalk ?? throw new ArgumentException("No external walking library.");
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly HashSet<string> _commands;
     internal int SourceLife {get;}
@@ -62,7 +65,7 @@ public sealed partial class SourceActualNeutralProgram
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
     private const string AnimationSource="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2";
-    private int Duration(int a)=>a==AttackState&&HasNormalAttack?_attackDurations.Sum():_walk.Duration(a);
+    private int Duration(int a)=>a==AttackState&&HasNormalAttack?_attackDurations.Sum():_ownedMotion?.Duration(a)??_walk.Duration(a);
     internal string Owner=>_owner;
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float F(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -81,7 +84,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unproved actual neutral source scope.");
         _owner=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(d)));
         _archiveSha256=d.GetProperty("archiveSha256").GetString()!;
-        _walk=SourceCommonWalkProgram.Parse(d.GetProperty("walk"));
+        _publicWalk=SourceCommonWalkProgram.Parse(d.GetProperty("walk"));
         _commands=d.GetProperty("commands").EnumerateArray().Select(x=>x.GetString()!).ToHashSet(StringComparer.Ordinal);
         if(_commands.Count is <1 or >512||_commands.Any(string.IsNullOrWhiteSpace))throw new ArgumentException("Unproved source command inventory.");
         if(HasQuietSource)
@@ -246,11 +249,19 @@ public sealed partial class SourceActualNeutralProgram
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
         if(HasQuietSource&&(power!=0||previous!=0||bank.Any(x=>x!=0)))throw new ArgumentException("Unproved quiet initial source bank.");
-        var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));Validate(f);return f;
+        var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));
+        if(HasOwnedRoot)
+        {
+            if(power!=0||previous!=0||bank.Any(x=>x!=0))throw new ArgumentException("Unproved initial owned bank.");
+            f=f with{Owned=SourceOwnedGlobalState.Empty};
+        }
+        Validate(f);return f;
     }
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
+        if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
+        f.Owned?.Validate(f);
         if(HasQuietSource&&((HasQuietSession?f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
             (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
@@ -318,8 +329,10 @@ public sealed partial class SourceActualNeutralProgram
         internal readonly List<SourceActualRequest> requests=[];
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
-        SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null)
+        SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
+        OwnedOpponent? ownedOpponent=null)
     {
+        var owned=HasOwnedRoot ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         int lastSite=0;
         var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
         object Eval(JsonElement e)
@@ -327,6 +340,7 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(owned!=null && owned.Resolve(kind!,key!,a,Eval) is {} value)return value;
             if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
             if(kind=="string")return key!;
             if(kind=="opaque")throw new ArgumentException("Reached an unproved native trigger at "+lastSite);
@@ -412,9 +426,14 @@ public sealed partial class SourceActualNeutralProgram
                 trace.sites++;lastSite=c.GetProperty("line").GetInt32();
                 if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
-                if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
+                if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
                 var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
                 if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller at "+lastSite);
+                if(owned!=null)
+                {
+                    owned.Apply(state,lastSite,kind!,effect,bank,Eval);
+                    continue;
+                }
                 if(HasQuietSource&&!(HasQuietAttack&&kind is ("changestate" or "hitdef" or "playsnd")))
                 {
                     int Int(JsonElement expression)=>Eval(expression) is float val&&float.IsFinite(val)?(int)val:throw new ArgumentException("Unproved quiet effect operand.");
@@ -500,6 +519,7 @@ public sealed partial class SourceActualNeutralProgram
             }
         }
         Run(-3);Run(-2);Run(-1);
+        if(owned!=null)return owned.Finish(_ownedMotion!,f,input);
         if(f.ContactFreeze>0)
             return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
         if(f.Hit is {} hit)

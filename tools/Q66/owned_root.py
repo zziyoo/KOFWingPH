@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/Q64'))
 from owned_motion import PACKS, archive_inputs, build_ir, compile_owned, parse_expression, require
 from owned_display import compile_display
+from mugen_importer.state200 import read_sections
 
 
 def encode(value):
@@ -29,9 +30,9 @@ def command_domain(ir):
         parts = [p.strip() for p in d['command'].split(',')]
         require(all(re.fullmatch(r'[/~$]*[FBUD]{1,2}|[/~$]*[abcxyzs](?:\+[abcxyzs])*', p)
                     for p in parts), 'unproved command token')
-        if any(re.search('[abcxyzs]', p) for p in parts):
+        if any('~' not in p and re.search('[abcxyzs]', p) for p in parts):
             role = 'button'
-        elif any(re.search('[UD]', p) for p in parts):
+        elif any('~' not in p and re.search('[UD]', p) for p in parts):
             role = 'vertical'
         elif len(parts) >= 18 and len(set(parts)) == 1 and parts[0] in ('F', 'B') and d['time'] == '0':
             role = 'repeated-ai'
@@ -135,6 +136,8 @@ def generate(archives, engine, out):
     source, = [p for p in archives.glob('*.zip') if sha256(p.read_bytes()).hexdigest() == PACKS['CloneZero2000']]
     sources, air, missing, provenance = archive_inputs(source)
     require(not missing, 'missing explicit inputs')
+    cmd = sources[sources.source_info['commandMember']]
+    require(not any(s.title in ('defaults', 'remap') for s in read_sections(cmd)), 'unproved CMD overrides')
     motion = compile_owned(sources, air, provenance, engine)
     program = compile_root(build_ir(sources, air), motion)
     out.mkdir(exist_ok=False, parents=True)

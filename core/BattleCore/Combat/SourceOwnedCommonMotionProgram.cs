@@ -20,6 +20,11 @@ public sealed class SourceOwnedCommonMotionProgram
         ["931eb626e759487fea3afb00f3d747e090c682181af054dbf91627379aad3e34"]="Rugal2002",
     };
     private readonly string _owner;
+    internal string Owner => _owner;
+    internal int Duration(int animation) => _air.TryGetValue(animation, out var a) ? a.Duration :
+        throw new ArgumentException("Foreign owned animation.");
+    internal int Elements(int animation) => _elements[animation];
+    private readonly Dictionary<int,int> _elements = new();
     private readonly Dictionary<int,JsonElement> _states=new();
     private readonly Dictionary<int,(int Duration,int LoopTick)> _air=new();
     private readonly Dictionary<string,uint> _constants=new(StringComparer.Ordinal);
@@ -38,6 +43,7 @@ public sealed class SourceOwnedCommonMotionProgram
             var start=row.GetProperty("loopStart");
             int loop=start.ValueKind==JsonValueKind.Null?0:start.GetInt32();
             if(durations.Length==0||durations.Any(d=>d<=0)||loop<0||loop>=durations.Length)throw new ArgumentException("Unproved owned AIR.");
+            _elements.Add(row.GetProperty("action").GetInt32(),durations.Length);
             _air.Add(row.GetProperty("action").GetInt32(),(durations.Sum(),durations.Take(loop).Sum()));
         }
         foreach(var constant in document.GetProperty("constants").EnumerateObject())
@@ -65,12 +71,34 @@ public sealed class SourceOwnedCommonMotionProgram
             throw new ArgumentException("Unproved owned common frame.");
         SourceFloat32.Bound(f.PositionX,Bits(1000000));SourceFloat32.Bound(f.VelocityX,Bits(4));
     }
-    public SourceOwnedMotionStep Step(SourceOwnedMotionFrame f,int direction)
+    internal void ValidateCommitted(SourceActualNeutralFrame f,int age)
+    {
+        int duration=Duration(f.Animation);
+        int loop=_air[f.Animation].LoopTick;
+        int tick=age<=duration?age:loop+1+(age-duration-1)%(duration-loop);
+        uint expected=f.Animation switch
+        {
+            0=>0,
+            20=>SourceFloat32.Multiply(_constants["walk.fwd"],_constants["stand.friction"]),
+            21=>SourceFloat32.Multiply(_constants["walk.back"],_constants["stand.friction"]),
+            _=>throw new ArgumentException("Foreign committed AIR.")
+        };
+        if(f.AirTime!=tick||f.VelocityX!=expected)throw new ArgumentException("Owned velocity or AIR drift.");
+    }
+
+    public SourceOwnedMotionStep Step(SourceOwnedMotionFrame f,int direction) => Execute(f,direction,false);
+
+    // actionPrepare changed the number and Time before the global pass.
+    // The StateDef header executes here, after the negative states.
+    internal SourceOwnedMotionStep StepPrepared(SourceOwnedMotionFrame f,int direction) => Execute(f,direction,true);
+
+    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared)
     {
         Validate(f);
         if(direction is not(-1 or 0 or 1))throw new ArgumentException("Unproved direction.");
         int state=direction==0?0:20;
-        if(state!=f.State)
+        if(prepared && state!=f.State)throw new ArgumentException("Unproved prepared movement state.");
+        if(prepared ? f.Time==0 : state!=f.State)
         {
             f=f with{State=state,Time=0};
             if(_states[state].GetProperty("header").TryGetProperty("velset",out var v))
