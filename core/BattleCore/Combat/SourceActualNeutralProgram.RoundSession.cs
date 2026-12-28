@@ -1,0 +1,271 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActualNeutralProgram
+{
+    internal const string SessionDigest="D10BAFE30EC0E62EFB607848A42FDC7AAB702FCB1D1A94752D151F9419DB2CBC";
+    private DuelLibrary? _session;
+    internal bool HasRoundSession=>_session!=null;
+
+    private sealed record DuelLibrary(SourceDuelContact Contact,SourceOwnedGuard OwnGuard,
+        SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
+    {
+        // Near and far variants on each side have identical economic
+        // terms (checked at load). A contact is payable on the next action.
+        internal void ValidateLedger(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
+        {
+            void Verify(SourceActualNeutralHostState actor,SourceActualNeutralHostState target)
+            {
+                var x=actor.OwnedRound!;
+                var y=target.OwnedRound!;
+                var own=Contact.Hit(!x.Foreign);
+                var other=Contact.Hit(x.Foreign);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}?1:0);
+                int Blocks(SourceOwnedRound d)=>d.Blocked-(d.GuardHit is {ActiveTicks:0}?1:0);
+                int power=own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
+                    other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
+                int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
+                if(x.Damage!=Hits(x)*Contact.Damage(x.Foreign,other.Damage)||actor.Root.Power!=power||
+                    frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
+                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205):
+                        x.Duel.OriginState is not(200 or 201)))
+                    throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
+            }
+            Verify(a,b);Verify(b,a);
+        }
+
+        // The defender's immutable receipt identifies the original HitDef
+        // even after the attack has returned to idle or been cancelled.
+        internal SourceOwnedHitDef Incoming(SourceOwnedRound defender)
+        {
+            var d=defender.Duel!;
+            return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
+        }
+    }
+
+    public static SourceActualNeutralProgram ParseRoundSession(byte[] battle,byte[] root,byte[] motion,
+        byte[] mixed,byte[] peer,byte[] session)
+    {
+        if(Convert.ToHexString(SHA256.HashData(session))!=SessionDigest)
+            throw new ArgumentException("Unknown two-library ground session.");
+        var p=ParseMixedOwnedBattle(battle,root,motion,mixed,peer);
+        using var doc=JsonDocument.Parse(session);
+        var source=doc.RootElement;
+        var contact=new SourceDuelContact(source.GetProperty("contact"));
+        var near=Parse(source.GetProperty("nearProfile"));
+        var q=p.Foreign!;
+        if(near.AttackState!=201||!near.HasContactSession||near._archiveSha256!=q._archiveSha256||
+           contact.Archive(true)!=p._archiveSha256||contact.Archive(false)!=q._archiveSha256||
+           contact.MinimumGap!=p.SourceFront+q.SourceFront+1)
+            throw new ArgumentException("Near or far library mismatch.");
+        foreach(bool owned in new[]{true,false})
+        {
+            var far=contact.Hit(owned);
+            var close=contact.Hit(owned,0,owned?205:201);
+            if((far.Damage,far.AttackPower,far.ReceivePower,far.GuardAttackPower,far.GuardReceivePower,far.Pause,far.GuardPause)!=
+               (close.Damage,close.AttackPower,close.ReceivePower,close.GuardAttackPower,close.GuardReceivePower,close.Pause,close.GuardPause))
+                throw new ArgumentException("Independent payment terms require per-hit receipts.");
+        }
+        // Q49's 201 profile shares the Q63 authored globals and standing
+        // library. Only the selected positive body is new.
+        foreach(var state in new[]{-3,-2,-1,0})
+            if(near._states[state].GetRawText()!=q._states[state].GetRawText())
+                throw new ArgumentException("Near normal global or neutral source mismatch.");
+        near._owner=q.Owner;
+        var link=source.GetProperty("link");
+        p._battle!.Links.Add((-1,link.GetProperty("line").GetInt32(),"changestate"),link.Clone());
+        p._session=new(contact,p._battle.Guard.WithLow(source.GetProperty("ownedGuard")),
+            new(source.GetProperty("peerGuard")),near);
+        return p;
+    }
+
+    private static string Posture(SourceOwnedRound data)=>data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
+    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null?"A":
+        f.State is 5000 or 5001 or 150 or 151 or 152 or 153?"H":"I";
+
+    private void ValidateDuelCursor(SourceActualNeutralHostState host)
+    {
+        var s=_session!;
+        var d=host.OwnedRound!;
+        var f=host.Root;
+        if(f.Attack is {} attack)
+        {
+            var cursor=d.Duel!;
+            bool touched=d.LastContact>=attack.EntryFrame;
+            int contact=touched?host.Frame-d.LastContact-cursor.AttackPauseTicks:0;
+            if(attack.EntryFrame<0||attack.EntryFrame>host.Punch!.LastPressFrame||
+                d.Control!=(!d.Foreign&&s.Contact.Owned(f.State).Control(f.Time))||
+                d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
+                attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched))
+                throw new ArgumentException("Invalid contact, cancellation or control window.");
+            if(!d.Foreign)s.Contact.Owned(f.State).Validate(f,host.Frame);
+            else
+            {
+                var body=f.State==201?s.Near:Foreign!;
+                int elapsed=host.Frame-attack.EntryFrame;
+                bool active=f.Time>body._activationTick;
+                if(f.Time is <1||f.Time>body.Duration(f.State)||f.Time!=f.AirTime||f.Animation!=f.State||
+                    attack.HitDefSite!=body._hitSite||attack.Juggle!=body._juggle||attack.SpritePriority!=body._priority||
+                    attack.ActivatedFrame!=(active?attack.EntryFrame+body._activationTick:null)||
+                    attack.HitDefActive!=(active&&d.LastContact<attack.EntryFrame)||
+                    elapsed!=f.Time+d.Duel!.AttackPauseTicks)
+                    throw new ArgumentException("Peer attack clock or activation drift.");
+            }
+        }
+        else if(d.MoveContact!=0)
+            throw new ArgumentException("Inactive attack retained a contact window.");
+        // A collision queues 5000, but its header clears the previous
+        // velocity at the following action, not during collision itself.
+        if(d.Reaction is {ActiveTicks:0} && (f.VelocityX!=d.Duel!.StruckVelocityX||
+            d.Duel.StruckState is not(0 or 5001)||d.Duel.StruckState==0&&f.VelocityX!=0))
+            throw new ArgumentException("Receiver entry velocity or prior state drift.");
+        if(d.Reaction is {} rx&&!d.Foreign)
+        {
+            var h=s.Incoming(d);
+            _battle!.Receiver.Validate(rx,h.Shake,h.GroundHitTime);
+        }
+        if(d.Guard is {} g)
+        {
+            if(d.Foreign)s.PeerGuard.Validate(g);else s.OwnGuard.Validate(g);
+        }
+        if(d.GuardHit is {} gh)
+        {
+            if(d.Foreign)s.PeerGuard.ValidateHit(gh);else s.OwnGuard.ValidateHit(gh);
+        }
+    }
+
+    // Hardware input is converted once in actionPrepare. This slice has
+    // no buffered specials, double taps, trades, AI or free crouch attacks.
+    private SourceActualNeutralHostState PrepareDuel(SourceActualNeutralHostState host,
+        SourceActualNeutralHostState opponent,InputBits raw,int phase,int remaining,HashSet<string> commands)
+    {
+        int frame=host.Frame;
+        var f=host.Root;
+        var data=host.OwnedRound!;
+        var s=data.Duel!;
+        bool punch=raw==InputBits.LightPunch, down=raw.HasFlag(InputBits.Down);
+        var horizontal=raw&~InputBits.Down;
+        int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
+        bool posture=data.Guard!=null||data.GuardHit!=null;
+        if(raw!=0 && (phase!=2||data.Reaction!=null||f.ContactFreeze>0||
+            !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
+            !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
+            punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||
+                    opponent.Root.Attack!=null||opponent.Root.State==20)))
+            throw new ArgumentException("Unlinked simultaneous action or command.");
+        if(phase==2&&data.Countdown>0)
+        {
+            if(f.State!=0)throw new ArgumentException("Premature round control.");
+            data=data with{Control=true};
+        }
+        data=data with{Countdown=remaining,Intro=false,HideBar=false,ThrowImmunity=false,
+            Duel=s with{Down=down}};
+        bool edge=punch&&!host.Punch!.Held;
+        if(edge)commands.Add("x");
+        if(punch)commands.Add(data.Foreign?Foreign!.AttackHold:"holdx");
+        if(down)commands.Add("holddown");
+        if(dir!=0)
+        {
+            commands.Add(dir==1?"holdfwd":"holdback");
+            if(dir!=host.LastDirection)
+            {
+                var library=data.Foreign?Foreign!:this;
+                int last=dir==1?host.LastForwardFrame:host.LastBackFrame;
+                if(last>=0&&frame-last<=(dir==1?library.ForwardTapWindow:library.BackTapWindow)+1)
+                    throw new ArgumentException("Unlinked double tap.");
+                if(!data.Foreign&&!down)commands.Add(dir==1?"fwd":"back");
+            }
+        }
+        if(data.Guard is {} guard && data.Foreign)
+        {
+            var prepared=_session!.PeerGuard.Prepare(guard,dir==-1,data.InGuardDistance,down);
+            if(prepared.State!=guard.State)
+            {
+                data=data with{Guard=prepared};
+                f=f with{State=prepared.State,PreviousState=guard.State,Time=0,VelocityX=prepared.State==10?0:f.VelocityX};
+            }
+        }
+        if(!posture)
+        {
+            if(dir==-1&&data.GuardReady&&data.InGuardDistance&&data.Control&&f.State==20)
+            {
+                data=data with{Guard=data.Foreign?_session!.PeerGuard.Enter():_session!.OwnGuard.Enter()};
+                f=f with{State=120,PreviousState=20,Time=0};
+            }
+            else if(down)throw new ArgumentException("Down-back requires a prepared guard.");
+            else if(dir!=0&&f.State==0&&!(dir==-1&&data.InGuardDistance))f=f with{State=20,PreviousState=0,Time=0};
+            else if(dir==0&&f.State==20)f=f with{State=0,PreviousState=20,Time=0};
+        }
+        return host with{Root=f,OwnedRound=data,Frame=frame+1,LastDirection=dir,
+            LastForwardFrame=dir==1?frame:host.LastForwardFrame,LastBackFrame=dir==-1?frame:host.LastBackFrame,
+            Punch=new(punch,edge?frame:host.Punch!.LastPressFrame)};
+    }
+
+    private sealed partial class RoundPass
+    {
+        // char.go 12267 and 12473–12509. Back pressed for the first
+        // time inside guard distance suppresses the walk. It is checked
+        // again after the current state and before the single posUpdate.
+        internal bool LateGuard(SourceActualNeutralFrame f,HashSet<string> commands)=>
+            Session!=null&&f.State==0&&Data.Control&&Data.InGuardDistance&&commands.Contains("holdback");
+
+        internal SourceActualNeutralFrame StartLateGuard(SourceActualNeutralFrame f,HashSet<string> commands)
+        {
+            if(f.VelocityX!=0||commands.Contains("holddown"))
+                throw new ArgumentException("Unlinked moving or crouching late guard.");
+            Data=Data with{Guard=Data.Foreign?Session!.PeerGuard.Enter():Session!.OwnGuard.Enter()};
+            return AdvanceGuard(f with{State=120,PreviousState=0,Time=0},commands);
+        }
+
+        internal SourceActualNeutralFrame AdvanceGuard(SourceActualNeutralFrame f,HashSet<string> commands)
+        {
+            bool back=commands.Contains("holdback"),down=commands.Contains("holddown");
+            var s=Session!;
+            SourceCommonGuardStep pose;
+            int prior=f.State;
+            if(Data.GuardHit is {} contact)
+            {
+                var step=Data.Foreign?s.PeerGuard.StepHit(contact,down):s.OwnGuard.StepHit(contact,down);
+                var r=step.After.Reaction;
+                if(step.Reaction.Feedback is {} feedback)Aux(f.State,0,"forcefeedback",feedback.Duration);
+                uint dx=step.Reaction.LocalDisplacementX;
+                f=f with{PositionX=SourceFloat32.Add(f.PositionX,f.Facing==1?dx:SourceFloat32.Negate(dx)),
+                    VelocityX=r.VelocityX,State=r.State,Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,
+                    PreviousState=f.State==r.State?f.PreviousState:f.State};
+                if(step.Reaction.ReturnState is not {} exit)
+                {
+                    Data=Data with{GuardHit=step.After,Control=r.Control};
+                    return f;
+                }
+                prior=exit;
+                pose=Data.Foreign?s.PeerGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down):
+                    s.OwnGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down);
+                Data=Data with{GuardHit=null};
+            }
+            else
+            {
+                var g=Data.Guard!.Value;
+                pose=Data.Foreign?s.PeerGuard.Step(g,back,Data.InGuardDistance,down):
+                    s.OwnGuard.Step(g,back,Data.InGuardDistance,down);
+            }
+            var a=pose.After;
+            if(pose.ReturnState!=null)
+            {
+                if(pose.ReturnState!=0)throw new ArgumentException("Unlinked guard return.");
+                Data=Data with{Guard=null,Control=true};
+                return f with{PreviousState=a.State,State=0,Time=0};
+            }
+            Data=Data with{Guard=a,Control=a.Control};
+            uint v=f.VelocityX;
+            return f with{PositionX=SourceFloat32.Add(f.PositionX,f.Facing==1?v:SourceFloat32.Negate(v)),
+                VelocityX=Data.Foreign?s.PeerGuard.PoseVelocity(a,v):s.OwnGuard.AfterFriction(a,v),
+                State=a.State,Time=a.Time,Animation=a.Animation,AirTime=a.ControlTick,
+                PreviousState=a.State==f.State?f.PreviousState:pose.SecondTransfer.HasValue?pose.FirstTransfer!.Value:prior};
+        }
+    }
+}

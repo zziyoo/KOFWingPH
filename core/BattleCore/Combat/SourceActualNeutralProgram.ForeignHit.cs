@@ -27,15 +27,16 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private SourceGroundHitClock ForeignHitClock(SourceActualNeutralProgram attacker, int facing, int previousState = 0)
+    private SourceGroundHitClock ForeignHitClock(SourceActualNeutralProgram attacker, int facing, SourceDuelSeat? origin = null)
     {
         if (!IsForeignReceiver || _hitBody == null || attacker._battle == null || attacker.Owner != BattleDigest ||
-            attacker._archiveSha256 == _archiveSha256 || facing is not (-1 or 1) || previousState != 0)
+            attacker._archiveSha256 == _archiveSha256 || facing is not (-1 or 1) || (origin!=null && origin.OriginState is not (200 or 205)))
             throw new ArgumentException("Unproved incoming contact owner or entry.");
         // SourceOwnedNormal admits standing High/Light without ground fall.
         // The facing is opposed to the attacker, giving ghv.xvel its world sign.
-        var h = attacker._battle.Normal.HitFor(previousState);
-        if (h.Id != 200 || h.Shake != 1 || h.Pause != 0 || !float.IsFinite(h.Velocity) ||
+        var h = origin==null?attacker._battle.Normal.HitFor(0):
+            attacker._session!.Contact.Hit(true,origin.OriginPrevious,origin.OriginState);
+        if (h.Id != (origin?.OriginState??200) || h.Shake != 1 || h.Pause != 0 || !float.IsFinite(h.Velocity) ||
             h.Velocity is >= 0 or < -32 || h.Slide != h.GroundHitTime || h.Slide is < 1 or > 60)
             throw new ArgumentException("Unproved foreign normal hit payload.");
         var contact = new SourceGroundHitContact(1, 0, Bits(h.Velocity * facing), facing, h.Slide, _stand, _crouch);
@@ -45,9 +46,9 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private void ValidateForeignHit(SourceGroundHitClockFrame cursor, SourceActualNeutralProgram attacker,
-        int facing, int previousState = 0)
+        int facing, SourceDuelSeat? origin = null)
     {
-        var clock = ForeignHitClock(attacker, facing, previousState);
+        var clock = ForeignHitClock(attacker, facing, origin);
         var expected = clock.Enter(false);
         if (cursor.ActiveTicks < 0 || cursor.ActiveTicks > expected.Hit + 1 || cursor.Reaction.TerminalRequested)
             throw new ArgumentException("Foreign receiver cursor beyond retirement.");
@@ -64,19 +65,20 @@ public sealed partial class SourceActualNeutralProgram
     // payment. No SourceActualHit or Q63 session ledger is fabricated.
     private SourceActualNeutralFrame ActForeignReceiver(SourceActualNeutralFrame f, SourceActualNeutralFrame enemy,
         int seat, int frame, SourceRandomFrame random, List<SourceActualRequest> requests,
-        SourceActualNeutralProgram attacker, ref SourceGroundHitClockFrame? cursor)
+        SourceActualNeutralProgram attacker, ref SourceGroundHitClockFrame? cursor, SourceDuelSeat? origin=null)
     {
-        if (cursor is not {} rx || seat is not (0 or 1) || f.Facing != (seat == 0 ? 1 : -1) ||
+        if (cursor is not {} rx || seat is not (0 or 1) || f.Facing != (origin?.Facing??(seat == 0 ? 1 : -1)) ||
             enemy.Facing != -f.Facing || f.Owner != Owner || enemy.Owner != attacker.Owner ||
             f.Session != null || f.Hit != null || f.Attack != null || f.Owned != null || f.ContactFreeze != 0 ||
             f.Variables.Count != 60 || f.Variables[20] != 0 || f.Variables.Any(v => v is < -1000000 or > 1000000) ||
             f.Power is < 0 or > 3000 || !SourceFloat32.Finite(f.PositionX) || frame <= rx.ActiveTicks)
             throw new ArgumentException("Unproved mixed receiver root.");
-        ValidateForeignHit(rx, attacker, f.Facing);
+        ValidateForeignHit(rx, attacker, f.Facing, origin);
         var r = rx.Reaction;
-        if (f.State != r.State || f.Time != r.Time || f.PreviousState != (r.State == 5000 ? 0 : 5000) ||
-            f.VelocityX != r.VelocityX || (rx.ActiveTicks == 0
-                ? f.Animation != 0 || f.AirTime < 1 || f.AirTime > Duration(0)
+        if (f.State != r.State || f.Time != r.Time || f.PreviousState != (r.State == 5000 ? (origin?.StruckState??0) : 5000) ||
+            f.VelocityX != (rx.ActiveTicks==0 && origin!=null ? origin.StruckVelocityX:r.VelocityX) || (rx.ActiveTicks == 0
+                ? origin?.StruckState==5001 ? f.Animation is not (5000 or 5005) || f.AirTime<1 :
+                    f.Animation != 0 || f.AirTime < 1 || f.AirTime > Duration(0)
                 : f.Animation != r.Animation || f.AirTime != r.ControlTick))
             throw new ArgumentException("Foreign root and receiver clock disagree.");
 
@@ -84,7 +86,7 @@ public sealed partial class SourceActualNeutralProgram
         // the original Random guard and conditional PlaySnd modulo draw on
         // the shared frame RNG. Never replay those side effects on validation.
         var trace = new ActualRunTrace();
-        var pass = new ForeignHitPass(ForeignHitClock(attacker, f.Facing), rx, seat, trace);
+        var pass = new ForeignHitPass(ForeignHitClock(attacker, f.Facing,origin), rx, seat, trace);
         var next = ActRoot(f, enemy, new(StringComparer.Ordinal), seat, frame, null, attacker.SourceFront,
             random, trace, incoming: pass);
         if (pass.Returned) Validate(next);

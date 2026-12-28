@@ -12,6 +12,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var lib=_battle!;
         int frame=input.Frame;
+        _session?.ValidateLedger(a,b);
         var previous=new[]{a,b};
         var roots=new[]{a.Root,b.Root};
         var hosts=new[]{a,b};
@@ -36,11 +37,15 @@ public sealed partial class SourceActualNeutralProgram
         for(int i=0;i<2;i++)
         {
             var root=roots[i];
-            if(root.State==200)lib.Normal.Validate(root,frame);
-            if(hosts[i].OwnedRound!.Reaction is {} rx && !hosts[i].OwnedRound!.Foreign)lib.Receiver.Validate(rx);
-            if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
-            if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
-            queue.Add(new(i,0,root.State==200?5:root.State is 5000 or 5001 or 150 or 151?3:4,i));
+            if(_session!=null)ValidateDuelCursor(hosts[i]);
+            else
+            {
+                if(root.State==200)lib.Normal.Validate(root,frame);
+                if(hosts[i].OwnedRound!.Reaction is {} rx && !hosts[i].OwnedRound!.Foreign)lib.Receiver.Validate(rx);
+                if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
+                if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
+            }
+            queue.Add(new(i,0,root.Attack!=null?5:MoveType(root)=="H"?3:4,i));
             if(root.Owned is {HelperId: not 0})queue.Add(new(i,_display!.State,2,2+i*2));
             if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));
         }
@@ -54,6 +59,14 @@ public sealed partial class SourceActualNeutralProgram
             var f=roots[i];
             var data=host.OwnedRound!;
             InputBits raw=i==0?input.Player1:input.Player2;
+            if(_session!=null)
+            {
+                cmd[i]=new(StringComparer.Ordinal);
+                hosts[i]=PrepareDuel(host,previous[other],raw,phase,remaining,cmd[i]);
+                roots[i]=hosts[i].Root;
+                pass[i]=new(this,i,hosts[i],phase,random,requests,Append,()=>pass[other].Data);
+                continue;
+            }
             if(_duel!=null && raw!=0 && (data.Foreign||raw!=InputBits.LightPunch||data.Starts!=0||f.State!=0))
                 throw new ArgumentException("Only one owned normal against the foreign receiver is linked.");
             if(raw is not(InputBits.None or InputBits.LightPunch or InputBits.Left or InputBits.Right)||
@@ -109,7 +122,7 @@ public sealed partial class SourceActualNeutralProgram
             var p=pass[i];
             if(slot.Helper==0)
             {
-                roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j]) :
+                roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j],cmd[i]) :
                     ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
                 // Native life and power commit at the end of each root
                 // action, before the queued meter reads its owner's power.
@@ -118,15 +131,16 @@ public sealed partial class SourceActualNeutralProgram
                 if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0})
                 {
                     bool guarded=own.GuardHit!=null;
-                    var hit=lib.Normal.HitFor(previous[j].Root.PreviousState);
+                    var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
-                    int damage=guarded?0:own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
+                    int damage=guarded?0:_session!=null?_session.Contact.Damage(own.Foreign,hit.Damage):
+                        own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
                     p.Data=p.Data with{Damage=p.Data.Damage+damage};
-                    requests.Add(new(j,hit.Id,0,guarded?"block":"payment",damage));
+                    requests.Add(new(j,own.Duel?.OriginState??hit.Id,0,guarded?"block":"payment",damage));
                 }
                 if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0})
                 {
-                    var hit=lib.Normal.HitFor(previous[i].Root.PreviousState);
+                    var hit=_session?.Incoming(other)??lib.Normal.HitFor(previous[i].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};
                 }
                 continue;
@@ -155,6 +169,11 @@ public sealed partial class SourceActualNeutralProgram
         for(int i=0;i<2;i++)
         {
             int j=1-i;
+            if(_session!=null)
+            {
+                ResolveDuelContact(i,j,roots,pass,cmd,frame,requests);
+                continue;
+            }
             bool threat=roots[i].State==200 &&
                 (F(roots[j].PositionX)-F(roots[i].PositionX))*roots[i].Facing<lib.Normal.GuardDistance(roots[i].Time);
             var defender=pass[j].Data;
@@ -206,6 +225,8 @@ public sealed partial class SourceActualNeutralProgram
                 guarded?h.GuardSpark:h.Spark,h.SparkX,h.SparkY,j);
         }
         SourceActualNeutralHostState Commit(int i)=>hosts[i] with{Root=roots[i],OwnedRound=pass[i].Data};
-        return (Commit(0),Commit(1));
+        var first=Commit(0);var second=Commit(1);
+        _session?.ValidateLedger(first,second);
+        return (first,second);
     }
 }

@@ -335,6 +335,7 @@ public sealed partial class SourceActualNeutralProgram
         OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
+        var body=this;
         int lastSite=0;
         var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
         object Eval(JsonElement e)
@@ -345,7 +346,8 @@ public sealed partial class SourceActualNeutralProgram
             if(prelude!=null && kind=="symbol")
             {
                 if(key=="roundstate")return (float)prelude.Phase;
-                if(key=="ctrl")return prelude.Control?1f:0f;
+                if(key=="ctrl")return (prelude.Round?.Data.Control??prelude.Control)?1f:0f;
+                if(prelude.Round is {} live && live.PeerSymbol(key!,f,enemy) is {} symbol)return symbol;
                 if(key=="animtime" && f.Animation==192)return (float)(f.AirTime-prelude.Body.Duration(192));
             }
             if(battle!=null && battle.Resolve(kind!,key!,a,Eval,f,enemy) is {} resolved)return resolved;
@@ -356,7 +358,7 @@ public sealed partial class SourceActualNeutralProgram
             if(kind=="symbol")return key switch
             {
                 "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
-                "anim"=>(float)f.Animation,"animtime"=>(float)((f.Hit!=null||incoming!=null)&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
+                "anim"=>(float)f.Animation,"animtime"=>(float)((f.Hit!=null||incoming!=null)&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation)),
                 "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State==AttackState||f.State is 5000 or 5001?0f:1f,
                 "statetype" or "p2statetype"=>"S","movetype"=>f.State==AttackState?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==AttackState?"A":enemy.State is 5000 or 5001?"H":"I",
                 "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-(SourceFront+enemyFront)),
@@ -418,11 +420,11 @@ public sealed partial class SourceActualNeutralProgram
                     "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
                     "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
             }
-            if(kind=="legacy-animelem"&&f.Animation==AttackState&&HasNormalAttack)
+            if(kind=="legacy-animelem"&&f.Animation==body.AttackState&&HasNormalAttack)
             {
                 int elem=(int)Num(E(0)),offset=(int)Num(E(1));
-                if(elem<1||elem>_attackDurations.Length||key!="=")throw new ArgumentException("Unproved attack AnimElem.");
-                return Flag(f.AirTime-_attackDurations.Take(elem-1).Sum()==offset);
+                if(elem<1||elem>body._attackDurations.Length||key!="=")throw new ArgumentException("Unproved attack AnimElem.");
+                return Flag(f.AirTime-body._attackDurations.Take(elem-1).Sum()==offset);
             }
             if(kind=="interval")
             {
@@ -445,7 +447,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void Run(int state)
         {
-            foreach(var c in _states[state].EnumerateArray())
+            foreach(var c in body._states[state].EnumerateArray())
             {
                 trace.sites++;lastSite=c.GetProperty("line").GetInt32();
                 owned?.ObserveSite(state);
@@ -518,19 +520,22 @@ public sealed partial class SourceActualNeutralProgram
                         break;
                     case "changestate":
                         int target=effect.GetProperty("value").GetInt32();
-                        if(HasNormalAttack&&state==-1&&f.State==0&&target==AttackState&&input.Contains(AttackEdge))
+                        var selected=prelude?.Round?.PeerProfile(target)??body;
+                        if(selected.HasNormalAttack&&state==-1&&target==selected.AttackState&&input.Contains(selected.AttackEdge)&&
+                            (f.State==0||prelude?.Round!=null&&f.State==body.AttackState))
                         {
-                            f=f with{State=AttackState,PreviousState=0,Time=0,Animation=AttackState,AirTime=0,VelocityX=0,
-                                Attack=new(frame,_juggle,_priority,_hitSite)};
-                            trace.transfers++;trace.animWrites++;trace.requests.Add(new(seat,AttackState,lastSite,"start"));return;
+                            body=selected;
+                            f=f with{State=target,PreviousState=f.State,Time=0,Animation=target,AirTime=0,VelocityX=0,
+                                Attack=new(frame,body._juggle,body._priority,body._hitSite)};
+                            trace.transfers++;trace.animWrites++;trace.requests.Add(new(seat,target,lastSite,"start"));return;
                         }
-                        if(HasNormalAttack&&state==AttackState&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==Duration(AttackState))
+                        if(HasNormalAttack&&state==body.AttackState&&target==0&&effect.GetProperty("ctrl").GetInt32()==1&&f.AirTime==body.Duration(body.AttackState))
                         {
-                            f=f with{State=0,PreviousState=AttackState,Time=0,Attack=null};trace.transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
+                            f=f with{State=0,PreviousState=body.AttackState,Time=0,Attack=null};trace.transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
                         }
                         throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                     case "playsnd":
-                        if(!HasNormalAttack||f.State!=AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
+                        if(!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
                         if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
@@ -541,9 +546,9 @@ public sealed partial class SourceActualNeutralProgram
                         }
                         trace.requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
                     case "hitdef":
-                        if(!HasNormalAttack||state!=AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=_hitSite||f.AirTime!=_activationTick)
+                        if(!HasNormalAttack||state!=body.AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=body._hitSite||f.AirTime!=body._activationTick)
                             throw new ArgumentException("Unproved ordinary HitDef activation.");
-                        f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=frame}};trace.requests.Add(new(seat,AttackState,lastSite,"hitdef"));break;
+                        f=f with{Attack=attack with{HitDefActive=true,ActivatedFrame=frame}};trace.requests.Add(new(seat,body.AttackState,lastSite,"hitdef"));break;
                     default:throw new ArgumentException("Reached unlinked source controller at "+lastSite);
                 }
             }
@@ -554,6 +559,16 @@ public sealed partial class SourceActualNeutralProgram
             f=incoming.Advance(f);
             if(incoming.Returned){Run(0);f=incoming.Commit(f);}
             return f;
+        }
+        if(prelude?.Round is {} round)
+        {
+            // The attacker still evaluated eligible ignorehitpause globals.
+            if(f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
+            if(round.Data.Guard!=null||round.Data.GuardHit!=null)
+            {
+                f=round.AdvanceGuard(f,input);
+                if(f.State!=0)return f;
+            }
         }
         if(prelude!=null && f.State is 5900 or 192)
         {
@@ -598,7 +613,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation),f.VelocityX,0,true,true,0));
+            var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation),f.VelocityX,0,true,true,0));
             if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
                 throw new ArgumentException("Unproved quiet positive state.");
             if(f.Animation!=tick.After.Animation)trace.animWrites++;
@@ -606,7 +621,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(HasQuietSource&&f.State==0)ApplyQuietStand();
         else if(f.State==0)Run(0);
-        else if(f.State==AttackState)Run(AttackState);
+        else if(f.State==body.AttackState)Run(body.AttackState);
         else
         {
             var w=_walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
@@ -614,10 +629,12 @@ public sealed partial class SourceActualNeutralProgram
             if(w.Animation!=f.Animation)trace.animWrites++;
             f=f with{Animation=w.Animation,AirTime=w.AnimTime+_walk.Duration(w.Animation),VelocityX=w.VelocityX};
         }
-        var motion=f.State==AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-Duration(f.Animation),f.VelocityX,true),Bits(1));
-        int clock=f.AirTime>=Duration(f.Animation)?(f.Animation==AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
+        if(prelude?.Round is {} pass&&pass.LateGuard(f,input))return pass.StartLateGuard(f,input);
+        var motion=f.State==body.AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-body.Duration(f.Animation),f.VelocityX,true),Bits(1));
+        int clock=f.AirTime>=body.Duration(f.Animation)?(f.Animation==body.AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
         var world=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
         f=f with{Time=checked(f.Time+1),AirTime=clock+1,PositionX=SourceFloat32.Add(f.PositionX,world),VelocityX=motion.VelocityAfterX};
-        Validate(f);return f;
+        if(prelude?.Round==null||f.Attack==null)Validate(f);
+        return f;
     }
 }

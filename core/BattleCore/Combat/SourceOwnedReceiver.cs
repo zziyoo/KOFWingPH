@@ -68,13 +68,15 @@ public sealed class SourceOwnedReceiver
     /// +1 hit-time adjustment and local X before receiver facing conversion.</summary>
     public SourceGroundHitClockFrame Enter(int facing, uint localVelocityX, int slideTime, int hitTime, int shakeTime = 1)
     {
-        if (facing is not (1 or -1) || shakeTime != 1 || slideTime != hitTime || hitTime is < 1 or > 60 ||
+        if (facing is not (1 or -1) || !(shakeTime == 1 && slideTime == hitTime ||
+                shakeTime == 10 && slideTime == 11 && hitTime is 11 or 14 && localVelocityX == BitConverter.SingleToUInt32Bits(-5f)) ||
+            hitTime is < 1 or > 60 ||
             SourceFloat32.Sign(localVelocityX) >= 0)
             throw new ArgumentException("Unproved standing hit timing or direction.");
         SourceFloat32.Bound(localVelocityX, BitConverter.SingleToUInt32Bits(32f));
         var contact = new SourceGroundHitContact(1, 0, Orient(localVelocityX, facing), facing, slideTime, _stand, _crouch);
         string fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new { Owner = Digest, Contact = contact }, Wire)));
+            shakeTime==1 ? (object)new { Owner = Digest, Contact = contact } : new { Owner = Digest, Contact = contact, shakeTime, hitTime }, Wire)));
         var head = _states[5000].GetProperty("header");
         if (head.GetProperty("velset").GetString() != "0,0") throw new ArgumentException("Missing hit entry reset.");
         var entry = new SourceGroundHitFrame(5000, 0, head.GetProperty("type").GetString()!,
@@ -84,11 +86,13 @@ public sealed class SourceOwnedReceiver
 
     // Checkpoints are public values. Reconstruct the complete finite cursor,
     // including the non-advancing terminal receipt, before accepting one.
-    public void Validate(SourceGroundHitClockFrame cursor)
+    public void Validate(SourceGroundHitClockFrame cursor) => Validate(cursor,1,cursor.Reaction.Contact.SlideTime);
+
+    internal void Validate(SourceGroundHitClockFrame cursor, int shakeTime, int hitTime)
     {
         var c = cursor.Reaction.Contact;
-        var expected = Enter(c.Facing, Orient(c.WorldVelocityX, c.Facing), c.SlideTime, c.SlideTime);
-        if (cursor.ActiveTicks < 0 || cursor.ActiveTicks > expected.Hit + 1)
+        var expected = Enter(c.Facing, Orient(c.WorldVelocityX, c.Facing), c.SlideTime, hitTime, shakeTime);
+        if (cursor.ActiveTicks < 0 || cursor.ActiveTicks > expected.Hit + shakeTime)
             throw new ArgumentException("Unproved owned hit clock.");
         for (int i = 0; i < cursor.ActiveTicks; i++)
             expected = Advance(expected).After;
@@ -96,9 +100,11 @@ public sealed class SourceOwnedReceiver
         if (cursor != expected) throw new ArgumentException("Owned hit receipt or trajectory drift.");
     }
 
-    public SourceGroundHitClockStep Step(SourceGroundHitClockFrame cursor)
+    public SourceGroundHitClockStep Step(SourceGroundHitClockFrame cursor) => Step(cursor,1,cursor.Reaction.Contact.SlideTime);
+
+    internal SourceGroundHitClockStep Step(SourceGroundHitClockFrame cursor, int shakeTime, int hitTime)
     {
-        Validate(cursor);
+        Validate(cursor,shakeTime,hitTime);
         if (cursor.Reaction.TerminalRequested) throw new ArgumentException("Hit receipt was already retired.");
         return Advance(cursor);
     }
@@ -176,6 +182,9 @@ public sealed class SourceOwnedReceiver
                         if (e.TryGetProperty("ctrl", out var ctrl)) f = f with { Control = Eval(ctrl) != 0 };
                         return Read("value");
                     case "forcefeedback":
+                        // Persistent=0 permits the first activation only, even while
+                        // the long shake restarts the reaction AIR on every tick.
+                        if (f.Time != 0 && f.State == 5000) break;
                         if (f.Time != 0 || feedback.HasValue || row.GetProperty("persistent").GetInt32() != 0)
                             throw new ArgumentException("Unproved feedback repetition.");
                         var amp = e.GetProperty("amplitude");

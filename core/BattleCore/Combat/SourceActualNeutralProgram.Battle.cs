@@ -75,6 +75,8 @@ public sealed partial class SourceActualNeutralProgram
     private sealed partial class RoundPass
     {
         private readonly RoundLibrary lib;
+        private DuelLibrary? Session=>program._session;
+        private SourceOwnedNormal Normal(int state)=>Session?.Contact.Owned(state)??lib.Normal;
         private readonly SourceActualNeutralProgram program;
         private readonly int seat,frame,round;
         private readonly List<SourceActualRequest> requests;
@@ -113,12 +115,16 @@ public sealed partial class SourceActualNeutralProgram
                     "numenemy" or "palno" or "roundno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
                     "numpartner" or "roundsexisted" or "hitpausetime" or "winko"=>0f,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
-                    "movetype" when f.State is 150 or 151=>"H",
+                    "statetype" when Session!=null=>Posture(Data),
+                    "p2statetype" when Session!=null=>Posture(peer()),
+                    "movetype" when Session!=null=>MoveType(f),
+                    "movetype" when f.State is 150 or 151 or 152 or 153=>"H",
+                    "p2movetype" when Session!=null=>MoveType(enemy),
                     "p2movetype" when enemy.State is 150 or 151=>"H",
                     "teammode"=>"single","turns"=>"turns",
                     "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,
                     "movecontact"=>(float)Data.MoveContact,
-                    "animtime" when f.Animation is >=120 and <=151=>(float)lib.Guard.AnimTime(f.Animation,f.AirTime),
+                    "animtime" when f.Animation is >=120 and <=151=>(float)(Session?.OwnGuard??lib.Guard).AnimTime(f.Animation,f.AirTime),
                     "animtime"=>(float)(f.Animation>=5000?lib.Receiver.AnimTime(f.Animation,f.AirTime):
                         f.AirTime-lib.Durations[f.Animation].Sum()),
                     _=>null
@@ -130,11 +136,11 @@ public sealed partial class SourceActualNeutralProgram
                     int h=(int)N(0);
                     return h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
-                if(key=="numtarget")return N(0)==lib.Normal.Hit.Id && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
+                if(key=="numtarget")return N(0)==(f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
                     {
-                        "damage"=>Data.Reaction is {ActiveTicks:0}?(float)lib.Normal.Hit.Damage:0f,
+                        "damage"=>Data.Reaction is {ActiveTicks:0}?(float)(Session==null?lib.Normal.Hit.Damage:Session.Incoming(Data).Damage):0f,
                         "animtype"=>0f,_=>null
                     };
                 if(key=="ifelse"){float c=N(0),a=N(1),b=N(2);return c!=0?a:b;}
@@ -153,7 +159,7 @@ public sealed partial class SourceActualNeutralProgram
                     {
                         "roundsexisted"=>0f,"name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
                         "life"=>(float)((program.Foreign??program).SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
-                        "statetype"=>"S","movetype"=>enemy.State==200?"A":enemy.State is 150 or 151 or 5000 or 5001?"H":"I",
+                        "statetype"=>Posture(peer()),"movetype"=>MoveType(enemy),
                         "facing"=>(float)enemy.Facing,"movehit"=>peer().Guarded?0f:(float)peer().MoveContact,
                         "hitdefattr"=>enemy.Attack!=null?"NA":"absent",
                         "backedgebodydist"=>(float)(int)(600+enemy.Facing*F(enemy.PositionX)-(program.Foreign??program).SourceBack),
@@ -166,8 +172,8 @@ public sealed partial class SourceActualNeutralProgram
                 int tick;
                 if(f.Animation is >=120 and <=151)
                 {
-                    if(index<0||index>=lib.Guard.Elements(f.Animation))return 0f;
-                    tick=lib.Guard.ElementTime(f.Animation,f.AirTime,index+1);
+                    if(index<0||index>=(Session?.OwnGuard??lib.Guard).Elements(f.Animation))return 0f;
+                    tick=(Session?.OwnGuard??lib.Guard).ElementTime(f.Animation,f.AirTime,index+1);
                 }
                 else if(f.Animation>=5000)
                 {
@@ -245,9 +251,9 @@ public sealed partial class SourceActualNeutralProgram
                     Aux(state,line,kind,id);break;
                 case "changestate":
                     int target=effect.GetProperty("target").GetInt32();
-                    if(state==-1&&target==200&&f.State is 0 or 200)
+                    if(state==-1&&(target==200||target==205&&Session!=null)&&f.State is 0 or 200 or 205)
                     {
-                        Data=Data with{Starts=Data.Starts+1,Cancels=Data.Cancels+(f.State==200&&!Data.Control?1:0),
+                        Data=Data with{Starts=Data.Starts+1,Cancels=Data.Cancels+(f.Attack!=null&&!Data.Control?1:0),
                             MoveContact=0,Guarded=false,Control=false};
                         requests.Add(new(seat,target,line,"start"));
                     }
@@ -298,15 +304,23 @@ public sealed partial class SourceActualNeutralProgram
                 if(!Data.Intro||f.Time>=lib.Durations[190].Sum())throw new ArgumentException("Missing intro exit.");
                 return f with{Time=f.Time+1,AirTime=f.AirTime+1};
             }
-            if(f.State==200)
+            if(f.State is 200 or 205)
             {
-                f=lib.Normal.Step(f,frame,seat,random,requests,motion,(F(enemy.PositionX)-F(f.PositionX))*f.Facing);
-                Data=Data with{Control=f.State==0||lib.Normal.Control(f.Time),
-                    MoveContact=f.State!=200||Data.MoveContact==0?0:Data.MoveContact+1};
+                var normal=Normal(f.State);
+                f=normal.Step(f,frame,seat,random,requests,motion,(F(enemy.PositionX)-F(f.PositionX))*f.Facing);
+                Data=Data with{Control=f.State==0||normal.Control(f.Time),
+                    MoveContact=f.Attack==null||Data.MoveContact==0?0:Data.MoveContact+1};
                 return f;
             }
             if(Data.Guard!=null || Data.GuardHit!=null)
             {
+                if(Session!=null)
+                {
+                    f=AdvanceGuard(f,input);
+                    if(f.State!=0)return f;
+                }
+                else
+                {
                 bool back=input.Contains("holdback");
                 SourceCommonGuardStep pose;
                 if(Data.GuardHit is {} contact)
@@ -342,10 +356,12 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 Data=Data with{Guard=null,Control=true};
                 f=f with{PreviousState=140,State=0,Time=0};
+                }
             }
             if(Data.Reaction is {} rx)
             {
-                var step=lib.Receiver.Step(rx);
+                var step=Session==null?lib.Receiver.Step(rx):
+                    lib.Receiver.Step(rx,Session.Incoming(Data).Shake,Session.Incoming(Data).GroundHitTime);
                 var r=step.After.Reaction;
                 if(step.Reaction.Feedback is {} feedback)Aux(f.State,0,"forcefeedback",feedback.Duration);
                 uint dx=step.Reaction.LocalDisplacementX;
@@ -366,11 +382,14 @@ public sealed partial class SourceActualNeutralProgram
             var cursor=new SourceOwnedMotionFrame(motion.Owner,f.State,f.Time,f.Animation,f.AirTime,
                 f.Facing,f.PositionX,f.VelocityX,0,0);
             int dir=input.Contains("holdfwd")?1:input.Contains("holdback")?-1:0;
+            bool late=LateGuard(f,input);
+            if(late)dir=0;
             var step0=f.State==0&&f.Time==0&&f.Animation is not(0 or 20 or 21)
                 ?motion.EnterStanding(cursor):motion.StepPrepared(cursor,dir);
             var m=step0.After;
             if(step0.AfterImageTicks!=0||step0.ImmunityTicks!=0)throw new ArgumentException("Unlinked body request.");
-            return f with{Time=m.Time,Animation=m.Animation,AirTime=m.AirTime,PositionX=m.PositionX,VelocityX=m.VelocityX};
+            f=f with{Time=m.Time,Animation=m.Animation,AirTime=m.AirTime,PositionX=m.PositionX,VelocityX=m.VelocityX};
+            return late?StartLateGuard(f,input):f;
         }
     }
 }

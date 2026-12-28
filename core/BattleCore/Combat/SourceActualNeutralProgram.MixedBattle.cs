@@ -9,7 +9,7 @@ public sealed partial class SourceActualNeutralProgram
     internal const string MixedBattleDigest="18CF4181B5E9098EA29C025670C80087E03CE69B3056B281ED5DA3C5DADB85B7";
     private sealed record MixedLibrary(SourceActualNeutralProgram Peer,SourceMixedOpening Opening,
         SourceMixedContact Contact,string Name,string Author);
-    private sealed record ForeignOpeningPass(SourceMixedOpening Body,int Phase,bool Control);
+    private sealed record ForeignOpeningPass(SourceMixedOpening Body,int Phase,bool Control,RoundPass? Round=null);
     private MixedLibrary? _duel;
     internal SourceActualNeutralProgram? Foreign=>_duel?.Peer;
     private int MeterBirth=>_duel==null?0:1;
@@ -59,7 +59,8 @@ public sealed partial class SourceActualNeutralProgram
         var h=BattleEntry(facing,position);
         if(_duel==null)return h;
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
-            OwnedRound=new(){MixedOwner=MixedBattleDigest,Foreign=foreign}};
+            OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
+                Duel=HasRoundSession?new(facing):null}};
     }
 
     private sealed partial class RoundPass
@@ -72,20 +73,42 @@ public sealed partial class SourceActualNeutralProgram
             if(!Data.Intro)throw new ArgumentException("Rival state missing native intro assertion.");
         }
 
-        internal SourceActualNeutralFrame ActRival(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
+        internal SourceActualNeutralProgram? PeerProfile(int target)
+        {
+            if(Session==null)return null;
+            var peer=program.Foreign!;
+            return target==peer.AttackState?peer:target==Session.Near.AttackState?Session.Near:null;
+        }
+
+        internal SourceActualNeutralFrame ActRival(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> commands)
         {
             var duel=program._duel!;
             var receiver=duel.Peer;
             if(Data.Reaction!=null)
             {
                 var rx=Data.Reaction;
-                var result=receiver.ActForeignReceiver(f,enemy,seat,frame,random,requests,program,ref rx);
+                var result=receiver.ActForeignReceiver(f,enemy,seat,frame,random,requests,program,ref rx,Data.Duel);
                 Data=Data with{Reaction=rx,Control=rx==null};
                 return result;
             }
             var trace=new ActualRunTrace();
-            var next=receiver.ActRoot(f,enemy,new(StringComparer.Ordinal),seat,frame,null,program.SourceFront,
-                random,trace,prelude:new(duel.Opening,round,Data.Control));
+            // A currently executing body supplies AnimTime to the globals.
+            // The ordered -1 AST, including its real distance guard, selects
+            // any new target. A walk or contact never selects one here.
+            var body=PeerProfile(f.State)??receiver;
+            var next=body.ActRoot(f,enemy,commands,seat,frame,null,program.SourceFront,
+                random,trace,prelude:new(duel.Opening,round,Data.Control,Session!=null?this:null));
+            if(Session!=null)
+            {
+                if(next.Attack is {} attack && attack.EntryFrame==frame)
+                    Data=Data with{Control=false,Starts=Data.Starts+1,Cancels=Data.Cancels+(f.Attack!=null?1:0),
+                        MoveContact=0,Guarded=false,Duel=Data.Duel! with{AttackPauseTicks=0}};
+                else if(f.ContactFreeze>0)
+                    Data=Data with{Duel=Data.Duel! with{FrozenTicks=Data.Duel.FrozenTicks+1,
+                        AttackPauseTicks=Data.Duel.AttackPauseTicks+1}};
+                else if(f.Attack!=null)
+                    Data=Data with{Control=next.Attack==null,MoveContact=next.Attack==null||Data.MoveContact==0?0:Data.MoveContact+1};
+            }
             if(f.State is 5900 or 192)ApplyIntro(trace.requests);
             requests.AddRange(trace.requests);
             return next;

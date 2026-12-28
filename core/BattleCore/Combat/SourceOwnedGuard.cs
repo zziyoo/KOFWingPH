@@ -11,7 +11,7 @@ namespace NewKOF.BattleCore.Combat;
 /// var(59)=0, no vertical input, unit scale and no external pause. The
 /// host proves the previous threat, global pass and the actual HitDef.
 /// </summary>
-public sealed class SourceOwnedGuard
+public sealed partial class SourceOwnedGuard
 {
     private const string Digest = "42A07325530FAA9D029947B1F38644427E4B67A5E53D785A4453CB86CE9F5338";
     private static readonly JsonSerializerOptions Wire = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -88,6 +88,7 @@ public sealed class SourceOwnedGuard
     {
         internal int State = state, Time = time, Animation = animation, Tick = tick, Writes;
         internal bool Control = control;
+        internal string Posture = "S", Physics = "S";
         internal uint Velocity = velocity;
         internal SourceCommonFeedbackRequest? Feedback;
         internal void ChangeAnim(int id) { Animation = id; Tick = 0; Writes++; }
@@ -95,7 +96,7 @@ public sealed class SourceOwnedGuard
 
     private static uint Orient(uint v, int facing) => facing == 1 ? v : SourceFloat32.Negate(v);
     private JsonElement Header(int state) => _states[state].GetProperty("header");
-    private int? Run(Cursor f, bool back, bool threat, SourceGuardClockFrame? hit)
+    private int? Run(Cursor f, bool back, bool threat, SourceGuardClockFrame? hit, bool down = false)
     {
         static int Flag(bool v) => v ? 1 : 0;
         int Eval(JsonElement node)
@@ -140,8 +141,9 @@ public sealed class SourceOwnedGuard
                         else equals = Value(0) switch
                         {
                             "command" when Value(1) == "holdback" => back,
-                            "command" when Value(1) == "holddown" => false,
-                            "statetype" or "p2statetype" => Value(1) == "S",
+                            "command" when Value(1) == "holddown" => down,
+                            "statetype" => Value(1) == f.Posture,
+                            "p2statetype" => Value(1) == "S",
                             _ => throw new ArgumentException("Unproved guard command.")
                         };
                         return Flag(equals == (key == "="));
@@ -176,6 +178,10 @@ public sealed class SourceOwnedGuard
                 case "changestate":
                     if (effect.TryGetProperty("ctrl", out var ctrl)) f.Control = Eval(ctrl) != 0;
                     return Read("value");
+                case "statetypeset" when _low:
+                    if (effect.TryGetProperty("statetype", out var type)) f.Posture = type.GetString()!;
+                    f.Physics = effect.GetProperty("physics").GetString()!;
+                    break;
                 case "statetypeset" when effect.GetProperty("physics").GetString() == "S":
                     break; // Header U inherits S. The only admitted write keeps S.
                 case "forcefeedback":
@@ -196,6 +202,7 @@ public sealed class SourceOwnedGuard
 
     public void Validate(SourceCommonGuardFrame f)
     {
+        if (_low) { ValidatePose(f); return; }
         if (f == Enter()) return;
         if (f.State is not (120 or 130 or 140) || f.Posture != "S" || f.Physics != "S" ||
             f.Animation != f.State || f.ControlTick != f.Time || f.Time is < 1 or > 600 ||
@@ -206,6 +213,7 @@ public sealed class SourceOwnedGuard
 
     public SourceCommonGuardStep Step(SourceCommonGuardFrame f, bool holdBack, bool inGuardDist)
     {
+        if (_low) return Step(f, holdBack, inGuardDist, false);
         Validate(f);
         return Pose(new(f.State, f.Time, f.Animation, f.ControlTick, f.Control, 0), holdBack, inGuardDist);
     }
@@ -235,6 +243,7 @@ public sealed class SourceOwnedGuard
         int slideTime, int ctrlTime, int shakeTime = 1)
     {
         Validate(guard);
+        if (_low) return BeginGuardHit(guard, facing, localVelocityX, slideTime, ctrlTime, shakeTime);
         if (guard.State != 130) throw new ArgumentException("Guard contact requires the owned hold.");
         return ContactStart(facing, localVelocityX, slideTime, ctrlTime, shakeTime);
     }
@@ -254,6 +263,7 @@ public sealed class SourceOwnedGuard
 
     public void ValidateHit(SourceGuardClockFrame f)
     {
+        if (_low) { ValidateGuardHit(f); return; }
         var c = f.Reaction.Contact;
         var expected = ContactStart(c.Facing, Orient(c.GroundHitVelocityX, c.Facing), c.SlideTime, c.CtrlTime, 1);
         if (f.ActiveTicks < 0 || f.ActiveTicks > c.SlideTime + 1) throw new ArgumentException("Unknown guard hit age.");
@@ -264,6 +274,7 @@ public sealed class SourceOwnedGuard
 
     public SourceGuardClockStep StepHit(SourceGuardClockFrame f)
     {
+        if (_low) return StepHit(f, false);
         ValidateHit(f);
         if (f.Reaction.TerminalRequested) throw new ArgumentException("Already retired guard hit.");
         return AdvanceHit(f);
@@ -302,6 +313,7 @@ public sealed class SourceOwnedGuard
 
     public SourceCommonGuardStep FromHitReturn(SourceGuardClockFrame terminal, bool holdBack, bool inGuardDist)
     {
+        if (_low) return FromHitReturn(terminal, holdBack, inGuardDist, false);
         ValidateHit(terminal);
         var f = terminal.Reaction;
         if (!f.TerminalRequested) throw new ArgumentException("Premature guard return.");

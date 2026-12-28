@@ -8,7 +8,7 @@ namespace NewKOF.BattleCore.State;
 
 /// <summary>First-round source-owned state, retained alongside the existing
 /// actual root. Positive state numbers alone do not confer control.</summary>
-public sealed record SourceOwnedRound(
+public sealed partial record SourceOwnedRound(
     int Countdown=5, bool Intro=false, bool HideBar=false, bool Control=false,
     bool SwitchAlive=false, int SwitchTicks=0, int Damage=0, int Hits=0, int Received=0,
     int MoveContact=0, int LastContact=-1, int Starts=0, int Cancels=0,
@@ -27,8 +27,10 @@ public sealed record SourceOwnedRound(
         return FighterState.Create(seat,life,0,root.Facing==1?Facing.Right:Facing.Left) with
         {
             PositionX=SourceFloat32.Project(root.PositionX),Power=root.Power,Health=life-Damage,
-            LogicStateTicks=root.Time,SourceActualNeutralHost=host,
-            LogicState=GuardHit.HasValue?FighterLogicState.Blockstun:Reaction.HasValue?FighterLogicState.Hitstun:FighterLogicState.Standing,
+            LogicStateTicks=root.Time,SourceActualNeutralHost=host,HitstopRemainingFrames=root.ContactFreeze,
+            GroundGuardCrouching=Duel!=null&&GuardHit is {} block?block.Reaction.Posture=="C":null,
+            LogicState=GuardHit.HasValue?FighterLogicState.Blockstun:Reaction.HasValue?FighterLogicState.Hitstun:
+                Duel!=null&&Guard?.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing,
             StunRemainingFrames=GuardHit is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Reaction is {} hit?2+hit.Shake+Math.Max(0,hit.Hit):0
         };
     }
@@ -37,6 +39,7 @@ public sealed record SourceOwnedRound(
     {
         var f=host.Root;
         int n=host.Frame;
+        if(Duel!=null){CheckDuelSeat(host,fighter);return;}
         if(MixedOwner!=null)
         {
             CheckMixedSeat(host,fighter);
@@ -116,10 +119,11 @@ public sealed record SourceOwnedRound(
         var b=state.Fighter(1).SourceActualNeutralHost!;
         if(a.OwnedRound is not {} x||b.OwnedRound is not {} y||x.Countdown!=y.Countdown||
            x.MixedOwner!=y.MixedOwner||x.MixedOwner!=null&&x.Foreign==y.Foreign||
-           x.Hits!=y.Received||y.Hits!=x.Received||x.Blocks!=y.Blocked||y.Blocks!=x.Blocked||x.Hits+y.Hits+x.Blocks+y.Blocks>2||
+           x.Hits!=y.Received||y.Hits!=x.Received||x.Blocks!=y.Blocked||y.Blocks!=x.Blocked||x.Hits+y.Hits+x.Blocks+y.Blocks>(x.Duel==null?2:8)||
            x.PairDigest!=y.PairDigest||x.PairDigest!=Digest(a,b,rng))
             throw new ArgumentException("Mismatched owned battle checkpoint.");
-        if(x.MixedOwner!=null)
+        if(x.Duel!=null||y.Duel!=null)CheckDuelPair(a,b);
+        else if(x.MixedOwner!=null)
         {
             var attacker=x.Foreign?b:a;
             var receiver=x.Foreign?a:b;

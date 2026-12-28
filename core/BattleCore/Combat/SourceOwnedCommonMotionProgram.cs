@@ -98,7 +98,7 @@ public sealed class SourceOwnedCommonMotionProgram
     // state 0 ChangeAnim fires. The prior frame belongs to the same library.
     internal SourceOwnedMotionStep EnterStanding(SourceOwnedMotionFrame f)
     {
-        if(f.State!=0||f.Time!=0||f.Animation is not(190 or 193 or 200 or 5000 or 5005 or 140))
+        if(f.State!=0||f.Time!=0||f.Animation is not(190 or 193 or 200 or 5000 or 5005 or 140 or 141))
             throw new ArgumentException("Unproved standing transfer.");
         return Execute(f,0,true,true);
     }

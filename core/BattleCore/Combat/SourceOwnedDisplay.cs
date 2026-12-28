@@ -46,14 +46,14 @@ internal sealed class SourceOwnedDisplay
     }
 
     // The intro begins with no owned effects. During battle the first bar
-    // threshold is still out of reach, including two admitted payments.
+    // threshold is still out of reach, including eight admitted payments of at most 62.
     internal int[] StepRound(int seat, int[] prior, int[] bank, int power, int roundState, int rootState,
         Action<int,string,int,int,int,int> request, out int visits, out int fired)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (seat is not (0 or 1) || bank is not { Length: 60 } || prior == null ||
             roundState is < 0 or > 2 || rootState is < 0 or 900 or 950 ||
-            power is < 0 or > 124 || bank[12] != 0 || bank[13] != 0 || bank[14] != 0 ||
+            power is < 0 or > 496 || bank[12] != 0 || bank[13] != 0 || bank[14] != 0 ||
             roundState < 2 && (power != 0 || prior.Length != 0) ||
             prior.Length != 0 && !prior.SequenceEqual(_stable[seat]))
             throw new ArgumentException("Unproved round display or gauge mode.");

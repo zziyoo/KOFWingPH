@@ -65,7 +65,7 @@ internal sealed class SourceOwnedNormal
 
     private readonly Air _attack,_idle,_reaction,_held;
     private readonly JsonElement _rows;
-    private readonly int _site,_priority;
+    private readonly int _site,_priority,_state,_juggle;
     private readonly int[] _dist;
     private readonly bool[] _ctrl;
     private readonly SourceOwnedHitDef _repeat;
@@ -75,7 +75,7 @@ internal sealed class SourceOwnedNormal
     internal int GuardDistance(int time)=>time>=0 && time<=Duration?_dist[time]:throw new ArgumentException("Invalid guard clock.");
     internal SourceOwnedHitDef HitFor(int previousState)=>previousState switch
     {
-        0=>Hit,200=>_repeat,_=>throw new ArgumentException("Unsupported normal entry.")
+        0=>Hit,200 or 205=>_repeat,_=>throw new ArgumentException("Unsupported normal entry.")
     };
     internal SourceOwnedNormal(JsonElement doc)
     {
@@ -83,7 +83,9 @@ internal sealed class SourceOwnedNormal
         _attack=new(air[200]);_idle=new(air[0]);
         _reaction=new(air[5000]);_held=new(air[5005]);
         var h=doc.GetProperty("header");
-        if(doc.GetProperty("state").GetInt32()!=200 || h.GetProperty("anim").GetString()!="200" ||
+        _state=doc.GetProperty("state").GetInt32();
+        _juggle=h.TryGetProperty("juggle",out var juggle)?int.Parse(juggle.GetString()!,CultureInfo.InvariantCulture):0;
+        if(_state is not(200 or 205) || _state==205&&(_juggle!=8||h.GetProperty("velset").GetString()!="0,0") || h.GetProperty("anim").GetString()!="200" ||
            h.GetProperty("ctrl").GetString()!="0" || h.GetProperty("poweradd").GetString()!="0" ||
            h.GetProperty("movetype").GetString()!="A" || h.GetProperty("physics").GetString()!="S" ||
            h.GetProperty("type").GetString()!="S")throw new ArgumentException("Invalid normal StateDef.");
@@ -174,10 +176,10 @@ internal sealed class SourceOwnedNormal
             Number("air.hittime"),Pair("air.velocity",0),Pair("air.velocity",1),Read("yaccel"));
     }
 
-    private static void CheckBank(SourceActualNeutralFrame f)
+    private void CheckBank(SourceActualNeutralFrame f)
     {
         var b=f.Variables;
-        if(f.State!=200 || f.PreviousState is not (0 or 200) || f.Facing is not (-1 or 1) ||
+        if(f.State!=_state || f.PreviousState is not (0 or 200 or 205) || f.Facing is not (-1 or 1) ||
            f.VelocityX!=0 || !float.IsFinite(BitConverter.UInt32BitsToSingle(f.PositionX)) ||
            f.ContactFreeze!=0 || f.Hit!=null || b.Count!=60 || b[5]!=0 || b[9]!=0 || b[12]!=0 ||
            b[13]!=0 || f.Owned is not {Float1:0x3f800000})
@@ -188,7 +190,7 @@ internal sealed class SourceOwnedNormal
     {
         CheckBank(f);
         if(f.Time<1 || f.Time>Duration || f.Time>frame || f.Animation!=200 || f.AirTime!=f.Time ||
-           f.Attack is not {} a || a.EntryFrame!=frame-f.Time || a.Juggle!=0 || a.SpritePriority!=_priority ||
+           f.Attack is not {} a || a.EntryFrame!=frame-f.Time || a.Juggle!=_juggle || a.SpritePriority!=_priority ||
            a.HitDefSite!=_site || a.ActivatedFrame!=a.EntryFrame ||
            !a.HitDefActive && !_attack.Attack.Take(_attack.Element(f.AirTime)+1).Any(boxes=>boxes.Length!=0))
             throw new ArgumentException("Unproved normal snapshot.");
@@ -201,7 +203,7 @@ internal sealed class SourceOwnedNormal
         if(seat is not (0 or 1) || frame<0 || !float.IsFinite(distance) || distance<=0)
             throw new ArgumentException("Unproved normal orientation.");
         if(f.Time==0)
-            f=f with{Animation=200,AirTime=0,Attack=new(frame,0,_priority,_site)};
+            f=f with{Animation=200,AirTime=0,Attack=new(frame,_juggle,_priority,_site)};
         else Validate(f,frame);
         foreach(var r in _rows.EnumerateArray())
         {
@@ -242,7 +244,7 @@ internal sealed class SourceOwnedNormal
                     var m=step.After;
                     if(m.Animation!=0 || step.AfterImageTicks!=0 || step.ImmunityTicks!=0)
                         throw new ArgumentException("Unlinked return request.");
-                    return f with{State=0,PreviousState=200,Animation=m.Animation,AirTime=m.AirTime,
+                    return f with{State=0,PreviousState=f.State,Animation=m.Animation,AirTime=m.AirTime,
                         Time=m.Time,PositionX=m.PositionX,VelocityX=m.VelocityX,Attack=null};
                 default:throw new ArgumentException("Unlinked normal operation.");
             }
