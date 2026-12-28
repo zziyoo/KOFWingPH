@@ -42,6 +42,8 @@ static class NativeRootCheck
         public List<(int Seat,int Actor,float Front,float Back)> Neg3Widths {get;}=[];
         public List<JsonElement> Pos {get;}=[];
         public List<JsonElement> HitDefs {get;}=[];
+        public List<JsonElement> ContactPhases {get;}=[];
+        public List<int[]> Accepted {get;}=[];
         public List<(int Seat,int Actor,int Before,int After)> PosDraws {get;}=[];
         public List<(int Seat,int Actor,int State,string Kind,int Value,int Extra)> PosEvents {get;}=[];
         public List<(int Seat,int Actor,int Before,int After)> Draws {get;}=[];
@@ -70,7 +72,9 @@ static class NativeRootCheck
     {
         var ticks=Enumerable.Range(0,420).Select(_=>new TickData()).ToArray();
         foreach(string line in File.ReadLines(path)){
-            if(line.StartsWith("Q158HITDEF ")){using var doc=JsonDocument.Parse(line[11..]);var j=doc.RootElement;ticks[N(j,"tick")].HitDefs.Add(j.Clone());}
+            if(line.StartsWith("Q159PHASE ")){using var doc=JsonDocument.Parse(line[10..]);var j=doc.RootElement;ticks[N(j,"tick")].ContactPhases.Add(j.Clone());}
+            else if(line.StartsWith("Q159ACCEPT ")){var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Accepted.Add(a);}
+            else if(line.StartsWith("Q158HITDEF ")){using var doc=JsonDocument.Parse(line[11..]);var j=doc.RootElement;ticks[N(j,"tick")].HitDefs.Add(j.Clone());}
             else if(line.StartsWith("Q156WIN ")){
                 using var doc=JsonDocument.Parse(line[8..]);var j=doc.RootElement;ticks[N(j,"tick")].Win.Add((N(j,"id"),S(j,"stage")),j.Clone());
             }else if(line.StartsWith("Q153CLOCK ")){
@@ -619,14 +623,14 @@ static class NativeRootCheck
         }
         return [runs,body,negative,count,birth,mark,external,prunes.Count,sourceBirth,sourceBody,sourceMark,visits,modes,modeRows,modeEffects,modeVisible,named,fresh,roots2,draws2,fired2,requests2,root1Passes,root1Rows,root1Writes,root1Fired,standPasses,standEvents];
     }
-    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir,SourceOpeningWinObserverProgram? win=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null)
+    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir,SourceOpeningWinObserverProgram? win=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? contact=null)
     {
         if(win!=null)opening=opening.WithWinObserver(win);
-        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal);
+        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
-        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0;
+        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0,contactEntries=0,contactRejects=0,nativeNextPayments=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
             int seat=int.Parse(Path.GetFileNameWithoutExtension(path).Split('-')[1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
@@ -667,14 +671,14 @@ static class NativeRootCheck
                     try{sim.Step(state with {SourceOpeningGraph=state.SourceOpeningGraph! with {ControlFrame=307}},input);throw new Exception("Wrong grant clock accepted");}
                     catch(ArgumentException e) when(e.Message.Contains("win observer lifetime")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused grant tamper mutated graph.");}
                 }
-                if(normal!=null&&t==308){
+                if(normal!=null&&contact==null&&t==308){
                     var moved=sim.Step(state,input with{Player1=NewKOF.BattleCore.Input.InputBits.Right}).State;
                     var near=sim.Step(moved,NewKOF.BattleCore.Input.FrameInput.Empty(moved.Frame)).State;
                     var nearBytes=NewKOF.BattleCore.State.BattleCheckpoint.Write(near);
                     try{sim.Step(near,new NewKOF.BattleCore.Input.FrameInput(near.Frame,NewKOF.BattleCore.Input.InputBits.LightPunch,NewKOF.BattleCore.Input.InputBits.None));throw new Exception("Contact-capable distance was accepted by whiff host");}
                     catch(ArgumentException ex) when(ex.Message.Contains("whiff collision")){refused++;Check(nearBytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(near)),"Distance refusal mutated state");}
                 }
-                if(normal!=null&&t==319){
+                if(normal!=null&&contact==null&&t==319){
                     var graph=state.SourceOpeningGraph!;var rr=graph.Roots.Select(r=>r with{Normal=r.Normal! with{HitDef=null}}).ToArray();
                     try{sim.Step(state with{SourceOpeningGraph=graph with{Roots=rr}},input);throw new Exception("Missing live HitDef accepted");}
                     catch(ArgumentException ex) when(ex.Message.Contains("HitDef lifetime")){refused++;}
@@ -741,10 +745,10 @@ static class NativeRootCheck
                     if(pass.Positive is {} pos){var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();RunPositive(obs.Single(x=>S(x,"stage")=="pre"),obs,tick,ss,id,_=>pos);}
                     if(pass.Standing is {} stand){CheckStand(tick,ss,id,stand);var sp=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");Check(beforeRoot.AfterImage==N(sp,"after"),note+" persistent afterimage clock");standPasses++;}
                     foreach(var stageName in new[]{"action","finish","tickPre","airPre","airPost","tickPost","tick"}){
-                        var native=tick.Clock[(id,stageName)];var c=(stageName is "action" or "finish" or "tickPre" or "airPre"?r.Clock.AfterAction:r.Clock.AfterAnimation).Single(x=>x.Seat==ss);
+                        var native=tick.Clock[(id,stageName)];var c=(g.Contact!=null&&stageName is "tickPost" or "tick"?g.Session.Persistent!.Roots:stageName is "action" or "finish" or "tickPre" or "airPre"?r.Clock.AfterAction:r.Clock.AfterAnimation).Single(x=>x.Seat==ss);
                         Check(c.State==N(native,"state")&&c.Time==N(native,"time")&&c.Anim==N(native,"anim")&&c.Air==N(native,"air")&&c.AnimTime==N(native,"animTime")&&c.Ctrl==B(native,"ctrl"),note+" native cursor "+stageName);
                         if(walk!=null){Check(root.Motion!.X==F(native,"x")&&root.Motion.Vx==F(native,"vx"),note+" native world motion "+stageName);}
-                        if(normal!=null&&stageName=="tick"){var actor=g.Session.Session.Queue.Actors.Single(a=>a.Id==id);Check(S(native,"move")== (actor.Move==SourceOrderedActorQueue.Attack?"A":"I")&&B(native,"inguard")==root.Normal!.GuardThreat&&N(native,"hdattr")== (root.Normal.HitDef?.Attr??0)&&N(native,"contact")==0&&N(native,"atktmp")== (actor.Move==SourceOrderedActorQueue.Attack?1:0),note+" actual committed normal/guard/contact");if(root.Normal!.GuardThreat)normalGuard++;}
+                        if(normal!=null&&stageName=="tick"){var actor=g.Session.Session.Queue.Actors.Single(a=>a.Id==id);Check(S(native,"move")== (actor.Move==SourceOrderedActorQueue.Attack?"A":actor.Move==SourceOrderedActorQueue.Hurt?"H":"I")&&B(native,"inguard")==root.Normal!.GuardThreat&&N(native,"hdattr")== (root.Normal.HitDef?.Attr??0)&&N(native,"contact")== (g.Contact?.AttackerSeat==ss?1:0)&&N(native,"atktmp")== (actor.Move==SourceOrderedActorQueue.Attack?1:0),note+" actual committed normal/guard/contact");if(root.Normal!.GuardThreat)normalGuard++;}
                         if(stageName is "finish" or "tick"){var bank=g.Session.Session.Roots[ss];Check(bank.Vars.SequenceEqual(V(native,"bank"))&&bank.Floats.SequenceEqual(FV(native,"floats")),note+" final native bank");}
                     }
                     rootPasses++;
@@ -767,23 +771,46 @@ static class NativeRootCheck
                     }
                     if(body.Source==7530){Check(body.Visits==30&&body.After.Effects.Length==0&&body.After.Vars[1]==0,note+" quiet source max HUD");hudPasses++;}
                 }
+                if(contact!=null){
+                    Check((g.Contact!=null)==(tick.Accepted.Count==1),note+" native accepted hit boundary");
+                    if(g.Contact is {} h){
+                        JsonElement Phase(TickData td,int ss,string ph)=>td.ContactPhases.Single(x=>N(x,"seat")==ss&&S(x,"stage")==ph);
+                        float[][] Rects(JsonElement j,string k)=>Arr(j,k).Select(x=>x.EnumerateArray().Select(y=>y.GetSingle()).ToArray()).ToArray();
+                        float[][] Box(SourceOpeningContactBox[] a)=>a.Select(b=>new[]{b.Left,b.Top,b.Right,b.Bottom}).ToArray();
+                        bool RectEq(float[][] a,float[][] b)=>a.Length==b.Length&&a.Zip(b).All(x=>x.First.SequenceEqual(x.Second));
+                        var aa=Phase(tick,h.AttackerSeat,"preCollision");var dd=Phase(tick,h.ReceiverSeat,"preCollision");var ac=Phase(tick,h.AttackerSeat,"postCollision");var dc=Phase(tick,h.ReceiverSeat,"postCollision");var at=Phase(tick,h.AttackerSeat,"postTick");var dt=Phase(tick,h.ReceiverSeat,"postTick");
+                        Check(tick.Accepted[0].SequenceEqual(new[]{t,h.AttackerSeat,h.AttackerId,h.ReceiverId,1,h.HitDef.Damage}),note+" accepted native HitDef identity");
+                        Check(h.Geometry.AttackAnim==N(aa,"anim")&&h.Geometry.AttackAir==N(aa,"air")&&h.Geometry.AttackFrame==N(aa,"draw")&&h.Geometry.ReceiverAnim==N(dd,"anim")&&h.Geometry.ReceiverAir==N(dd,"air")&&h.Geometry.ReceiverFrame==N(dd,"draw")&&RectEq(Box(h.Geometry.AttackLocal),Rects(aa,"clsn1"))&&RectEq(Box(h.Geometry.ReceiverLocal),Rects(dd,"clsn2"))&&F(aa,"local")==1&&F(dd,"local")==1&&F(aa,"animlocal")==1&&F(dd,"animlocal")==1&&F(aa,"offsetX")==0&&F(dd,"offsetX")==0&&F(aa,"offsetY")==0&&F(dd,"offsetY")==0,note+" actual source collision boxes and clock");
+                        Check(h.AttackMultiplier==FV(aa,"attackMul")[0]*N(aa,"attack")/100&&h.FinalDefense==F(dd,"defense")&&h.PendingDamage==N(dc,"damage")&&h.PendingDamage==N(dc,"hitdamage")&&h.PendingAttackerPower==N(ac,"mhPower")&&h.PendingReceiverPower==N(dc,"pendingPower")&&h.HitPauseBeforeTick==N(ac,"hitPause")&&h.ReceiverHitShake==N(dc,"shake")&&h.ReceiverHitTime==N(dc,"hittime")&&h.ReceiverSlide==N(dc,"slide")&&h.ReceiverHitVelX==F(dc,"hitXVel")&&h.ReceiverHitVelY==F(dc,"hitYVel")&&h.ReceiverGroundType==N(dc,"hitType")&&h.ReceiverAnimType==N(dc,"hitAnim")&&h.HitId==N(dc,"hitid")&&h.HitDef.Attr==N(dc,"hitAttr")&&h.AttackerId==N(dc,"p1id")&&h.AttackerSeat==N(dc,"p1no")&&!B(dc,"guarded")&&!B(dc,"fall"),note+" native collision staged damage/power/hit reaction computed="+JsonSerializer.Serialize(h)+" nativeAtt="+ac+" nativeDef="+dc+" preAttack="+aa+" preDef="+dd);
+                        Check(h.Targets.SequenceEqual(V(ac,"targets"))&&h.HitDefTargets.SequenceEqual(V(ac,"hitBuffer"))&&h.Targets.SequenceEqual(V(at,"targets"))&&h.HitDefTargets.SequenceEqual(V(at,"hitTargets"))&&h.TargetedBy.Length==1&&h.TargetedBy[0].SequenceEqual(dt.GetProperty("targetedBy")[0].EnumerateArray().Select(x=>x.GetInt32())),note+" actual target identity");
+                        Check(h.AttackerHitPause==N(at,"hitPause")&&h.ReceiverHitPause==N(dt,"hitPause")&&h.ReceiverHitShake==N(dt,"shake")&&h.ReceiverHitTime==N(dt,"hittime")&&h.ReceiverSlide==N(dt,"slide")&&h.HitCount==N(at,"hitcount")&&h.MoveContact==N(at,"contact")&&h.ReceiverState==N(dt,"state")&&h.GetHitPending==B(dt,"gethit")&&N(dt,"damage")==h.PendingDamage&&N(at,"mhPower")==h.PendingAttackerPower&&N(dt,"pendingPower")==h.PendingReceiverPower&&N(at,"life")==g.Roots[h.AttackerSeat].Life&&N(dt,"life")==g.Roots[h.ReceiverSeat].Life&&N(at,"power")==g.Roots[h.AttackerSeat].Power&&N(dt,"power")==g.Roots[h.ReceiverSeat].Power,note+" actual pending-contact checkpoint, no early payment");
+                        var na=Phase(ticks[t+1],h.AttackerSeat,"postUpdate");var nd=Phase(ticks[t+1],h.ReceiverSeat,"postUpdate");Check(N(na,"power")==h.PendingAttackerPower&&N(nd,"power")==h.PendingReceiverPower&&N(nd,"life")==1000-h.PendingDamage&&N(nd,"damage")==0&&N(na,"mhPower")==0&&N(nd,"pendingPower")==0,note+" native-only next update payment evidence");nativeNextPayments++;
+                        contactEntries++;
+                    }
+                }
                 frames++;n++;actors+=runs.Length;draws+=(int)(g.Random.Draws-state.SourceRandom!.Value.Draws);
                 state=step.State;
+                if(g.Contact!=null){var cp=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);var restoredContact=NewKOF.BattleCore.State.BattleCheckpoint.Read(cp);
+                    foreach(var candidate in new[]{state,restoredContact}){try{sim.Step(candidate,NewKOF.BattleCore.Input.FrameInput.Empty(candidate.Frame));throw new Exception("Unlinked pending-contact continuation accepted");}catch(ArgumentException e) when(e.Message.Contains("hitpause/payment")){refused++;contactRejects++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(candidate)),"Pending contact refusal mutated state");}}
+                    foreach(var bad in new[]{g with{Contact=g.Contact! with{Paid=true}},g with{Contact=g.Contact! with{PendingDamage=g.Contact!.PendingDamage+1}},g with{ContactProgram=null},g with{Contact=g.Contact! with{Geometry=g.Contact.Geometry with{AttackFrame=0}}},g with{Contact=g.Contact! with{HitDef=g.Contact.HitDef with{Damage=g.Contact.HitDef.Damage+1}}}}){try{sim.Step(state with{SourceOpeningGraph=bad},NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Tampered contact accepted");}catch(ArgumentException){refused++;contactRejects++;}}
+                    break;
+                }
             }
             if(win!=null){
-                Check(state.SourceOpeningGraph!.ControlFrame==308&&state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0),"Actual first-control host boundary");
+                Check(state.SourceOpeningGraph!.ControlFrame==308&&(contact!=null?state.Frame==319&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
                 int shared=seed,globalDraws=0;bool started=false;
                 foreach(var line in File.ReadLines(path)){
                     if(line.StartsWith("Q154INITIAL "))started=true;
                     if(!started||!line.StartsWith("Q154RAND "))continue;
                     var v=line.Split(' ').Skip(1).Select(int.Parse).ToArray();
+                    if(contact!=null&&v[0]>=state.Frame)continue;
                     Check(v[3]==0&&v[1]>0&&v[2] is 0 or 1&&((v[4]==v[1]&&v[5]==-1)||(v[5]==v[1]&&v[4]==-1))&&v[6]==-1&&v[7]==-1&&v[8]==shared,"Unproved extra source RNG actor.");
                     int w=shared/127773;shared=checked((shared-w*127773)*16807-w*2836);if(shared<=0)shared+=int.MaxValue-(shared==0?1:0);
                     Check(v[9]==shared,"Native global source RNG transition");globalDraws++;
                 }
                 Check(shared==state.SourceRandom!.Value.Seed&&globalDraws==state.SourceRandom.Value.Draws,"Every actual global RNG draw covered.");
                 var cp=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
-                try{sim.Step(state,NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Unproved longer postcontrol accepted");}
+                if(contact==null)try{sim.Step(state,NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Unproved longer postcontrol accepted");}
                 catch(ArgumentException e) when(e.Message.Contains("longer post-control")){refused++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused longer route mutated checkpoint.");}
             }
             receipts.Add(new{path=Path.GetFileName(path),n,draws=state.SourceRandom!.Value.Draws,checkpoint=Convert.ToHexString(SHA256.HashData(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)))});
@@ -792,7 +819,8 @@ static class NativeRootCheck
         if(win==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
         else if(walk==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
         else if(normal==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,refused,receipts}));
-        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,refused,receipts}));
+        else if(contact==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,refused,receipts}));
+        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,contactEntries,contactRejects,nativeNextPayments,refused,receipts}));
     }
     public static void Mirror(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
     {

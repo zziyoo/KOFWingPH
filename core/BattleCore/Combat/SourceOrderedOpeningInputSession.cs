@@ -163,12 +163,12 @@ public sealed class SourceOrderedOpeningInputSession
         _body.CompleteRootPositive(id,_negative1[id].Bank);return body;
     }
     internal (SourceOpeningNormalReceipt Normal,SourceOpeningStandingReceipt? Standing) RunNormal(int id,SourceOpeningNormalState state,string peerMove,float distance,
-        Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts)
+        Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts,SourceOpeningContactProgram? contact=null)
     {
         Need(_executing&&NormalLinked&&_negative1.TryGetValue(id,out var prior)&&prior.State==200&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
         var a=Queue.Current(id);var c=_persistent!.Current(id);var configs=Queue.LiveHelpers(a.Seat,40000);Need(configs.Length==1,"Unproved normal config authority.");
         int config0=BodyState(configs[0].Id).Vars[0];string move=a.Move==SourceOrderedActorQueue.Attack?"A":"I";
-        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move);
+        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact);
         _persistent.CommitSeed(n.Seed);SourceOpeningStandingReceipt? st=null;var b=n.Body;
         Queue.SetExternalSchedule(id,n.Move=="A"?SourceOrderedActorQueue.Attack:SourceOrderedActorQueue.Idle);
         if(n.Returned){st=_persistent.StandingForNormal(standFacts(n.Bank,b,n.Seed));_persistent.Complete(id,st.State,st.Time,st.Anim,st.Air,st.AnimTime,st.Ctrl,false);_body.CompleteRootPositive(id,st.Bank);}

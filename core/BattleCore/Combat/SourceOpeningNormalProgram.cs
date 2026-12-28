@@ -46,9 +46,9 @@ public sealed class SourceOpeningNormalProgram
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
     public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
-    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move)
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null)
     {
-        Need(n.State==200&&n.Bank.Vars[59]==-1&&peerMove=="I"&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");RequireWhiff(distance);
+        Need(n.State==200&&n.Bank.Vars[59]==-1&&peerMove=="I"&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
         bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries==0:c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries==1,"Unproved actual normal entry/clock.");
         var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
         if(entry){state=state with{Entries=1,HitDef=null};move="A";}
