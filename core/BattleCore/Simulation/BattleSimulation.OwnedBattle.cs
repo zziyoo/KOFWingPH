@@ -8,7 +8,22 @@ public sealed partial class BattleSimulation
 {
     private SourceActualNeutralProgram? _ownedBattle {get;init;}
 
-    public static BattleSimulation ForOwnedBattle(SourceActualNeutralProgram source,StageDefinition stage)
+    private SourceBirthPalette[]? _birthPalettes {get;init;}
+
+    public static BattleSimulation ForOwnedBattle(SourceActualNeutralProgram source,StageDefinition stage) =>
+        CreateOwnedBattle(source,stage,null);
+
+    public static BattleSimulation ForOwnedBattle(SourceActualNeutralProgram source,StageDefinition stage,
+        SourceOwnedRootBirth one,SourceOwnedRootBirth two)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        source.RequireBattleBirth(one);
+        source.RequireBattleBirth(two);
+        return CreateOwnedBattle(source,stage,[one.Palette,two.Palette]);
+    }
+
+    private static BattleSimulation CreateOwnedBattle(SourceActualNeutralProgram source,StageDefinition stage,
+        SourceBirthPalette[]? palettes)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(stage);
@@ -17,7 +32,7 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Unproved first-round source or geometry.");
         var carrier=new FighterDefinition("HiddenSourceRound",[],
             [],groundBodyWidths:new GroundBodyWidths(source.SourceFront,source.SourceBack));
-        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_ownedBattle=source};
+        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_ownedBattle=source,_birthPalettes=palettes};
     }
 
     private int? _foreignSeat {get;init;}
@@ -43,7 +58,12 @@ public sealed partial class BattleSimulation
     {
         var source=_ownedBattle??throw new ArgumentException("Missing first-round source.");
         int toward=source.HasRoundSession&&p1X>p2X?-1:1;
-        return CommitOwned(source.FirstRoundSeat(toward,p1X,_foreignSeat==0,0),source.FirstRoundSeat(-toward,p2X,_foreignSeat==1,1),SourceRandomState.Begin(seed));
+        SourceActualNeutralHostState Start(int id,int facing,float x)
+        {
+            var h=source.FirstRoundSeat(facing,x,_foreignSeat==id,id);
+            return _birthPalettes==null?h:h with{OwnedRound=h.OwnedRound! with{BirthPalette=_birthPalettes[id]}};
+        }
+        return CommitOwned(Start(0,toward,p1X),Start(1,-toward,p2X),SourceRandomState.Begin(seed));
     }
 
     private BattleState CommitOwned(SourceActualNeutralHostState a,SourceActualNeutralHostState b,SourceRandomState random)
@@ -62,6 +82,8 @@ public sealed partial class BattleSimulation
             y<left+marginY||y>right-marginY||!suppressed&&!capture&&gap<minimum||
             Math.Abs(x)>600||Math.Abs(y)>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
+        if(a.OwnedRound!.BirthPalette!=_birthPalettes?[0] || b.OwnedRound!.BirthPalette!=_birthPalettes?[1])
+            throw new ArgumentException("Changed root birth palette during round.");
         string digest=SourceOwnedRound.Digest(a,b,random);
         FighterState Seat(SourceActualNeutralHostState h,int id)=>
             (h with{OwnedRound=h.OwnedRound! with{PairDigest=digest}}).Project(id,id==_foreignSeat?source.Foreign!.SourceLife:source.SourceLife);
@@ -85,7 +107,8 @@ public sealed partial class BattleSimulation
         void CheckOwner(SourceActualNeutralHostState h,int seat)
         {
             bool foreign=seat==_foreignSeat;
-            if(_ownedBattle!.HasMatch!=(h.OwnedRound!.Match!=null)||_ownedBattle.HasRoundSession!=(h.OwnedRound.Duel!=null)||
+            if(h.OwnedRound!.BirthPalette!=_birthPalettes?[seat]||
+                _ownedBattle!.HasMatch!=(h.OwnedRound.Match!=null)||_ownedBattle.HasRoundSession!=(h.OwnedRound.Duel!=null)||
                 _ownedBattle.HasCrossing!=(h.OwnedRound.Duel?.RollOwner!=null)||h.OwnedRound.Foreign!=foreign||_foreignSeat.HasValue!=(h.OwnedRound.MixedOwner!=null)||
                 h.Root.Owner!=(foreign?_ownedBattle!.Foreign!:_ownedBattle!).Owner)
                 throw new ArgumentException("First-round snapshot belongs to another roster.");

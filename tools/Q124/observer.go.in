@@ -1,0 +1,45 @@
+        fmt.Printf("STEP %d %d %d %d", tick, ka, kd, sys.randseed)
+        for _, c := range []*Char{a, d} {
+            fmt.Printf(" %d/%d/%d/%t/%08x/%08x/%d/%d/%d/%d/%d/%g", c.ss.no, c.ss.time, c.animNo,
+                c.ctrl(), math.Float32bits(c.pos[0]), math.Float32bits(c.vel[0]), c.life, c.power,
+                c.varGet(59).ToI(), c.gi().palno, c.hitPauseTime, c.facing)
+        }
+        fmt.Println()
+        tick++
+    }
+    // With no verified human authority the probe observes idle input only.
+    if os.Getenv("ROLE") != "control" || slot >= 7 {
+        for tick < 360 { step(0, 0) }
+        return
+    }
+    for tick < 166 {
+        var ka InputBits
+        if tick == 125 { ka = IB_X }
+        if tick >= 157 && tick <= 159 {
+            ka = IB_PR
+            if p0 == 0 { ka = IB_PL }
+        }
+        step(ka, 0)
+    }
+}
+
+// Only the texture upload endpoint is replaced. Keep all CPU palette
+// allocation, ACT parsing, duplicate handling and remapping in the engine.
+type birthSink struct{ Renderer }
+type birthTexture struct{ Texture }
+func (birthSink) newPaletteTexture() Texture { return birthTexture{} }
+func (birthTexture) SetData(p []byte) { if len(p) != 1024 { panic("unexpected palette") } }
+
+func observeBirth(t *testing.T, c *Char, seat int) {
+    gi := c.gi()
+    pl := gi.palettedata.palList
+    dst, ok := pl.PalTable[[2]uint16{1, uint16(gi.palno)}]
+    if !ok || gi.sff.header.Version[0] != 1 || gi.remappedpal != [2]int32{1, gi.palno} ||
+        c.getPalfx().remap[pl.PalTable[[2]uint16{1, 1}]] != dst { t.Fatal("selected palette") }
+    for _, g := range []uint16{0, 9000} {
+        if s := gi.sff.GetSprite(g, 0); s != nil && c.getPalfx().remap[s.palidx] != dst {
+            t.Fatal("key bank")
+        }
+    }
+    fmt.Printf("BIRTH %d %d %x\n", seat, gi.palno, sha256.Sum256(Pal32ToBytes(pl.palettes[dst])))
+}

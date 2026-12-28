@@ -18,6 +18,8 @@ public sealed partial record SourceOwnedRound(
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? MixedOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceBirthPalette? BirthPalette {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool Foreign {get;init;}
 
@@ -203,6 +205,7 @@ public sealed partial record SourceOwnedRound(
         var a=state.Fighter(0).SourceActualNeutralHost!;
         var b=state.Fighter(1).SourceActualNeutralHost!;
         if(a.OwnedRound is not {} x||b.OwnedRound is not {} y||x.Countdown!=y.Countdown||
+           (x.BirthPalette==null)!=(y.BirthPalette==null)||x.BirthPalette!=null&&x.MixedOwner!=null||
            x.MixedOwner!=y.MixedOwner||x.MixedOwner!=null&&x.Foreign==y.Foreign||
            x.Hits!=y.Received||y.Hits!=x.Received||x.Blocks!=y.Blocked||y.Blocks!=x.Blocked||x.Hits+y.Hits+x.Blocks+y.Blocks>(x.Match!=null?x.Match.ContactLimit:x.Duel==null?2:8)||
            x.PairDigest!=y.PairDigest||x.PairDigest!=Digest(a,b,rng))
