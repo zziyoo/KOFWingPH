@@ -631,13 +631,15 @@ static class NativeRootCheck
         bool payment=Environment.GetEnvironmentVariable("Q160_PAYMENT")=="1";
         bool freeze=Environment.GetEnvironmentVariable("Q163_FREEZE")=="1";
         bool thaw=Environment.GetEnvironmentVariable("Q164_THAW")=="1";
+        bool recovery=Environment.GetEnvironmentVariable("Q165_HOST")=="1";
+        var recoveryProgram=recovery?SourceOpeningRecoveryProgram.Parse(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT")!),SourceOpeningRecoveryProgram.Fingerprint).WithEffects(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_EFFECT_PRODUCT")!)):null;
         var openingForOld=opening;
-        if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw);
-        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw);
+        if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw,recovery);
+        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw,recoveryProgram);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
-        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0,contactEntries=0,contactRejects=0,nativeNextPayments=0;
+        var recoveryProduct=Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT");var recoveryRoutes=new List<object>();var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0,contactEntries=0,contactRejects=0,nativeNextPayments=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
             int seat=int.Parse(Path.GetFileNameWithoutExtension(path).Split('-')[1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
@@ -726,7 +728,7 @@ static class NativeRootCheck
                     Check(pass.Negative3.Bank.Vars.SequenceEqual(V(tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="post"),"vars")),note+" -3 bank");
                     Check(EqBank(pass.Negative2.Bank,tick.R[(id,"post2")]),note+" -2 bank");
                     Check(pass.Negative2.Seed==N(z,"seed")&&pass.Negative2.Life==N(z,"life")&&pass.Negative2.Power==N(z,"power")&&pass.Negative2.AttackMul.SequenceEqual(FV(z,"attackMul"))&&pass.Negative2.CustomDefense==F(z,"customDefense")&&pass.Negative2.DefenseDelay==B(z,"defenseDelay")&&pass.Negative2.Effects.SequenceEqual(V(z,"effects")),note+" -2 world output");
-                    if(payment&&(t==319||freeze&&t>=320&&t<=(thaw?331:329))){Check(pass.Negative2.EffectTotal==N(z,"effectTotal"),note+" actual logical effect capacity");
+                    if(payment&&(t==319||freeze&&t>=320&&t<=(recovery?342:thaw?331:329))){Check(pass.Negative2.EffectTotal==N(z,"effectTotal"),note+" actual logical effect capacity");
                        var ic=g.Session.Inputs.Single(x=>x.ActorId==id);
                        Check(clock.Active(ic.State).Order().SequenceEqual(Active(tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre")).Order()),note+" actual root command truths during proved idle pause");}
                     Check(pass.Negative2.RngDraws.Select(d=>(ss,id,d.Before,d.After)).SequenceEqual(tick.Draws.Where(d=>d.Seat==ss&&d.Actor==id)),note+" -2 RNG");
@@ -752,7 +754,13 @@ static class NativeRootCheck
                         Check(nr.Sounds.Select(x=>(200,"sound",x.Group,x.Sample)).SequenceEqual(tick.PosEvents.Where(x=>x.Seat==ss&&x.Actor==id).Select(x=>(x.State,x.Kind,x.Value,x.Extra))),note+" actual logical sound requests");
                         normalPasses++;normalDraws+=nr.Draws.Length;normalSounds+=nr.Sounds.Length;if(priorCursor.State!=200)normalEntries++;if(nr.Returned)normalReturns++;
                     }
-                    if(g.Contact is {Paid:true} pc&&pc.ReceiverSeat==ss){var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");Check(N(p0,"state")==5000&&N(p0,"anim")==5000&&N(p0,"time")==priorCursor.Time&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" source receiver body and unchanged bank");}
+                    if(g.Contact is {Paid:true} pc&&pc.ReceiverSeat==ss&&(!recovery||t<332)){var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");Check(N(p0,"state")==5000&&N(p0,"anim")==5000&&N(p0,"time")==priorCursor.Time&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" source receiver body and unchanged bank");}
+                    if(pass.Recovery is {} rr){
+                        var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+                        Check(rr.Body.State==N(p0,"state")&&rr.Seed==N(p0,"seed"),note+" native recovery transfer and RNG");
+                        Check(rr.Draws.Select(x=>(ss,id,x.Before,x.After)).SequenceEqual(tick.PosDraws.Where(x=>x.Seat==ss&&x.Actor==id)),note+" native recovery shared RNG");
+                        if(!rr.Returned)Check(rr.Body.Time==N(p0,"time")&&rr.Body.Anim==N(p0,"anim")&&rr.Body.AnimTime==N(p0,"animTime")&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" recovery body cursor and bank");
+                    }
                     if(pass.Positive is {} pos){var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();RunPositive(obs.Single(x=>S(x,"stage")=="pre"),obs,tick,ss,id,_=>pos);}
                     if(pass.Standing is {} stand){CheckStand(tick,ss,id,stand);var sp=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");Check(beforeRoot.AfterImage==N(sp,"after"),note+" persistent afterimage clock");standPasses++;}
                     foreach(var stageName in new[]{"action","finish","tickPre","airPre","airPost","tickPost","tick"}){
@@ -787,8 +795,10 @@ static class NativeRootCheck
                     var aux=g.PaymentAux!;
                     var aa=tick.PaymentPhases.Single(x=>N(x,"seat")==pay.AttackerSeat&&S(x,"stage")=="postTick");
                     var dd=tick.PaymentPhases.Single(x=>N(x,"seat")==pay.ReceiverSeat&&S(x,"stage")=="postTick");
-                    var spark=Arr(aa,"effects").Single(x=>N(x,"id")==-1);
-                    Check(aux.SparkOwner==N(spark,"owner")&&aux.SparkAnimation==N(spark,"anim")&&aux.SparkTime==N(spark,"time")&&S(spark,"ffx")=="s"&&aux.PendingRed==N(dd,"pendingRed")&&aux.ReceiverRed==N(dd,"red")&&aux.Dizzy==N(dd,"dizzy")&&aux.Guard==N(dd,"guard")&&g.Roots[pay.AttackerSeat].AfterImage==N(aa,"after")&&g.Roots[pay.ReceiverSeat].AfterImage==N(dd,"after"),note+" native extra logical payment facts");
+                    var sparks=Arr(aa,"effects").Where(x=>N(x,"id")==-1).ToArray();
+                    Check(aux.SparkTime<0?sparks.Length==0:sparks.Length==1&&aux.SparkOwner==N(sparks[0],"owner")&&aux.SparkAnimation==N(sparks[0],"anim")&&aux.SparkTime==N(sparks[0],"time")&&S(sparks[0],"ffx")=="s",note+" native spark");
+                    if(g.RecoveryAux is {} rec){var dust=Arr(dd,"effects").Where(x=>N(x,"anim")==6051).ToArray();Check(rec.DustAge==null?dust.Length==0:dust.Length==1&&N(dust[0],"time")==rec.DustAge&&N(dust[0],"owner")==pay.ReceiverId,note+" native recovery dust");Check(Arr(dd,"masks")[0].EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(rec.ReceiverMask),note+" native receiver mask");}
+                    Check(aux.PendingRed==N(dd,"pendingRed")&&aux.ReceiverRed==N(dd,"red")&&aux.Dizzy==N(dd,"dizzy")&&aux.Guard==N(dd,"guard")&&g.Roots[pay.AttackerSeat].AfterImage==N(aa,"after")&&g.Roots[pay.ReceiverSeat].AfterImage==N(dd,"after"),note+" native extra logical payment facts");
                     Check(Arr(aa,"masks")[0].EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{aux.AttackMaskTime,aux.AttackMaskFlag,aux.AttackMaskTime>0?1:0}),note+" native pause mask");
                 }
                 if(contact!=null){
@@ -812,7 +822,7 @@ static class NativeRootCheck
                         var d0=tick.ContactPhases.Single(x=>N(x,"seat")==paid.ReceiverSeat&&S(x,"stage")=="postTick");
                         Check(g.Roots[paid.AttackerSeat].Power==N(a0,"power")&&g.Roots[paid.ReceiverSeat].Power==N(d0,"power")&&g.Roots[paid.ReceiverSeat].Life==N(d0,"life")&&paid.AttackerHitPause==N(a0,"hitPause")&&paid.ReceiverHitShake==N(d0,"shake")&&paid.ReceiverHitTime==N(d0,"hittime")&&paid.ReceiverSlide==N(d0,"slide")&&!B(d0,"gethit")&&!paid.GetHitPending&&N(d0,"damage")==0&&N(a0,"mhPower")==0&&N(d0,"pendingPower")==0,note+" native paid ledger and clocks");
                         if(thaw&&t>=330){
-                            Check(paid.MoveContact==N(a0,"contact")&&paid.HitCount==N(a0,"hitcount")&&paid.Targets.SequenceEqual(V(a0,"targets"))&&paid.HitDefTargets.SequenceEqual(V(a0,"hitTargets"))&&paid.TargetedBy.Length==1&&paid.TargetedBy[0].SequenceEqual(d0.GetProperty("targetedBy")[0].EnumerateArray().Select(x=>x.GetInt32()))&&N(d0,"hitid")==paid.HitId&&!B(d0,"guarded")&&!B(d0,"fall"),note+" native thaw contact counter and retained target proof");
+                            Check(paid.MoveContact==N(a0,"contact")&&paid.HitCount==N(a0,"hitcount")&&paid.Targets.SequenceEqual(V(a0,"targets"))&&paid.HitDefTargets.SequenceEqual(V(a0,"hitTargets"))&&paid.TargetedBy.Select(x=>string.Join(",",x)).SequenceEqual(Arr(d0,"targetedBy").Select(x=>string.Join(",",x.EnumerateArray().Select(y=>y.GetInt32()))))&&N(d0,"hitid")== (recovery&&t==342?0:paid.HitId)&&!B(d0,"guarded")&&!B(d0,"fall"),note+" native thaw contact counter and retained target proof");
                         }
 
                     }
@@ -836,7 +846,10 @@ static class NativeRootCheck
                     RejectFreeze(state with{SourceOpeningGraph=g with{Contact=frozenHit with{ReceiverHitShake=frozenHit.ReceiverHitShake-1}}},idle);
                     RejectFreeze(state with{SourceOpeningGraph=g with{PaymentAux=g.PaymentAux! with{SparkTime=g.PaymentAux!.SparkTime+1}}},idle);
                     if(thaw){RejectFreeze(state with{SourceOpeningGraph=g with{ThawProgram=null}},idle);RejectFreeze(state with{SourceOpeningGraph=g with{Contact=frozenHit with{MoveContact=frozenHit.MoveContact+1}}},idle);}
-                    if(frozenHit.AttackerHitPause>0||thaw&&frozenHit.ReceiverHitShake>0){
+                    if(g.RecoveryAux is {} ra){
+                        foreach(var bad in new[]{g with{RecoveryProgram=null},g with{RecoveryAux=null},g with{RecoveryAux=ra with{DustAge=(ra.DustAge??0)+1}},g with{RecoveryAux=ra with{ReceiverMask=[9,7,1]}},g with{RecoveryAux=ra with{Anchor=ra.Anchor with{RecoveryAux=ra}}},g with{Contact=frozenHit with{ReceiverHitTime=frozenHit.ReceiverHitTime+1}},g with{Contact=frozenHit with{Targets=[99]}}})RejectFreeze(state with{SourceOpeningGraph=bad},idle);
+                    }
+                    if(frozenHit.AttackerHitPause>0||thaw&&frozenHit.ReceiverHitShake>0||recovery&&t<342){
                         RejectFreeze(state,idle with{Player1=NewKOF.BattleCore.Input.InputBits.LightPunch});
                         continue;
                     }
@@ -853,7 +866,7 @@ static class NativeRootCheck
                 }
             }
             if(win!=null){
-                Check(state.SourceOpeningGraph!.ControlFrame==308&&(contact!=null?state.Frame==(thaw?332:freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
+                Check(state.SourceOpeningGraph!.ControlFrame==308&&(contact!=null?state.Frame==(recovery?343:thaw?332:freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
                 int shared=seed,globalDraws=0;bool started=false;
                 foreach(var line in File.ReadLines(path)){
                     if(line.StartsWith("Q154INITIAL "))started=true;
@@ -869,9 +882,11 @@ static class NativeRootCheck
                 if(contact==null)try{sim.Step(state,NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Unproved longer postcontrol accepted");}
                 catch(ArgumentException e) when(e.Message.Contains("longer post-control")){refused++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused longer route mutated checkpoint.");}
             }
+            if(recoveryProduct!=null&&!recovery){Check(thaw&&contact!=null&&state.Frame==332,"Requires Q164 real terminal");recoveryRoutes.Add(RecoveryComponentCheck.Run(path,state.SourceOpeningGraph!,contact!,recoveryProduct));}
             receipts.Add(new{path=Path.GetFileName(path),n,draws=state.SourceRandom!.Value.Draws,checkpoint=Convert.ToHexString(SHA256.HashData(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)))});
             Console.WriteLine($"{path} real BattleSimulation frames {n} shared draws {state.SourceRandom!.Value.Draws}");
         }
+        if(recoveryProduct!=null&&!recovery)File.WriteAllText(Environment.GetEnvironmentVariable("Q165_TRACE")!,JsonSerializer.Serialize(recoveryRoutes));
         if(win==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
         else if(walk==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
         else if(normal==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,refused,receipts}));

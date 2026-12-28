@@ -20,7 +20,7 @@ public sealed record SourceOpeningRootBoundary(int Seat,int Phase,int Pal,int Ro
 /// The source helper itself owns its position, variables, persistence and effects.</summary>
 public sealed record SourceOpeningBodyFacts(int Phase,int Pal,int RootState,string RootType,string RootMove,
     bool RootAlive,bool RootHitOver,int RootLife,int RootLifeMax,float RootX,int PeerState,int PeerTime,string PeerMove,
-    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false,bool NormalLinked=false,bool PaymentLinked=false);
+    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false,bool NormalLinked=false,bool PaymentLinked=false,bool RecoveryLinked=false);
 public sealed record SourceOpeningBodyReceipt(int Id,int Source,int Time,int Visits,int[] Fired,
     bool DestroyRequested,SourceOpeningActorBody After,SourceOpeningBank RootAfter,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int[]? NestedFired=null);
@@ -46,6 +46,7 @@ public sealed class SourceOrderedOpeningBodyProgram
     private bool _payment;
     private bool _freeze;
     private bool _thaw;
+    private bool _recovery;
     public const string PaymentReserveFingerprint="724477f6dc6ac938dd86e060b3803291ba098190ea82cd7729eef71033b9c4f7";
     public string? WinObserver=>_win==null?null:SourceOpeningWinObserverProgram.Fingerprint;
     public string Fingerprint {get;}
@@ -83,23 +84,24 @@ public sealed class SourceOrderedOpeningBodyProgram
         var bodies=new Dictionary<int,Body>(_bodies);bodies.Add(7530,new(7530,win.HudRows.Select(Read).ToArray()));
         return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=win};
     }
-    public SourceOrderedOpeningBodyProgram WithPaymentReserve(byte[] bytes,bool freeze=false,bool thaw=false)
+    public SourceOrderedOpeningBodyProgram WithPaymentReserve(byte[] bytes,bool freeze=false,bool thaw=false,bool recovery=false)
     {
-        Require((!thaw||freeze)&&_win!=null&&!_payment&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==PaymentReserveFingerprint,"Unreviewed source reserve successor.");
+        Require((!recovery||thaw)&&(!thaw||freeze)&&_win!=null&&!_payment&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==PaymentReserveFingerprint,"Unreviewed source reserve successor.");
         using var doc=JsonDocument.Parse(bytes);var d=doc.RootElement;
         var successors=d.GetProperty("states").EnumerateArray().Select(x=>new Body(N(x,"state"),x.GetProperty("rows").EnumerateArray().Select(Read).ToArray())).ToArray();
         Require(successors.Select(x=>x.State).SequenceEqual(new[]{9901,9902})&&successors.All(x=>x.Rows.Length==15&&x.Rows.Select(r=>r.Site).SequenceEqual(Enumerable.Range(0,15))),"Unproved source reserve successor rows.");
         var bodies=new Dictionary<int,Body>(_bodies);foreach(var b in successors)bodies.Add(b.State,b);
-        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=_win,_payment=true,_freeze=freeze,_thaw=thaw};
+        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=_win,_payment=true,_freeze=freeze,_thaw=thaw,_recovery=recovery};
     }
     internal bool PaymentReserveLinked=>_payment;
     internal bool FreezeReserveLinked=>_freeze;
     internal bool ThawReserveLinked=>_thaw;
+    internal bool RecoveryReserveLinked=>_recovery;
     public bool OwnsBody(int id)=>id is not(9901 or 9902)&&(_bodies.ContainsKey(id)||id==8100&&_win!=null);
     public static bool IsMode(int id)=>id is 7500 or 7510;
     internal bool ValidEffects(SourceOpeningActorBody b)
     {
-        if(b.AuthoredState!=null&&(!_payment||b.Source!=9900||b.AuthoredState is not(9901 or 9902)||b.Time<1||b.Time>(_thaw?13:_freeze?11:1)))return false;
+        if(b.AuthoredState!=null&&(!_payment||b.Source!=9900||b.AuthoredState is not(9901 or 9902)||b.Time<1||b.Time>(_recovery?24:_thaw?13:_freeze?11:1)))return false;
         if(b.Source==8100)return _win!=null&&SourceOpeningWinObserverProgram.Valid(b);
         if(b.WinObserver!=null)return false;
         if(b.Source==7530)return _win!=null&&b.Effects.Length==0&&b.Y==-9999&&b.Vars.All(x=>x==0)&&b.Floats.All(x=>x==0);
@@ -282,7 +284,7 @@ public sealed class SourceOrderedOpeningBodyProgram
     {
         Require(OwnsBody(actor.Source)&&actor.Id==body.Id&&actor.Source==body.Source&&actor.Seat==body.Seat&&!actor.Marked&&!body.Retired
             &&f.Phase is >=0 and <=2&&f.Pal is >=1 and <=12&&f.RootAlive&&(f.RootLife==f.RootLifeMax||f.PaymentLinked&&f.RootLife>0&&f.RootLife<f.RootLifeMax)&&f.RootLifeMax>0&&f.PeerLife>0
-            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200||f.PaymentLinked&&f.RootState==5000)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200||f.PaymentLinked&&f.PeerState==5000)
+            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200||f.PaymentLinked&&f.RootState==5000||f.RecoveryLinked&&f.RootState==5001)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200||f.PaymentLinked&&f.PeerState==5000||f.RecoveryLinked&&f.PeerState==5001)
             &&(f.RootMove=="I"||f.NormalLinked&&f.RootMove=="A"||f.PaymentLinked&&f.RootMove=="H")&&f.RootType=="S"&&(f.PeerMove=="I"||f.NormalLinked&&f.PeerMove=="A"||f.PaymentLinked&&f.PeerMove=="H")&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
             &&bank.Vars[59] is 0 or -1,"Unproved quiet helper body domain.");
         if(actor.Source==7530)Require(_win!=null&&bank.Vars[40]==0&&ValidEffects(body)&&f.Phase==2,"Unproved active MAX HUD body.");

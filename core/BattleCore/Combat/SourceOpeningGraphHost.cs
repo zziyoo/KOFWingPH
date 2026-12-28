@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
+using System.Text.Json;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
@@ -10,11 +11,12 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceOpeningGraphRoot(int Seat,int Palette,int PreviousState,int Life,int Power,
     float[] AttackMul,float Defense,bool DefenseDelay,int[] Effects,int AfterImage,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningGroundMotion? Motion=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningNormalState? Normal=null);
 public sealed record SourceOpeningPaymentAux(int SparkOwner,int SparkAnimation,int SparkTime,int PendingRed,int ReceiverRed,int Dizzy,int Guard,int AttackMaskTime,int AttackMaskFlag);
+public sealed record SourceOpeningRecoveryAux(SourceOpeningGraphState Anchor,int? DustAge,int[] ReceiverMask);
 public sealed record SourceOpeningGraphState(string Program,SourceOpeningInputSnapshot Session,
-    SourceOpeningGraphRoot[] Roots,SourceRandomState Random,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlFrame=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContactProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContactPending? Contact=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PaymentProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningPaymentAux? PaymentAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? FreezeProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ThawProgram=null);
+    SourceOpeningGraphRoot[] Roots,SourceRandomState Random,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlFrame=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContactProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContactPending? Contact=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PaymentProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningPaymentAux? PaymentAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? FreezeProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ThawProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RecoveryProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningRecoveryAux? RecoveryAux=null);
 public sealed record SourceOpeningGraphRootPass(int Seat,SourceOpeningNegativeThreeReceipt Negative3,
     SourceOpeningNegativeReceipt Negative2,SourceOpeningNegativeOneReceipt Negative1,
-    SourceOpeningPositiveReceipt? Positive,SourceOpeningStandingReceipt? Standing,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWalkReceipt? Walk=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningNormalReceipt? Normal=null);
+    SourceOpeningPositiveReceipt? Positive,SourceOpeningStandingReceipt? Standing,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWalkReceipt? Walk=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningNormalReceipt? Normal=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningRecoveryReceipt? Recovery=null);
 public sealed record SourceOpeningGraphStep(SourceOpeningGraphState After,SourceOpeningPersistentFrameReceipt Clock,
     SourceOpeningGraphRootPass[] Roots,SourceOpeningBodyReceipt[] Bodies);
 
@@ -41,6 +43,8 @@ public sealed class SourceOpeningGraphHost
     private readonly bool _payment;
     private readonly bool _freeze;
     private readonly bool _thaw;
+    private readonly SourceOpeningRecoveryProgram? _recovery;
+    public const string RecoveryFingerprint="q165-source-ground-recovery-v1:"+SourceOpeningRecoveryProgram.Fingerprint+":"+SourceOpeningRecoveryProgram.EffectFingerprint;
     public const string ThawFingerprint="q164-source-thaw-shake-end-v1";
     public const string FreezeFingerprint="q163-source-attacker-pause-v1";
     public const string PaymentFingerprint="q160-source-first-payable-update-v1:"+SourceOrderedOpeningBodyProgram.PaymentReserveFingerprint;
@@ -48,7 +52,7 @@ public sealed class SourceOpeningGraphHost
     public SourceOpeningGraphHost(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram body,
         SourceOpeningPhysicalCommandClock input,SourceOpeningRootNegativeProgram negative2,
         SourceOpeningRootNegativeThreeProgram negative3,SourceOpeningRootNegativeOneProgram negative1,
-        SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? contact=null,bool payment=false,bool freeze=false,bool thaw=false)
+        SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? contact=null,bool payment=false,bool freeze=false,bool thaw=false,SourceOpeningRecoveryProgram? recovery=null)
     {
         ArgumentNullException.ThrowIfNull(detector); ArgumentNullException.ThrowIfNull(body);
         ArgumentNullException.ThrowIfNull(input); ArgumentNullException.ThrowIfNull(negative2);
@@ -57,21 +61,21 @@ public sealed class SourceOpeningGraphHost
         Need(body.Fingerprint==SourceOpeningRootPositiveProgram.OpeningFingerprint&&
             input.OpeningFingerprint==body.Fingerprint&&negative2.OpeningFingerprint==body.Fingerprint&&
             body.DetectorFingerprint==detector.Fingerprint,"Foreign linked opening programs.");
-        _detector=detector;_body=body;_input=input;_negative2=negative2;_negative3=negative3;_negative1=negative1;_positive=positive;_standing=standing;_walk=walk;_normal=normal;_contact=contact;_payment=payment;_freeze=freeze;_thaw=thaw;Need(thaw==body.ThawReserveLinked&&(!thaw||freeze),"Thaw requires the linked reserve continuation.");Need(freeze==body.FreezeReserveLinked&&(!freeze||payment),"Freeze requires the linked reserve continuation.");Need(!payment||contact!=null&&body.PaymentReserveLinked,"Payment requires pinned contact and reserve successor products.");
+        _detector=detector;_body=body;_input=input;_negative2=negative2;_negative3=negative3;_negative1=negative1;_positive=positive;_standing=standing;_walk=walk;_normal=normal;_contact=contact;_payment=payment;_freeze=freeze;_thaw=thaw;_recovery=recovery;Need(body.RecoveryReserveLinked==(recovery!=null)&&(recovery==null||thaw&&recovery.EffectsLinked),"Foreign source ground recovery binding.");Need(thaw==body.ThawReserveLinked&&(!thaw||freeze),"Thaw requires the linked reserve continuation.");Need(freeze==body.FreezeReserveLinked&&(!freeze||payment),"Freeze requires the linked reserve continuation.");Need(!payment||contact!=null&&body.PaymentReserveLinked,"Payment requires pinned contact and reserve successor products.");
         Need((walk==null||body.WinObserver!=null)&&(normal==null||walk!=null)&&(contact==null||normal!=null),"Walk/normal requires the linked control graph.");
     }
     private SourceOrderedOpeningInputSession Fresh(int seed)
     {
         var q=new SourceOrderedActorQueue(_detector,56,new Dictionary<int,int>{{0,56},{1,57}},new[]{0,1});
         var s=new SourceOrderedOpeningInputSession(_body,q,_input);
-        s.EnablePersistentClock(_positive,_standing,5,2,seed,_walk,_normal,_payment?_contact:null);return s;
+        s.EnablePersistentClock(_positive,_standing,5,2,seed,_walk,_normal,_payment?_contact:null,_recovery);return s;
     }
     private SourceOpeningGraphRoot Initial(int seat,int pal)=>new(seat,pal,0,1000,0,new[]{1f,1f,1f,1f},1,false,[],0,_walk==null?null:new(seat==0?-StartOffset:StartOffset,0),_normal==null?null:new(0,0,false,null));
     public SourceOpeningGraphState Start(int seed,int palette0,int palette1)
     {
         Need(seed>0&&seed<int.MaxValue&&palette0 is 1 or 4 or 7 or 12&&palette1 is 1 or 4 or 7 or 12,
             "Unproved mirror seed or palette.");
-        return new(Fingerprint,Fresh(seed).Capture(),[Initial(0,palette0),Initial(1,palette1)],SourceRandomState.Begin(seed),ContactProgram:_contact==null?null:SourceOpeningContactProgram.Fingerprint,PaymentProgram:_payment?PaymentFingerprint:null,FreezeProgram:_freeze?FreezeFingerprint:null,ThawProgram:_thaw?ThawFingerprint:null);
+        return new(Fingerprint,Fresh(seed).Capture(),[Initial(0,palette0),Initial(1,palette1)],SourceRandomState.Begin(seed),ContactProgram:_contact==null?null:SourceOpeningContactProgram.Fingerprint,PaymentProgram:_payment?PaymentFingerprint:null,FreezeProgram:_freeze?FreezeFingerprint:null,ThawProgram:_thaw?ThawFingerprint:null,RecoveryProgram:_recovery==null?null:RecoveryFingerprint);
     }
     // Independent wire-level checks, followed by exact private program validation in Step.
     public static void ValidateEnvelope(SourceOpeningGraphState g,int frame)
@@ -83,15 +87,17 @@ public sealed class SourceOpeningGraphHost
         bool normal=c.Normal==SourceOpeningNormalProgram.Fingerprint;
         bool contactLane=g.ContactProgram==SourceOpeningContactProgram.Fingerprint;var hit=g.Contact;bool payment=g.PaymentProgram==PaymentFingerprint;bool paid=hit?.Paid==true;
         bool freeze=g.FreezeProgram==FreezeFingerprint;
-        bool thaw=g.ThawProgram==ThawFingerprint;
+        bool thaw=g.ThawProgram==ThawFingerprint;bool recovery=g.RecoveryProgram==RecoveryFingerprint;
+        Need(g.RecoveryProgram==null||recovery&&thaw,"Foreign recovery marker.");
         Need(g.ThawProgram==null||thaw&&freeze,"Foreign source thaw marker.");
-        int age=paid?frame-hit!.Tick-1:0;
-        Need((g.FreezeProgram==null||freeze&&payment)&&(!paid||age>=1&&age<=(thaw?13:freeze?11:1)),"Unproved source pause age or marker.");
+        int age=paid?frame-hit!.Tick-1:0;bool recovered=recovery&&age>13;
+        Need((g.RecoveryAux!=null)==recovered,"Unproved recovery auxiliary boundary.");
+        Need((g.FreezeProgram==null||freeze&&payment)&&(!paid||age>=1&&age<=(recovery?24:thaw?13:freeze?11:1)),"Unproved source pause age or marker.");
         Need((g.PaymentProgram==null||payment&&contactLane)&&(!paid||payment),"Foreign source payment lane.");
         if(payment&&hit!=null)Need(hit.AttackerSeat is 0 or 1&&hit.ReceiverSeat==1-hit.AttackerSeat&&hit.HitDef!=null&&hit.HitDef.Pause is {Length:2}&&hit.Geometry!=null&&float.IsFinite(hit.AttackMultiplier)&&hit.AttackMultiplier>0&&float.IsFinite(hit.FinalDefense)&&hit.FinalDefense>0,"Malformed payment contact ledger.");
         Need((g.PaymentAux!=null)==(payment&&hit!=null),"Foreign source payment auxiliary ledger.");
         if(g.PaymentAux is {} aux){
-            Need(hit!=null&&hit.AttackerSeat is 0 or 1&&hit.ReceiverSeat==1-hit.AttackerSeat&&aux.SparkOwner==hit.AttackerId&&aux.SparkAnimation==6000&&aux.SparkTime==age&&aux.PendingRed==(paid?0:PendingRed(hit))&&aux.ReceiverRed==(paid?1000-hit.PendingDamage:1000)&&aux.Dizzy==1000&&aux.Guard==1000&&aux.AttackMaskTime==(paid&&age<=11?1:0)&&aux.AttackMaskFlag==(paid&&age<=11?7:0),"Unproved source payment auxiliary values.");
+            Need(hit!=null&&hit.AttackerSeat is 0 or 1&&hit.ReceiverSeat==1-hit.AttackerSeat&&aux.SparkOwner==hit.AttackerId&&aux.SparkAnimation==6000&&aux.SparkTime==(recovered&&age>SourceOpeningRecoveryProgram.SparkEndAge?-1:age)&&aux.PendingRed==(paid?0:PendingRed(hit))&&aux.ReceiverRed==(paid?1000-hit.PendingDamage:1000)&&aux.Dizzy==1000&&aux.Guard==1000&&aux.AttackMaskTime==(paid&&age<=11?1:0)&&aux.AttackMaskFlag==(paid&&age<=11?7:0),"Unproved source payment auxiliary values.");
         }
         if(paid){var reserve=g.Session.Session.Bodies.Where(b=>b.Source==9900&&!b.Retired).ToArray();Need(reserve.Length==2&&reserve.All(b=>b.AuthoredState==(b.Seat==hit!.AttackerSeat?9901:9902)&&b.Time==age&&b.Vars[10]==g.Roots[1-b.Seat].Life&&b.Vars[11]==g.Roots[b.Seat].Life),"Unproved source paid reserve transitions.");}
         Need(g.Session.Session.Bodies.All(b=>b.AuthoredState==null||paid&&b.Source==9900&&b.AuthoredState==(b.Seat==hit!.AttackerSeat?9901:9902)&&b.Time==age),"Foreign reserve successor checkpoint.");
@@ -101,12 +107,12 @@ public sealed class SourceOpeningGraphHost
         Need(c.Walk==null||walking&&s.Session.WinObserver==SourceOpeningWinObserverProgram.Fingerprint,"Foreign walk graph program.");
         Need(frame>=0&&frame<=420&&frame==c.Tick&&frame==queue.Tick&&c.Intro is >=0 and <=5&&
             c.CtrlTime==2&&c.InitialIntro==5&&c.InitialSeed==g.Random.InitialSeed&&c.Seed==g.Random.Seed&&
-            g.Random.InitialSeed>0&&g.Random.InitialSeed<int.MaxValue&&g.Random.Draws==6L*frame+Math.Min(frame,2)*2+(normal?g.Roots.Sum(r=>r.Normal!.Draws):0)-3L*Math.Min(age,11)&&
+            g.Random.InitialSeed>0&&g.Random.InitialSeed<int.MaxValue&&g.Random.Draws==6L*frame+Math.Min(frame,2)*2+(normal?g.Roots.Sum(r=>r.Normal!.Draws):0)-3L*Math.Min(age,11)+(recovered?1:0)&&
             queue.Program!=null&&queue.Limit==56&&queue.SourceSeats!=null&&queue.Roots!=null&&queue.Actors!=null&&queue.Order!=null&&queue.SourceSeats.SequenceEqual(new[]{0,1})&&queue.Roots.Count==2&&queue.Roots.GetValueOrDefault(0)==56&&queue.Roots.GetValueOrDefault(1)==57&&
-            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>hit!=null&&r.Seat==hit.ReceiverSeat?r.State==5000&&!r.Ctrl:(normal||r.State!=200)&&r.Ctrl==(c.Intro==0&&(!normal||r.State!=200))&&(!r.Ctrl||r.State==0||walking&&r.State==20)),
+            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>hit!=null&&r.Seat==hit.ReceiverSeat?(recovered?age==24?r.State==0&&r.Ctrl:r.State==5001&&!r.Ctrl:r.State==5000&&!r.Ctrl):(normal||r.State!=200)&&r.Ctrl==(c.Intro==0&&(!normal||r.State!=200))&&(!r.Ctrl||r.State==0||walking&&r.State==20)),
             "Unproved quiet mirror checkpoint clock.");
         bool linked=s.Session.WinObserver==SourceOpeningWinObserverProgram.Fingerprint;
-        Need((s.Session.WinObserver==null||linked)&&((c.Intro>0&&g.ControlFrame==null)||(linked&&c.Intro==0&&g.ControlFrame is int grant&&grant>0&&grant<=frame&&frame-grant<=(normal?30:12))),"Unproved source graph control handoff.");
+        Need((s.Session.WinObserver==null||linked)&&((c.Intro>0&&g.ControlFrame==null)||(linked&&c.Intro==0&&g.ControlFrame is int grant&&grant>0&&grant<=frame&&frame-grant<=(recovery?35:normal?30:12))),"Unproved source graph control handoff.");
         var winActors=queue.Actors.Where(a=>a.Source==8100).ToArray();
         var winBodies=s.Session.Bodies?.Where(b=>b.Source==8100).ToArray()??[];
         Need(c.Intro>0?winActors.Length==0&&winBodies.Length==0:
@@ -118,12 +124,12 @@ public sealed class SourceOpeningGraphHost
         for(int i=0;i<2;i++){
             var r=g.Roots[i];
             Need(r!=null&&r.Seat==i&&r.Palette is 1 or 4 or 7 or 12&&r.Life==(paid&&hit!.ReceiverSeat==i?1000-hit.PendingDamage:1000)&&r.Power==(paid&&(age==1||g.Session.Session.Roots[i].Vars[9]!=1)?(hit!.AttackerSeat==i?hit.PendingAttackerPower:hit.PendingReceiverPower):0)&&
-                (r.PreviousState is 0 or 5900 or 190 or 191 or 192 or 193||walking&&r.PreviousState==20||normal&&r.PreviousState==200)&&r.AttackMul is {Length:4}&&r.AttackMul.All(x=>float.IsFinite(x)&&x>=0)&&
-                float.IsFinite(r.Defense)&&r.Defense>0&&r.Effects is not null&&r.Effects.All(x=>x==78412)&&r.Effects.Distinct().Count()==r.Effects.Length&&
+                (r.PreviousState is 0 or 5900 or 190 or 191 or 192 or 193||walking&&r.PreviousState==20||normal&&r.PreviousState==200||recovered&&r.PreviousState is 5000 or 5001)&&r.AttackMul is {Length:4}&&r.AttackMul.All(x=>float.IsFinite(x)&&x>=0)&&
+                float.IsFinite(r.Defense)&&r.Defense>0&&r.Effects is not null&&r.Effects.All(x=>x==78412||recovered&&x==0&&i==hit!.ReceiverSeat&&g.RecoveryAux!.DustAge!=null)&&r.Effects.Distinct().Count()==r.Effects.Length&&r.Effects.Contains(0)==(recovered&&i==hit!.ReceiverSeat&&g.RecoveryAux!.DustAge!=null)&&
                 r.AfterImage is 0 or 1,"Unproved quiet root physical/effect checkpoint.");
-            Need(walking?r.Motion!=null&&float.IsFinite(r.Motion.X)&&Math.Abs(r.Motion.X)<=80&&float.IsFinite(r.Motion.Vx)&&Math.Abs(r.Motion.Vx)<=3.16796875f:r.Motion==null,"Unproved source ground motion checkpoint.");
+            Need(walking?r.Motion!=null&&float.IsFinite(r.Motion.X)&&Math.Abs(r.Motion.X)<=(recovered?120:80)&&float.IsFinite(r.Motion.Vx)&&Math.Abs(r.Motion.Vx)<=(recovered?6f:3.16796875f):r.Motion==null,"Unproved source ground motion checkpoint.");
             if(normal){var n=r.Normal!;var root=c.Roots[i];var a=queue.Actors.Single(x=>x.Id==root.Id);var peer=queue.Actors.Single(x=>x.Id==c.Roots[1-i].Id);
-                Need(n.Entries is 0 or 1&&n.Draws==n.Entries&&(root.State==200?n.Entries==1&&root.Ctrl==false:n.HitDef==null)&&a.Move==(hit!=null&&root.Seat==hit.ReceiverSeat?SourceOrderedActorQueue.Hurt:root.State==200&&root.Air<=7?SourceOrderedActorQueue.Attack:SourceOrderedActorQueue.Idle)&&n.GuardThreat==(peer.Move==SourceOrderedActorQueue.Attack),"Unproved normal state/guard clock.");
+                Need(n.Entries is 0 or 1&&n.Draws==n.Entries&&(root.State==200?n.Entries==1&&root.Ctrl==false:n.HitDef==null)&&a.Move==(hit!=null&&root.Seat==hit.ReceiverSeat&&(!recovered||age<24)?SourceOrderedActorQueue.Hurt:root.State==200&&root.Air<=7?SourceOrderedActorQueue.Attack:SourceOrderedActorQueue.Idle)&&n.GuardThreat==(peer.Move==SourceOrderedActorQueue.Attack),"Unproved normal state/guard clock.");
                 if(frame==0)Need(n.Entries==0,"Unproved initial normal state.");}
             if(frame==0&&walking)Need(r.Motion!.X==(i==0?-StartOffset:StartOffset)&&r.Motion.Vx==0,"Invalid initial walk motion.");
             if(frame==0)Need(r.PreviousState==0&&r.AttackMul.All(x=>x==1)&&r.Defense==1&&!r.DefenseDelay&&r.Effects.Length==0&&r.AfterImage==0,"Invalid initial physical checkpoint.");
@@ -131,7 +137,7 @@ public sealed class SourceOpeningGraphHost
         if(normal){
             Need(g.Roots.Sum(r=>r.Normal!.Entries)<=1,"Unproved multiple source normal entries.");
             if(c.Roots.Any(r=>r.State==200)){float distance=g.Roots[1].Motion!.X-g.Roots[0].Motion!.X;
-                Need(contactLane?distance>46&&distance<79:distance>79&&distance<230,"Unproved checkpoint collision/whiff geometry.");}
+                Need(contactLane?distance>46&&distance<(recovered?160:79):distance>79&&distance<230,"Unproved checkpoint collision/whiff geometry.");}
             foreach(var root in c.Roots){var h=g.Roots[root.Seat].Normal!.HitDef;
                 Need((h!=null)==(root.State==200&&root.Air>=4),"Unproved checkpoint HitDef lifetime.");
                 if(h!=null)Need(h.Attr==65&&h.HitFlag==23&&h.GuardFlag==3&&h.Damage>=0&&h.GetPower>=0&&h.GivePower>=0&&h.GuardDamage==0&&h.Pause is {Length:2}&&h.GuardPause is {Length:2}&&h.GroundType==1&&h.Slide==9&&h.HitTime==9&&h.GroundVel is {Length:3}&&h.GroundVel.All(float.IsFinite)&&h.AirVel is {Length:3}&&h.AirVel.All(float.IsFinite)&&h.Id==10,"Foreign checkpoint source HitDef.");
@@ -139,6 +145,7 @@ public sealed class SourceOpeningGraphHost
         }
         if(hit!=null){
             if(!paid)SourceOpeningContactProgram.ValidateTerminal(hit,g,frame);
+            else if(recovered)ValidateRecovery(g,age,frame);
             else{
                 Need(hit.Tick==frame-age-1&&!hit.GetHitPending&&hit.ReceiverHitShake==hit.HitDef.Pause[1]-age&&hit.AttackerHitPause==Math.Max(0,hit.HitDef.Pause[0]-age)&&hit.MoveContact==1+Math.Max(0,age-11)&&hit.ReceiverHitTime==hit.HitDef.HitTime+1-(age==13?1:0)&&c.Roots[hit.AttackerSeat].Time==4+Math.Max(0,age-11)&&c.Roots[hit.AttackerSeat].Air==4+Math.Max(0,age-11)&&c.Roots[hit.ReceiverSeat].State==5000&&c.Roots[hit.ReceiverSeat].Anim==5000&&c.Roots[hit.ReceiverSeat].Time==age&&c.Roots[hit.ReceiverSeat].Air==1&&c.Roots[hit.ReceiverSeat].AnimTime==-4,"Unproved committed source payment.");
                 var oldRoots=g.Roots.Select(r=>r with{Life=1000,Power=0}).ToArray();
@@ -147,6 +154,26 @@ public sealed class SourceOpeningGraphHost
                 SourceOpeningContactProgram.ValidateTerminal(hit with{Paid=false,GetHitPending=true,ReceiverHitShake=hit.HitDef.Pause[1],AttackerHitPause=hit.HitDef.Pause[0],MoveContact=1,ReceiverHitTime=hit.HitDef.HitTime+1},old,hit.Tick+1);
             }
         }
+    }
+    private static void ValidateRecovery(SourceOpeningGraphState g,int age,int frame)
+    {
+        var a=g.RecoveryAux!;var h=g.Contact!;Need(a.Anchor!=null&&a.Anchor.RecoveryAux==null&&a.Anchor.RecoveryProgram==RecoveryFingerprint&&a.Anchor.Contact is {Paid:true,ReceiverHitShake:0},"Unproved immutable prior contact anchor.");
+        ValidateEnvelope(a.Anchor,frame-age+13);
+        Need(a.Anchor.Random.InitialSeed==g.Random.InitialSeed&&a.Anchor.ControlFrame==g.ControlFrame&&a.Anchor.Roots.Select(r=>r.Palette).SequenceEqual(g.Roots.Select(r=>r.Palette)),"Foreign recovery anchor identity.");
+        var original=a.Anchor.Contact!;
+        bool attackReturned=age>=20,receiverReturned=age>=24;
+        int contact=attackReturned?0:age-10;
+        var expected=original with{MoveContact=contact,ReceiverHitTime=Math.Max(-1,22-age),HitCount=attackReturned?0:1,HitDefTargets=attackReturned?[]:original.HitDefTargets,Targets=receiverReturned?[]:original.Targets,TargetedBy=receiverReturned?[]:original.TargetedBy};
+        Need(JsonSerializer.Serialize(h)==JsonSerializer.Serialize(expected),"Unproved evolved contact ledger.");
+        var sourceRandom=new SourceRandomFrame(a.Anchor.Random);for(int i=0;i<6;i++)sourceRandom.NextRange(0,999);bool dust=sourceRandom.NextRange(0,999)<=350;
+        Need(a.DustAge==(dust?(int?)(age-14):null)&&a.ReceiverMask!=null&&a.ReceiverMask.SequenceEqual(receiverReturned?new[]{1,7,1}:new[]{0,0,0}),"Unproved recovery effects or mask.");
+        var rm=a.Anchor.Roots[h.ReceiverSeat].Motion!;float vx=original.ReceiverHitVelX*Facing(h.ReceiverSeat),x=rm.X;
+        for(int t=0;t<=Math.Min(age-14,9);t++){if(t>=9)vx*=.6f;x+=vx*Facing(h.ReceiverSeat);vx*=.85f;if(Math.Abs(vx)<1)vx=0;}
+        if(receiverReturned)vx=0;
+        Need(g.Roots[h.ReceiverSeat].Motion==new SourceOpeningGroundMotion(x,vx)&&g.Roots[h.AttackerSeat].Motion==a.Anchor.Roots[h.AttackerSeat].Motion,"Unproved recovery motion from contact anchor.");
+        var ac=g.Session.Persistent!.Roots[h.AttackerSeat];var rc=g.Session.Persistent.Roots[h.ReceiverSeat];
+        Need(attackReturned?ac.State==0&&ac.Time==age-19&&ac.Air==ac.Time:ac.State==200&&ac.Time==age-7&&ac.Air==ac.Time,"Unproved attacker return clock.");
+        Need(receiverReturned?rc.State==0&&rc.Time==1&&rc.Air==1:rc.State==5001&&rc.Time==age-13&&(rc.Time<=5?rc.Anim==5000&&rc.Air==rc.Time:rc.Anim==5005&&rc.Air==rc.Time-5),"Unproved receiver recovery clock.");
     }
     private static int PendingRed(SourceOpeningContactPending h)=>checked((int)Math.Round((int)(0.75f*h.HitDef.Damage)*(double)h.AttackMultiplier/h.FinalDefense,MidpointRounding.AwayFromZero));
     private static float StartX(int seat)=>seat==0?-StartOffset:StartOffset;
@@ -159,17 +186,23 @@ public sealed class SourceOpeningGraphHost
         // Its source body is not linked; refusing before the tick preserves the
         // old host's fail-closed contract rather than silently treating it idle.
         Need(before.Session.Session.WinObserver==_body.WinObserver&&cursor.Walk==(_walk==null?null:SourceOpeningWalkProgram.Fingerprint)&&cursor.Normal==(_normal==null?null:SourceOpeningNormalProgram.Fingerprint)&&before.ContactProgram==(_contact==null?null:SourceOpeningContactProgram.Fingerprint),"Foreign linked win observer/walk graph.");
+        Need(before.RecoveryProgram==(_recovery==null?null:RecoveryFingerprint),"Foreign source recovery marker.");
         Need(before.ThawProgram==(_thaw?ThawFingerprint:null),"Foreign source thaw marker.");
         Need(before.FreezeProgram==(_freeze?FreezeFingerprint:null),"Foreign source freeze marker.");
         Need(before.PaymentProgram==(_payment?PaymentFingerprint:null),"Foreign linked source payment marker.");
-        Need(before.Contact==null||_payment&&(!before.Contact.Paid||_freeze&&(before.Contact.AttackerHitPause>0||_thaw&&before.Contact.ReceiverHitShake>0)),"Unlinked next source hitpause/payment step after pending contact.");
+        Need(before.Contact==null||_payment&&(!before.Contact.Paid||_freeze&&(before.Contact.AttackerHitPause>0||_thaw&&before.Contact.ReceiverHitShake>0||_recovery!=null&&before.Contact.Targets.Length==1)),"Unlinked next source hitpause/payment step after pending contact.");
         var payment=before.Contact;
+        bool recovering=_recovery!=null&&payment is {Paid:true,ReceiverHitShake:0};
+        var recoveryAux=before.RecoveryAux;SourceOpeningRecoveryReceipt? recoveryReceipt=null;
+        if(recovering&&recoveryAux==null)recoveryAux=new(before,null,[0,0,0]);
         bool settling=payment is {Paid:false};
         bool Paying(int ss)=>payment!=null&&payment.AttackerSeat==ss;
         bool Paused(int ss)=>Paying(ss)&&payment!.AttackerHitPause>0;
         int Target(int ss)=>Paying(ss)?payment!.Targets.Length:0;
-        bool Hit(int ss)=>payment!=null&&payment.ReceiverSeat==ss;
+        bool Hit(int ss)=>payment!=null&&payment.ReceiverSeat==ss&&recoveryReceipt?.Returned!=true;
         int Contact(int ss)=>Paying(ss)?payment!.MoveContact:0;
+        bool HitOver(int ss)=>!Hit(ss)||recovering&&(recoveryReceipt?.HitTime??payment!.ReceiverHitTime)<0;
+        bool ShakeOver(int ss)=>!Hit(ss)||payment!.ReceiverHitShake==0;
         if(_body.WinObserver==null)Need(cursor.Intro>1,"First-control grant requires the unlinked source 8100 body.");
         if(cursor.Intro<=1){
             if(_walk==null)Need(input.Player1==InputBits.None&&input.Player2==InputBits.None,"Only quiet post-control physical input is proved.");
@@ -181,7 +214,7 @@ public sealed class SourceOpeningGraphHost
                 if(input.Player1==InputBits.LightPunch||input.Player2==InputBits.LightPunch){int seat=input.Player1==InputBits.LightPunch?0:1;Need(cursor.Roots[seat].State==0&&cursor.Roots[seat].Ctrl&&cursor.Roots[1-seat].State==0,"Unproved normal initial control.");if(_contact==null)_normal.RequireWhiff(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));else _contact.RequireApproach(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));}
             }
         }
-        if(before.ControlFrame is int at)Need(input.Frame-at<(_normal!=null?30:12),"Unproved longer post-control route.");
+        if(before.ControlFrame is int at)Need(input.Frame-at<(_recovery!=null?35:_normal!=null?30:12),"Unproved longer post-control route.");
         var session=Fresh(before.Random.InitialSeed);session.Restore(before.Session);
         var roots=before.Roots.Select(x=>x with {AttackMul=(float[])x.AttackMul.Clone(),Effects=(int[])x.Effects.Clone()}).ToArray();
         float X(int seat)=>roots[seat].Motion?.X??StartX(seat);
@@ -213,7 +246,8 @@ public sealed class SourceOpeningGraphHost
             int total=roots[seat].Effects.Length;
             foreach(var a in s.Queue.Actors.Where(a=>a.Seat==seat&&a.Slot>0&&!a.Marked&&_body.OwnsBody(a.Source)))
                 total+=s.BodyState(a.Id).Effects.Length;
-            if(Paying(seat)&&before.PaymentAux?.SparkOwner==roots[seat].Seat+56)total++; // one actual logical contact spark allocation, not an authored marker
+            if(Paying(seat)&&before.PaymentAux?.SparkOwner==roots[seat].Seat+56&&(!recovering||before.PaymentAux.SparkTime>=0&&before.PaymentAux.SparkTime<SourceOpeningRecoveryProgram.SparkEndAge))total++;
+            // Dust is an authored root Explod (ID zero), already counted in roots[seat].Effects.
             Need(total<64,"Unproved quiet effect capacity.");return total;
         }
         var receipt=session.ExecutePersistent(levels,new(ownFacts,false),(s,a)=>{
@@ -227,19 +261,25 @@ public sealed class SourceOpeningGraphHost
                 var e=s.OwnedElements(c);
                 var n3=s.RunNegative3(a.Id,_negative3,new(bank,a.Id,seat,seat,c.State,r.PreviousState,c.Time,c.Anim,phase,true,Paused(seat),c.Ctrl,"S",Move(seat),0,random.State.Seed,1,Target(seat),Target(seat),r.Normal?.GuardThreat??false,Back(other),Front(other),"ikaruga",p.State,p.State,[0,0],[0,0],pr.Effects.Count(x=>x==78441)));
                 var boundary=new SourceOpeningRootBoundary(seat,phase,r.Palette,0,true,Paused(seat),X(seat),0,Facing(seat),n3.Bank.Vars,n3.Bank.Floats,-ScreenHalfWidth);
-                var peer=new SourceOpeningNegativePeer(p.State,p.Time,"S",Move(other),pr.Life,X(other),0,0,0.56f,BackF(other),FrontF(other),peerBank.Vars[37],peerBank.Vars[24],peerBank.Vars[43],peerBank.Floats[21],peerBank.Floats[35],pr.Effects,p.Ctrl,!Hit(other),Hit(other)?0.5f:0.35f,Hit(other)?payment!.ReceiverHitTime:-1,Hit(other)?payment!.ReceiverSlide:0,Hit(other)&&settling?payment!.PendingDamage:0,Hit(other)?payment!.ReceiverHitShake:0,"Terry Bogard","ikaruga",peerBank,Hit(other)?payment!.ReceiverHitVelX:0);
+                var peer=new SourceOpeningNegativePeer(p.State,p.Time,"S",Move(other),pr.Life,X(other),0,0,0.56f,BackF(other),FrontF(other),peerBank.Vars[37],peerBank.Vars[24],peerBank.Vars[43],peerBank.Floats[21],peerBank.Floats[35],pr.Effects,p.Ctrl,ShakeOver(other),Hit(other)?0.5f:0.35f,Hit(other)?payment!.ReceiverHitTime:-1,Hit(other)?payment!.ReceiverSlide:0,Hit(other)&&settling?payment!.PendingDamage:0,Hit(other)?payment!.ReceiverHitShake:0,"Terry Bogard","ikaruga",peerBank,Hit(other)?payment!.ReceiverHitVelX:0);
                 var n2=s.RunNegative2(a.Id,_negative2,new(boundary,random.State.Seed,r.Power,r.Life,1000,c.State,c.Time,c.Anim,c.AnimTime,e,input.Frame,"S",Move(seat),c.Ctrl,
                     Vx(seat),0,Distance(seat)-BodyWidth,0,100,r.AttackMul,Contact(seat),Contact(seat),0,0,1,0,0,Target(seat),0,0,r.Effects,peer,EffectsTotal(s,seat),512,r.Defense,r.DefenseDelay,0,Hit(seat)&&settling?payment!.PendingDamage:0));
                 Draws(n2.RngDraws);r=r with {Life=n2.Life,Power=n2.Power,AttackMul=n2.AttackMul,Effects=n2.Effects,Defense=n2.CustomDefense,DefenseDelay=n2.DefenseDelay,AfterImage=n2.Requests.Any(x=>x.Kind=="afterimage")?1:r.AfterImage};
                 var n1=s.RunNegative1(a.Id,_negative1,new(n2.Bank,a.Id,seat,seat,c.State,r.PreviousState,c.Time,c.Anim,c.AnimTime,e,phase,0,true,Paused(seat),c.Ctrl,"S",Move(seat),random.State.Seed,true,
-                    1,0,0,Target(seat),r.Normal?.GuardThreat??false,Facing(seat),0,Vx(seat),0,r.Power,3000,r.Life,1000,Contact(seat),Contact(seat),0,0,Distance(seat)-BodyWidth,0,Distance(seat),0,Back(seat),Back(seat),Front(seat),!Hit(seat),Hit(seat)?payment!.ReceiverHitTime:-1,r.Effects,
+                    1,0,0,Target(seat),r.Normal?.GuardThreat??false,Facing(seat),0,Vx(seat),0,r.Power,3000,r.Life,1000,Contact(seat),Contact(seat),0,0,Distance(seat)-BodyWidth,0,Distance(seat),0,Back(seat),Back(seat),Front(seat),HitOver(seat),Hit(seat)?payment!.ReceiverHitTime:-1,r.Effects,
                     new(p.State,p.Time,"S",Move(other),pr.Life,0,peerBank.Vars[24],0,0,"ikaruga",pr.Effects)));
                 SourceOpeningStandingFacts Stand(SourceOpeningBank b,int time,int anim,int air,int at,bool ctrl,int seed)=>new(b,a.Id,seat,seat,0,time,anim,air,at,ctrl,true,"S","I","S",0,seed,phase,X(seat),0,Vx(seat),0,Facing(seat),r.AfterImage,0);
                 SourceOpeningPositiveReceipt? pos=null;SourceOpeningStandingReceipt? stand=null;SourceOpeningWalkReceipt? walk=null;SourceOpeningNormalReceipt? normal=null;
                 if(n1.State==200&&_normal!=null){
                     var q=s.RunNormal(a.Id,r.Normal!,Move(other),Distance(seat),(b,u,seed)=>Stand(b,u.Time,u.Anim,u.Air,u.AnimTime,u.Ctrl,seed),_contact,Paused(seat),payment?.Paid==true,Contact(seat));normal=q.Normal;stand=q.Standing;Draws(normal.Draws);r=r with{Normal=normal.State,PreviousState=normal.Returned?200:c.State!=200?c.State:r.PreviousState,Motion=_walk!.Integrate(r.Motion!,0,Facing(seat))};
                 }
-                else if(Hit(seat)){s.RunReceiver(a.Id,payment!,Facing(seat),Facing(other));}
+                else if(Hit(seat)){
+                    if(recovering){
+                        var run=s.RunGroundRecovery(a.Id,payment!,r.Motion!,Facing(seat),recoveryAux!.DustAge,(b,u,seed)=>Stand(b,u.Time,u.Anim,u.Air,u.AnimTime,u.Ctrl,seed) with{Vx=0});
+                        recoveryReceipt=run.Recovery;stand=run.Standing;Draws(recoveryReceipt.Draws);
+                        r=r with{Motion=recoveryReceipt.Motion,PreviousState=recoveryReceipt.Returned?5001:5000,Defense=recoveryReceipt.DefenseReset?1:r.Defense,DefenseDelay=recoveryReceipt.DefenseReset||r.DefenseDelay,Effects=recoveryReceipt.DustAge==0?r.Effects.Append(0).ToArray():r.Effects};
+                    }else s.RunReceiver(a.Id,payment!,Facing(seat),Facing(other));
+                }
                 else if(c.State==0)stand=s.RunStanding(a.Id,_standing,Stand(n1.Bank,n1.Time,n1.Anim,n1.Air,n1.AnimTime,n1.Ctrl,n1.Seed));
                 else if(c.State==20&&_walk!=null){walk=s.RunWalk(a.Id,r.Motion!,Facing(seat),phase);r=r with {Motion=walk.After};}
                 else{
@@ -254,7 +294,7 @@ public sealed class SourceOpeningGraphHost
                 // Native actionRun settles its own root before subsequent actors.
                 if(Paying(seat)&&settling){Need(r.Power==0,"Unproved attacker power before native settlement.");r=r with {Power=payment!.PendingAttackerPower};}
                 if(Hit(seat)&&settling){Need(r.Life==1000&&r.Power==0,"Unproved receiver before native settlement.");r=r with{Life=r.Life-payment!.PendingDamage,Power=payment.PendingReceiverPower};}
-                roots[seat]=r;Need(_walk==null||Distance(seat)>35&&Math.Abs(X(seat))<=80,"Unproved quiet walk separation or screen.");passes.Add(new(seat,n3,n2,n1,pos,stand,walk,normal));
+                roots[seat]=r;Need(_walk==null||Distance(seat)>35&&Math.Abs(X(seat))<=(recovering?120:80),"Unproved quiet walk separation or screen.");passes.Add(new(seat,n3,n2,n1,pos,stand,walk,normal,seat==payment?.ReceiverSeat?recoveryReceipt:null));
             }else{
                 if(a.Key0){
                     s.NamedForCurrent(a.Id);
@@ -263,12 +303,12 @@ public sealed class SourceOpeningGraphHost
                 if(a.Source==30000)s.DetectorBody(a.Id,phase);
                 else{
                     Need(_body.OwnsBody(a.Source),"Unlinked source helper body.");
-                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,!Hit(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment)));
+                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,HitOver(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment,_recovery!=null)));
                 }
             }
         });
         if(_walk!=null)session.FinishWalkBindings(new Dictionary<int,float>{{0,X(0)},{1,X(1)}});
-        if(_normal!=null){for(int ss=0;ss<2;ss++){bool guard=session.Queue.Root(1-ss).Move==SourceOrderedActorQueue.Attack;if(guard){if(_contact==null)_normal.RequireWhiff(Distance(ss));else _contact.RequireApproach(Distance(ss));}roots[ss]=roots[ss] with{Normal=roots[ss].Normal! with{GuardThreat=guard}};}}
+        if(_normal!=null){for(int ss=0;ss<2;ss++){bool guard=session.Queue.Root(1-ss).Move==SourceOrderedActorQueue.Attack;if(guard){if(_contact==null)_normal.RequireWhiff(Distance(ss));else if(!recovering)_contact.RequireApproach(Distance(ss));}roots[ss]=roots[ss] with{Normal=roots[ss].Normal! with{GuardThreat=guard}};}}
         var snapshot=session.Capture();Need(snapshot.Persistent!.Seed==random.State.Seed,"Opening graph and shared battle RNG disagree.");
         // Actual non-contact action/update has finished. Native Collision samples
         // the committed pre-animation frame, then tick commits the receiver's
@@ -294,7 +334,7 @@ public sealed class SourceOpeningGraphHost
             aux=aux with{SparkTime=1,PendingRed=0,ReceiverRed=roots[payment.ReceiverSeat].Life,AttackMaskTime=1,AttackMaskFlag=7};
             pending=payment with{Paid=true,GetHitPending=false,ReceiverHitShake=payment.ReceiverHitShake-1,AttackerHitPause=payment.AttackerHitPause-1};
         }
-        if(payment is {Paid:true}){
+        if(payment is {Paid:true}&&!recovering){
             Need(_freeze&&(payment.AttackerHitPause>0||_thaw)&&payment.ReceiverHitShake>0&&roots.All(r=>r.Power==(snapshot.Session.Roots[r.Seat].Vars[9]==1?0:r.Seat==payment.AttackerSeat?payment.PendingAttackerPower:payment.PendingReceiverPower))&&roots[payment.ReceiverSeat].Life==1000-payment.PendingDamage,"Unproved paused settlement continuation.");
             var attackerPass=passes.Single(p=>p.Seat==payment.AttackerSeat);
             var atk=attackerPass.Negative2;
@@ -304,7 +344,14 @@ public sealed class SourceOpeningGraphHost
             aux=aux with{SparkTime=aux.SparkTime+1,AttackMaskTime=paused?1:0,AttackMaskFlag=paused?7:0};
             pending=payment with{ReceiverHitShake=payment.ReceiverHitShake-1,AttackerHitPause=Math.Max(0,payment.AttackerHitPause-1),MoveContact=payment.MoveContact+(paused?0:1),ReceiverHitTime=payment.ReceiverHitTime-(payment.ReceiverHitShake==1?1:0)};
         }
-        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State,before.ControlFrame??(snapshot.Persistent!.Intro==0?input.Frame+1:null),before.ContactProgram,pending,before.PaymentProgram,aux,before.FreezeProgram,before.ThawProgram);ValidateEnvelope(result,input.Frame+1);
+        if(recovering){
+            Need(payment!=null&&recoveryReceipt!=null&&recoveryAux!=null&&aux!=null,"Unproved owned ground recovery result.");
+            var ac=snapshot.Persistent!.Roots[payment.AttackerSeat];bool returned=ac.State==0;
+            pending=payment with{MoveContact=returned?0:payment.MoveContact+1,ReceiverHitTime=recoveryReceipt.HitTime,HitCount=returned?0:1,HitDefTargets=returned?[]:payment.HitDefTargets,Targets=recoveryReceipt.Returned?[]:payment.Targets,TargetedBy=recoveryReceipt.Returned?[]:payment.TargetedBy};
+            aux=aux with{SparkTime=aux.SparkTime<0||aux.SparkTime>=SourceOpeningRecoveryProgram.SparkEndAge?-1:aux.SparkTime+1};
+            recoveryAux=recoveryAux with{DustAge=recoveryReceipt.DustAge,ReceiverMask=recoveryReceipt.Mask};
+        }
+        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State,before.ControlFrame??(snapshot.Persistent!.Intro==0?input.Frame+1:null),before.ContactProgram,pending,before.PaymentProgram,aux,before.FreezeProgram,before.ThawProgram,before.RecoveryProgram,recoveryAux);ValidateEnvelope(result,input.Frame+1);
         return new(result,receipt,passes.ToArray(),bodies.ToArray());
     }
 }

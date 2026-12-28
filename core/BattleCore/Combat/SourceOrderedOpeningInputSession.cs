@@ -18,6 +18,8 @@ public sealed class SourceOrderedOpeningInputSession
     internal bool PaymentLinked=>_payment!=null;
     internal bool FreezeLinked=>_opening.FreezeReserveLinked;
     internal bool ThawLinked=>_opening.ThawReserveLinked;
+    internal bool RecoveryLinked=>_opening.RecoveryReserveLinked;
+    private SourceOpeningRecoveryProgram? _recovery;
     private Dictionary<int,SourceOpeningActorClock> _inputs;
     private IReadOnlyDictionary<int,SourceOpeningPhysicalSample>? _levels;
     private readonly HashSet<int> _detectors=new();
@@ -38,10 +40,10 @@ public sealed class SourceOrderedOpeningInputSession
         _opening=opening;_clock=clock;_body=new(opening,queue);
         _inputs=queue.Actors.Where(a=>queue.OwnsSource(a.Seat)&&Linked(a)).ToDictionary(a=>a.Id,a=>new SourceOpeningActorClock(a.Id,0,0,clock.Empty(a.Seat)));
     }
-    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? payment=null)
+    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? payment=null,SourceOpeningRecoveryProgram? recovery=null)
     {
         Need(!_executing&&_persistent==null&&Queue.Tick==0,"Cannot replace active root clock.");
-        _payment=payment;_persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed,walk,normal,payment,FreezeLinked,ThawLinked);
+        _payment=payment;_recovery=recovery;Need(RecoveryLinked==(recovery!=null),"Foreign recovery link");_persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed,walk,normal,payment,FreezeLinked,ThawLinked,recovery);
     }
     private SourceOpeningOwnedCursor? PersistentInput(int id,int state,int time,int anim,bool ctrl)
     {
@@ -172,7 +174,7 @@ public sealed class SourceOrderedOpeningInputSession
         Need(_executing&&NormalLinked&&(!alreadyPaid||FreezeLinked&&(hitpause||ThawLinked))&&_negative1.TryGetValue(id,out var prior)&&prior.State==200&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
         var a=Queue.Current(id);var c=_persistent!.Current(id);var configs=Queue.LiveHelpers(a.Seat,40000);Need(configs.Length==1,"Unproved normal config authority.");
         int config0=BodyState(configs[0].Id).Vars[0];string move=a.Move==SourceOrderedActorQueue.Attack?"A":"I";
-        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact,hitpause,alreadyPaid,moveContact);
+        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact,hitpause,alreadyPaid,moveContact,RecoveryLinked);
         _persistent.CommitSeed(n.Seed);SourceOpeningStandingReceipt? st=null;var b=n.Body;
         Queue.SetExternalSchedule(id,n.Move=="A"?SourceOrderedActorQueue.Attack:SourceOrderedActorQueue.Idle);
         if(n.Returned){st=_persistent.StandingForNormal(standFacts(n.Bank,b,n.Seed));_persistent.Complete(id,st.State,st.Time,st.Anim,st.Air,st.AnimTime,st.Ctrl,false);_body.CompleteRootPositive(id,st.Bank);}
@@ -184,6 +186,23 @@ public sealed class SourceOrderedOpeningInputSession
         Need(_executing&&_payment!=null&&(!hit.Paid||FreezeLinked)&&_negative1.TryGetValue(id,out var prior)&&prior.State==5000&&_negative1Consumed.Add(id),"Unproved receiver action");
         var b=_payment!.RunReceiver(_persistent!.Current(id),_negative1[id],hit,facing,peerFacing,ThawLinked);
         _persistent.Complete(id,b.State,b.Time,b.Anim,b.Air,b.AnimTime,b.Ctrl,false);_body.CompleteRootPositive(id,_negative1[id].Bank);
+    }
+    internal (SourceOpeningRecoveryReceipt Recovery,SourceOpeningStandingReceipt? Standing) RunGroundRecovery(int id,SourceOpeningContactPending hit,SourceOpeningGroundMotion motion,int facing,int? dust,
+        Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts)
+    {
+        Need(_executing&&RecoveryLinked&&_recovery!=null&&_payment!=null&&_negative1.TryGetValue(id,out var prior)&&prior.State is 5000 or 5001&&_negative1Consumed.Add(id),"Unproved receiver recovery action");
+        var n=_negative1[id];var c=_persistent!.Current(id);
+        if(c.State==5000)c=_payment!.BeginGroundRecovery(c,n.Bank,hit,facing,-facing);
+        var result=_recovery!.Run(c,motion,hit,facing,5000,dust,n.Seed);
+        _persistent.CommitSeed(result.Seed);
+        if(result.Returned){
+            var st=_persistent.StandingForNormal(standFacts(n.Bank,result.Body,result.Seed));
+            Queue.SetExternalSchedule(id,SourceOrderedActorQueue.Idle);
+            _persistent.Complete(id,st.State,st.Time,st.Anim,st.Air,st.AnimTime,st.Ctrl,false);
+            _body.CompleteRootPositive(id,st.Bank);return(result,st);
+        }
+        var b=result.Body;_persistent.Complete(id,b.State,b.Time,b.Anim,b.Air,b.AnimTime,b.Ctrl,false);
+        _body.CompleteRootPositive(id,n.Bank);return(result,null);
     }
     internal void FinishWalkBindings(IReadOnlyDictionary<int,float> positions)
     {
@@ -202,7 +221,7 @@ public sealed class SourceOrderedOpeningInputSession
         }
         Need(Shared||facts.PeerAuthor=="TightRiam"&&facts.PeerMarker78441==null,"Unproved external peer -3 domain.");
         if(Shared){var peer=Peer(facts.Seat);Need(facts.PeerAuthor=="ikaruga"&&facts.PeerState==peer.State&&facts.P2State==peer.State,"Observed -3 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),PeerState=peer.State,P2State=peer.State};}
-        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked);
+        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked,RecoveryLinked);
         _persistent?.CommitSeed(result.Seed);
         var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
         _negative3.Add(id,internalResult);

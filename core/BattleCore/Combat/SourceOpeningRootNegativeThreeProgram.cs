@@ -35,10 +35,10 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         return new(rows);
     }
     public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)=>Run(f,false);
-    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false,bool thaw=false)
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false,bool thaw=false,bool recovery=false)
     {
         ArgumentNullException.ThrowIfNull(f);
-        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200||payment&&f.State==5000)
+        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200||payment&&f.State==5000||recovery&&f.State==5001)
             &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&(!f.Hitpause||payment)&&f.Type=="S"&&(f.Move=="I"||normal&&f.Move=="A"||payment&&f.Move=="H")&&f.Y==0
             &&f.NumEnemy==1&&(payment?f.NumTarget==f.Target10&&f.Target10 is 0 or 1:f.NumTarget==0&&f.Target10==0)&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
             &&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)
@@ -58,7 +58,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
             if(kind=="call"){int slot=Int(a[0]);return value switch{"fvar" when thaw&&slot>=0&&slot<40=>(object)bank.Floats[slot],"var" when slot>=0&&slot<60=>bank.Vars[slot],"numtarget" when slot==10=>f.Target10,_=>throw new ArgumentException("Unlinked negative three call "+value)};}
             if(kind=="redirect"){
                 if(S(a[0],"value")=="target"){
-                    Need(thaw&&payment&&f.NumTarget==1&&f.Target10==1&&f.PeerState==5000&&
+                    Need(thaw&&payment&&f.NumTarget==1&&f.Target10==1&&(f.PeerState==5000||recovery&&f.PeerState==5001)&&
                         (S(a[0],"kind")=="symbol"||S(a[0],"kind")=="call"&&Int(a[0].GetProperty("args")[0])==10),"Unproved owned target redirect.");
                     return S(a[1],"value") switch{"alive"=>1,"stateno"=>f.PeerState,"statetype"=>"S","movetype"=>"H",_=>throw new ArgumentException("Unlinked owned target fact.")};
                 }

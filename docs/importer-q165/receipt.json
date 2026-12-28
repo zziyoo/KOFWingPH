@@ -1,0 +1,64 @@
+{
+  "frames": 2058,
+  "draws": 12186,
+  "actors": 25230,
+  "rootPasses": 4116,
+  "bodyPasses": 16992,
+  "standPasses": 708,
+  "winPasses": 432,
+  "hudPasses": 108,
+  "grants": 12,
+  "resets": 12,
+  "walkPasses": 24,
+  "walkEntries": 6,
+  "walkReturns": 6,
+  "normalPasses": 144,
+  "normalEntries": 6,
+  "normalReturns": 6,
+  "normalHitDefs": 6,
+  "normalGuard": 108,
+  "normalSounds": 10,
+  "normalDraws": 6,
+  "contactEntries": 6,
+  "contactRejects": 1542,
+  "nativeNextPayments": 6,
+  "refused": 1602,
+  "receipts": [
+    {
+      "path": "1-0-idle.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "E0B3511B3200CAF8AA75A27302A08A5D4B1DE4F5C5C4C6ACE3ECA8AA33E0EEC0"
+    },
+    {
+      "path": "1-1-start.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "1FF3C9C8E6A5713D7A155EECCCDB7BA34BE079D855F524C966374F1A546768FA"
+    },
+    {
+      "path": "12-1-idle.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "CBA720DBFF3374799295ED65D5165D49C20CFAC67C6CB5FF4C62B7A244B3BD28"
+    },
+    {
+      "path": "4-0-start.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "0624EFEA87683714D379021F92572CF328D4ABA39AAB3FA17373D92A499AABE2"
+    },
+    {
+      "path": "4-1-grant.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "F8831D41CCE5FF32EC391F5F103D90EAA331D6DB2BE3489590FE70D1B564A649"
+    },
+    {
+      "path": "7-0-grant.log",
+      "n": 343,
+      "draws": 2031,
+      "checkpoint": "464E3717B46AA68A3E4F9B34C21F648F8D032DEDC68D443349009ED7A2E504EC"
+    }
+  ]
+}
