@@ -52,7 +52,8 @@ def compile_owned(s,air,prov,engine):
             required={'changeanim':{'value'},'velset':{'x','y'},'changestate':{'value','ctrl'},'destroyself':set(),'afterimage':{'time'},'turn':set(),'nothitby':{'value','time'}}
             require(kind in required and keys<=required[kind],'unproved owner effect fields')
             effect={}
-            for k in keys:
+            # Q65 authenticates the bytes. Never serialize set iteration order.
+            for k in sorted(keys):
                 if kind=='nothitby' and k=='value':require(params[k]=='SCA','unsupported owner immunity mask');effect[k]=params[k]
                 else:effect[k]=parse_expression(params[k]).document()
             controllers.append(dict(line=c['line'],kind=kind,all=all_,groups=[groups[i] for i in sorted(groups)],effect=effect,ignoreHitPause=params.get('ignorehitpause','0')=='1'))
