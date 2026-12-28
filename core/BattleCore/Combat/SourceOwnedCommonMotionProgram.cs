@@ -106,6 +106,12 @@ public sealed class SourceOwnedCommonMotionProgram
             throw new ArgumentException("Foreign special intro return animation.");
         return Execute(f,0,true,true,true);
     }
+    internal SourceOwnedMotionStep ReturnFromRugalCrouch(SourceOwnedMotionFrame f)
+    {
+        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=12)
+            throw new ArgumentException("Foreign crouch recovery animation.");
+        return Execute(f,0,true,true,true);
+    }
     internal SourceOwnedMotionStep ReturnFromRugalNormal(SourceOwnedMotionFrame f)
     {
         if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=200)
