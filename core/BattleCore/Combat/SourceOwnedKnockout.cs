@@ -241,6 +241,7 @@ internal sealed partial class SourceOwnedKnockout
         if(kind=="call")return op switch
         {
             "floor"=>m=>MathF.Floor(e[0](m)),
+            "abs"=>m=>MathF.Abs(e[0](m)),
             "ifelse"=>m=>{float a=e[0](m),b=e[1](m),c=e[2](m);return a!=0?b:c;},
             "numexplod"=>m=>Flag(m.Explod==(int)e[0](m)),
             "selfanimexist"=>m=>Flag(m.Program._tracks.ContainsKey((int)e[0](m))),
@@ -340,12 +341,19 @@ internal sealed partial class SourceOwnedKnockout
                         case "hitfallvel":Vy=Program.FallY;break; // fall.xvelocity is NaN
                         case "posfreeze":freeze=true;break;
                         case "varset":
-                            if(p.GetProperty("bank").GetString()!="sysvar"||Int(p,"slot")!=1)
-                                throw new ArgumentException("Unexpected owned KO variable write.");
-                            Speed=Number("expression");
+                            if(p.GetProperty("bank").GetString()!="sysvar")
+                                throw new ArgumentException("Unexpected receiver variable bank.");
+                            int slotValue=Number("expression");
+                            if(Int(p,"slot")==1)Speed=slotValue;
+                            else if(Int(p,"slot")!=0||slotValue!=0||Program._release?.Peer!=true)
+                                throw new ArgumentException("Unexpected receiver variable write.");
+                            // Public 5110 explicitly restores the proven zero sysVar(0).
                             break;
                         case "forcefeedback":
                             Aux("forcefeedback",Number("time"));
+                            break;
+                        case "commonsound" when Program._release?.Peer==true:
+                            Aux("commonsound",Int(p,"group"),Number("sample"),Int(p,"channel"));
                             break;
                         case "playsnd":
                             // Legacy relative volume is in 1/256ths of 50%.

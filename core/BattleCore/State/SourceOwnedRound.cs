@@ -121,6 +121,12 @@ public sealed partial record SourceOwnedRound(
         var target=x.Foreign?b:a;
         var peer=x.Foreign?first:second;
         var own=x.Foreign?second:first;
+        var z=target.OwnedRound!.Match!.Capture;
+        var k=owner.OwnedRound!.Match!.Capture;
+        if((z==null)!=(k==null))throw new ArgumentException("Mixed capture authorities.");
+        if(z!=null&&(target.Root.State is 1500 or 1501||owner.Root.State is 1502 or 1406||
+           peer.Recovery!=null||z.Receipt is {Acquired:>=0}))
+            return OwnedThrowGeometry(target,owner,own,peer,z,k!);
         var attack=peer.Attack;
         bool acquired=target.Root.State==1013;
         bool released=attack is {Released:>=0};
@@ -136,6 +142,50 @@ public sealed partial record SourceOwnedRound(
         bool capture=acquired&&target.Root.Time>0;
         bool atWall=capture||landing||released&&target.Root is {State:0,PreviousState:5120};
         return (capture,atWall?own.Seat:-1);
+    }
+
+    // For the opposite direction, state and AIR ownership separate twice.
+    // The receiver borrows the attacking state first, then its AIR, then
+    // returns to the home AIR in flight before SelfState restores both.
+    private static (bool Capture,int WallSeat) OwnedThrowGeometry(SourceActualNeutralHostState actor,
+        SourceActualNeutralHostState receiver,SourceSpecialBank source,SourceSpecialBank victim,
+        SourceCaptureFrame owner,SourceCaptureFrame target)
+    {
+        var f=actor.Root;
+        var t=receiver.Root;
+        int frame=receiver.Frame;
+        bool held=t.State==1502,flight=t.State==1406,down=victim.Recovery!=null;
+        if(owner.Receipt is not {} r||target.Receipt!=null||actor.Frame!=frame||
+           f.State==1500&&r.Acquired>=0||f.State==1501&&!(held||flight)||
+           (held||flight)&&f.State!=1501||held&&(r.Released>=0||t.Time!=f.Time)||
+           flight&&(r.Released<0||target.Landing>=0)||
+           down&&(target.Landing<0||r.Released<0||victim.Recovery!.ActiveTicks!=frame-target.Landing))
+            throw new ArgumentException("Invalid root throw pairing or release.");
+        if(r.Acquired<0)
+        {
+            if(held||flight||down||target.BorrowedTicks!=0||target.Landing>=0)
+                throw new ArgumentException("Unacquired throw has a receiver.");
+            return (false,-1);
+        }
+
+        var pause=actor.OwnedRound!.Match!.Clock.Pause??
+            throw new ArgumentException("Missing capture pause clock.");
+        // The acquisition commits with both new bodies at time zero. The
+        // landing action counts once in both the flight and recovery clocks.
+        int last=target.Landing>=0?target.Landing:frame-1;
+        bool relation=held||flight||down&&t.State!=5120;
+        if(target.BorrowedTicks!=(long)last-r.Acquired-pause.Frozen||
+           target.Landing<0&&!(held||flight)||
+           relation&&(source.Target!=victim.Seat||source.Relation?.AcquiredFrame!=r.Acquired)||
+           down&&t.State==5120&&source.Relation!=null||
+           (held||flight)&&(t.Facing!=-f.Facing||victim.StateOwner!=source.Seat||
+               victim.AirOwner!=(held&&t.Time>0?source.Seat:victim.Seat)))
+            throw new ArgumentException("Borrowed action count or target lifetime drift.");
+        // The launch can reach the stage limit before the common body
+        // takes over. The wall exception belongs only to this receiver.
+        bool bound=held&&t.Time>0;
+        bool atWall=bound||flight||down||t is {State:0,PreviousState:5120};
+        return (bound,atWall?victim.Seat:-1);
     }
 
     // Corruption check over both immutable roots and the random cursor. It

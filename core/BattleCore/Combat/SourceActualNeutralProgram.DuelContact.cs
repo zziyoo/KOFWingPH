@@ -44,6 +44,11 @@ public sealed partial class SourceActualNeutralProgram
         var target=roots[j];
         bool owned=!pass[i].Data.Foreign;
         float gap=(F(target.PositionX)-F(src.PositionX))*src.Facing;
+        if(owned&&lib.Capture!=null&&src.State is 1500 or 1501)
+        {
+            CaptureContact(lib.Capture.Body,i,j,roots,pass,frame,gap);
+            return;
+        }
         if(!owned&&lib.Special!=null&&src.State is 1010 or 1012)
         {
             SpecialContact(i,j,roots,pass,cmd,frame,requests,gap);
@@ -78,7 +83,7 @@ public sealed partial class SourceActualNeutralProgram
             if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
             if(normal!=null)
             {
-                if(!lib.Ground!.Moves.Contact(owned,src,target))return;
+                if(!lib.Ground!.Moves.Contact(owned,src,target,BufferedNormal(src,pass[i].Data,src.Attack!.EntryFrame)))return;
                 if(normal.Fall||normal.P2State!=0)
                     throw new ArgumentException("Unlinked fall or custom victim state.");
                 h=lib.Ground.Moves.Hit(owned,src.State,activation.HitDefSite).Payment;

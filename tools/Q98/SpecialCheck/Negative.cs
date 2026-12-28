@@ -41,12 +41,19 @@ internal static class Negative
 
     // Explicitly deny the opposite owner's unlinked quarter-circle-back.
     // Its positive body needs a different transfer and global pause clock.
-    internal static int CheckReverseMotion(BattleSimulation host,BattleState before,int z)
+    internal static int CheckReverseMotion(BattleSimulation host,BattleState before,int z,bool withPause=false)
     {
         FrameInput Zero(int frame,InputBits buttons)=>new(frame,z==0?buttons:0,z==1?buttons:0);
         var down=host.Step(before,Zero(before.Frame,InputBits.Down)).State;
         var back=z==0?InputBits.Left:InputBits.Right;
         var input=Zero(down.Frame,InputBits.Down|back);
+        // Only the newer parser links DB after D. Repeating DB instead of
+        // the required B is still outside its proved motion subset.
+        if(withPause)
+        {
+            down=host.Step(down,input).State;
+            input=Zero(down.Frame,InputBits.Down|back);
+        }
         var saved=BattleCheckpoint.Write(down);
         Reject(()=>host.Step(down,input),"opposite owner motion");
         Reject(()=>host.Step(BattleCheckpoint.Read(saved),input),"restored opposite owner motion");

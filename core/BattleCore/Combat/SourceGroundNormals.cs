@@ -265,10 +265,10 @@ internal sealed class SourceGroundNormals
         f.Owner==SourceActualNeutralProgram.BattleDigest&&f.Owned!=null:
         f.Owner==SourceActualNeutralProgram.ForeignReceiverOwner&&f.Owned==null;
 
-    private static void CheckBank(bool zero,SourceActualNeutralFrame f)
+    private static void CheckBank(bool zero,SourceActualNeutralFrame f,bool buffered)
     {
         var b=f.Variables;
-        if(!Owner(zero,f)||f.PreviousState!=(f.State>=400?11:0)||
+        if(!Owner(zero,f)||f.PreviousState!=(buffered?200:f.State>=400?11:0)||
            f.Facing is not (-1 or 1)||f.VelocityX!=0||!float.IsFinite(Float(f.PositionX))||
            f.Hit!=null||b.Count!=60||f.ContactFreeze<0||
            (zero?(b[5]!=0||b[9]!=0||b[12]!=0||b[13]!=0||b[59]!=0||f.Owned!.Float1!=0x3f800000):b[20]!=0))
@@ -287,10 +287,10 @@ internal sealed class SourceGroundNormals
             throw new ArgumentException("Spent ground HitDef before the first attack box.");
     }
 
-    internal void Validate(bool zero,SourceActualNeutralFrame f,int frame,int frozenTicks=0,bool? guarded=null)
+    internal void Validate(bool zero,SourceActualNeutralFrame f,int frame,int frozenTicks=0,bool? guarded=null,bool buffered=false)
     {
         var m=Body(zero,f.State);
-        CheckBank(zero,f);
+        CheckBank(zero,f,buffered);
         Cursor(m,f);
         var a=f.Attack!;
         // The hit frame itself consumes the first WinMUGEN pause tick.
@@ -307,12 +307,12 @@ internal sealed class SourceGroundNormals
     }
 
     internal bool Step(bool zero,ref SourceActualNeutralFrame f,int frame,int seat,float distance,
-        SourceRandomFrame random,List<SourceActualRequest> requests,int moveContact=0,bool guarded=false)
+        SourceRandomFrame random,List<SourceActualRequest> requests,int moveContact=0,bool guarded=false,bool buffered=false)
     {
         ArgumentNullException.ThrowIfNull(random);
         ArgumentNullException.ThrowIfNull(requests);
         var m=Body(zero,f.State);
-        CheckBank(zero,f);
+        CheckBank(zero,f,buffered);
         if(seat is not (0 or 1)||frame<0||!float.IsFinite(distance)||distance<=0||
            f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0)
             throw new ArgumentException("Unproved ground normal execution.");
@@ -321,7 +321,7 @@ internal sealed class SourceGroundNormals
             if(f.Attack!=null||moveContact!=0)throw new ArgumentException("Stale ground activation.");
             f=f with{Animation=m.Action,AirTime=0,Attack=new(frame,m.Juggle,m.Priority,m.Site)};
         }
-        else if(f.Attack is {} attack)Validate(zero,f,frame,frame-attack.EntryFrame-f.Time,guarded);
+        else if(f.Attack is {} attack)Validate(zero,f,frame,frame-attack.EntryFrame-f.Time,guarded,buffered);
         else throw new ArgumentException("Missing ground normal cursor.");
         int tick=f.Time,previous=f.PreviousState;
         // Evaluate all reachable triggers in authored order even on the
@@ -372,11 +372,11 @@ internal sealed class SourceGroundNormals
 
     // Committed ticks are one past the displayed element. Use the current
     // guard AIR even when the guard posture has already switched.
-    internal bool Contact(bool zero,SourceActualNeutralFrame attacker,SourceActualNeutralFrame target)
+    internal bool Contact(bool zero,SourceActualNeutralFrame attacker,SourceActualNeutralFrame target,bool buffered=false)
     {
         if(attacker.Attack is not {HitDefActive:true})return false;
         var m=Body(zero,attacker.State);
-        CheckBank(zero,attacker);
+        CheckBank(zero,attacker,buffered);
         Cursor(m,attacker);
         bool pose=target.State switch
         {

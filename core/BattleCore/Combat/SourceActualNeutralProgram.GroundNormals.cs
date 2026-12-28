@@ -144,6 +144,17 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(Session?.Ground is not {} g||!g.Targets.TryGetValue((!Data.Foreign,line),out int target)||
                 target is 200 or 201 or 205)return false;
+            // The same edge can lose the earlier special predicate and
+            // select a normal. Keep the motion buffered while that body runs.
+            if(!Data.Foreign&&target==220&&f.State==200&&!Data.Control&&Data.MoveContact==0&&
+               Data.Match?.Capture?.Input is {Buffer:>0,Button:InputBits.LightKick} key&&key.Edge==frame&&
+               Data.Match.Normals!.Button=="a"&&f.ContactFreeze==0)
+            {
+                Data=Data with{Control=false,Starts=Data.Starts+1,Guarded=false};
+                f=f with{State=target,PreviousState=f.State,Time=0,Attack=null};
+                requests.Add(new(seat,target,line,"start"));
+                return true;
+            }
             if(!IsNormal(target)||Data.Match!.Normals?.Button==null||!Data.Control||
                 f.State is not(0 or 11)||f.Attack!=null)
                 throw new ArgumentException($"Unlinked ground command at {line} targeting {target}.");
@@ -172,7 +183,7 @@ public sealed partial class SourceActualNeutralProgram
                     return f with{ContactFreeze=f.ContactFreeze-1};
                 }
                 float gap=(F(enemy.PositionX)-F(f.PositionX))*f.Facing;
-                if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded))
+                if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded,BufferedNormal(f,Data,f.Attack?.EntryFrame??frame)))
                 {
                     Data=Data with{Control=g.Moves.Control(own,f.State,f.Time),
                         MoveContact=Data.MoveContact>0?Data.MoveContact+1:0,
@@ -193,6 +204,12 @@ public sealed partial class SourceActualNeutralProgram
         private float? GroundTime(SourceActualNeutralFrame f)
         {
             if(Session?.Ground is not {} g)return null;
+            if(Session.Capture is {} capture)
+            {
+                if(f.Animation is 1500 or 1501 or 1503 or 1504)return capture.Body.AnimTime(f.Animation,f.AirTime);
+                if(Data.Foreign&&Data.Match!.Special!.Recovery!=null)return capture.Landing.AnimTime(f.Animation,f.AirTime);
+                if(Data.Foreign&&Borrowed&&f.Animation is 5050 or 5052)return capture.Flight.AnimTime(f.Animation,f.AirTime);
+            }
             if(Session.Special is {} special)
             {
                 if(f.Animation==1010)return f.AirTime-special.Body.Duration;

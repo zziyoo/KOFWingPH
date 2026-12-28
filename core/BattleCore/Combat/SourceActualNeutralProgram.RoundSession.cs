@@ -16,6 +16,7 @@ public sealed partial class SourceActualNeutralProgram
         SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
     {
         internal SpecialLibrary? Special {get;init;}
+        internal CaptureLibrary? Capture {get;init;}
         internal GroundLibrary? Ground {get;init;}
         internal SourceJump? Air {get;init;}
 
@@ -27,7 +28,9 @@ public sealed partial class SourceActualNeutralProgram
                (b.OwnedRound!.Match?.Special!=null)!=(Special!=null))
                 throw new ArgumentException("Unmatched special session.");
             var receipt=(a.OwnedRound.Foreign?a:b).OwnedRound!.Match?.Special?.Attack;
-            if(Special!=null)ValidateSpecial(Special,a.OwnedRound.Foreign?a:b,a.OwnedRound.Foreign?b:a);
+            var capture=ValidateCapture(Capture,a.OwnedRound.Foreign?b:a,a.OwnedRound.Foreign?a:b);
+            int caught=capture is {Acquired:>=0}?1:0;
+            if(Special!=null&&capture==null)ValidateSpecial(Special,a.OwnedRound.Foreign?a:b,a.OwnedRound.Foreign?b:a);
             int grabs=receipt?.Contacts.Count(c=>!c.Guarded)??0;
             int guards=receipt?.Contacts.Count(c=>c.Guarded)??0;
             void Verify(SourceActualNeutralHostState actor,SourceActualNeutralHostState target)
@@ -38,12 +41,21 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?0:grabs)-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?caught:grabs)-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.Foreign?0:guards)-(d.GuardHit is {ActiveTicks:0}&&d.Duel!.OriginState!=1010?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
                 int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
                 int damage=Hits(x)*Contact.Damage(x.Foreign,other.Damage);
+                if(capture!=null)
+                {
+                    if(x.Foreign)damage+=capture.Damage;
+                    else
+                    {
+                        power+=Capture!.Body.EntryPower;
+                        frozen-=caught*Math.Max(0,own.Pause-1);
+                    }
+                }
                 if((x.Foreign?y:x).Match?.AirHitFrame is >=0 and int edge)
                 {
                     var h=Air?.AirHit??throw new ArgumentException("Missing aerial authority.");
@@ -121,7 +133,7 @@ public sealed partial class SourceActualNeutralProgram
                     actor.Root.Power!=power||power>=3000||
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
                     x.Duel.OriginState!=0&&!latestNormal&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
-                        !(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
+                        !(x.Duel.OriginState==1500&&caught==1)&&!(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
                         x.Duel.OriginState is not(200 or 201)&&!(x.Duel.OriginState==1010&&grabs+guards>0)))
                     throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
             }
@@ -180,9 +192,10 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Special?.Recovery!=null?"L":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
-    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State is 600 or 1010 or 1012?"A":
-        f.State is 1013 or 1014 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Special?.Recovery!=null?"L":
+        data.Foreign&&data.Match?.Capture is {BorrowedTicks:>0,Landing:-1}&&data.Match.Special is {} b&&b.StateOwner!=b.Seat&&b.AirOwner==b.Seat?"A":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
+    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
+        f.State is 1013 or 1014 or 1502 or 1406 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
@@ -212,7 +225,7 @@ public sealed partial class SourceActualNeutralProgram
                 d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
                 attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched))
                 throw new ArgumentException("Invalid contact, cancellation or control window.");
-            if(normal)s.Ground!.Moves.Validate(!d.Foreign,f,host.Frame,cursor.AttackPauseTicks,d.Guarded);
+            if(normal)s.Ground!.Moves.Validate(!d.Foreign,f,host.Frame,cursor.AttackPauseTicks,d.Guarded,BufferedNormal(f,d,attack.EntryFrame));
             else if(!d.Foreign)s.Contact.Owned(f.State).Validate(f,host.Frame);
             else
             {
@@ -232,7 +245,7 @@ public sealed partial class SourceActualNeutralProgram
             if(d.MoveContact!=1+jump.ActiveTicks-jump.ContactTick||d.Guarded)
                 throw new ArgumentException("Aerial contact window drift.");
         }
-        else if(d.MoveContact!=0&&!(s.Special!=null&&f.State is 1010 or 1012))
+        else if(d.MoveContact!=0&&!(s.Capture!=null&&f.State==1501&&f.Time==0&&d.MoveContact==1)&&!(s.Special!=null&&f.State is 1010 or 1012))
             throw new ArgumentException("Inactive attack retained a contact window.");
         // A collision queues 5000, but its header clears the previous
         // velocity at the following action, not during collision itself.

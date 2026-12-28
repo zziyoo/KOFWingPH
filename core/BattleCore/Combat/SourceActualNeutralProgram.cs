@@ -455,6 +455,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
                 if(battle==null && (c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean()))throw new ArgumentException("Reached excluded controller modifier.");
                 var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
+                if(state==-1&&battle?.BeginCapture(lastSite,ref f)==true)return;
                 if(state==-1&&prelude?.Round?.BeginSpecial(lastSite,ref f,trace.requests)==true)return;
                 if(state==-1&&(battle??prelude?.Round)?.BeginGround(lastSite,ref f,trace.requests)==true)return;
                 if(battle!=null)
@@ -556,9 +557,9 @@ public sealed partial class SourceActualNeutralProgram
                 }
             }
         }
-        if(battle?.Borrowed!=true)Run(-3);
+        if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
-        if(battle?.Borrowed!=true)Run(-1);
+        if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
         if(incoming!=null)
         {
             f=incoming.Advance(f);
@@ -567,6 +568,11 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(prelude?.Round is {} round)
         {
+            if(round.Borrowed||round.Data.Match?.Special?.Recovery!=null)
+            {
+                f=round.AdvanceCaptured(f,enemy,trace.requests);
+                if(f.State!=0)return f;
+            }
             if(round.Data.Match?.PeerVictoryOwner!=null&&f.State is 180 or 184)
                 return round.AdvancePeerWin(f,input,trace.requests);
             if(round.Data.Match?.Knockout!=null)return round.AdvanceKo(f,trace.requests);

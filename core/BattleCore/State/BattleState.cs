@@ -40,6 +40,10 @@ public sealed record BattleState
         // A rival ChangeState exits the first global pass before Random.
         int skippedDraw=Frame==1 && Fighters[0].SourceActualNeutralHost?.OwnedRound?.MixedOwner!=null?1:0;
         long skippedPause=Fighters.Sum(f=>(long)(f.SourceActualNeutralHost?.OwnedRound?.Duel?.FrozenTicks??0));
+        // Global pause masks both roots. A delegated body masks its
+        // receiver's -3 guard while still running that receiver's -2.
+        skippedPause+=Fighters.Sum(f=>(long)(f.SourceActualNeutralHost?.OwnedRound?.Match?.Clock.Pause?.Frozen??0)
+            +(f.SourceActualNeutralHost?.OwnedRound?.Match?.Capture?.BorrowedTicks??0));
         // The owned random guard is conditioned on Life > 0. Its last
         // draw is on payment. The peer independently skips draws in pause.
         foreach(var f in Fighters)

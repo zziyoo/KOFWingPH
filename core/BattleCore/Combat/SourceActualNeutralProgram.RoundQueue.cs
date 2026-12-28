@@ -82,7 +82,8 @@ public sealed partial class SourceActualNeutralProgram
             if(_session!=null)
             {
                 cmd[i]=new(StringComparer.Ordinal);
-                hosts[i]=_session.Special!=null?PrepareSpecial(host,previous[other],raw,phase,remaining,cmd[i]):
+                hosts[i]=_session.Capture!=null?PrepareCapture(host,previous[other],raw,phase,remaining,cmd[i]):
+                    _session.Special!=null?PrepareSpecial(host,previous[other],raw,phase,remaining,cmd[i]):
                     PrepareDuel(host,previous[other],raw,phase,remaining,cmd[i]);
                 roots[i]=hosts[i].Root;
                 pass[i]=new(this,i,hosts[i],phase,random,requests,Append,()=>pass[other].Data);
@@ -143,8 +144,12 @@ public sealed partial class SourceActualNeutralProgram
             var p=pass[i];
             if(slot.Helper==0)
             {
+                if(p.Data.Match?.Clock.Pause?.Actor(0).Frozen==true)continue;
                 roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j],cmd[i]) :
                     ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
+                if(p.Data.Match?.Capture!=null)
+                    pass[j].PeerActionAir=Math.Max(0,roots[i].AirTime-1);
+                if(p.PendingCapture)roots[j]=p.TransferCapture(roots[j],pass[j]);
                 if(p.ReleaseDamage!=0)roots[j]=p.Transfer(roots[j],pass[j]);
                 if(p.Data.Match?.Defense!=null)
                     p.ApplyDefense(roots[i]);
@@ -199,6 +204,12 @@ public sealed partial class SourceActualNeutralProgram
             else
             {
                 var f=roots[i];
+                if(p.Data.Match is {Capture:{} cap,Clock.Pause:{} pause} m)
+                {
+                    var allowance=pause.Actor(cap.HelperAllowance,k<oldCount);
+                    if(allowance.Frozen)throw new ArgumentException("Unlinked meter suspension.");
+                    p.Data=p.Data with{Match=m with{Capture=cap with{HelperAllowance=allowance.MoveTime}}};
+                }
                 var o=f.Owned!;
                 if(slot.Helper!=o.HelperId||o.HelperTime!=frame-birth)throw new ArgumentException("Foreign meter slot.");
                 void Emit(int line,string kind,int x,int y,int z,int w)=>p.Aux(slot.Helper,line,kind,x,y,z,w);
@@ -271,6 +282,10 @@ public sealed partial class SourceActualNeutralProgram
         if(_match!=null)
         {
             int actor=pass[0].Data.Foreign?1:0;
+            // Only the peer body issues Pause in this linked pair. Publish
+            // the request after the sorted queue, never to a later slot.
+            if(pass[actor].Data.Match is {Capture:not null} m)
+                pass[actor].Data=pass[actor].Data with{Match=m with{Clock=m.Clock with{Pause=pass[1-actor].Data.Match!.Clock.Pause}}};
             if(pass[actor].Data.Match!.OwnedKnockout!=null)actor=1-actor;
             var d=pass[1-actor].Data;
             pass[1-actor].Data=d with{Match=d.Match! with{Clock=pass[actor].Data.Match!.Clock}};
