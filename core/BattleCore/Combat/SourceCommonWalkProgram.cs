@@ -125,7 +125,21 @@ public sealed class SourceCommonWalkProgram
 
     public SourceCommonWalkFrame Execute(SourceCommonWalkFrame input,bool holdBack,bool holdForward)
     {
-        Validate(input);var f=input;
+        Validate(input);
+        return RunBody(input,holdBack,holdForward);
+    }
+
+    internal SourceCommonWalkFrame EnterFromGuard(SourceCommonWalkFrame input,int duration)
+    {
+        if(input.Time!=0||input.Animation is not (140 or 150)||
+           (duration==-1?input.AnimTime is <2 or >129:input.AnimTime>0||input.AnimTime<=-duration)||!SourceFloat32.Finite(input.VelocityX))
+            throw new ArgumentException("Unproved immediate walk from guard.");
+        return RunBody(input,true,false);
+    }
+
+    private SourceCommonWalkFrame RunBody(SourceCommonWalkFrame input,bool holdBack,bool holdForward)
+    {
+        var f=input;
         int Int(JsonElement e)=>(e[0].GetString(),e[1].GetString()) switch
         {
             ("number",var n)=>int.Parse(n!,CultureInfo.InvariantCulture),

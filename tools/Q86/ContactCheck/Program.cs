@@ -5,14 +5,19 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length is <2 or >3||args.Length==3&&args[2]!="--peer-victory")
-    throw new ArgumentException("ContactCheck PRIVATE_PRODUCTS PRIVATE_NATIVE_LOGS [--peer-victory]");
+bool normals=args.Length==3&&args[2]=="--ground-normals";
+if(args.Length is <2 or >3||args.Length==3&&!normals&&args[2]!="--peer-victory")
+    throw new ArgumentException("ContactCheck PRIVATE_PRODUCTS PRIVATE_NATIVE_LOGS [--peer-victory | --ground-normals]");
 bool both=args.Length==3;
 byte[] Read(string file)=>File.ReadAllBytes(Path.Combine(args[0],file+".json"));
 var names=new[]{"battle","root","motion","mixed","peer","session","roll","match","knockout","victory","jump","air"};
 if(both)names=[..names,"owned_ko","peer_victory"];
+if(normals)names=[..names,"commands","normals","crouch"];
 var files=names.Select(Read).ToArray();
-SourceActualNeutralProgram Load()=>both?
+SourceActualNeutralProgram Load()=>normals?
+    SourceActualNeutralProgram.ParseGroundNormalSession(files[0],files[1],files[2],files[3],files[4],files[5],
+        files[6],files[7],files[8],files[9],files[10],files[11],files[12],files[13],files[14],files[15],files[16]):
+    both?
     SourceActualNeutralProgram.ParsePeerVictorySession(files[0],files[1],files[2],files[3],files[4],files[5],
         files[6],files[7],files[8],files[9],files[10],files[11],files[12],files[13]):
     SourceActualNeutralProgram.ParseAirContactSession(files[0],files[1],files[2],
@@ -81,7 +86,7 @@ for(int z=0;z<=1;z++)
             if(state.Frame==0)
             {
                 var wire=JsonNode.Parse(before)!;
-                Check((string?)wire["RootSchema"]==(both?"Q86/C/MixedPeerVictory":"Q86/C/MixedAirContact"),"schema");
+                Check((string?)wire["RootSchema"]==(normals?"Q92/C/MixedGroundNormals":both?"Q86/C/MixedPeerVictory":"Q86/C/MixedAirContact"),"schema");
                 wire["RootSchema"]="Q74/C/MixedGroundCrossing";
                 Reject(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire)),"schema downgrade");
             }

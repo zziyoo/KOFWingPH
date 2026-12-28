@@ -61,7 +61,8 @@ public sealed partial class SourceActualNeutralProgram
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
             OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
                 Match=_match==null?null:new(MatchDigest,_match.Start(1,0,0),h.Root.PositionX,facing,[])
-                    {AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null,
+                    {Normals=_match.Ground==null?null:new(CommandsDigest,SourceGroundNormals.Digest,SourceCrouch.Digest,null,"S",[]),
+                     AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null,
                      PeerVictoryOwner=_match.PeerVictory==null?null:SourcePeerVictory.Digest,
                      OwnedKoOwner=_match.OwnedKo==null?null:SourceOwnedKnockout.Digest,
                      Defense=!foreign&&_match.PeerVictory!=null?new():null,
@@ -93,7 +94,7 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Reaction!=null)
             {
                 var rx=Data.Reaction;
-                var result=receiver.ActForeignReceiver(f,enemy,seat,frame,random,requests,program,ref rx,Data.Duel);
+                var result=receiver.ActForeignReceiver(f,enemy,seat,frame,random,requests,program,ref rx,Data.Duel,commands);
                 Data=Data with{Reaction=rx,Control=rx==null};
                 return result;
             }
@@ -104,7 +105,7 @@ public sealed partial class SourceActualNeutralProgram
             var body=PeerProfile(f.State)??receiver;
             var next=body.ActRoot(f,enemy,commands,seat,frame,null,program.SourceFront,
                 random,trace,prelude:new(duel.Opening,round,Data.Control,Session!=null?this:null));
-            if(Session!=null)
+            if(Session!=null&&!IsNormal(next.State)&&!IsNormal(f.State))
             {
                 if(next.Attack is {} attack && attack.EntryFrame==frame)
                     Data=Data with{Control=false,Starts=Data.Starts+1,Cancels=Data.Cancels+(f.Attack!=null?1:0),

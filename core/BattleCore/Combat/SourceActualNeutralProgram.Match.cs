@@ -71,6 +71,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record MatchLibrary(JsonElement Timing,JsonElement Owned,JsonElement Peer,
         SourceKnockout Knockout,SourceVictory Victory,SourceJump Jump)
     {
+        internal GroundLibrary? Ground {get;init;}
         internal SourceOwnedKnockout? OwnedKo {get;init;}
         internal SourcePeerVictory? PeerVictory {get;init;}
         internal bool MatchOver(SourceMatchClock clock)=>Math.Max(clock.Wins,clock.PeerWins)>=T("firstTo");
@@ -112,10 +113,13 @@ public sealed partial class SourceActualNeutralProgram
 
         internal SourceOwnedRound Impact(SourceOwnedRound data,int action,bool guarded,int frame)
         {
+            var m=data.Match!;
+            if(m.Normals?.Contacts.LastOrDefault() is {State:>0} x&&x.Frame==frame)
+                return data with{Match=m with{Sparks=Array.AsReadOnly<SourceMatchSpark>(
+                    [..m.Sparks,new(action,frame,Ground!.Moves.SparkDuration(!data.Foreign,action))])}};
             var spark=Spark(data.Foreign,action);
             if(spark.GetProperty("guard").GetBoolean()!=guarded)
                 throw new ArgumentException("Spark owner or guard mismatch.");
-            var m=data.Match!;
             return data with{Match=m with{Sparks=Array.AsReadOnly<SourceMatchSpark>(
                 [..m.Sparks,new(action,frame,Lifetime(spark))])}};
         }
@@ -144,6 +148,8 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
+            if((Ground!=null)!=(d.Match.Normals!=null))
+                throw new ArgumentException("Mismatched normal authority.");
             if(d.Match.PeerVictoryOwner!=(PeerVictory==null?null:SourcePeerVictory.Digest))
                 throw new ArgumentException("Mismatched victory authority.");
             if(Jump.HasAir!=(d.Match.AirOwner!=null)||Jump.HasContact!=d.Match.AirHitFrame.HasValue)
@@ -160,7 +166,7 @@ public sealed partial class SourceActualNeutralProgram
                       (age!=j.ActiveTicks-j.ContactTick+j.FrozenTicks||d.LastContact!=edge)||
                    (r.Duel!.OriginState==600)!=(d.LastContact==edge)||
                    age<pause&&d.Match.Jump?.Connected!=true||
-                   winner.Root.ContactFreeze!=Math.Max(0,pause-age)||
+                   (d.LastContact==edge||Ground==null)&&winner.Root.ContactFreeze!=Math.Max(0,pause-age)||
                    d.LastContact==edge&&(r.Duel is not {OriginPrevious:50,StruckState:0,StruckVelocityX:0}||
                      (r.Reaction?.ActiveTicks??-1)!=(age<=Jump.AirHit.Shake+Jump.AirHit.GroundHitTime+1?age:-1)))
                     throw new ArgumentException("Unreachable airborne contact history.");
@@ -222,8 +228,16 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unproved input or spark history.");
             foreach(var spark in m.Sparks)
             {
+                var normal=m.Normals?.Contacts.SingleOrDefault(x=>x.Frame==spark.Birth);
+                if(normal is {State:>0} item)
+                {
+                    var h0=Ground!.Moves.Hit(!d.Foreign,item.State).Payment;
+                    if(spark.Action!=(item.Guarded?h0.GuardSpark:h0.Spark))
+                        throw new ArgumentException("Normal spark mismatch.");
+                }
                 if(spark.Birth<=prior||spark.Birth<m.Clock.StartFrame||spark.Birth>d.LastContact||
-                   h.Frame-spark.Birth>spark.Duration||spark.Duration!=Lifetime(Spark(d.Foreign,spark.Action)))
+                   h.Frame-spark.Birth>spark.Duration||spark.Duration!=(normal is {State:>0}?
+                       Ground!.Moves.SparkDuration(!d.Foreign,spark.Action):Lifetime(Spark(d.Foreign,spark.Action))))
                     throw new ArgumentException("Invalid active spark.");
                 prior=spark.Birth;
             }

@@ -30,7 +30,7 @@ public sealed partial record SourceOwnedRound(
             LogicStateTicks=root.Time,SourceActualNeutralHost=host,HitstopRemainingFrames=root.ContactFreeze,
             GroundGuardCrouching=Duel!=null&&GuardHit is {} block?block.Reaction.Posture=="C":null,
             LogicState=GuardHit.HasValue?FighterLogicState.Blockstun:Reaction.HasValue?FighterLogicState.Hitstun:
-                Duel!=null&&Guard?.Posture=="C"?FighterLogicState.Crouching:FighterLogicState.Standing,
+                Duel!=null&&(Guard?.Posture=="C"||Match?.Normals?.Posture=="C")?FighterLogicState.Crouching:FighterLogicState.Standing,
             StunRemainingFrames=GuardHit is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Reaction is {} hit?2+hit.Shake+Math.Max(0,hit.Hit):0
         };
         return Match?.Project(projected)??projected;

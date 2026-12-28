@@ -18,7 +18,7 @@ public sealed class SourceOwnedReceiver
     private readonly Dictionary<int, JsonElement> _states = new();
     private readonly Dictionary<int, int> _air = new();
     private readonly Dictionary<int, int[]> _starts = new();
-    private readonly bool _probe;
+    private readonly Dictionary<int,bool> _probes=new();
     private readonly uint _stand, _crouch;
 
     public SourceOwnedReceiver(JsonElement doc)
@@ -35,10 +35,45 @@ public sealed class SourceOwnedReceiver
             _air.Add(id, times[^1] == -1 ? -1 : times.Sum());
             _starts.Add(id, Enumerable.Range(0, times.Length).Select(i => times.Take(i).Sum()).ToArray());
         }
-        _probe = doc.GetProperty("selfAnim5047").GetBoolean();
+        _probes.Add(5047,doc.GetProperty("selfAnim5047").GetBoolean());
         var friction = doc.GetProperty("friction");
         _stand = friction.GetProperty("stand.friction").GetUInt32();
         _crouch = friction.GetProperty("crouch.friction").GetUInt32();
+    }
+
+    // Only the separately authenticated mixed normal receiver can supply
+    // more animations and SelfAnimExist operands. The public product,
+    // entry restrictions and all of its contact fingerprints stay intact.
+    internal SourceOwnedReceiver(JsonElement receiver,JsonElement reactions)
+        : this(receiver.GetProperty("base"))
+    {
+        var probes=receiver.GetProperty("probes");
+        if(probes.GetProperty("5047").GetBoolean()!=_probes[5047])
+            throw new ArgumentException("Inconsistent standing receiver probe.");
+        foreach(int n in new[]{5048,5049})
+            _probes.Add(n,probes.GetProperty(n.ToString(CultureInfo.InvariantCulture)).GetBoolean());
+        foreach(var row in reactions.EnumerateArray())
+        {
+            int id=row.GetProperty("action").GetInt32();
+            int[] times=row.GetProperty("durations").Deserialize<int[]>()!;
+            int total=times[^1]==-1 ? -1 : times.Sum();
+            int[] starts=Enumerable.Range(0,times.Length).Select(i=>times.Take(i).Sum()).ToArray();
+            if(_air.TryGetValue(id,out int prior))
+            {
+                if(prior!=total || !_starts[id].SequenceEqual(starts))
+                    throw new ArgumentException("Inconsistent standing receiver AIR.");
+                continue;
+            }
+            _air.Add(id,total);
+            _starts.Add(id,starts);
+        }
+    }
+
+    internal SourceGroundHitClockStep AdvanceNormal(SourceGroundHitClockFrame cursor)
+    {
+        if(_probes.Count!=3 || cursor.Reaction.TerminalRequested)
+            throw new ArgumentException("Missing normal receiver authority.");
+        return Advance(cursor);
     }
 
     public int Duration(int animation) => _air.TryGetValue(animation, out int d) ? d
@@ -139,7 +174,7 @@ public sealed class SourceOwnedReceiver
                     _ => throw new ArgumentException("Unsupported receiver contact field.")
                 };
                 case "call" when key == "selfanimexist":
-                    return E(0) == 5047 ? Flag(_probe) : throw new ArgumentException("Unproved receiver AIR lookup.");
+                    return _probes.TryGetValue(E(0),out bool present) ? Flag(present) : throw new ArgumentException("Unproved receiver AIR lookup.");
                 case "call" when key == "ifelse":
                     int test = E(0), yes = E(1), no = E(2);
                     return test != 0 ? yes : no;

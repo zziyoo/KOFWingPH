@@ -22,9 +22,18 @@ public sealed record SourceMatchDefense(uint Final=0x3f800000,uint Fall=0x3f8000
 // Separate receipts permit overlapping sparks on a cancel.
 public readonly record struct SourceMatchSpark(int Action,int Birth,int Duration);
 
+public readonly record struct SourceNormalContact(int State,int Frame,bool Guarded);
+public sealed record SourceNormalBank(string Commands,string Moves,string Crouch,string? Button,
+    string Posture,IReadOnlyList<SourceNormalContact> Contacts)
+{
+    public IReadOnlyList<SourceNormalContact> Contacts {get;init;}=Array.AsReadOnly(Contacts.ToArray());
+}
+
 public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint StartX,int StartFacing,
     IReadOnlyList<SourceMatchSpark> Sparks,int OpeningPower=0,int FlashTime=-1,int LastDown=-1,SourceKnockoutFrame? Knockout=null,SourceJumpFrame? Jump=null)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNormalBank? Normals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? AirOwner {get;init;}
     // Null denotes the legacy authority. The contact library admits a
@@ -98,6 +107,7 @@ public sealed partial record SourceOwnedRound
            x.PeerVictoryOwner!=null&&x.AirOwner==null||y.OwnedKnockout!=null||y.Defense!=null||y.KoExplod!=0||
            x.OwnedKnockout==null&&x.KoExplod!=0||(x.PeerVictoryOwner!=null)!=(x.Defense!=null)||
            c.PastSkippedDraws<0||c.PastSkippedDraws>2*c.StartFrame||
+           (x.Normals==null)!=(y.Normals==null)||x.Normals!=null&&x.PeerVictoryOwner==null||
            x.AirOwner is not(null or SourceJump.AirDigest)||x.AirOwner!=y.AirOwner||
            x.Jump?.Air!=null&&x.AirOwner==null||y.AirHitFrame!=null||
            x.AirHitFrame is int edge&&(x.AirOwner==null||edge< -1||edge>=state.Frame||

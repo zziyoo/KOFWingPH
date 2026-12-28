@@ -42,6 +42,38 @@ public sealed class SourceCommonGuardContactProgram
                 throw new ArgumentException("Missing source owner.");
         }
     }
+    // Q92 runs the same selected bodies with the current attacker's own
+    // evaluated HitDef. Neither the Q74 timers nor their proof are reused.
+    internal static void CheckNormal(SourceGroundHit hit,bool crouching)
+    {
+        var h=hit.Payment;
+        if(hit.P2State!=0 || hit.Fall || hit.GuardFlag is not ("m" or "ma" or "l") ||
+           hit.GuardFlag=="l" && !crouching || !float.IsFinite(h.Velocity) || h.Velocity is < -32 or >=0 ||
+           h.Slide is <1 or >60 || h.GuardCtrlTime<0 || h.GuardCtrlTime>h.Slide ||
+           h.GuardShake is <1 or >44 || h.GuardPause is <0 or >44)
+            throw new ArgumentException("Unlinked normal guard mask, duration or velocity.");
+    }
+
+    internal SourceCommonGuardContactProgram(SourceCommonGuardHitProgram model,string receiver,
+        uint stand,uint crouch,SourceGroundHit hit,bool low)
+    {
+        CheckNormal(hit,low);
+        _model=model;
+        _stand=BitConverter.UInt32BitsToSingle(stand);
+        _crouch=BitConverter.UInt32BitsToSingle(crouch);
+        var h=hit.Payment;
+        // WinMUGEN char.go:937-943. No guard.hittime or guard.slidetime
+        // was authored, so both inherit ground.slidetime (without +1).
+        _hit=_slide=h.Slide;
+        _ctrl=h.GuardCtrlTime;
+        _shake=h.GuardShake;
+        _velocity=h.Velocity;
+        State=h.Id;
+        InitialAttackerPause=h.GuardPause+1;
+        _fingerprint=Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            new {receiver,stand,crouch,hit,low})));
+    }
+
     SourceCommonGuardHitContact Contact(int facing)
     {
         if(facing is not(-1 or 1))throw new ArgumentException("Unproved opposed facing.");

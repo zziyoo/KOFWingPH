@@ -15,6 +15,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record DuelLibrary(SourceDuelContact Contact,SourceOwnedGuard OwnGuard,
         SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
     {
+        internal GroundLibrary? Ground {get;init;}
         internal SourceJump? Air {get;init;}
 
         // Near and far variants on each side have identical economic
@@ -25,6 +26,8 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var x=actor.OwnedRound!;
                 var y=target.OwnedRound!;
+                if((Ground!=null)!=(x.Match?.Normals!=null)||(Ground!=null)!=(y.Match?.Normals!=null))
+                    throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
                 int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
@@ -49,10 +52,42 @@ public sealed partial class SourceActualNeutralProgram
                         else power+=h.AttackPower-own.AttackPower;
                     }
                 }
+                bool latestNormal=false;
+                if(Ground!=null)
+                {
+                    // Replace the legacy near/far terms exactly once per
+                    // extended receipt. The just-queued hit has not paid yet.
+                    int prior=x.Match!.Clock.StartFrame-1,hits=0,blocks=0;
+                    foreach(var item in x.Match.Normals!.Contacts)
+                    {
+                        var h=Ground.Moves.Hit(!x.Foreign,item.State).Payment;
+                        bool guard=item.Guarded;
+                        if(guard)blocks++;else hits++;
+                        if(item.Frame<=prior||item.Frame>x.LastContact||hits>x.Hits||blocks>x.Blocks||
+                           item.Frame==x.LastContact&&(y.Duel!.OriginState!=item.State||
+                             actor.Root.Attack is {} active&&active.EntryFrame<=item.Frame&&
+                             (actor.Root.State!=item.State||x.Guarded!=guard)))
+                            throw new ArgumentException("Inconsistent ground receipt.");
+                        prior=item.Frame;
+                        frozen+=Math.Max(0,(guard?h.GuardPause:h.Pause)-1)-Math.Max(0,(guard?own.GuardPause:own.Pause)-1);
+                        if(actor.Frame>item.Frame+1)
+                            power+=guard?h.GuardAttackPower-own.GuardAttackPower:h.AttackPower-own.AttackPower;
+                    }
+                    foreach(var item in y.Match!.Normals!.Contacts)
+                    {
+                        var h=Ground.Moves.Hit(x.Foreign,item.State).Payment;
+                        if(item.Frame==y.LastContact)latestNormal=true;
+                        if(actor.Frame<=item.Frame+1)continue;
+                        power+=item.Guarded?h.GuardReceivePower-other.GuardReceivePower:h.ReceivePower-other.ReceivePower;
+                        if(!item.Guarded)damage+=Contact.Damage(x.Foreign,h.Damage)-Contact.Damage(x.Foreign,other.Damage);
+                    }
+                    if(latestNormal!=Ground.Moves.Supports(x.Foreign,x.Duel!.OriginState))
+                        throw new ArgumentException("Missing ground contact receipt.");
+                }
                 if(x.Damage!=Math.Min(x.Foreign?1200:1500,damage)||
                     actor.Root.Power!=power||power>=3000||
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
-                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
+                    x.Duel.OriginState!=0&&!latestNormal&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
                         !(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
                         x.Duel.OriginState is not(200 or 201)))
                     throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
@@ -66,6 +101,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var d=defender.Duel!;
             if(defender.Foreign&&d.OriginState==600&&Air!=null)return Air.AirHit;
+            if(Ground?.Incoming(defender.Foreign,d.OriginState) is {} hit)return hit.Payment;
             return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
         }
     }
@@ -106,7 +142,7 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
     private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State==600?"A":
         f.State is 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
@@ -115,17 +151,31 @@ public sealed partial class SourceActualNeutralProgram
         var s=_session!;
         var d=host.OwnedRound!;
         var f=host.Root;
+        bool normal=s.Ground?.Moves.Supports(!d.Foreign,f.State)==true;
+        if(d.Match?.Normals is {} bank)
+        {
+            bool free=SourceCrouch.IsPose(f.State)&&d.Guard==null;
+            if(free)s.Ground!.Crouch.Validate(f,d.Foreign);
+            if(d.Duel!.Down&&d.Match.LastDown!=host.Frame-1||
+               normal&&(f.Attack?.EntryFrame!=host.Punch!.LastPressFrame||
+                   host.Punch.Held!=(bank.Button!=null)||d.Duel.Down&&host.LastDirection!=0)||
+               bank.Posture!=(normal?s.Ground!.Moves.Posture(!d.Foreign,f.State):free&&f.State!=12?"C":"S")||
+               bank.Button!=null&&(!normal||s.Ground!.Buttons[(!d.Foreign,f.State)]!=bank.Button)||
+               free&&!d.Control||f.State is >=210 and <500&&!normal)
+                throw new ArgumentException("Ground action posture, button or owner drift.");
+        }
         if(f.Attack is {} attack)
         {
             var cursor=d.Duel!;
             bool touched=d.LastContact>=attack.EntryFrame;
             int contact=touched?host.Frame-d.LastContact-cursor.AttackPauseTicks:0;
             if(attack.EntryFrame<0||attack.EntryFrame>host.Punch!.LastPressFrame||
-                d.Control!=(!d.Foreign&&d.Match?.Clock.Phase is not(3 or 4)&&s.Contact.Owned(f.State).Control(f.Time))||
+                d.Control!=(normal?s.Ground!.Moves.Control(!d.Foreign,f.State,f.Time):!d.Foreign&&d.Match?.Clock.Phase is not(3 or 4)&&s.Contact.Owned(f.State).Control(f.Time))||
                 d.MoveContact!=contact||touched&&contact<=0||!touched&&d.Guarded||
                 attack.HitDefActive!=(attack.ActivatedFrame.HasValue&&!touched))
                 throw new ArgumentException("Invalid contact, cancellation or control window.");
-            if(!d.Foreign)s.Contact.Owned(f.State).Validate(f,host.Frame);
+            if(normal)s.Ground!.Moves.Validate(!d.Foreign,f,host.Frame,cursor.AttackPauseTicks,d.Guarded);
+            else if(!d.Foreign)s.Contact.Owned(f.State).Validate(f,host.Frame);
             else
             {
                 var body=f.State==201?s.Near:Foreign!;
@@ -149,9 +199,12 @@ public sealed partial class SourceActualNeutralProgram
         // A collision queues 5000, but its header clears the previous
         // velocity at the following action, not during collision itself.
         if(d.Reaction is {ActiveTicks:0} && (f.VelocityX!=d.Duel!.StruckVelocityX||
-            d.Duel.StruckState is not(0 or 5001)||d.Duel.StruckState==0&&f.VelocityX!=0))
+            d.Duel.StruckState is not(0 or 5001)&&!(s.Ground?.Incoming(d.Foreign,d.Duel.OriginState)!=null&&
+                d.Duel.StruckState is 120 or 130 or 131)||d.Duel.StruckState==0&&f.VelocityX!=0))
             throw new ArgumentException("Receiver entry velocity or prior state drift.");
-        if(d.Reaction is {} rx&&!d.Foreign)
+        var extended=s.Ground?.Incoming(d.Foreign,d.Duel!.OriginState);
+        if(d.Reaction is {} receipt&&extended!=null)s.Ground!.Receiver.Validate(d.Foreign,receipt,extended);
+        else if(d.Reaction is {} rx&&!d.Foreign)
         {
             var h=s.Incoming(d);
             _battle!.Receiver.Validate(rx,h.Shake,h.GroundHitTime);
@@ -162,12 +215,16 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(d.GuardHit is {} gh)
         {
-            if(d.Foreign)s.PeerGuard.ValidateHit(gh);else s.OwnGuard.ValidateHit(gh);
+            if(extended!=null)
+            {
+                if(d.Foreign)s.PeerGuard.ValidateHit(gh,extended);else s.OwnGuard.ValidateHit(gh,extended);
+            }
+            else if(d.Foreign)s.PeerGuard.ValidateHit(gh);else s.OwnGuard.ValidateHit(gh);
         }
     }
 
     // Hardware input is converted once in actionPrepare. This slice has
-    // no buffered specials, double taps, trades, AI or free crouch attacks.
+    // no buffered specials, double taps, trades or AI. Free crouch requires its own library.
     private SourceActualNeutralHostState PrepareDuel(SourceActualNeutralHostState host,
         SourceActualNeutralHostState opponent,InputBits raw,int phase,int remaining,HashSet<string> commands)
     {
@@ -175,6 +232,8 @@ public sealed partial class SourceActualNeutralProgram
         var f=host.Root;
         var data=host.OwnedRound!;
         var s=data.Duel!;
+        if(_session!.Ground!=null&&PrepareGround(host,opponent,raw,phase,commands) is {} preparedGround)
+            return preparedGround;
         if(_match!=null&&!data.Foreign&&(raw==InputBits.Up||data.Match!.Jump!=null))
         {
             bool airPress=_match.Jump.HasAir&&raw==InputBits.LightPunch&&data.Match!.Jump is {Released:true,Air:null}
@@ -213,7 +272,9 @@ public sealed partial class SourceActualNeutralProgram
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
-        if(raw!=0 && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
+        bool struckBack=data.Reaction!=null&&dir==-1&&!down&&host.LastDirection==-1&&
+            _session.Ground?.Incoming(data.Foreign,s.OriginState)?.GuardFlag=="l"&&s.StruckState is 120 or 130;
+        if(raw!=0&&!struckBack && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
             punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||
@@ -240,6 +301,18 @@ public sealed partial class SourceActualNeutralProgram
                 if(last>=0&&frame-last<=(dir==1?library.ForwardTapWindow:library.BackTapWindow)+1)
                     throw new ArgumentException("Unlinked double tap.");
                 if(!data.Foreign&&!down)commands.Add(dir==1?"fwd":"back");
+            }
+        }
+        // Standing walk or crouch release can preempt the remainder of
+        // guard recovery once ctrl is on. Keep outgoing AIR through -1.
+        if(posture&&data.Control&&_session.Ground?.Incoming(data.Foreign,s.OriginState)!=null)
+        {
+            bool leave=Posture(data)=="C"&&!down;
+            bool walk=Posture(data)=="S"&&!down&&!data.InGuardDistance&&dir==-1;
+            if(leave||walk)
+            {
+                f=f with{PreviousState=f.State,State=leave?12:20,Time=0};
+                data=data with{Guard=null,GuardHit=null};
             }
         }
         if(data.Guard is {} guard && data.Foreign)
@@ -291,7 +364,10 @@ public sealed partial class SourceActualNeutralProgram
             int prior=f.State;
             if(Data.GuardHit is {} contact)
             {
-                var step=Data.Foreign?s.PeerGuard.StepHit(contact,down):s.OwnGuard.StepHit(contact,down);
+                var normal=GroundIncoming;
+                var step=normal!=null?
+                    Data.Foreign?s.PeerGuard.StepHit(contact,down,normal):s.OwnGuard.StepHit(contact,down,normal):
+                    Data.Foreign?s.PeerGuard.StepHit(contact,down):s.OwnGuard.StepHit(contact,down);
                 var r=step.After.Reaction;
                 if(step.Reaction.Feedback is {} feedback)Aux(f.State,0,"forcefeedback",feedback.Duration);
                 uint dx=step.Reaction.LocalDisplacementX;
@@ -304,8 +380,12 @@ public sealed partial class SourceActualNeutralProgram
                     return f;
                 }
                 prior=exit;
-                pose=Data.Foreign?s.PeerGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down):
+                pose=normal!=null?
+                    Data.Foreign?s.PeerGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down,normal):
+                    s.OwnGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down,normal):
+                    Data.Foreign?s.PeerGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down):
                     s.OwnGuard.FromHitReturn(step.After,back,Data.InGuardDistance,down);
+                if(normal!=null&&pose.After.State==exit)prior=r.State;
                 Data=Data with{GuardHit=null};
             }
             else

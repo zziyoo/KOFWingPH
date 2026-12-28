@@ -10,6 +10,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             return name switch
             {
+                "animtime" when GroundTime(f) is float ground=>ground,
                 "win" or "winko" when Data.Match!=null=>round>=3&&peer().Match!.OwnedKnockout!=null?1f:0f,
                 "p2life" when Data.Match!=null=>(float)(program.SourceLife-peer().Damage),
                 "animtime" when f.Animation==184&&program._match?.PeerVictory is {} win=>
@@ -48,7 +49,9 @@ public sealed partial class SourceActualNeutralProgram
         if(src.State==600&&(!owned||air==null||gap<_match!.Jump.MinimumGap||target.Facing!=-src.Facing||
             !jump!.Connected&&(!air.HitDefActive||target.State!=0||target.Animation!=0||target.VelocityX!=0)))
             throw new ArgumentException("Unproved airborne collision.");
+        var normal=lib.Ground?.Incoming(owned,src.State);
         bool threat=src.State==600?gap<air!.GuardDistance:
+            normal!=null?gap<lib.Ground!.Moves.GuardDistance(owned,src.State,src.Time):
             src.Attack!=null&&gap<geometry.GuardDistance(owned,src.Time,src.State);
         var defender=pass[j].Data;
         pass[j].Data=defender=defender with{InGuardDistance=threat,GuardReady=cmd[j].Contains("holdback")&&
@@ -68,29 +71,43 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(activation is not {HitDefActive:true})return;
             if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
-            if(!geometry.Contact(owned,src,target))return;
-            h=geometry.Hit(owned,src.PreviousState,src.State);
+            if(normal!=null)
+            {
+                if(!lib.Ground!.Moves.Contact(owned,src,target))return;
+                if(normal.Fall||normal.P2State!=0)
+                    throw new ArgumentException("Unlinked fall or custom victim state.");
+                h=lib.Ground.Moves.Hit(owned,src.State,activation.HitDefSite).Payment;
+            }
+            else
+            {
+                if(!geometry.Contact(owned,src,target))return;
+                h=geometry.Hit(owned,src.PreviousState,src.State);
+            }
             site=activation.HitDefSite;
         }
         if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(defender.Match?.ContactLimit??8))
             throw new ArgumentException("Ground contact count outside the verified domain.");
         bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat;
+        bool opened=guarded&&normal?.GuardFlag=="l"&&Posture(defender)!="C";
+        if(opened)guarded=false;
         var origin=defender.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
         if(guarded)
         {
             var pose=defender.Guard!.Value;
-            var clock=owned?lib.PeerGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake):
+            var clock=normal!=null?
+                owned?lib.PeerGuard.EnterHit(pose,target.Facing,normal):lib.OwnGuard.EnterHit(pose,target.Facing,normal):
+                owned?lib.PeerGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake):
                 lib.OwnGuard.EnterHit(pose,target.Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake);
             roots[j]=target with{State=clock.Reaction.State,PreviousState=target.State,Time=0};
             pass[j].Data=defender with{Control=false,Guard=null,GuardHit=clock,Blocked=defender.Blocked+1,Duel=origin};
         }
         else
         {
-            if(target.State!=0 && !(target.State==5001 && defender.Reaction!=null &&
+            if(target.State!=0&&!opened && !(normal==null&&target.State==5001 && defender.Reaction!=null &&
                 pass[i].Data.LastContact<activation!.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
             roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
-            var receipt=defender with{Control=false,Received=defender.Received+1,Duel=origin};
+            var receipt=defender with{Control=false,Guard=null,Received=defender.Received+1,Duel=origin};
             if(!owned&&defender.Match is {FinalDefense:not 0x3f800000})
                 throw new ArgumentException("No linked payment against an active damage multiplier.");
             if(_match!=null&&defender.Damage+geometry.Damage(owned,h.Damage)>=(owned?Foreign!:this).SourceLife)
@@ -104,7 +121,8 @@ public sealed partial class SourceActualNeutralProgram
             }
             else
             {
-                var clock=owned?Foreign!.ForeignHitClock(this,target.Facing,origin).Enter(false):
+                var clock=normal!=null?lib.Ground!.Receiver.Enter(owned,target.Facing,normal):
+                    owned?Foreign!.ForeignHitClock(this,target.Facing,origin).Enter(false):
                     _battle!.Receiver.Enter(target.Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
                 pass[j].Data=receipt with{Reaction=clock};
             }
@@ -115,6 +133,15 @@ public sealed partial class SourceActualNeutralProgram
         var data=pass[i].Data;
         if(src.State==600)
             data=data with{Match=data.Match! with{Jump=lib.Air!.OnContact(jump!),AirHitFrame=frame}};
+        if(normal!=null)
+        {
+            var m=data.Match!;
+            var n=m.Normals!;
+            data=data with{Match=m with{Normals=n with{Contacts=Array.AsReadOnly<SourceNormalContact>(
+                [..n.Contacts,new(src.State,frame,guarded)])}}};
+            if(!guarded&&normal.EnvShakeTime!=0)
+                pass[i].Aux(src.State,site,"envshake",normal.EnvShakeTime,normal.EnvShakeFreq,normal.EnvShakeAmpl);
+        }
         pass[i].Data=data with{MoveContact=1,Guarded=guarded,LastContact=frame,
             Hits=data.Hits+(guarded?0:1),Blocks=data.Blocks+(guarded?1:0)};
         requests.Add(new(i,src.State,site,"sound",guarded?h.GuardSoundGroup:h.SoundGroup,

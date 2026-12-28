@@ -5,11 +5,16 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length!=2) throw new ArgumentException("ReverseCheck PRIVATE_PRODUCTS PRIVATE_REVERSE_LOGS");
+bool normals=args.Length==3&&args[2]=="--ground-normals";
+if(args.Length!=2&&!normals) throw new ArgumentException("ReverseCheck PRIVATE_PRODUCTS PRIVATE_REVERSE_LOGS [--ground-normals]");
 string[] names=["battle","root","motion","mixed","peer","session","roll","match","knockout","victory",
     "jump","air","owned_ko","peer_victory"];
+if(normals)names=[..names,"commands","normals","crouch"];
 var files=names.Select(name=>File.ReadAllBytes(Path.Combine(args[0],name+".json"))).ToArray();
-SourceActualNeutralProgram Load()=>SourceActualNeutralProgram.ParsePeerVictorySession(
+SourceActualNeutralProgram Load()=>normals?
+    SourceActualNeutralProgram.ParseGroundNormalSession(files[0],files[1],files[2],files[3],files[4],files[5],
+        files[6],files[7],files[8],files[9],files[10],files[11],files[12],files[13],files[14],files[15],files[16]):
+    SourceActualNeutralProgram.ParsePeerVictorySession(
     files[0],files[1],files[2],files[3],files[4],files[5],files[6],files[7],files[8],files[9],
     files[10],files[11],files[12],files[13]);
 var stage=new StageDefinition(-160,160,0,0);
@@ -74,7 +79,7 @@ for(int z=0;z<2;z++)
         if(state.Frame==0)
         {
             var wire=JsonNode.Parse(before)!;
-            Check((string?)wire["RootSchema"]=="Q86/C/MixedPeerVictory","peer victory schema");
+            Check((string?)wire["RootSchema"]==(normals?"Q92/C/MixedGroundNormals":"Q86/C/MixedPeerVictory"),"peer victory schema");
             wire["RootSchema"]="Q86/C/MixedAirContact";
             Reject(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire)),"schema downgrade");
         }

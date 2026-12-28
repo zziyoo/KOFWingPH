@@ -128,6 +128,7 @@ public sealed partial class SourceActualNeutralProgram
                     "alive" when Data.Match!=null=>Data.Damage<program.SourceLife?1f:0f,
                     "pos y" when Data.Match?.OwnedKnockout is {} fatal=>F(fatal.PositionY),
                     "vel y" when Data.Match?.OwnedKnockout is {} ko=>F(ko.VelocityY),
+                    "animtime" when GroundTime(f) is float ground=>ground,
                     "animtime" when Data.Match?.OwnedKnockout!=null&&f.Animation>=5000=>
                         (float)program._match!.OwnedKo!.AnimTime(f.Animation,f.AirTime),
                     "pos y" when Data.Match?.Jump is {} jump=>F(jump.PositionY),
@@ -162,12 +163,13 @@ public sealed partial class SourceActualNeutralProgram
                     int h=(int)N(0);
                     return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
-                if(key=="numtarget")return N(0)==(f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
+                if(key=="numtarget")return N(0)==(IsNormal(f.State)?Session!.Ground!.Moves.Hit(true,f.State).Payment.Id:f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
                     {
                         "damage"=>Data.Reaction is {ActiveTicks:0}||Data.Match?.OwnedKnockout is {ActiveTicks:0}?(float)(Session==null?lib.Normal.Hit.Damage:Session.Incoming(Data).Damage):0f,
-                        "animtype"=>Data.Match?.OwnedKnockout!=null?(float)SourceOwnedKnockout.FallAnimType:0f,_=>null
+                        "animtype"=>Data.Match?.OwnedKnockout!=null?(float)SourceOwnedKnockout.FallAnimType:
+                            GroundIncoming?.AnimType switch{"hard"=>2f,"medium"=>1f,_=>0f},_=>null
                     };
                 if(key=="ifelse"){float c=N(0),a=N(1),b=N(2);return c!=0?a:b;}
             }
@@ -198,7 +200,26 @@ public sealed partial class SourceActualNeutralProgram
             {
                 int index=(int)N(0)-1,offset=(int)N(1);
                 int tick;
-                if(f.Animation is >=120 and <=151)
+                if(Session?.Ground is {} g&&GroundTime(f)!=null)
+                {
+                    int id=IsNormal(f.State)?f.State:f.PreviousState;
+                    if(SourceCrouch.IsPose(f.Animation))
+                    {
+                        if(index<0||index>=g.Crouch.Elements(false,f.Animation))return 0f;
+                        tick=g.Crouch.ElementTime(false,f.Animation,f.AirTime,index+1);
+                    }
+                    else if(f.Animation>=5000)
+                    {
+                        if(index<0||index>=g.Receiver.Elements(false,f.Animation))return 0f;
+                        tick=g.Receiver.ElementTime(false,f.Animation,f.AirTime,index+1);
+                    }
+                    else
+                    {
+                        if(index<0||index>=g.Moves.Elements(true,id))return 0f;
+                        tick=g.Moves.ElementTime(true,id,f.AirTime,index+1);
+                    }
+                }
+                else if(f.Animation is >=120 and <=151)
                 {
                     if(index<0||index>=(Session?.OwnGuard??lib.Guard).Elements(f.Animation))return 0f;
                     tick=(Session?.OwnGuard??lib.Guard).ElementTime(f.Animation,f.AirTime,index+1);
@@ -351,6 +372,11 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(Data.Match is {} match)
             {
+                if(HandlesGround(f.State))
+                {
+                    f=AdvanceGround(f,enemy,requests);
+                    if(f.State!=0)return f;
+                }
                 if(match.OwnedKnockout is {} fatal)
                 {
                     var body=program._match!.OwnedKo!;
@@ -446,7 +472,8 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(Data.Reaction is {} rx)
             {
-                var step=Session==null?lib.Receiver.Step(rx):
+                var step=GroundIncoming is {} incoming?Session!.Ground!.Receiver.Step(false,rx,incoming):
+                    Session==null?lib.Receiver.Step(rx):
                     lib.Receiver.Step(rx,Session.Incoming(Data).Shake,Session.Incoming(Data).GroundHitTime);
                 var r=step.After.Reaction;
                 if(step.Reaction.Feedback is {} feedback)Aux(f.State,0,"forcefeedback",feedback.Duration);
@@ -470,7 +497,19 @@ public sealed partial class SourceActualNeutralProgram
             int dir=input.Contains("holdfwd")?1:input.Contains("holdback")?-1:0;
             bool late=LateGuard(f,input);
             if(late)dir=0;
-            var step0=f.State==0&&f.Time==0&&f.Animation is not(0 or 20 or 21)
+            int previousDuration=0;
+            if(f.Time==0&&Session?.Ground is {} groundBodies)
+            {
+                if(f.PreviousState==12&&f.Animation==12)previousDuration=groundBodies.Crouch.Duration(false,12);
+                else if(IsNormal(f.PreviousState)&&groundBodies.Moves.Animation(true,f.PreviousState)==f.Animation)
+                    previousDuration=groundBodies.Moves.Duration(true,f.PreviousState);
+                else if(f.PreviousState==5001&&GroundIncoming!=null)
+                    previousDuration=groundBodies.Receiver.Duration(false,f.Animation);
+                else if(f.State==20&&f.PreviousState is 140 or 151&&GroundIncoming!=null)
+                    previousDuration=Session.OwnGuard.Duration(f.Animation);
+            }
+            var step0=previousDuration!=0?motion.EnterGround(cursor,dir,previousDuration):
+                f.State==0&&f.Time==0&&f.Animation is not(0 or 20 or 21)
                 ?motion.EnterStanding(cursor):motion.StepPrepared(cursor,dir);
             var m=step0.After;
             if(step0.AfterImageTicks!=0||step0.ImmunityTicks!=0)throw new ArgumentException("Unlinked body request.");
