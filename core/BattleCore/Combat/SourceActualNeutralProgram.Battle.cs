@@ -13,7 +13,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class RoundLibrary
     {
-        internal readonly string Name,Author;
+        internal readonly string Name,Author,SpriteSha256;
         internal readonly SourceOwnedNormal Normal;
         internal readonly SourceOwnedReceiver Receiver;
         internal readonly SourceOwnedSwitch Switch;
@@ -25,6 +25,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var resources=source.GetProperty("resources");
             Name=resources.GetProperty("name").GetString()!;
+            SpriteSha256=resources.GetProperty("spriteSha256").GetString()!;
             Author=resources.GetProperty("author").GetString()!;
             var normal=source.GetProperty("normal");
             Normal=new(normal);
@@ -62,6 +63,14 @@ public sealed partial class SourceActualNeutralProgram
         foreach(var b in d.GetProperty("bodies").EnumerateArray())
             p._states.Add(b.GetProperty("state").GetInt32(),b.GetProperty("controllers").Clone());
         return p;
+    }
+
+    internal void RequireBattleBirth(SourceOwnedRootBirth birth)
+    {
+        ArgumentNullException.ThrowIfNull(birth);
+        if(_battle==null || _ownedMotion==null || !birth.Matches(_ownedMotion) ||
+           _archiveSha256!=birth.ArchiveSha256 || _battle.SpriteSha256!=birth.Palette.SffSha256)
+            throw new ArgumentException("Birth selection belongs to another battle source.");
     }
 
     internal SourceActualNeutralHostState BattleEntry(int facing,float position)
@@ -144,7 +153,10 @@ public sealed partial class SourceActualNeutralProgram
                         (float)program._match!.Jump.AnimTime(f.Animation,f.AirTime),
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
                     "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??peer().Match!.Special?.PositionY??0),
-                    "numenemy" or "palno"=>1f,"numtarget"=>captured||Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
+                    // The original global scheduler owns AI activation. A selected
+                    // palette may reach a write outside the human-only domain.
+                    "palno"=>(float)(Data.BirthPalette?.Slot??1),
+                    "numenemy"=>1f,"numtarget"=>captured||Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
                     "numpartner"=>0f,"hitpausetime"=>(float)f.ContactFreeze,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),

@@ -23,6 +23,8 @@ public sealed class SourceOwnedCommonMotionProgram
     };
     private readonly string _owner;
     internal string Owner => _owner;
+    internal string ArchiveSha256 { get; }
+    internal string DefinitionSha256 { get; }
     internal int Duration(int animation) => _air.TryGetValue(animation, out var a) ? a.Duration :
         throw new ArgumentException("Foreign owned animation.");
     internal int Elements(int animation) => _elements[animation];
@@ -35,6 +37,8 @@ public sealed class SourceOwnedCommonMotionProgram
     private SourceOwnedCommonMotionProgram(string owner,JsonElement document)
     {
         _owner=owner;
+        ArchiveSha256=document.GetProperty("archiveSha256").GetString()!;
+        DefinitionSha256=document.GetProperty("definitionSha256").GetString()!;
         if(document.GetProperty("format").GetInt32()!=1||document.GetProperty("dependencyClosed").GetBoolean()||document.GetProperty("finalLinked").GetBoolean())
             throw new ArgumentException("Unproved owner document.");
         foreach(var row in document.GetProperty("states").EnumerateArray())
