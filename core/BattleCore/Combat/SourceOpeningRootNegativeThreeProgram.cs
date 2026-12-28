@@ -6,7 +6,7 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceOpeningNegativeThreeFacts(SourceOpeningBank Bank,int Id,int Seat,int Owner,int State,int PreviousState,int Time,int Anim,
     int Phase,bool Alive,bool Hitpause,bool Ctrl,string Type,string Move,float Y,int Seed,int NumEnemy,int NumTarget,int Target10,
-    bool InGuardDist,int PeerBack,int PeerFront,string PeerAuthor,int PeerState,int P2State,float[] Width,float[] PlayerWidth);
+    bool InGuardDist,int PeerBack,int PeerFront,string PeerAuthor,int PeerState,int P2State,float[] Width,float[] PlayerWidth,int? PeerMarker78441=null);
 public sealed record SourceOpeningNegativeThreeRequest(int Site,string Kind,float Value,float Extra);
 public sealed record SourceOpeningNegativeThreeReceipt(SourceOpeningBank Bank,int State,int Time,int Anim,bool Ctrl,int Seed,float[] Width,
     float[] PlayerWidth,int[] Fired,SourceOpeningNegativeThreeRequest[] Requests,int Visited);
@@ -39,7 +39,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         ArgumentNullException.ThrowIfNull(f);
         Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&f.State is 5900 or 190 or 191 or 192 or 193 or 0
             &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&!f.Hitpause&&f.Type=="S"&&f.Move=="I"&&f.Y==0
-            &&f.NumEnemy==1&&f.NumTarget==0&&f.Target10==0&&StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")
+            &&f.NumEnemy==1&&f.NumTarget==0&&f.Target10==0&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
             &&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)
             &&f.Bank.Vars[59] is -1 or 0&&f.Width is {Length:2}&&f.Width.All(float.IsFinite)&&f.PlayerWidth is {Length:2}&&f.PlayerWidth.All(float.IsFinite),
             "Unproved quiet root -3 boundary.");
@@ -57,6 +57,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
             if(kind=="call"){int slot=Int(a[0]);return value switch{"var" when slot>=0&&slot<60=>bank.Vars[slot],"numtarget" when slot==10=>f.Target10,_=>throw new ArgumentException("Unlinked negative three call "+value)};}
             if(kind=="redirect"){
                 Need(S(a[0],"kind")=="symbol"&&S(a[0],"value")=="enemy","Unproved target or helper redirect.");
+                if(S(a[1],"kind")=="call"&&S(a[1],"value")=="numexplod"&&S(a[1].GetProperty("args")[0],"value")=="78441"){Need(f.PeerMarker78441 is >=0,"Missing peer marker observation");return f.PeerMarker78441!.Value;}
                 return S(a[1],"value") switch{"backedgedist"=>f.PeerBack,"frontedgedist"=>f.PeerFront,"authorname"=>f.PeerAuthor,"stateno"=>f.PeerState,_=>throw new ArgumentException("Unlinked negative three peer fact.")};
             }
             if(kind=="unary"){Need(value=="!","Unlinked negative three unary.");return B(Int(a[0])==0);}

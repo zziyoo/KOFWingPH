@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceOpeningNegativePeer(int State,int Time,string Type,string Move,int Life,float X,float Y,float VelY,
-    float Yaccel,float BackEdge,float FrontEdge,int Hide,int Var24,int Var43,float Float21,float Float35,int[] Effects,bool Ctrl,bool HitShakeOver,float HitYaccel,int HitTime,int SlideTime,int HitDamage,int HitShakeTime);
+    float Yaccel,float BackEdge,float FrontEdge,int Hide,int Var24,int Var43,float Float21,float Float35,int[] Effects,bool Ctrl,bool HitShakeOver,float HitYaccel,int HitTime,int SlideTime,int HitDamage,int HitShakeTime,string Name="Zero",string Author="TightRiam",SourceOpeningBank? OwnedBank=null);
 public sealed record SourceOpeningNegativeFacts(SourceOpeningRootBoundary Boundary,int Seed,int Power,int Life,int LifeMax,
     int State,int Time,int Anim,int AnimTime,IReadOnlyDictionary<int,int> Elem,int GameTime,string Type,string Move,bool Ctrl,
     float Vx,float Vy,float BodyX,float BodyY,int Attack,float[] AttackMul,int MoveContact,int MoveHit,int MoveGuarded,int MoveReversed,
@@ -115,14 +115,14 @@ public sealed class SourceOpeningRootNegativeProgram
     {
         var p=c.Facts.Peer;string k=S(e,"kind"),v=S(e,"value");var args=e.GetProperty("args");
         if(k=="symbol")return v switch{
-            "name"=>"Clone Zero","authorname"=>"ikaruga","stateno"=>p.State,"time" or "statetime"=>p.Time,"statetype"=>p.Type,"movetype"=>p.Move,
+            "name"=>p.Name,"authorname"=>p.Author,"stateno"=>p.State,"time" or "statetime"=>p.Time,"statetype"=>p.Type,"movetype"=>p.Move,
             "life"=>p.Life,"pos x"=>p.X,"pos y"=>p.Y,"vel y"=>p.VelY,"backedgedist"=>p.BackEdge,"frontedgedist"=>p.FrontEdge,
             "ctrl"=>B(p.Ctrl),"hitshakeover"=>B(p.HitShakeOver),"teammode"=>"single",_=>throw new ArgumentException("Unproved peer symbol "+v)};
         Need(k=="call"&&args.GetArrayLength()==1,"Unproved peer call.");
         if(v=="const"){Need(Is(args[0],"symbol","movement.yaccel"),"Foreign peer constant");return p.Yaccel;}
         if(v=="gethitvar")return S(args[0],"value") switch{"yaccel"=>(object)p.HitYaccel,"hittime"=>p.HitTime,"slidetime"=>p.SlideTime,"damage"=>p.HitDamage,"hitshaketime"=>p.HitShakeTime,_=>throw new ArgumentException("Foreign peer hit fact")};
         int i=Slot(args[0]);return v switch{
-            "var" when i==24=>p.Var24,"var" when i==37=>p.Hide,"var" when i==43=>p.Var43,
+            "var" when p.OwnedBank!=null&&i>=0&&i<60=>p.OwnedBank.Vars[i],"fvar" when p.OwnedBank!=null&&i>=0&&i<40=>p.OwnedBank.Floats[i],"var" when i==24=>p.Var24,"var" when i==37=>p.Hide,"var" when i==43=>p.Var43,
             "fvar" when i==21=>p.Float21,"fvar" when i==35=>p.Float35,"numexplod"=>p.Effects.Count(x=>x==i),
             _=>throw new ArgumentException("Unproved peer call "+v+"/"+i)};
     }
@@ -140,7 +140,7 @@ public sealed class SourceOpeningRootNegativeProgram
                 "statetype"=>f.Type,"movetype"=>f.Move,"p2statetype"=>f.Peer.Type,"p2movetype"=>f.Peer.Move,
                 "time"=>f.Time,"gametime"=>f.GameTime,"anim"=>f.Anim,"animtime"=>f.AnimTime,"ctrl"=>B(f.Ctrl),
                 "movecontact"=>f.MoveContact,"movehit"=>f.MoveHit,"moveguarded"=>f.MoveGuarded,"movereversed"=>f.MoveReversed,
-                "life"=>c.Life,"lifemax"=>f.LifeMax,"power"=>c.Power,"palno"=>b.Pal,"p2name"=>"Clone Zero","p4name"=>"",
+                "life"=>c.Life,"lifemax"=>f.LifeMax,"power"=>c.Power,"palno"=>b.Pal,"p2name"=>f.Peer.Name,"p4name"=>"",
                 "teammode"=>"single","single"=>"single","simul"=>"simul","turns"=>"turns",
                 "pos x"=>b.X,"pos y"=>b.Y,"vel x"=>f.Vx,"vel y"=>f.Vy,"facing"=>b.Facing,"p2bodydist x"=>f.BodyX,"p2bodydist y"=>f.BodyY,
                 "hitpausetime"=>B(b.Hitpause),"projcontact" or "projhit" or "projguarded" or "matchover" or "winko" or "lose"=>0,

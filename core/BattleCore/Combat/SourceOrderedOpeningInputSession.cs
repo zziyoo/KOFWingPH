@@ -34,10 +34,10 @@ public sealed class SourceOrderedOpeningInputSession
         _opening=opening;_clock=clock;_body=new(opening,queue);
         _inputs=queue.Actors.Where(a=>queue.OwnsSource(a.Seat)&&Linked(a)).ToDictionary(a=>a.Id,a=>new SourceOpeningActorClock(a.Id,0,0,clock.Empty(a.Seat)));
     }
-    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime)
+    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null)
     {
         Need(!_executing&&_persistent==null&&Queue.Tick==0,"Cannot replace active root clock.");
-        _persistent=new(positive,standing,Queue,initialIntro,ctrlTime);
+        _persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed);
     }
     private SourceOpeningOwnedCursor? PersistentInput(int id,int state,int time,int anim,bool ctrl)
     {
@@ -49,6 +49,10 @@ public sealed class SourceOrderedOpeningInputSession
     }
     private static bool SameElements(IReadOnlyDictionary<int,int> a,IReadOnlyDictionary<int,int> b)=>a.Count==b.Count&&a.All(p=>b.TryGetValue(p.Key,out var v)&&v==p.Value);
     private static bool Intro(SourceOpeningPositiveReceipt r)=>r.Requests.Any(x=>x.Kind=="assertspecial"&&x.Value==1);
+    private bool Shared=>_persistent?.Shared==true;
+    private int Seed(int observed)=>_persistent?.RequireSeed(observed)??observed;
+    private SourceOpeningOwnedCursor Peer(int seat)=>_persistent!.Peer(seat);
+    private SourceOpeningBank PeerBank(int seat)=>RootBank(1-seat);
     public SourceOpeningBank RootBank(int seat)=>_body.RootBank(seat);
     public SourceOpeningActorBody BodyState(int id)=>_body.BodyState(id);
     public IReadOnlyList<SourceOrderedActor> CreateFromRoot(int id,SourceOpeningRootBoundary facts)=>_body.CreateFromRoot(id,facts);
@@ -69,7 +73,9 @@ public sealed class SourceOrderedOpeningInputSession
             Need(facts.AnimTime==cursor.AnimTime&&SameElements(facts.Elem,elem),"Observed -1 AIR differs from persistent cursor.");
             facts=facts with {State=cursor.State,Time=cursor.Time,Anim=cursor.Anim,AnimTime=cursor.AnimTime,Elem=elem,Ctrl=cursor.Ctrl};
         }
+        if(Shared){var peer=Peer(facts.Seat);var bank=PeerBank(facts.Seat);Need(facts.Peer.State==peer.State&&facts.Peer.Time==peer.Time&&facts.Peer.Var24==bank.Vars[24]&&facts.Peer.Author=="ikaruga","Observed -1 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),Peer=facts.Peer with {State=peer.State,Time=peer.Time,Var24=bank.Vars[24]}};}
         var r=program.Run(this,id,facts);
+        _persistent?.CommitSeed(r.Seed);
         _body.ApplyNegative1(id,r.Bank);
         _negative1.Add(id,r with {Bank=new((int[])r.Bank.Vars.Clone(),(float[])r.Bank.Floats.Clone())});
         return r;
@@ -89,7 +95,10 @@ public sealed class SourceOrderedOpeningInputSession
             Need(facts.Air==cursor.Air,"Observed positive AIR differs from persistent cursor.");
             facts=facts with {State=cursor.State,Time=cursor.Time,Anim=cursor.Anim,Air=cursor.Air,Ctrl=cursor.Ctrl};
         }
+        Need(Shared||facts.PeerName=="Zero"&&facts.PeerAuthor=="TightRiam","Unproved external peer positive domain.");
+        if(Shared){var bank=PeerBank(actor.Seat);Need(facts.PeerName=="Terry Bogard"&&facts.PeerAuthor=="ikaruga"&&facts.Peer24==bank.Vars[24],"Observed positive peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),Peer24=bank.Vars[24]};}
         var result=program.Run(facts);
+        _persistent?.CommitSeed(result.After.Seed);
         return result;
     }
     public SourceOpeningPositiveReceipt RunPositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
@@ -131,7 +140,10 @@ public sealed class SourceOrderedOpeningInputSession
             Need(SameBank(facts.Bank,bank),"Observed pre -3 root bank differs from prior committed source/helper result.");
             facts=facts with {Bank=bank,State=cursor.State,Time=cursor.Time,Anim=cursor.Anim,Ctrl=cursor.Ctrl};
         }
+        Need(Shared||facts.PeerAuthor=="TightRiam"&&facts.PeerMarker78441==null,"Unproved external peer -3 domain.");
+        if(Shared){var peer=Peer(facts.Seat);Need(facts.PeerAuthor=="ikaruga"&&facts.PeerState==peer.State&&facts.P2State==peer.State,"Observed -3 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),PeerState=peer.State,P2State=peer.State};}
         var result=program.Run(facts);
+        _persistent?.CommitSeed(result.Seed);
         var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
         _negative3.Add(id,internalResult);
         return result;
@@ -151,7 +163,13 @@ public sealed class SourceOrderedOpeningInputSession
             Need(facts.AnimTime==cursor.AnimTime&&SameElements(facts.Elem,elem),"Observed -2 AIR differs from persistent cursor.");
             facts=facts with {State=cursor.State,Time=cursor.Time,Anim=cursor.Anim,AnimTime=cursor.AnimTime,Elem=elem,Ctrl=cursor.Ctrl};
         }
+        Need(Shared||facts.Peer.Name=="Zero"&&facts.Peer.Author=="TightRiam"&&facts.Peer.OwnedBank==null,"Unproved external peer -2 domain.");
+        if(Shared){var peer=Peer(facts.Boundary.Seat);var bank=PeerBank(facts.Boundary.Seat);var p=facts.Peer;
+            Need(p.Name=="Terry Bogard"&&p.Author=="ikaruga"&&p.State==peer.State&&p.Time==peer.Time&&p.Ctrl==peer.Ctrl&&p.Var24==bank.Vars[24]&&p.Hide==bank.Vars[37]&&p.Var43==bank.Vars[43]&&p.Float21==bank.Floats[21]&&p.Float35==bank.Floats[35]&&p.OwnedBank!=null&&SameBank(p.OwnedBank,bank),"Observed -2 peer differs from owned mirror.");
+            facts=facts with {Seed=Seed(facts.Seed),Peer=p with {State=peer.State,Time=peer.Time,Ctrl=peer.Ctrl,Var24=bank.Vars[24],Hide=bank.Vars[37],Var43=bank.Vars[43],Float21=bank.Floats[21],Float35=bank.Floats[35],OwnedBank=bank}};
+        }
         var result=program.Run(this,id,facts);
+        _persistent?.CommitSeed(result.Seed);
         _body.ApplyNegative2(id,result.Bank);
         return result;
     }
@@ -174,6 +192,7 @@ public sealed class SourceOrderedOpeningInputSession
     {
         Need(facts.Commands.Count==0,"Caller cannot inject source command truths.");
         var actor=Queue.Current(id);var names=_opening.NamedCommands(actor.Source);
+        if(Shared){var root=_persistent!.AtAction(actor.Seat);var peer=Peer(actor.Seat);Need(facts.RootState==root.State&&facts.PeerState==peer.State&&facts.PeerTime==peer.Time,"Observed linked helper root/peer differs from owned mirror.");facts=facts with {RootState=root.State,PeerState=peer.State,PeerTime=peer.Time};}
         return _body.RunBody(id,facts with {Commands=NamedForCurrent(id).Where(names.Contains).ToArray()});
     }
     public SourceOrderedDetectorResult DetectorBody(int id,int phase)

@@ -62,7 +62,7 @@ public sealed class SourceOpeningRootPositiveProgram
         Need(f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)&&f.Time>=0&&f.Air>=0&&
             f.Seed>0&&f.Seed<int.MaxValue&&f.Life==f.LifeMax&&f.LifeMax==1000&&f.RoundNo==1&&f.RoundsExisted==0&&f.Phase is 0 or 1&&
             f.Helper7600 is 0 or 1&&f.Explod78000==0&&float.IsFinite(f.Vx)&&float.IsFinite(f.Vy)&&f.Single&&!f.NoDamage&&
-            StringComparer.OrdinalIgnoreCase.Equals(f.PeerName,"Zero")&&StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")&&f.Peer24==0&&f.P4Name=="","Unproved quiet first-round positive facts.");
+            (StringComparer.OrdinalIgnoreCase.Equals(f.PeerName,"Zero")&&StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerName=="Terry Bogard"&&f.PeerAuthor=="ikaruga")&&f.Peer24==0&&f.P4Name=="","Unproved quiet first-round positive facts.");
         Need(_states.ContainsKey(f.State)&&!f.Ctrl&&f.Vx==0&&f.Vy==0&&(f.State is 190 or 5900?f.Anim==0:f.Anim==f.State),"Unlinked positive state or header.");
         Need(f.Time<=420&&f.Air<=420,"Unproved positive clock range.");
         var bank=Copy(f.Bank);int state=f.State,time=f.Time,anim=f.Anim,air=f.Air,seed=f.Seed,life=f.Life;bool ctrl=f.Ctrl;float vx=f.Vx,vy=f.Vy;
