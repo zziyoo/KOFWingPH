@@ -113,7 +113,7 @@ public sealed partial class BattleSimulation
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,
                 $"source-state-{widePaid.Origin.WideNormalSet!.Pending!.State}",widePaid.Origin.WideNormalSet!.Pending!.Latch.Hit.Damage)}:
             f.WideNormalSet?.Second is {Elapsed:0}&&step.After.WideNormalSet?.Second is {Elapsed:1} secondPaid?
-            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-215",secondPaid.Latch.Hit.Damage)}:
+            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat, $"source-state-{secondPaid.Latch.Before.OriginalState}",secondPaid.Latch.Hit.Damage)}:
             Array.Empty<BattleEvent>();
         return new(state.Frame,next.Frame,input,next,events:events){RugalOwnedSchedule=step,RugalReactionGeometry=_rugalReactionGeometry is {} geometry?_rugalOwned.ObserveWideReaction(step.After,geometry):null};
     }

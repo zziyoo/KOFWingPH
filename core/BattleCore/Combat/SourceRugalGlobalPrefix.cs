@@ -25,7 +25,7 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
 internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame Clock,int Life,int ReceiverPower,bool Paid,int Damage,int HitCount=1);
-internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null)
+internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null,int SecondState=0)
 {
     internal SourceRugalPostHitObservation(SourceRugalReceiverFrame peer,int power,int priorHudPower,int contactAge,bool targetActive=true,SourceRugalPeerIdleFrame? idle=null)
         :this(new SourceRugalObservedReceiver(peer.Clock,peer.Life,peer.ReceiverPower,peer.Paid,peer.Contact.Hit.Damage),power,priorHudPower,contactAge,targetActive,idle){}
@@ -299,7 +299,7 @@ public sealed class SourceRugalGlobalPrefix
             int v=f.IntBank[n];bool ok=n switch
             {
                 12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
-                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17)):v is >=-1 and <=18):v is >=-1 and <=10,
+                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17||postHit.SecondState==235&&v is 1 or 2)):v is >=-1 and <=18):v is >=-1 and <=10,
                 _=>v==0
             };
             float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:(fv is 0 or .5f or 1||postHit.Peer.HitCount==2&&fv==1f/3f),21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};

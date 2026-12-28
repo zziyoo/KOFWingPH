@@ -15,6 +15,7 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? EarlyReturn{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningWalk? Walk{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? TwoHit{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? TwoHitSet{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalSecondTrack? Second{get;init;}
 }
 
@@ -29,7 +30,7 @@ public sealed partial class SourceRugalOwnedSession
 
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
-        if(track.TwoHit==false||track.TwoHit==true&&(track.EarlyReturn!=true||f.OpeningHandoff!=null||track.Walk!=null||track.CrouchCursor!=null||track.Cursor!=null&&track.Cursor.OriginalState!=215))throw new ArgumentException("Unproved two-hit scope.");
+        if(track.TwoHitSet==false||track.TwoHitSet==true&&track.TwoHit!=true||track.TwoHit==false||track.TwoHit==true&&(track.EarlyReturn!=true||f.OpeningHandoff!=null||track.Walk!=null||track.CrouchCursor!=null||!TwoHitGap(track.Cursor==null?Float(Gap(f)):track.Cursor.BodyGap+33,track.TwoHitSet==true)||track.Cursor!=null&&PathFor(track.Cursor.OriginalState,track.TwoHitSet==true)==null))throw new ArgumentException("Unproved two-hit scope.");
         if(track.Second!=null){ValidateSecondFrame(f,track);return;}
         int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
         var handoff=f.OpeningHandoff;bool special=f.OpeningSpecialPause!=null;
@@ -209,9 +210,9 @@ public sealed partial class SourceRugalOwnedSession
     {
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
-        if((track.TwoHit==true)!=(_wideTwoHitGeometry!=null))throw new ArgumentException("Foreign two-hit authority.");
+        if((track.TwoHit==true)!=(_wideTwoHitGeometry!=null)||(track.TwoHitSet==true)!=_wideTwoHitSet)throw new ArgumentException("Foreign two-hit authority.");
         if(track.Second!=null)return StepWideSecond(f,raw);
-        if(track.TwoHit==true&&track.Cursor==null&&raw is not(InputBits.None or InputBits.HeavyPunch))throw new ArgumentException("Unproved two-hit input.");
+        if(track.TwoHit==true&&track.Cursor==null&&raw!=InputBits.None&&!(raw==InputBits.HeavyPunch&&Float(Gap(f))<56||track.TwoHitSet==true&&raw==InputBits.HeavyKick))throw new ArgumentException("Unproved two-hit input.");
         if((track.EarlyReturn==true)!=_wideEarlyReturn||(track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
         if((f.OpeningHandoff!=null)!=(_opening!=null))throw new ArgumentException("Foreign wide opening authority.");
         if(n>=600)throw new ArgumentException("Wide scope ended.");
@@ -323,7 +324,8 @@ public sealed partial class SourceRugalOwnedSession
         int duration=_wideNormalSet!.DurationFor(cursor.OriginalState);
         var initial=track.Pending!.InitialClock!.Value;
         int total=initial.Shake+initial.Hit+1;
-        bool later=_wideTwoHitGeometry!=null&&track.TwoHit==true&&cursor.OriginalState==215&&track.Latch!.Before.Time==6;
+        var laterPath=PathFor(cursor.OriginalState,track.TwoHitSet==true);
+        bool later=_wideTwoHitGeometry!=null&&track.TwoHit==true&&laterPath!=null&&track.Latch!.Before.Time==laterPath.FirstTime;
         if(!later&&track.Latch!.Before.Time!=SourceRugalFirstNormalContact.LatestActivation(cursor.OriginalState,duration)||
            !_wideEarlyReturn&&prior.Origin.WideNormalSet!.Cursor!.Time+total-10>duration+1)
             throw new ArgumentException("Unproved later HitDef or early wide attacker return.");
