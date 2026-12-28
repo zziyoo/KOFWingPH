@@ -449,6 +449,7 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(_ownedBattle!=null)return StepOwnedBattle(state,input);
         if(_actualNeutral is not null)return StepActualNeutral(state,input);
         if(state.Fighters.Any(f=>f.SourceActualNeutralHost is not null))
             throw new ArgumentException("Actual source neutral checkpoint requires its explicit host.");

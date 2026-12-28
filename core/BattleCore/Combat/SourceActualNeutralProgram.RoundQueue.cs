@@ -1,0 +1,206 @@
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActualNeutralProgram
+{
+    private readonly record struct RoundSlot(int Seat,int Helper,int Priority,int SpawnOrder);
+
+    internal (SourceActualNeutralHostState,SourceActualNeutralHostState) RunBattle(
+        SourceActualNeutralHostState a,SourceActualNeutralHostState b,FrameInput input,
+        SourceRandomFrame random,List<SourceActualRequest> requests)
+    {
+        var lib=_battle!;
+        int frame=input.Frame;
+        var previous=new[]{a,b};
+        var roots=new[]{a.Root,b.Root};
+        var hosts=new[]{a,b};
+        var cmd=new HashSet<string>[2];
+        var pass=new RoundPass[2];
+        // Explicit screenpack contract: start.waittime=2, ctrl.time=2,
+        // advance every action tick, no skip. stepRoundState precedes action.
+        int remaining=a.OwnedRound!.Countdown;
+        if(remaining>0)
+        {
+            bool asserted=a.OwnedRound.Intro||b.OwnedRound!.Intro;
+            if(!(asserted&&remaining==3))remaining--;
+        }
+        int phase=remaining>3?0:remaining>0?1:2;
+        var queue=new List<RoundSlot>(6);
+        void Append(int seat,int id)
+        {
+            if(frame!=0||queue.Any(slot=>slot.Seat==seat&&slot.Helper==id))
+                throw new ArgumentException("Duplicate or late first-round helper.");
+            queue.Add(new(seat,id,2,queue.Count));
+        }
+        for(int i=0;i<2;i++)
+        {
+            var root=roots[i];
+            if(root.State==200)lib.Normal.Validate(root,frame);
+            if(hosts[i].OwnedRound!.Reaction is {} rx)lib.Receiver.Validate(rx);
+            if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
+            if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
+            queue.Add(new(i,0,root.State==200?5:root.State is 5000 or 5001 or 150 or 151?3:4,i));
+            if(root.Owned!.HelperId!=0)queue.Add(new(i,_display!.State,2,2+i*2));
+            if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));
+        }
+        queue.Sort((x,y)=>x.Priority!=y.Priority?y.Priority.CompareTo(x.Priority):x.SpawnOrder.CompareTo(y.SpawnOrder));
+        int oldCount=queue.Count;
+        // Command update and preparation happen before either root executes.
+        for(int i=0;i<2;i++)
+        {
+            int other=1-i;
+            var host=previous[i];
+            var f=roots[i];
+            var data=host.OwnedRound!;
+            InputBits raw=i==0?input.Player1:input.Player2;
+            if(raw is not(InputBits.None or InputBits.LightPunch or InputBits.Left or InputBits.Right)||
+               phase!=2&&raw!=0 || data.Reaction!=null&&raw!=0)
+                throw new ArgumentException("Unproved round input authority.");
+            if(phase==2&&data.Countdown>0)
+            {
+                if(f.State!=0)throw new ArgumentException("First-round control before authored intro exit.");
+                data=data with{Control=true};
+            }
+            data=data with{Countdown=remaining,Intro=false,HideBar=false,ThrowImmunity=false};
+            bool punch=raw==InputBits.LightPunch,edge=punch&&!host.Punch!.Held;
+            int dir=raw==InputBits.Right?f.Facing:raw==InputBits.Left?-f.Facing:0;
+            var commands=cmd[i]=new(StringComparer.Ordinal);
+            if(edge)commands.Add("x");
+            if(punch)commands.Add("holdx");
+            if(dir!=0)
+            {
+                if(host.Punch!.Held || (data.Guard!=null||data.GuardHit!=null ? dir!=-1||f.State==140 :
+                    !data.Control||f.State is not (0 or 20) || previous[other].Root.State!=0 &&
+                    !(dir==-1 && data.GuardReady && data.InGuardDistance && previous[other].Root.State==200)))
+                    throw new ArgumentException("Unlinked directional route.");
+                commands.Add(dir==1?"holdfwd":"holdback");
+                if(dir!=host.LastDirection)
+                {
+                    int last=dir==1?host.LastForwardFrame:host.LastBackFrame;
+                    if(last>=0&&frame-last<=(dir==1?ForwardTapWindow:BackTapWindow)+1)
+                        throw new ArgumentException("Unlinked double tap.");
+                    commands.Add(dir==1?"fwd":"back");
+                }
+            }
+            if(punch&&(f.State is not (0 or 200)||host.LastDirection!=0 || previous[other].Root.State==20))
+                throw new ArgumentException("Unproved punch transition.");
+            if(dir==-1&&data.GuardReady&&data.InGuardDistance&&data.Control&&f.State==20)
+            {
+                data=data with{Guard=lib.Guard.Enter()};
+                f=f with{State=120,PreviousState=20,Time=0};
+            }
+            else if(dir!=0&&f.State==0)f=f with{State=20,PreviousState=0,Time=0};
+            else if(dir==0&&f.State==20)f=f with{State=0,PreviousState=20,Time=0};
+            roots[i]=f;
+            hosts[i]=host with{Root=f,OwnedRound=data,Frame=frame+1,
+                LastDirection=dir,LastForwardFrame=dir==1?frame:host.LastForwardFrame,
+                LastBackFrame=dir==-1?frame:host.LastBackFrame,
+                Punch=new(punch,edge?frame:host.Punch!.LastPressFrame)};
+            pass[i]=new(this,i,hosts[i],phase,random,requests,Append,()=>pass[other].Data);
+        }
+        var trace=new ActualRunTrace();
+        for(int k=0;k<queue.Count;k++)
+        {
+            var slot=queue[k];
+            int i=slot.Seat,j=1-i;
+            var p=pass[i];
+            if(slot.Helper==0)
+            {
+                roots[i]=ActRoot(roots[i],roots[j],cmd[i],i,frame,null,SourceFront,random,trace,battle:p);
+                // Native life and power commit at the end of each root
+                // action, before the queued meter reads its owner's power.
+                var own=previous[i].OwnedRound!;
+                var other=previous[j].OwnedRound!;
+                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0})
+                {
+                    bool guarded=own.GuardHit!=null;
+                    var hit=lib.Normal.HitFor(previous[j].Root.PreviousState);
+                    roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
+                    p.Data=p.Data with{Damage=p.Data.Damage+(guarded?0:hit.Damage)};
+                    requests.Add(new(j,hit.Id,0,guarded?"block":"payment",guarded?0:hit.Damage));
+                }
+                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0})
+                {
+                    var hit=lib.Normal.HitFor(previous[i].Root.PreviousState);
+                    roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};
+                }
+                continue;
+            }
+            // The child has no movement prepare. Newborns do not participate
+            // in this tick's commandUpdate. Their body runs at their own slot.
+            if(slot.Helper==lib.Switch.State)
+            {
+                if(!p.Data.SwitchAlive)throw new ArgumentException("Revived command helper.");
+                var result=lib.Switch.Step(k>=oldCount,phase,cmd[i].ToArray(),k>=oldCount?[]:cmd[i].ToArray(),
+                    roots[i].Variables[59],(F(roots[j].PositionX)-F(roots[i].PositionX))*roots[i].Facing-2*SourceFront);
+                p.Data=p.Data with{SwitchAlive=result.Alive,SwitchTicks=p.Data.SwitchTicks+1};
+                if(!result.Alive)p.Aux(slot.Helper,0,"destroyself",slot.Helper,result.Var59);
+            }
+            else
+            {
+                var f=roots[i];
+                var o=f.Owned!;
+                if(slot.Helper!=o.HelperId||o.HelperTime!=frame)throw new ArgumentException("Foreign meter slot.");
+                var ids=_display!.StepRound(i,o.DisplayIds.ToArray(),f.Variables.ToArray(),f.Power,phase,f.State,
+                    (line,kind,x,y,z,w)=>p.Aux(slot.Helper,line,kind,x,y,z,w),out _,out _);
+                roots[i]=f with{Owned=o with{HelperTime=frame+1,DisplayIds=Array.AsReadOnly(ids)}};
+            }
+        }
+
+        for(int i=0;i<2;i++)
+        {
+            int j=1-i;
+            bool threat=roots[i].State==200 &&
+                (F(roots[j].PositionX)-F(roots[i].PositionX))*roots[i].Facing<lib.Normal.GuardDistance(roots[i].Time);
+            var defender=pass[j].Data;
+            pass[j].Data=defender with{InGuardDistance=threat,
+                GuardReady=cmd[j].Contains("holdback")&&(defender.Control||defender.Guard!=null||defender.GuardHit!=null)};
+            if(roots[i].Attack is not {HitDefActive:true} attack)continue;
+            bool guarded=defender.Guard!=null;
+            if(guarded)
+            {
+                if(!lib.Guard.Contact(roots[i].AirTime,roots[i].PositionX,roots[i].Facing,defender.Guard!.Value,roots[j].PositionX))continue;
+                if(!pass[j].Data.GuardReady||!threat)throw new ArgumentException("Guard release at contact.");
+            }
+            else if(roots[j].State==20&&roots[i].Time==1&&cmd[j].Contains("holdback")&&threat)
+            {
+                // First back-walk tick, before the previous guard flags
+                // can enter 120. AIR 200 has no active boxes on entry.
+                continue;
+            }
+            else
+            {
+                if(roots[j].State!=0 && !(roots[j].State==5001 && roots[i].PreviousState==200 &&
+                    pass[i].Data.LastContact<attack.EntryFrame))throw new ArgumentException("Unlinked simultaneous action.");
+                if(!lib.Normal.Contact(roots[i],roots[j]))continue;
+            }
+            var h=lib.Normal.HitFor(roots[i].PreviousState);
+            if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=2||
+               h.Pause!=0||h.GuardPause!=0)
+                throw new ArgumentException("Unproved extra payment or attacker pause.");
+            roots[i]=roots[i] with{Attack=attack with{HitDefActive=false}};
+            pass[i].Data=pass[i].Data with{MoveContact=1,Guarded=guarded,LastContact=frame};
+            if(guarded)
+            {
+                var clock=lib.Guard.EnterHit(defender.Guard!.Value,roots[j].Facing,Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake);
+                roots[j]=roots[j] with{State=150,Time=0,PreviousState=roots[j].State};
+                pass[i].Data=pass[i].Data with{Blocks=pass[i].Data.Blocks+1};
+                pass[j].Data=pass[j].Data with{Control=false,Guard=null,GuardHit=clock,Blocked=defender.Blocked+1};
+            }
+            else
+            {
+                var clock=lib.Receiver.Enter(roots[j].Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
+                roots[j]=roots[j] with{State=5000,Time=0,PreviousState=roots[j].State};
+                pass[i].Data=pass[i].Data with{Hits=pass[i].Data.Hits+1};
+                pass[j].Data=pass[j].Data with{Control=false,Reaction=clock,Received=defender.Received+1};
+            }
+            requests.Add(new(i,200,attack.HitDefSite,"sound",guarded?h.GuardSoundGroup:h.SoundGroup,
+                guarded?h.GuardSoundSample:h.SoundSample,-1));
+            pass[i].Aux(200,attack.HitDefSite,guarded?"guardspark":"hitspark",
+                guarded?h.GuardSpark:h.Spark,h.SparkX,h.SparkY,j);
+        }
+        SourceActualNeutralHostState Commit(int i)=>hosts[i] with{Root=roots[i],OwnedRound=pass[i].Data};
+        return (Commit(0),Commit(1));
+    }
+}

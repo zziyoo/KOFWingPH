@@ -37,7 +37,9 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public bool MixedRecovery {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MixedSession {get;init;}
-    internal FighterState Project(int id,int life)=>FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceOwnedRound? OwnedRound {get;init;}
+    internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
         Health=life-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
@@ -46,6 +48,11 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     };
     internal void ValidateProjection(FighterState fighter)
     {
+        if(OwnedRound is {} round)
+        {
+            round.CheckSeat(this,fighter);
+            return;
+        }
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
             MixedSession&&!MixedRecovery||MixedRecovery&&!MixedPayment||MixedPayment&&!MixedContact||MixedContact&&!MixedWhiff||MixedWhiff&&(!MixedNeutral||Root.Attack is {} mixedAttack&&Punch?.LastPressFrame!=mixedAttack.EntryFrame)||MixedNeutral&&((Punch!=null)!=MixedWhiff||ContactGeometry!=MixedContact||ContactSettlement!=MixedPayment||ContactRecovery!=MixedRecovery||ContactSession!=MixedSession||AttackProfile!=0||!MixedWhiff&&Root.Attack!=null||!MixedPayment&&(Root.Hit!=null||Root.ContactFreeze!=0)||!MixedSession&&Root.Session!=null||MixedContact&&!MixedSession&&Root.State==20||Root.State is not(0 or 20)&&!(MixedWhiff&&Root.State==200)&&!(MixedPayment&&Root.State==5000)&&!(MixedRecovery&&Root.State==5001)||Frame>(MixedSession?600:112)||!MixedPayment&&Root.Power!=0)||QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0&&!(ContactSettlement&&Root.Hit is {Paid:false})&&!(ContactRecovery&&Root.Hit is {Clock.Reaction.TerminalRequested:false}))||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry&&!QuietAttack||ContactSettlement&&(!QuietAttack||ContactSession&&AttackProfile!=57&&!MixedSession)||
                 (QuietWalk?(Root.State is not(0 or 20)&&!(QuietAttack&&(Root.State==200||AttackProfile is 205 or 56 or 57&&Root.State==205))&&!(ContactSettlement&&Root.State==5000)&&!(ContactRecovery&&Root.State==5001)||Frame>(AttackProfile==57||MixedSession?600:112)):(Root.State!=0||Frame>30)))||AttackProfile is not(0 or 201 or 205 or 230 or 48 or 49 or 56 or 57)||AttackProfile==57&&(!QuietAttack||!ContactRecovery||!ContactSession)||AttackProfile is 205 or 56&&(!QuietAttack||!ContactRecovery||ContactSession)||AttackProfile!=0&&AttackProfile is not(205 or 56)&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile is 201 or 205 or 230?AttackProfile:200)&&!(AttackProfile is 48 or 49&&Root.State==230)&&!(AttackProfile==49&&Root.State==201)&&!(AttackProfile is 56 or 57&&Root.State==205)||

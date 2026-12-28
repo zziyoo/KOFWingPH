@@ -248,6 +248,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
+        if(_battle!=null)throw new ArgumentException("First round requires the owned battle host.");
         if(HasQuietSource&&(power!=0||previous!=0||bank.Any(x=>x!=0)))throw new ArgumentException("Unproved quiet initial source bank.");
         var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));
         if(HasOwnedRoot)
@@ -331,9 +332,9 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null)
     {
-        var owned=HasOwnedRoot ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
+        var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         int lastSite=0;
         var bank=f.Variables.ToArray();f=f with{Variables=Array.AsReadOnly(bank)};
         object Eval(JsonElement e)
@@ -341,6 +342,7 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(battle!=null && battle.Resolve(kind!,key!,a,Eval,f,enemy) is {} resolved)return resolved;
             if(owned!=null && owned.Resolve(kind!,key!,a,Eval) is {} value)return value;
             if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
             if(kind=="string")return key!;
@@ -443,8 +445,13 @@ public sealed partial class SourceActualNeutralProgram
                 owned?.ObserveSite(state);
                 if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
-                if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
+                if(battle==null && (c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean()))throw new ArgumentException("Reached excluded controller modifier.");
                 var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
+                if(battle!=null)
+                {
+                    if(battle.Apply(state,lastSite,kind!,effect,bank,Eval,ref f))return;
+                    continue;
+                }
                 if(effect.ValueKind!=JsonValueKind.Object)throw new ArgumentException("Reached unlinked source controller at "+lastSite);
                 if(owned!=null)
                 {
@@ -536,6 +543,18 @@ public sealed partial class SourceActualNeutralProgram
             }
         }
         Run(-3);Run(-2);Run(-1);
+        if(battle!=null)
+        {
+            for(int depth=0;f.State is 5900 or 190;depth++)
+            {
+                if(depth>=2)throw new ArgumentException("Opening transfer cycle.");
+                int state=f.State;
+                f=battle.Header(f);
+                Run(state);
+                if(f.State==state)break;
+            }
+            return battle.Finish(f,enemy,input);
+        }
         if(owned!=null)return owned.Finish(_ownedMotion!,f,input);
         if(f.ContactFreeze>0)
             return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};

@@ -1,0 +1,67 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Simulation;
+
+public sealed partial class BattleSimulation
+{
+    private SourceActualNeutralProgram? _ownedBattle {get;init;}
+
+    public static BattleSimulation ForOwnedBattle(SourceActualNeutralProgram source,StageDefinition stage)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(stage);
+        if(!source.HasBattle || stage.MaximumFighterSeparation!=null ||
+            stage.MinimumFighterSeparation>FixedPoint.FromInt(56))
+            throw new ArgumentException("Unproved first-round source or geometry.");
+        var carrier=new FighterDefinition("HiddenSourceRound",[],
+            [],groundBodyWidths:new GroundBodyWidths(source.SourceFront,source.SourceBack));
+        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_ownedBattle=source};
+    }
+
+    public BattleState CreateOwnedBattleStart(float p1X,float p2X,int seed)
+    {
+        var source=_ownedBattle??throw new ArgumentException("Missing first-round source.");
+        return CommitOwned(source.BattleEntry(1,p1X),source.BattleEntry(-1,p2X),SourceRandomState.Begin(seed));
+    }
+
+    private BattleState CommitOwned(SourceActualNeutralHostState a,SourceActualNeutralHostState b,SourceRandomState random)
+    {
+        var source=_ownedBattle!;
+        float left=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MinX));
+        float right=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MaxX));
+        float x=BitConverter.UInt32BitsToSingle(a.Root.PositionX),y=BitConverter.UInt32BitsToSingle(b.Root.PositionX);
+        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||y-x<2*source.SourceFront+26 ||
+            x< -600 || y>600)
+            throw new ArgumentException("Unproved near, wall or contact geometry.");
+        string digest=SourceOwnedRound.Digest(a,b,random);
+        FighterState Seat(SourceActualNeutralHostState h,int id)=>
+            (h with{OwnedRound=h.OwnedRound! with{PairDigest=digest}}).Project(id,source.SourceLife);
+        var next=new BattleState(a.Frame,[Seat(a,0),Seat(b,1)],BattleState.CurrentStateVersion){SourceRandom=random};
+        next.ValidateActualNeutralHost();
+        return next;
+    }
+
+    private BattleStepResult StepOwnedBattle(BattleState state,FrameInput input)
+    {
+        state.ValidateActualNeutralHost();
+        if(state.Frame!=input.Frame||state.Frame>=600||
+           state.Fighter(0).SourceActualNeutralHost is not {OwnedRound:not null} a ||
+           state.Fighter(1).SourceActualNeutralHost is not {OwnedRound:not null} b)
+            throw new ArgumentException("Missing first-round pair, bad input frame or time bound.");
+        var random=new SourceRandomFrame(state.SourceRandom!.Value);
+        List<SourceActualRequest> requests=[];
+        var (one,two)=_ownedBattle!.RunBattle(a,b,input,random,requests);
+        var next=CommitOwned(one,two,random.State);
+        var events=requests.Select((r,i)=>new BattleEvent(input.Frame,input.Frame*BattleEvent.MaxEventsPerFrame+i,
+            r.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,
+                "sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
+                "payment"=>BattleEventType.Hit,"block"=>BattleEventType.Blocked,_=>throw new ArgumentException("Unknown battle event.")},
+            r.Seat,r.Kind is "payment" or "block"?1-r.Seat:r.Seat,"source-state-"+r.State,r.Kind=="payment"?r.Group:0)
+            {ActualSound=r.Kind=="sound"?new ActualSourceSoundCue(r.Group,r.Sample,r.Channel,r.Site):null,
+             ActualAux=r.Aux}).ToArray();
+        if(events.Length>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Source action request capacity.");
+        return new(state.Frame,next.Frame,input,next,events:events);
+    }
+}

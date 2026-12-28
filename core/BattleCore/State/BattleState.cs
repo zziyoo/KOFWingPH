@@ -43,6 +43,11 @@ public sealed record BattleState
             SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
             Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
             throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
+        if(Fighters.Any(f=>f.SourceActualNeutralHost!.OwnedRound!=null))
+        {
+            SourceOwnedRound.CheckPair(this,rng);
+            return;
+        }
         bool mixed=Fighters[0].SourceActualNeutralHost!.MixedNeutral;
         if(mixed!=Fighters[1].SourceActualNeutralHost!.MixedNeutral||Fighters[0].SourceActualNeutralHost!.MixedWhiff!=Fighters[1].SourceActualNeutralHost!.MixedWhiff||Fighters[0].SourceActualNeutralHost!.MixedContact!=Fighters[1].SourceActualNeutralHost!.MixedContact||Fighters[0].SourceActualNeutralHost!.MixedPayment!=Fighters[1].SourceActualNeutralHost!.MixedPayment||Fighters[0].SourceActualNeutralHost!.MixedRecovery!=Fighters[1].SourceActualNeutralHost!.MixedRecovery||Fighters[0].SourceActualNeutralHost!.MixedSession!=Fighters[1].SourceActualNeutralHost!.MixedSession||mixed&&Fighters[0].SourceActualNeutralHost!.Root.Owner==Fighters[1].SourceActualNeutralHost!.Root.Owner||!mixed&&(Fighters[0].SourceActualNeutralHost!.ContactGeometry!=Fighters[1].SourceActualNeutralHost!.ContactGeometry||
             Fighters[0].SourceActualNeutralHost!.ContactSettlement!=Fighters[1].SourceActualNeutralHost!.ContactSettlement||

@@ -94,9 +94,18 @@ public sealed class SourceOwnedCommonMotionProgram
     // The StateDef header executes here, after the negative states.
     internal SourceOwnedMotionStep StepPrepared(SourceOwnedMotionFrame f,int direction) => Execute(f,direction,true);
 
-    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared)
+    // A positive transfer retains the previous animation until the real
+    // state 0 ChangeAnim fires. The prior frame belongs to the same library.
+    internal SourceOwnedMotionStep EnterStanding(SourceOwnedMotionFrame f)
     {
-        Validate(f);
+        if(f.State!=0||f.Time!=0||f.Animation is not(190 or 200 or 5000 or 5005 or 140))
+            throw new ArgumentException("Unproved standing transfer.");
+        return Execute(f,0,true,true);
+    }
+
+    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool transfer=false)
+    {
+        if(!transfer)Validate(f);
         if(direction is not(-1 or 0 or 1))throw new ArgumentException("Unproved direction.");
         int state=direction==0?0:20;
         if(prepared && state!=f.State)throw new ArgumentException("Unproved prepared movement state.");
