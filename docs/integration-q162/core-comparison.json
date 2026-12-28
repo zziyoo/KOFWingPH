@@ -1,0 +1,50 @@
+{
+  "baseline": {
+    "Passed": 6907,
+    "Failed": 125,
+    "NotExecuted": 26
+  },
+  "candidate": {
+    "Passed": 6935,
+    "Failed": 115,
+    "NotExecuted": 26
+  },
+  "baselineTotal": 7058,
+  "candidateTotal": 7076,
+  "missing": [],
+  "added": [
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewEventPayloadsAreRejectedBeforeWriting(sound: False)",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewEventPayloadsAreRejectedBeforeWriting(sound: True)",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"OpeningGraphSchedule\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"OwnedSchedule\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"PublicOpeningRequests\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"RugalOpeningSchedule\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"RugalOwnedSchedule\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.Simulation.BattleStepResult), name: \"RugalReactionGeometry\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.State.BattleState), name: \"SourceOpeningGraph\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.State.FighterState), name: \"SourceActualNeutralHost\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.State.FighterState), name: \"SourceGroundHitReaction\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.State.FighterState), name: \"SourceGuardReaction\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.NewSourceFieldsAreAbsentWhenInactiveAndRejectedWhenPresent(owner: typeof(NewKOF.BattleCore.State.FighterState), name: \"SourceRugalOwnedHost\")",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.OrdinaryStepWorksInBothEncodingsWithFrozenVersion",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.SourceOnlyEventsCannotBeWrittenAsLegacyEvents(kind: SourceActualAuxRequested)",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.SourceOnlyEventsCannotBeWrittenAsLegacyEvents(kind: SourceActualSoundRequested)",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.SourceOnlyEventsCannotBeWrittenAsLegacyEvents(kind: SourceGroundHitDamage)",
+    "NewKOF.BattleCore.Tests.Q162ReplayLayoutTests.SourceOnlyEventsCannotBeWrittenAsLegacyEvents(kind: SourceGuardDamage)"
+  ],
+  "fixed": [
+    "NewKOF.BattleCore.Tests.Q2ReplayTests.FirstKMatchPreservesTheSampleAcrossPruningAndRollback",
+    "NewKOF.BattleCore.Tests.Q2ReplayTests.NondefaultExtensionsCannotEnterEitherHistoricalEncoding",
+    "NewKOF.BattleCore.Tests.Q2ReplayTests.PassivePairHasExactlyTheImplicitEmptyFirstRoundDomain",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 0, name: \"miss\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 0, name: \"nearGuardWall\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 0, name: \"pause\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 1, name: \"control\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 1, name: \"near\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q4BranchChecksConfirmationsAndBothWireFormats(seat: 1, name: \"super\")",
+    "NewKOF.BattleCore.Tests.R19CommandBranchTests.Q5CounterProjectionIsLimitedToTheOldWitnessAndValidHitKinds"
+  ],
+  "changedNotFixed": [],
+  "newNonpassing": [],
+  "outcomeMatrixSHA256": "4a829f5d3d98b0ab59e0222fb646ad84653f5b6e71b439b9725bee65fd6e2423"
+}

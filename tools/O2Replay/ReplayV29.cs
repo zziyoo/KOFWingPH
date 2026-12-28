@@ -25,7 +25,7 @@ internal static class ReplayV29
         [typeof(BattleState)] = [
             "RootThrow", "ImportedThrow", "NormalThrow", "SourceObjects", "SourceOpening", "SourceRandom",
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
-            "SourceTargetRoundSerial", "SourceTargetSelection"],
+            "SourceTargetRoundSerial", "SourceTargetSelection", "SourceOpeningGraph"],
         [typeof(LaunchReactionProfile)] = ["GroundSlam"],
         [typeof(ProjectileState)] = ["IsHelperReturn"],
         [typeof(FighterState)] = [
@@ -33,14 +33,18 @@ internal static class ReplayV29
             "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
             "SourceCommandClock", "SourceEntryLife", "SourceLocalPaletteFx", "SourceNeutral",
             "PendingNativeRoundAir", "PendingNativeRoundContext", "LastHitContactEpoch",
-            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet"],
+            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet",
+            "SourceGuardReaction", "SourceGroundHitReaction", "SourceActualNeutralHost", "SourceRugalOwnedHost"],
         [typeof(RecognitionState)] = ["_stepCommandGate"],
         [typeof(RoundOutroState)] = [
             "WinnerTick", "WinnerBranch", "SelectorRound", "KnockoutWaitSourceId", "SourceExit"],
         [typeof(ScriptedPauseState)] = ["BufferSourceCommandsThisTick"],
         [typeof(SuperPauseState)] = ["EndCommandBufferFrames"],
-        [typeof(BattleStepResult)] = ["RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions"],
-        [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase"],
+        [typeof(BattleStepResult)] = [
+            "RootTraces", "ReceiverObservation", "ObjectContacts", "TargetAcquisitions",
+            "OwnedSchedule", "PublicOpeningRequests", "RugalOwnedSchedule", "RugalOpeningSchedule",
+            "RugalReactionGeometry", "OpeningGraphSchedule"],
+        [typeof(BattleEvent)] = ["SourceObjectId", "CounterPhase", "ActualSound", "ActualAux"],
         [typeof(AttackContactBox)] = ["SourceObjectId"],
         [typeof(EventAnchor)] = ["SourceObjectId"]
     };
@@ -103,6 +107,12 @@ internal static class ReplayV29
     {
         if (value is BattleState state && state.StateVersion != 30)
             throw new NotSupportedException($"O2 expects the ordinary Q state, got v{state.StateVersion}.");
+        // Source-only settlement and presentation events have no historical
+        // event kind, even when a caller supplies no auxiliary payload.
+        if (value is BattleEvent { Type: BattleEventType.SourceGuardDamage or
+            BattleEventType.SourceGroundHitDamage or BattleEventType.SourceActualSoundRequested or
+            BattleEventType.SourceActualAuxRequested })
+            throw new NotSupportedException("Source-only battle event has no v29 encoding.");
         foreach (var field in checks)
         {
             var extension = field.GetValue(value);

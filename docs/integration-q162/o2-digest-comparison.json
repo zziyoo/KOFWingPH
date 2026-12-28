@@ -1,0 +1,83 @@
+{
+  "files": {
+    "n2-off.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "rawMatched": true,
+      "matched": true
+    },
+    "n2-on.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "rawMatched": true,
+      "matched": true
+    },
+    "legacy-off.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "rawMatched": true,
+      "matched": true
+    },
+    "legacy-on.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "rawMatched": true,
+      "matched": true
+    },
+    "n2-off.checkpoints": {
+      "bytes": 122434,
+      "sha256": "17e4c04b52091bd3233826325c014b36a6973e0f9d6af329003d327e74d9ae6e",
+      "rawMatched": false,
+      "crlfProjection": {
+        "bytes": 129636,
+        "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+      },
+      "matched": true
+    },
+    "n2-on.jsonl.poses": {
+      "bytes": 298556,
+      "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06",
+      "rawMatched": true,
+      "matched": true
+    },
+    "roster.bin": {
+      "bytes": 11386899,
+      "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0",
+      "rawMatched": true,
+      "matched": true
+    }
+  },
+  "fixtureFiles": {
+    "TerryDemo.cs": {
+      "sha256": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+      "matched": true
+    },
+    "BattleCheckpoint.cs": {
+      "sha256": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d",
+      "matched": true
+    }
+  },
+  "logs": {
+    "legacy-off": "next: frames=180 hitstop=13 super=0 samples=0 lag=0 2:MoveStarted:TerryStandLightPunch205 5:AttackActive:TerryStandLightPunch205 5:Hit:TerryStandLightPunch205 5:HitstunStarted:TerryStandLightPunch205",
+    "legacy-on": "next: frames=180 hitstop=13 super=0 samples=24 lag=0 2:MoveStarted:TerryStandLightPunch205 5:AttackActive:TerryStandLightPunch205 5:Hit:TerryStandLightPunch205 5:HitstunStarted:TerryStandLightPunch205",
+    "n2-off": "TOTAL frames=7202 events=356 samples=0 pauses=6 KO=6",
+    "n2-on": "TOTAL frames=7202 events=356 samples=120 pauses=6 KO=6",
+    "roster": "{\"MoveStarted\":3632,\"AttackActive\":2385,\"Hit\":1552,\"Blocked\":646,\"HitstunStarted\":1552,\"BlockstunStarted\":646,\"Knockout\":129,\"DoubleKnockout\":1,\"RoundEnded\":162,\"ThrowAttempt\":201,\"ThrowHit\":155,\"StrikeClash\":1,\"ProjectileHit\":468,\"ProjectileBlocked\":245,\"ProjectileClash\":8,\"TimeOver\":32,\"ThrowTech\":44,\"ThrowDamage\":144,\"ThrowRelease\":135}"
+  },
+  "frames": {
+    "N": 1466,
+    "N2": 7202,
+    "K": 316087
+  },
+  "totalFrames": 324755,
+  "legacyFrameCounts": {
+    "off": 1466,
+    "on": 1466
+  },
+  "legacyTotalsMatched": true,
+  "rosterEventsMatched": true,
+  "probeMatched": true,
+  "n2TotalsMatched": true,
+  "allDigestsMatched": true,
+  "allFixturesMatched": true
+}
