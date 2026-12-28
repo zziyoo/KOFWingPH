@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.CastPower!=second.CastPower)throw new ArgumentException("Incompatible opening power.");
+        if(first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery)throw new ArgumentException("Incompatible opening power.");
         if((first.HasPublicEntry || second.HasPublicEntry) &&
             (!session || first.PublicBirth==null || second.PublicBirth==null ||
              stage.MinX!=FixedPoint.FromInt(-600) || stage.MaxX!=FixedPoint.FromInt(600)))
@@ -165,7 +165,7 @@ public sealed partial class BattleSimulation
         if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
-        if(opening?.Cast?.StartPower!=source.CastPower)throw new ArgumentException("Foreign parent cast.");
+        if(opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
         bool casting=!entering && opening?.Cast!=null;

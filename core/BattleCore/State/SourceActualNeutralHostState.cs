@@ -41,12 +41,19 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public SourceOwnedRound? OwnedRound {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicRound? PublicRound {get;init;}
+    private SourceLiveRecoveryFrame? Fall=>!QuietSource && PublicRound?.Cast?.Recovery is {ReturnFrame:<0} c?c.Cursor:null;
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
+        PositionY=Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
+        VelocityY=Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
         Health=life-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        LogicState=Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
-        StunRemainingFrames=Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
+        LogicState=Fall!=null?Root.State switch
+        {
+            5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
+            _=>FighterLogicState.Knockdown
+        }:Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
+        StunRemainingFrames=Fall!=null && Root.State>=5100?Math.Max(1,Fall.DownTime):Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
     };
     internal void ValidateProjection(FighterState fighter)
     {

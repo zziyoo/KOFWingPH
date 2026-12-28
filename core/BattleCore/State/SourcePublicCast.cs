@@ -14,11 +14,15 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
     int Pause=0,int Buffer=0,int MoveTime=0,int Flash=0,int Protected=0,int Tint=0,
     SourceParentHelper? Helper=null, SourceCastEffect? Effects=null, SourceCastReceipt? Contact=null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCastRecovery? Recovery {get;init;}
+
     internal void Check(SourceActualNeutralHostState h,FighterState fighter)
     {
         var r=h.Root;
         bool subject=h.QuietSource;
         var hit=Contact;
+        bool launched=Recovery?.Cursor!=null;
         if(h.PublicRound?.Birth?.Slot!=1 || StartPower is not(0 or 1000) ||
            FirstForward < -1 || Turn < -1 || Press < -1 || FirstForward>=h.Frame || Turn>=h.Frame || Press>=h.Frame ||
            Turn>=0 && (FirstForward<0 || Turn-FirstForward is not(13 or 15)) ||
@@ -27,18 +31,19 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
            Tint is <0 or >27 || Buffer is not(0 or -33 or 32 or -2 or 1) ||
            Helper is {} o && (o.State!=2020 || o.Id!=2000 || o.Time is <1 or >34 ||
               o.HitSite!=257 || o.Override!=2025 || !SourceFloat32.Finite(o.X) || o.BindWrites!=Math.Min(o.Time,21)) ||
-           hit!=null && (Helper==null || hit.Boundary.Frame>=h.Frame || hit.Boundary.Attacker!=(subject?fighter.Id:1-fighter.Id) ||
+           hit!=null && (Helper==null && (!launched || Recovery!.RetiredFrame<0) || hit.Boundary.Frame>=h.Frame || hit.Boundary.Attacker!=(subject?fighter.Id:1-fighter.Id) ||
               hit.Boundary.Defender!=1-hit.Boundary.Attacker || hit.Damage!=250 || hit.GivePower!=150 ||
-              hit.Shake!=10 || hit.VelocityX!=-5 || hit.VelocityY!=-5.5f || hit.HitTime is not(12 or 13) ||
+              hit.Shake!=10 || hit.VelocityX!=-5 || hit.VelocityY!=-5.5f || (launched?hit.HitTime!=Math.Max(-1,12-Recovery!.Cursor!.ActiveTicks):hit.HitTime is not(12 or 13)) ||
               hit.Boundary.SourceOwner!=SourceMixedOpening.FirstRoot || hit.Boundary.ReceiverOwner!=SourceMixedOpening.SecondRoot ||
-              hit.Boundary.SourceSite!=Helper.HitSite || hit.Boundary.OverlapX<0 || hit.Boundary.OverlapY<0 ||
+              hit.Boundary.SourceSite!=(Helper?.HitSite??257) || hit.Boundary.OverlapX<0 || hit.Boundary.OverlapY<0 ||
               hit.Paid!=(h.Frame>hit.Boundary.Frame+1)) ||
-           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower))
+           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new()})
             throw new ArgumentException("Invalid parent command, helper or target clock.");
         if(h.PublicRound.Countdown>0)return;
-        if(r.State is not(0 or 20 or 200 or 2000 or 2010 or 5000) ||
-           (!subject && r.State!=(hit==null?0:5000)) || subject && r.State==5000 ||
-           (r.State==200)!=(r.Attack!=null) || r.State==200 && StartPower!=0 ||
+        Recovery?.Validate(this,h);
+        if(subject && r.State is not(0 or 20 or 200 or 2000 or 2010) ||
+           !subject && !launched && r.State!=(hit==null?0:5000) ||
+           (r.State==200)!=(r.Attack!=null) || subject && r.State==200 && StartPower!=0 ||
            subject && Helper!=null && r.State!=2010 ||
            r.State is 2000 or 2010 && (StartPower==0 || Press<0 || r.Animation!=r.State || r.AirTime!=r.Time) ||
            r.State==5000 && (hit==null || r.Time>hit.Shake || hit.HitTime!=(r.Time==hit.Shake?12:13) ||

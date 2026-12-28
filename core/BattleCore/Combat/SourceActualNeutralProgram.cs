@@ -601,7 +601,7 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
-        if(cast!=null && f.State is 2000 or 2010 or 5000)
+        if(cast!=null && (f.State is 2000 or 2010 or 5000 || cast.IsFalling(f)))
         {
             cast.Execute(this,ref f,seat,Eval,All);
             if(f.State!=0)return f;

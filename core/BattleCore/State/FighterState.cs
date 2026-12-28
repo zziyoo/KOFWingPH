@@ -400,6 +400,7 @@ public readonly record struct FighterState(
         // bounce clock. A launch can begin stationary and cross the floor
         // before the CNS landing transfer. Its binary32 Y remains authoritative.
         var sourceFall=SourceActualNeutralHost?.OwnedRound?.Match?.Lethal;
+        bool publicFall=SourceActualNeutralHost is {QuietSource:false,PublicRound.Cast.Recovery:{Cursor:not null,ReturnFrame:<0}};
         if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun
             or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack)
         {
@@ -414,14 +415,14 @@ public readonly record struct FighterState(
             }
             else
             {
-                if (sourceFall==null && PositionY < FixedPoint.Zero &&
+                if (sourceFall==null && !publicFall && PositionY < FixedPoint.Zero &&
                     LaunchReaction is not { Phase: LaunchReactionPhase.Bounce, Profile.GroundSlam: not null })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
                 // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
                 // 仍在下降（vy < 0）表示击飞已到达地面坐标（含脚本空中运动的最后一个 tick 被
                 // 判定为空中目标），由下一帧的空中积分立即落地。
-                if (sourceFall==null && PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                if (sourceFall==null && !publicFall && PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
                     LaunchReaction is not { GroundCrossed: true })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击且高度为 0，但垂直速度为 0" +
@@ -436,7 +437,7 @@ public readonly record struct FighterState(
                     $"角色 {Id} 处于空中状态 {LogicState} 但携带地面击退摩擦 {KnockbackFriction}。");
         }
         else if (LogicState==FighterLogicState.Knockdown &&
-                 (sourceFall is {Posture:"L"} ||
+                 (sourceFall is {Posture:"L"} || publicFall ||
                   SourceActualNeutralHost is {Root.State:5100 or 5101 or 5110 or 5120,
                       OwnedRound:{Foreign:false,Match.Special.Recovery:not null}} ||
                   SourceActualNeutralHost is {Root.State:5100 or 5101 or 5110,
