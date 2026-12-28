@@ -61,7 +61,11 @@ public sealed partial class SourceActualNeutralProgram
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
             OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
                 Match=_match==null?null:new(MatchDigest,_match.Start(1,0,0),h.Root.PositionX,facing,[])
-                    {AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null},
+                    {AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null,
+                     PeerVictoryOwner=_match.PeerVictory==null?null:SourcePeerVictory.Digest,
+                     OwnedKoOwner=_match.OwnedKo==null?null:SourceOwnedKnockout.Digest,
+                     Defense=!foreign&&_match.PeerVictory!=null?new():null,
+                     AirHitFrame=!foreign&&_match.Jump.HasContact?-1:null},
                 Duel=HasRoundSession?new(facing){RollOwner=HasCrossing?SourcePeerRoll.Digest:null}:null}};
     }
 

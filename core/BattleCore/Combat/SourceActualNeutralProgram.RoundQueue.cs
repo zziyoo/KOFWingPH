@@ -16,8 +16,10 @@ public sealed partial class SourceActualNeutralProgram
         ValidateMatch(a,b);
         if(a.OwnedRound!.Match?.Clock.Over==true)
         {
-            a=_match!.Restart(this,a);
-            b=_match.Restart(this,b);
+            int Skipped(SourceOwnedRound d)=>d.Duel!.FrozenTicks+Math.Max(0,(d.Match!.OwnedKnockout?.ActiveTicks??0)-1);
+            int skipped=Skipped(a.OwnedRound)+Skipped(b.OwnedRound!);
+            a=_match!.Restart(this,a,skipped);
+            b=_match.Restart(this,b,skipped);
         }
         if(_match!=null)
         {
@@ -142,29 +144,39 @@ public sealed partial class SourceActualNeutralProgram
             {
                 roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j],cmd[i]) :
                     ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
+                if(p.Data.Match?.Defense!=null)
+                    p.ApplyDefense(roots[i]);
                 // Native life and power commit at the end of each root
                 // action, before the queued meter reads its owner's power.
                 var own=previous[i].OwnedRound!;
                 var other=previous[j].OwnedRound!;
-                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Knockout is {ActiveTicks:0})
+                if(own.Reaction is {ActiveTicks:0} || own.GuardHit is {ActiveTicks:0} || own.Match?.Lethal is {ActiveTicks:0})
                 {
                     bool guarded=own.GuardHit!=null;
                     var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
                     int damage=guarded?0:_session!=null?_session.Contact.Damage(own.Foreign,hit.Damage):
                         own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
-                    if(own.Match?.Knockout is {ActiveTicks:0})
+                    if(own.Match?.Lethal is {ActiveTicks:0})
                     {
-                        int life=Foreign!.SourceLife-p.Data.Damage;
+                        int life=(own.Foreign?Foreign!:this).SourceLife-p.Data.Damage;
                         if(life<=0||damage<life)throw new ArgumentException("Unfunded lethal receipt.");
                         damage=life;
-                        var sound=_match!.Peer.GetProperty("koSound");
-                        requests.Add(new(i,roots[i].State,0,"sound",sound[0].GetInt32(),sound[1].GetInt32(),-1));
+                        if(own.Foreign)
+                        {
+                            var sound=_match!.Peer.GetProperty("koSound");
+                            requests.Add(new(i,roots[i].State,0,"sound",sound[0].GetInt32(),sound[1].GetInt32(),-1));
+                        }
+                        else
+                        {
+                            var sound=_match!.OwnedKo!.KoSound;
+                            requests.Add(new(i,roots[i].State,0,"sound",sound.Group,sound.Sample,-1));
+                        }
                     }
                     p.Data=p.Data with{Damage=p.Data.Damage+damage};
                     requests.Add(new(j,own.Duel?.OriginState??hit.Id,0,guarded?"block":"payment",damage));
                 }
-                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Knockout is {ActiveTicks:0})
+                if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0} || other.Match?.Lethal is {ActiveTicks:0})
                 {
                     var hit=_session?.Incoming(other)??lib.Normal.HitFor(previous[i].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(other.GuardHit!=null?hit.GuardAttackPower:hit.AttackPower)};
@@ -256,6 +268,7 @@ public sealed partial class SourceActualNeutralProgram
         if(_match!=null)
         {
             int actor=pass[0].Data.Foreign?1:0;
+            if(pass[actor].Data.Match!.OwnedKnockout!=null)actor=1-actor;
             var d=pass[1-actor].Data;
             pass[1-actor].Data=d with{Match=d.Match! with{Clock=pass[actor].Data.Match!.Clock}};
         }

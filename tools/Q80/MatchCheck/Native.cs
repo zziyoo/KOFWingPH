@@ -160,7 +160,7 @@ internal sealed class Native
             var air=match.Jump!.Air!;
             Check("air id",I("hitdef"),air.HitId);
             Check("air attribute",I("hitdef",1),air.Attribute);
-            Check("air active",I("hitdef",2),air.HitDefActive?1:0);
+            Check("air atktmp",I("hitdef",2),air.HitDefActive||air.Consumed?1:0);
             Check("air ClsnCheck",I("hitdef",3),air.P2ClsnCheck);
             Check("air raw damage",I("hitdef",4),air.RawDamage);
             Check("air guard damage",I("hitdef",5),0);
@@ -192,6 +192,8 @@ internal sealed class Native
         // -1 is an anonymous impact spark. The owned bank retains only
         // the distinct named meter objects, in controller creation order.
         string Named(string key) => string.Join("/", data[key].Where(v => v != "" && v != "-1"));
+        if(match.Jump?.Connected==true)
+            Check("aerial impact lifetime",data["fxA"].Count(v=>v=="-1"),match.Sparks.Count);
         Check("A named Explods", Named("fxA"), string.Join("/", meter.DisplayIds));
         Check("D named Explods", Named("fxD"), "");
         _tick++;

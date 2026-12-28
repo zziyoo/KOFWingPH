@@ -55,7 +55,7 @@ public sealed partial class BattleSimulation
         if(source.HasRoundSession&&x>y)(x,y)=(y,x);
         int minimum=source.SourceFront+(source.Foreign??source).SourceFront+(source.HasRoundSession?1:26);
         bool suppressed=source.HasCrossing&&(a.OwnedRound!.Duel!.Crossing?.NoPush==true||b.OwnedRound!.Duel!.Crossing?.NoPush==true);
-        int margin=a.OwnedRound?.Match?.Knockout!=null||b.OwnedRound?.Match?.Knockout!=null?0:32;
+        int margin=a.OwnedRound?.Match?.Lethal!=null||b.OwnedRound?.Match?.Lethal!=null?0:32;
         if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+margin||y>right-margin||!suppressed&&y-x<minimum ||
             x< -600 || y>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
@@ -75,7 +75,7 @@ public sealed partial class BattleSimulation
     private BattleStepResult StepOwnedBattle(BattleState state,FrameInput input)
     {
         state.ValidateActualNeutralHost();
-        if(state.Frame!=input.Frame||state.Frame>=(_ownedBattle!.HasMatch?SourceMatchSeat.MaxFrames:600)||
+        if(state.Frame!=input.Frame||state.Frame>=_ownedBattle!.BattleFrameLimit||
            state.Fighter(0).SourceActualNeutralHost is not {OwnedRound:not null} a ||
            state.Fighter(1).SourceActualNeutralHost is not {OwnedRound:not null} b)
             throw new ArgumentException("Missing first-round pair, bad input frame or time bound.");

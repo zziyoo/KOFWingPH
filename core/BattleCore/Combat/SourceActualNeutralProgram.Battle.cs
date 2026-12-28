@@ -87,6 +87,16 @@ public sealed partial class SourceActualNeutralProgram
         private int meter;
         private uint float1;
         private bool noAirGuard,noJuggle,defence;
+        private uint customDefense=Bits(1);
+
+        // The ordered globals select the last applicable DefenceMulSet.
+        // char.go applies it only in H while defenseMulDelay is set. Damage
+        // has already been selected on the preceding collision tick.
+        internal void ApplyDefense(SourceActualNeutralFrame f)
+        {
+            var match=Data.Match!;
+            Data=Data with{Match=match with{Defense=program._match!.Defense(f,Data)}};
+        }
         internal RoundPass(SourceActualNeutralProgram p,int id,SourceActualNeutralHostState host,
             int phase,SourceRandomFrame rng,List<SourceActualRequest> events,Action<int,int> append,Func<SourceOwnedRound> other)
         {
@@ -114,7 +124,12 @@ public sealed partial class SourceActualNeutralProgram
                     "life"=>(float)(program.SourceLife-Data.Damage),"teamside"=>(float)(seat+1),
                     "roundno"=>(float)(Data.Match?.Clock.Number??1),
                     "roundsexisted"=>(float)((Data.Match?.Clock.Number??1)-1),
-                    "winko" or "win"=>round>=3?1f:0f,
+                    "winko" or "win"=>round>=3&&Data.Match?.OwnedKnockout==null?1f:0f,
+                    "alive" when Data.Match!=null=>Data.Damage<program.SourceLife?1f:0f,
+                    "pos y" when Data.Match?.OwnedKnockout is {} fatal=>F(fatal.PositionY),
+                    "vel y" when Data.Match?.OwnedKnockout is {} ko=>F(ko.VelocityY),
+                    "animtime" when Data.Match?.OwnedKnockout!=null&&f.Animation>=5000=>
+                        (float)program._match!.OwnedKo!.AnimTime(f.Animation,f.AirTime),
                     "pos y" when Data.Match?.Jump is {} jump=>F(jump.PositionY),
                     "vel y" when Data.Match?.Jump is {} leap=>F(leap.VelocityY),
                     "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600=>
@@ -122,7 +137,7 @@ public sealed partial class SourceActualNeutralProgram
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
                     "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??0),
                     "numenemy" or "palno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
-                    "numpartner" or "hitpausetime"=>0f,
+                    "numpartner"=>0f,"hitpausetime"=>(float)f.ContactFreeze,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),
                     "p2statetype" when Session!=null=>Posture(peer()),
@@ -147,12 +162,12 @@ public sealed partial class SourceActualNeutralProgram
                     int h=(int)N(0);
                     return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
-                if(key=="numtarget")return N(0)==(f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
+                if(key=="numtarget")return N(0)==(f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
                     {
-                        "damage"=>Data.Reaction is {ActiveTicks:0}?(float)(Session==null?lib.Normal.Hit.Damage:Session.Incoming(Data).Damage):0f,
-                        "animtype"=>0f,_=>null
+                        "damage"=>Data.Reaction is {ActiveTicks:0}||Data.Match?.OwnedKnockout is {ActiveTicks:0}?(float)(Session==null?lib.Normal.Hit.Damage:Session.Incoming(Data).Damage):0f,
+                        "animtype"=>Data.Match?.OwnedKnockout!=null?(float)SourceOwnedKnockout.FallAnimType:0f,_=>null
                     };
                 if(key=="ifelse"){float c=N(0),a=N(1),b=N(2);return c!=0?a:b;}
             }
@@ -200,6 +215,12 @@ public sealed partial class SourceActualNeutralProgram
                     if(index<0||index>=win.Elements(f.Animation))return 0f;
                     tick=win.ElementTime(f.Animation,f.AirTime,index+1);
                 }
+                else if(f.Animation>=5000&&Data.Match?.OwnedKnockout!=null)
+                {
+                    var action=program._match!.OwnedKo!;
+                    if(index<0||index>=action.Elements(f.Animation))return 0f;
+                    tick=action.ElementTime(f.Animation,f.AirTime,index+1);
+                }
                 else if(f.Animation>=5000)
                 {
                     if(index<0||index>=lib.Receiver.Elements(f.Animation))return 0f;
@@ -237,7 +258,10 @@ public sealed partial class SourceActualNeutralProgram
                     }
                     break;
                 case "defencemulset":
-                    if(Value()!=1)throw new ArgumentException("Outside the verified life range.");
+                    float factor=Value();
+                    if(factor<=0||factor!=1&&Data.Match?.Defense==null)
+                        throw new ArgumentException("Outside the verified life range.");
+                    customDefense=Bits(1f/factor);
                     defence=true;break;
                 case "varrangeset":
                     if(state!=5900||frame!=0)throw new ArgumentException("Late variable reset.");
@@ -320,17 +344,28 @@ public sealed partial class SourceActualNeutralProgram
             }
             else
             {
-                if(!defence||!noAirGuard||!noJuggle||meter!=program._display!.State)
+                if(defence!=(f.ContactFreeze==0)||!noAirGuard||!noJuggle||meter!=program._display!.State)
                     throw new ArgumentException("Incomplete first-round global pass.");
-                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=Bits(1),DefenseMulDelay=true,
+                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=defence?customDefense:o.CustomDefense,DefenseMulDelay=defence||o.DefenseMulDelay,
                     NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
             }
             if(Data.Match is {} match)
             {
+                if(match.OwnedKnockout is {} fatal)
+                {
+                    var body=program._match!.OwnedKo!;
+                    bool over=program._match.MatchOver(match.Clock);
+                    var cursorKo=body.Step(ref f,fatal,seat,requests,over);
+                    Data=Data with{Match=match with{OwnedKnockout=cursorKo,KoExplod=body.ExplodId(f,cursorKo,over)}};
+                    return f;
+                }
                 if(match.Jump is {} jump)
                 {
+                    bool paused=f.ContactFreeze>0;
                     var next=program._match!.Jump.Step(ref f,jump,input.Contains("holdup"),seat,requests,random);
-                    Data=Data with{Control=next?.Control??true,Match=match with{Jump=next}};
+                    Data=Data with{Control=next?.Control??true,Match=match with{Jump=next},
+                        MoveContact=f.State==600&&jump.Connected?Data.MoveContact+(paused?0:1):0,
+                        Duel=paused?Data.Duel! with{FrozenTicks=Data.Duel.FrozenTicks+1}:Data.Duel};
                     if(next!=null)return f;
                 }
                 if(f.State==5900&&match.Clock.Number==2&&Data.Countdown>0)
@@ -427,7 +462,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(!step.Reaction.DefenceReset || step.Reaction.ReturnState!=0)
                     throw new ArgumentException("Unproved recovery transfer.");
                 Data=Data with{Reaction=null,Control=true};
-                f=f with{State=0,Time=0,PreviousState=r.State};
+                f=f with{State=0,Time=0,PreviousState=r.State,Owned=f.Owned! with{CustomDefense=Bits(1)}};
             }
             if(f.State is not(0 or 20))throw new ArgumentException("Unlinked normal successor.");
             var cursor=new SourceOwnedMotionFrame(motion.Owner,f.State,f.Time,f.Animation,f.AirTime,

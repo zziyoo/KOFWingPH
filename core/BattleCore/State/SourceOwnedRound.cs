@@ -120,7 +120,7 @@ public sealed partial record SourceOwnedRound(
         var b=state.Fighter(1).SourceActualNeutralHost!;
         if(a.OwnedRound is not {} x||b.OwnedRound is not {} y||x.Countdown!=y.Countdown||
            x.MixedOwner!=y.MixedOwner||x.MixedOwner!=null&&x.Foreign==y.Foreign||
-           x.Hits!=y.Received||y.Hits!=x.Received||x.Blocks!=y.Blocked||y.Blocks!=x.Blocked||x.Hits+y.Hits+x.Blocks+y.Blocks>(x.Match!=null?SourceMatchSeat.MaxContacts:x.Duel==null?2:8)||
+           x.Hits!=y.Received||y.Hits!=x.Received||x.Blocks!=y.Blocked||y.Blocks!=x.Blocked||x.Hits+y.Hits+x.Blocks+y.Blocks>(x.Match!=null?x.Match.ContactLimit:x.Duel==null?2:8)||
            x.PairDigest!=y.PairDigest||x.PairDigest!=Digest(a,b,rng))
             throw new ArgumentException("Mismatched owned battle checkpoint.");
         if(x.Match!=null||y.Match!=null)CheckMatch(state,x,y);

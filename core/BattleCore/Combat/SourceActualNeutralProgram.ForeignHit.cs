@@ -29,14 +29,15 @@ public sealed partial class SourceActualNeutralProgram
 
     private SourceGroundHitClock ForeignHitClock(SourceActualNeutralProgram attacker, int facing, SourceDuelSeat? origin = null)
     {
+        bool air=origin?.OriginState==600&&attacker._session?.Air!=null;
         if (!IsForeignReceiver || _hitBody == null || attacker._battle == null || attacker.Owner != BattleDigest ||
-            attacker._archiveSha256 == _archiveSha256 || facing is not (-1 or 1) || (origin!=null && origin.OriginState is not (200 or 205)))
+            attacker._archiveSha256 == _archiveSha256 || facing is not (-1 or 1) || (origin!=null && !air && origin.OriginState is not (200 or 205)))
             throw new ArgumentException("Unproved incoming contact owner or entry.");
         // SourceOwnedNormal admits standing High/Light without ground fall.
         // The facing is opposed to the attacker, giving ghv.xvel its world sign.
-        var h = origin==null?attacker._battle.Normal.HitFor(0):
+        var h = air?attacker._session!.Air!.AirHit:origin==null?attacker._battle.Normal.HitFor(0):
             attacker._session!.Contact.Hit(true,origin.OriginPrevious,origin.OriginState);
-        if (h.Id != (origin?.OriginState??200) || h.Shake != 1 || h.Pause != 0 || !float.IsFinite(h.Velocity) ||
+        if (h.Id != (origin?.OriginState??200) || (!air && (h.Shake != 1 || h.Pause != 0)) || !float.IsFinite(h.Velocity) ||
             h.Velocity is >= 0 or < -32 || h.Slide != h.GroundHitTime || h.Slide is < 1 or > 60)
             throw new ArgumentException("Unproved foreign normal hit payload.");
         var contact = new SourceGroundHitContact(1, 0, Bits(h.Velocity * facing), facing, h.Slide, _stand, _crouch);
@@ -50,7 +51,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var clock = ForeignHitClock(attacker, facing, origin);
         var expected = clock.Enter(false);
-        if (cursor.ActiveTicks < 0 || cursor.ActiveTicks > expected.Hit + 1 || cursor.Reaction.TerminalRequested)
+        if (cursor.ActiveTicks < 0 || cursor.ActiveTicks > expected.Hit + expected.Shake || cursor.Reaction.TerminalRequested)
             throw new ArgumentException("Foreign receiver cursor beyond retirement.");
         for (int i = 0; i < cursor.ActiveTicks; i++)
         {

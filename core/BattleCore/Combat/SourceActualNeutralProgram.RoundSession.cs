@@ -15,6 +15,8 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record DuelLibrary(SourceDuelContact Contact,SourceOwnedGuard OwnGuard,
         SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
     {
+        internal SourceJump? Air {get;init;}
+
         // Near and far variants on each side have identical economic
         // terms (checked at load). A contact is payable on the next action.
         internal void ValidateLedger(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
@@ -25,15 +27,33 @@ public sealed partial class SourceActualNeutralProgram
                 var y=target.OwnedRound!;
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Knockout is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.GuardHit is {ActiveTicks:0}?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
                 int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
-                if(x.Damage!=Math.Min(x.Foreign?1200:1500,Hits(x)*Contact.Damage(x.Foreign,other.Damage))||
+                int damage=Hits(x)*Contact.Damage(x.Foreign,other.Damage);
+                if((x.Foreign?y:x).Match?.AirHitFrame is >=0 and int edge)
+                {
+                    var h=Air?.AirHit??throw new ArgumentException("Missing aerial authority.");
+                    if(!x.Foreign)frozen+=h.Pause-1-Math.Max(0,own.Pause-1);
+                    // Attack and receiver power are committed in different
+                    // queue slots on the first action following contact.
+                    if(actor.Frame>edge+1)
+                    {
+                        if(x.Foreign)
+                        {
+                            damage+=Contact.Damage(true,h.Damage)-Contact.Damage(true,other.Damage);
+                            power+=h.ReceivePower-other.ReceivePower;
+                        }
+                        else power+=h.AttackPower-own.AttackPower;
+                    }
+                }
+                if(x.Damage!=Math.Min(x.Foreign?1200:1500,damage)||
                     actor.Root.Power!=power||power>=3000||
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
-                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205):
+                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
+                        !(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
                         x.Duel.OriginState is not(200 or 201)))
                     throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
             }
@@ -45,6 +65,7 @@ public sealed partial class SourceActualNeutralProgram
         internal SourceOwnedHitDef Incoming(SourceOwnedRound defender)
         {
             var d=defender.Duel!;
+            if(defender.Foreign&&d.OriginState==600&&Air!=null)return Air.AirHit;
             return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
         }
     }
@@ -85,9 +106,9 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Knockout?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
     private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State==600?"A":
-        f.State is 5000 or 5001 or 5030 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
+        f.State is 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
@@ -117,6 +138,11 @@ public sealed partial class SourceActualNeutralProgram
                     elapsed!=f.Time+d.Duel!.AttackPauseTicks)
                     throw new ArgumentException("Peer attack clock or activation drift.");
             }
+        }
+        else if(d.Match?.Jump is {Connected:true} jump&&f.State==600)
+        {
+            if(d.MoveContact!=1+jump.ActiveTicks-jump.ContactTick||d.Guarded)
+                throw new ArgumentException("Aerial contact window drift.");
         }
         else if(d.MoveContact!=0)
             throw new ArgumentException("Inactive attack retained a contact window.");
@@ -154,8 +180,8 @@ public sealed partial class SourceActualNeutralProgram
             bool airPress=_match.Jump.HasAir&&raw==InputBits.LightPunch&&data.Match!.Jump is {Released:true,Air:null}
                 &&f.State==50&&data.Control&&!host.Punch!.Held;
             if(phase!=2||!airPress&&raw is not(InputBits.Up or InputBits.None)||host.LastDirection!=0||
-               opponent.Root.State!=0||opponent.Root.Animation!=0||
-               opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control)
+               data.Match!.Jump?.Connected!=true&&(opponent.Root.State!=0||opponent.Root.Animation!=0||
+               opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control))
                 throw new ArgumentException("Unlinked jump command or opponent.");
             var m=data.Match!;
             if(m.Jump==null)
@@ -187,7 +213,7 @@ public sealed partial class SourceActualNeutralProgram
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
-        if(raw!=0 && (phase!=2||data.Match?.Knockout!=null||opponent.OwnedRound?.Match?.Knockout!=null||data.Reaction!=null||f.ContactFreeze>0||
+        if(raw!=0 && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
             punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||
