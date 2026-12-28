@@ -24,7 +24,17 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 /// Quiet human, single owner, first-round, ordinary palettes, no contact
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
-internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame Clock,int Life,int ReceiverPower,bool Paid,int Damage,int HitCount=1);
+internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame? Clock,int Life,int ReceiverPower,bool Paid,int Damage,int HitCount=1,SourceRugalTripCursor? Trip=null)
+{
+    internal bool Control=>Trip?.Control??Clock!.Value.Reaction.Control;
+    internal bool Terminal=>Trip?.TerminalRequested??Clock!.Value.Reaction.TerminalRequested;
+    internal int State=>Trip?.State??Clock!.Value.Reaction.State;
+    internal int Time=>Trip?.Time??Clock!.Value.Reaction.Time;
+    internal uint VelocityX=>Trip?.VelocityX??Clock!.Value.Reaction.VelocityX;
+    internal int Hit=>Trip?.Hit??Clock!.Value.Hit;
+    internal string Posture=>Trip?.Posture??"S";
+    internal string MoveType=>Trip?.MoveType??(Terminal?"I":"H");
+}
 internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null,int SecondState=0)
 {
     internal SourceRugalPostHitObservation(SourceRugalReceiverFrame peer,int power,int priorHudPower,int contactAge,bool targetActive=true,SourceRugalPeerIdleFrame? idle=null)
@@ -298,11 +308,11 @@ public sealed class SourceRugalGlobalPrefix
         {
             int v=f.IntBank[n];bool ok=n switch
             {
-                12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
-                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17||postHit.SecondState==235&&v is 1 or 2)):v is >=-1 and <=18):v is >=-1 and <=10,
+                9 when postHit?.Peer.Trip!=null=>v is 0 or 1,37 when postHit?.Peer.Trip!=null=>v is >=0 and <=80,15 or 17 when postHit?.Peer.Trip!=null=>v is 0 or -16,12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
+                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:postHit.Peer.Trip!=null?v is >=-1 and <=21:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17||postHit.SecondState==235&&v is 1 or 2)):v is >=-1 and <=18):v is >=-1 and <=10,
                 _=>v==0
             };
-            float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:(fv is 0 or .5f or 1||postHit.Peer.HitCount==2&&fv==1f/3f),21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
+            float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:(fv is 0 or .5f or 1||postHit.Peer.HitCount==2&&fv==1f/3f),21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>postHit?.Peer.Trip!=null?fv is >=-1000 and <=1000:fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
             if(!ok||!fok)throw new ArgumentException($"Unproved quiet prefix bank slot {n}: int {v}, float {fv}.");
         }
         foreach(var hud in f.Hud)
@@ -329,21 +339,21 @@ public sealed class SourceRugalGlobalPrefix
                 "id"=>enemy?f.Command.EnemyId:f.Command.RootId,
                 "p2name" when _all&&!enemy=>f.Command.EnemyName,
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
-                "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Clock.Reaction.Control)):Flag(control),
+                "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Control)):Flag(control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
-                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" when !enemy&&(crouch!=null||setPass?.Wide==true)=>i.Posture,"statetype" or "p2statetype"=>"S",
+                "stateno"=>enemy?((postHit is null||postHit.Peer.Terminal?0:postHit.Peer.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Terminal?0:postHit.Peer.State),"animtime" when enemy&&postHit?.Peer.Trip is {State:5120} wake=>wake.AirTime-17,"statetype" when !enemy&&(crouch!=null||setPass?.Wide==true)=>i.Posture,"statetype" when enemy&&postHit?.Peer.Trip!=null=>postHit.Peer.Posture,"p2statetype" when postHit?.Peer.Trip!=null=>postHit.Peer.Posture,"statetype" or "p2statetype"=>"S",
                 "movetype" when !enemy&&(normal!=null&&rootState==normal.State||setPass!=null&&rootState==setPass.Body.OriginalState)=>"A",
-                "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
+                "movetype" when enemy&&postHit!=null=>postHit.Peer.MoveType,"p2movetype" when postHit!=null=>postHit.Peer.MoveType,
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
-                "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?(postHit?.Idle?.Time??(postHit is null?0:postHit.Peer.Clock.Reaction.TerminalRequested?1:postHit.Peer.Clock.Reaction.Time)):positive?prepared.Time:geometry?.RootTime??0,
+                "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?(postHit?.Idle?.Time??(postHit is null?0:postHit.Peer.Terminal?1:postHit.Peer.Time)):positive?prepared.Time:geometry?.RootTime??0,
                 "animtime" when setPass!=null&&!enemy&&rootState==setPass.Body.OriginalState=>prepared.AirTime-setPass.Program.DurationFor(rootState),
                 "animtime" when normal!=null&&!enemy&&rootState==normal.State=>prepared.AirTime-normal.Duration,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
                 "p2bodydist x" when (setPass!=null||farIdle)&&!enemy=>Float(geometry!.PreciseGap!.Value)-33,
                 "p2bodydist x" when normal!=null&&!enemy=>normal.BodyGap(Float(geometry!.PreciseGap!.Value),f.Command.EnemyName=="RUGAL"),
-                "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>0f,
-                "vel x" when _full&&enemy=>postHit is null?0f:Float(postHit.Peer.Clock.Reaction.VelocityX),
-                "vel y" when _full&&enemy=>0f,
+                "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>postHit?.Peer.Trip is {} t?(float)(int)Float(t.PositionY):0f,
+                "vel x" when _full&&enemy=>postHit is null?0f:Float(postHit.Peer.VelocityX),
+                "vel y" when _full&&enemy=>postHit?.Peer.Trip is {} trip?Float(trip.VelocityY):0f,
                 "numhelper" when _full&&enemy=>geometry!.EnemyHelpers,"numproj" when _full&&enemy=>0,
                 "numproj" when _all&&!enemy=>0,
                 "inguarddist" when _full=>0,"command" when _full&&!enemy=>i.Commands.ToHashSet(StringComparer.OrdinalIgnoreCase),
@@ -400,7 +410,7 @@ public sealed class SourceRugalGlobalPrefix
                     return a[0].GetProperty("value").GetString() switch
                     {
                         "damage"=>postHit.Peer.Paid?0:postHit.Peer.Damage,
-                        "hitcount"=>postHit.Peer.HitCount,"hittime"=>postHit.Peer.Clock.Hit,
+                        "hitcount"=>postHit.Peer.HitCount,"hittime"=>postHit.Peer.Hit,
                         _=>throw new ArgumentException("Unproved reached receiver hit variable.")
                     };
                 if(key=="gethitvar"&&a[0].GetProperty("value").GetString()=="damage")return 0;
@@ -498,7 +508,12 @@ public sealed class SourceRugalGlobalPrefix
                 entered=true;control=false;break;
             }
             var effect=c.GetProperty("effect");
-            if(effect.ValueKind==JsonValueKind.Null)throw new ArgumentException($"Reached unproved prefix effect at {state}:{site}");
+            if(effect.ValueKind==JsonValueKind.Null)
+            {
+                if(state==-2&&site is 16 or 17&&postHit?.Peer.Trip is {State:5120,AirTime:16}&&c.GetProperty("kind").GetString()=="nothitby")
+                {requests.Add(new(site,"nothitby",site==16?4:13,site==16?"SCA":",AT"));continue;}
+                throw new ArgumentException($"Reached unproved prefix effect at {state}:{site}");
+            }
             string kind=c.GetProperty("kind").GetString()!;
             int Operand(string key)=>Int(Eval(effect.GetProperty(key)));
             int Literal(string key)=>effect.GetProperty(key).GetInt32();
@@ -551,7 +566,7 @@ public sealed class SourceRugalGlobalPrefix
         {
             if(rootState!=setPass.Body.OriginalState||setPass.Entering!=entered)
                 throw new ArgumentException("Unproved normal-set source transfer.");
-            if(Float(fl[10])!=1f||(postHit==null?Float(fl[20])!=1f:Float(fl[20]) is not(0 or .5f or 1f)&&!(postHit.Peer.HitCount==2&&Float(fl[20])==1f/3f))||Float(fl[35])!=100f||bank[9]!=0||bank[52]!=0||bank[59]!=0)
+            if(Float(fl[10])!=1f||(postHit==null?Float(fl[20])!=1f:Float(fl[20]) is not(0 or .5f or 1f)&&!(postHit.Peer.HitCount==2&&Float(fl[20])==1f/3f))||Float(fl[35])!=100f||(postHit?.Peer.Trip!=null?bank[9] is not(0 or 1):bank[9]!=0)||bank[52]!=0||bank[59]!=0)
                 throw new ArgumentException("Unproved normal-set body bank.");
             long before=random.State.Draws;
             var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50],laterHit?Float(fl[20]):1f);

@@ -17,6 +17,8 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? TwoHit{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? TwoHitSet{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalSecondTrack? Second{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? TripProduct{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalTripTrack? Trip{get;init;}
 }
 
 public sealed partial class SourceRugalOwnedSession
@@ -31,6 +33,8 @@ public sealed partial class SourceRugalOwnedSession
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
         if(track.TwoHitSet==false||track.TwoHitSet==true&&track.TwoHit!=true||track.TwoHit==false||track.TwoHit==true&&(track.EarlyReturn!=true||f.OpeningHandoff!=null||track.Walk!=null||track.CrouchCursor!=null||!TwoHitGap(track.Cursor==null?Float(Gap(f)):track.Cursor.BodyGap+33,track.TwoHitSet==true)||track.Cursor!=null&&PathFor(track.Cursor.OriginalState,track.TwoHitSet==true)==null))throw new ArgumentException("Unproved two-hit scope.");
+        if(track.TripProduct!=null&&(track.TripProduct!=SourceRugalTripProgram.Digest||track.TwoHit!=null||track.EarlyReturn!=true||f.OpeningHandoff!=null||track.Walk!=null||track.Cursor!=null&&track.Cursor.OriginalState!=430))throw new ArgumentException("Unproved Trip authority.");
+        if(track.Trip!=null){ValidateTripFrame(f,track);return;}
         if(track.Second!=null){ValidateSecondFrame(f,track);return;}
         int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
         var handoff=f.OpeningHandoff;bool special=f.OpeningSpecialPause!=null;
@@ -211,6 +215,9 @@ public sealed partial class SourceRugalOwnedSession
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
         if((track.TwoHit==true)!=(_wideTwoHitGeometry!=null)||(track.TwoHitSet==true)!=_wideTwoHitSet)throw new ArgumentException("Foreign two-hit authority.");
+        if((track.TripProduct!=null)!=(_wideTrip!=null))throw new ArgumentException("Foreign Trip owner.");
+        if(track.Trip!=null)return StepWideTrip(f,raw);
+        if(track.TripProduct!=null&&track.Cursor==null&&raw is not(InputBits.None or InputBits.Down) && raw!=(InputBits.Down|InputBits.HeavyKick))throw new ArgumentException("Unproved Trip command.");
         if(track.Second!=null)return StepWideSecond(f,raw);
         if(track.TwoHit==true&&track.Cursor==null&&raw!=InputBits.None&&!(raw==InputBits.HeavyPunch&&Float(Gap(f))<56||track.TwoHitSet==true&&raw==InputBits.HeavyKick))throw new ArgumentException("Unproved two-hit input.");
         if((track.EarlyReturn==true)!=_wideEarlyReturn||(track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
@@ -228,6 +235,7 @@ public sealed partial class SourceRugalOwnedSession
             if(track.Receiver==null&&_wideContact!.ProbeWide(f,active,track.Latch)!=track.Pending)throw new ArgumentException("Unproved wide contact receipt.");
             if(track.Pending!=null)
             {
+                if(track.Pending.State==430&&_wideTrip!=null)return StepWideTrip(f,raw);
                 if(!_wideSettlement||track.Pending.InitialClock==null)
                     throw new ArgumentException("Wide first contact captured; continuation not linked.");
                 return StepWideFrozen(f,raw);

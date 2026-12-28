@@ -57,10 +57,23 @@ public sealed partial class BattleSimulation
         var a=new FighterState[2];
         int facing=seat==0?1:-1;
         a[seat]=new FighterState(seat,1000,1000,SourceFloat32.Project(f.Motion.PositionX),FixedPoint.Zero,
-            (Facing)facing,LogicState:f.Motion.State is 10 or 11 or 400 or 410 or 420 or 430?FighterLogicState.Crouching:FighterLogicState.Standing,LogicStateTicks:f.Motion.Time,HitstopRemainingFrames:f.WideNormalSet?.Second?.AttackerFreeze??f.Receiver?.AttackerFreeze??f.PendingContact?.AttackerFreeze??f.FarNormalSet?.Receiver?.AttackerFreeze??f.FarNormalSet?.Pending?.AttackerFreeze??f.WideNormalSet?.Receiver?.AttackerFreeze??f.WideNormalSet?.Pending?.AttackerFreeze??0,Power:f.WideNormalSet?.Second?.AttackerPower??f.Receiver?.AttackerPower??f.PriorReceiver?.AttackerPower??f.FarNormalSet?.Receiver?.AttackerPower??f.WideNormalSet?.Receiver?.AttackerPower??0){SourceRugalOwnedHost=f};
+            (Facing)facing,LogicState:f.Motion.State is 10 or 11 or 400 or 410 or 420 or 430?FighterLogicState.Crouching:FighterLogicState.Standing,LogicStateTicks:f.Motion.Time,HitstopRemainingFrames:f.WideNormalSet?.Trip?.AttackerFreeze??f.WideNormalSet?.Second?.AttackerFreeze??f.Receiver?.AttackerFreeze??f.PendingContact?.AttackerFreeze??f.FarNormalSet?.Receiver?.AttackerFreeze??f.FarNormalSet?.Pending?.AttackerFreeze??f.WideNormalSet?.Receiver?.AttackerFreeze??f.WideNormalSet?.Pending?.AttackerFreeze??0,Power:f.WideNormalSet?.Trip?.AttackerPower??f.WideNormalSet?.Second?.AttackerPower??f.Receiver?.AttackerPower??f.PriorReceiver?.AttackerPower??f.FarNormalSet?.Receiver?.AttackerPower??f.WideNormalSet?.Receiver?.AttackerPower??0){SourceRugalOwnedHost=f};
         a[1-seat]=new FighterState(1-seat,peerLife,f.WideNormalSet?.Second?.Life??f.Receiver?.Life??f.PriorReceiver?.Life??f.FarNormalSet?.Receiver?.Life??f.WideNormalSet?.Receiver?.Life??peerLife,SourceFloat32.Project(f.PeerX),FixedPoint.Zero,(Facing)(-facing),
             LogicState:f.WideNormalSet?.Second is {} second?(second.Clock.Reaction.TerminalRequested?FighterLogicState.Standing:FighterLogicState.Hitstun):f.WideNormalSet?.Pending?.InitialClock!=null?(f.WideNormalSet?.Receiver?.Clock.Reaction.TerminalRequested==true?FighterLogicState.Standing:FighterLogicState.Hitstun):f.FarNormalSet?.Pending!=null?(f.FarNormalSet.Receiver?.Clock.Reaction.TerminalRequested==true?FighterLogicState.Standing:FighterLogicState.Hitstun):f.PendingContact==null||f.Receiver?.Clock.Reaction.TerminalRequested==true?FighterLogicState.Standing:FighterLogicState.Hitstun,
             StunRemainingFrames:f.WideNormalSet?.Second is {} sr?(sr.Clock.Reaction.TerminalRequested?0:2+sr.Clock.Shake+Math.Max(0,sr.Clock.Hit)):f.Receiver is {} rx?(rx.Clock.Reaction.TerminalRequested?0:2+rx.Clock.Shake+Math.Max(0,rx.Clock.Hit)):f.PendingContact is {} contact?2+contact.InitialClock.Shake+contact.InitialClock.Hit:f.FarNormalSet?.Receiver is {} farReceiver?(farReceiver.Clock.Reaction.TerminalRequested?0:2+farReceiver.Clock.Shake+Math.Max(0,farReceiver.Clock.Hit)):f.FarNormalSet?.Pending is {} normalContact?2+normalContact.InitialClock.Shake+normalContact.InitialClock.Hit:f.WideNormalSet?.Receiver is {} wideRx?(wideRx.Clock.Reaction.TerminalRequested?0:2+wideRx.Clock.Shake+Math.Max(0,wideRx.Clock.Hit)):f.WideNormalSet?.Pending?.InitialClock is {} wideClock?2+wideClock.Shake+wideClock.Hit:0,Power:f.WideNormalSet?.Second?.ReceiverPower??f.Receiver?.ReceiverPower??f.PriorReceiver?.ReceiverPower??f.FarNormalSet?.Receiver?.ReceiverPower??f.WideNormalSet?.Receiver?.ReceiverPower??0,LogicStateTicks:f.WideNormalSet?.Second?.Idle?.Time??f.PeerIdle?.Time??f.FarNormalSet?.Idle?.Time??f.WideNormalSet?.Idle?.Time??0);
+        if(f.WideNormalSet?.Trip is {} trip)
+        {
+            var c=trip.Cursor;
+            var logic=c.State switch{5070=>FighterLogicState.Hitstun,5071=>FighterLogicState.AirHitstun,5110=>FighterLogicState.Knockdown,5120=>FighterLogicState.Wakeup,0=>FighterLogicState.Standing,_=>throw new ArgumentException("Unproved source Trip projection.")};
+            // Source Y grows downward and may cross its native 15-unit floor.
+            // Public BattleState's ground projection is clamped; source bits
+            // remain in the authoritative Trip cursor for replay/physics.
+            a[1-seat]=a[1-seat] with{Health=trip.Life,Power=trip.ReceiverPower,LogicState=logic,LogicStateTicks=c.TerminalRequested?1:c.Time,
+                PositionY=c.State==5071?(SourceFloat32.Compare(c.PositionY,0u)>0?FixedPoint.Zero:SourceFloat32.Project(SourceFloat32.Negate(c.PositionY))):FixedPoint.Zero,
+                VelocityX=c.State==5071?SourceFloat32.Project(c.Facing==1?c.VelocityX:SourceFloat32.Negate(c.VelocityX)):FixedPoint.Zero,
+                VelocityY=c.State==5071?SourceFloat32.Project(SourceFloat32.Negate(c.VelocityY)):FixedPoint.Zero,
+                StunRemainingFrames=c.State switch{5070=>c.Shake+1,5110=>Math.Max(1,c.Down),5120=>Math.Max(1,18-c.AirTime),_=>0}};
+        }
         return a;
     }
     internal static void ValidateRugalOwnedHost(BattleState s)
@@ -114,6 +127,8 @@ public sealed partial class BattleSimulation
                 $"source-state-{widePaid.Origin.WideNormalSet!.Pending!.State}",widePaid.Origin.WideNormalSet!.Pending!.Latch.Hit.Damage)}:
             f.WideNormalSet?.Second is {Elapsed:0}&&step.After.WideNormalSet?.Second is {Elapsed:1} secondPaid?
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat, $"source-state-{secondPaid.Latch.Before.OriginalState}",secondPaid.Latch.Hit.Damage)}:
+            f.WideNormalSet?.Trip==null&&step.After.WideNormalSet?.Trip is {Elapsed:1} tripPaid?
+            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-430",tripPaid.Damage)}:
             Array.Empty<BattleEvent>();
         return new(state.Frame,next.Frame,input,next,events:events){RugalOwnedSchedule=step,RugalReactionGeometry=_rugalReactionGeometry is {} geometry?_rugalOwned.ObserveWideReaction(step.After,geometry):null};
     }

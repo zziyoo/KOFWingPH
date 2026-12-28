@@ -28,13 +28,19 @@ internal sealed class SourceRugalPeerIdleProgram
             throw new ArgumentException("Unproved receiver return.");
         return Execute(new(0,clock.Reaction.Animation,clock.Reaction.ControlTick,animTime,position,facing));
     }
+    internal SourceRugalPeerIdleFrame EnterTrip(SourceRugalTripCursor c)
+    {
+        if(!c.TerminalRequested||!c.Control||c.VelocityX!=0||c.VelocityY!=0||c.State!=0||c.Animation!=5120)
+            throw new ArgumentException("Unproved actual Trip return.");
+        return Execute(new(0,c.Animation,c.AirTime,0,c.PositionX,c.Facing),5120);
+    }
     internal SourceRugalPeerIdleFrame Step(SourceRugalPeerIdleFrame f)
     {
         if(f.Time<1||f.Animation!=0||f.AirTime!=((f.Time-1)%_duration)+1||f.AnimTime!=f.AirTime-_duration)
             throw new ArgumentException("Unproved idle cursor.");
         return Execute(f);
     }
-    private SourceRugalPeerIdleFrame Execute(SourceRugalPeerIdleFrame f)
+    private SourceRugalPeerIdleFrame Execute(SourceRugalPeerIdleFrame f,int prev=5001)
     {
         if(f.Facing is not(-1 or 1))throw new ArgumentException("Unproved receiver facing.");
         int Eval(JsonElement x)
@@ -42,7 +48,7 @@ internal sealed class SourceRugalPeerIdleProgram
             var kind=x.GetProperty("kind").GetString();var key=x.GetProperty("value").GetString();var a=x.GetProperty("args");
             if(kind=="number")return int.Parse(key!,CultureInfo.InvariantCulture);
             if(kind=="symbol")return key switch{"anim"=>f.Animation,"animtime"=>f.AnimTime,"time"=>f.Time,"vel x"=>0,
-                "prevstateno"=>5001,"alive"=>1,_=>throw new ArgumentException("Unproved peer idle observation.")};
+                "prevstateno"=>prev,"alive"=>1,_=>throw new ArgumentException("Unproved peer idle observation.")};
             if(kind=="call"&&key=="abs")return Math.Abs(Eval(a[0]));
             if(kind=="unary"&&key=="!")return Eval(a[0])==0?1:0;
             if(kind=="binary")

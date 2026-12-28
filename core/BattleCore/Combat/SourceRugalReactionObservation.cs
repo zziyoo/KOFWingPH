@@ -9,7 +9,7 @@ public sealed record SourceRugalReactionObservation(int Frame,int AttackerSeat,i
 
 public sealed partial class SourceRugalOwnedSession
 {
-    internal bool CanObserveWideReaction=>_wideTwoHitGeometry==null&&_wideSettlement&&_wideContact!=null&&_wideIdlePeer!=null;
+    internal bool CanObserveWideReaction=>_wideTrip==null&&_wideTwoHitGeometry==null&&_wideSettlement&&_wideContact!=null&&_wideIdlePeer!=null;
     internal SourceRugalReactionObservation? ObserveWideReaction(SourceRugalOwnedFrame f,SourceReactionGeometry geometry)
     {
         if(!CanObserveWideReaction)throw new ArgumentException("Unproved reaction source authority.");
