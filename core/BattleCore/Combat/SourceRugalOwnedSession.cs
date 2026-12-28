@@ -7,8 +7,12 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>A post-opening controlled Rugal root against a fixed quiet source
 /// peer. The peer is an observation anchor, not a second simulated actor.</summary>
+public sealed record SourceRugalNormalState(string Product,int Completed,bool Held,SourceRugalHitReceipt? ActiveHit);
 public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceOwnedMotionFrame Motion,
-    uint PeerX,int LastDirection,int LastForward,int LastBack,int PreviousState,int Palette,int Origin);
+    uint PeerX,int LastDirection,int LastForward,int LastBack,int PreviousState,int Palette,int Origin)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalNormalState? Normal{get;init;}
+}
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
 public sealed class SourceRugalOwnedSession
@@ -16,10 +20,10 @@ public sealed class SourceRugalOwnedSession
     private const string HorizontalDigest="b576d1f94d669ddc90af5cff61588c4dd3a4ffa45827cc6bbb84f89968395337";
     private readonly SourceRugalGlobalPrefix _global;
     private readonly SourceOwnedCommonMotionProgram _motion;
-    private readonly int _forward,_back;
-    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back)
-    { _global=global;_motion=motion;_forward=forward;_back=back; }
-    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal)
+    private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;
+    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null)
+    { _global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
+    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null)
     {
         if(Convert.ToHexString(SHA256.HashData(global)).ToLowerInvariant()!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            Convert.ToHexString(SHA256.HashData(horizontal)).ToLowerInvariant()!=HorizontalDigest)
@@ -30,7 +34,7 @@ public sealed class SourceRugalOwnedSession
         var commands=d.RootElement.GetProperty("commands").EnumerateArray().ToArray();
         int Window(string name)=>int.Parse(commands.Single(c=>c.GetProperty("role").GetString()==name)
             .GetProperty("time").GetString()!,CultureInfo.InvariantCulture);
-        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"));
+        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal));
     }
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -40,7 +44,7 @@ public sealed class SourceRugalOwnedSession
             throw new ArgumentException("Unproved owned entry.");
         int facing=seat==0?1:-1;
         var f=new SourceRugalOwnedFrame(_global.Start(seat,seat+100,101-seat,mirror?"RUGAL":"Krizalid",mirror?"fxm508":"Nyankoro",seed),
-            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin);
+            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null)};
         ValidateFrame(f);return f;
     }
     private static uint Gap(SourceRugalOwnedFrame f)
@@ -54,7 +58,7 @@ public sealed class SourceRugalOwnedSession
         if(seat is not(0 or 1)||f.Motion.Owner!="Rugal2002"||f.Motion.Facing!=(seat==0?1:-1)||
            f.Global.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            f.Global.Command.RootId!=seat+100||f.Global.Command.EnemyId!=101-seat||f.Global.Phase!=(n==0?-1:2)||
-           f.Global.Random.Draws!=3L*n||f.Motion.Time<0||f.Motion.Time>n||f.Motion.State!=(f.LastDirection==0?0:20)||f.PreviousState is not(0 or 20)||f.LastDirection is <-1 or >1||
+           f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Motion.Time<0||f.Motion.Time>n||(f.Motion.State!=(f.LastDirection==0?0:20)&&!(f.Normal!=null&&f.Motion.State==200&&f.LastDirection==0))||(f.PreviousState is not(0 or 20)&&!(f.Normal!=null&&f.PreviousState==200))||f.LastDirection is <-1 or >1||
            f.LastForward< -1||f.LastBack< -1||f.LastForward>=n||f.LastBack>=n||
            f.Origin is <1 or >=999000||f.Palette is <1 or >11||n is <0 or >600||
            f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Global.IntBank.Count!=60||
@@ -62,6 +66,18 @@ public sealed class SourceRugalOwnedSession
            f.Motion.Var30!=(n==0?0:f.Origin)||
            f.Global.IntBank[12]!=0||!SourceFloat32.Finite(f.Motion.PositionX)||!SourceFloat32.Finite(f.PeerX))
             throw new ArgumentException("Unproved owned frame.");
+        if(f.Normal is {} normal)
+        {
+            bool active=f.Motion.State==200;
+            if(normal.Product!=SourceRugalNormalAttack.Digest||normal.Completed<0||normal.Completed>n/21||
+               active&&(f.Motion.Animation!=200||f.Motion.Time is <1 or >20||f.Motion.AirTime!=f.Motion.Time)||
+               (normal.ActiveHit!=null)!=(active&&f.Motion.Time>=7)||
+               normal.ActiveHit is {} h&&(h.Damage is <74 or >81||h.SoundGroup!=5||h.SoundSample is not(0 or 10)||
+                   h.HitPower!=59||h.GuardPower!=59||h.GivePower!=15||h.GiveGuardPower!=15)||
+               f.Global.ExtraDraws!=22L*normal.Completed+(active?f.Motion.Time+(f.Motion.Time>=7?1:0):0))
+                throw new ArgumentException("Unproved normal clock or hit latch.");
+        }
+        else if(f.Global.ExtraDraws!=0)throw new ArgumentException("Unexpected positive draws.");
         float gap=Float(Gap(f));
         if(gap<80||gap>380||!float.IsFinite(gap)||MathF.Abs(Float(f.Motion.PositionX))>1000||MathF.Abs(Float(f.PeerX))>1000)
             throw new ArgumentException("Unproved contact-free geometry.");
@@ -69,22 +85,29 @@ public sealed class SourceRugalOwnedSession
     public SourceRugalOwnedStep Step(SourceRugalOwnedFrame f,InputBits raw)
     {
         ValidateFrame(f);int n=f.Global.Command.Frame;
-        if(n>=600||raw is not(InputBits.None or InputBits.Left or InputBits.Right))
+        if(n>=600||(f.Normal is not null)!=(_normal is not null)||raw is not(InputBits.None or InputBits.Left or InputBits.Right)&&!(_normal!=null&&raw==InputBits.LightPunch))
             throw new ArgumentException("Unproved horizontal raw input.");
-        int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*f.Motion.Facing;
+        bool attacking=f.Motion.State==200,press=raw==InputBits.LightPunch;
+        bool xedge=press&&f.Normal?.Held!=true;
+        if(attacking&&(raw is InputBits.Left or InputBits.Right||xedge)||xedge&&f.Motion.State!=0)
+            throw new ArgumentException("Unproved attack input while busy.");
+        int dir=raw is InputBits.None or InputBits.LightPunch?0:(raw==InputBits.Right?1:-1)*f.Motion.Facing;
         bool edge=dir!=0&&dir!=f.LastDirection;
         int last=dir==1?f.LastForward:f.LastBack;
         if(edge&&last>=0&&n-last<=(dir==1?_forward:_back)+1)
             throw new ArgumentException("Unlinked authored double-tap route.");
         string[] cmd=dir==0?[]:dir==1?(edge?["holdfwd","fwd"]:["holdfwd"]):(edge?["holdback","back"]:["holdback"]);
-        int state=dir==0?0:20;bool transfer=state!=f.Motion.State;
+        if(press)cmd=xedge?["x","holdx"]:["holdx"];
+        int state=attacking?200:dir==0?0:20;bool transfer=state!=f.Motion.State;
         var prepared=transfer?f.Motion with{State=state,Time=0}:f.Motion;
         int previous=transfer?f.Motion.State:f.PreviousState;
         uint gap=Gap(f);
         var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,prepared.Time,previous,0,gap);
-        var result=_global.StepOwned(f.Global,new(2,false,true,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir);
+        var result=_global.StepOwned(f.Global,new(2,false,!attacking,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir,_normal);
         var next=f with{Global=result.Global.After,Motion=result.Motion.After,
-            LastDirection=dir,LastForward=edge&&dir==1?n:f.LastForward,LastBack=edge&&dir==-1?n:f.LastBack,PreviousState=previous};
+            LastDirection=dir,LastForward=edge&&dir==1?n:f.LastForward,LastBack=edge&&dir==-1?n:f.LastBack,PreviousState=result.Global.Normal?.Returned==true?200:result.Global.Normal?.Entered==true?prepared.State:previous,
+            Normal=f.Normal is {} track?track with{Held=press,Completed=track.Completed+(result.Global.Normal?.Returned==true?1:0),
+                ActiveHit=result.Global.Normal?.Returned==true?null:result.Global.Normal?.Hit??track.ActiveHit}:null};
         ValidateFrame(next);
         return new(next,result.Global,result.Motion,Array.AsReadOnly(cmd),gap);
     }

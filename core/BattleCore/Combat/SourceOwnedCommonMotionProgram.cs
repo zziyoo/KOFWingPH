@@ -92,9 +92,15 @@ public sealed class SourceOwnedCommonMotionProgram
     // The StateDef header executes here, after the negative states.
     internal SourceOwnedMotionStep StepPrepared(SourceOwnedMotionFrame f,int direction) => Execute(f,direction,true);
 
-    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared)
+    internal SourceOwnedMotionStep ReturnFromRugalNormal(SourceOwnedMotionFrame f)
     {
-        Validate(f);
+        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=200)
+            throw new ArgumentException("Foreign return animation.");
+        return Execute(f,0,true,true);
+    }
+    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool foreignReturn=false)
+    {
+        Validate(foreignReturn?f with{Animation=0,AirTime=0}:f);
         if(direction is not(-1 or 0 or 1))throw new ArgumentException("Unproved direction.");
         int state=direction==0?0:20;
         if(prepared && state!=f.State)throw new ArgumentException("Unproved prepared movement state.");
