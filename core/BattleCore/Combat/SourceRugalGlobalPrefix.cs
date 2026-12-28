@@ -11,11 +11,11 @@ public sealed record SourceRugalPrefixValue(int? Integer,uint? FloatBits);
 public sealed record SourceRugalPrefixRequest(int Site,string Kind,int Id,string? Flag=null,IReadOnlyList<SourceRugalPrefixValue>? Arguments=null);
 /// <summary>Observed native relative X and quiet peer helper count; first
 /// round ground stationary peer, no attack/defense or actual hit clock.</summary>
-public sealed record SourceRugalQuietGeometry(int Gap,int EnemyHelpers,int GameTime,int RootTime=0,int PreviousState=0);
+public sealed record SourceRugalQuietGeometry(int Gap,int EnemyHelpers,int GameTime,int RootTime=0,int PreviousState=0,int EnemyVar11=0);
 public sealed record SourceRugalPrefixFrame(string Product,int Phase,SourceCommandSliceFrame Command,IReadOnlyList<int> IntBank,IReadOnlyList<uint> FloatBank,SourceRandomState Random,IReadOnlyList<SourceRugalPrefixHud> Hud,int LastGameTime=-1);
 public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCommandSliceStep Command,int Visited,IReadOnlyList<SourceRugalPrefixRequest> Requests);
 
-/// <summary>Contiguous actual -2 prefix through the command-helper creator.
+/// <summary>Contiguous actual negative-state controller execution in three pinned formats.
 /// Quiet human, single owner, first-round, ordinary palettes, no contact
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
@@ -23,6 +23,9 @@ public sealed class SourceRugalGlobalPrefix
 {
     private const string Digest="57195d7cbc6549c52cc084029d9655ca1095e4b7f5a0a92c3c7a45c0ae84e03c";
     private const string FullDigest="0fcddf0e86cba9ae674c2570461daf632f56f16ccf8dde88e9b7b2b7f77de7de";
+    private const string AllDigest="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780";
+    private readonly bool _all;
+    private readonly JsonElement[] _minusThree,_minusOne;
     private readonly string _digest;
     private readonly bool _full;
     private readonly (string Name,string Author,float YAccel,int Life)[] _peers;
@@ -32,7 +35,13 @@ public sealed class SourceRugalGlobalPrefix
     private readonly int _life;
     private SourceRugalGlobalPrefix(JsonElement d,SourceRugalCommandSlice slice,SourceDynamicHelperIds ids,string digest)
     {
-        _digest=digest;_full=digest==FullDigest;
+        _digest=digest;_all=digest==AllDigest;_full=_all||digest==FullDigest;
+        _minusThree=_all?d.GetProperty("minusThree").EnumerateArray().Select(x=>x.Clone()).ToArray():[];
+        _minusOne=_all?d.GetProperty("minusOne").EnumerateArray().Select(x=>x.Clone()).ToArray():[];
+        if(_all&&(_minusThree.Length!=166||_minusOne.Length!=57||
+            _minusThree.Where((x,i)=>x.GetProperty("index").GetInt32()!=i).Any()||
+            _minusOne.Where((x,i)=>x.GetProperty("index").GetInt32()!=i).Any()))
+            throw new ArgumentException("Unproved negative state order.");
         _peers=_full?d.GetProperty("peers").EnumerateArray().Select(x=>(x.GetProperty("name").GetString()!,x.GetProperty("author").GetString()!,float.Parse(x.GetProperty("yaccel").GetString()!,CultureInfo.InvariantCulture),x.GetProperty("life").GetInt32())).ToArray():[];
         _slice=slice;_ids=ids;_rows=d.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();_life=d.GetProperty("ownerLife").GetInt32();
         if(d.GetProperty("wholeGlobalProven").GetBoolean()||_rows.Length!=(_full?249:153)||_life<=0||
@@ -42,7 +51,7 @@ public sealed class SourceRugalGlobalPrefix
     public static SourceRugalGlobalPrefix Parse(byte[] source,byte[] slice,byte[] identities)
     {
         var digest=Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
-        if(digest!=Digest&&digest!=FullDigest)throw new ArgumentException("Unproved actual prefix source.");
+        if(digest!=Digest&&digest!=FullDigest&&digest!=AllDigest)throw new ArgumentException("Unproved actual prefix source.");
         using var d=JsonDocument.Parse(source);
         if(d.RootElement.GetProperty("sliceSha256").GetString()!=Convert.ToHexString(SHA256.HashData(slice)).ToLowerInvariant())
             throw new ArgumentException("Foreign child source.");
@@ -62,7 +71,7 @@ public sealed class SourceRugalGlobalPrefix
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||geometry.PreviousState is not(0 or 20)||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||geometry.PreviousState is not(0 or 20)||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -100,6 +109,7 @@ public sealed class SourceRugalGlobalPrefix
             if(kind=="symbol")return key switch
             {
                 "id"=>enemy?f.Command.EnemyId:f.Command.RootId,
+                "p2name" when _all&&!enemy=>f.Command.EnemyName,
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
                 "life"=>enemy?(_full?peer.Life:1):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?1:Flag(i.Control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
@@ -110,6 +120,7 @@ public sealed class SourceRugalGlobalPrefix
                 "p2dist x" when _full=>(float)geometry!.Gap,"p2bodydist y" when _full=>0f,
                 "vel x" or "vel y" when _full&&enemy=>0f,
                 "numhelper" when _full&&enemy=>geometry!.EnemyHelpers,"numproj" when _full&&enemy=>0,
+                "numproj" when _all&&!enemy=>0,
                 "inguarddist" when _full=>0,"command" when _full&&!enemy=>i.Commands.ToHashSet(StringComparer.OrdinalIgnoreCase),
                 "hitdefattr" when _full&&enemy=>"idle-hitdef",
                 "numenemy"=>1,"numpartner" or "numtarget"=>0,
@@ -120,7 +131,18 @@ public sealed class SourceRugalGlobalPrefix
             if(kind=="redirect")
             {
                 var who=a[0];var name=who.GetProperty("value").GetString();
-                if(name is not("enemy" or "enemynear"))throw new ArgumentException("Unproved prefix redirect.");
+                if(_all&&name=="helper"&&!enemy)
+                {
+                    // Q68 proves the entire State 12000 body. Its fresh
+                    // local bank only writes slots 1 and 2; slot 59 stays 0.
+                    int id=Int(Eval(who.GetProperty("args")[0]));
+                    var destination=a[1];
+                    if(_ids.Count(f.Command.Pool,f.Command.Seat,id)>0&&
+                       destination.GetProperty("kind").GetString()=="call"&&destination.GetProperty("value").GetString()=="var"&&
+                       Int(Eval(destination.GetProperty("args")[0]))==59)return 0;
+                    throw new ArgumentException("Unproved helper redirect.");
+                }
+                if(name is not("enemy" or "enemynear"))throw new ArgumentException("Unproved prefix redirect: "+name);
                 if(who.GetProperty("kind").GetString()=="call"&&Int(Eval(who.GetProperty("args")[0],enemy))!=0)
                     throw new ArgumentException("Unproved indexed enemy.");
                 return Eval(a[1],true);
@@ -128,6 +150,9 @@ public sealed class SourceRugalGlobalPrefix
             if(kind=="call")
             {
                 if(key=="var"&&!enemy)return bank[Slot(E(0))];
+                // A stationary unarmed peer in the admitted first-round
+                // scope has no reversal latch. Other enemy slots refuse.
+                if(_all&&enemy&&key=="var"&&Int(E(0))==11)return geometry!.EnemyVar11;
                 if(key=="fvar"&&!enemy)return Float(fl[Slot(E(0))]);
                 if(key=="numtarget"){_=Int(E(0));return 0;}
                 if(key is "projhittime" or "projcontacttime"){_=Int(E(0));return -1;}
@@ -188,13 +213,15 @@ public sealed class SourceRugalGlobalPrefix
         }
         bool All(JsonElement xs){foreach(var e in xs.EnumerateArray())if(!Truth(Eval(e)))return false;return true;}
         int birth=0,visited=0;
-        foreach(var c in _rows)
+        void RunRows(JsonElement[] rows,int state)
+        {
+        foreach(var c in rows)
         {
             int site=c.GetProperty("index").GetInt32();visited++;
             if(i.RootHitPause&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
             if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
             var effect=c.GetProperty("effect");
-            if(effect.ValueKind==JsonValueKind.Null)throw new ArgumentException("Reached unproved prefix effect at "+site);
+            if(effect.ValueKind==JsonValueKind.Null)throw new ArgumentException($"Reached unproved prefix effect at {state}:{site}");
             string kind=c.GetProperty("kind").GetString()!;
             int Operand(string key)=>Int(Eval(effect.GetProperty(key)));
             int Literal(string key)=>effect.GetProperty(key).GetInt32();
@@ -203,7 +230,10 @@ public sealed class SourceRugalGlobalPrefix
                 case "varset":case "varadd":
                     int slot=Literal("slot");var value=Eval(effect.GetProperty("value"));
                     if(effect.GetProperty("bank").GetString()=="var")bank[slot]=kind=="varset"?Int(value):checked(bank[slot]+Int(value));
-                    else fl[slot]=Bits(kind=="varset"?Num(value):Float(fl[slot])+Num(value));break;
+                    else fl[slot]=Bits(kind=="varset"?Num(value):Float(fl[slot])+Num(value));
+                    if(_all&&(bank[59]!=0||Float(fl[39])!=0||Float(fl[5])!=0||Float(fl[6])!=0))
+                        throw new ArgumentException("Reached nonquiet AI or peer effect.");
+                    break;
                 case "varrandom":
                     var ends=effect.GetProperty("range");bank[Literal("slot")]=random.NextRange(ends[0].GetInt32(),ends[1].GetInt32());break;
                 case "assertspecial":requests.Add(new(site,kind,0,effect.GetProperty("flag").GetString()));break;
@@ -226,11 +256,15 @@ public sealed class SourceRugalGlobalPrefix
                     requests.Add(new(site,kind,0,effect.GetProperty("format").GetString(),Array.AsReadOnly(values)));break;
                 case "null" when _full:break;
                 case "helper":
-                    if(site!=152||Operand("id")!=10000+bank[27]||Literal("target")!=12000)throw new ArgumentException("Foreign reached creator.");
+                    if(state!=-2||site!=152||Operand("id")!=10000+bank[27]||Literal("target")!=12000)throw new ArgumentException("Foreign reached creator.");
                     birth++;break;
                 default:throw new ArgumentException("Unproved prefix effect: "+kind);
             }
         }
+        }
+        if(_all)RunRows(_minusThree,-3);
+        RunRows(_rows,-2);
+        if(_all)RunRows(_minusOne,-1);
         // The existing selected child host independently evaluates the same
         // pure bank writes and creator gate from the original checkpoint.
         // Only its one committed identity allocation/child phase survives;
