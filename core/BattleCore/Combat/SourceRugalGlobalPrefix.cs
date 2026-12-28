@@ -188,6 +188,21 @@ public sealed class SourceRugalGlobalPrefix
             throw new ArgumentException("Unproved wide frozen positive phase.");
         return(result,motion);
     }
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideContactActive(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
+        SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit,
+        SourceOwnedCrouchProgram crouchProgram,bool permitReturn=false)
+    {
+        bool crouch=body.OriginalState>=400;
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||i.Control||
+           i.Posture!=(crouch?"C":"S")||!i.Commands.SequenceEqual(crouch?new[]{"holddown"}:Array.Empty<string>())||
+           before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime||
+           body.Random!=f.Random||geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<40||Float(gap)>380)
+            throw new ArgumentException("Unproved wide contact active scope.");
+        var pass=new NormalSetPass(normals,body,false,true,crouchProgram);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass,farReturn:permitReturn);
+        return(result,motion,pass.Receipt??throw new ArgumentException("Missing wide recovery body."));
+    }
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarContactFrozen(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
         SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit)
@@ -536,7 +551,7 @@ public sealed class SourceRugalGlobalPrefix
                 if(setPass.Wide&&rootState==11)
                     motion=setPass.WideCrouch!.ReturnFromNormal(prepared,setPass.Body.OriginalState);
                 else
-                    motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0});
+                    motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0},setPass.Wide);
             }
             else motion=new(prepared with{Time=receipt.After.Time,AirTime=receipt.After.AirTime},0,0);
         }

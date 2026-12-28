@@ -165,22 +165,31 @@ public sealed class SourceRugalFirstNormalContact
     {
         var contact=f.Origin.WideNormalSet!.Pending!;
         var step=BindWide(contact).Step(f.Clock,false);
-        if(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested)
+        if(f.Elapsed<10&&(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested))
             throw new ArgumentException("Unproved wide frozen receiver movement.");
-        return f with{Clock=step.After,Elapsed=f.Elapsed+1,
+        uint dx=contact.InitialClock!.Value.Reaction.Contact.Facing==1?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
+        uint moved=SourceFloat32.Add(f.PositionX,dx);
+        return f with{Clock=step.After,Elapsed=f.Elapsed+1,MovedX=moved==f.Origin.PeerX?null:moved,
             Life=f.Elapsed==0?f.Life-contact.Latch.Hit.Damage:f.Life,
             AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
             ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
     }
-    internal SourceRugalFarReceiverFrame StepWideReceiver(SourceRugalFarReceiverFrame f)
+    internal void ValidateWideReceiver(SourceRugalFarReceiverFrame f)
     {
-        if(f.Elapsed<0||f.Elapsed>=10)throw new ArgumentException("Unproved wide post-freeze phase.");
+        int maximum=f.Origin.WideNormalSet?.IdleProduct!=null?31:10;
+        if(f.Elapsed<0||f.Elapsed>maximum)throw new ArgumentException("Unproved wide receiver history.");
         var expected=OpenWide(f.Origin);
         for(int k=0;k<f.Elapsed;k++)expected=AdvanceWide(expected);
         if(expected.Clock!=f.Clock||expected.Life!=f.Life||expected.AttackerPower!=f.AttackerPower||
            expected.ReceiverPower!=f.ReceiverPower||expected.MovedX!=f.MovedX)
             throw new ArgumentException("Unproved wide receiver history.");
-        return AdvanceWide(expected);
+    }
+    internal SourceRugalFarReceiverFrame StepWideReceiver(SourceRugalFarReceiverFrame f)
+    {
+        ValidateWideReceiver(f);
+        if(f.Clock.Reaction.TerminalRequested||f.Elapsed>=10&&f.Origin.WideNormalSet?.IdleProduct==null)
+            throw new ArgumentException("Unproved wide post-freeze phase.");
+        return AdvanceWide(f);
     }
     private SourceGroundHitClock BindScheduled(SourceRugalScheduledContact contact)
         =>Bind(contact.State,contact.Latch.Hit,-contact.Latch.Before.Facing,

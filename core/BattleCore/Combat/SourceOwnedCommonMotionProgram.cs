@@ -118,9 +118,9 @@ public sealed class SourceOwnedCommonMotionProgram
             throw new ArgumentException("Foreign return animation.");
         return Execute(f,0,true,true,true);
     }
-    internal SourceOwnedMotionStep ReturnFromRugalNormalSet(SourceOwnedMotionFrame f)
+    internal SourceOwnedMotionStep ReturnFromRugalNormalSet(SourceOwnedMotionFrame f,bool wide=false)
     {
-        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation is not(200 or 210 or 220 or 230))
+        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation is not(200 or 210 or 220 or 230)&&!(wide&&f.Animation is 205 or 215 or 225 or 235))
             throw new ArgumentException("Foreign far normal return animation.");
         return Execute(f,0,true,true,true);
     }
