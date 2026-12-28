@@ -1,0 +1,24 @@
+# Q114: source reaction geometry in the actual wide BattleSimulation host
+
+Base Q113 `52c28f5ea1684ea9f9c6fa2102f120713d9050fc`. This opt-in exposes the Q113 geometry from a real `BattleSimulation.Step` result after the **already-paid** original first hit, including during attack hitpause and the receiver's actual post-hit/idle cursor. There is no new state schema or gameplay event, no changes to default host selection, no original raw resources in this commit.
+
+`SourceRugalReactionObservation` is explicitly diagnostic. It uses the actual wide host's `Cursor.AirTime`, `SourceGroundHitFrame.Animation/ControlTick` or actual receiver `Idle` cursor, actual root-facing and binary32 positions, and first contact receipt identity. It validates the actual receiver history via the prior source-clock replay. It rejects foreign compatibility authority and does not expose a fabricated next contact on attack return. One-based post-update ticks resolve to the frame captured before the native Animation.Action call. Finite overflow is not silently looped. Nothing in the observation permits repeated payment, modifies target ownership, or claims a subsequent HitDef. No main or formal role changes; subsequent HitDef and Trip paths remain closed.
+
+## Reproduce
+
+Regenerate exact private original runtime products as in Q71/Q75/Q76/Q77/Q79/Q89/Q93/Q94 and Q112. In the commands below `P` points to the private directory containing their `global.json`, `slice.json`, `identity.json`, `motion.json`, `horizontal.json`, `normal.json` (Q93), `geometry.json` (Q94), `contact.json`, `crouch.json`, `peer.json`, `opening.json`, and `normal200.json`. `REACTION` is the Q113 generated geometry product; `REF` contains exact engine `anim.go`, `common.go`, `system.go`, `char.go` at the pin described in Q113. No private product is distributed with this source.
+
+```sh
+dotnet run -c Release --project tools/Q114/ReactionHostCheck -- "$P/global.json" "$P/slice.json" "$P/identity.json" "$P/motion.json" "$P/horizontal.json" "$P/normal.json" "$P/geometry.json" "$P/contact.json" "$P/crouch.json" "$P/peer.json" "$REACTION" /tmp/q114-live.json
+python3 tools/Q114/native_live_reaction.py --product "$REACTION" --engine "$REF" --go "$GO" --live /tmp/q114-live.json
+dotnet run -c Release --project tools/Q112/OpeningWalkCheck -- "$P/opening.json" "$P/global.json" "$P/slice.json" "$P/identity.json" "$P/motion.json" "$P/horizontal.json" "$P/normal.json" "$P/geometry.json" "$P/contact.json" "$P/crouch.json" "$P/peer.json" "$P/normal200.json" "$REACTION" /tmp/q114-opening-live.json
+python3 tools/Q114/native_live_reaction.py --product "$REACTION" --engine "$REF" --go "$GO" --live /tmp/q114-opening-live.json
+```
+
+Native comparison runs the pinned exact `Animation.Action`, `CurrentFrame`, `animSeek`, and the timing portion of `UpdateSprite` (not its later SFF and drawing logic), plus exact `System.clsnOverlap` and original rectangle helpers. It uses actual host cursor ticks and world-origin bits, and compares element identity plus hit and both overlap bits. This is **not** a fresh whole Ikemen match or proof of arbitrary source reaction clocks.
+
+## Evidence
+
+- Red: Q113 lacked actual source reaction geometry host; the new integration test failed at the missing opt-in. Green: 136 actual source routes, one foreign-authority rejection, 9,472 deterministic steps with opt-in vs disabled and restoration state/event equality on each, 136 first-hit payments, 120 both returns, 16 original later-HitDef refusals. 3,588 actual geometry observations (1,224 frozen, 2,364 active, including 560 receiver-idle; 5,884 absent); 20 actual hit/miss differences compared to incorrectly using standing AIR throughout. All 3,588 native animation element and AABB comparisons match, 1,628 geometric overlaps, eight receiver actions/17 displayed elements. These overlaps are not additional hit events. No duplicate damage.
+- Original Q112 disabled path: 16 routes, 4,160 opening, 792 motion and 624 combat restores, 4,952 Q90 prefix comparisons, 16 once-only payments/dual returns, 160 rejects. Composed opening/walk with geometry enabled: the same 16 routes/counts again, 472 additional actual host-to-native animation/geometry observations and 184 overlaps, all bit-exact. Aggregate actual observations 4,060 and 1,812 overlaps. Q113 raw geometry: 73,212 native queries, 47,684 hits, 20,392 standing discrepancies, 248 point-only hits and nine invalid input rejects, unchanged.
+- Core compiled in the targeted runs; prior sparse-workspace missing evidence/Windows path blockers remain for full suite. No full Core suite or original full native duel claimed. The five-role final link count remains 0/5. The next gate is actual later HitDef activation and only-once settlement with shared bank values and first/next contact-history provenance, not reusing the already-paid HitDef.

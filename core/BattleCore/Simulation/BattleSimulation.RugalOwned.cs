@@ -7,13 +7,17 @@ namespace NewKOF.BattleCore.Simulation;
 public sealed partial class BattleSimulation
 {
     private SourceRugalOwnedSession? _rugalOwned {get;init;}
+    private SourceReactionGeometry? _rugalReactionGeometry {get;init;}
     public static BattleSimulation ForRugalOwned(SourceRugalOwnedSession source,StageDefinition stage)
+        =>ForRugalOwned(source,stage,null);
+    public static BattleSimulation ForRugalOwned(SourceRugalOwnedSession source,StageDefinition stage,SourceReactionGeometry? reactionGeometry)
     {
         ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
+        if(reactionGeometry!=null&&!source.CanObserveWideReaction)throw new ArgumentException("Unproved reaction host authority.");
         if(stage.MinimumFighterSeparation>FixedPoint.FromInt(80)||stage.MaximumFighterSeparation is not null)
             throw new ArgumentException("Unproved quiet stage.");
         var carrier=new FighterDefinition("HiddenRugalOwnedCarrier",[],[]);
-        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_rugalOwned=source};
+        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_rugalOwned=source,_rugalReactionGeometry=reactionGeometry};
     }
     public BattleState CreateRugalOwnedStart(int seat,float actorX,float peerX,bool mirror,int seed,int palette,int gameTimeOrigin=1)
     {
@@ -109,6 +113,6 @@ public sealed partial class BattleSimulation
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,
                 $"source-state-{widePaid.Origin.WideNormalSet!.Pending!.State}",widePaid.Origin.WideNormalSet!.Pending!.Latch.Hit.Damage)}:
             Array.Empty<BattleEvent>();
-        return new(state.Frame,next.Frame,input,next,events:events){RugalOwnedSchedule=step};
+        return new(state.Frame,next.Frame,input,next,events:events){RugalOwnedSchedule=step,RugalReactionGeometry=_rugalReactionGeometry is {} geometry?_rugalOwned.ObserveWideReaction(step.After,geometry):null};
     }
 }

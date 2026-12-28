@@ -20,6 +20,24 @@ public sealed class SourceReactionGeometry
         }
     }
     private readonly Dictionary<int,Rect[][]> _attack, _reaction;
+    private readonly Dictionary<int,int[]> _attackTime,_reactionTime;
+    private static Dictionary<int,int[]> ReadDurations(JsonElement rows)=>rows.EnumerateArray().ToDictionary(
+        row=>row.GetProperty("action").GetInt32(),row=>row.GetProperty("durations").EnumerateArray().Select(x=>x.GetInt32()).ToArray());
+    private static int DisplayedElement(Dictionary<int,int[]> animations,int action,int afterTick)
+    {
+        if(afterTick<1||!animations.TryGetValue(action,out var times))throw new ArgumentException("Unproved displayed source clock.");
+        // The host cursor records the number of display updates including the
+        // current frame. Native curFrame is captured before Animation.Action.
+        int tick=afterTick-1;
+        for(int i=0;i<times.Length;i++)
+        {
+            if(times[i]<0||tick<times[i])return i+1;
+            tick-=times[i];
+        }
+        throw new ArgumentException("Unproved source animation loop or clock overflow.");
+    }
+    internal int AttackElement(int action,int tick)=>DisplayedElement(_attackTime,action,tick);
+    internal int ReceiverElement(int action,int tick)=>DisplayedElement(_reactionTime,action,tick);
     private static Dictionary<int,Rect[][]> Read(JsonElement rows) => rows.EnumerateArray().ToDictionary(
         row=>row.GetProperty("action").GetInt32(),
         row=>row.GetProperty("boxes").EnumerateArray().Select(frame=>frame.EnumerateArray().Select(b=>{
@@ -30,6 +48,8 @@ public sealed class SourceReactionGeometry
     {
         _attack=Read(root.GetProperty("attack"));
         _reaction=Read(root.GetProperty("reaction"));
+        _attackTime=ReadDurations(root.GetProperty("attack"));
+        _reactionTime=ReadDurations(root.GetProperty("reaction"));
     }
     public static SourceReactionGeometry Parse(byte[] product)
     {

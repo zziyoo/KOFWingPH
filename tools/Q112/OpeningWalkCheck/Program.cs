@@ -4,11 +4,14 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Simulation;
-var d=args.Select(File.ReadAllBytes).ToArray();
+if(args.Length is not(12 or 14))throw new ArgumentException("Provide the twelve base products, optionally reaction geometry and output path.");
+var d=args.Take(12).Select(File.ReadAllBytes).ToArray();
+var reaction=args.Length==14?SourceReactionGeometry.Parse(File.ReadAllBytes(args[12])):null;
+var samples=new List<SourceRugalReactionObservation>();
 var program=SourceRugalOwnedSession.Parse(d[1],d[2],d[3],d[4],d[5],opening:d[0],wideNormalSet:d[6],wideGeometry:d[7],widePeer:d[8],wideCrouch:d[9],wideSettlement:true,wideIdlePeer:d[10],wideEarlyReturn:true);
 var legacy=SourceRugalOwnedSession.Parse(d[1],d[2],d[3],d[4],d[5],d[11],d[8],true,d[10],true,d[0],d[9]);
 var stage=new StageDefinition(-500,500,0,40);
-var host=BattleSimulation.ForRugalOwned(program,stage);
+var host=BattleSimulation.ForRugalOwned(program,stage,reaction);
 var old=BattleSimulation.ForRugalOwned(legacy,stage);
 var oracle=SourceRugalFirstNormalContact.Parse(d[6],d[7],d[8]);
 int cases=0,openingTicks=0,walkTicks=0,combatTicks=0,oldComparisons=0,payments=0,returns=0,rejects=0;
@@ -29,6 +32,13 @@ foreach(int seat in new[]{0,1})foreach(int seed in new[]{1,191702})foreach(bool 
    var bytes=BattleCheckpoint.Write(state);
    var a=host.Step(state,input);var b=host.Step(BattleCheckpoint.Read(bytes),input);
    Check(BattleCheckpoint.Write(a.State).SequenceEqual(BattleCheckpoint.Write(b.State))&&a.Events.SequenceEqual(b.Events)&&bytes.SequenceEqual(BattleCheckpoint.Write(state)),"exact restoration");
+   if(reaction!=null)
+   {
+      var live=a.State.Fighter(seat).SourceRugalOwnedHost!.WideNormalSet;
+      bool expected=live is {Cursor:{Returned:false},Receiver:not null};
+      Check((a.RugalReactionGeometry!=null)==expected&&a.RugalReactionGeometry==b.RugalReactionGeometry,"composed live reaction observation");
+      if(a.RugalReactionGeometry is {} observed)samples.Add(observed);
+   }
    state=a.State;
    if(compare)
    {
@@ -80,3 +90,5 @@ foreach(int seat in new[]{0,1})foreach(int seed in new[]{1,191702})foreach(bool 
 }
 Check(cases==16&&payments==16&&returns==16,"complete composed routes");
 Console.WriteLine($"composed opening/walk {cases} cases {openingTicks} opening restores {walkTicks} motion restores {combatTicks} combat restores {oldComparisons} exact Q90 comparisons {payments} payments {returns} dual returns {rejects} rejects");
+
+if(reaction!=null){Check(samples.Count>0,"composed source reaction coverage");File.WriteAllBytes(args[13],JsonSerializer.SerializeToUtf8Bytes(samples));Console.WriteLine($"composed actual reaction observations {samples.Count}");}
