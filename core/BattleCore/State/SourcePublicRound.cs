@@ -14,6 +14,8 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
     int OverlayAge=0, int MeterCount=0, string PairDigest="")
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourcePublicCast? Cast {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicBirth? Birth {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int SparkAge {get;init;}
@@ -30,7 +32,7 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
         SourceRandomState random)
     {
         if (left.PublicRound is not {} a || right.PublicRound is not {} b ||
-            a.Countdown!=b.Countdown || a.PairDigest!=b.PairDigest ||
+            a.Cast!=b.Cast || a.Countdown!=b.Countdown || a.PairDigest!=b.PairDigest ||
             (a.Birth==null ? a!=b : b.Birth==null || !left.MixedSession || !right.MixedSession || random.InitialSeed!=1) ||
             a.PairDigest!=Digest(left,right,random))
             throw new ArgumentException("Unproved opening pair or clock.");
@@ -53,13 +55,14 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
                 fighter.MaxHealth!=(quiet?1000:1200) || f.Facing!=(fighter.Id==0?1:-1) ||
                 Countdown==0 && (Intro || HideBar || OverlayAge!=0 || f.State is 5900 or 190 or 191))
                 throw new ArgumentException("Unproved mixed opening authority.");
+            Cast?.Check(host,fighter);
             if(Countdown==0)return;
             if(host.Punch!=new SourceActualPunchHistory() || host.LastDirection!=0 ||
                 host.LastForwardFrame!=-1 || host.LastBackFrame!=-1 || SparkAge!=0 ||
                 f.State==191 && !quiet || f.State==0 && (f.Animation!=0 || f.AirTime<1 || f.AirTime>f.Time))
                 throw new ArgumentException("Premature public input or presentation.");
         }
-        else if (SparkAge!=0 || f==null || f.Owner!=SourceMixedOpening.PublicDigest || host.OwnedRound!=null || host.MixedNeutral ||
+        else if (Cast!=null || SparkAge!=0 || f==null || f.Owner!=SourceMixedOpening.PublicDigest || host.OwnedRound!=null || host.MixedNeutral ||
             host.AttackProfile!=57 || !host.QuietAttack || !host.QuietSource || !host.QuietWalk ||
             !host.ContactGeometry || !host.ContactSettlement || !host.ContactRecovery || !host.ContactSession ||
             host.Frame is <0 or >600 || Countdown is <0 or >5 || OverlayAge<0 || MeterCount is <0 or >2 ||
@@ -72,7 +75,7 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
                 ContactSettlement=true,ContactRecovery=true,ContactSession=true}) ||
             (host.Frame==0)!=(f.State==5900) || f.State is not (5900 or 190 or 191 or 0) ||
             f.Time<0 || f.Time>host.Frame || ((Birth==null || f.State!=0) && f.AirTime!=f.Time) || f.VelocityX!=0 ||
-            !SourceFloat32.Finite(f.PositionX) || f.Power!=0 || f.Attack!=null || f.Hit!=null ||
+            !SourceFloat32.Finite(f.PositionX) || f.Power!=(host.QuietSource?Cast?.StartPower??0:0) || f.Attack!=null || f.Hit!=null ||
             f.Session!=null || f.ContactFreeze!=0 || f.Owned!=null || f.Variables is not {Count:60} ||
             f.Variables.Where((v,i)=>i!=22).Any(v=>v!=0) ||
             f.Variables[22]!=(host.QuietSource && host.Frame>=2?fighter.MaxHealth:0) || fighter!=host.Project(fighter.Id,fighter.MaxHealth))

@@ -1,0 +1,38 @@
+        fmt.Printf("AUX %d %d/%d/%d/%t/%t/%d %t/%t/%t %d/%d", tick, sys.supertime,sys.supertimebuffer,
+            a.superMovetime,a.pauseBool,d.pauseBool,sys.envcol_time,a.commandByName("Orochinagi"),
+            a.commandByName("FF"),a.commandByName("holdx"),a.id,d.id)
+        for _,h:=range sys.charList.runOrder {
+            if h.helperIndex>0 {
+                fmt.Printf(" %d/%d/%d/%d/%d/%d/%08x/%08x/%d/%d/%d/%d/%d/%t/%g/%t/%d/%d",
+                    h.id,h.helperId,h.ss.no,h.ss.time,h.animNo,h.anim.curelem+1,
+                    math.Float32bits(h.pos[0]),math.Float32bits(h.vel[0]),h.anim.drawidx+1,
+                    h.bindTime,h.bindToId,h.hitdef.attr,len(h.targets),h.pauseBool,h.facing,
+                    h.csf(CSF_destroy),h.playerNo,h.ss.prevno)
+            }
+        }
+        fmt.Println()
+        for _,h:=range sys.charList.runOrder {
+            if h.helperIndex<=0 {continue}
+            target:=int32(-1)
+            if len(h.targets)>0 {target=h.targets[0]}
+            v:=h.hitdef
+            fmt.Printf("HIT %d %d/%d/%d/%d/%g/%g/%d/%d/%d/%d/%d/%g/%g\n",tick,target,
+                v.hitdamage,v.hitgivepower,v.pausetime[1],v.ground_velocity[0],v.ground_velocity[1],
+                d.ghv.damage,d.ghv.hitshaketime,d.ghv.hittime,d.ghv.animtype,d.ghv.hitcount,d.ghv.xvel,d.ghv.yvel)
+        }
+        tick++
+    }
+    forward,back:=InputBits(IB_PR),InputBits(IB_PL)
+    if p0==1 {forward,back=back,forward}
+    turn,_:=strconv.Atoi(os.Getenv("TURN"))
+    held,_:=strconv.Atoi(os.Getenv("HOLD"))
+    for tick<400 {
+        var key InputBits
+        switch {
+        case tick==184 || tick==turn: key=forward
+        case tick>184 && tick<turn: key=back
+        case tick>turn && tick<=turn+held: key=IB_X
+        }
+        step(key,0)
+    }
+}

@@ -1,0 +1,380 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActualNeutralProgram
+{
+    private const string CastDigest="0890FD83947370D9C24D091DABDA8D96206B33B97C7A61611AC6C37084F82672";
+    private CastBody? _cast;
+    internal int? CastPower {get;private set;}
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseParentCast(byte[] pair,byte[] subject,byte[] peer,byte[] product,int startPower)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        if(startPower is not(0 or 1000) || Convert.ToHexString(SHA256.HashData(product))!=CastDigest)
+            throw new ArgumentException("Unverified parent command or opening power.");
+        var (a,b)=ParsePublicPair(pair,subject,peer,1,1);
+        using var doc=JsonDocument.Parse(product);
+        var d=doc.RootElement.Clone();
+        if(d.GetProperty("owner").GetProperty("archiveSha256").GetString()!=a._archiveSha256 ||
+           d.GetProperty("receiver").GetString()!=b._archiveSha256)
+            throw new ArgumentException("Wrong parent or target.");
+        a._cast=new(d);
+        a.CastPower=b.CastPower=startPower;
+        return(a,b);
+    }
+
+    private sealed class CastBody(JsonElement d)
+    {
+        internal readonly Dictionary<int,JsonElement> States=d.GetProperty("states").EnumerateArray()
+            .ToDictionary(s=>s.GetProperty("state").GetInt32());
+        internal readonly Dictionary<int,int[]> Air=d.GetProperty("air").EnumerateArray().ToDictionary(
+            a=>a.GetProperty("action").GetInt32(),a=>a.GetProperty("durations").EnumerateArray().Select(x=>x.GetInt32()).ToArray());
+        internal readonly LocalBox[][] Boxes=d.GetProperty("air").EnumerateArray().Single(
+            a=>a.GetProperty("action").GetInt32()==2020).GetProperty("attack").EnumerateArray()
+            .Select(f=>f.EnumerateArray().Select(b=>new LocalBox(b[0].GetInt32(),b[1].GetInt32(),
+                b[2].GetInt32(),b[3].GetInt32())).ToArray()).ToArray();
+        internal readonly int Change=d.GetProperty("changeSite").GetInt32();
+        internal readonly int ShakeAir=d.GetProperty("shake").GetProperty("action").GetInt32();
+        internal readonly int ShakeDuration=d.GetProperty("shake").GetProperty("durations")[0].GetInt32();
+        internal readonly float Rate=float.Parse(d.GetProperty("getHitRate").GetString()!,CultureInfo.InvariantCulture);
+        internal readonly string Command=d.GetProperty("command").GetProperty("name").GetString()!.Trim('"');
+        internal readonly int Window=Int(d.GetProperty("command"),"time"),Tap=Int(d.GetProperty("tap"),"time");
+        internal static string Field(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
+        internal static int Int(JsonElement e,string k)=>int.Parse(Field(e,k),CultureInfo.InvariantCulture);
+    }
+
+    // One transaction. Controller expressions use the same ordered/eager CNS evaluator
+    // as the root globals, including the actual command comparison and random cursor.
+    private sealed class CastPass(CastBody body,SourcePublicCast prior,SourceRandomFrame random,int seat,int tick,ActualRunTrace trace)
+    {
+        internal SourcePublicCast Data=prior;
+        internal SourceActualNeutralFrame? Parent;
+        internal bool Frozen;
+        private static string Field(JsonElement e,string k)=>CastBody.Field(e,k);
+        private static int Int(JsonElement e,string k)=>CastBody.Int(e,k);
+        private static int[] Pair(JsonElement e,string k)=>Field(e,k).TrimStart('s','S').Split(',')
+            .Select(x=>int.Parse(x,CultureInfo.InvariantCulture)).ToArray();
+        internal int Duration(int action)=>body.Air[action].Sum();
+        private void Aux(int state,int line,string kind,int a=0,int b=0,int c=0,int d=0)=>
+            trace.requests.Add(new(seat,state,line,"aux"){Aux=new(kind,line,a,b,c,d)});
+
+        internal HashSet<string> Sample(InputBits key,int facing)
+        {
+            var forward=facing>0?InputBits.Right:InputBits.Left;
+            var back=facing>0?InputBits.Left:InputBits.Right;
+            if(Data.FirstForward<0)
+            {
+                if(key==0)return [];
+                if(key==forward){Data=Data with{FirstForward=tick};return ["holdfwd"];}
+            }
+            else if(Data.Turn<0)
+            {
+                int age=tick-Data.FirstForward;
+                if(key==back && age<15)return ["holdback"];
+                if(key==forward && age>body.Tap+1 && age is 13 or 15 && (Data.StartPower!=0 || age==13))
+                {
+                    Data=Data with{Turn=tick};
+                    return ["holdfwd"];
+                }
+            }
+            else if(Data.Press<0)
+            {
+                if(key==InputBits.LightPunch && tick==Data.Turn+1 && tick-Data.FirstForward<=body.Window)
+                {
+                    Data=Data with{Press=tick};
+                    return [body.Command,"x","holdx"];
+                }
+            }
+            else if(key==0)
+            {
+                Data=Data with{Released=true};
+                return [];
+            }
+            else if(!Data.Released && key==InputBits.LightPunch && tick-Data.Press<38 && Data.StartPower!=0)
+                return ["holdx"];
+            throw new ArgumentException("Outside the observed release, tap and button domain.");
+        }
+
+        internal void Prepare()
+        {
+            int pause=Data.Buffer<0?~Data.Buffer:Math.Max(0,Data.Pause-1);
+            Frozen=pause>0 && Data.MoveTime==0;
+            SourceCastEffect? Age(SourceCastEffect? e)
+            {
+                if(e==null)return null;
+                var tail=Age(e.Next);
+                int age=e.Age+(pause==0 || e.SuperMove?1:0);
+                return e.Id!=2000 && age>Duration(e.Animation)?tail:e with{Age=age,Next=tail};
+            }
+            Data=Data with{Pause=pause,Buffer=Data.Buffer<0?pause:Data.Buffer,Flash=0,
+                MoveTime=Math.Max(0,Data.MoveTime-1),Effects=Age(Data.Effects),
+                Protected=Math.Max(0,Data.Protected-(Frozen?0:1)),Tint=Math.Max(0,Data.Tint-(Frozen?0:1))};
+        }
+
+        internal object? Resolve(string kind,string key,JsonElement args,SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
+        {
+            if(kind=="symbol")
+            {
+                if(key=="p2movetype" && enemy.State==2010)return "A";
+                if(key=="p2statetype" && enemy.State==5000 && enemy.Time>0)return "A";
+                if(f.State==5000 && f.Time>0)
+                {
+                    if(key=="statetype")return "A";
+                    if(key=="animtime")return (float)(f.AirTime-body.ShakeDuration);
+                }
+                if(body.States.TryGetValue(f.State,out var state))
+                {
+                    if(key=="animtime")return (float)(f.AirTime-Duration(f.Animation));
+                    if(key=="ctrl")return 0f;
+                    if(key=="movetype")return Field(state.GetProperty("header"),"movetype");
+                    if(key is "movehit" or "movecontact" && Parent!=null && Data.Contact!=null)
+                        return (float)(enemy.Time+1);
+                }
+            }
+            if(kind=="redirect" && Parent!=null && args[0].GetProperty("value").GetString()=="root" &&
+               args[1].GetProperty("value").GetString()=="stateno")return (float)Parent.State;
+            if((kind=="legacy-animelem" || kind=="call" && key=="animelemtime") && body.Air.TryGetValue(f.Animation,out var durations))
+            {
+                int n=Int(args[0],"value");
+                int delta=f.AirTime-durations.Take(n-1).Sum();
+                return kind=="call"?(float)delta:delta==Int(args[1],"value")?1f:0f;
+            }
+            return null;
+        }
+
+        private void Enter(int n,ref SourceActualNeutralFrame f,Func<JsonElement,object> eval)
+        {
+            int old=f.State;
+            if(n==0)f=f with{State=0,PreviousState=old,Time=0};
+            else
+            {
+                int action=(int)(float)eval(body.States[n].GetProperty("header").GetProperty("anim"));
+                if(action!=n)throw new ArgumentException("Unlinked alternate button.");
+                f=f with{State=n,PreviousState=old,Time=0,Animation=action,AirTime=0,VelocityX=0};
+                trace.animWrites++;
+            }
+            trace.transfers++;
+        }
+
+        internal bool Begin(int line,JsonElement effect,ref SourceActualNeutralFrame f,Func<JsonElement,object> eval)
+        {
+            if(line!=body.Change || f.Owner!=SourceMixedOpening.FirstRoot)return false;
+            int state=effect.GetProperty("value").GetInt32();
+            if(f.State!=0 || Data.Press!=tick || state!=2000)throw new ArgumentException("Unproved command context.");
+            Enter(state,ref f,eval);
+            trace.requests.Add(new(seat,state,line,"start"));
+            return true;
+        }
+
+        internal void Execute(SourceActualNeutralProgram actor,ref SourceActualNeutralFrame f,int player,
+            Func<JsonElement,object> eval,Func<JsonElement,bool> all)
+        {
+            if(f.State==5000)
+            {
+                // Pinned common1 IkSys_GetHitShaking, fall anim type Back.
+                // Each shake tick reissues ChangeAnim. No inherited hitpause.
+                if(player==seat || Data.Contact is not {} hit || f.Time>=hit.Shake)
+                    throw new ArgumentException("Next receiver action requires the airborne 5030 body.");
+                if(!hit.Paid)
+                {
+                    f=f with{Power=f.Power+hit.GivePower};
+                    Data=Data with{Contact=hit with{Paid=true}};
+                }
+                // char.go decrements hit time on the action that exhausts shake.
+                if(f.Time+1==hit.Shake)Data=Data with{Contact=Data.Contact! with{HitTime=hit.HitTime-1}};
+                f=f with{Animation=body.ShakeAir,AirTime=1,Time=f.Time+1};
+                trace.requests.Add(new(player,5000,508,"aux"){Aux=new("forcefeedback",508,15,140,0,0)});
+                return;
+            }
+            while(f.State!=0)
+            {
+                bool transfer=false;
+                int n=f.State;
+                foreach(var c in body.States[n].GetProperty("controllers").EnumerateArray())
+                {
+                    trace.sites++;
+                    if(!all(c.GetProperty("all")) || !c.GetProperty("groups").EnumerateArray().Any(all))continue;
+                    int line=c.GetProperty("line").GetInt32();
+                    var e=c.GetProperty("effect");
+                    string kind=Field(c,"kind");
+                    switch(kind)
+                    {
+                        case "nothitby":
+                            int protect=e.TryGetProperty("time",out _)?Int(e,"time"):1;
+                            if(Parent==null)Data=Data with{Protected=protect};
+                            Aux(n,line,kind,protect);break;
+                        case "width":Aux(n,line,kind,Pair(e,"edge")[0]);break;
+                        case "assertspecial":Aux(n,line,Field(e,"flag").ToLowerInvariant());
+                            if(e.TryGetProperty("flag2",out _))Aux(n,line,Field(e,"flag2").ToLowerInvariant());
+                            break;
+                        case "envcolor":Data=Data with{Flash=Int(e,"time")};
+                            Aux(n,line,kind,Data.Flash,Int(e,"under"));break;
+                        case "palfx":Data=Data with{Tint=Int(e,"time")};Aux(n,line,kind,Data.Tint);break;
+                        case "superpause":
+                            int cost=e.TryGetProperty("poweradd",out var power)?(int)(float)eval(power):0;
+                            if(f.Power+cost<0 || Data.Buffer<0)throw new ArgumentException("Unfunded or competing pause.");
+                            f=f with{Power=f.Power+cost};
+                            Data=Data with{Buffer=~Int(e,"time"),MoveTime=e.TryGetProperty("movetime",out _)?Int(e,"movetime"):0};
+                            Aux(n,line,kind,~Data.Buffer,Data.MoveTime,cost);
+                            if(e.TryGetProperty("sound",out _))trace.requests.Add(new(seat,n,line,"sound",Int(e,"sound"),0,-1));
+                            break;
+                        case "playsnd":
+                            var sound=Pair(e,"value");
+                            trace.requests.Add(new(seat,n,line,"sound",sound[0],sound[1],e.TryGetProperty("channel",out _)?Int(e,"channel"):-1));
+                            break;
+                        case "explod":
+                            int anim=Int(e,"anim"),id=e.TryGetProperty("id",out _)?Int(e,"id"):0;
+                            var pos=Pair(e,"pos");
+                            float x=pos[0],y=pos[1];
+                            if(e.TryGetProperty("random",out _))
+                            {
+                                float Offset(int span)
+                                {
+                                    random.Next();trace.draws++;
+                                    return -span/2f+(float)random.State.Seed*span/int.MaxValue;
+                                }
+                                var span=Pair(e,"random");
+                                x+=Offset(span[0]);y+=Offset(span[1]);
+                            }
+                            _=Duration(anim);
+                            Data=Data with{Effects=new(anim,id,1,e.TryGetProperty("supermove",out _),Data.Effects)};
+                            Aux(n,line,"cast-explod",anim,id,BitConverter.SingleToInt32Bits(x),BitConverter.SingleToInt32Bits(y));
+                            break;
+                        case "removeexplod":
+                            int remove=Int(e,"id");
+                            SourceCastEffect? Remove(SourceCastEffect? air)=>air==null?null:
+                                air.Id==remove?Remove(air.Next):air with{Next=Remove(air.Next)};
+                            Data=Data with{Effects=Remove(Data.Effects)};
+                            Aux(n,line,kind,remove);break;
+                        case "velset":f=f with{VelocityX=Bits(Int(e,"x"))};break;
+                        case "helper":
+                            if(Data.Helper!=null)throw new ArgumentException("Duplicate parent slot.");
+                            Data=Data with{Helper=new(Int(e,"id"),Int(e,"stateno"),0,
+                                Bits(F(f.PositionX)+f.Facing*Pair(e,"pos")[0]))};
+                            Aux(n,line,kind,Data.Helper.Id,Data.Helper.State);break;
+                        case "bindtoparent":
+                            int local=Pair(e,"pos")[0];
+                            f=f with{PositionX=Bits(F(Parent!.PositionX)+f.Facing*local)};
+                            Data=Data with{Helper=Data.Helper! with{BindWrites=Data.Helper.BindWrites+1}};
+                            Aux(n,line,kind,local);break;
+                        case "hitdef":
+                            Data=Data with{Helper=Data.Helper! with{HitSite=line}};
+                            trace.requests.Add(new(seat,n,line,"hitdef"));break;
+                        case "hitoverride":
+                            Data=Data with{Helper=Data.Helper! with{Override=Int(e,"stateno")}};
+                            Aux(n,line,kind,Data.Helper.Override);break;
+                        case "destroyself":
+                            Data=Data with{Helper=null};Aux(n,line,kind);return;
+                        case "changestate":
+                            int next=Int(e,"value");
+                            if(next is not(0 or 2010))throw new ArgumentException("Unlinked alternate exit.");
+                            Enter(next,ref f,eval);transfer=true;break;
+                        default:throw new ArgumentException("Unlinked parent controller "+line);
+                    }
+                    if(transfer)break;
+                }
+                if(transfer)continue;
+                if(Parent!=null)
+                {
+                    Data=Data with{Helper=Data.Helper! with{Time=f.Time+1,X=f.PositionX}};
+                    return;
+                }
+                var motion=actor._walk.StandMotion(f.VelocityX);
+                var dx=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
+                f=f with{PositionX=SourceFloat32.Add(f.PositionX,dx),VelocityX=motion.VelocityAfterX,
+                    Time=f.Time+1,AirTime=f.AirTime+1};
+                return;
+            }
+        }
+
+        internal void Collide(SourceActualNeutralProgram peer,SourceActualNeutralFrame root,ref SourceActualNeutralFrame target)
+        {
+            if(Data.Contact!=null || Data.Helper is not {HitSite:>0} h)return;
+            if(target.State!=0)throw new ArgumentException("Unproved helper opponent.");
+            int age=h.Time-1,element=0;
+            foreach(int ticks in body.Air[h.State]){if(age<ticks)break;age-=ticks;element++;}
+            var attack=body.Boxes[element];
+            int hurtIndex=peer.ContactElement(target);
+            var hurt=peer._contactAir[target.Animation].Hurt[hurtIndex];
+            var from=root with{PositionX=h.X};
+            for(int i=0;i<attack.Length;i++)
+            for(int j=0;j<hurt.Length;j++)
+            {
+                var overlap=Overlap(attack[i],from,hurt[j],target);
+                if(overlap.X<0 || overlap.Y<0)continue;
+                var hit=body.States[h.State].GetProperty("controllers").EnumerateArray()
+                    .Single(c=>c.GetProperty("line").GetInt32()==h.HitSite).GetProperty("effect");
+                var boundary=new SourceActualContactBoundary(tick,seat,1-seat,h.HitSite,element+1,hurtIndex+1,i,j,
+                    overlap.X,overlap.Y,root.Owner,Convert.ToHexString(SHA256.HashData(
+                        System.Text.Encoding.UTF8.GetBytes(hit.GetRawText())))){ReceiverOwner=target.Owner};
+                int damage=Pair(hit,"damage")[0],shake=Pair(hit,"pausetime")[1];
+                float[] vel=Field(hit,"ground.velocity").Split(',').Select(s=>float.Parse(s,CultureInfo.InvariantCulture)).ToArray();
+                int spark=int.Parse(Field(hit,"sparkno")[1..],CultureInfo.InvariantCulture);
+                // Nonzero vertical knockback selects air.hittime even on a standing
+                // victim. The pinned pre-Ikemen attacker gets one compatibility tick.
+                int hitTime=Int(hit,vel[1]!=0?"air.hittime":"ground.hittime")+1;
+                Data=Data with{Contact=new(boundary,damage,(int)(damage*body.Rate),shake,vel[0],vel[1],hitTime),
+                    Effects=new(spark,-1,1,true,Data.Effects)};
+                var sound=Pair(hit,"hitsound");
+                trace.requests.Add(new(seat,h.State,h.HitSite,"sound",sound[0],sound[1],-1));
+                var pos=Pair(hit,"sparkxy");
+                Aux(h.State,h.HitSite,"helper-spark",spark,pos[0],pos[1]);
+                Aux(h.State,h.HitSite,"target-palfx",Int(hit,"palfx.time"));
+                target=target with{State=5000,PreviousState=target.State,Time=0};
+                return;
+            }
+        }
+    }
+
+    internal SourceActualNeutralStep StepCast(SourceActualNeutralProgram second,SourceActualNeutralPair pair,
+        FrameInput input,ref SourcePublicCast? data)
+    {
+        int seat=HasQuietSource?0:1;
+        var owner=seat==0?this:second;
+        var peer=seat==0?second:this;
+        var a=seat==0?pair.P1:pair.P2;
+        var b=seat==0?pair.P2:pair.P1;
+        int tick=pair.Frame;
+        if(data==null || tick>=600 || (seat==0?input.Player2:input.Player1)!=0)
+            throw new ArgumentException("Unexpected input or cast lifetime.");
+        var rng=new SourceRandomFrame(pair.Random);
+        var trace=new ActualRunTrace();
+        var pass=new CastPass(owner._cast!,data,rng,seat,tick,trace);
+        var commands=pass.Sample(seat==0?input.Player1:input.Player2,a.Facing);
+        pass.Prepare();
+        if(!pass.Frozen)
+        {
+            // Sort existing actors before prepare. A newborn is appended after both roots.
+            bool peerFirst=seat==1 && a.State is not(200 or 2010);
+            bool queued=data.Helper!=null;
+            if(a.State is 0 or 20)a=owner.Prepare(a,commands.Where(x=>x is "holdfwd" or "holdback").ToHashSet());
+            void Peer()=>b=peer.ActRoot(b,a,[],1-seat,tick,null,owner.SourceFront,rng,trace,cast:pass);
+            void ObjectSlot()
+            {
+                if(pass.Data.Helper is not {} h)return;
+                pass.Parent=a;
+                var child=new SourceActualNeutralFrame(a.Owner,h.State,0,h.Time,h.State,h.Time,a.Facing,h.X,0,0,new int[60]);
+                owner.ActRoot(child,b,[],seat,tick,null,peer.SourceFront,rng,trace,cast:pass);
+                pass.Parent=null;
+            }
+            if(peerFirst && pass.Data.Pause==0)Peer();
+            a=owner.ActRoot(a,b,commands,seat,tick,null,peer.SourceFront,rng,trace,cast:pass);
+            if(queued)ObjectSlot();
+            if(!peerFirst && pass.Data.Pause==0)Peer();
+            if(!queued)ObjectSlot();
+            pass.Collide(peer,a,ref b);
+            if(a.Attack is {HitDefActive:true} && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)
+                throw new ArgumentException("Unproved fallback punch collision.");
+        }
+        data=pass.Data;
+        return new(new(seat==0?a:b,seat==0?b:a,rng.State,tick+1),trace.sites,trace.reads,trace.writes,
+            trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly()};
+    }
+}

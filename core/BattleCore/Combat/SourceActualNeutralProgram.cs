@@ -263,7 +263,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
         f.Owned?.Validate(f);
-        if(HasQuietSource&&((HasQuietSession?f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
+        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
             (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
@@ -342,7 +342,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
@@ -353,6 +353,7 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(cast!=null && cast.Resolve(kind!,key!,a,f,enemy) is {} castValue)return castValue;
             if(entry!=null && kind=="symbol")
             {
                 if(key=="roundstate")return entry.Phase;
@@ -435,6 +436,7 @@ public sealed partial class SourceActualNeutralProgram
                 float l=Num(x),r=Num(y);
                 return key switch{"<"=>Flag(l<r),">"=>Flag(l>r),"<="=>Flag(l<=r),">="=>Flag(l>=r),
                     "%"=>r!=0&&l==MathF.Truncate(l)&&r==MathF.Truncate(r)?l%r:throw new ArgumentException("Unproved modulo."),
+                    "/" when cast!=null && r!=0=>l/r,
                     "+"=>l+r,"-"=>l-r,"*"=>l*r,_=>throw new ArgumentException("Reached unsupported source arithmetic.")};
             }
             if(kind=="legacy-animelem"&&f.Animation==body.AttackState&&HasNormalAttack)
@@ -478,6 +480,7 @@ public sealed partial class SourceActualNeutralProgram
                     trace.requests.Add(new(seat,state,lastSite,"aux"){Aux=new("nobardisplay",lastSite,1,0,0,0)});
                     continue;
                 }
+                if(state==-1 && cast!=null && cast.Begin(lastSite,effect,ref f,Eval))return;
                 if(state==-1&&battle?.BeginCapture(lastSite,ref f)==true)return;
                 if(state==-1&&prelude?.Round?.BeginSpecial(lastSite,ref f,trace.requests)==true)return;
                 if(state==-1&&(battle??prelude?.Round)?.BeginGround(lastSite,ref f,trace.requests)==true)return;
@@ -593,9 +596,16 @@ public sealed partial class SourceActualNeutralProgram
                 }
             }
         }
+        // A normal keyctrl=0 helper has its own action slot without root globals.
+        if(cast?.Parent!=null){cast.Execute(this,ref f,seat,Eval,All);return f;}
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if(cast!=null && f.State is 2000 or 2010 or 5000)
+        {
+            cast.Execute(this,ref f,seat,Eval,All);
+            if(f.State!=0)return f;
+        }
         if(entry!=null && f.State!=0)
         {
             f=entry.Body.Step(f,seat,true,trace.requests);
@@ -684,7 +694,8 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=entry!=null && f.Time==0 && f.PreviousState!=0
+            int animTime=cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+                : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);
             var tick=_quietStand!.Execute(new(f.Time,f.Animation,animTime,f.VelocityX,0,entry?.Control??true,true,0));

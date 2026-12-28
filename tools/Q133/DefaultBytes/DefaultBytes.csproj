@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BattleAssembly)' == ''">
+    <ProjectReference Include="../../../core/BattleCore/BattleCore.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BattleAssembly)' != ''">
+    <Reference Include="NewKOF.BattleCore" HintPath="$(BattleAssembly)" />
+  </ItemGroup>
+</Project>

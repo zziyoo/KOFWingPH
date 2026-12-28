@@ -12,7 +12,7 @@ from probe import ROOT, PIN, PACKS, require, probe_source, compile_probe, copy_e
 from mixed_opening import PEER
 
 
-def build(engine, archives, out):
+def build(engine, archives, out, customize=None):
     require(not any(out.is_relative_to(p.resolve()) for p in (ROOT, archives, engine)), 'private output required')
     out.mkdir(mode=0o700)
     PACKS.update(subject=PIN, peer=PEER)
@@ -31,7 +31,7 @@ def build(engine, archives, out):
     }'''))
     src = probe_source()
     code = src[:src.index('    for tick<208')] + (HERE/'inputs.go.in').read_text() + src[src.index('var q127Sounds'):]
-    compile_probe(out, code)
+    compile_probe(out, code if customize is None else customize(out, code))
     return paths
 
 
