@@ -11,7 +11,7 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasMatch=>_match!=null;
 
     public static SourceActualNeutralProgram ParseMatchSession(byte[] battle,byte[] root,byte[] motion,
-        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump)
+        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,byte[]? air=null)
     {
         if(Convert.ToHexString(SHA256.HashData(match))!=MatchDigest)
             throw new ArgumentException("Unknown source match library.");
@@ -19,7 +19,7 @@ public sealed partial class SourceActualNeutralProgram
         using var doc=JsonDocument.Parse(match);
         var d=doc.RootElement;
         var lib=p._match=new(d.GetProperty("timing").Clone(),d.GetProperty("owned").Clone(),
-            d.GetProperty("peer").Clone(),new(knockout),new(victory),new(jump));
+            d.GetProperty("peer").Clone(),new(knockout),new(victory),new(jump,air));
         static string OwnerOf(JsonElement body)=>body.GetProperty("resources").GetProperty("archiveSha256").GetString()!;
         if(OwnerOf(lib.Owned)!=p._archiveSha256||OwnerOf(lib.Peer)!=p.Foreign!._archiveSha256||
            lib.Jump.ArchiveSha256!=p._archiveSha256||
@@ -27,6 +27,18 @@ public sealed partial class SourceActualNeutralProgram
            lib.Victory.ArchiveSha256!=p._archiveSha256||lib.Victory.MeterState!=p._display!.State||
            lib.Peer.GetProperty("life").GetInt32()!=p.Foreign.SourceLife||lib.Owned.GetProperty("life").GetInt32()!=p.SourceLife)
             throw new ArgumentException("Mixed match library mismatch.");
+        if(lib.Jump.HasAir)
+        {
+            var link=lib.Jump.AirEntry;
+            int line=link.GetProperty("line").GetInt32();
+            var site=p._states[-1].EnumerateArray().Single(c=>c.GetProperty("line").GetInt32()==line);
+            if(lib.Jump.TargetArchive!=p.Foreign._archiveSha256||
+               site.GetProperty("kind").GetString()!="changestate"||
+               site.GetProperty("all").GetRawText()!=link.GetProperty("all").GetRawText()||
+               site.GetProperty("groups").GetRawText()!=link.GetProperty("groups").GetRawText())
+                throw new ArgumentException("Unverified aerial route or receiver.");
+            p._battle!.Links.Add((-1,line,"changestate"),link);
+        }
         p._battle!.Links.Add((-2,lib.Flash.GetProperty("line").GetInt32(),"helper"),lib.Flash);
         return p;
     }
@@ -99,6 +111,8 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
+            if(Jump.HasAir!=(d.Match.AirOwner!=null))
+                throw new ArgumentException("Mismatched aerial command authority.");
             if(d.Match.Jump is {} jump&&(loser.Root.State!=0||loser.Root.VelocityX!=0||
                jump.Distance!=Bits((F(loser.Root.PositionX)-F(winner.Root.PositionX))*winner.Root.Facing)))
                 throw new ArgumentException("Opponent moved during vertical jump.");
@@ -145,7 +159,13 @@ public sealed partial class SourceActualNeutralProgram
             if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact)
                 throw new ArgumentException("Missing recent spark.");
             if(m.Knockout is {} ko)Knockout.Validate(f,ko);
-            if(m.Jump is {} jump)Jump.Validate(f,jump);
+            if(m.Jump is {} jump)
+            {
+                Jump.Validate(f,jump);
+                if(jump.Air is {} air&&(h.Punch!.LastPressFrame!=h.Frame-jump.ActiveTicks+air.EntryTick||
+                    h.Punch.Held!=(h.Punch.LastPressFrame==h.Frame-1)||air.HitDefActive!=(f.State==600)))
+                    throw new ArgumentException("Aerial input or activation drift.");
+            }
             if(!d.Foreign)
             {
                 Victory.ValidateDisplay(seat,f.Owned!.DisplayIds,f.Power,m.Clock.Phase,f.State);

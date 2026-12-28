@@ -17,6 +17,8 @@ public readonly record struct SourceMatchSpark(int Action,int Birth,int Duration
 public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint StartX,int StartFacing,
     IReadOnlyList<SourceMatchSpark> Sparks,int OpeningPower=0,int FlashTime=-1,int LastDown=-1,SourceKnockoutFrame? Knockout=null,SourceJumpFrame? Jump=null)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? AirOwner {get;init;}
     public IReadOnlyList<SourceMatchSpark> Sparks {get;init;}=Array.AsReadOnly(Sparks.ToArray());
     internal const int MaxFrames=4096, MaxContacts=32;
     internal int MeterBirth=>Clock.Number==1?1:Clock.StartFrame;
@@ -29,7 +31,7 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
             return body.State switch
             {
                 40=>f with{LogicState=FighterLogicState.PreJump,PhaseRemainingFrames=6-body.Time},
-                50=>f with{LogicState=FighterLogicState.Airborne,
+                50 or 600=>f with{LogicState=FighterLogicState.Airborne,AirAttackUsed=body.State==600,
                     JumpKind=body.Variables[4]==1?JumpKind.ShortHop:JumpKind.HighJump,
                     PositionY=SourceFloat32.Project(SourceFloat32.Negate(jump.PositionY)),
                     VelocityY=SourceFloat32.Project(SourceFloat32.Negate(jump.VelocityY))},
@@ -61,6 +63,8 @@ public sealed partial record SourceOwnedRound
         if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
            x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
            own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
+           x.AirOwner is not(null or SourceJump.AirDigest)||x.AirOwner!=y.AirOwner||
+           x.Jump?.Air!=null&&x.AirOwner==null||
            x.Jump is {} jump&&(c.Phase!=2||y.Knockout!=null||own.Control!=jump.Control||jump.ActiveTicks<1||
                jump.ActiveTicks>state.Frame-c.StartFrame||own.Reaction!=null||own.Guard!=null||own.GuardHit!=null)||
            !SourceFloat32.Finite(x.StartX)||!SourceFloat32.Finite(y.StartX)||

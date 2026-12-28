@@ -62,7 +62,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
                 if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
             }
-            queue.Add(new(i,0,root.Attack!=null?5:MoveType(root)=="H"?3:4,i));
+            queue.Add(new(i,0,MoveType(root)=="A"?5:MoveType(root)=="H"?3:4,i));
             if(root.Owned is {HelperId: not 0})queue.Add(new(i,_display!.State,2,2+i*2));
             if(hosts[i].OwnedRound!.Match?.FlashTime>=1)queue.Add(new(i,_match!.FlashId,2,3+i*2));
             if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));

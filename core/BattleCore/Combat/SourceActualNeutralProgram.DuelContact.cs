@@ -38,8 +38,13 @@ public sealed partial class SourceActualNeutralProgram
         var src=roots[i];
         var target=roots[j];
         bool owned=!pass[i].Data.Foreign;
-        bool threat=src.Attack!=null&&(F(target.PositionX)-F(src.PositionX))*src.Facing<
-            geometry.GuardDistance(owned,src.Time,src.State);
+        float gap=(F(target.PositionX)-F(src.PositionX))*src.Facing;
+        var air=pass[i].Data.Match?.Jump?.Air;
+        if(src.State==600&&(!owned||air is not {HitDefActive:true}||gap<_match!.Jump.MinimumGap||
+            target.State!=0||target.Animation!=0||target.VelocityX!=0||target.Facing!=-src.Facing))
+            throw new ArgumentException("Unproved airborne collision.");
+        bool threat=src.State==600?gap<air!.GuardDistance:
+            src.Attack!=null&&gap<geometry.GuardDistance(owned,src.Time,src.State);
         var defender=pass[j].Data;
         pass[j].Data=defender=defender with{InGuardDistance=threat,GuardReady=cmd[j].Contains("holdback")&&
             (defender.Control||defender.Guard!=null||defender.GuardHit!=null)};

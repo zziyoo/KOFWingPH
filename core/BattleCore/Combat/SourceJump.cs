@@ -3,12 +3,29 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
+
+/// <summary>The airborne HitDef remains live until landing even when the
+/// currently displayed AIR element has no attack box. This host admits
+/// only a proved horizontal miss against the opponent's entire idle AIR.</summary>
+public sealed record SourceAirFrame(int EntryTick,int BodyTicks,int HitDefSite,int HitId,int RawDamage,
+    int Priority,int GuardDistance,bool HitDefActive,bool HasClsn1)
+{
+    // Only the compiled A,NA HitDef without a reversal is admitted.
+    // bytecode.go:21-24,51 and char.go:1054-1059.
+    [JsonIgnore] public int Attribute=>HitDefActive?(1<<2)|(1<<6):0;
+    [JsonIgnore] public int P2ClsnCheck=>HitDefActive?2:0;
+}
 
 public sealed record SourceJumpFrame(int ActiveTicks,int HeldTicks,int Facing,uint OriginX,uint Distance,
     int EntryAirTime,int EntryVar4,string Posture,bool Control,uint PositionY,uint VelocityY,int SysVar1)
 {
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceAirFrame? Air {get;init;}
+    [JsonIgnore] public bool HitDefActive=>Air?.HitDefActive==true;
+    [JsonIgnore] public int GuardDistance=>Air?.GuardDistance??0;
     [JsonIgnore] public bool Released=>HeldTicks<ActiveTicks;
 }
 
@@ -26,7 +43,15 @@ internal sealed class SourceJump
     private static float Float(uint value)=>BitConverter.UInt32BitsToSingle(value);
     private static int Int(JsonElement obj,string key)=>obj.GetProperty(key).GetInt32();
 
-    internal SourceJump(byte[] wire)
+    internal const string AirDigest="C3CB61C2B7F9F32492052D84ED0B6CBE597D0FE211B063477493193220CDFC22";
+    internal bool HasAir=>_states.ContainsKey(600);
+    internal int MinimumGap {get;}
+    internal string? TargetArchive {get;}
+    internal JsonElement AirEntry {get;}
+    private readonly int _guardDistance;
+    private readonly bool[] _boxes=[];
+
+    internal SourceJump(byte[] wire,byte[]? airWire=null)
     {
         ArgumentNullException.ThrowIfNull(wire);
         if(Convert.ToHexString(SHA256.HashData(wire))!=Digest)
@@ -41,6 +66,34 @@ internal sealed class SourceJump
             _states.Add(Int(state,"state"),state.Clone());
         foreach(var air in d.GetProperty("animations").EnumerateArray())
             _tracks.Add(Int(air,"action"),air.GetProperty("durations").Deserialize<int[]>()!);
+        if(airWire==null)return;
+        if(Convert.ToHexString(SHA256.HashData(airWire))!=AirDigest)
+            throw new ArgumentException("Unverified aerial normal.");
+        using var document=JsonDocument.Parse(airWire);
+        var source=document.RootElement;
+        var body=source.GetProperty("body");
+        var track=source.GetProperty("air");
+        var target=source.GetProperty("target");
+        AirEntry=source.GetProperty("entry").Clone();
+        TargetArchive=target.GetProperty("archiveSha256").GetString()!;
+        if(source.GetProperty("jumpSha256").GetString()!=Digest.ToLowerInvariant()||
+           source.GetProperty("resources").GetProperty("archiveSha256").GetString()!=ArchiveSha256||
+           Int(body,"state")!=600||Int(AirEntry,"target")!=600||Int(track,"action")!=600||
+           Int(target,"state")!=0||Int(target.GetProperty("air"),"action")!=0)
+            throw new ArgumentException("Incompatible aerial owners or actions.");
+        _states.Add(600,body.Clone());
+        _tracks.Add(600,track.GetProperty("durations").Deserialize<int[]>()!);
+        _boxes=track.GetProperty("attack").EnumerateArray().Select(a=>a.GetArrayLength()!=0).ToArray();
+        if(!_boxes.Any(active=>active)||_boxes.Length!=Elements(600)||Duration(600)!=-1)
+            throw new ArgumentException("Unproved aerial attack clock.");
+        _guardDistance=Int(source,"guardDistance");
+        MinimumGap=Int(source,"minimumGap");
+        // Opposite facing, local coordinates at unit scale. The greatest
+        // right edge on each side bounds every possible pair of elements.
+        static int Reach(JsonElement rows)=>rows.EnumerateArray().SelectMany(a=>a.EnumerateArray())
+            .Max(b=>b[2].GetInt32());
+        if(MinimumGap<=Reach(track.GetProperty("attack"))+Reach(target.GetProperty("air").GetProperty("hurt")))
+            throw new ArgumentException("Aerial separation admits horizontal contact.");
     }
 
     private int[] Times(int anim)=>_tracks.TryGetValue(anim,out var t)?t:
@@ -78,16 +131,28 @@ internal sealed class SourceJump
     }
 
     internal SourceJumpFrame? Step(ref SourceActualNeutralFrame f,SourceJumpFrame cursor,
-        bool holdUp,int seat,List<SourceActualRequest> requests)
+        bool holdUp,int seat,List<SourceActualRequest> requests,SourceRandomFrame? random=null)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid jump seat.");
         ArgumentNullException.ThrowIfNull(requests);
-        Validate(f,cursor);
-        return Run(ref f,cursor,holdUp,seat,requests);
+        bool entering=f.State==600&&f.Time==0;
+        ValidateFrame(f,cursor,entering);
+        if(f.State==600&&random==null)throw new ArgumentException("Missing shared aerial RNG.");
+        return Run(ref f,cursor,holdUp,seat,requests,random);
     }
 
     // Reconstruct the trajectory from one press and its optional release.
-    internal void Validate(SourceActualNeutralFrame f,SourceJumpFrame cursor)
+    internal void Validate(SourceActualNeutralFrame f,SourceJumpFrame cursor)=>ValidateFrame(f,cursor,false);
+
+    private SourceActualNeutralFrame QueueAir(SourceActualNeutralFrame f,SourceJumpFrame j)
+    {
+        if(!HasAir||j.Air!=null||!j.Control||j.Posture!="A"||f.State!=50||f.Time<1||
+           Float(j.Distance)<MinimumGap||f.Animation is not (41 or 44)||f.VelocityX!=0)
+            throw new ArgumentException("Aerial normal requires a controlled vertical jump and a clear gap.");
+        return f with{State=600,PreviousState=50,Time=0};
+    }
+
+    private void ValidateFrame(SourceActualNeutralFrame f,SourceJumpFrame cursor,bool entering)
     {
         ArgumentNullException.ThrowIfNull(cursor);
         if(cursor.ActiveTicks is <0 or >120||cursor.HeldTicks<0||cursor.HeldTicks>cursor.ActiveTicks||
@@ -99,19 +164,53 @@ internal sealed class SourceJump
             Variables=Array.AsReadOnly(bank)};
         var j=Enter(expected,Float(cursor.Distance));
         for(int i=0;i<cursor.ActiveTicks;i++)
-            j=Run(ref expected,j,i<cursor.HeldTicks,0,null)??
+        {
+            if(cursor.Air?.EntryTick==i)expected=QueueAir(expected,j);
+            j=Run(ref expected,j,i<cursor.HeldTicks,0,null,null)??
                 throw new ArgumentException("Expired landing clock.");
+        }
+        if(entering)expected=QueueAir(expected,j);
         if(j!=cursor||expected.Variables[4]!=f.Variables[4]||(expected with{Variables=f.Variables})!=f)
             throw new ArgumentException("Unreachable jump frame.");
     }
 
+    // Evaluate the full authored payload, including inactive guard and air
+    // branches. The live receipt authorizes a whiff only, never settlement.
+    private static SourceOwnedHitDef Payload(JsonElement p,Func<JsonElement,float> eval)
+    {
+        JsonElement Field(string key)=>p.GetProperty(key);
+        int Pair(string key,int i)=>Field(key)[i].GetInt32();
+        float Read(string key)=>eval(Field(key));
+        int Number(string key)=>checked((int)Read(key));
+        if(Field("attr").GetString()!="a,na" || Field("animtype").GetString()!="light" ||
+           Field("air.animtype").GetString()!="back" || Field("ground.type").GetString()!="high" ||
+           Field("guardflag").GetString()!="h" || Field("hitflag").GetString()!="maf" ||
+           Read("ground.cornerpush.veloff")!=0 || Read("air.cornerpush.veloff")!=0 || Read("guard.cornerpush.veloff")!=0)
+            throw new ArgumentException("Unproved aerial contact category.");
+        return new(Number("id"),Field("priority").GetInt32(),Number("damage"),Pair("pausetime",0),Pair("pausetime",1),
+            Number("ground.hittime"),Number("ground.slidetime"),Read("ground.velocity"),Pair("getpower",0),
+            Pair("givepower",0),Pair("hitsound",0),Pair("hitsound",1),Field("sparkno").GetInt32(),Pair("sparkxy",0),
+            Pair("sparkxy",1),Pair("guard.pausetime",0),Pair("guard.pausetime",1),Number("guard.ctrltime"),
+            Pair("getpower",1),Pair("givepower",1),Pair("guardsound",0),Pair("guardsound",1),Field("guard.sparkno").GetInt32(),
+            Number("air.hittime"),Pair("air.velocity",0),Pair("air.velocity",1),Read("yaccel"));
+    }
+
     private SourceJumpFrame? Run(ref SourceActualNeutralFrame f,SourceJumpFrame j,bool holdUp,int seat,
-        List<SourceActualRequest>? requests)
+        List<SourceActualRequest>? requests,SourceRandomFrame? random)
     {
         if(!holdUp&&j.ActiveTicks==0||holdUp&&(j.Released||f.State==52&&j.Control))
             throw new ArgumentException("Unproved jump press or automatic re-entry.");
         int state=f.State,prev=f.PreviousState,time=f.Time,anim=f.Animation,tick=f.AirTime,sys=j.SysVar1;
         var bank=f.Variables.ToArray();
+        var attack=j.Air;
+        uint float1=f.Owned!.Float1;
+        if(state==600)
+        {
+            if(holdUp||bank[5]!=0||bank[9]!=0||bank[12]!=0||bank[13]!=0||float1!=Bits(1)||
+               Float(j.Distance)<MinimumGap||!HasAir||prev!=50||(time==0)!=(attack==null))
+                throw new ArgumentException("Invalid airborne whiff bank or transition.");
+            attack??=new(j.ActiveTicks,0,0,0,0,0,_guardDistance,false,false);
+        }
         string posture=j.Posture;
         bool control=j.Control;
         uint y=j.PositionY,vy=j.VelocityY;
@@ -127,10 +226,23 @@ internal sealed class SourceJump
                 case "number":return float.Parse(op,CultureInfo.InvariantCulture);
                 case "symbol":return op switch
                 {
+                    // This draw guards only the optional voice request. It occurs
+                    // on every executing 600 tick, even on the landing tick.
+                    // Dry replay skips requests and never consumes match draws.
+                    "random" when state==600=>requests==null?0:random!.Next(),
                     "time"=>time,"prevstateno"=>prev,"p2dist x"=>Float(j.Distance),
                     "animtime"=>AnimTime(anim,tick),"pos y"=>Float(y),"vel y"=>Float(vy),
                     _=>throw new ArgumentException("Unlinked jump symbol.")
                 };
+                case "legacy-animelem" when state==600:
+                    int offset=ElementTime(anim,tick,checked((int)Arg(0)));
+                    return op switch
+                    {
+                        "="=>Flag(offset==Arg(1)),">="=>Flag(offset>=Arg(1)),
+                        _=>throw new ArgumentException("Unknown aerial AIR comparison.")
+                    };
+                case "call" when op=="ceil":return MathF.Ceiling(Arg(0));
+                case "call" when op=="fvar"&&Arg(0)==1:return Float(float1);
                 case "call" when op=="const":return Float(_constants[Name(0)]);
                 case "call" when op=="sysvar"&&Arg(0)==1:return sys;
                 case "call" when op=="var":return bank[checked((int)Arg(0))];
@@ -152,6 +264,7 @@ internal sealed class SourceJump
                     {
                         "="=>Flag(a==b),">="=>Flag(a>=b),">"=>Flag(a>b),"<"=>Flag(a<b),
                         "&&"=>Flag(a!=0&&b!=0),"||"=>Flag(a!=0||b!=0),
+                        "%"=>a%b,"+"=>a+b,"/"=>a/b,
                         "-"=>a-b,"*"=>Float(SourceFloat32.Multiply(Bits(a),Bits(b))),
                         _=>throw new ArgumentException("Unlinked jump operator.")
                     };
@@ -183,6 +296,17 @@ internal sealed class SourceJump
                 float Read(string key)=>Eval(p.GetProperty(key));
                 switch(site.GetProperty("kind").GetString())
                 {
+                    case "attackdist" when state==600&&attack!=null:
+                        attack=attack with{GuardDistance=checked((int)Read("value"))};
+                        break;
+                    case "hitdef" when state==600&&attack!=null:
+                        if(time!=0||attack.HitDefActive)throw new ArgumentException("Repeated aerial HitDef.");
+                        var hit=Payload(p,Eval);
+                        if(hit.Id!=state)throw new ArgumentException("Foreign aerial HitDef.");
+                        attack=attack with{HitDefSite=Int(site,"line"),HitId=hit.Id,RawDamage=hit.Damage,
+                            Priority=hit.Priority,HitDefActive=true};
+                        requests?.Add(new(seat,state,attack.HitDefSite,"hitdef"));
+                        break;
                     case "varset":
                         int slot=Int(p,"slot");
                         int value=checked((int)Read("expression"));
@@ -223,6 +347,16 @@ internal sealed class SourceJump
             return null;
         }
 
+        if(state==600)
+        {
+            if(attack is not {HitDefActive:true}||attack.BodyTicks!=time||control||anim!=state||tick!=time)
+                throw new ArgumentException("Aerial attack clock or authority drift.");
+            int element=0,elapsed=tick;
+            int[] times=Times(anim);
+            while(times[element]>0&&elapsed>=times[element])elapsed-=times[element++];
+            attack=attack with{BodyTicks=time+1,HasClsn1=_boxes[element]};
+        }
+
         // char.go:10116,10142,12521. Gravity follows movement. The native
         // landing transfer executes 52 immediately, without a second move.
         y=SourceFloat32.Add(y,vy);
@@ -232,6 +366,7 @@ internal sealed class SourceJump
             if(Float(vy)>0&&Float(y)>=0)
             {
                 Change(52);
+                if(attack!=null)attack=attack with{HitDefActive=false,HasClsn1=false,GuardDistance=0};
                 if(Execute()||y!=0||vy!=0||control)throw new ArgumentException("Unproved landing entry.");
             }
         }
@@ -239,6 +374,6 @@ internal sealed class SourceJump
         f=f with{PreviousState=prev,State=state,Time=time+1,Animation=anim,AirTime=tick+1,
             Variables=Array.AsReadOnly(bank)};
         return j with{ActiveTicks=j.ActiveTicks+1,HeldTicks=j.HeldTicks+(holdUp?1:0),
-            Posture=posture,Control=control,PositionY=y,VelocityY=vy,SysVar1=sys};
+            Posture=posture,Control=control,PositionY=y,VelocityY=vy,SysVar1=sys,Air=attack};
     }
 }

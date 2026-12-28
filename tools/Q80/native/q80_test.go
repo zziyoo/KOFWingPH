@@ -15,7 +15,8 @@ func (q80Screen) Await() {}
 func TestQ80(t *testing.T) {
 	jump := os.Getenv("Q80JUMP") == "1"
 	exchange := os.Getenv("Q80EXCHANGE") == "1"
-	if jump && exchange {
+	air := os.Getenv("Q80AIR") == "1"
+	if jump && exchange || air && (jump || exchange) {
 		t.Fatal("choose one opening")
 	}
 	cfg, err := loadConfig("q80-headless.ini")
@@ -89,6 +90,9 @@ func TestQ80(t *testing.T) {
 		p0 = 0
 	}
 	gap := 70
+	if air {
+		gap = 90
+	}
 	for i, def := range defs {
 		c := newChar(i, 0)
 		sys.stage.p[i].facing = int32(1 - i*2)
@@ -145,6 +149,31 @@ func TestQ80(t *testing.T) {
 		sys.specialFlag = 0
 		sys.charList.action()
 		sys.charUpdate()
+		// Read the frame used in collision before globalTick can advance
+		// the AIR clock. Box counts are A Clsn1 and D Clsn2.
+		var attack string
+		if air {
+			c1, c2 := -1, -1
+			if a.curFrame != nil {
+				c1 = len(a.curFrame.Clsn1)
+			}
+			if d.curFrame != nil {
+				c2 = len(d.curFrame.Clsn2)
+			}
+			// The raw hitdef fields can remain set outside an active attack.
+			hd := &a.hitdef
+			attack = fmt.Sprintf(" hitdef=%d/%d/%d/%d/%d/%d/%d/%d activebox=%d/%d guarddist=%g",
+				hd.id, hd.attr, a.atktmp, hd.p2clsncheck, hd.hitdamage, hd.guarddamage, hd.hitflag, hd.guardflag, c1, c2, hd.guard_dist_x[0])
+			if a.ss.no == 600 {
+				boxes := 0
+				if a.ss.time >= 4 && a.ss.time <= 15 {
+					boxes = 1
+				}
+				if hd.id != 600 || hd.attr <= 0 || a.atktmp != 1 || hd.p2clsncheck != 2 || c1 != boxes || c2 <= 0 {
+					t.Fatalf("invalid aerial attack or collision frames at tick %d", tick)
+				}
+			}
+		}
 		sys.globalCollision()
 		sys.globalTick()
 		sys.charList.xScreenBound()
@@ -183,15 +212,29 @@ func TestQ80(t *testing.T) {
 				fmt.Printf(" h%d=%d/%d/%d/%d", h.id, h.helperId, h.ss.no, h.ss.time, h.animNo)
 			}
 		}
-		if jump || exchange {
+		if jump || exchange || air {
 			fmt.Printf(" jump=%d/%d/%d", a.cnsvar[3], a.cnsvar[4], a.cnssysvar[1])
 		}
-		if exchange {
+		if exchange || air {
 			fmt.Printf(" ashake=%d ahit=%d aghv=%g/%g/%g/%t/%g/%g/%d/%d/%d/%d", a.ghv.hitshaketime, a.ghv.hittime, a.ghv.xvel, a.ghv.yvel, a.ghv.yaccel, a.ghv.fallflag, a.ghv.fall_xvelocity, a.ghv.fall_yvelocity, a.ghv.fall_time, a.ghv.fallcount, a.ghv.animtype, a.ghv.damage)
+		}
+		if air {
+			// The second guarddist entry is D's actual result after collision.
+			fmt.Printf("%s/%t", attack, d.inguarddist)
 		}
 		fmt.Println()
 		tick++
 		local++
+	}
+	closeGap := func() {
+		for (d.pos[0]-a.pos[0])*a.facing > 70 {
+			key := IB_PL
+			if d.facing > 0 {
+				key = IB_PR
+			}
+			step(0, key)
+		}
+		step(0, 0)
 	}
 	for r := int32(1); r <= 2; r++ {
 		if sys.roundNo != r || a.ss.no != 5900 || d.ss.no != 5900 || a.life != 1500 || d.life != 1200 {
@@ -222,6 +265,10 @@ func TestQ80(t *testing.T) {
 		if exchange {
 			q80Exchange(t, a, d, step)
 		}
+		if air {
+			q80AirOpening(t, a, d, step)
+			closeGap()
+		}
 		punches := 0
 		for d.alive() {
 			punches++
@@ -232,20 +279,13 @@ func TestQ80(t *testing.T) {
 			if !d.alive() {
 				break
 			}
-			for (d.pos[0]-a.pos[0])*a.facing > 70 {
-				key := IB_PL
-				if d.facing > 0 {
-					key = IB_PR
-				}
-				step(0, key)
-			}
-			step(0, 0)
+			closeGap()
 		}
 		for !sys.roundOver() {
 			step(0, 0)
 		}
 		life, ap, dp, victory := int32(1500), 1364*r, 440*r, 180+r
-		if jump {
+		if jump || air {
 			victory = 181
 		}
 		if exchange {
@@ -268,6 +308,9 @@ func TestQ80(t *testing.T) {
 	}
 	if exchange {
 		expected = 3078
+	}
+	if air {
+		expected = 2816
 	}
 	if !sys.matchOver() || !sys.fightLoopEnd || tick != expected {
 		t.Fatal("missing second win")
@@ -337,5 +380,47 @@ func q80Exchange(t *testing.T, a, d *Char, step func(InputBits, InputBits)) {
 	approach(a)
 	if a.life != 1470 || d.life != 1200 || !a.ctrl() || !d.ctrl() {
 		t.Fatal("unexpected life or control after exchange")
+	}
+}
+
+// Hold Up for six ticks, wait 15, tap X once, wait 59. Do not override
+// the compiled HitDef, animation, motion, controls or contact result.
+func q80AirOpening(t *testing.T, a, d *Char, step func(InputBits, InputBits)) {
+	t.Helper()
+	ap, dp := a.power, d.power
+	for i := 0; i < 81; i++ {
+		var key InputBits
+		if i < 6 {
+			key = IB_PU
+		} else if i == 21 {
+			key = IB_X
+		}
+		step(key, 0)
+		if d.ss.no != 0 || !d.ctrl() || a.life != 1500 || d.life != 1200 ||
+			a.power != ap || d.power != dp || a.hitPauseTime != 0 || d.hitPauseTime != 0 {
+			t.Fatalf("unexpected contact in aerial opening at offset %d", i)
+		}
+		switch {
+		case i < 5:
+			if a.ss.no != 40 || a.ctrl() {
+				t.Fatal("expected jump startup")
+			}
+		case i < 21:
+			if a.ss.no != 50 || a.animNo != 41 || !a.ctrl() {
+				t.Fatal("expected full jump before punch")
+			}
+		case i < 37:
+			if a.ss.no != 600 || a.ss.time != int32(i-20) || a.animNo != 600 || a.ctrl() || d.inguarddist != (i < 36) {
+				t.Fatalf("unexpected aerial punch at offset %d", i)
+			}
+		case i < 42:
+			if a.ss.no != 52 || a.animNo != 47 || a.ctrl() != (i > 37) || a.pos[1] != 0 || a.vel[1] != 0 {
+				t.Fatal("expected landing and control recovery")
+			}
+		default:
+			if a.ss.no != 0 || !a.ctrl() {
+				t.Fatal("expected return to neutral")
+			}
+		}
 	}
 }

@@ -86,7 +86,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Knockout?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
-    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null?"A":
+    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State==600?"A":
         f.State is 5000 or 5001 or 5030 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
@@ -151,15 +151,17 @@ public sealed partial class SourceActualNeutralProgram
         var s=data.Duel!;
         if(_match!=null&&!data.Foreign&&(raw==InputBits.Up||data.Match!.Jump!=null))
         {
-            if(phase!=2||raw is not(InputBits.Up or InputBits.None)||host.LastDirection!=0||
-               host.Punch!.Held||opponent.Root.State!=0||opponent.Root.Animation!=0||
+            bool airPress=_match.Jump.HasAir&&raw==InputBits.LightPunch&&data.Match!.Jump is {Released:true,Air:null}
+                &&f.State==50&&data.Control&&!host.Punch!.Held;
+            if(phase!=2||!airPress&&raw is not(InputBits.Up or InputBits.None)||host.LastDirection!=0||
+               opponent.Root.State!=0||opponent.Root.Animation!=0||
                opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control)
                 throw new ArgumentException("Unlinked jump command or opponent.");
             var m=data.Match!;
             if(m.Jump==null)
             {
                 // char.go:12244 checks the up direction before the negative states.
-                if(!data.Control||f.State!=0||f.Animation!=0||f.VelocityX!=0||
+                if(host.Punch!.Held||!data.Control||f.State!=0||f.Animation!=0||f.VelocityX!=0||
                    m.LastDown>=0&&frame-m.LastDown<=19)
                     throw new ArgumentException("Jump requires stationary control.");
                 f=f with{State=40,PreviousState=f.State,Time=0};
@@ -167,7 +169,9 @@ public sealed partial class SourceActualNeutralProgram
                 commands.Add("up");
             }
             if(raw==InputBits.Up)commands.Add("holdup");
-            return host with{Root=f,Frame=frame+1,OwnedRound=data with{Match=m,Intro=false,HideBar=false,ThrowImmunity=false}};
+            if(airPress)commands.UnionWith(["x","holdx"]);
+            return host with{Root=f,Frame=frame+1,Punch=new(airPress,airPress?frame:host.Punch!.LastPressFrame),
+                OwnedRound=data with{Match=m,Intro=false,HideBar=false,ThrowImmunity=false}};
         }
         if(HasCrossing&&data.Foreign&&raw is Chord or InputBits.SourceZ)
         {

@@ -14,11 +14,17 @@ internal sealed class Native
     private long _draws;
     public int Checks { get; private set; }
 
-    internal Native(string path, int ownedSeat, int length, string products)
+    internal Native(string path, int ownedSeat, int length, string products,bool airMode)
     {
         if (ownedSeat is not (0 or 1)) throw new ArgumentOutOfRangeException(nameof(ownedSeat));
         _seat = ownedSeat;
         _length = length;
+        if(airMode)
+        {
+            using var src=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(products,"air.json")));
+            var track=src.RootElement.GetProperty("air");
+            _tracks.Add(600,(track.GetProperty("durations").Deserialize<int[]>()!,0));
+        }
         foreach(var file in new[]{"jump","knockout","victory"})
         {
             using var doc=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(products,file+".json")));
@@ -148,6 +154,20 @@ internal sealed class Native
             Check("A var(3)", I("jump"), own.Root.Variables[3]);
             Check("A var(4)", I("jump",1), own.Root.Variables[4]);
             Check("A sysvar(1)", I("jump",2), match.Jump?.SysVar1 ?? 0);
+        }
+        if(own.Root.State==600)
+        {
+            var air=match.Jump!.Air!;
+            Check("air id",I("hitdef"),air.HitId);
+            Check("air attribute",I("hitdef",1),air.Attribute);
+            Check("air active",I("hitdef",2),air.HitDefActive?1:0);
+            Check("air ClsnCheck",I("hitdef",3),air.P2ClsnCheck);
+            Check("air raw damage",I("hitdef",4),air.RawDamage);
+            Check("air guard damage",I("hitdef",5),0);
+            Check("air Clsn1",I("activebox"),air.HasClsn1?1:0);
+            Check("air target hurt",I("activebox",1)>0,true);
+            Check("air guard distance",F("guarddist",0),(float)air.GuardDistance);
+            Check("air threat",B("guarddist",1),peer.OwnedRound.InGuardDistance);
         }
         int[] slots = [1, 14, 9, 17];
         for (int n = 0; n < slots.Length; n++)

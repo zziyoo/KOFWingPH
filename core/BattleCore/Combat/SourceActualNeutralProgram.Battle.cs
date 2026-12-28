@@ -117,7 +117,7 @@ public sealed partial class SourceActualNeutralProgram
                     "winko" or "win"=>round>=3?1f:0f,
                     "pos y" when Data.Match?.Jump is {} jump=>F(jump.PositionY),
                     "vel y" when Data.Match?.Jump is {} leap=>F(leap.VelocityY),
-                    "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47=>
+                    "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600=>
                         (float)program._match!.Jump.AnimTime(f.Animation,f.AirTime),
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
                     "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??0),
@@ -188,7 +188,7 @@ public sealed partial class SourceActualNeutralProgram
                     if(index<0||index>=(Session?.OwnGuard??lib.Guard).Elements(f.Animation))return 0f;
                     tick=(Session?.OwnGuard??lib.Guard).ElementTime(f.Animation,f.AirTime,index+1);
                 }
-                else if(Data.Match?.Jump!=null&&f.Animation is >=40 and <=47)
+                else if(Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600)
                 {
                     var action=program._match!.Jump;
                     if(index<0||index>=action.Elements(f.Animation))return 0f;
@@ -279,7 +279,13 @@ public sealed partial class SourceActualNeutralProgram
                     Aux(state,line,kind,id);break;
                 case "changestate":
                     int target=effect.GetProperty("target").GetInt32();
-                    if(state==-1&&(target==200||target==205&&Session!=null)&&f.State is 0 or 200 or 205)
+                    if(state==-1&&target==600&&f.State==50&&Data.Match?.Jump is {Air:null} jump&&
+                        Data.Control&&program._match!.Jump.HasAir&&F(jump.Distance)>=program._match.Jump.MinimumGap)
+                    {
+                        Data=Data with{Starts=Data.Starts+1,MoveContact=0,Guarded=false,Control=false};
+                        requests.Add(new(seat,target,line,"start"));
+                    }
+                    else if(state==-1&&(target==200||target==205&&Session!=null)&&f.State is 0 or 200 or 205)
                     {
                         Data=Data with{Starts=Data.Starts+1,Cancels=Data.Cancels+(f.Attack!=null&&!Data.Control?1:0),
                             MoveContact=0,Guarded=false,Control=false};
@@ -323,7 +329,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(match.Jump is {} jump)
                 {
-                    var next=program._match!.Jump.Step(ref f,jump,input.Contains("holdup"),seat,requests);
+                    var next=program._match!.Jump.Step(ref f,jump,input.Contains("holdup"),seat,requests,random);
                     Data=Data with{Control=next?.Control??true,Match=match with{Jump=next}};
                     if(next!=null)return f;
                 }

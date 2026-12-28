@@ -68,7 +68,8 @@ public sealed partial record SourceOwnedRound
                 throw new ArgumentException("Public pose or attack ownership drift.");
         }
         else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0||d.FrozenTicks!=0||
-            (win?f.State is not(181 or 182):Match?.Jump!=null?f.State is not(40 or 50 or 52):f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
+            (win?f.State is not(181 or 182):Match?.Jump!=null?
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&Match.Jump.HitDefActive):f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
             o.Ticks!=n||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||
