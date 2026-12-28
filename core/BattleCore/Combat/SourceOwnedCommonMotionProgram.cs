@@ -92,6 +92,12 @@ public sealed class SourceOwnedCommonMotionProgram
     // The StateDef header executes here, after the negative states.
     internal SourceOwnedMotionStep StepPrepared(SourceOwnedMotionFrame f,int direction) => Execute(f,direction,true);
 
+    internal SourceOwnedMotionStep ReturnFromRugalIntro(SourceOwnedMotionFrame f)
+    {
+        if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=191)
+            throw new ArgumentException("Foreign intro return animation.");
+        return Execute(f,0,true,true);
+    }
     internal SourceOwnedMotionStep ReturnFromRugalNormal(SourceOwnedMotionFrame f)
     {
         if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=200)

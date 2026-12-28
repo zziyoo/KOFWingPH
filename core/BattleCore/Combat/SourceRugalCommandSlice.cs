@@ -8,7 +8,10 @@ namespace NewKOF.BattleCore.Combat;
 /// the caller. Root hitpause is separate from the child action clock.</summary>
 public sealed record SourceCommandSliceInput(int Phase,bool RootHitPause,bool Control,string Posture,int Palette,int Var58,int Var59,IReadOnlyList<string> Commands,bool ConsumeParent=false);
 public sealed record SourceCommandSliceChild(int InstanceId,int Time,int? Var1,int? Var2);
-public sealed record SourceCommandSliceFrame(string Product,int Frame,int Seat,int RootId,int EnemyId,string EnemyName,string EnemyAuthor,int? Var27,int? Parent12,SourceHelperIdentityPool Pool,IReadOnlyList<SourceCommandSliceChild> Children);
+public sealed record SourceCommandSliceFrame(string Product,int Frame,int Seat,int RootId,int EnemyId,string EnemyName,string EnemyAuthor,int? Var27,int? Parent12,SourceHelperIdentityPool Pool,IReadOnlyList<SourceCommandSliceChild> Children)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalAiSwitch? AiSwitch{get;init;}
+}
 public sealed record SourceCommandParentWrite(int InstanceId,int Ordinal,int Value);
 public sealed record SourceCommandSliceStep(SourceCommandSliceFrame After,int BankWrites,int Births,int Retired,int? ParentBeforeChildren,IReadOnlyList<SourceCommandParentWrite> ParentWrites);
 
@@ -75,7 +78,14 @@ public sealed class SourceRugalCommandSlice
         if((f.Var27??0)!=0&&f.Var27!=solo||f.Pool.Instances.Any(x=>x.BirthBank!=0&&x.BirthBank!=solo)||
            f.Pool.Instances.Select(x=>x.SourceId).Distinct().Count()!=f.Pool.Instances.Count)
             throw new ArgumentException("Unproved solo identity sequence.");
-        if(f.Children.Count!=f.Pool.Instances.Count||f.Children.Count>2)throw new ArgumentException("Unproved selected helper population.");
+        if(f.Children.Count+(f.AiSwitch==null?0:1)!=f.Pool.Instances.Count||f.Children.Count>2)throw new ArgumentException("Unproved selected helper population.");
+        if(f.AiSwitch is {} ai)
+        {
+            var item=f.Pool.Instances[^1];
+            if(item.InstanceId!=ai.InstanceId||item.TargetState!=20000||item.Site!=12||item.OwnerSeat!=f.Seat||
+               ai.Time!=f.Frame-item.CreatedFrame||ai.Time<1||ai.Var59 is <0 or >1)
+                throw new ArgumentException("Unproved AI switch slot.");
+        }
         for(int j=0;j<f.Children.Count;j++)
         {
             var c=f.Children[j];var instance=f.Pool.Instances[j];
@@ -86,8 +96,15 @@ public sealed class SourceRugalCommandSlice
         }
     }
     public SourceCommandSliceStep Step(SourceCommandSliceFrame f,SourceCommandSliceInput i)
+        =>StepCore(f,i,null,null);
+    internal SourceCommandSliceStep StepOpening(SourceCommandSliceFrame f,SourceCommandSliceInput i,
+        Func<SourceCommandSliceFrame,SourceCommandSliceFrame> root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame> ai)
+        =>StepCore(f,i,root,ai);
+    private SourceCommandSliceStep StepCore(SourceCommandSliceFrame f,SourceCommandSliceInput i,
+        Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? root,Func<SourceCommandSliceFrame,SourceCommandSliceFrame>? ai)
     {
         Validate(f);
+        if(f.AiSwitch!=null&&root==null)throw new ArgumentException("AI switch requires its source scheduler.");
         if(i.Phase is not(0 or 1 or 2)||i.Posture is not("S" or "C" or "A" or "L")||
            i.Palette is <1 or >12||i.Var58 is <0 or >3||i.Var59 is <0 or >11||i.Commands is null||
            i.Commands.Any(x=>x is null||!_commands.Contains(x)))
@@ -169,6 +186,11 @@ public sealed class SourceRugalCommandSlice
             var born=_identities.Birth(pool,f.Seat,f.RootId,_creator.GetProperty("site").GetInt32(),-2,f.Var27??0,f.Frame);
             pool=born.After;children.Add(new(born.Instance.InstanceId,0,null,null));births++;
         }
+        if(root!=null)
+        {
+            f=root(f with{Pool=pool,Children=children.AsReadOnly()});
+            pool=f.Pool;children=f.Children.ToList();
+        }
         int? parentBefore=f.Parent12;
         // An externally observed root action may consume the buffered command
         // before child actions. This does NOT assert root route execution.
@@ -201,7 +223,9 @@ public sealed class SourceRugalCommandSlice
             }
             if(!destroyed)survivors.Add(current with{Time=checked(current.Time+1)});
         }
-        f=f with{Frame=checked(f.Frame+1),Pool=pool,Children=survivors.AsReadOnly()};
+        f=f with{Pool=pool,Children=survivors.AsReadOnly()};
+        if(ai!=null)f=ai(f);
+        f=f with{Frame=checked(f.Frame+1)};
         Validate(f);return new(f,bankWrites,births,retired,parentBefore,writes.AsReadOnly());
     }
 }
