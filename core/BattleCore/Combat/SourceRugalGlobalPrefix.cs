@@ -22,7 +22,7 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 /// Quiet human, single owner, first-round, ordinary palettes, no contact
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
-internal sealed record SourceRugalPostHitObservation(SourceRugalReceiverFrame Peer,int Power,int PriorHudPower,int ContactAge);
+internal sealed record SourceRugalPostHitObservation(SourceRugalReceiverFrame Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null);
 public sealed class SourceRugalGlobalPrefix
 {
     private const string Digest="57195d7cbc6549c52cc084029d9655ca1095e4b7f5a0a92c3c7a45c0ae84e03c";
@@ -137,7 +137,7 @@ public sealed class SourceRugalGlobalPrefix
                 "movetype" when !enemy&&normal!=null&&rootState==normal.State=>"A",
                 "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
-                "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?((postHit is null?0:postHit.Peer.Clock.Reaction.TerminalRequested?1:postHit.Peer.Clock.Reaction.Time)):positive?prepared.Time:geometry?.RootTime??0,
+                "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?(postHit?.Idle?.Time??(postHit is null?0:postHit.Peer.Clock.Reaction.TerminalRequested?1:postHit.Peer.Clock.Reaction.Time)):positive?prepared.Time:geometry?.RootTime??0,
                 "animtime" when normal!=null&&!enemy&&rootState==normal.State=>prepared.AirTime-normal.Duration,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
                 "p2bodydist x" when normal!=null&&!enemy=>normal.BodyGap(Float(geometry!.PreciseGap!.Value),f.Command.EnemyName=="RUGAL"),
@@ -148,7 +148,7 @@ public sealed class SourceRugalGlobalPrefix
                 "numproj" when _all&&!enemy=>0,
                 "inguarddist" when _full=>0,"command" when _full&&!enemy=>i.Commands.ToHashSet(StringComparer.OrdinalIgnoreCase),
                 "hitdefattr" when _full&&enemy=>"idle-hitdef",
-                "numenemy"=>1,"numtarget" when !enemy&&postHit!=null=>1,"numpartner" or "numtarget"=>0,
+                "numenemy"=>1,"numtarget" when !enemy&&postHit!=null=>Flag(postHit.TargetActive),"numpartner" or "numtarget"=>0,
                 "movehit" or "movecontact" when !enemy&&postHit!=null=>postHit.ContactAge,
                 "movehit" or "moveguarded" or "movecontact" or "movereversed" or "projhit" or "win" or "winko" or "lose" or "ishelper"=>0,
                 "random" when !enemy=>random.Next(),
@@ -168,7 +168,7 @@ public sealed class SourceRugalGlobalPrefix
                        Int(Eval(destination.GetProperty("args")[0]))==59)return 0;
                     throw new ArgumentException("Unproved helper redirect.");
                 }
-                if(name=="target"&&!enemy&&postHit!=null)
+                if(name=="target"&&!enemy&&postHit?.TargetActive==true)
                 {
                     if(who.GetProperty("kind").GetString()=="call"&&Int(Eval(who.GetProperty("args")[0]))>0)
                         throw new ArgumentException("Foreign ordinary target id.");
@@ -186,7 +186,7 @@ public sealed class SourceRugalGlobalPrefix
                 // scope has no reversal latch. Other enemy slots refuse.
                 if(_all&&enemy&&key=="var"&&Int(E(0))==11)return geometry!.EnemyVar11;
                 if(key=="fvar"&&!enemy)return Float(fl[Slot(E(0))]);
-                if(key=="numtarget"){int id=Int(E(0));return !enemy&&postHit!=null&&id<=0?1:0;}
+                if(key=="numtarget"){int id=Int(E(0));return !enemy&&postHit?.TargetActive==true&&id<=0?1:0;}
                 if(key is "projhittime" or "projcontacttime"){_=Int(E(0));return -1;}
                 if(key=="numexplod"&&!enemy){int id=Int(E(0));return huds.Count(h=>h.Id==id);}
                 if(key=="numhelper"&&!enemy)return _ids.Count(f.Command.Pool,f.Command.Seat,Int(E(0)));

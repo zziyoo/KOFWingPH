@@ -53,6 +53,7 @@ public sealed class SourceRugalContactProgram
         _stand=float.Parse(d.GetProperty("standFriction").GetString()!,CultureInfo.InvariantCulture);
         _crouch=float.Parse(d.GetProperty("crouchFriction").GetString()!,CultureInfo.InvariantCulture);
     }
+    internal int TerminalAnimTime(SourceRugalReceiverFrame f)=>_body.SourceAnimTime(f.Clock.Reaction.Animation,f.Clock.Reaction.ControlTick);
     internal void Admit(float gap,bool mirror)
     {
         if(mirror||!float.IsFinite(gap)||gap<=15+_d.GetProperty("standingWidth").GetInt32())
