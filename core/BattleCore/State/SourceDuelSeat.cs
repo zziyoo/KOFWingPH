@@ -31,6 +31,14 @@ public sealed partial record SourceOwnedRound
         bool ko=Match?.Lethal!=null;
         bool win=Match is {Clock.WinPose:<=0}&&!ko;
         var f=h.Root;
+        var bank=Match?.Normals;
+        bool normal=bank!=null&&f.State is >=210 and <500;
+        bool free=bank!=null&&Guard==null&&SourceCrouch.IsPose(f.State);
+        if(bank!=null&&(bank.Commands!=SourceActualNeutralProgram.CommandsDigest||bank.Moves!=SourceGroundNormals.Digest||
+           bank.Crouch!=SourceCrouch.Digest||bank.Posture is not("C" or "S")||bank.Contacts==null||
+           bank.Contacts.Count>Hits+Blocks||bank.Button is not(null or "a" or "b" or "x" or "y")||
+           (bank.Button!=null)!=(normal&&f.Attack?.EntryFrame==n-1)))
+            throw new ArgumentException("Invalid normal command or ownership.");
         if(f==null||MixedOwner!=SourceActualNeutralProgram.SessionDigest||n<0||n>(Match?.FrameLimit??600)||
             f.Owner!=(Foreign?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
             f.Facing!=d.Facing||f.Facing is not(-1 or 1)||f.Time<0||f.Time>n||f.AirTime<0||
@@ -42,9 +50,9 @@ public sealed partial record SourceOwnedRound
             d.Crossing is {} c&&(!Foreign||c.Entry<0||c.Entry>=n||c.Facing!=f.Facing||
                 !SourceFloat32.Finite(c.Start)||!SourceFloat32.Finite(c.Opponent)||
                 f.State!=850&&(f.State!=0||f.PreviousState!=850||f.Time!=1||c.NoPush))||
-            f.Hit!=null||f.Session!=null||f.ContactFreeze<0||f.ContactFreeze>(Match?.Jump?.Connected==true?10:9)||f.Variables.Count!=60||
-            held!=(f.State==5900)||(f.State is 200 or 201 or 205)!=(f.Attack!=null)||
-            (ko?f.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150): (f.State is 5000 or 5001)!=Reaction.HasValue)||(f.State is 10 or 11 or 12 or 120 or 130 or 131 or 140)!=Guard.HasValue||
+            f.Hit!=null||f.Session!=null||f.ContactFreeze<0||f.ContactFreeze>(normal?43:Match?.Jump?.Connected==true?10:9)||f.Variables.Count!=60||
+            held!=(f.State==5900)||(normal||f.State is 200 or 201 or 205)!=(f.Attack!=null)||
+            (ko?f.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150): (f.State is 5000 or 5001)!=Reaction.HasValue)||(!free&&f.State is 10 or 11 or 12 or 120 or 130 or 131 or 140)!=Guard.HasValue||
             (f.State is 150 or 151 or 152 or 153)!=GuardHit.HasValue||
             Guard is {} pose&&(pose.State!=f.State||pose.Time!=f.Time||pose.Animation!=f.Animation||pose.ControlTick!=f.AirTime)||
             GuardHit is {} gh&&(gh.Reaction.State!=f.State||gh.Reaction.Time!=f.Time)||
@@ -52,8 +60,8 @@ public sealed partial record SourceOwnedRound
             SwitchAlive||SwitchTicks!=0||Countdown is <0 or >5||Countdown>0&&(Control||f.Power!=(Match?.OpeningPower??0)||Damage!=0||Starts!=0)||
             Starts<0||Starts>n||Cancels<0||Cancels>Starts||Hits<0||Blocks<0||Hits+Blocks>Starts||
             Received<0||Blocked<0||LastContact>=n||LastContact< -1||(Hits+Blocks==0)!=(LastContact==-1)||
-            d.FrozenTicks<0||d.FrozenTicks>n||d.AttackPauseTicks is <0 or >9||
-            d.Down&&h.LastDirection!=-1||h.LastDirection is < -1 or >1||h.LastForwardFrame< -1||h.LastBackFrame< -1||
+            d.FrozenTicks<0||d.FrozenTicks>n||d.AttackPauseTicks<0||d.AttackPauseTicks>(bank!=null?43:9)||
+            d.Down&&h.LastDirection!=-1&&!(bank!=null&&h.LastDirection==0)||h.LastDirection is < -1 or >1||h.LastForwardFrame< -1||h.LastBackFrame< -1||
             h.LastForwardFrame>=n||h.LastBackFrame>=n||h.LastDirection==1&&h.LastForwardFrame!=n-1||
             h.LastDirection==-1&&h.LastBackFrame!=n-1||
             h.Punch==null||h.Punch.LastPressFrame>=n||h.Punch.LastPressFrame< -1||
@@ -62,15 +70,15 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
                 f.ContactFreeze>0&&f.Attack==null)
                 throw new ArgumentException("Public pose or attack ownership drift.");
         }
-        else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&Match?.Jump?.Connected!=true||
-            d.FrozenTicks!=0&&Match?.AirHitFrame is not >=0||
+        else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&!normal&&Match?.Jump?.Connected!=true||
+            d.FrozenTicks!=0&&bank==null&&Match?.AirHitFrame is not >=0||
             (!ko&&(win?f.State is not(181 or 182):Match?.Jump!=null?
-                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
             o.Ticks!=n||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||

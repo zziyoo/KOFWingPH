@@ -66,7 +66,8 @@ public sealed partial class SourceActualNeutralProgram
     // payment. No SourceActualHit or Q63 session ledger is fabricated.
     private SourceActualNeutralFrame ActForeignReceiver(SourceActualNeutralFrame f, SourceActualNeutralFrame enemy,
         int seat, int frame, SourceRandomFrame random, List<SourceActualRequest> requests,
-        SourceActualNeutralProgram attacker, ref SourceGroundHitClockFrame? cursor, SourceDuelSeat? origin=null)
+        SourceActualNeutralProgram attacker, ref SourceGroundHitClockFrame? cursor, SourceDuelSeat? origin=null,
+        HashSet<string>? commands=null)
     {
         if (cursor is not {} rx || seat is not (0 or 1) || f.Facing != (origin?.Facing??(seat == 0 ? 1 : -1)) ||
             enemy.Facing != -f.Facing || f.Owner != Owner || enemy.Owner != attacker.Owner ||
@@ -74,11 +75,15 @@ public sealed partial class SourceActualNeutralProgram
             f.Variables.Count != 60 || f.Variables[20] != 0 || f.Variables.Any(v => v is < -1000000 or > 1000000) ||
             f.Power is < 0 or > 3000 || !SourceFloat32.Finite(f.PositionX) || frame <= rx.ActiveTicks)
             throw new ArgumentException("Unproved mixed receiver root.");
-        ValidateForeignHit(rx, attacker, f.Facing, origin);
+        var ground=attacker._session?.Ground;
+        var hit=origin==null?null:ground?.Incoming(true,origin.OriginState);
+        if(hit==null)ValidateForeignHit(rx, attacker, f.Facing, origin);
+        else ground!.Receiver.Validate(true,rx,hit);
         var r = rx.Reaction;
         if (f.State != r.State || f.Time != r.Time || f.PreviousState != (r.State == 5000 ? (origin?.StruckState??0) : 5000) ||
             f.VelocityX != (rx.ActiveTicks==0 && origin!=null ? origin.StruckVelocityX:r.VelocityX) || (rx.ActiveTicks == 0
-                ? origin?.StruckState==5001 ? f.Animation is not (5000 or 5005) || f.AirTime<1 :
+                ? hit!=null&&origin?.StruckState is 120 or 130 or 131 ? f.Animation is not (120 or 130 or 131) || f.AirTime<1 :
+                  origin?.StruckState==5001 ? f.Animation is not (5000 or 5005) || f.AirTime<1 :
                     f.Animation != 0 || f.AirTime < 1 || f.AirTime > Duration(0)
                 : f.Animation != r.Animation || f.AirTime != r.ControlTick))
             throw new ArgumentException("Foreign root and receiver clock disagree.");
@@ -87,8 +92,9 @@ public sealed partial class SourceActualNeutralProgram
         // the original Random guard and conditional PlaySnd modulo draw on
         // the shared frame RNG. Never replay those side effects on validation.
         var trace = new ActualRunTrace();
-        var pass = new ForeignHitPass(ForeignHitClock(attacker, f.Facing,origin), rx, seat, trace);
-        var next = ActRoot(f, enemy, new(StringComparer.Ordinal), seat, frame, null, attacker.SourceFront,
+        var pass = new ForeignHitPass(hit==null?ForeignHitClock(attacker,f.Facing,origin):null,rx,seat,trace,
+            hit==null?null:ground!.Receiver.Step(true,rx,hit));
+        var next = ActRoot(f, enemy, commands??new(StringComparer.Ordinal), seat, frame, null, attacker.SourceFront,
             random, trace, incoming: pass);
         if (pass.Returned) Validate(next);
         requests.AddRange(trace.requests);
@@ -96,15 +102,15 @@ public sealed partial class SourceActualNeutralProgram
         return next;
     }
 
-    private sealed class ForeignHitPass(SourceGroundHitClock clock, SourceGroundHitClockFrame input,
-        int seat, ActualRunTrace trace)
+    private sealed class ForeignHitPass(SourceGroundHitClock? clock, SourceGroundHitClockFrame input,
+        int seat, ActualRunTrace trace,SourceGroundHitClockStep? extended=null)
     {
         internal SourceGroundHitClockFrame After { get; private set; }
         internal bool Returned => After.Reaction.TerminalRequested;
 
         internal SourceActualNeutralFrame Advance(SourceActualNeutralFrame f)
         {
-            var step = clock.Step(input, false);
+            var step = extended??clock!.Step(input, false);
             After = step.After;
             var r = After.Reaction;
             if (step.Reaction.Feedback is {} feedback)

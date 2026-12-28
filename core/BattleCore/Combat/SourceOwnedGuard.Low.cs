@@ -125,32 +125,43 @@ public sealed partial class SourceOwnedGuard
     // Only the proved standing opponent's 10-shake, 11-slide normal is
     // admitted here. The separate Q69 same-owner path keeps its own receipt.
     private SourceGuardClockFrame BeginGuardHit(SourceCommonGuardFrame pose, int facing, uint velocity,
-        int slide, int ctrl, int shake)
+        int slide, int ctrl, int shake, SourceGroundHit? normal=null)
     {
         if (pose.State is not (120 or 130 or 131) || pose.Time == 0 || facing is not (-1 or 1) ||
-            velocity != BitConverter.SingleToUInt32Bits(-5f) || slide != 11 || ctrl != slide || shake != 10)
+            normal==null && (velocity != BitConverter.SingleToUInt32Bits(-5f) || slide != 11 || ctrl != slide || shake != 10))
             throw new ArgumentException("Unproved cross-owner guard contact.");
+        if(normal!=null)
+        {
+            SourceCommonGuardContactProgram.CheckNormal(normal,pose.Posture=="C");
+            var h=normal.Payment;
+            if(!_low || velocity!=BitConverter.SingleToUInt32Bits(h.Velocity) || slide!=h.Slide ||
+               ctrl!=h.GuardCtrlTime || shake!=h.GuardShake)
+                throw new ArgumentException("Wrong incoming normal guard contact.");
+        }
         int state = pose.Posture == "C" ? 152 : 150;
         var contact = new SourceCommonGuardHitContact(Orient(velocity, facing), facing, slide, ctrl, _stand, _crouch);
         var r = new SourceCommonGuardHitFrame(state, 0, pose.Posture, "N", pose.Animation,
             pose.ControlTick, false, 0, contact);
         string origin = FormattableString.Invariant($"{pose.Animation}.{pose.ControlTick}.{pose.Posture}.");
-        return new(r, 0, shake, slide, Receipt(contact, origin));
+        return new(r, 0, shake, slide, Receipt(contact, origin, normal));
     }
 
     // Retain the initial AIR and the bounded sequence of down decisions.
     // The immutable clock can reconstruct posture changes during hitshake
     // and the differing slide trajectories without a mutable side table.
-    private static string Receipt(SourceCommonGuardHitContact c, string path)
+    private static string Receipt(SourceCommonGuardHitContact c, string path, SourceGroundHit? normal=null)
     {
         string digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new { LowDigest, Contact = c, Path = path })));
+            normal==null ? (object)new { LowDigest, Contact = c, Path = path } :
+            new { LowDigest, Contact = c, Path = path, Normal = normal })));
         return path + "." + digest;
     }
 
-    private void ValidateGuardHit(SourceGuardClockFrame f)
+    private void ValidateGuardHit(SourceGuardClockFrame f, SourceGroundHit? normal=null)
     {
-        if (f.ActiveTicks is < 0 or > 21 || f.ReceiptFingerprint is not { Length: <= 100 })
+        int shake=normal?.Payment.GuardShake??10;
+        if (f.ActiveTicks<0 || f.ActiveTicks>shake+(normal?.Payment.Slide??11) ||
+            f.ReceiptFingerprint==null || f.ReceiptFingerprint.Length>(normal==null?100:192))
             throw new ArgumentException("Invalid owned guard hit age.");
         var parts = f.ReceiptFingerprint.Split('.');
         if (parts.Length != 5 || !int.TryParse(parts[0], out int air) || !int.TryParse(parts[1], out int tick) ||
@@ -160,11 +171,11 @@ public sealed partial class SourceOwnedGuard
         var pose = new SourceCommonGuardFrame(air, tick, parts[2], parts[2], air, tick, false);
         ValidatePose(pose);
         var c = f.Reaction.Contact;
-        var current = BeginGuardHit(pose, c.Facing, Orient(c.GroundHitVelocityX, c.Facing), c.SlideTime, c.CtrlTime, 10);
+        var current = BeginGuardHit(pose, c.Facing, Orient(c.GroundHitVelocityX, c.Facing), c.SlideTime, c.CtrlTime, shake, normal);
         foreach (char down in parts[3])
         {
             if (current.Reaction.TerminalRequested) throw new ArgumentException("Guard trace crossed return.");
-            current = AdvanceGuardHit(current, down == '1').After;
+            current = AdvanceGuardHit(current, down == '1', normal).After;
         }
         if (current != f) throw new ArgumentException("Guard contact trace or trajectory drift.");
     }
@@ -176,7 +187,7 @@ public sealed partial class SourceOwnedGuard
         return AdvanceGuardHit(hit, holdDown);
     }
 
-    private SourceGuardClockStep AdvanceGuardHit(SourceGuardClockFrame hit, bool down)
+    private SourceGuardClockStep AdvanceGuardHit(SourceGuardClockFrame hit, bool down, SourceGroundHit? normal=null)
     {
         var r = hit.Reaction;
         var f = new Cursor(r.State, r.Time, r.Animation, r.ControlTick, r.Control, r.VelocityX)
@@ -192,7 +203,7 @@ public sealed partial class SourceOwnedGuard
             next = Run(f, false, false, hit, down);
         }
         string path = hit.ReceiptFingerprint[..hit.ReceiptFingerprint.LastIndexOf('.')] + (down ? "1" : "0");
-        var receipt = Receipt(r.Contact, path);
+        var receipt = Receipt(r.Contact, path, normal);
         if (next.HasValue)
         {
             if ((f.State, next.Value) is not ((151, 130) or (153, 131)) || !f.Control || f.Velocity != 0)
@@ -210,10 +221,32 @@ public sealed partial class SourceOwnedGuard
             new(after, knockback, null, f.Velocity, f.Feedback, f.Writes));
     }
 
+    internal SourceGuardClockFrame EnterHit(SourceCommonGuardFrame guard,int facing,SourceGroundHit hit)
+    {
+        ValidatePose(guard);
+        var h=hit.Payment;
+        return BeginGuardHit(guard,facing,BitConverter.SingleToUInt32Bits(h.Velocity),
+            h.Slide,h.GuardCtrlTime,h.GuardShake,hit);
+    }
+
+    internal void ValidateHit(SourceGuardClockFrame frame,SourceGroundHit hit)=>ValidateGuardHit(frame,hit);
+
+    internal SourceGuardClockStep StepHit(SourceGuardClockFrame frame,bool holdDown,SourceGroundHit hit)
+    {
+        ValidateGuardHit(frame,hit);
+        if(frame.Reaction.TerminalRequested)
+            throw new ArgumentException("Retired normal guard hit.");
+        return AdvanceGuardHit(frame,holdDown,hit);
+    }
+
     public SourceCommonGuardStep FromHitReturn(SourceGuardClockFrame terminal, bool holdBack, bool inGuardDist, bool holdDown)
+        => FromHitReturn(terminal,holdBack,inGuardDist,holdDown,null);
+
+    internal SourceCommonGuardStep FromHitReturn(SourceGuardClockFrame terminal, bool holdBack,
+        bool inGuardDist, bool holdDown, SourceGroundHit? hit)
     {
         if (!_low || !terminal.Reaction.TerminalRequested) throw new ArgumentException("Premature guard return.");
-        ValidateGuardHit(terminal);
+        ValidateGuardHit(terminal,hit);
         var r = terminal.Reaction;
         int target = r.State == 153 ? 131 : 130;
         return GuardPose(new(target, 0, r.Animation, r.ControlTick, r.Control, 0), holdBack, inGuardDist, holdDown);

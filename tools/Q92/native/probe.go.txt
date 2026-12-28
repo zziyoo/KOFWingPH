@@ -1,0 +1,68 @@
+// Q92 additions to the pinned Q80 test harness. A is the owned-common player.
+func q92Collision(a, d *Char) string {
+	c1, c2 := -1, -1
+	if a.curFrame != nil {
+		c1 = len(a.curFrame.Clsn1)
+	}
+	if d.curFrame != nil {
+		c2 = len(d.curFrame.Clsn2)
+	}
+	hd := &a.hitdef
+	return fmt.Sprintf(" hitdef=%d/%d/%d/%d/%d/%d/%d/%d activebox=%d/%d guarddist=%g",
+		hd.id, hd.attr, a.atktmp, hd.p2clsncheck, hd.hitdamage, hd.guarddamage, hd.hitflag, hd.guardflag,
+		c1, c2, hd.guard_dist_x[0])
+}
+
+func q92Action(t *testing.T, a, d *Char, step func(InputBits, InputBits)) {
+	t.Helper()
+	actor, defender := a, d
+	if os.Getenv("Q92ACTOR") == "kriz" {
+		actor, defender = d, a
+	}
+	move, guard := os.Getenv("Q92MOVE"), os.Getenv("Q92GUARD")
+	key := map[string]InputBits{"a": IB_A, "b": IB_B, "y": IB_Y, "dx": IB_X, "da": IB_A, "dy": IB_Y}[move]
+	if key == 0 {
+		t.Fatal("unknown input")
+	}
+	if a.ss.no != 5900 || d.ss.no != 5900 || a.life != 1500 || d.life != 1200 {
+		t.Fatal("invalid round start")
+	}
+	for sys.roundState() != 2 || !a.ctrl() || !d.ctrl() {
+		step(0, 0)
+	}
+	for i := 0; i < 4; i++ {
+		step(0, 0)
+	}
+	down := move == "dx" || move == "da" || move == "dy"
+	edge := 0
+	if down {
+		edge = 8
+	}
+	for i := 0; i < 231; i++ {
+		var attack, reaction InputBits
+		if down && i <= edge+32 {
+			attack = IB_PD
+		}
+		if i == edge {
+			attack |= key
+		}
+		if guard != "none" && i >= edge && i < edge+24 {
+			reaction = IB_PR
+			if defender.facing > 0 {
+				reaction = IB_PL
+			}
+			if guard == "low" && i > edge {
+				reaction |= IB_PD
+			}
+		}
+		if actor == a {
+			step(attack, reaction)
+		} else {
+			step(reaction, attack)
+		}
+		if i >= 110 && a.ss.no == 0 && d.ss.no == 0 && a.ctrl() && d.ctrl() && a.ss.time >= 4 && d.ss.time >= 4 {
+			return
+		}
+	}
+	t.Fatal("actors did not return to controlled idle")
+}

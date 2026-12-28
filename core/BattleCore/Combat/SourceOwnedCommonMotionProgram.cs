@@ -133,8 +133,20 @@ public sealed class SourceOwnedCommonMotionProgram
         return Execute(f,0,true,true);
     }
 
-    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool transfer=false,bool rugalTransfer=false)
+    // The previous AIR belongs to the bound ground product. Keep its
+    // actual number and time available to the first common state body.
+    internal SourceOwnedMotionStep EnterGround(SourceOwnedMotionFrame f,int direction,int priorDuration)
     {
+        if(f.Owner!=_owner||f.Time!=0||f.State is not(0 or 20)||f.AirTime<1||
+           (priorDuration==-1?f.AirTime>128:f.AirTime>priorDuration))
+            throw new ArgumentException("Unproved motion handoff.");
+        return Execute(f,direction,true,true,priorDuration:priorDuration);
+    }
+
+    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool transfer=false,bool rugalTransfer=false,
+        int priorDuration=0)
+    {
+        int priorAnimation=f.Animation;
         if(rugalTransfer)Validate(f with{Animation=0,AirTime=0});
         else if(!transfer)Validate(f);
         if(direction is not(-1 or 0 or 1))throw new ArgumentException("Unproved direction.");
@@ -161,7 +173,7 @@ public sealed class SourceOwnedCommonMotionProgram
             if(kind=="string")return key;
             if(kind=="symbol")return key switch
             {
-                "anim"=>(float)f.Animation,"animtime"=>(float)(f.AirTime-_air[f.Animation].Duration),
+                "anim"=>(float)f.Animation,"animtime"=>(float)(f.AirTime-(f.Animation==priorAnimation&&priorDuration!=0?priorDuration:_air[f.Animation].Duration)),
                 "vel x"=>Float(f.VelocityX),"time"=>(float)f.Time,
                 "roundstate"=>2f,"alive" or "ctrl"=>1f,"ishelper"=>0f,
                 "teammode"=>"single","single"=>"single","turns"=>"turns",

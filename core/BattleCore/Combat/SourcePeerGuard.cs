@@ -13,6 +13,7 @@ internal sealed class SourcePeerGuard
 {
     private const string Digest = "9FD153E38A1D98B14AC95DC0B7DCED40B05BF5B41C3A29873F2AAB1B523C666B";
     private readonly SourceCommonGuardProgram _guard;
+    private readonly SourceCommonGuardHitProgram _normalHit;
     private readonly Dictionary<int,int[]> _durations = new();
     private readonly Dictionary<int,JsonElement> _crouch = new();
     private readonly Dictionary<uint,SourceCommonGuardContactProgram> _contacts = new();
@@ -28,6 +29,7 @@ internal sealed class SourcePeerGuard
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(document.GetRawText())))!=Digest)
             throw new ArgumentException("Unverified public receiver guard product.");
         _guard=SourceCommonGuardProgram.Parse(document.GetProperty("guard"));
+        _normalHit=SourceCommonGuardHitProgram.Parse(document.GetProperty("guardHit"));
         foreach (var a in document.GetProperty("animations").EnumerateArray())
             _durations.Add(a.GetProperty("action").GetInt32(),a.GetProperty("durations").Deserialize<int[]>()!);
         var crouch=document.GetProperty("crouch");
@@ -269,6 +271,68 @@ internal sealed class SourcePeerGuard
         bool inGuardDist,bool holdDown=false)
     {
         ValidateHit(terminal);
+        var r=terminal.Reaction;
+        return Finish(_guard.FromHitReturn(r,r.State==151?130:131,holdBack,holdDown,inGuardDist));
+    }
+
+    // The pinned Q74 projection verifies these public bodies and this
+    // receiver's friction. A new guard clock binds the evaluated normal.
+    private SourceCommonGuardContactProgram Normal(SourceGroundHit hit,bool low)=>
+        new(_normalHit,Digest,_stand,_low,hit,low);
+
+    internal SourceGuardClockFrame EnterHit(SourceCommonGuardFrame guard,int facing,SourceGroundHit hit)
+    {
+        Validate(guard);
+        if(guard.State is not (130 or 131))
+            throw new ArgumentException("Public normal guard needs a committed hold.");
+        bool low=guard.State==131;
+        var entry=Normal(hit,low).Enter(low,facing);
+        return entry with{ReceiptFingerprint=entry.ReceiptFingerprint+(low?".1":".0")};
+    }
+
+    // Save the initial posture and one bit per observed Down decision. A
+    // replay checks the entire trajectory without enumerating a branching
+    // set of synthetic input histories for long guard/slide durations.
+    private SourceCommonGuardContactProgram RestoreNormal(SourceGuardClockFrame f,SourceGroundHit hit)
+    {
+        string token=f.ReceiptFingerprint;
+        if(f.ActiveTicks is <0 or >104 || token==null || token.Length!=66+f.ActiveTicks+
+            (f.Reaction.TerminalRequested?1:0) || token[64]!='.' || token[65..].Any(c=>c is not ('0' or '1')))
+            throw new ArgumentException("Invalid normal guard history.");
+        bool low=token[65]=='1';
+        var model=Normal(hit,low);
+        var current=model.Enter(low,f.Reaction.Contact.Facing);
+        if(current.ReceiptFingerprint!=token[..64])
+            throw new ArgumentException("Wrong normal guard identity.");
+        foreach(char direction in token.AsSpan(66))
+        {
+            if(current.Reaction.TerminalRequested ||
+               current.Reaction.Control && (direction=='1')!=(current.Reaction.Posture=="C"))
+                throw new ArgumentException("Expired guard trajectory or missing posture transfer.");
+            current=model.Step(current,false,direction=='1').After;
+        }
+        if((current with{ReceiptFingerprint=token})!=f)
+            throw new ArgumentException("Drifting normal guard reaction.");
+        return model;
+    }
+
+    internal void ValidateHit(SourceGuardClockFrame frame,SourceGroundHit hit)=>_=RestoreNormal(frame,hit);
+
+    internal SourceGuardClockStep StepHit(SourceGuardClockFrame frame,bool holdDown,SourceGroundHit hit)
+    {
+        var model=RestoreNormal(frame,hit);
+        var r=frame.Reaction;
+        if(r.TerminalRequested || r.Control && holdDown!=(r.Posture=="C"))
+            throw new ArgumentException("Guard recovery requires a posture transfer.");
+        var step=model.Step(frame with{ReceiptFingerprint=frame.ReceiptFingerprint[..64]},false,holdDown);
+        string history=frame.ReceiptFingerprint+(holdDown?"1":"0");
+        return step with{After=step.After with{ReceiptFingerprint=history}};
+    }
+
+    internal SourceCommonGuardStep FromHitReturn(SourceGuardClockFrame terminal,bool holdBack,
+        bool inGuardDist,bool holdDown,SourceGroundHit hit)
+    {
+        ValidateHit(terminal,hit);
         var r=terminal.Reaction;
         return Finish(_guard.FromHitReturn(r,r.State==151?130:131,holdBack,holdDown,inGuardDist));
     }
