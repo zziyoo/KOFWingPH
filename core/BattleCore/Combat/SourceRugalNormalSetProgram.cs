@@ -93,15 +93,42 @@ public sealed class SourceRugalNormalSetProgram
         var b=Select(raw,bodyGap);
         return new(raw,bodyGap,b.State,b.State,0,0,facing,scale,SourceRandomState.Begin(seed),b.GeometryProven,false,0);
     }
+    /// <summary>Prepare an original body for the scheduler's shared stream.
+    /// The given cursor is before this tick's three quiet prefix draws.</summary>
+    public SourceRugalNormalSetFrame StartScheduled(InputBits raw,float bodyGap,int facing,SourceRandomState prior)
+    {
+        prior.Validate();
+        var f=Start(raw,bodyGap,facing,prior.InitialSeed,100);
+        return f with{Random=prior};
+    }
     public SourceRugalNormalSetStep Step(SourceRugalNormalSetFrame f)
+    {
+        var b=ValidateBody(f);
+        if(f.Random.Draws!=_drawPrefix[b.State][f.Time])
+            throw new ArgumentException("Unproved isolated normal RNG.");
+        return Execute(f,b);
+    }
+    /// <summary>Shared positive phase after exactly three quiet negative draws.
+    /// Caller must obtain the bank scale and prefix stream from actual scheduler;
+    /// this function does not execute or claim the prefix.</summary>
+    public SourceRugalNormalSetStep StepScheduled(SourceRugalNormalSetFrame f,SourceRandomState prefix,int scale)
+    {
+        var b=ValidateBody(f);
+        if(scale is <95 or >105||prefix.InitialSeed!=f.Random.InitialSeed||
+           prefix.Draws!=checked(f.Random.Draws+3)||f.Random.Draws<_drawPrefix[b.State][f.Time])
+            throw new ArgumentException("Unproved normal shared-stream advance.");
+        prefix.Validate();
+        return Execute(f with{Random=prefix,Var50=scale},b);
+    }
+    private Body ValidateBody(SourceRugalNormalSetFrame f)
     {
         var b=Select(f.Raw,f.BodyGap);
         if(f.Returned||f.State!=b.State||f.OriginalState!=b.State||f.GeometryProven!=b.GeometryProven||f.Facing is not(-1 or 1)||
            f.Var50 is <95 or >105||f.Time<0||f.Time>b.Duration||f.AirTime!=f.Time||f.Random.InitialSeed is <=0 or >=int.MaxValue||
-           f.Random.Draws!=_drawPrefix[b.State][f.Time]||f.Position!=_positionPrefix[b.State][f.Time]*f.Facing)
+           f.Position!=_positionPrefix[b.State][f.Time]*f.Facing)
             throw new ArgumentException("Unproved normal-set source body cursor.");
         f.Random.Validate();
-        return Execute(f,b);
+        return b;
     }
     private static int Number(string s)=>int.Parse(s,CultureInfo.InvariantCulture);
     private static SourceRugalNormalSetStep Execute(SourceRugalNormalSetFrame f,Body b)

@@ -17,6 +17,7 @@ public sealed record SourceRugalPrefixFrame(string Product,int Phase,SourceComma
 public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCommandSliceStep Command,int Visited,IReadOnlyList<SourceRugalPrefixRequest> Requests)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalNormalReceipt? Normal{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalNormalSetStep? NormalSet{get;init;}
 }
 
 /// <summary>Contiguous actual negative-state controller execution in three pinned formats.
@@ -100,23 +101,55 @@ public sealed class SourceRugalGlobalPrefix
         var result=StepCore(f,i,pass.Prepared.State,geometry,null,default,0,out var motion,crouch:pass);
         return(result,motion,pass.Receipt??throw new ArgumentException("Crouch body did not execute."));
     }
+    private sealed class NormalSetPass(SourceRugalNormalSetProgram program,SourceRugalNormalSetFrame body,bool entering)
+    {
+        internal readonly SourceRugalNormalSetProgram Program=program;
+        internal readonly SourceRugalNormalSetFrame Body=body;
+        internal readonly bool Entering=entering;
+        internal SourceRugalNormalSetStep? Receipt;
+    }
+
+    // First bounded scheduler slice: far standing normals, stationary observed Krizalid
+    // outside every attack rectangle (including following authored PosAdd).
+    // Near/crouching routes and actual contact still require a separate carrier.
+    public (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepFarNormalSet(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
+        SourceRugalNormalSetFrame body,bool entering)
+    {
+        bool validState=body.OriginalState is 200 or 210 or 220 or 230;
+        string cmd=body.Raw switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
+        bool commandValid=cmd!=""&&(entering?i.Commands.SequenceEqual(new[]{cmd,"hold"+cmd}):i.Commands.Count==0);
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||
+           i.RootHitPause||i.Posture!="S"||i.Control!=entering||!validState||!commandValid||before.Owner!="Rugal2002"||
+           before.VelocityX!=0||before.Var10!=f.IntBank[10]||before.Var30!=f.IntBank[30]||
+           before.Facing!=body.Facing||geometry.PreciseGap is not uint gap||Float(gap)<210||Float(gap)>400||
+           before.Time!=geometry.RootTime||body.Random!=f.Random||Float(gap)!=body.BodyGap+33-body.Position*body.Facing||
+           entering&&(before.State!=0||body.Time!=0||body.BodyGap!=Float(gap)-33)||
+           !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
+            throw new ArgumentException("Unproved far normal scheduler scope.");
+        var pass=new NormalSetPass(normals,body,entering);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,setPass:pass);
+        return(result,motion,pass.Receipt??throw new ArgumentException("Unproved normal-set body did not execute."));
+    }
+
     internal SourceRugalPrefixFrame StepOpening(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry geometry,SourceRugalOpeningProgram.Pass opening)
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
+           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State)&&!(setPass!=null&&rootState==setPass.Body.OriginalState))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&setPass is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!(setPass!=null&&geometry.PreviousState is 200 or 210 or 220 or 230))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -160,12 +193,13 @@ public sealed class SourceRugalGlobalPrefix
                 "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Clock.Reaction.Control)):Flag(control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
                 "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" when !enemy&&crouch!=null=>i.Posture,"statetype" or "p2statetype"=>"S",
-                "movetype" when !enemy&&normal!=null&&rootState==normal.State=>"A",
+                "movetype" when !enemy&&(normal!=null&&rootState==normal.State||setPass!=null&&rootState==setPass.Body.OriginalState)=>"A",
                 "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
                 "palno"=>i.Palette,"power"=>enemy?(postHit?.Peer.ReceiverPower??0):(postHit?.Power??0),"time"=>enemy?(postHit?.Idle?.Time??(postHit is null?0:postHit.Peer.Clock.Reaction.TerminalRequested?1:postHit.Peer.Clock.Reaction.Time)):positive?prepared.Time:geometry?.RootTime??0,
                 "animtime" when normal!=null&&!enemy&&rootState==normal.State=>prepared.AirTime-normal.Duration,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
+                "p2bodydist x" when setPass!=null&&!enemy=>Float(geometry!.PreciseGap!.Value)-33,
                 "p2bodydist x" when normal!=null&&!enemy=>normal.BodyGap(Float(geometry!.PreciseGap!.Value),f.Command.EnemyName=="RUGAL"),
                 "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>0f,
                 "vel x" when _full&&enemy=>postHit is null?0f:Float(postHit.Peer.Clock.Reaction.VelocityX),
@@ -299,6 +333,14 @@ public sealed class SourceRugalGlobalPrefix
             int site=c.GetProperty("index").GetInt32();visited++;
             if(i.RootHitPause&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
             if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
+            if(setPass!=null&&setPass.Entering&&state==-1&&site is 36 or 38 or 40 or 42&&c.GetProperty("kind").GetString()=="changestate")
+            {
+                int selected=200+(site-36)*5;
+                if(!control||rootState!=0||selected!=setPass.Body.OriginalState)throw new ArgumentException("Foreign far source entry.");
+                rootState=selected;
+                prepared=prepared with{State=rootState,Time=0,Animation=rootState,AirTime=0,VelocityX=0};
+                entered=true;control=false;break;
+            }
             if(normal!=null&&state==-1&&site==normal.Route&&c.GetProperty("kind").GetString()=="changestate")
             {
                 if(!control||rootState is not(0 or 20))throw new ArgumentException("Unproved normal transfer.");
@@ -356,6 +398,25 @@ public sealed class SourceRugalGlobalPrefix
         // State 0 is the bank written this very tick, not a shadow copy.
         long extra=f.ExtraDraws;
         if(i.RootHitPause&&postHit!=null)motion=new(prepared with{Var10=bank[10],Var30=bank[30]},0,0);
+        else if(setPass!=null)
+        {
+            if(rootState!=setPass.Body.OriginalState||setPass.Entering!=entered)
+                throw new ArgumentException("Unproved normal-set source transfer.");
+            if(Float(fl[10])!=1f||Float(fl[20])!=1f||Float(fl[35])!=100f||bank[9]!=0||bank[52]!=0||bank[59]!=0)
+                throw new ArgumentException("Unproved normal-set body bank.");
+            long before=random.State.Draws;
+            var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50]);
+            setPass.Receipt=receipt;
+            random=new SourceRandomFrame(receipt.After.Random);
+            extra+=random.State.Draws-before;
+            prepared=prepared with{Var10=bank[10],Var30=bank[30],PositionX=Bits(Float(prepared.PositionX)+receipt.PositionDelta)};
+            if(receipt.After.Returned)
+            {
+                rootState=0;control=true;
+                motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0});
+            }
+            else motion=new(prepared with{Time=receipt.After.Time,AirTime=receipt.After.AirTime},0,0);
+        }
         else if(normal!=null&&rootState==normal.State)
         {
             positive=true;
@@ -400,12 +461,13 @@ public sealed class SourceRugalGlobalPrefix
             {Commands=i.Commands.Where(x=>x is not("holdfwd" or "holdback" or "fwd" or "back" or "x" or "holdx")).ToArray()};
         if(crouch!=null)childInput=childInput with{Posture=crouch.Receipt!.Body.After.Posture,Commands=Array.Empty<string>()};
         if(normal!=null)childInput=childInput with{Control=control};
+        if(setPass!=null)childInput=childInput with{Control=control,Commands=Array.Empty<string>()};
         if(opening!=null)childInput=childInput with{Commands=Array.Empty<string>()};
         var child=opening==null?_slice.Step(f.Command,childInput):
             _slice.StepOpening(f.Command,childInput,x=>opening.RunRoot(x,bank,fl),opening.RunSwitch,opening.Special);
         if((child.After.Var27??0)!=bank[27]||child.Births!=birth)
             throw new ArgumentException("Contiguous source/selected child order mismatch.");
         bank[12]=child.After.Parent12??0;
-        return new(new(_digest,i.Phase,child.After,Array.AsReadOnly(bank),Array.AsReadOnly(fl),random.State,huds.AsReadOnly(),geometry?.GameTime??-1,extra),child,visited,requests.AsReadOnly()){Normal=bodyVisits==0?null:new(entered,returned,hit,sounds.AsReadOnly(),bodyVisits)};
+        return new(new(_digest,i.Phase,child.After,Array.AsReadOnly(bank),Array.AsReadOnly(fl),random.State,huds.AsReadOnly(),geometry?.GameTime??-1,extra),child,visited,requests.AsReadOnly()){Normal=bodyVisits==0?null:new(entered,returned,hit,sounds.AsReadOnly(),bodyVisits),NormalSet=setPass?.Receipt};
     }
 }
