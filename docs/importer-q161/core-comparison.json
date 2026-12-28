@@ -1,0 +1,33 @@
+{
+  "total": 7058,
+  "passed": 6907,
+  "failed": 125,
+  "skipped": 26,
+  "fixed": 22,
+  "newFailures": 0,
+  "outcomeMatrixSHA256": "ae1821e4ad00e6e78d2183904b75fd678893d69d071ef5ce10e033a2727db23f",
+  "repaired": [
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.R19F52AuthoredSRealCancelDoesNotReenterUntilSuccessorCompletes(seat: 0)",
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.R19F52AuthoredSRealCancelDoesNotReenterUntilSuccessorCompletes(seat: 1)",
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.R19F52AutomaticSReturnKeepsExactZeroMotionAndAuthoredAir(seat: 0)",
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.R19F52AutomaticSReturnKeepsExactZeroMotionAndAuthoredAir(seat: 1)",
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.SourceCancelDoesNotReenterNeutralUntilTheActualSuccessorFinishes(seat: 0)",
+    "NewKOF.BattleCore.Tests.R19F50RootNeutralTests.SourceCancelDoesNotReenterNeutralUntilTheActualSuccessorFinishes(seat: 1)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CrossedSideAndHeldDirectionDoNotReorientOrWalkOnAutomaticEntry(seat: 0)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CrossedSideAndHeldDirectionDoNotReorientOrWalkOnAutomaticEntry(seat: 1)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CurrentSeatMinusTwoWriteAtThisTickInterruptsBeforeOutgoingOwnerRuns(seat: 0, mode: \"live\")",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CurrentSeatMinusTwoWriteAtThisTickInterruptsBeforeOutgoingOwnerRuns(seat: 0, mode: \"prefix\")",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CurrentSeatMinusTwoWriteAtThisTickInterruptsBeforeOutgoingOwnerRuns(seat: 1, mode: \"live\")",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.CurrentSeatMinusTwoWriteAtThisTickInterruptsBeforeOutgoingOwnerRuns(seat: 1, mode: \"prefix\")",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.EarlierCommandOrEarlierAutomaticWinsByActualSourceOrder(seat: 0, autoFirst: False)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.EarlierCommandOrEarlierAutomaticWinsByActualSourceOrder(seat: 0, autoFirst: True)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.EarlierCommandOrEarlierAutomaticWinsByActualSourceOrder(seat: 1, autoFirst: False)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.EarlierCommandOrEarlierAutomaticWinsByActualSourceOrder(seat: 1, autoFirst: True)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.ExistingStopDoesNotApplyOrReplayMissedAutomaticAndPrefixWrites(seat: 0, super: False)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.ExistingStopDoesNotApplyOrReplayMissedAutomaticAndPrefixWrites(seat: 0, super: True)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.ExistingStopDoesNotApplyOrReplayMissedAutomaticAndPrefixWrites(seat: 1, super: False)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.ExistingStopDoesNotApplyOrReplayMissedAutomaticAndPrefixWrites(seat: 1, super: True)",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.MidActionRejectsDifferentAutomaticProgramWithTheSameMovesAndRootSlots",
+    "NewKOF.BattleCore.Tests.R19F51AutomaticTests.TypedLoaderRefusesTwoDistinctCmdTargetsFromOneAutomaticPredecessor"
+  ]
+}

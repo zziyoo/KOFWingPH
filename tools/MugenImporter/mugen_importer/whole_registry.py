@@ -422,7 +422,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         from .combat import frac
         from fractions import Fraction
         try:
-            route_rows,constants,neutral,by_target,by_source,cmds,unclosed,route_errors=plan(
+            route_rows,constants,neutral_routes,by_target,by_source,cmds,unclosed,route_errors=plan(
                 ir,sources,states,commands,routes,policy,terminals,fighter_id)
             gaps.extend(route_errors)
             if any(r['maximum'] is not None for r in route_rows):
@@ -431,7 +431,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
         except (RouteGap,ValueError,KeyError) as e:
             gap=getattr(e,'gap',dict(file='profile',line=0,field='ordered-route',reason=str(e)))
             gaps.append(gap);unknown_globals.append(gap)
-            route_rows=[];constants={};neutral={};by_target={};by_source={};cmds={};unclosed=set(states)
+            route_rows=[];constants={};neutral_routes={};by_target={};by_source={};cmds={};unclosed=set(states)
 
         def entry_for(n,seen=()):
             if n in seen:raise ValueError('cycle has no literal command entry')
@@ -513,11 +513,11 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 raise SourceGap(routes[neutral_state][0],'entry',
                                 'source neutral explicit -1 entry routes need an ordered proof, including automatic routes')
             if common_host:
-                neutral=common_root.standing(library,ir,policy,fighter_id,host=domain['commonRootHost'])
+                neutral_result=common_root.standing(library,ir,policy,fighter_id,host=domain['commonRootHost'])
             else:
-                neutral=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
+                neutral_result=lower_neutral(source[0],actions,policy,ir.get('sourceInfo',{}),ir['otherSections'],object_link,
                                       native_standing_turn=domain.get('nativeStandingTurn') is True)
-            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=neutral
+            source_neutral,neutral_air,neutral_excluded,neutral_standing,neutral_birth,neutral_clock=neutral_result
             if object_link and object_link.round_entry:
                 neutral_air.update(op['animation'] for op in object_link.round_entry.get('animationSteps',()))
                 intro=object_link.round_entry.get('openingNeutral')
@@ -752,7 +752,7 @@ def compile_registered_character(sources, air, policy, domain, fighter_id, visua
                 blocked.add(src)
                 gaps.append({**SourceGap(r['row'],'dependency',str(error)).gap,'state':src})
         # No fallback steal: all branches of one competing neutral command must be generated and viable.
-        for seq in neutral.values():
+        for seq in neutral_routes.values():
             ids={r['target'] for r in seq}
             if ids-products.keys() or ids&blocked:blocked|=ids
     pending=set(products)-blocked

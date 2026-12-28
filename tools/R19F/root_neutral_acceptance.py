@@ -9,6 +9,21 @@ def generate(out: Path, fault: str='', *, def_info: str='localcoord=320,240', st
     src=original.replace('value=0\nctrl=1','value=17\nctrl=1')
     src=src.replace('[Statedef -1]','[Statedef -2]\n[State -2, actual global qualification]\ntype=VarSet\ntrigger1=1\nvar(20)=1\n[Statedef -1]')
     src=src.replace('trigger1=ctrl && command="release lantern"', 'triggerall=var(20)=1\ntrigger1=ctrl && command="release lantern"')
+    if fault.startswith('q161-'):
+        # Two routes share one physical command; the preceding narrow route
+        # and its fallback must be validated as one competition group.
+        src='[Size]\nground.front=10\nground.back=8\nair.front=13\nair.back=9\n'+src
+        src=src.replace('trigger1=ctrl && command="reverse lantern"',
+                        'triggerall=var(20)=1\ntrigger1=ctrl && command="release lantern"')
+        if fault!='q161-conflict':
+            src=src.replace('trigger1=ctrl && command="release lantern"\nvalue=410',
+                            'trigger1=ctrl && command="release lantern" && p2bodydist x < 32\nvalue=410')
+        if fault=='q161-missing':
+            src=src.replace('[Statedef 411]\ntype=S\nmovetype=A\nphysics=N\nctrl=0\nanim=1811',
+                            '[Statedef 411]\ntype=S\nmovetype=A\nphysics=N\nctrl=0\nanim=99911')
+        if fault=='q161-unknown-target':
+            src=src.replace('trigger1=ctrl && command="release lantern"\nvalue=411',
+                            'trigger1=ctrl && command="release lantern"\nvalue=99912')
     if fault=='automatic-route':
         src=src.replace('[Statedef -1]', '[Statedef -1]\n[State -1, automatic entry without command]\ntype=ChangeState\ntrigger1=var(20)=1 && stateno!=17\nvalue=17\nctrl=1')
     if fault=='cancel' or fault.startswith('f51-'):
@@ -128,7 +143,7 @@ trigger1=IsHelper
         z.writestr('Neutral/lantern.sff',sff())
     domain=json.loads((FIX/'domain.json').read_text());domain['nativeTerminals']={'17':'Standing'}
     if fault!='not-opted':domain['rootNeutralState']=17
-    if fault=='cancel' or fault.startswith('f51-') and fault!='f51-noe3':domain['routeModel']='E3'
+    if fault=='cancel' or fault.startswith('q161-') or fault.startswith('f51-') and fault!='f51-noe3':domain['routeModel']='E3'
     (out/'domain.json').write_text(json.dumps(domain))
     policy_path=FIX/'policy.json'
     if fault.startswith('birth-'):
