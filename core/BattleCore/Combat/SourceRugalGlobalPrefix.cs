@@ -171,6 +171,23 @@ public sealed class SourceRugalGlobalPrefix
         return(result,motion,pass.Receipt??throw new ArgumentException("Wide source body not executed."));
     }
 
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepWideContactFrozen(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
+        SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit)
+    {
+        bool crouch=body.OriginalState>=400;
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||!i.RootHitPause||i.Control||
+           i.Posture!=(crouch?"C":"S")||!i.Commands.SequenceEqual(crouch?new[]{"holddown"}:Array.Empty<string>())||
+           before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime||
+           body.Random!=f.Random||geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<40||Float(gap)>380)
+            throw new ArgumentException("Unproved wide contact freeze scope.");
+        var pass=new NormalSetPass(normals,body,false,true);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass);
+        if(pass.Receipt!=null||motion.After.Time!=before.Time||motion.After.AirTime!=before.AirTime||
+           result.After.ExtraDraws!=f.ExtraDraws||result.After.Random.Draws!=f.Random.Draws+3)
+            throw new ArgumentException("Unproved wide frozen positive phase.");
+        return(result,motion);
+    }
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarContactFrozen(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
         SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit)

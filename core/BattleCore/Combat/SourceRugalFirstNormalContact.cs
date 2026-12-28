@@ -147,6 +147,41 @@ public sealed class SourceRugalFirstNormalContact
         return new(f.Global.Command.Frame-1,body.OriginalState,body.Time-1,c.Element,c.Attack,c.Hurt,c.Geometry.OverlapX,c.Geometry.OverlapY,
             f.Motion.PositionX,f.PeerX,int.Parse(_rows[body.State][latch.Hit.Site].GetProperty("params").GetProperty("pausetime").GetString()!.Split(',')[0],CultureInfo.InvariantCulture)-1,receiver,latch);
     }
+    private SourceGroundHitClock BindWide(SourceRugalWideBoundary contact)
+        =>Bind(contact.State,contact.Latch.Hit,-contact.Latch.Before.Facing,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=contact.Latch,Frame=contact.Frame}))));
+    internal SourceRugalFarReceiverFrame OpenWide(SourceRugalOwnedFrame origin)
+    {
+        var track=origin.WideNormalSet??throw new ArgumentException("Missing wide owner.");
+        if(track.Settlement!=true||track.Receiver!=null||track.Cursor==null||track.Pending is not {InitialClock:not null} contact||
+           ProbeWide(origin,track.Cursor,track.Latch)!=contact)
+            throw new ArgumentException("Unproved wide receiver origin.");
+        SourceRugalOwnedSession.ValidateFrame(origin);
+        var clock=BindWide(contact).Enter(false);
+        if(clock!=contact.InitialClock)throw new ArgumentException("Unproved wide receiver clock.");
+        return new(origin,clock,1200,0,0,0);
+    }
+    private SourceRugalFarReceiverFrame AdvanceWide(SourceRugalFarReceiverFrame f)
+    {
+        var contact=f.Origin.WideNormalSet!.Pending!;
+        var step=BindWide(contact).Step(f.Clock,false);
+        if(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested)
+            throw new ArgumentException("Unproved wide frozen receiver movement.");
+        return f with{Clock=step.After,Elapsed=f.Elapsed+1,
+            Life=f.Elapsed==0?f.Life-contact.Latch.Hit.Damage:f.Life,
+            AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
+            ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
+    }
+    internal SourceRugalFarReceiverFrame StepWideReceiver(SourceRugalFarReceiverFrame f)
+    {
+        if(f.Elapsed<0||f.Elapsed>=10)throw new ArgumentException("Unproved wide post-freeze phase.");
+        var expected=OpenWide(f.Origin);
+        for(int k=0;k<f.Elapsed;k++)expected=AdvanceWide(expected);
+        if(expected.Clock!=f.Clock||expected.Life!=f.Life||expected.AttackerPower!=f.AttackerPower||
+           expected.ReceiverPower!=f.ReceiverPower||expected.MovedX!=f.MovedX)
+            throw new ArgumentException("Unproved wide receiver history.");
+        return AdvanceWide(expected);
+    }
     private SourceGroundHitClock BindScheduled(SourceRugalScheduledContact contact)
         =>Bind(contact.State,contact.Latch.Hit,-contact.Latch.Before.Facing,
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=contact.Latch,Frame=contact.Frame}))));
