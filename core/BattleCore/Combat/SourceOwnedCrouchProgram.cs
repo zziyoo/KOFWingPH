@@ -53,7 +53,7 @@ public sealed class SourceOwnedCrouchProgram
         var f=new SourceOwnedCrouchFrame(motion,0,"S",true,false,motion.Time,motion.PositionX);
         Validate(f);return f;
     }
-    internal void Validate(SourceOwnedCrouchFrame f)
+    internal void Validate(SourceOwnedCrouchFrame f,bool normalReturn=false)
     {
         var m=f.Motion;int s=m.State;
         if(m.Owner!="Rugal2002"||m.Facing is not(-1 or 1)||m.Var10!=0||m.Var30 is <0 or >=1000000||
@@ -61,14 +61,15 @@ public sealed class SourceOwnedCrouchProgram
            m.VelocityX!=0||f.Tick is <0 or >600||m.Time<0||m.Time>f.Tick||
            s is not(0 or 10 or 11 or 12)||m.Animation!=s||!f.Control||
            f.Posture!=(s is 10 or 11?"C":"S")||f.DownHeld!=(s is 10 or 11)||
-           (s==0?f.PreviousState is not(0 or 12):s==10?f.PreviousState is not(0 or 12):s==11?f.PreviousState!=10:f.PreviousState is not(10 or 11))||
+           (s==0?f.PreviousState is not(0 or 12):s==10?f.PreviousState is not(0 or 12):s==11?f.PreviousState!=10&&!(normalReturn&&f.PreviousState is 400 or 410 or 420 or 430):f.PreviousState is not(10 or 11))||
            (s is 10 or 12&&m.Time>_duration[s])||
            m.AirTime!=(s==0&&m.Time>0?(m.Time-1)%_duration[0]+1:m.Time))
             throw new ArgumentException("Unproved stationary owner crouch cursor.");
     }
-    public SourceOwnedCrouchPreparation Prepare(SourceOwnedCrouchFrame f,InputBits raw)
+    public SourceOwnedCrouchPreparation Prepare(SourceOwnedCrouchFrame f,InputBits raw)=>PrepareInternal(f,raw,false);
+    private SourceOwnedCrouchPreparation PrepareInternal(SourceOwnedCrouchFrame f,InputBits raw,bool normalReturn)
     {
-        Validate(f);
+        Validate(f,normalReturn);
         if(f.Tick>=600||raw is not(InputBits.None or InputBits.Down))throw new ArgumentException("Unproved crouch input or duration.");
         bool down=raw==InputBits.Down;
         int state=down&&f.Posture=="S"?10:!down&&f.Posture=="C"?12:f.Motion.State;
@@ -76,9 +77,21 @@ public sealed class SourceOwnedCrouchProgram
         string[] commands=down?(f.DownHeld?["holddown"]:["down","holddown"]):[];
         return new(state,transfer?0:f.Motion.Time,transfer?f.Motion.State:f.PreviousState,f.Posture,Array.AsReadOnly(commands));
     }
-    public SourceOwnedCrouchStep Step(SourceOwnedCrouchFrame f,InputBits raw)
+    public SourceOwnedCrouchStep Step(SourceOwnedCrouchFrame f,InputBits raw)=>StepInternal(f,raw,false);
+    internal SourceOwnedMotionStep ReturnFromNormal(SourceOwnedMotionFrame prior,int state)
     {
-        var preparation=Prepare(f,raw);
+        if(prior.Owner!="Rugal2002"||prior.State!=state||prior.Animation!=state||state is not(400 or 410 or 420 or 430)||prior.VelocityX!=0)
+            throw new ArgumentException("Unproved crouching normal return.");
+        var header=_states[11].GetProperty("header");
+        if(header.GetProperty("type").GetString()!="C"||header.GetProperty("physics").GetString()!="C"||header.GetProperty("anim").GetString()!="11")
+            throw new ArgumentException("Foreign return header.");
+        var entry=prior with{State=11,Time=0,Animation=11,AirTime=0};
+        var body=StepInternal(new(entry,state,"C",true,true,0,entry.PositionX),InputBits.Down,true);
+        return new(body.After.Motion,0,body.ImmunityTicks);
+    }
+    private SourceOwnedCrouchStep StepInternal(SourceOwnedCrouchFrame f,InputBits raw,bool normalReturn)
+    {
+        var preparation=PrepareInternal(f,raw,normalReturn);
         var m=f.Motion;int prev=f.PreviousState;bool down=raw==InputBits.Down;
         var commands=preparation.Commands;
         List<string> fired=[];int immunity=0;
@@ -140,7 +153,7 @@ public sealed class SourceOwnedCrouchProgram
             uint velocity=SourceFloat32.Multiply(m.VelocityX,m.State==12?_standingFriction:_crouchingFriction);
             m=m with{Time=m.Time+1,AirTime=m.AirTime+1,VelocityX=velocity,PositionX=SourceFloat32.Add(m.PositionX,shift)};
             var next=new SourceOwnedCrouchFrame(m,prev,m.State==12?"S":"C",true,down,f.Tick+1,f.AnchorX);
-            Validate(next);return new(next,commands,fired.AsReadOnly(),0);
+            Validate(next,normalReturn);return new(next,commands,fired.AsReadOnly(),0);
         }
         throw new ArgumentException("Unproved nested crouch transfer.");
     }

@@ -106,12 +106,13 @@ public sealed class SourceRugalGlobalPrefix
         var result=StepCore(f,i,pass.Prepared.State,geometry,null,default,0,out var motion,crouch:pass);
         return(result,motion,pass.Receipt??throw new ArgumentException("Crouch body did not execute."));
     }
-    private sealed class NormalSetPass(SourceRugalNormalSetProgram program,SourceRugalNormalSetFrame body,bool entering,bool wide=false)
+    private sealed class NormalSetPass(SourceRugalNormalSetProgram program,SourceRugalNormalSetFrame body,bool entering,bool wide=false,SourceOwnedCrouchProgram? wideCrouch=null)
     {
         internal readonly SourceRugalNormalSetProgram Program=program;
         internal readonly SourceRugalNormalSetFrame Body=body;
         internal readonly bool Entering=entering;
         internal readonly bool Wide=wide;
+        internal readonly SourceOwnedCrouchProgram? WideCrouch=wideCrouch;
         internal SourceRugalNormalSetStep? Receipt;
     }
 
@@ -152,7 +153,7 @@ public sealed class SourceRugalGlobalPrefix
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideNormal(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
         SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
-        SourceRugalNormalSetFrame body,bool entering)
+        SourceRugalNormalSetFrame body,bool entering,SourceOwnedCrouchProgram crouchProgram)
     {
         bool crouch=body.OriginalState>=400;
         string button=(body.Raw&~InputBits.Down) switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
@@ -165,7 +166,7 @@ public sealed class SourceRugalGlobalPrefix
            entering&&(before.State!=(crouch?11:0)||body.Time!=0)||
            !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
             throw new ArgumentException("Unproved wide normal scheduler scope.");
-        var pass=new NormalSetPass(normals,body,entering,true);
+        var pass=new NormalSetPass(normals,body,entering,true,crouchProgram);
         var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,setPass:pass);
         return(result,motion,pass.Receipt??throw new ArgumentException("Wide source body not executed."));
     }
@@ -514,9 +515,11 @@ public sealed class SourceRugalGlobalPrefix
             prepared=prepared with{Var10=bank[10],Var30=bank[30],PositionX=Bits(Float(prepared.PositionX)+receipt.PositionDelta)};
             if(receipt.After.Returned)
             {
-                if(setPass.Wide)throw new ArgumentException("Wide return continuation not yet linked.");
-                rootState=0;control=true;
-                motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0});
+                rootState=receipt.After.State;control=true;
+                if(setPass.Wide&&rootState==11)
+                    motion=setPass.WideCrouch!.ReturnFromNormal(prepared,setPass.Body.OriginalState);
+                else
+                    motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0});
             }
             else motion=new(prepared with{Time=receipt.After.Time,AirTime=receipt.After.AirTime},0,0);
         }

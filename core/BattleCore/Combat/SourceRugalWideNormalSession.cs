@@ -42,7 +42,26 @@ public sealed partial class SourceRugalOwnedSession
                 400=>active.Time>=4?1:0,410=>active.Time>=10?1:0,420=>active.Time>=5?1:0,430=>active.Time>=13?1:0,_=>0};
             bool light=state is 200 or 205 or 220 or 225 or 400 or 420;
             int position=state==210?((active.Time>=13?8:0)+(active.Time>=15?8:0)+(active.Time>=17?8:0))*active.Facing:0;
-            if(track.CrouchCursor!=null||active.Returned||active.Time<1||active.Time>duration||active.State!=active.OriginalState||active.State!=f.Motion.State||
+            if(active.Returned)
+            {
+                // The selected positive source actually requested its own 0/11.
+                // Its receiver was quiet throughout this one-action lane.
+                int target=state>=400?11:0;
+                int totalHits=state is 215 or 230 or 235?2:1;
+                int terminalPosition=state==210?24*active.Facing:0;
+                if(state is 205 or 215 or 225 or 235||duration==0||track.CrouchCursor!=null||track.Latch!=null||track.Pending!=null||
+                   active.Time!=0||active.AirTime!=0||active.State!=target||f.Motion.State!=target||
+                   f.Motion.Animation!=target||f.Motion.Time!=1||f.Motion.AirTime!=1||f.PreviousState!=state||
+                   active.Raw!=(button|(state>=400?InputBits.Down:0))||state<400&&(active.BodyGap<23)!=(state%10==5)||
+                   active.Position!=terminalPosition||active.Facing!=f.Motion.Facing||active.Random!=f.Global.Random||
+                   active.Var50!=f.Global.IntBank[50]||active.GeometryProven!=(state!=215)||
+                   f.Global.ExtraDraws!=(light?duration+1:0)+totalHits||
+                   Float(Gap(f))!=active.BodyGap+33-active.Position*active.Facing||
+                   Float(f.Motion.PositionX)!=Float(track.AnchorX)+active.Position)
+                    throw new ArgumentException("Unproved wide terminal source return.");
+                return;
+            }
+            if(track.CrouchCursor!=null||active.Time<1||active.Time>duration||active.State!=active.OriginalState||active.State!=f.Motion.State||
                active.Raw!=(button|(state>=400?InputBits.Down:0))||state<400&&(active.BodyGap<23)!=(state%10==5)||
                active.Position!=position||f.Global.ExtraDraws!=(light?active.Time:0)+activations||
                active.State!=f.Motion.Animation||active.AirTime!=active.Time||active.Time!=f.Motion.Time||active.AirTime!=f.Motion.AirTime||
@@ -81,6 +100,7 @@ public sealed partial class SourceRugalOwnedSession
         if(n>=600)throw new ArgumentException("Wide scope ended.");
         if(track.Cursor is {} active)
         {
+            if(active.Returned)throw new ArgumentException("Wide terminal return captured; next action not yet linked.");
             if(_wideContact!.ProbeWide(f,active,track.Latch)!=track.Pending)throw new ArgumentException("Unproved wide contact receipt.");
             if(track.Pending!=null)throw new ArgumentException("Wide first contact captured; continuation not linked.");
         }
@@ -115,11 +135,12 @@ public sealed partial class SourceRugalOwnedSession
         bool crouch=cursor.OriginalState>=400;
         string[] commands=crouch?(entering?["holddown",name,"hold"+name]:["holddown"]):(entering?[name,"hold"+name]:[]);
         var geo=new SourceRugalQuietGeometry((int)Float(attackGap),0,f.Origin+n,f.Motion.Time,f.PreviousState,0,attackGap);
-        var result=_global.StepWideNormal(f.Global,new(2,false,entering,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,program,cursor,entering);
+        var result=_global.StepWideNormal(f.Global,new(2,false,entering,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,program,cursor,entering,_wideCrouch!);
         var latch=result.Body.HitDefs.Count==1?_wideContact!.Latch(cursor,result.Body):track.Latch;
-        var nextTrack=track with{Cursor=result.Body.After,CrouchCursor=null,Latch=latch};
-        var nextFrame=f with{Global=result.Global.After,Motion=result.Motion.After,PreviousState=crouch?11:0,WideNormalSet=nextTrack};
-        var pending=_wideContact!.ProbeWide(nextFrame,result.Body.After,latch);
+        var returned=result.Body.After.Returned;
+        var nextTrack=track with{Cursor=result.Body.After,CrouchCursor=null,Latch=returned?null:latch};
+        var nextFrame=f with{Global=result.Global.After,Motion=result.Motion.After,PreviousState=returned?cursor.OriginalState:crouch?11:0,WideNormalSet=nextTrack};
+        var pending=returned?null:_wideContact!.ProbeWide(nextFrame,result.Body.After,latch);
         nextFrame=nextFrame with{WideNormalSet=nextTrack with{Pending=pending}};
         ValidateFrame(nextFrame);return new(nextFrame,result.Global,result.Motion,commands,attackGap);
     }
