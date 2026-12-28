@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using NewKOF.BattleCore.State;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -14,13 +15,27 @@ internal sealed class SourceMixedOpening
     private readonly string _enemy;
     private readonly Dictionary<int, (JsonElement Body, int[] Starts)> _bodies = new();
 
-    internal SourceMixedOpening(JsonElement document)
+    internal const string PublicDigest="8A545CC535180339EE23C97F780EAC81E27EABCA35BDADDC8EBA080B8A91026D";
+    private readonly Dictionary<(int,int),JsonElement> _contactCues=new();
+    private readonly bool _delayed;
+    private readonly int _overlayDuration, _meterDuration;
+    internal int NoBarSite { get; }
+    internal SourceMixedOpening(JsonElement document, bool delayed=false)
     {
         if (!Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(document.GetRawText()))).Equals(
-                "84725b1b0db4f2640463ce2eac6ed790f3e481b9597acd03a7e7ed9227ff4974", StringComparison.OrdinalIgnoreCase)
+                delayed?PublicDigest:"84725b1b0db4f2640463ce2eac6ed790f3e481b9597acd03a7e7ed9227ff4974", StringComparison.OrdinalIgnoreCase)
             || document.GetProperty("p4Present").GetBoolean() || Int(document,"palNo") != 1
             || Int(document,"roundNo") != 1 || Int(document,"roundsExisted") != 0)
             throw new ArgumentException("Unverified single first-round opening.");
+        _delayed=delayed;
+        if (delayed)
+        {
+            foreach(var cue in document.GetProperty("contacts").EnumerateArray())
+                _contactCues.Add((Int(cue,"state"),Int(cue,"line")),cue.Clone());
+            NoBarSite=Int(document,"noBarSite");
+            _overlayDuration=document.GetProperty("overlay").EnumerateArray().Sum(x=>x.GetInt32());
+            _meterDuration=document.GetProperty("meter").EnumerateArray().Sum(x=>x.GetInt32());
+        }
         _enemy = document.GetProperty("host").GetProperty("name").GetString()!;
         _entry = document.GetProperty("entry").GetProperty("controllers").Clone();
         _selection = document.GetProperty("peerSwitch").Clone();
@@ -34,6 +49,35 @@ internal sealed class SourceMixedOpening
     }
 
     internal int Duration(int state) => _bodies[state].Starts[^1];
+
+    internal SourceActualRequest ContactSound(SourceActualContactBoundary contact, int state)
+    {
+        if(!_contactCues.TryGetValue((state,contact.SourceSite),out var cue))
+            throw new ArgumentException("Unlinked contact cue.");
+        return new(contact.Attacker,state,contact.SourceSite,"sound",
+            Int(cue,"group"),Int(cue,"sample"),Int(cue,"channel"));
+    }
+
+    internal SourcePublicRound Commit(SourcePublicRound prior,int countdown,bool hidden,int seat,
+        List<SourceActualRequest> requests)
+    {
+        bool intro=false;
+        int age=prior.OverlayAge>0 && prior.OverlayAge<_overlayDuration?prior.OverlayAge+1:0;
+        int meters=0;
+        foreach(var r in requests)
+        {
+            if(r.Seat!=seat || r.Aux is not {} cue)continue;
+            if(cue.Kind=="intro")intro=cue.A==1;
+            if(cue.Kind=="intro-explod")
+            {
+                if(age!=0 || cue.B!=-1 || cue.D!=1)throw new ArgumentException("Invalid entry effect.");
+                age=1;
+            }
+            if(cue.Kind=="explod")meters++;
+        }
+        if(meters!=1)throw new ArgumentException("Missing or duplicated global display.");
+        return new(countdown,intro,hidden,age,Math.Min(_meterDuration,prior.MeterCount+meters));
+    }
 
     private static int Int(JsonElement row, string key) => row.GetProperty(key).GetInt32();
 
@@ -58,7 +102,8 @@ internal sealed class SourceMixedOpening
     {
         if (seat is not (0 or 1) || f.Time < 0 || f.Variables.Count != 60 ||
             f.Facing is not (-1 or 1) || f.Hit != null || f.Attack != null || f.ContactFreeze != 0 ||
-            (peer ? f.State is not (5900 or 192) : f.State != 193))
+            (_delayed ? !peer || f.State!=5900 && !_bodies.ContainsKey(f.State) :
+                peer ? f.State is not (5900 or 192) : f.State != 193))
             throw new ArgumentException("Unverified mixed opening root.");
 
         void Aux(int line, string kind, int a, int b=0, int c=0, int d=0) =>
@@ -122,6 +167,10 @@ internal sealed class SourceMixedOpening
                         Aux(line,"intro",effect.GetProperty("intro").GetBoolean()?1:0,
                             effect.GetProperty("hideBar").GetBoolean()?1:0);
                         break;
+                    case "explod" when _delayed:
+                        Aux(line,"intro-explod",Int(effect,"animation"),Int(effect,"bind"),
+                            Int(effect,"priority"),effect.GetProperty("ownPal").GetBoolean()?1:0);
+                        break;
                     case "playsnd":
                         requests.Add(new(seat,f.State,line,"sound",Int(effect,"group"),Int(effect,"sample"),Int(effect,"channel")));
                         if (effect.TryGetProperty("volume",out var volume))
@@ -148,7 +197,7 @@ internal sealed class SourceMixedOpening
                 if (changed) break;
             }
             if (changed) continue;
-            if (f.State==190 || time>=starts[^1]) throw new ArgumentException("Missing intro transfer.");
+            if (f.State==190 && !_delayed || time>=starts[^1]) throw new ArgumentException("Missing intro transfer.");
             return f with { Time=time+1, AirTime=time+1 };
         }
         throw new ArgumentException("Unproved intro cycle.");

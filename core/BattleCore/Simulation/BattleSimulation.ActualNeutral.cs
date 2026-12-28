@@ -44,6 +44,31 @@ public sealed partial class BattleSimulation
             {_actualNeutral=first,_actualNeutralSecond=second,_mixedWhiff=whiff,_mixedContact=contact,_mixedPayment=payment,_mixedRecovery=recovery,_mixedSession=session};
     }
 
+    public BattleState CreatePublicOpeningStart(float p1X,float p2X,int randomSeed)
+    {
+        if(_actualNeutral is not {HasPublicEntry:true} p || _actualNeutralSecond!=null ||
+            _stage.MinX!=FixedPoint.FromInt(-600) || _stage.MaxX!=FixedPoint.FromInt(600) ||
+            p1X!=-p2X || p2X is not (22 or 35 or 60))
+            throw new ArgumentException("Unproved first-round stage or roster.");
+        var a=p.PublicStart(1,p1X);
+        var b=p.PublicStart(-1,p2X);
+        var rng=SourceRandomState.Begin(randomSeed);
+        RequireActualGeometry(a.Root,b.Root);
+        SealPublicPair(ref a,ref b,rng);
+        var state=new BattleState(0,[a.Project(0,p.SourceLife),b.Project(1,p.SourceLife)],BattleState.CurrentStateVersion)
+            {SourceRandom=rng};
+        state.ValidateActualNeutralHost();
+        return state;
+    }
+
+    private static void SealPublicPair(ref SourceActualNeutralHostState a,ref SourceActualNeutralHostState b,
+        SourceRandomState random)
+    {
+        var digest=SourcePublicRound.Digest(a,b,random);
+        a=a with{PublicRound=a.PublicRound! with{PairDigest=digest}};
+        b=b with{PublicRound=b.PublicRound! with{PairDigest=digest}};
+    }
+
     public BattleState CreateActualNeutralStart(float p1X,float p2X,int randomSeed,int[] p1Variables,int[] p2Variables)
     {
         if(_actualNeutral is not {} source)throw new ArgumentException("No actual neutral source host.");
@@ -124,26 +149,45 @@ public sealed partial class BattleSimulation
             host.AttackProfile==p.AttackProfile&&host.ContactSession==p.HasContactSession&&host.ContactRecovery==p.HasContactRecovery&&
             host.ContactSettlement==p.HasContactSettlement&&host.ContactGeometry==p.HasContactGeometry&&state.Fighter(seat).MaxHealth==p.SourceLife;
         if(!Matches(a,source,0)||!Matches(b,second,1))throw new ArgumentException("Actual carrier life drift.");
-        if(!_mixedPayment||a.Root.Hit==null)source.Validate(a.Root);if(!_mixedPayment||b.Root.Hit==null)second.Validate(b.Root);
+        if(source.HasPublicEntry!=(a.PublicRound!=null)||second.HasPublicEntry!=(b.PublicRound!=null))
+            throw new ArgumentException("Foreign public opening host.");
+        var opening=a.PublicRound;
+        bool entering=opening is {Countdown:>0};
+        if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
+        if(!entering)
+        {
+            if(!_mixedPayment||a.Root.Hit==null)source.Validate(a.Root);
+            if(!_mixedPayment||b.Root.Hit==null)second.Validate(b.Root);
+        }
         RequireActualGeometry(a.Root,b.Root);
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(second,b,input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
-        var stepped=source.HasOwnedRoot||second.HasOwnedRoot
+        var stepped=entering?source.OpenPair(pair,opening!,out opening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
+        if(opening!=null)
+        {
+            nextA=nextA with{PublicRound=opening};
+            nextB=nextB with{PublicRound=opening};
+            SealPublicPair(ref nextA,ref nextB,stepped.After.Random);
+        }
         var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=stepped.After.Random};
         next.ValidateActualNeutralHost();
-        var events=stepped.Requests.Select((req,i)=>new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+i),
+        // Assertions and bank resets have already executed. Preserve them
+        // in the ordered diagnostic stream without spending presentation IDs.
+        var requests=stepped.Requests.Where(r=>opening==null || r.Aux?.Kind is not
+            ("varrangeset" or "intro" or "nobardisplay" or "debug"));
+        var events=requests.Select((req,i)=>new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+i),
             req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
                 _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)
             {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null,ActualAux=req.Aux}).ToList();
         if((a.Root.Hit??b.Root.Hit) is {Paid:false} pending&&(nextA.Root.Hit??nextB.Root.Hit) is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+(pending.Boundary.Attacker==0?source:second).AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
-        return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate};
+        return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate,PublicOpeningRequests=opening!=null?stepped.Requests:null};
     }
 }
