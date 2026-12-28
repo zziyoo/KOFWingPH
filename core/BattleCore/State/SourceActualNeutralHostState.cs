@@ -44,16 +44,16 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
-        Health=life-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        LogicState=Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
-        StunRemainingFrames=Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
+        Health=life-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
+        LogicState=Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
+        StunRemainingFrames=Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
     };
     internal void ValidateProjection(FighterState fighter)
     {
         if(PublicRound!=null)
         {
             PublicRound.Validate(this,fighter);
-            if(PublicRound.Countdown>0)return;
+            if(PublicRound.Countdown>0 || PublicRound.Cast!=null)return;
         }
         if(OwnedRound is {} round)
         {

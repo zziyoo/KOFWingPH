@@ -31,7 +31,7 @@ def compile_tail(ir,opening,prefix,engine):
     return wire(dict(format=1,archive=p['archive'],prefix=digest(prefix),opening=digest(opening),negative=compiled,
                      lifeMax=int(data['life']),attack=int(data['attack']),dependencyClosed=False,finalLinked=False))
 
-def tail_tick(product,pin,facts):
+def tail_tick(product,pin,facts,*,allow_human_detector=False,allow_reserve_flags=False):
     d=_loaded(product,pin)
     require(set(facts)=={'seed','state','phase','time','gameTime','peerState','peerTime','peerName','peerAuthor','peerYaccel',
                         'power','vars','fvars','config','menuLive','reserveLive','modeLive','aiHelperLive','aiHelperAfter','aiHelperVar59',
@@ -40,14 +40,18 @@ def tail_tick(product,pin,facts):
             and facts['phase']in (0,1) and facts['peerName']=='Clone Zero' and facts['peerAuthor']=='ikaruga','unproved quiet intro observation')
     require(all(type(facts[k])==int and facts[k]>=0 for k in ('time','gameTime','peerTime','power','bodyDistance')) and facts['power']<=3000 and
             all(type(facts[k])==bool for k in ('menuLive','reserveLive','modeLive','aiHelperLive','aiHelperAfter')) and
-            all(facts[k] in (0,1) for k in ('markerCount','peerMarkerCount','peerHide')) and facts['aiHelperVar59']==0,'unproved object/clock observation')
+            all(facts[k] in (0,1) for k in ('markerCount','peerMarkerCount','peerHide')) and type(allow_human_detector)==bool
+            and facts['aiHelperVar59'] in ((0,-1) if allow_human_detector and facts['aiHelperLive'] else (0,)),'unproved object/clock observation')
     require(not facts['aiHelperLive'] or facts['aiHelperAfter'],'unproved pre-existing helper loss')
     v=_bank(facts['vars']);c=_bank(facts['config']);fv=facts['fvars']
+    require(not (allow_human_detector and v[59]==-1 and not facts['aiHelperLive'] and facts['aiHelperAfter']),'detected root cannot create detector')
     require(type(fv)==list and len(fv)==40 and all(type(x)in (int,float) and math.isfinite(x) for x in fv),'float bank')
     fv=[f32(x)for x in fv]
-    require(v[59]==0 and v[58]==0 and v[9]in (0,1) and v[40]==0 and
-            all(x==0 for i,x in enumerate(v)if i not in (9,10,21,24,36,37,55,56,57)) and
-            fv[18]==0 and all(x==0 or i in (0,1,2,3,7,8,12,16) for i,x in enumerate(fv)),'unproved human quiet bank')
+    require(type(allow_reserve_flags)==bool and (not allow_reserve_flags or facts['reserveLive'] and fv[38:40]==[1.,1.]),'unproved Reserve flags')
+    allowed_float_slots=(0,1,2,3,7,8,12,16,38,39) if allow_reserve_flags else (0,1,2,3,7,8,12,16)
+    require(v[59] in ((0,-1) if allow_human_detector else (0,)) and v[58]==0 and v[9]in (0,1) and v[40]==0 and
+            all(x==0 for i,x in enumerate(v)if i not in (9,10,21,24,36,37,55,56,57,59)) and
+            fv[18]==0 and all(x==0 or i in allowed_float_slots for i,x in enumerate(fv)),'unproved human quiet bank')
     require(c in ([0]*60,[5 if i==1 else 1 if i in (2,3,10) else 0 for i in range(60)]),'unproved Config observation')
     seed=facts['seed'];draws=[];visits=[];requests=[];power=facts['power'];powerRequest=None;site=None;state=None
     # Scope explicitly says living standing idle root and peer, no contacts,

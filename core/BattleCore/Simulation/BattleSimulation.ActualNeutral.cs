@@ -36,6 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
+        if(first.CastPower!=second.CastPower)throw new ArgumentException("Incompatible opening power.");
         if((first.HasPublicEntry || second.HasPublicEntry) &&
             (!session || first.PublicBirth==null || second.PublicBirth==null ||
              stage.MinX!=FixedPoint.FromInt(-600) || stage.MaxX!=FixedPoint.FromInt(600)))
@@ -54,7 +55,7 @@ public sealed partial class BattleSimulation
         bool mixed=_actualNeutralSecond!=null;
         if(_actualNeutral is not {HasPublicEntry:true} p ||
             _stage.MinX!=FixedPoint.FromInt(-600) || _stage.MaxX!=FixedPoint.FromInt(600) ||
-            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 || p2X is not (35 or 38 or 39 or 60)
+            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 || (p.CastPower!=null?p2X!=60 && (p2X!=150 || p.CastPower==0):p2X is not (35 or 38 or 39 or 60))
                                : p2X is not (22 or 35 or 60)))
             throw new ArgumentException("Unproved first-round stage or roster.");
         var a=p.PublicStart(1,p1X);
@@ -164,18 +165,22 @@ public sealed partial class BattleSimulation
         if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
+        if(opening?.Cast?.StartPower!=source.CastPower)throw new ArgumentException("Foreign parent cast.");
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
-        if(!entering)
+        bool casting=!entering && opening?.Cast!=null;
+        if(!entering && !casting)
         {
             if(!_mixedPayment||a.Root.Hit==null)source.Validate(a.Root);
             if(!_mixedPayment||b.Root.Hit==null)second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root);
-        var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(second,b,input.Player2,state.Frame);
+        var p1=ActualHorizontal(source,a,casting?0:input.Player1,state.Frame);
+        var p2=ActualHorizontal(second,b,casting?0:input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
-        var stepped=entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
+        var cast=opening?.Cast;
+        var stepped=casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
@@ -184,8 +189,8 @@ public sealed partial class BattleSimulation
         {
             if(mixed && !entering)
             {
-                opening=source.AdvancePublicDisplay(opening,0,stepped.Requests);
-                rightOpening=second.AdvancePublicDisplay(rightOpening!,1,stepped.Requests);
+                opening=source.AdvancePublicDisplay(opening,0,stepped.Requests) with{Cast=cast};
+                rightOpening=second.AdvancePublicDisplay(rightOpening!,1,stepped.Requests) with{Cast=cast};
             }
             nextA=nextA with{PublicRound=opening};
             nextB=nextB with{PublicRound=rightOpening};
@@ -204,6 +209,9 @@ public sealed partial class BattleSimulation
             {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null,ActualAux=req.Aux}).ToList();
         if((a.Root.Hit??b.Root.Hit) is {Paid:false} pending&&(nextA.Root.Hit??nextB.Root.Hit) is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+(pending.Boundary.Attacker==0?source:second).AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
+        if(a.PublicRound?.Cast?.Contact is {Paid:false} && cast?.Contact is {Paid:true} settled)
+            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
+                BattleEventType.Hit,settled.Boundary.Attacker,settled.Boundary.Defender,"source-state-"+cast.Helper!.State,settled.Damage));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
         return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate,PublicOpeningRequests=opening!=null?stepped.Requests:null};
     }

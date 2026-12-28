@@ -72,9 +72,9 @@ public sealed partial class SourceActualNeutralProgram
     internal SourceActualNeutralHostState PublicStart(int facing,float x)
     {
         if (!HasPublicEntry) throw new ArgumentException("Missing public opening.");
-        var root=new SourceActualNeutralFrame(Owner,5900,0,0,0,0,facing,Bits(x),0,0,new int[60]);
+        var root=new SourceActualNeutralFrame(Owner,5900,0,0,0,0,facing,Bits(x),0,HasQuietSource?CastPower??0:0,new int[60]);
         bool mixed=PublicBirth!=null;
-        return new(root,0) { PublicRound=new(){Birth=PublicBirth},Punch=new(),AttackProfile=AttackProfile,
+        return new(root,0) { PublicRound=new(){Birth=PublicBirth,Cast=CastPower is int power?new(power):null},Punch=new(),AttackProfile=AttackProfile,
             MixedNeutral=mixed,MixedWhiff=mixed,MixedContact=mixed,MixedPayment=mixed,MixedRecovery=mixed,MixedSession=mixed,
             QuietSource=HasQuietSource,QuietWalk=HasQuietWalk,QuietAttack=HasQuietAttack,
             ContactGeometry=HasContactGeometry,ContactSettlement=HasContactSettlement,

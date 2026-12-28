@@ -185,8 +185,13 @@ public sealed class SourceCommonWalkProgram
     {
         Validate(after);
         if(originScale!=Bits(1))throw new ArgumentException("Unproved stand physics origin scale.");
-        uint next=SourceFloat32.Multiply(after.VelocityX,StandFrictionBits);
+        return StandMotion(after.VelocityX);
+    }
+
+    internal SourceCommonStandPhysics StandMotion(uint velocity)
+    {
+        uint next=SourceFloat32.Multiply(velocity,StandFrictionBits);
         if(SourceFloat32.Compare(next&0x7fffffffu,Bits(1))<0)next=0;
-        return new(after.VelocityX,next);
+        return new(velocity,next);
     }
 }

@@ -112,6 +112,12 @@ internal sealed class SourceMixedOpening
             }
             if(cue.Kind=="explod")meters++;
         }
+        if(before.Cast is {} cast && _meterDuration==2)
+        {
+            bool pause=cast.Buffer==~1;
+            if(meters!=(pause?0:1))throw new ArgumentException("Unproved paused meter.");
+            return before with{MeterCount=(cast.Pause==1 && cast.Buffer==1?0:1)+meters};
+        }
         if(meters!=(_meterDuration>0?1:0)) throw new ArgumentException("Lost public display.");
         return before with{SparkAge=age,MeterCount=Math.Min(_meterDuration,before.MeterCount+meters)};
     }
@@ -134,7 +140,7 @@ internal sealed class SourceMixedOpening
             if(cue.Kind=="explod")meters++;
         }
         if(meters!=(_meterDuration>0?1:0))throw new ArgumentException("Missing or duplicated global display.");
-        return new(countdown,intro,hidden,age,Math.Min(_meterDuration,prior.MeterCount+meters)){Birth=Birth};
+        return new(countdown,intro,hidden,age,Math.Min(_meterDuration,prior.MeterCount+meters)){Birth=Birth,Cast=prior.Cast};
     }
 
     private static int Int(JsonElement row, string key) => row.GetProperty(key).GetInt32();
