@@ -30,10 +30,16 @@ Q65 = {
 }
 
 
-def q65_bytes(name,product):
+# Q69 reviewed the only difference in Terry v1: state 0 VelSet keys.
+# Readers admit both. New generation must always emit the canonical XY order.
+CANONICAL = {**Q65, 'Terry98': '0164eaf6b954228a020de766001514c5e0c3a2c1838079bd57325328bd814d83'}
+
+
+def q65_bytes(name,product,*,legacy=False):
     raw=json.dumps(product,ensure_ascii=False,separators=(',',':')).encode('utf8')
     digest=sha256(raw).hexdigest()
-    require(digest==Q65[name],f'{name} requires wire version review: {digest}, Q65 {Q65[name]}')
+    expected = Q65[name] if legacy else CANONICAL[name]
+    require(digest==expected,f'{name} requires wire version review: {digest}, canonical {CANONICAL[name]}, Q65 {Q65[name]}')
     return raw
 
 def compile_owned(s,air,prov,engine):
