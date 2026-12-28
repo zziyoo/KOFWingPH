@@ -11,6 +11,7 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalFarReceiverFrame? Receiver{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? IdleProduct{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalPeerIdleFrame? Idle{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? EarlyReturn{get;init;}
 }
 
 public sealed partial class SourceRugalOwnedSession
@@ -20,11 +21,12 @@ public sealed partial class SourceRugalOwnedSession
     private readonly SourceOwnedCrouchProgram? _wideCrouch;
     private readonly bool _wideSettlement;
     private readonly SourceRugalPeerIdleProgram? _wideIdlePeer;
+    private readonly bool _wideEarlyReturn;
 
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
         int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
-        if(track.IdleProduct!=null&&(track.IdleProduct!=SourceRugalPeerIdleProgram.Digest||track.Settlement!=true)||
+        if(track.EarlyReturn==false||track.EarlyReturn==true&&track.IdleProduct==null||track.IdleProduct!=null&&(track.IdleProduct!=SourceRugalPeerIdleProgram.Digest||track.Settlement!=true)||
            track.Idle!=null&&(track.IdleProduct==null||track.Receiver?.Clock.Reaction.TerminalRequested!=true)||track.Settlement==false||track.Receiver!=null&&(track.Settlement!=true||track.Pending?.InitialClock==null)||track.Product!=SourceRugalNormalSetProgram.Digest||track.Geometry!=SourceRugalFirstNormalContact.Product||track.Crouch!=SourceOwnedCrouchProgram.Digest||
            f.FarNormalSet!=null||f.Normal!=null||f.ContactProduct!=null||f.ContinueContact||f.RepeatContact||f.PendingContact!=null||f.Receiver!=null||
            f.PriorReceiver!=null||f.PeerIdleProduct!=null||f.PeerIdle!=null||f.OpeningHandoff!=null||f.OpeningCursor!=null||f.OpeningSpecialPause!=null||
@@ -60,7 +62,8 @@ public sealed partial class SourceRugalOwnedSession
                 int terminalPosition=state==210?24*active.Facing:0;
                 if(track.Receiver==null&&(state is 205 or 215 or 225 or 235||track.Latch!=null||track.Pending!=null)||duration==0||track.CrouchCursor!=null||
                    active.Time!=0||active.AirTime!=0||active.State!=target||f.Motion.State!=target||
-                   f.Motion.Animation!=target||f.Motion.Time!=1||f.Motion.AirTime!=1||f.PreviousState!=state||
+                   f.Motion.Animation!=target||f.Motion.Time<1||f.Motion.Time!=f.Motion.AirTime||
+                   (track.EarlyReturn!=true||track.Receiver==null)&&f.Motion.Time!=1||f.PreviousState!=state||
                    active.Raw!=(button|(state>=400?InputBits.Down:0))||state<400&&(active.BodyGap<23)!=(state%10==5)||
                    active.Position!=terminalPosition||active.Facing!=f.Motion.Facing||active.Random!=f.Global.Random||
                    active.Var50!=f.Global.IntBank[50]||active.GeometryProven!=(state!=215)||
@@ -134,12 +137,13 @@ public sealed partial class SourceRugalOwnedSession
         var initial=contact.InitialClock??throw new ArgumentException("Missing wide source receiver.");
         var idle=track.Idle;int idleTicks=Math.Max(0,(idle?.Time??1)-1);
         int total=initial.Shake+initial.Hit+1;bool terminal=rx.Elapsed==total;
-        int activeElapsed=Math.Max(0,rx.Elapsed-10)+idleTicks;
+        int since=rx.Elapsed+idleTicks;
+        int activeElapsed=Math.Min(Math.Max(0,rx.Elapsed-10)+idleTicks,duration-contact.ContactTime);
         int clockTicks=rx.Elapsed-(terminal?1:0),shake=Math.Max(0,initial.Shake-clockTicks);
         int hit=Math.Max(-1,initial.Hit-Math.Max(0,clockTicks-Math.Max(0,initial.Shake-1)));
         int finish=10+duration-contact.ContactTime;
         if(track.IdleProduct!=SourceRugalPeerIdleProgram.Digest||rx.Origin.WideNormalSet is not {Settlement:true,Receiver:null,Pending:not null,Cursor:not null} origin||
-           origin.IdleProduct!=track.IdleProduct||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
+           origin.IdleProduct!=track.IdleProduct||origin.EarlyReturn!=track.EarlyReturn||origin.Pending!=contact||origin.Latch!=track.Latch||origin.AnchorX!=track.AnchorX||
            rx.Origin.Global.Command.Seat!=f.Global.Command.Seat||rx.Origin.Global.Command.Frame+rx.Elapsed+idleTicks!=f.Global.Command.Frame||
            rx.Origin.Origin!=f.Origin||rx.Origin.Palette!=f.Palette||rx.PositionX!=f.PeerX||
            rx.Origin.Global.Random.InitialSeed!=f.Global.Random.InitialSeed||
@@ -148,7 +152,7 @@ public sealed partial class SourceRugalOwnedSession
            contact.Frame!=rx.Origin.Global.Command.Frame-1||contact.ContactTime!=origin.Cursor.Time-1||
            f.Global.Random.Draws!=rx.Origin.Global.Random.Draws+3L*(rx.Elapsed+idleTicks)+(light?activeElapsed:0)||
            f.Global.ExtraDraws!=rx.Origin.Global.ExtraDraws+(light?activeElapsed:0)||
-           (active.Returned?rx.Elapsed+idleTicks!=finish||!terminal||origin.Cursor.Time+activeElapsed!=duration+1:
+           (active.Returned?(track.EarlyReturn!=true&&(since!=finish||!terminal))||since<finish||f.Motion.Time!=since-finish+1||origin.Cursor.Time+activeElapsed!=duration+1:
               origin.Cursor.Time+activeElapsed!=active.Time||rx.Elapsed+idleTicks>=finish)||
            rx.Elapsed<1||rx.Elapsed>total||rx.Clock.ActiveTicks!=clockTicks||rx.Clock.Owner!=initial.Owner||
            rx.Clock.Shake!=shake||rx.Clock.Hit!=hit||rx.Clock.Reaction.State!=(rx.Elapsed<=initial.Shake?5000:5001)||
@@ -166,11 +170,15 @@ public sealed partial class SourceRugalOwnedSession
     {
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
-        if((track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
+        if((track.EarlyReturn==true)!=_wideEarlyReturn||(track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
         if(n>=600)throw new ArgumentException("Wide scope ended.");
         if(track.Cursor is {} active)
         {
-            if(active.Returned)throw new ArgumentException("Wide terminal return captured; next action not yet linked.");
+            if(active.Returned)
+            {
+                if(_wideEarlyReturn&&track.Receiver is {Clock.Reaction.TerminalRequested:false})return StepWideEarlyNeutral(f,raw);
+                throw new ArgumentException("Wide terminal return captured; next action not yet linked.");
+            }
             if(track.Receiver==null&&_wideContact!.ProbeWide(f,active,track.Latch)!=track.Pending)throw new ArgumentException("Unproved wide contact receipt.");
             if(track.Pending!=null)
             {
@@ -245,7 +253,7 @@ public sealed partial class SourceRugalOwnedSession
         var initial=track.Pending!.InitialClock!.Value;
         int total=initial.Shake+initial.Hit+1;
         if(track.Latch!.Before.Time!=SourceRugalFirstNormalContact.LatestActivation(cursor.OriginalState,duration)||
-           prior.Origin.WideNormalSet!.Cursor!.Time+total-10>duration+1)
+           !_wideEarlyReturn&&prior.Origin.WideNormalSet!.Cursor!.Time+total-10>duration+1)
             throw new ArgumentException("Unproved later HitDef or early wide attacker return.");
         _wideContact!.ValidateWideReceiver(prior);
         var receiver=track.Idle==null?_wideContact.StepWideReceiver(prior):prior;
@@ -258,10 +266,34 @@ public sealed partial class SourceRugalOwnedSession
         uint gap=Gap(f with{PeerX=seen.PositionX});
         var geo=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
         string[] commands=crouch?["holddown"]:[];
-        var result=_global.StepWideContactActive(f.Global,new(2,false,false,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,_wideNormalSet!,cursor,observed,_wideCrouch!,permitReturn:receiver.Clock.Reaction.TerminalRequested);
+        var result=_global.StepWideContactActive(f.Global,new(2,false,false,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,_wideNormalSet!,cursor,observed,_wideCrouch!,permitReturn:_wideEarlyReturn||receiver.Clock.Reaction.TerminalRequested);
         var next=result.Body.After;
         var after=f with{Global=result.Global.After,Motion=result.Motion.After,PeerX=receiver.PositionX,
             PreviousState=next.Returned?cursor.OriginalState:f.PreviousState,WideNormalSet=track with{Cursor=next,Receiver=receiver,Idle=idle}};
+        ValidateFrame(after);return new(after,result.Global,result.Motion,commands,gap);
+    }
+    private SourceRugalOwnedStep StepWideEarlyNeutral(SourceRugalOwnedFrame f,InputBits raw)
+    {
+        var track=f.WideNormalSet!;var cursor=track.Cursor!;var prior=track.Receiver!;
+        bool crouch=cursor.OriginalState>=400;
+        if(raw!=(crouch?InputBits.Down:InputBits.None)||prior.AttackerFreeze!=0||track.Idle!=null)
+            throw new ArgumentException("Unproved early-return neutral input.");
+        _wideContact!.ValidateWideReceiver(prior);
+        var receiver=_wideContact.StepWideReceiver(prior);
+        var idle=receiver.Clock.Reaction.TerminalRequested?_wideIdlePeer!.Enter(receiver.Clock,receiver.PositionX,-f.Motion.Facing,_wideContact.TerminalAnimTime(receiver)):(SourceRugalPeerIdleFrame?)null;
+        var seen=f.Global.Command.Seat==0?prior:receiver;
+        var seenIdle=f.Global.Command.Seat==0?null:idle;
+        // The owner 0/11 header defaults movehitpersist=0; target persists
+        // until the receiver leaves Hit move type (pinned engine dropTargets).
+        var observed=new SourceRugalPostHitObservation(new SourceRugalObservedReceiver(seen.Clock,seen.Life,seen.ReceiverPower,true,track.Pending!.Latch.Hit.Damage),
+            receiver.AttackerPower,receiver.AttackerPower,0,!seen.Clock.Reaction.TerminalRequested,seenIdle);
+        uint gap=Gap(f with{PeerX=seen.PositionX});
+        var geo=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
+        string[] commands=crouch?["holddown"]:[];
+        var result=_global.StepWideEarlyNeutral(f.Global,new(2,false,true,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,_wideCrouch!,observed,cursor.OriginalState);
+        var next=cursor with{Random=result.Global.After.Random,Var50=result.Global.After.IntBank[50]};
+        var after=f with{Global=result.Global.After,Motion=result.Motion.After,PeerX=receiver.PositionX,
+            WideNormalSet=track with{Cursor=next,Receiver=receiver,Idle=idle}};
         ValidateFrame(after);return new(after,result.Global,result.Motion,commands,gap);
     }
 }

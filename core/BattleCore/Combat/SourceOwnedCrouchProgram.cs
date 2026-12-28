@@ -89,6 +89,17 @@ public sealed class SourceOwnedCrouchProgram
         var body=StepInternal(new(entry,state,"C",true,true,0,entry.PositionX),InputBits.Down,true);
         return new(body.After.Motion,0,body.ImmunityTicks);
     }
+    internal SourceOwnedCrouchPreparation PrepareAfterNormal(SourceOwnedCrouchFrame f,InputBits raw)
+    {
+        if(f.Motion.State!=11||f.PreviousState is not(400 or 410 or 420 or 430)||raw!=InputBits.Down)
+            throw new ArgumentException("Unproved early crouch continuation.");
+        return PrepareInternal(f,raw,true);
+    }
+    internal SourceOwnedCrouchStep StepAfterNormal(SourceOwnedCrouchFrame f,InputBits raw)
+    {
+        _=PrepareAfterNormal(f,raw);
+        return StepInternal(f,raw,true);
+    }
     private SourceOwnedCrouchStep StepInternal(SourceOwnedCrouchFrame f,InputBits raw,bool normalReturn)
     {
         var preparation=PrepareInternal(f,raw,normalReturn);
