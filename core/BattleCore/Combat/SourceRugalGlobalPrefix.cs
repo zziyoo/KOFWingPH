@@ -1,3 +1,4 @@
+using NewKOF.BattleCore.Input;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -69,31 +70,53 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _);
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepOwned(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
-        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,bool openingReturned=false,bool specialOpeningReturned=false)
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false)
     {
         if(!_all||program.Owner!="Rugal2002"||i.RootHitPause&&postHit is null||i.Phase!=2||(!i.Control&&normal is null)||
            geometry.PreciseGap is null||prepared.Time!=geometry.RootTime)
             throw new ArgumentException("Unproved owned Rugal composition.");
-        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal,postHit,openingReturned:openingReturned,specialOpeningReturned:specialOpeningReturned);
+        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal,postHit,openingReturned:openingReturned,specialOpeningReturned:specialOpeningReturned,crouchReturned:crouchReturned);
         return(result,motion);
+    }
+    private sealed class CrouchPass(SourceOwnedCrouchProgram program,SourceOwnedCrouchFrame before,InputBits raw)
+    {
+        internal readonly SourceOwnedCrouchPreparation Prepared=program.Prepare(before,raw);
+        internal SourceRugalCrouchReceipt? Receipt;
+        internal SourceOwnedMotionStep Run(int var10,int var30)
+        {
+            var body=program.Step(before with{Motion=before.Motion with{Var10=var10,Var30=var30}},raw);
+            Receipt=new(Prepared,body);
+            return new(body.After.Motion,0,body.ImmunityTicks);
+        }
+    }
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalCrouchReceipt Receipt) StepCrouch(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCrouchProgram program,SourceOwnedCrouchFrame before,InputBits raw)
+    {
+        var pass=new CrouchPass(program,before,raw);
+        if(!_all||i.Phase!=2||i.RootHitPause||!i.Control||i.Posture!=pass.Prepared.Posture||!i.Commands.SequenceEqual(pass.Prepared.Commands)||
+           geometry.PreciseGap==null||geometry.RootTime!=pass.Prepared.Time||geometry.PreviousState!=pass.Prepared.PreviousState)
+            throw new ArgumentException("Unproved pre-header crouch composition.");
+        var result=StepCore(f,i,pass.Prepared.State,geometry,null,default,0,out var motion,crouch:pass);
+        return(result,motion,pass.Receipt??throw new ArgumentException("Crouch body did not execute."));
     }
     internal SourceRugalPrefixFrame StepOpening(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry geometry,SourceRugalOpeningProgram.Pass opening)
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||i.Posture!="S"||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
+           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191)))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -136,7 +159,7 @@ public sealed class SourceRugalGlobalPrefix
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
                 "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Clock.Reaction.Control)):Flag(control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
-                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" or "p2statetype"=>"S",
+                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" when !enemy&&crouch!=null=>i.Posture,"statetype" or "p2statetype"=>"S",
                 "movetype" when !enemy&&normal!=null&&rootState==normal.State=>"A",
                 "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
@@ -365,6 +388,7 @@ public sealed class SourceRugalGlobalPrefix
             if(returned)motion=motionProgram!.ReturnFromRugalNormal(prepared with{State=0,Time=0});
             else motion=new(prepared with{Time=prepared.Time+1,AirTime=prepared.AirTime+1},0,0);
         }
+        else if(crouch!=null)motion=crouch.Run(bank[10],bank[30]);
         else if(motionProgram is not null)
             motion=motionProgram.StepPrepared(prepared with{Var10=bank[10],Var30=bank[30]},direction);
         // The existing selected child host independently evaluates the same
@@ -374,6 +398,7 @@ public sealed class SourceRugalGlobalPrefix
         var childInput=_full?i with{Var58=bank[58]}:i;
         if(motionProgram is not null)childInput=childInput with
             {Commands=i.Commands.Where(x=>x is not("holdfwd" or "holdback" or "fwd" or "back" or "x" or "holdx")).ToArray()};
+        if(crouch!=null)childInput=childInput with{Posture=crouch.Receipt!.Body.After.Posture,Commands=Array.Empty<string>()};
         if(normal!=null)childInput=childInput with{Control=control};
         if(opening!=null)childInput=childInput with{Commands=Array.Empty<string>()};
         var child=opening==null?_slice.Step(f.Command,childInput):

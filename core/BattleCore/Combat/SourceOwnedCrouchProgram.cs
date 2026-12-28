@@ -7,6 +7,8 @@ using NewKOF.BattleCore.Numerics;
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceOwnedCrouchFrame(SourceOwnedMotionFrame Motion,int PreviousState,string Posture,bool Control,bool DownHeld,int Tick,uint AnchorX);
+public sealed record SourceOwnedCrouchPreparation(int State,int Time,int PreviousState,string Posture,IReadOnlyList<string> Commands);
+public sealed record SourceRugalCrouchReceipt(SourceOwnedCrouchPreparation Prepared,SourceOwnedCrouchStep Body);
 public sealed record SourceOwnedCrouchStep(SourceOwnedCrouchFrame After,IReadOnlyList<string> Commands,IReadOnlyList<string> Fired,int ImmunityTicks);
 
 /// <summary>Digest-bound owner-authored human-only stationary crouch cycle.
@@ -46,7 +48,12 @@ public sealed class SourceOwnedCrouchProgram
         var f=new SourceOwnedCrouchFrame(m,0,"S",true,false,0,B(positionX));
         Validate(f);return f;
     }
-    private void Validate(SourceOwnedCrouchFrame f)
+    public SourceOwnedCrouchFrame BeginFromStanding(SourceOwnedMotionFrame motion)
+    {
+        var f=new SourceOwnedCrouchFrame(motion,0,"S",true,false,motion.Time,motion.PositionX);
+        Validate(f);return f;
+    }
+    internal void Validate(SourceOwnedCrouchFrame f)
     {
         var m=f.Motion;int s=m.State;
         if(m.Owner!="Rugal2002"||m.Facing is not(-1 or 1)||m.Var10!=0||m.Var30 is <0 or >=1000000||
@@ -59,12 +66,21 @@ public sealed class SourceOwnedCrouchProgram
            m.AirTime!=(s==0&&m.Time>0?(m.Time-1)%_duration[0]+1:m.Time))
             throw new ArgumentException("Unproved stationary owner crouch cursor.");
     }
-    public SourceOwnedCrouchStep Step(SourceOwnedCrouchFrame f,InputBits raw)
+    public SourceOwnedCrouchPreparation Prepare(SourceOwnedCrouchFrame f,InputBits raw)
     {
         Validate(f);
         if(f.Tick>=600||raw is not(InputBits.None or InputBits.Down))throw new ArgumentException("Unproved crouch input or duration.");
-        var m=f.Motion;int prev=f.PreviousState;bool down=raw==InputBits.Down;
+        bool down=raw==InputBits.Down;
+        int state=down&&f.Posture=="S"?10:!down&&f.Posture=="C"?12:f.Motion.State;
+        bool transfer=state!=f.Motion.State;
         string[] commands=down?(f.DownHeld?["holddown"]:["down","holddown"]):[];
+        return new(state,transfer?0:f.Motion.Time,transfer?f.Motion.State:f.PreviousState,f.Posture,Array.AsReadOnly(commands));
+    }
+    public SourceOwnedCrouchStep Step(SourceOwnedCrouchFrame f,InputBits raw)
+    {
+        var preparation=Prepare(f,raw);
+        var m=f.Motion;int prev=f.PreviousState;bool down=raw==InputBits.Down;
+        var commands=preparation.Commands;
         List<string> fired=[];int immunity=0;
         void Enter(int target)
         {
@@ -76,8 +92,7 @@ public sealed class SourceOwnedCrouchProgram
         }
         // Pinned actionPrepare: down while standing clears X before state 10;
         // a croucher releasing down enters 12 before the positive body.
-        if(down&&m.State is 0 or 12){m=m with{VelocityX=0};Enter(10);}
-        else if(!down&&m.State is 10 or 11)Enter(12);
+        if(preparation.State!=m.State){if(preparation.State==10)m=m with{VelocityX=0};Enter(preparation.State);}
         float Eval(JsonElement e)
         {
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString()!;
@@ -96,7 +111,7 @@ public sealed class SourceOwnedCrouchProgram
                 var result=m.Animation==12?_motion.ReturnFromRugalCrouch(m):_motion.StepPrepared(m,0);
                 m=result.After;immunity=result.ImmunityTicks;
                 var idle=new SourceOwnedCrouchFrame(m,prev,"S",true,down,f.Tick+1,f.AnchorX);
-                Validate(idle);return new(idle,Array.AsReadOnly(commands),fired.AsReadOnly(),immunity);
+                Validate(idle);return new(idle,commands,fired.AsReadOnly(),immunity);
             }
             int site=0;bool changed=false;
             foreach(var c in _states[m.State].GetProperty("controllers").EnumerateArray())
@@ -125,7 +140,7 @@ public sealed class SourceOwnedCrouchProgram
             uint velocity=SourceFloat32.Multiply(m.VelocityX,m.State==12?_standingFriction:_crouchingFriction);
             m=m with{Time=m.Time+1,AirTime=m.AirTime+1,VelocityX=velocity,PositionX=SourceFloat32.Add(m.PositionX,shift)};
             var next=new SourceOwnedCrouchFrame(m,prev,m.State==12?"S":"C",true,down,f.Tick+1,f.AnchorX);
-            Validate(next);return new(next,Array.AsReadOnly(commands),fired.AsReadOnly(),0);
+            Validate(next);return new(next,commands,fired.AsReadOnly(),0);
         }
         throw new ArgumentException("Unproved nested crouch transfer.");
     }
