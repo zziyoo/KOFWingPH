@@ -33,8 +33,10 @@ public sealed partial class BattleSimulation
         var a=new FighterState[2];
         int facing=seat==0?1:-1;
         a[seat]=new FighterState(seat,1000,1000,SourceFloat32.Project(f.Motion.PositionX),FixedPoint.Zero,
-            (Facing)facing,LogicStateTicks:f.Motion.Time){SourceRugalOwnedHost=f};
-        a[1-seat]=new FighterState(1-seat,peerLife,peerLife,SourceFloat32.Project(f.PeerX),FixedPoint.Zero,(Facing)(-facing));
+            (Facing)facing,LogicStateTicks:f.Motion.Time,HitstopRemainingFrames:f.PendingContact?.AttackerFreeze??0){SourceRugalOwnedHost=f};
+        a[1-seat]=new FighterState(1-seat,peerLife,peerLife,SourceFloat32.Project(f.PeerX),FixedPoint.Zero,(Facing)(-facing),
+            LogicState:f.PendingContact==null?FighterLogicState.Standing:FighterLogicState.Hitstun,
+            StunRemainingFrames:f.PendingContact is {} contact?2+contact.InitialClock.Shake+contact.InitialClock.Hit:0);
         return a;
     }
     internal static void ValidateRugalOwnedHost(BattleState s)
