@@ -11,7 +11,7 @@ public sealed record SourceOpeningNegativeOneFacts(SourceOpeningBank Bank,int Id
     int MoveContact,int MoveHit,int MoveGuarded,int MoveReversed,float P2BodyX,float P2BodyY,float P2DistX,float P2DistY,int BackEdge,int BackBody,int FrontBody,
     bool HitShakeOver,int HitTime,int[] Effects,SourceOpeningNegativeOnePeer Peer);
 public sealed record SourceOpeningNegativeOneWrite(int Site,int Slot,int Value);
-public sealed record SourceOpeningNegativeOneReceipt(SourceOpeningBank Bank,int State,int Time,int Anim,bool Ctrl,int Seed,int Visited,int[] Fired,
+public sealed record SourceOpeningNegativeOneReceipt(SourceOpeningBank Bank,int State,int Time,int Anim,int Air,int AnimTime,bool Ctrl,int Seed,int Visited,int[] Fired,
     SourceOpeningNegativeOneWrite[] Writes,SourceOrderedNegativeResult Detector);
 
 /// <summary>Original ordered -1 source for quiet human opening/idle only.
@@ -140,6 +140,6 @@ public sealed class SourceOpeningRootNegativeOneProgram
             bank.Vars[59]=host.Queue.Actor(id).Var59;writes.Add(new(95,59,bank.Vars[59]));
         }
         for(int i=96;i<236;i++)Row(i);
-        return new(bank,f.State,f.Time,f.Anim,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),result);
+        return new(bank,f.State,f.Time,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),result);
     }
 }

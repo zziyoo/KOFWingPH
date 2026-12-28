@@ -1,0 +1,192 @@
+package main
+import (
+    "encoding/json"
+    "fmt"
+    "sort"
+)
+var q148RootId int32 = -1
+var q148RootSeat int = -1
+func q148Draw(before,after int32) {
+    if q148RootId>=0 {fmt.Printf("Q148RAND %d %d %d %d %d\n",sys.tickCount,q148RootSeat,q148RootId,before,after)}
+}
+func q145Vars(c *Char) []int32 { v:=make([]int32,60);for i:=range v {v[i]=c.varGet(int32(i)).ToI()};return v }
+func q145Floats(c *Char) []float32 {v:=make([]float32,40);for i:=range v {v[i]=c.fvarGet(int32(i)).ToF()};return v}
+func q145Body(stage string,c *Char) {
+    if c.helperId!=40000 && c.helperId!=7600 && c.helperId!=99999 && c.helperId!=9900 && c.helperId!=30000 && c.helperId!=7500 && c.helperId!=7510 {return}
+    if c.playerNo<0 || c.playerNo>=2 {return}
+    root:=sys.chars[c.playerNo][0]
+    peer:=sys.chars[1-c.playerNo][0]
+    commands:=[]string{}
+    if c.cmd!=nil {
+        for k:=range c.cmd[c.playerNo].Names {if c.commandByName(k) {commands=append(commands,fmt.Sprintf("%x",[]byte(k)))}}
+        sort.Strings(commands)
+    }
+    effects:=[][]int32{}
+    for _,e:=range sys.explods[c.playerNo] {if e.matchId(-1,c.id) {effects=append(effects,[]int32{e.id,e.animNo})}}
+    if c.helperId==7500 || c.helperId==7510 {
+        scaled:=[][]float32{}
+        for _,e:=range sys.explods[c.playerNo] {if e.matchId(-1,c.id) {scaled=append(scaled,[]float32{float32(e.id),float32(e.animNo),e.scale[0],e.scale[1]})}}
+        v:=map[string]any{"tick":sys.tickCount,"stage":stage,"id":c.id,"power":root.getPower(),"scaled":scaled}
+        buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q146MODE "+string(buf))
+    }
+    var config *Char
+    for _,h:=range sys.chars[c.playerNo][1:] {if h.helperIndex>0 && !h.csf(CSF_destroy) && h.helperId==40000 {config=h;break}}
+    var cv []int32
+    if config!=nil {cv=q145Vars(config)}
+    body:=map[string]any{
+      "tick":sys.tickCount,"stage":stage,"seat":c.playerNo,"phase":sys.roundState(),"id":c.id,"helper":c.helperId,"parent":c.parentId,
+      "state":c.ss.no,"time":c.ss.time,"pal":root.gi().palno,"destroyed":c.csf(CSF_destroy),"hitpause":c.hitPause(),
+      "local":q145Vars(c),"float":q145Floats(c),"root":q145Vars(root),"rootFloat":q145Floats(root),"config":cv,
+      "rootState":root.ss.no,"rootTime":root.ss.time,"rootType":root.ss.stateType.TriggerValue(),"rootMove":root.ss.moveType.TriggerValue(),
+      "rootAlive":root.alive(),"rootHitOver":root.hitOver(),"rootLife":root.life,"rootLifeMax":root.lifeMax,"rootX":root.pos[0],
+      "peerState":peer.ss.no,"peerTime":peer.ss.time,"peerMove":peer.ss.moveType.TriggerValue(),"peerLife":peer.life,
+      "p2dist":c.rdDistX(peer,c).ToF(),"x":c.pos[0],"y":c.pos[1],"facing":c.facing,
+      "commands":commands,"effects":effects,"count6510":c.numHelper(BytecodeInt(6510)).ToI(),"seed":sys.randseed,
+    }
+    b,err:=json.Marshal(body);if err!=nil {panic(err)};fmt.Println("Q145BODY "+string(b))
+}
+func q145Root(stage string,c *Char) {
+    if c.helperIndex!=0 || c.playerNo<0 || c.playerNo>=2 {return}
+    body:=map[string]any{"tick":sys.tickCount,"stage":stage,"seat":c.playerNo,"id":c.id,"phase":sys.roundState(),
+       "state":c.ss.no,"time":c.ss.time,"pal":c.gi().palno,"roundsExisted":c.roundsExisted(),"alive":c.alive(),
+       "root":q145Vars(c),"rootFloat":q145Floats(c),"x":c.pos[0],"y":c.pos[1],"facing":c.facing,
+       "hitpause":c.hitPause(),"leftEdge":c.leftEdge()}
+    b,err:=json.Marshal(body);if err!=nil {panic(err)};fmt.Println("Q145ROOT "+string(b))
+    // Additional observer only. Never call the instrumented NumHelper for
+    // 30000; enumerate the very same owner list without a Q143 log event.
+    if stage != "pre2" && stage != "post2" {return}
+    if stage=="pre2" {q148RootId=c.id;q148RootSeat=c.playerNo} else {q148RootId=-1;q148RootSeat=-1}
+    peer:=sys.chars[1-c.playerNo][0]
+    counts:=map[int32]int{}
+    var config []int32
+    for _,h:=range sys.chars[c.playerNo][1:] {
+        if !h.csf(CSF_destroy) {
+            counts[h.helperId]++
+            if h.helperId==40000 && config==nil {config=q145Vars(h)}
+        }
+    }
+    cmds:=[]string{}
+    if c.cmd!=nil {for k:=range c.cmd[c.playerNo].Names {if c.commandByName(k) {cmds=append(cmds,fmt.Sprintf("%x",[]byte(k)))}};sort.Strings(cmds)}
+    elem:=map[int32]int32{}
+    for i:=int32(1);i<=64;i++ {v:=c.animElemTime(i);if !v.IsUndefined() {elem[i]=v.ToI()}}
+    effects:=[]int32{};peers:=[]int32{}
+    for _,e:=range sys.explods[c.playerNo] {if e.matchId(-1,c.id) {effects=append(effects,e.id)}}
+    for _,e:=range sys.explods[peer.playerNo] {if e.matchId(-1,peer.id) {peers=append(peers,e.id)}}
+    v:=map[string]any{
+      "tick":sys.tickCount,"stage":stage,"id":c.id,"seat":c.playerNo,"seed":sys.randseed,"power":c.getPower(),"life":c.life,"lifeMax":c.lifeMax,
+      "phase":sys.roundState(),"gameTime":sys.gameTime(),"state":c.ss.no,"time":c.ss.time,"anim":c.animNo,"animTime":c.animTime(),"elem":elem,
+      "rootType":c.ss.stateType.TriggerValue(),"rootMove":c.ss.moveType.TriggerValue(),"ctrl":c.ctrl(),"x":c.pos[0],"y":c.pos[1],"vx":c.vel[0],"vy":c.vel[1],
+      "moveContact":c.moveContact(),"moveHit":c.moveHit(),"moveGuarded":c.moveGuarded(),"moveReversed":c.moveReversed(),"proj":c.numProj(),
+      "numEnemy":c.numEnemy(),"numPartner":c.numPartner(),"target10":c.numTarget(BytecodeInt(10)).ToI(),"target20":c.numTarget(BytecodeInt(20)).ToI(),"target30":c.numTarget(BytecodeInt(30)).ToI(),
+      "peerState":peer.ss.no,"peerTime":peer.ss.time,"peerType":peer.ss.stateType.TriggerValue(),"peerMove":peer.ss.moveType.TriggerValue(),"peerLife":peer.life,
+      "peerX":peer.pos[0],"peerY":peer.pos[1],"peerVelY":peer.vel[1],"peerYaccel":peer.gi().movement.yaccel*((320/peer.localcoord)/c.localscl),
+      "peerBackEdge":peer.backEdgeDist(),"peerFrontEdge":peer.frontEdgeDist(),"peerHide":peer.varGet(37).ToI(),"peerV24":peer.varGet(24).ToI(),
+      "peerV43":peer.varGet(43).ToI(),"peerF21":peer.fvarGet(21).ToF(),"peerF35":peer.fvarGet(35).ToF(),
+      "bodyX":c.p2BodyDistX(c).ToF(),"bodyY":c.p2BodyDistY(c).ToF(),"attack":c.gi().data.attack,"attackMul":c.attackMul,
+      "effects":effects,"peerEffects":peers,"counts":counts,"config":config,"commands":cmds,
+      "effectTotal":len(sys.explods[c.playerNo]),"effectMax":sys.cfg.Config.ExplodMax,"customDefense":c.customDefense,"defenseDelay":c.defenseMulDelay,
+      "hitAnimType":int32(c.ghv.animtype),"hitDamage":c.ghv.damage,"peerCtrl":peer.ctrl(),"peerHitShakeOver":peer.hitShakeOver(),
+      "peerHitYaccel":peer.ghv.yaccel*(peer.localscl/c.localscl),"peerHitTime":peer.ghv.hittime,"peerSlideTime":peer.ghv.slidetime,
+      "peerHitDamage":peer.ghv.damage,"peerHitShakeTime":peer.ghv.hitshaketime,
+    }
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q148ROOT "+string(buf))
+
+}
+
+var q149ID int32 = -1
+var q149Seat int = -1
+func q149Draw(before,after int32) {
+    if q149ID>=0 {fmt.Printf("Q149RAND %d %d %d %d %d\n",sys.tickCount,q149Seat,q149ID,before,after)}
+}
+func q149Positive(stage string,c *Char) {
+    if c.helperIndex!=0 || c.playerNo<0 || c.playerNo>=2 {return}
+    if stage=="pre" {q149ID=c.id;q149Seat=c.playerNo}
+    if stage=="post" {q149ID=-1;q149Seat=-1}
+    elem:=map[int32]int32{}
+    for i:=int32(1);i<=64;i++ {v:=c.animElemTime(i);if !v.IsUndefined() {elem[i]=v.ToI()}}
+    count:=0
+    for _,h:=range sys.chars[c.playerNo][1:] {if !h.csf(CSF_destroy)&&h.helperId==7600 {count++}}
+    exp:=0
+    for _,e:=range sys.explods[c.playerNo] {if e.matchId(78000,c.id) {exp++}}
+    peer:=c.p2();p4:=sys.charList.enemyNear(c,1,true)
+    pn,pa,p4n:="","","";pv:=int32(0)
+    if peer!=nil {pn=peer.gi().name;pa=peer.gi().author;pv=peer.varGet(24).ToI()}
+    if p4!=nil {p4n=p4.gi().name}
+    v:=map[string]any{"peerName":pn,"peerAuthor":pa,"peer24":pv,"p4Name":p4n,"single":sys.tmode[c.playerNo&1]==TM_Single,"noDamage":sys.roundNoDamage(),"stage":stage,"tick":sys.tickCount,"seat":c.playerNo,"id":c.id,"state":c.ss.no,"time":c.ss.time,"roundNo":sys.roundNo,"roundsExisted":c.roundsExisted(),"phase":sys.roundState(),"anim":c.animNo,"animTime":c.animTime(),"elem":elem,"ctrl":c.ctrl(),"life":c.life,"lifeMax":c.lifeMax,"power":c.getPower(),"seed":sys.randseed,"vars":q145Vars(c),"floats":q145Floats(c),"vx":c.vel[0],"vy":c.vel[1],"count7600":count,"count78000":exp}
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q149POS "+string(buf))
+}
+func q149Event(c *Char,kind string,v,e int32) {
+    if c.id==q149ID {fmt.Printf("Q149EVENT %d %d %d %d %s %d %d\n",sys.tickCount,c.playerNo,c.id,c.ss.no,kind,v,e)}
+}
+
+var q150ID int32 = -1
+var q150Seat int = -1
+func q150Draw(before,after int32) {
+    if q150ID>=0 {fmt.Printf("Q150RAND %d %d %d %d %d\n",sys.tickCount,q150Seat,q150ID,before,after)}
+}
+func q150Var(c *Char,index,value,typ int32) {
+    if c.id==q150ID {fmt.Printf("Q150VAR %d %d %d %d %d %d\n",sys.tickCount,c.playerNo,c.id,index,value,typ)}
+}
+func q150Width(c *Char,w [2]float32) {
+    if c.id==q150ID {fmt.Printf("Q150WIDTH %d %d %d %g %g\n",sys.tickCount,c.playerNo,c.id,w[0],w[1])}
+}
+func q150Root(stage string,c *Char) {
+    if c.helperIndex!=0 || c.playerNo<0 || c.playerNo>=2 {return}
+    if stage=="pre" {q150ID=c.id;q150Seat=c.playerNo} else {q150ID=-1;q150Seat=-1}
+    peer:=c.enemy(0);p2:=c.p2()
+    if peer==nil || p2==nil {panic("unproved enemy readback")}
+    cmds:=[]string{}
+    if c.cmd!=nil {for k:=range c.cmd[c.playerNo].Names {if c.commandByName(k) {cmds=append(cmds,fmt.Sprintf("%x",[]byte(k)))}};sort.Strings(cmds)}
+    v:=map[string]any{"stage":stage,"tick":sys.tickCount,"seat":c.playerNo,"id":c.id,"phase":sys.roundState(),"state":c.ss.no,"prevState":c.ss.prevno,"time":c.ss.time,"anim":c.animNo,"ctrl":c.ctrl(),"alive":c.alive(),"hitpause":c.hitPause(),"type":c.ss.stateType.TriggerValue(),"move":c.ss.moveType.TriggerValue(),"y":c.pos[1],"vars":q145Vars(c),"floats":q145Floats(c),"seed":sys.randseed,"width":c.widthEdge,"playerWidth":c.widthPlayer,"inGuardDist":c.inguarddist,"numEnemy":c.numEnemy(),"numTarget":c.numTarget(BytecodeInt(-1)).ToI(),"target10":c.numTarget(BytecodeInt(10)).ToI(),"peerBack":int32(peer.backEdgeDist()*(peer.localscl/c.localscl)),"peerFront":int32(peer.frontEdgeDist()*(peer.localscl/c.localscl)),"peerAuthor":peer.gi().author,"peerState":peer.ss.no,"p2State":p2.ss.no,"rootOwner":c.ss.sb.playerNo,"commands":cmds}
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q150ROOT "+string(buf))
+}
+
+var q151ID int32 = -1
+var q151Seat int = -1
+func q151Draw(before,after int32) {
+    if q151ID>=0 {fmt.Printf("Q151RAND %d %d %d %d %d\n",sys.tickCount,q151Seat,q151ID,before,after)}
+}
+func q151Var(c *Char,index,value,typ,sctype int32) {
+    if c.id==q151ID {fmt.Printf("Q151VAR %d %d %d %d %d %d %d\n",sys.tickCount,c.playerNo,c.id,index,value,typ,sctype)}
+}
+func q151Root(stage string,c *Char) {
+    if c.helperIndex!=0 || c.playerNo<0 || c.playerNo>=2 {return}
+    if stage=="pre" {q151ID=c.id;q151Seat=c.playerNo} else {q151ID=-1;q151Seat=-1}
+    peer:=c.enemy(0);p2:=c.p2()
+    if peer==nil || p2==nil {panic("unproved enemy readback")}
+    cmds:=[]string{}
+    if c.cmd!=nil {for k:=range c.cmd[c.playerNo].Names {if c.commandByName(k) {cmds=append(cmds,fmt.Sprintf("%x",[]byte(k)))}};sort.Strings(cmds)}
+    counts:=map[int32]int{};var detector *Char;var config *Char
+    for _,h:=range sys.chars[c.playerNo][1:] {if !h.csf(CSF_destroy) {counts[h.helperId]++;if h.helperId==30000 {detector=h};if h.helperId==40000 {config=h}}}
+    var det []int32;var cfg []int32
+    if detector!=nil {det=q145Vars(detector)};if config!=nil {cfg=q145Vars(config)}
+    elem:=map[int32]int32{};for i:=int32(1);i<=64;i++ {v:=c.animElemTime(i);if !v.IsUndefined() {elem[i]=v.ToI()}}
+    effects:=[]int32{};peerEffects:=[]int32{}
+    for _,e:=range sys.explods[c.playerNo] {if e.matchId(-1,c.id) {effects=append(effects,e.id)}}
+    for _,e:=range sys.explods[peer.playerNo] {if e.matchId(-1,peer.id) {peerEffects=append(peerEffects,e.id)}}
+    v:=map[string]any{"stage":stage,"tick":sys.tickCount,"seat":c.playerNo,"id":c.id,"phase":sys.roundState(),"state":c.ss.no,"prevState":c.ss.prevno,"time":c.ss.time,"anim":c.animNo,"animTime":c.animTime(),"elem":elem,"ctrl":c.ctrl(),"alive":c.alive(),"hitpause":c.hitPause(),"type":c.ss.stateType.TriggerValue(),"move":c.ss.moveType.TriggerValue(),"x":c.pos[0],"y":c.pos[1],"vx":c.vel[0],"vy":c.vel[1],"facing":c.facing,"vars":q145Vars(c),"floats":q145Floats(c),"seed":sys.randseed,"inGuardDist":c.inguarddist,"numEnemy":c.numEnemy(),"numPartner":c.numPartner(),"numProj":c.numProj(),"numTarget":c.numTarget(BytecodeInt(-1)).ToI(),"peerAuthor":peer.gi().author,"peerState":peer.ss.no,"peerTime":peer.ss.time,"peerType":peer.ss.stateType.TriggerValue(),"peerMove":peer.ss.moveType.TriggerValue(),"peerLife":peer.life,"peerProj":peer.numProj(),"peerV24":peer.varGet(24).ToI(),"peerY":peer.pos[1],"peerVY":peer.vel[1],"p2State":p2.ss.no,"rootOwner":c.ss.sb.playerNo,"commands":cmds,"counts":counts,"detector":det,"config":cfg,"effects":effects,"peerEffects":peerEffects,"power":c.getPower(),"powerMax":c.powerMax,"life":c.life,"lifeMax":c.lifeMax,"moveContact":c.moveContact(),"moveHit":c.moveHit(),"moveGuarded":c.moveGuarded(),"moveReversed":c.moveReversed(),"p2BodyX":c.p2BodyDistX(c).ToF(),"p2BodyY":c.p2BodyDistY(c).ToF(),"p2DistX":c.rdDistX(p2,c).ToF(),"p2DistY":c.rdDistY(p2,c).ToF(),"backEdge":int32(c.backEdgeDist()),"backBody":int32(c.backEdgeBodyDist()),"frontBody":int32(c.frontEdgeBodyDist()),"hitShakeOver":c.hitShakeOver(),"hitTime":c.ghv.hittime,"roundsExisted":c.roundsExisted(),"single":sys.tmode[c.playerNo&1]==TM_Single}
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q151ROOT "+string(buf))
+}
+
+var q152ID int32 = -1
+func q152Event(c *Char,kind string,v,w float32) {
+    if c.id==q152ID {fmt.Printf("Q152EVENT %d %d %d %s %g %g\n",sys.tickCount,c.playerNo,c.id,kind,v,w)}
+}
+func q152Stand(stage string,c *Char) {
+    if stage=="pre" {q152ID=c.id} else {q152ID=-1}
+    elem:=map[int32]int32{};for i:=int32(1);i<=64;i++ {v:=c.animElemTime(i);if !v.IsUndefined() {elem[i]=v.ToI()}}
+    after:=int32(0);if c.aimg!=nil {after=c.aimg.time}
+    v:=map[string]any{"stage":stage,"tick":sys.tickCount,"seat":c.playerNo,"id":c.id,"state":c.ss.no,"owner":c.ss.sb.playerNo,"time":c.ss.time,"anim":c.animNo,"animTime":c.animTime(),"elem":elem,"ctrl":c.ctrl(),"alive":c.alive(),"x":c.pos[0],"y":c.pos[1],"vx":c.vel[0],"vy":c.vel[1],"facing":c.facing,"type":c.ss.stateType.TriggerValue(),"move":c.ss.moveType.TriggerValue(),"physics":c.ss.physics.TriggerValue(),"spr":c.sprPriority,"after":after,"sysvar1":c.sysVarGet(1).ToI(),"phase":sys.roundState(),"seed":sys.randseed,"bank":q145Vars(c),"floats":q145Floats(c),"minus":c.minus}
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q152STAND "+string(buf))
+}
+func q152HostEvent(kind string,c *Char) {fmt.Printf("Q152HOSTEVENT %d %s %d %d\n",sys.tickCount,kind,c.playerNo,c.id)}
+func q152Round(stage string,s *System,advance bool) {
+    roots:=[]map[string]any{}
+    for i:=0;i<2;i++ {
+        if len(s.chars[i])==0 {continue}
+        c:=s.chars[i][0];sp:=s.stage.p[c.playerNo]
+        roots=append(roots,map[string]any{"seat":i,"id":c.id,"state":c.ss.no,"time":c.ss.time,"anim":c.animNo,"ctrl":c.ctrl(),"alive":c.alive(),"actively":c.activelyFighting(),"noReset":c.asf(ASF_nointroreset),"x":c.pos[0],"y":c.pos[1],"vx":c.vel[0],"vy":c.vel[1],"face":c.facing,"startX":float32(sp.startx)*s.stage.localscl/c.localscl,"startY":float32(sp.starty)*s.stage.localscl/c.localscl,"startFace":sp.facing})
+    }
+    v:=map[string]any{"stage":stage,"tick":s.tickCount,"advance":advance,"intro":s.intro,"ctrlTime":s.fightScreen.round.ctrl_time,"flag":s.gsf(GSF_intro),"round":s.roundNo,"phase":s.roundState(),"roots":roots}
+    buf,err:=json.Marshal(v);if err!=nil {panic(err)};fmt.Println("Q152ROUND "+string(buf))
+}

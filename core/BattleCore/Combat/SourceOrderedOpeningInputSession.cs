@@ -52,7 +52,7 @@ public sealed class SourceOrderedOpeningInputSession
         _negative1.Add(id,r with {Bank=new((int[])r.Bank.Vars.Clone(),(float[])r.Bank.Floats.Clone())});
         return r;
     }
-    public SourceOpeningPositiveReceipt RunPositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
+    private SourceOpeningPositiveReceipt EvaluatePositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
     {
         Need(_executing&&SourceOpeningRootPositiveProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign root positive program.");
         var actor=Queue.Current(id);
@@ -64,8 +64,30 @@ public sealed class SourceOrderedOpeningInputSession
             facts=facts with {Bank=prior.Bank,Seed=prior.Seed};
         }
         var result=program.Run(facts);
-        _body.CompleteRootPositive(id,result.After.Bank);
         return result;
+    }
+    public SourceOpeningPositiveReceipt RunPositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
+    {
+        var result=EvaluatePositive(id,program,facts);
+        _body.CompleteRootPositive(id,result.After.Bank);return result;
+    }
+    private static bool SameBank(SourceOpeningBank a,SourceOpeningBank b)=>a.Vars.SequenceEqual(b.Vars)&&a.Floats.SequenceEqual(b.Floats);
+    public SourceOpeningStandingReceipt RunStanding(int id,SourceOpeningAuthoredStandingProgram program,SourceOpeningStandingFacts facts)
+    {
+        Need(_executing&&_negative1.TryGetValue(id,out var prior)&&prior.State==0&&_negative1Consumed.Add(id),"Missing computed root -1 standing phase.");
+        prior=_negative1[id];
+        Need(facts.Id==id&&facts.Seat==Queue.Current(id).Seat&&SameBank(facts.Bank,prior.Bank)&&facts.State==prior.State&&facts.Time==prior.Time&&facts.Anim==prior.Anim&&facts.Air==prior.Air&&facts.AnimTime==prior.AnimTime&&facts.Ctrl==prior.Ctrl&&facts.Seed==prior.Seed,
+            "Unproved direct standing source boundary.");
+        var result=program.Run(facts with {Bank=prior.Bank,Air=prior.Air,AnimTime=prior.AnimTime,Seed=prior.Seed});
+        _body.CompleteRootPositive(id,result.Bank);return result;
+    }
+    public SourceOpeningStandingTransferReceipt RunPositiveThenStanding(int id,SourceOpeningRootPositiveProgram positive,SourceOpeningPositiveFacts positiveFacts,SourceOpeningAuthoredStandingProgram stand,SourceOpeningStandingFacts facts)
+    {
+        var pos=EvaluatePositive(id,positive,positiveFacts);var prior=pos.After;
+        Need(pos.PublicStateBoundary&&prior.State==0&&facts.Id==id&&facts.Seat==Queue.Current(id).Seat&&SameBank(facts.Bank,prior.Bank)&&facts.State==prior.State&&facts.Time==prior.Time&&facts.Anim==prior.Anim&&facts.Air==prior.Air&&facts.AnimTime==positive.AnimTime(prior.Anim,prior.Air)&&facts.Ctrl==prior.Ctrl&&facts.Seed==prior.Seed&&facts.Vx==prior.Vx&&facts.Vy==prior.Vy,
+            "Unproved same-pass authored standing transfer.");
+        var result=stand.Run(facts with {Bank=prior.Bank,Air=prior.Air,AnimTime=positive.AnimTime(prior.Anim,prior.Air),Seed=prior.Seed});
+        _body.CompleteRootPositive(id,result.Bank);return new(pos,result);
     }
     public SourceOpeningNegativeThreeReceipt RunNegative3(int id,SourceOpeningRootNegativeThreeProgram program,SourceOpeningNegativeThreeFacts facts)
     {

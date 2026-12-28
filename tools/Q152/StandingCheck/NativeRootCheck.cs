@@ -1,0 +1,624 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using NewKOF.BattleCore.Combat;
+
+/// <summary>Test-only observation adapter. SourceOrderedActorQueue never reads
+/// these logs. Other-body requests, named CMD truths and current external
+/// movement/clock are explicit boundary inputs; detector outputs are compared,
+/// never supplied as commands/events. The queue owns the actor order and IDs.</summary>
+static class NativeRootCheck
+{
+    public static SourceOpeningRootPositiveProgram Positive=null!;
+    public static SourceOpeningRootNegativeThreeProgram NegativeThree=null!;
+    public static SourceOpeningRootNegativeOneProgram NegativeOne=null!;
+    public static SourceOpeningAuthoredStandingProgram Standing=null!;
+    private static readonly string[] Names=["a","b","c","x","y","z","start","AI","/command"];
+    private sealed record E(string Kind,string[] V)
+    {
+        public int N(int i)=>int.Parse(V[i],CultureInfo.InvariantCulture);
+        public bool B(int i)=>V[i] switch{"true"=>true,"false"=>false,_=>throw new InvalidDataException("Boolean observation")};
+    }
+    private sealed class TickData{
+        public List<E> Events {get;}=[];
+        public Dictionary<(int,string),JsonElement> R {get;}=[];
+        public Dictionary<(int,string),JsonElement> H {get;}=[];
+        public Dictionary<(int,string),JsonElement> M {get;}=[];
+        public Dictionary<(int,string),JsonElement> Z {get;}=[];
+        public List<JsonElement> Stands {get;}=[];
+        public List<(int Seat,int Actor,string Kind,float Value,float Extra)> StandEvents {get;}=[];
+        public Dictionary<string,JsonElement> Round {get;}=[];
+        public List<SourceOpeningRoundEvent> RoundEvents {get;}=[];
+        public List<JsonElement> Neg1 {get;}=[];
+        public List<(int Seat,int Actor,int Before,int After)> Neg1Draws {get;}=[];
+        public List<(int Seat,int Actor,int Slot,int Value,int Type,int ScType)> Neg1Vars {get;}=[];
+        public List<JsonElement> Neg3 {get;}=[];
+        public List<(int Seat,int Actor,int Before,int After)> Neg3Draws {get;}=[];
+        public List<(int Seat,int Actor,int Slot,int Value,int Type)> Neg3Vars {get;}=[];
+        public List<(int Seat,int Actor,float Front,float Back)> Neg3Widths {get;}=[];
+        public List<JsonElement> Pos {get;}=[];
+        public List<(int Seat,int Actor,int Before,int After)> PosDraws {get;}=[];
+        public List<(int Seat,int Actor,int State,string Kind,int Value,int Extra)> PosEvents {get;}=[];
+        public List<(int Seat,int Actor,int Before,int After)> Draws {get;}=[];
+        public Dictionary<string,JsonElement> Stages {get;}=new(StringComparer.Ordinal);
+    }
+    private static void Check(bool ok,string message){if(!ok)throw new InvalidDataException(message);}
+    private static int N(JsonElement j,string k)=>j.GetProperty(k).GetInt32();
+    private static bool B(JsonElement j,string k)=>j.GetProperty(k).GetBoolean();
+    private static JsonElement[] Arr(JsonElement j,string k)=>j.GetProperty(k).ValueKind==JsonValueKind.Null?[]:j.GetProperty(k).EnumerateArray().ToArray();
+    private static float F(JsonElement j,string k)=>j.GetProperty(k).GetSingle();
+    private static string S(JsonElement j,string k)=>j.GetProperty(k).GetString()!;
+    private static int[] V(JsonElement j,string k)=>Arr(j,k).Select(x=>x.GetInt32()).ToArray();
+    private static float[] FV(JsonElement j,string k)=>Arr(j,k).Select(x=>x.GetSingle()).ToArray();
+    private static SourceOpeningBank Bank(JsonElement j)=>new(V(j,"root"),FV(j,"rootFloat"));
+    private static bool EqBank(SourceOpeningBank a,JsonElement j)=>a.Vars.SequenceEqual(V(j,"root"))&&a.Floats.SequenceEqual(FV(j,"rootFloat"));
+    private static SourceOpeningEffect[] Effects(JsonElement j)=>Arr(j,"effects").Select(x=>new SourceOpeningEffect(x[0].GetInt32(),x[1].GetInt32())).OrderBy(x=>x.Id).ThenBy(x=>x.Animation).ToArray();
+    private static void Body(SourceOpeningActorBody a,JsonElement j,bool post,string where){
+      Check(a.Id==N(j,"id")&&a.Seat==N(j,"seat")&&a.Source==N(j,"helper")&&a.Source==N(j,"state")&&a.Time==N(j,"time")+(post?1:0)
+        &&a.X==F(j,"x")&&a.Y==F(j,"y")&&a.Facing==N(j,"facing")&&a.Retired==B(j,"destroyed"),where+" header "+JsonSerializer.Serialize(a));
+      var v=V(j,"local");var fv=FV(j,"float");Check(a.Vars.SequenceEqual(v)&&a.Floats.SequenceEqual(fv),where+" local "+string.Join(",",a.Vars.Select((x,i)=>(x,i)).Where(z=>z.x!=v[z.i]))+" float "+string.Join(",",a.Floats.Select((x,i)=>(x,i)).Where(z=>z.x!=fv[z.i])));
+      Check(a.Effects.Select(x=>new SourceOpeningEffect(x.Id,x.Animation)).OrderBy(x=>x.Id).ThenBy(x=>x.Animation).SequenceEqual(Effects(j)),where+" effects "+JsonSerializer.Serialize(a.Effects)+" native "+JsonSerializer.Serialize(Effects(j)));
+    }
+    private static string[] Active(JsonElement j)=>Arr(j,"commands").Select(x=>Encoding.Latin1.GetString(Convert.FromHexString(x.GetString()!))).ToArray();
+    private static string Snapshot(SourceOrderedOpeningInputSession q)=>JsonSerializer.Serialize(q.Capture());
+    private static TickData[] Read(string path)
+    {
+        var ticks=Enumerable.Range(0,420).Select(_=>new TickData()).ToArray();
+        foreach(string line in File.ReadLines(path)){
+            if(line.StartsWith("Q152STAND ")){
+                using var doc=JsonDocument.Parse(line[10..]);var j=doc.RootElement;ticks[N(j,"tick")].Stands.Add(j.Clone());
+            }else if(line.StartsWith("Q152EVENT ")){
+                var a=line.Split(' ');ticks[int.Parse(a[1])].StandEvents.Add((int.Parse(a[2]),int.Parse(a[3]),a[4],float.Parse(a[5],CultureInfo.InvariantCulture),float.Parse(a[6],CultureInfo.InvariantCulture)));
+            }else if(line.StartsWith("Q152ROUND ")){
+                using var doc=JsonDocument.Parse(line[10..]);var j=doc.RootElement;ticks[N(j,"tick")].Round.Add(S(j,"stage"),j.Clone());
+            }else if(line.StartsWith("Q152HOSTEVENT ")){
+                var a=line.Split(' ');ticks[int.Parse(a[1])].RoundEvents.Add(new(a[2],int.Parse(a[3]),int.Parse(a[4])));
+            }else if(line.StartsWith("Q151ROOT ")){
+                using var doc=JsonDocument.Parse(line[9..]);var j=doc.RootElement;ticks[N(j,"tick")].Neg1.Add(j.Clone());
+            }else if(line.StartsWith("Q151RAND ")){
+                var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Neg1Draws.Add((a[1],a[2],a[3],a[4]));
+            }else if(line.StartsWith("Q151VAR ")){
+                var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Neg1Vars.Add((a[1],a[2],a[3],a[4],a[5],a[6]));
+            }else if(line.StartsWith("Q150ROOT ")){
+                using var doc=JsonDocument.Parse(line[9..]);var j=doc.RootElement;ticks[N(j,"tick")].Neg3.Add(j.Clone());
+            }else if(line.StartsWith("Q150RAND ")){
+                var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Neg3Draws.Add((a[1],a[2],a[3],a[4]));
+            }else if(line.StartsWith("Q150VAR ")){
+                var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Neg3Vars.Add((a[1],a[2],a[3],a[4],a[5]));
+            }else if(line.StartsWith("Q150WIDTH ")){
+                var a=line.Split(' ');ticks[int.Parse(a[1])].Neg3Widths.Add((int.Parse(a[2]),int.Parse(a[3]),float.Parse(a[4],CultureInfo.InvariantCulture),float.Parse(a[5],CultureInfo.InvariantCulture)));
+            }else if(line.StartsWith("Q149POS ")){
+                using var doc=JsonDocument.Parse(line[8..]);var v=doc.RootElement;ticks[N(v,"tick")].Pos.Add(v.Clone());
+            }else if(line.StartsWith("Q149RAND ")){
+                var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].PosDraws.Add((a[1],a[2],a[3],a[4]));
+            }else if(line.StartsWith("Q149EVENT ")){
+                var a=line.Split(' ');ticks[int.Parse(a[1])].PosEvents.Add((int.Parse(a[2]),int.Parse(a[3]),int.Parse(a[4]),a[5],int.Parse(a[6]),int.Parse(a[7])));
+            }else if(line.StartsWith("Q145ROOT ")||line.StartsWith("Q145BODY ")||line.StartsWith("Q146MODE ")||line.StartsWith("Q148ROOT ")){
+                using var doc=JsonDocument.Parse(line[9..]);var v=doc.RootElement;
+                var tick=ticks[N(v,"tick")];var key=(N(v,"id"),S(v,"stage"));
+                if(line.StartsWith("Q145ROOT "))tick.R.Add(key,v.Clone());else if(line.StartsWith("Q146MODE "))tick.M.Add(key,v.Clone());else if(line.StartsWith("Q148ROOT "))tick.Z.Add(key,v.Clone());else tick.H.Add(key,v.Clone());
+            }
+            else if(line.StartsWith("Q148RAND ",StringComparison.Ordinal)){
+                var p=line.Split(' ');var a=p.Skip(1).Select(x=>int.Parse(x,CultureInfo.InvariantCulture)).ToArray();
+                Check(a.Length==5,"Incomplete native RNG observation");ticks[a[0]].Draws.Add((a[1],a[2],a[3],a[4]));
+            }
+            else if(line.StartsWith("Q143",StringComparison.Ordinal))
+            {
+                string[] p=line.Split(' ');int t=int.Parse(p[1],CultureInfo.InvariantCulture);
+                ticks[t].Events.Add(new(p[0][4..],p[2..]));
+            }
+            else if(line.StartsWith("Q142 ",StringComparison.Ordinal))
+            {
+                using var doc=JsonDocument.Parse(line[5..]);var e=doc.RootElement;
+                ticks[N(e,"tick")].Stages.Add(e.GetProperty("stage").GetString()!,e.Clone());
+            }
+        }
+        Check(ticks.All(t=>t.Stages.Count==3&&t.Events.Count>0),"Incomplete native observation.");
+        return ticks;
+    }
+    private static SourceOpeningStandingFacts StandFacts(JsonElement j)=>new(new(V(j,"bank"),FV(j,"floats")),N(j,"id"),N(j,"seat"),N(j,"owner"),N(j,"state"),N(j,"time"),N(j,"anim"),N(j.GetProperty("elem"),"1"),N(j,"animTime"),B(j,"ctrl"),B(j,"alive"),S(j,"type"),S(j,"move"),S(j,"physics"),N(j,"spr"),N(j,"seed"),N(j,"phase"),F(j,"x"),F(j,"y"),F(j,"vx"),F(j,"vy"),N(j,"facing"),N(j,"after"),N(j,"sysvar1"));
+    private static void CheckStand(TickData tick,int seat,int id,SourceOpeningStandingReceipt r)
+    {
+        var post=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+        string note=$"stand seat{seat} tick{N(post,"tick")}";
+        Check(r.Bank.Vars.SequenceEqual(V(post,"bank"))&&r.Bank.Floats.SequenceEqual(FV(post,"floats"))&&r.State==N(post,"state")&&r.Time==N(post,"time")&&r.Anim==N(post,"anim")&&r.Air==N(post.GetProperty("elem"),"1")&&r.AnimTime==N(post,"animTime")&&r.Ctrl==B(post,"ctrl")&&r.Seed==N(post,"seed")&&r.X==F(post,"x")&&r.Y==F(post,"y")&&r.Vx==F(post,"vx")&&r.Vy==F(post,"vy")&&r.Facing==N(post,"facing")&&r.AfterImageTime==N(post,"after")&&r.SystemVar1==N(post,"sysvar1"),note+" actual full standing boundary");
+        foreach(var e in post.GetProperty("elem").EnumerateObject())Check(Standing.ElemTime(r.Anim,r.Air,int.Parse(e.Name))==e.Value.GetInt32(),note+" actual authored AIR element clock");
+        Check(r.Requests.Select(x=>(seat,id,x.Kind,x.Value,x.Extra)).SequenceEqual(tick.StandEvents.Where(x=>x.Seat==seat&&x.Actor==id)),note+" native authored controller events");
+        var root=tick.R[(id,"positive")];Check(EqBank(r.Bank,root)&&N(root,"state")==0&&N(root,"time")==r.Time,note+" computed state0 bank installed");
+    }
+    private static SourceOpeningRoundFacts RoundFacts(JsonElement j)=>new(N(j,"intro"),N(j,"ctrlTime"),B(j,"flag"),B(j,"advance"),N(j,"round"),Arr(j,"roots").Select(x=>new SourceOpeningRoundActor(N(x,"id"),N(x,"seat"),N(x,"state"),N(x,"time"),N(x,"anim"),B(x,"ctrl"),B(x,"alive"),B(x,"actively"),B(x,"noReset"),F(x,"x"),F(x,"y"),F(x,"vx"),F(x,"vy"),N(x,"face"),F(x,"startX"),F(x,"startY"),N(x,"startFace"))).ToArray());
+    private static SourceOpeningRoundReceipt CheckRound(TickData tick)
+    {
+        var before=RoundFacts(tick.Round["pre"]);var f=RoundFacts(tick.Round["act"]);var after=RoundFacts(tick.Round["post"]);
+        Check(before.Intro==f.Intro&&before.CtrlTime==f.CtrlTime&&before.IntroAsserted==f.IntroAsserted&&before.Roots.SequenceEqual(f.Roots),"Round.act changed root/intro inputs outside admitted screen boundary.");
+        var r=SourceOpeningRoundClock.Run(f);
+        Check(r.Intro==after.Intro&&r.Roots.SequenceEqual(after.Roots)&&r.Events.SequenceEqual(tick.RoundEvents),"Actual host intro clock or root grants/reset differ.");
+        foreach(var actor in r.Roots){
+            var q=Arr(tick.Stages["pre"],"roots").Single(z=>N(z,"id")==actor.Id);
+            Check(actor.State==N(q,"state")&&actor.Ctrl==B(q,"ctrl")&&BitConverter.SingleToUInt32Bits(actor.X)==q.GetProperty("x").GetUInt32()&&BitConverter.SingleToUInt32Bits(actor.Vx)==q.GetProperty("vx").GetUInt32()&&actor.Facing==N(q,"facing"),"Computed round result differs from actual root action input.");
+        }
+        return r;
+    }
+    public static void StandRoundOnly(string dir){
+        int stands=0,direct=0,nested=0,events=0,anim0=0,anim1=0,rounds=0,reset=0,grant=0,holds=0;var cases=new List<object>();
+        foreach(var path in Directory.GetFiles(dir,"*.log",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
+            var parts=Path.GetFileNameWithoutExtension(path).Split('-');int seat=int.Parse(parts[1]),count=0,rd=0,nt=0;
+            var def=File.ReadLines(path).Where(l=>l.StartsWith($"Q152DEF {seat} ")).ToArray();
+            Check(def.Length==1&&def[0].StartsWith($"Q152DEF {seat} CNS ")&&def[0].EndsWith("/common_kof.cns"),"Native state0 source winner is not authored CNS.");
+            var ticks=Read(path);int limit=parts[2]=="idle"?420:int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q142READY ")).Split(' ')[1]);
+            foreach(var tick in ticks.Take(limit)){
+                var round=CheckRound(tick);rounds++;reset+=round.Events.Count(e=>e.Kind=="reset");grant+=round.Events.Count(e=>e.Kind=="ctrl");
+                var act=RoundFacts(tick.Round["act"]);if(act.Intro>act.CtrlTime&&act.IntroAsserted&&round.Intro==act.Intro)holds++;
+                var pre=tick.Stands.SingleOrDefault(x=>N(x,"seat")==seat&&S(x,"stage")=="pre");if(pre.ValueKind==JsonValueKind.Undefined)continue;
+                var f=StandFacts(pre);var r=Standing.Run(f);CheckStand(tick,seat,f.Id,r);Check(JsonSerializer.Serialize(r)==JsonSerializer.Serialize(Standing.Run(f)),"Standing deterministic repeat");
+                count++;stands++;events+=r.Requests.Length;
+                if(tick.Pos.Any(x=>N(x,"id")==f.Id&&S(x,"stage")=="nested"&&N(x,"state")==0)){nested++;nt++;}
+                else{direct++;rd++;}
+                anim0+=r.Requests.Count(x=>x.Kind=="anim"&&x.Value==0);anim1+=r.Requests.Count(x=>x.Kind=="anim"&&x.Value==1);
+            }
+            cases.Add(new{name=Path.GetFileName(path),count,direct=rd,nested=nt,rounds=limit});Console.WriteLine($"standing {path} {count} direct {rd} nested {nt}");
+        }
+        Check(cases.Count==36&&nested==36&&reset==72&&grant==72&&rounds==7354&&anim1>0,"Missing actual authored standing/round grant coverage.");
+        var control=Read(Path.Combine(dir,"1-0-idle.log")).SelectMany(t=>t.Stands).First(x=>N(x,"seat")==0&&S(x,"stage")=="pre");
+        var sf=StandFacts(control);int refuses=0;
+        void Reject(Action a){try{a();}catch(ArgumentException){refuses++;return;}throw new InvalidDataException("Unproved standing/round input accepted.");}
+        foreach(var f in new[]{sf with {Alive=false},sf with {Owner=1},sf with {AnimTime=sf.AnimTime+1},sf with {Bank=sf.Bank with {Vars=sf.Bank.Vars.Select((v,i)=>i==59?1:v).ToArray()}}})Reject(()=>Standing.Run(f));
+        var roundF=RoundFacts(Read(Path.Combine(dir,"1-0-idle.log"))[0].Round["act"]);
+        var frozen=SourceOpeningRoundClock.Run(roundF with {Advance=false});Check(frozen.Intro==roundF.Intro&&frozen.Events.Length==0&&frozen.Roots.SequenceEqual(roundF.Roots),"Synthetic round freeze.");
+        Reject(()=>SourceOpeningRoundClock.Run(roundF with {Intro=1}));Check(refuses==5,"Standing and round refusal controls.");
+        Console.WriteLine("standing/round synthetic refusal controls 5 plus animation-freeze check");
+
+        Console.WriteLine(JsonSerializer.Serialize(new{stands,direct,nested,events,anim0,anim1,rounds,reset,grant,holds,cases}));
+    }
+    private static SourceOpeningNegativeOneFacts Neg1Facts(JsonElement j)=>new(new(V(j,"vars"),FV(j,"floats")),N(j,"id"),N(j,"seat"),N(j,"rootOwner"),N(j,"state"),N(j,"prevState"),N(j,"time"),N(j,"anim"),N(j,"animTime"),
+        j.GetProperty("elem").EnumerateObject().ToDictionary(x=>int.Parse(x.Name),x=>x.Value.GetInt32()),N(j,"phase"),N(j,"roundsExisted"),B(j,"alive"),B(j,"hitpause"),B(j,"ctrl"),S(j,"type"),S(j,"move"),N(j,"seed"),B(j,"single"),N(j,"numEnemy"),N(j,"numPartner"),N(j,"numProj"),N(j,"numTarget"),B(j,"inGuardDist"),N(j,"facing"),F(j,"y"),F(j,"vx"),F(j,"vy"),N(j,"power"),N(j,"powerMax"),N(j,"life"),N(j,"lifeMax"),N(j,"moveContact"),N(j,"moveHit"),N(j,"moveGuarded"),N(j,"moveReversed"),F(j,"p2BodyX"),F(j,"p2BodyY"),F(j,"p2DistX"),F(j,"p2DistY"),N(j,"backEdge"),N(j,"backBody"),N(j,"frontBody"),B(j,"hitShakeOver"),N(j,"hitTime"),V(j,"effects"),
+        new(N(j,"peerState"),N(j,"peerTime"),S(j,"peerType"),S(j,"peerMove"),N(j,"peerLife"),N(j,"peerProj"),N(j,"peerV24"),F(j,"peerY"),F(j,"peerVY"),S(j,"peerAuthor"),V(j,"peerEffects")));
+    private static SourceOpeningNegativeOneReceipt RunNeg1(TickData tick,int seat,int id,SourceOrderedOpeningInputSession owner)
+    {
+        var pre=tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");var end=tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+        string note=$"negative1 seat{seat} tick{N(pre,"tick")}";
+        var f=Neg1Facts(pre);
+        void Helpers(JsonElement j){
+            var counts=j.GetProperty("counts").EnumerateObject().ToDictionary(x=>int.Parse(x.Name),x=>x.Value.GetInt32());
+            var actual=owner.Queue.Actors.Where(x=>x.Seat==seat&&x.Slot>0&&!x.Marked).GroupBy(x=>x.Source).ToDictionary(g=>g.Key,g=>g.Count());
+            Check(counts.Count==actual.Count&&counts.All(x=>actual.GetValueOrDefault(x.Key)==x.Value),note+" source-owned helper counts");
+            var det=owner.Queue.Actors.Where(x=>x.Seat==seat&&x.Source==30000&&x.Slot>0&&!x.Marked).ToArray();var obs=V(j,"detector");
+            Check(det.Length==counts.GetValueOrDefault(30000)&&(det.Length==0?obs.Length==0:obs.Length==60&&obs[59]==det[0].Var59),note+" detector bank");
+            var cfg=owner.Queue.Actors.Where(x=>x.Seat==seat&&x.Source==40000&&x.Slot>0&&!x.Marked).ToArray();Check(cfg.Length==1&&owner.BodyState(cfg[0].Id).Vars.SequenceEqual(V(j,"config")),note+" Config bank");
+        }
+        Helpers(pre);
+        Check(owner.NamedForCurrent(id).ToHashSet(StringComparer.Ordinal).SetEquals(Active(pre)),note+" actual physical input names");
+        var r=owner.RunNegative1(id,NegativeOne,f);Helpers(end);
+        Check(r.Visited==236&&r.Bank.Vars.SequenceEqual(V(end,"vars"))&&r.Bank.Floats.SequenceEqual(FV(end,"floats")),note+" source -1 bank");
+        Check(r.State==N(end,"state")&&r.Time==N(end,"time")&&r.Anim==N(end,"anim")&&r.Ctrl==B(end,"ctrl")&&r.Seed==N(end,"seed"),note+" -1 state/clock seed");
+        Check(r.Writes.Select(x=>(seat,id,x.Slot,x.Value,0,0)).SequenceEqual(tick.Neg1Vars.Where(x=>x.Seat==seat&&x.Actor==id)),note+" actual -1 controller writes "+string.Join(";",r.Writes.Select(x=>x.ToString())));
+        Check(!tick.Neg1Draws.Any(x=>x.Seat==seat&&x.Actor==id),note+" unforeseen -1 RNG");
+        var post=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");
+        Check(r.Bank.Vars.SequenceEqual(V(post,"vars"))&&r.Bank.Floats.SequenceEqual(FV(post,"floats"))&&r.Seed==N(post,"seed")&&r.State==N(post,"state")&&r.Time==N(post,"time")&&r.Anim==N(post,"anim")&&r.Ctrl==B(post,"ctrl"),note+" next actual positive boundary");
+        return r;
+    }
+    private static SourceOpeningNegativeThreeFacts Neg3Facts(JsonElement j)=>new(new(V(j,"vars"),FV(j,"floats")),N(j,"id"),N(j,"seat"),N(j,"rootOwner"),N(j,"state"),N(j,"prevState"),N(j,"time"),N(j,"anim"),N(j,"phase"),B(j,"alive"),B(j,"hitpause"),B(j,"ctrl"),S(j,"type"),S(j,"move"),F(j,"y"),N(j,"seed"),N(j,"numEnemy"),N(j,"numTarget"),N(j,"target10"),B(j,"inGuardDist"),N(j,"peerBack"),N(j,"peerFront"),S(j,"peerAuthor"),N(j,"peerState"),N(j,"p2State"),FV(j,"width"),FV(j,"playerWidth"));
+    private static SourceOpeningNegativeThreeReceipt RunNeg3(TickData tick,int seat,int id,Func<SourceOpeningNegativeThreeFacts,SourceOpeningNegativeThreeReceipt> execute)
+    {
+        var j=tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");var end=tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+        var f=Neg3Facts(j);var r=execute(f);string note=$"negative3 seat{seat} tick{N(j,"tick")}";
+        Check(r.Visited==15&&r.Bank.Vars.SequenceEqual(V(end,"vars"))&&r.Bank.Floats.SequenceEqual(FV(end,"floats")),note+" bank");
+        Check(r.State==N(end,"state")&&r.Time==N(end,"time")&&r.Anim==N(end,"anim")&&r.Ctrl==B(end,"ctrl")&&r.Seed==N(end,"seed"),note+" state clock seed");
+        Check(r.Width.SequenceEqual(FV(end,"width"))&&r.PlayerWidth.SequenceEqual(FV(end,"playerWidth")),note+" direct native width");
+        Check(r.Requests.Where(x=>x.Kind=="varset").Select(x=>(seat,id,(int)x.Value,(int)x.Extra,0)).SequenceEqual(tick.Neg3Vars.Where(x=>x.Seat==seat&&x.Actor==id)),note+" actual source writes");
+        Check(r.Requests.Where(x=>x.Kind=="width").Select(x=>(seat,id,x.Value,x.Extra)).SequenceEqual(tick.Neg3Widths.Where(x=>x.Seat==seat&&x.Actor==id)),note+" actual source Width request");
+        Check(!tick.Neg3Draws.Any(x=>x.Seat==seat&&x.Actor==id),note+" unforeseen source RNG");
+        Check(r.Bank.Vars.SequenceEqual(V(tick.R[(id,"pre2")],"root"))&&r.Bank.Floats.SequenceEqual(FV(tick.R[(id,"pre2")],"rootFloat"))&&r.Seed==N(tick.Z[(id,"pre2")],"seed"),note+" next -2 boundary");
+        return r;
+    }
+    public static void NegativeThreeOnly(string dir){
+        int passes=0,visits=0,width=0,writes=0;var cases=new List<object>();var edgeCases=new HashSet<(int,string)>();
+        foreach(var path in Directory.GetFiles(dir,"*.log",SearchOption.AllDirectories).Order(StringComparer.Ordinal)){
+            var parts=Path.GetFileNameWithoutExtension(path).Split('-');int seat=int.Parse(parts[1]),count=0,w=0;
+            var ticks=Read(path);int limit=parts[2]=="idle"?420:int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q142READY ")).Split(' ')[1]);
+            foreach(var tick in ticks.Take(limit)){
+                var pre=tick.Neg3.Single(x=>N(x,"seat")==seat&&S(x,"stage")=="pre");var f=Neg3Facts(pre);int id=f.Id;
+                var r=RunNeg3(tick,seat,id,NegativeThree.Run);var again=NegativeThree.Run(f);
+                Check(JsonSerializer.Serialize(r)==JsonSerializer.Serialize(again),"Negative3 deterministic repeat");
+                passes++;count++;visits+=r.Visited;int a=r.Requests.Count(x=>x.Kind=="width");width+=a;w+=a;writes+=r.Requests.Count(x=>x.Kind=="varset");
+                if(a>0&&parts[0] is "front" or "back")edgeCases.Add((seat,parts[0]));
+            }
+            cases.Add(new{area=Path.GetFileName(Path.GetDirectoryName(path)),name=Path.GetFileName(path),passes=count,width=w});
+            Console.WriteLine($"negative3 {path} {count} {w}");
+        }
+        Check(cases.Count==36&&edgeCases.Count==4&&width>0,"Missing native left/right edge source coverage.");
+        Console.WriteLine(JsonSerializer.Serialize(new{passes,visits,width,writes,edges=edgeCases.Count,cases}));
+    }
+    private static SourceOpeningPositiveFacts PosFacts(JsonElement j)=>new(new(V(j,"vars"),FV(j,"floats")),N(j,"state"),N(j,"time"),N(j,"anim"),N(j.GetProperty("elem"),"1"),N(j,"seed"),N(j,"life"),N(j,"lifeMax"),N(j,"power"),N(j,"phase"),N(j,"roundNo"),N(j,"roundsExisted"),B(j,"ctrl"),F(j,"vx"),F(j,"vy"),N(j,"count7600"),N(j,"count78000"),S(j,"peerName"),S(j,"peerAuthor"),N(j,"peer24"),S(j,"p4Name"),B(j,"single"),B(j,"noDamage"));
+    private static SourceOpeningPositiveReceipt RunPositive(JsonElement pre,JsonElement[] observations,TickData tick,int seat,int id,Func<SourceOpeningPositiveFacts,SourceOpeningPositiveReceipt> execute)
+    {
+        var f=PosFacts(pre);var result=execute(f);
+        string where=$"positive seat{seat} t{N(pre,"tick")} state{f.State}";
+        var post=observations.Single(x=>S(x,"stage")=="post");
+        var nested=observations.Where(x=>S(x,"stage")=="nested").ToArray();
+        void SameBank(SourceOpeningBank bank,JsonElement j)=>Check(bank.Vars.SequenceEqual(V(j,"vars"))&&bank.Floats.SequenceEqual(FV(j,"floats")),where+" banks");
+        void Same(SourceOpeningPositiveTransfer a,JsonElement j){
+            Check(a.State==N(j,"state")&&a.Time==N(j,"time")&&a.Anim==N(j,"anim")&&a.Air==N(j.GetProperty("elem"),"1")&&a.Seed==N(j,"seed")&&a.Life==N(j,"life")&&a.Ctrl==B(j,"ctrl")&&a.Vx==F(j,"vx")&&a.Vy==F(j,"vy"),where+" state/clock/seed "+JsonSerializer.Serialize(a)+" native "+j);
+            SameBank(a.Bank,j);
+            foreach(var e in j.GetProperty("elem").EnumerateObject())Check(Positive.ElemTime(a.Anim,a.Air,int.Parse(e.Name))==e.Value.GetInt32(),where+" AIR element clock");
+        }
+        Check(nested.Length==result.Transfers.Length,where+" nested length");
+        for(int i=0;i<nested.Length;i++)Same(result.Transfers[i],nested[i]);
+        if(!result.PublicStateBoundary)Same(result.After,post);
+        else {
+            // Standing body is external, not a fake Ctrl grant. It is not allowed to
+            // change source-owned banks within these confirmed quiet boundary passes.
+            Check(N(post,"state")==0&&!B(post,"ctrl"),where+" unproved public state 0 transition");
+            SameBank(result.After.Bank,post);
+            Check(result.After.Seed==N(post,"seed")&&result.After.Life==N(post,"life"),where+" external standing bank boundary");
+        }
+        Check(result.Power==N(post,"power"),where+" power");
+        Check(result.Draws.Select(x=>(seat,id,x.Before,x.After)).SequenceEqual(tick.PosDraws.Where(x=>x.Seat==seat&&x.Actor==id)),where+" actual RNG");
+        var observed=tick.PosEvents.Where(x=>x.Seat==seat&&x.Actor==id).Select(x=>(x.State,x.Kind,x.Value,x.Extra));
+        var computed=result.Requests.Where(x=>x.Kind is "assertspecial" or "playsnd" or "lifeset").Select(x=>(x.State,x.Kind switch{"assertspecial"=>x.Value==1?"intro":"nobar","playsnd"=>"sound",_=>"life"},x.Value,x.Extra));
+        Check(computed.SequenceEqual(observed),where+" actual logical controller events "+string.Join(";",computed)+" vs "+string.Join(";",observed));
+        return result;
+    }
+    public static void PositiveOnly(string dir){
+        int passes=0,visits=0,draws=0,transfers=0,sounds=0;var states=new Dictionary<int,int>();var runs=new List<object>();
+        foreach(var path in Directory.GetFiles(dir,"*.log",SearchOption.AllDirectories).Where(p=>Path.GetFileName(Path.GetDirectoryName(p))!="edges").Order(StringComparer.Ordinal)){
+            int seat=int.Parse(Path.GetFileName(path).Split('-')[1]);int count=0;
+            foreach(var tick in Read(path)){
+                var pre=tick.Pos.Single(x=>N(x,"seat")==seat&&S(x,"stage")=="pre");int state=N(pre,"state");
+                if(state is not (5900 or 190 or 191 or 192 or 193))continue;
+                int id=N(pre,"id");var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();var r=RunPositive(pre,obs,tick,seat,id,Positive.Run);
+                var rr=Positive.Run(PosFacts(pre));Check(JsonSerializer.Serialize(r)==JsonSerializer.Serialize(rr),"deterministic positive replay");
+                passes++;count++;visits+=r.Visited;draws+=r.Draws.Length;transfers+=r.Transfers.Length;sounds+=r.Requests.Count(x=>x.Kind=="playsnd");states[state]=states.GetValueOrDefault(state)+1;
+            }
+            runs.Add(new{path=Path.GetFileName(path),passes=count});Console.WriteLine($"positive {path} {count}");
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new{passes,visits,draws,transfers,sounds,states,runs}));
+        Check(states.Keys.Order().SequenceEqual(new[]{190,191,192,193,5900}),"Actual intro variant coverage missing.");
+    }
+    private static SourceOpeningNegativeFacts Facts(JsonElement j,JsonElement z)
+    {
+        var bank=Bank(j);
+        var boundary=new SourceOpeningRootBoundary(N(j,"seat"),N(j,"phase"),N(j,"pal"),N(j,"roundsExisted"),B(j,"alive"),B(j,"hitpause"),F(j,"x"),F(j,"y"),N(j,"facing"),bank.Vars,bank.Floats,F(j,"leftEdge"));
+        var peer=new SourceOpeningNegativePeer(N(z,"peerState"),N(z,"peerTime"),S(z,"peerType"),S(z,"peerMove"),N(z,"peerLife"),F(z,"peerX"),F(z,"peerY"),F(z,"peerVelY"),F(z,"peerYaccel"),
+            F(z,"peerBackEdge"),F(z,"peerFrontEdge"),N(z,"peerHide"),N(z,"peerV24"),N(z,"peerV43"),F(z,"peerF21"),F(z,"peerF35"),V(z,"peerEffects"),B(z,"peerCtrl"),B(z,"peerHitShakeOver"),F(z,"peerHitYaccel"),N(z,"peerHitTime"),N(z,"peerSlideTime"),N(z,"peerHitDamage"),N(z,"peerHitShakeTime"));
+        return new SourceOpeningNegativeFacts(boundary,N(z,"seed"),N(z,"power"),N(z,"life"),N(z,"lifeMax"),N(z,"state"),N(z,"time"),N(z,"anim"),N(z,"animTime"),
+            z.GetProperty("elem").EnumerateObject().ToDictionary(x=>int.Parse(x.Name,CultureInfo.InvariantCulture),x=>x.Value.GetInt32()),N(z,"gameTime"),
+            S(z,"rootType"),S(z,"rootMove"),B(z,"ctrl"),F(z,"vx"),F(z,"vy"),F(z,"bodyX"),F(z,"bodyY"),N(z,"attack"),FV(z,"attackMul"),
+            N(z,"moveContact"),N(z,"moveHit"),N(z,"moveGuarded"),N(z,"moveReversed"),N(z,"numEnemy"),N(z,"numPartner"),N(z,"proj"),N(z,"target10"),N(z,"target20"),N(z,"target30"),V(z,"effects"),peer,N(z,"effectTotal"),N(z,"effectMax"),F(z,"customDefense"),B(z,"defenseDelay"),N(z,"hitAnimType"),N(z,"hitDamage"));
+    }
+    public static int Refusals(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram program,string dir)
+    {
+        var t=Read(Path.Combine(dir,"1-0-idle.log"))[0];
+        var roots=Arr(t.Stages["pre"],"roots").ToDictionary(x=>N(x,"seat"),x=>N(x,"id"));
+        int id=roots[0];
+        var f=Facts(t.R[(id,"pre2")],t.Z[(id,"pre2")]);
+        var h=new SourceOrderedOpeningInputSession(opening,new SourceOrderedActorQueue(detector,56,roots,new[]{0}),clock);
+        string state=JsonSerializer.Serialize(h.Capture());
+        var levels=new Dictionary<int,SourceOpeningPhysicalSample>{{0,InputAdapter.Sample(0,1)}};
+        int count=0;
+        void Reject(Action action)
+        {
+            try{action();}catch(ArgumentException){count++;Check(JsonSerializer.Serialize(h.Capture())==state,"Root refusal changed checkpoint");return;}
+            catch(InvalidOperationException){count++;Check(JsonSerializer.Serialize(h.Capture())==state,"Root failure changed checkpoint");return;}
+            throw new InvalidDataException("Unproved root facts accepted");
+        }
+        void Invoke(SourceOpeningNegativeFacts facts,Action<SourceOrderedOpeningInputSession,SourceOpeningNegativeReceipt> then)
+        {
+            h.Execute(levels,(owner,a)=>{if(a.Id==id){var r=owner.RunNegative2(id,program,facts);then(owner,r);}});
+        }
+        Reject(()=>Invoke(f with {Seed=0},(_,_)=>{}));
+        Reject(()=>Invoke(f with {State=200},(_,_)=>{}));
+        Reject(()=>Invoke(f with {EffectMax=0},(_,_)=>{}));
+        bool postWrite=false;
+        Reject(()=>Invoke(f,(owner,r)=>{Check(owner.RootBank(0).Vars.SequenceEqual(r.Bank.Vars)&&r.Created.Length==3&&r.Draws==3,"source root execution");postWrite=true;throw new InvalidOperationException("abort after source root writes and allocations");}));
+        Check(postWrite,"Failed to exercise actual root writes");
+        bool denial=false;
+        Reject(()=>Invoke(f with {EffectTotal=f.EffectMax},(_,r)=>{denial=r.Requests.Any(x=>x.Site==0&&x.Allocated==false)&&!r.Effects.Contains(78412);throw new InvalidOperationException("abort capacity control");}));
+        Check(denial,"Marker allocation denial ignored capacity");
+        Reject(()=>Invoke(f,(owner,_)=>owner.RunNegative2(id,program,f)));
+        Check(count==6,"root refusal count");
+        var positive=PosFacts(t.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre"));
+        foreach(var bad in new[]{positive with {PeerName="Geese"},positive with {PeerAuthor="unknown"},positive with {State=0},positive with {Anim=193},positive with {Air=-1},positive with {NoDamage=true},positive with {Ctrl=true},positive with {RoundsExisted=1}})
+            Reject(()=>Positive.Run(bad));
+        bool wrote=false;
+        Reject(()=>Invoke(f,(owner,r)=>{
+            var actual=owner.RunPositive(id,Positive,positive);
+            Check(actual.Transfers.Length==1&&actual.After.State==190&&owner.RootBank(0).Vars.SequenceEqual(actual.After.Bank.Vars),"Positive actual computed bank did not install");
+            wrote=true;throw new InvalidOperationException("abort after positive writes");
+        }));
+        Check(wrote,"Positive late rollback not exercised");
+        Reject(()=>Invoke(f,(owner,_)=>{owner.RunPositive(id,Positive,positive);owner.RunPositive(id,Positive,positive);}));
+        Check(count==16,"Negative and positive refusal count");
+        var pre3=Neg3Facts(t.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre"));
+        var authored=pre3.Bank.Vars.Select((v,i)=>i==55?2:v).ToArray();
+        var control=pre3 with {Bank=pre3.Bank with {Vars=authored},Width=new[]{3f,7f}};
+        var atNine=NegativeThree.Run(control with {PeerBack=9,PeerFront=100});
+        var atTen=NegativeThree.Run(control with {PeerBack=10,PeerFront=100});
+        var guarded=NegativeThree.Run(control with {InGuardDist=true,PeerBack=100,PeerFront=100});
+        Check(atNine.Width.SequenceEqual(new[]{10f,0f})&&atNine.Bank.Vars[55]==0&&authored[55]==2,"Synthetic below threshold and variable reset");
+        Check(atTen.Width.SequenceEqual(new[]{3f,7f})&&atTen.Bank.Vars[55]==0,"Synthetic exact width threshold");
+        Check(guarded.Width.SequenceEqual(new[]{3f,7f})&&guarded.Bank.Vars[55]==2&&!guarded.Fired.Contains(5),"Synthetic guarded bank preservation");
+        Console.WriteLine("negative3 independent synthetic threshold/reset/guard controls 3");
+
+        foreach(var bad in new[]{pre3 with {NumTarget=1},pre3 with {Alive=false},pre3 with {Owner=1},pre3 with {PeerAuthor="ikaruga"},pre3 with {State=200},pre3 with {Bank=pre3.Bank with {Vars=pre3.Bank.Vars.Select((v,i)=>i==59?1:v).ToArray()}}})
+            Reject(()=>NegativeThree.Run(bad));
+        void Invoke3(Action<SourceOrderedOpeningInputSession> next)=>h.Execute(levels,(owner,a)=>{if(a.Id==id){owner.RunNegative3(id,NegativeThree,pre3);next(owner);}});
+        Reject(()=>Invoke3(owner=>owner.RunNegative3(id,NegativeThree,pre3)));
+        Reject(()=>Invoke3(owner=>owner.RunNegative2(id,program,f with {Seed=f.Seed+1})));
+        bool linked=false;
+        Reject(()=>Invoke3(owner=>{var r=owner.RunNegative2(id,program,f);Check(r.Draws==3&&r.Created.Length==3,"Negative3 to -2 actual source writes");linked=true;throw new InvalidOperationException("abort after source -3/-2");}));
+        Check(linked&&count==25,"Root -3 refusal count");
+        var pre1=Neg1Facts(t.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre"));
+        void Invoke1(Action<SourceOrderedOpeningInputSession> next)=>Invoke3(owner=>{owner.RunNegative2(id,program,f);next(owner);});
+        Reject(()=>Invoke1(owner=>owner.RunNegative1(id,NegativeOne,pre1 with {State=200})));
+        Reject(()=>Invoke1(owner=>owner.RunNegative1(id,NegativeOne,pre1 with {NumTarget=1})));
+        Reject(()=>Invoke1(owner=>owner.RunNegative1(id,NegativeOne,pre1 with {Bank=pre1.Bank with {Vars=pre1.Bank.Vars.Select((v,i)=>i==59?1:v).ToArray()}})));
+        Reject(()=>Invoke1(owner=>{owner.RunNegative1(id,NegativeOne,pre1);owner.RunNegative1(id,NegativeOne,pre1);}));
+        bool after1=false;
+        Reject(()=>Invoke1(owner=>{var r=owner.RunNegative1(id,NegativeOne,pre1);Check(r.Visited==236&&r.Detector.Created!=null&&r.Writes.Length==2,"Actual -1 creation/write");after1=true;throw new InvalidOperationException("abort after -1 actual bank and detector birth");}));
+        Check(after1&&count==30,"Root -1 refusal count");
+
+        return count;
+    }
+    private static int[] Execute(SourceOrderedOpeningInputSession session,SourceOrderedOpeningBodyProgram opening,SourceOpeningRootNegativeProgram negativeProgram,TickData tick,int seat,int t,bool abortAfterStand=false)
+    {
+        var hostRound=CheckRound(tick);
+        var q=session.Queue;var pre=tick.Stages["pre"];var finish=tick.Stages["finish"];var after=tick.Stages["tick"];
+        var sorts=tick.Events.Where(e=>e.Kind=="SORT").ToArray();
+        Check(q.Order.SequenceEqual(sorts.Select(e=>e.N(0)))&&q.Order.SequenceEqual(Arr(pre,"queue").Select(e=>N(e,"id"))),$"{t}: prior queue");
+        foreach(var s in sorts)
+        {
+            var a=q.Actor(s.N(0));Check(a.Seat==s.N(1)&&a.Slot==s.N(2),$"{t}: prior actor");
+            if(a.Source==30000)Check(a.Move==s.N(3)&&a.First==s.B(4)&&a.Last==s.B(5),$"{t}: detector sort input");
+            else q.SetExternalSchedule(a.Id,s.N(3),s.B(4),s.B(5));
+        }
+        var blocks=new List<List<E>>();var prunes=new List<SourceOrderedPrune>();List<E>? block=null;
+        foreach(var e in tick.Events){
+            if(e.Kind=="SORT")continue;
+            if(e.Kind=="RUN"){Check(block==null,"Nested run");block=[];blocks.Add(block);}
+            if(e.Kind=="PRUNE")
+            {
+                Check(block==null,"Prune inside run");
+                prunes.Add(new(e.N(0),e.N(1),e.N(2),e.N(3)));continue;
+            }
+            Check(block!=null,"Observation outside actor pass");
+            block!.Add(e);
+            if(e.Kind=="AFTER")block=null;
+        }
+        Check(block==null,"Unclosed action block");
+        var runBy=blocks.ToDictionary(b=>b[0].N(0),b=>b[0]);
+        var meta=Arr(finish,"queue").ToDictionary(x=>N(x,"id"));
+        var helpers=Arr(finish,"helpers").Where(x=>N(x,"index")>=0).ToDictionary(x=>N(x,"id"));
+        var roots=Arr(finish,"roots").ToDictionary(x=>N(x,"id"));
+        int runs=0,body=0,negative=0,count=0,birth=0,mark=0,external=0,sourceBirth=0,sourceBody=0,sourceMark=0,visits=0,modes=0,modeRows=0,modeEffects=0,modeVisible=0,named=0,fresh=0,roots2=0,draws2=0,fired2=0,requests2=0;
+        int root1Passes=0,root1Rows=0,root1Writes=0,root1Fired=0,standPasses=0,standEvents=0;
+        var root=Arr(pre,"roots").Single(x=>N(x,"seat")==seat);
+        var levels=new Dictionary<int,SourceOpeningPhysicalSample>{{seat,InputAdapter.Sample(pre.GetProperty("input")[0].GetInt32(),N(root,"facing"))}};
+        var receipt=session.Execute(levels,(owner,a)=>{
+            var host=owner.Queue;
+            var b=blocks[runs++];var first=b[0];
+            Check(a.Id==first.N(0)&&a.Seat==first.N(1)&&a.Slot==first.N(2)&&a.Source==first.N(3)
+                &&!first.B(6)&&!first.B(7)&&first.N(8)==3,$"{t}: dynamic action order or unproved paused/marked invocation");
+            if(a.Source==30000)Check(a.Move==first.N(5),$"{t}: new detector entry move");
+            else host.SetExternalSchedule(a.Id,first.N(5));
+            Check(a.Key0==meta[a.Id].GetProperty("keyctrl")[0].GetBoolean(),$"{t}: keyctrl observation");
+            void ExternalBirth(E e){
+                int i=e.N(0);var next=runBy[i];int src=next.N(3);
+                Check(src!=30000&&e.N(3)==a.Id,"External request may not allocate detector");
+                var child=host.Spawn(a.Id,src,next.N(5),meta[i].GetProperty("keyctrl")[0].GetBoolean());
+                Check(child!=null&&child.Id==i&&child.Seat==e.N(1)&&child.Slot==e.N(2)&&child.Parent==a.Id,$"{t}: native external identity/slot");
+                external++;
+            }
+            int ni=b.FindIndex(e=>e.Kind=="NEG");
+            Check(b.Count(e=>e.Kind=="NEG")== (a.Key0?1:0),$"{t}: negative eligibility");
+            if(a.Seat==seat&&a.Slot==0){
+                var j=tick.R[(a.Id,"pre2")];var bank=Bank(j);
+                var z=tick.Z[(a.Id,"pre2")];var endz=tick.Z[(a.Id,"post2")];var endj=tick.R[(a.Id,"post2")];
+                string note=$"{t}: source root -2";
+                Check(owner.NamedForCurrent(a.Id).ToHashSet(StringComparer.Ordinal).SetEquals(Active(z)),note+" physical root names");
+                void Counts(JsonElement obs){
+                    var counts=obs.GetProperty("counts").EnumerateObject().ToDictionary(x=>int.Parse(x.Name,CultureInfo.InvariantCulture),x=>x.Value.GetInt32());
+                    var actual=host.Actors.Where(x=>x.Seat==seat&&x.Slot>0&&!x.Marked).GroupBy(x=>x.Source).ToDictionary(g=>g.Key,g=>g.Count());
+                    Check(counts.Count==actual.Count&&counts.All(x=>actual.GetValueOrDefault(x.Key)==x.Value),note+" source count readback");
+                }
+                Counts(z);
+                var pre3=tick.Neg3.Single(x=>N(x,"id")==a.Id&&S(x,"stage")=="pre");
+                Check(owner.NamedForCurrent(a.Id).ToHashSet(StringComparer.Ordinal).SetEquals(Active(pre3)),note+" physical pre -3 names");
+                var computed=hostRound.Roots.Single(x=>x.Id==a.Id);
+                Check(computed.Ctrl==B(pre3,"ctrl"),"Computed first control host boundary differs before source -3.");
+                var neg3=RunNeg3(tick,seat,a.Id,f=>owner.RunNegative3(a.Id,NegativeThree,f));
+                var facts=Facts(j,z);
+                // Computed result supplies the source input; pre2 native fact is a comparison only.
+                facts=facts with {Boundary=facts.Boundary with {Vars=neg3.Bank.Vars,Floats=neg3.Bank.Floats},Seed=neg3.Seed};
+                var result=owner.RunNegative2(a.Id,negativeProgram,facts);
+                var expectedInts=V(endj,"root");var expectedFloats=FV(endj,"rootFloat");
+                Check(EqBank(result.Bank,endj),note+" computed bank differs "+string.Join(",",result.Bank.Vars.Select((x,i)=>(x,i)).Where(x=>x.x!=expectedInts[x.i]).Select(x=>$"v{x.i}={x.x}/{expectedInts[x.i]}"))+
+                    " "+string.Join(",",result.Bank.Floats.Select((x,i)=>(x,i)).Where(x=>x.x!=expectedFloats[x.i]).Select(x=>$"f{x.i}={x.x}/{expectedFloats[x.i]}")));
+                Check(EqBank(owner.RootBank(seat),endj),note+" applied bank differs");
+                Check(result.Seed==N(endz,"seed"),note+$" RNG {result.Seed}/{N(endz,"seed")}, draws {result.Draws}");
+                Check(result.RngDraws.Select(d=>(seat,a.Id,d.Before,d.After)).SequenceEqual(tick.Draws.Where(d=>d.Seat==seat&&d.Actor==a.Id)),note+" actual ordered RNG draws");
+                Check(result.RngDraws.Select(d=>d.Site).SequenceEqual(new[]{56,141,142}),note+" source draw sites");
+                Check(result.Power==N(endz,"power")&&result.Life==N(endz,"life")&&result.AttackMul.SequenceEqual(FV(endz,"attackMul"))&&result.CustomDefense==F(endz,"customDefense")&&result.DefenseDelay==B(endz,"defenseDelay")&&result.EffectTotal==N(endz,"effectTotal")&&result.Effects.Order().SequenceEqual(V(endz,"effects").Order()),note+" native power/life/attack/marker");
+                Counts(endz);
+                roots2++;draws2+=result.Draws;fired2+=result.Fired.Length;requests2+=result.Requests.Length;
+                IReadOnlyList<SourceOrderedActor> emitted=result.Created;
+                var expected=b.Skip(1).Take(ni-1).Where(x=>x.Kind=="ALLOC"&&new[]{40000,7600,99999,9900,7500,7510,7530,8100}.Contains(runBy[x.N(0)].N(3))).ToArray();
+                Check(emitted.Count==expected.Length,$"{t}: source root births actual {string.Join(',',emitted.Select(x=>x.Source))} expected {string.Join(',',expected.Select(x=>runBy[x.N(0)].N(3)))}");
+                for(int i=0;i<emitted.Count;i++){var d=emitted[i];var e=expected[i]; Check(d.Id==e.N(0)&&d.Seat==e.N(1)&&d.Slot==e.N(2)&&d.Parent==e.N(3)&&d.Source==runBy[d.Id].N(3),$"{t}: source root actor identity");sourceBirth++;}
+            }
+            if(ni>=0)foreach(var e in b.Skip(1).Take(ni-1)){
+                if(e.Kind=="ALLOC"){
+                    if(!(a.Slot==0&&a.Seat==seat&&new[]{40000,7600,99999,9900,7500,7510,7530,8100}.Contains(runBy[e.N(0)].N(3))))ExternalBirth(e);
+                }
+                else Check(e.Kind=="COUNT"&&e.N(3)==-2,"Unproved pre-negative observation");
+            }
+            var pending=b.Skip(ni>=0?ni+1:1).Take(b.Count-(ni>=0?ni+1:1)-1).ToArray();
+            var allocs=pending.Where(e=>e.Kind=="ALLOC").ToArray();
+            var detAlloc=allocs.Where(e=>runBy[e.N(0)].N(3)==30000).ToArray();
+            if(ni>=0){
+                var e=b[ni];Check(e.N(0)==a.Id&&e.N(1)==a.Seat&&e.N(2)==a.Source&&e.N(3)==host.Actor(a.Id).Var59,$"{t}: native negative bank");
+                if(a.Seat==seat){
+                    var ne=pending.Single(x=>x.Kind=="NEGEND");
+                    Check(ne.N(0)==a.Id,"Foreign negative return");
+                    int? early=null;
+                    if(ne.B(2)){
+                        Check(a.Slot==0&&e.N(4)==0&&ne.N(1)==200&&!e.B(5),$"{t}: unproved earlier transfer");
+                        early=200;
+                    }
+                    SourceOrderedNegativeResult n;
+                    if(a.Slot==0){Check(early==null,"Unproved root -1 active transfer");var n1=RunNeg1(tick,seat,a.Id,owner);n=n1.Detector;root1Passes++;root1Rows+=n1.Visited;root1Writes+=n1.Writes.Length;root1Fired+=n1.Fired.Length;}
+                    else n=host.Negative(a.Id,e.B(5),early);
+                    negative++;
+                    int[] expected=pending.Where(x=>x.Kind=="COUNT"&&x.N(3)==-1).Select(x=>x.N(4)).ToArray();
+                    Check(n.Counts.SequenceEqual(expected),$"{t}: owner-wide count at source sites");
+                    count+=expected.Length;
+                    Check((n.Created!=null)==(detAlloc.Length>0),$"{t}: source-owned detector birth");
+                    if(n.Created is {} d){
+                        Check(detAlloc.Length==1&&d.Id==detAlloc[0].N(0)&&d.Seat==detAlloc[0].N(1)&&d.Slot==detAlloc[0].N(2)
+                            &&d.Parent==detAlloc[0].N(3),$"{t}: detector physical slot or parent");birth++;
+                    }
+                }else Check(detAlloc.Length==0,"Foreign source allocated detector");
+            }else Check(detAlloc.Length==0,"Keyctrl-disabled actor allocated detector");
+            foreach(var e in allocs)
+                if(runBy[e.N(0)].N(3)!=30000)ExternalBirth(e);
+            if(a.Seat==seat&&a.Slot==0){
+                var positive=tick.Pos.Where(x=>N(x,"id")==a.Id).ToArray();var prePos=positive.Single(x=>S(x,"stage")=="pre");
+                if(N(prePos,"state")!=0){
+                    var standPre=tick.Stands.SingleOrDefault(x=>N(x,"id")==a.Id&&S(x,"stage")=="pre");
+                    SourceOpeningStandingReceipt? stand=null;
+                    var pos=RunPositive(prePos,positive,tick,seat,a.Id,f=>{
+                        if(standPre.ValueKind==JsonValueKind.Undefined)return owner.RunPositive(a.Id,Positive,f);
+                        var r=owner.RunPositiveThenStanding(a.Id,Positive,f,Standing,StandFacts(standPre));stand=r.Standing;return r.Positive;
+                    });
+                    if(stand!=null){CheckStand(tick,seat,a.Id,stand);standPasses++;standEvents+=stand.Requests.Length;if(abortAfterStand)throw new InvalidOperationException("abort after computed authored standing");}
+                    Check(EqBank(pos.After.Bank,tick.R[(a.Id,"positive")]),$"{t}: computed positive bank installed");
+                    Check(EqBank(owner.RootBank(seat),tick.R[(a.Id,"positive")]),$"{t}: positive applied root bank");
+                }else {
+                    var standPre=tick.Stands.Single(x=>N(x,"id")==a.Id&&S(x,"stage")=="pre");
+                    var stand=owner.RunStanding(a.Id,Standing,StandFacts(standPre));CheckStand(tick,seat,a.Id,stand);standPasses++;standEvents+=stand.Requests.Length;
+                    Check(EqBank(owner.RootBank(seat),tick.R[(a.Id,"positive")]),$"{t}: authored standing applied root bank");
+                    if(abortAfterStand)throw new InvalidOperationException("abort after computed authored standing");
+                }
+            }
+            var bodies=pending.Where(x=>x.Kind=="BODY").ToArray();var marks=pending.Where(x=>x.Kind=="MARK").ToArray();
+            if(a.Source==30000)
+            {
+                Check(bodies.Length==1,"Missing detector positive body");
+                var e=bodies[0];Check(e.N(0)==a.Id&&e.N(1)==a.Seat&&e.N(3)==host.Actor(a.Id).Var59&&e.V.Length==4+Names.Length,$"{t}: detector input observation");
+                string[] names=Names.Where((x,i)=>e.B(4+i)).ToArray();
+                var j=tick.H[(a.Id,"pre")];var active=Active(j).ToHashSet(StringComparer.Ordinal);
+                Check(names.ToHashSet().SetEquals(Names.Where(active.Contains)),$"{t}: detector named observation drift");
+                var physical=owner.NamedForCurrent(a.Id);
+                Check(physical.ToHashSet(StringComparer.Ordinal).SetEquals(active),$"{t}: physical detector {a.Id} names vs native");
+                named++;if(N(j,"time")==0&&physical.Count==0)fresh++;
+                var result=owner.DetectorBody(a.Id,e.N(2));body++;
+                Check(result.Visited.Count==7&&result.Requests.Select(r=>r.Site).SequenceEqual(
+                    Enumerable.Range(0,7).Where(i=>result.Visited[i])), "Source controller visit ordering");
+                Check(marks.Length==(result.DestroyRequested?1:0),$"{t}: actual detector mark");
+                if(marks.Length==1){
+                    var m=marks[0];Check(m.N(0)==a.Id&&m.N(1)==a.Seat&&m.N(2)==a.Slot&&m.N(3)==a.Source&&!m.B(4)&&host.Actor(a.Id).Marked,"Detector mark identity");mark++;
+                }
+            }
+            else if(a.Seat==seat&&opening.OwnsBody(a.Source)){
+                Check(bodies.Length==0,"Unexpected detector body");
+                var j=tick.H[(a.Id,"pre")];var endj=tick.H[(a.Id,"post")];string where=$"{t} {a.Source} {a.Id}";
+                Body(owner.BodyState(a.Id),j,false,where+" pre");
+                Check(EqBank(owner.RootBank(seat),j),where+" before parent bank");
+                Check(!B(j,"hitpause")&&N(j,"parent")==a.Parent,where+" parent and pause");
+                var other=Arr(finish,"roots").Single(x=>N(x,"seat")!=seat);
+                var peerX=BitConverter.Int32BitsToSingle(unchecked((int)other.GetProperty("x").GetUInt32()));
+                Check((peerX-F(j,"x"))*N(j,"facing")==F(j,"p2dist"),where+" peer position");
+                var expected=Active(j);var actual=owner.NamedForCurrent(a.Id);
+                Check(actual.ToHashSet(StringComparer.Ordinal).SetEquals(expected),where+" physical command truth");
+                if(a.Key0){named++;if(N(j,"time")==0&&actual.Count==0)fresh++;}
+                bool mode=SourceOrderedOpeningBodyProgram.IsMode(a.Source);
+                void ModeEffects(SourceOpeningActorBody state,JsonElement observation){
+                    var actual=Arr(observation,"scaled").Select(e=>(id:(int)e[0].GetSingle(),anim:(int)e[1].GetSingle(),x:e[2].GetSingle(),y:e[3].GetSingle())).OrderBy(e=>e.id).ToArray();
+                    var model=state.Effects.Select(e=>(id:e.Id,anim:e.Animation,x:e.ScaleX!.Value,y:e.ScaleY!.Value)).OrderBy(e=>e.id).ToArray();
+                    Check(actual.SequenceEqual(model),where+" HUD scale "+JsonSerializer.Serialize(model)+" native "+JsonSerializer.Serialize(actual));
+                    modeEffects+=actual.Length;
+                }
+                int power=0;
+                if(mode){var m=tick.M[(a.Id,"pre")];ModeEffects(owner.BodyState(a.Id),m);power=N(m,"power");}
+                var result=owner.RunBody(a.Id,new SourceOpeningBodyFacts(N(j,"phase"),N(j,"pal"),N(j,"rootState"),S(j,"rootType"),S(j,"rootMove"),B(j,"rootAlive"),B(j,"rootHitOver"),N(j,"rootLife"),N(j,"rootLifeMax"),F(j,"rootX"),N(j,"peerState"),N(j,"peerTime"),S(j,"peerMove"),N(j,"peerLife"),peerX,Array.Empty<string>(),power));
+                Body(result.After,endj,true,where+" post");Check(EqBank(result.RootAfter,endj),where+" after parent bank");
+                sourceBody++;visits+=result.Visits;
+                if(mode){ModeEffects(result.After,tick.M[(a.Id,"post")]);modes++;modeRows+=result.Visits;if(result.After.Effects.Length>0)modeVisible++;}
+                Check(marks.Length==(result.DestroyRequested?1:0),where+" actual source body mark");
+                if(marks.Length==1){sourceMark++;Check(marks[0].N(0)==a.Id&&host.Actor(a.Id).Marked,where+" source mark");}
+            }
+            else
+            {
+                Check(bodies.Length==0,"Foreign detector body");
+                foreach(var m in marks){
+                    Check(m.N(0)==a.Id&&m.N(1)==a.Seat&&m.N(2)==a.Slot&&m.N(3)==a.Source&&!m.B(4),"External mark identity");
+                    host.Mark(a.Id);
+                }
+            }
+            var end=b[^1];var now=host.Actor(a.Id);
+            Check(end.Kind=="AFTER"&&end.N(0)==now.Id&&end.N(1)==now.Seat&&end.N(2)==now.Slot&&end.N(3)==now.Source
+                &&end.N(4)==now.Var59&&end.B(5)==now.Marked,$"{t}: actor result bank/mark");
+            // The other actors' positive MoveType comes from their own body
+            // boundary; only the detector header is computed here.
+            if(now.Source==30000)Check(now.Move==N(meta[a.Id],"moveType"),$"{t}: actual committed detector MoveType");
+            else if(!now.Marked)host.SetExternalSchedule(a.Id,N(meta[a.Id],"moveType"));
+        });
+        Check(runs==blocks.Count&&receipt.InvocationOrder.SequenceEqual(blocks.Select(b=>b[0].N(0))),$"{t}: full dynamic invocation order");
+        Check(receipt.BeforePrune.Select(a=>a.Id).SequenceEqual(Arr(finish,"queue").Select(e=>N(e,"id"))),"Final action order");
+        foreach(var a in receipt.BeforePrune){
+            var b=meta[a.Id];
+            Check(a.Seat==N(b,"seat")&&a.Source==N(b,"helperId")&&a.Marked==B(b,"destroyed")&&a.Key0==b.GetProperty("keyctrl")[0].GetBoolean(),"Finish queue metadata");
+            if(a.Slot>0){var h=helpers[a.Id];Check(a.Slot==N(h,"index")&&a.Parent==N(h,"parent")&&a.Var59==N(h,"v59")&&a.Marked==B(h,"destroyed"),"Finish helper slot");}
+            else Check(a.Var59==N(roots[a.Id],"v59"),"Finish root latch");
+        }
+        Check(receipt.Prunes.SequenceEqual(prunes),$"{t}: reverse physical prune");
+        Check(q.Order.SequenceEqual(Arr(after,"queue").Select(e=>N(e,"id"))),"Pruned queue");
+        foreach(var h in Arr(after,"helpers")){
+            int id=N(h,"id");
+            if(N(h,"index")<0)Check(!q.Order.Contains(id),"Released actor still occupied");
+            else{var a=q.Actor(id);Check(a.Slot==N(h,"index")&&a.Parent==N(h,"parent")&&a.Source==N(h,"helperId")&&a.Var59==N(h,"v59"),"Post-prune state");}
+        }
+        return [runs,body,negative,count,birth,mark,external,prunes.Count,sourceBirth,sourceBody,sourceMark,visits,modes,modeRows,modeEffects,modeVisible,named,fresh,roots2,draws2,fired2,requests2,root1Passes,root1Rows,root1Writes,root1Fired,standPasses,standEvents];
+    }
+    public static void Run(SourceOrderedDetectorProgram program,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negativeProgram,string dir,bool idleTail=false,bool expanded=false)
+    {
+        int[] totals=new int[28];int restores=0;bool standRollback=false;var receipts=new List<object>();
+        foreach(string path in (expanded?Directory.GetFiles(dir,"*.log",SearchOption.AllDirectories).Where(p=>Path.GetDirectoryName(p)!=dir):Directory.GetFiles(dir,"*.log")).Order(StringComparer.Ordinal)){
+            string name=Path.GetFileNameWithoutExtension(path);
+            var parts=name.Split('-');Check(parts.Length==3&&parts[2] is "idle" or "start" or "grant","Foreign native filename");
+            int seat=int.Parse(parts[1],CultureInfo.InvariantCulture);
+            var ticks=Read(path);
+            var roots=Arr(ticks[0].Stages["pre"],"roots").ToDictionary(x=>N(x,"seat"),x=>N(x,"id"));
+            SourceOrderedOpeningInputSession Fresh()=>new(opening,new SourceOrderedActorQueue(program,56,roots,new[]{seat}),clock);
+            var q=Fresh();var per=new int[28];
+            int limit=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q142READY ")).Split(" ")[1]);
+            if(idleTail&&parts[2]=="idle")limit=420;
+            for(int t=0;t<limit;t++){
+                var snapshot=Snapshot(q);var r=Fresh();r.Restore(JsonSerializer.Deserialize<SourceOpeningInputSnapshot>(snapshot)!);
+                Check(snapshot==Snapshot(r),"Native boundary checkpoint exact");
+                if(!standRollback&&ticks[t].Stands.Any(z=>N(z,"seat")==seat&&S(z,"stage")=="pre")){
+                    var abort=Fresh();abort.Restore(JsonSerializer.Deserialize<SourceOpeningInputSnapshot>(snapshot)!);
+                    try{Execute(abort,opening,negativeProgram,ticks[t],seat,t,abortAfterStand:true);}
+                    catch(InvalidOperationException e) when(e.Message=="abort after computed authored standing"){
+                        Check(snapshot==Snapshot(abort),"Late standing failure changed committed checkpoint.");
+                        standRollback=true;
+                    }
+                    Check(standRollback,"Late authored standing rollback was not exercised.");
+                }
+
+                var x=Execute(q,opening,negativeProgram,ticks[t],seat,t);var y=Execute(r,opening,negativeProgram,ticks[t],seat,t);
+                Check(x.SequenceEqual(y)&&Snapshot(q)==Snapshot(r),$"{name} {t}: deterministic repeat");
+                for(int i=0;i<x.Length;i++){per[i]+=x[i];totals[i]+=x[i];}
+                restores++;
+            }
+            receipts.Add(new{name,counts=per,checkpoint=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Snapshot(q)))).ToLowerInvariant()});
+            Console.WriteLine($"{name} {string.Join(' ',per)}");
+        }
+        if(expanded)Check(receipts.Count==24,"Seed and edge route count");
+        else if(!idleTail)Check(receipts.Count==12&&restores==2584&&totals.Take(16).SequenceEqual(new[]{23270,2592,9096,11680,1324,1320,42,1332,60,10324,12,553154,1260,27090,60,12}),"Native aggregate receipt");
+        else Check(receipts.Count==12&&restores==3032&&totals.Take(22).SequenceEqual(new[]{27974,3040,10888,13920,1324,1320,24,1332,78,12116,12,647458,1708,36722,4540,460,7396,1348,3032,9096,100878,25850}),"Native idle-tail aggregate receipt");
+        Check(standRollback,"No authored standing rollback control.");
+        Console.WriteLine(JsonSerializer.Serialize(new{totals,restores,standRollback,routes=receipts}));
+    }
+}

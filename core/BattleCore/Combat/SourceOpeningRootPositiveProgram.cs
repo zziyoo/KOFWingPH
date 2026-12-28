@@ -39,6 +39,11 @@ public sealed class SourceOpeningRootPositiveProgram
         var air=d.GetProperty("actions").EnumerateObject().ToDictionary(x=>int.Parse(x.Name),x=>x.Value.EnumerateArray().Select(y=>y.GetInt32()).ToArray());
         Need(air.Keys.Order().SequenceEqual(new[]{0,1,191,192,193}),"Unproved AIR domain.");return new(bodies,air);
     }
+    public int AnimTime(int anim,int air)
+    {
+        Need(_air.TryGetValue(anim,out var frames)&&air>=0,"Unproved opening AIR cursor.");
+        return air-(frames!.Any(x=>x==-1)?-1:frames!.Sum());
+    }
     public int ElemTime(int anim,int air,int element)
     {
         Need(_air.TryGetValue(anim,out var frames)&&element>=1&&element<=frames.Length&&air>=0,"Unproved positive AIR cursor.");
