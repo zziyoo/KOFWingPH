@@ -120,6 +120,7 @@ public sealed class SourceRugalNormalSetProgram
         prefix.Validate();
         return Execute(f with{Random=prefix,Var50=scale},b);
     }
+    internal int DurationFor(int state)=>_bodies.TryGetValue(state,out var b)?b.Duration:throw new ArgumentException("Unproved normal duration.");
     internal long PositiveDraws(int state,int time)
     {
         if(!_drawPrefix.TryGetValue(state,out var prefix)||time<0||time>=prefix.Length)throw new ArgumentException("Unproved positive draw cursor.");

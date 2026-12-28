@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Numerics;
 
 namespace NewKOF.BattleCore.Combat;
 
@@ -17,6 +18,8 @@ public sealed record SourceRugalFarReceiverFrame(SourceRugalOwnedFrame Origin,So
     int Life,int AttackerPower,int ReceiverPower,int Elapsed)
 {
     [System.Text.Json.Serialization.JsonIgnore] public int AttackerFreeze=>Math.Max(0,10-Elapsed);
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public uint? MovedX{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore] public uint PositionX=>MovedX??Origin.PeerX;
 }
 
 /// <summary>Bounded first collision against the verified quiet standing peer.
@@ -140,20 +143,22 @@ public sealed class SourceRugalFirstNormalContact
     }
     internal void ValidateScheduledReceiver(SourceRugalFarReceiverFrame f)
     {
-        if(f.Elapsed is <0 or >10)throw new ArgumentException("Unproved frozen receiver duration.");
+        if(f.Elapsed<0||f.Elapsed>(f.Origin.FarNormalSet?.Recovery==true?31:10))throw new ArgumentException("Unproved frozen receiver duration.");
         var expected=OpenScheduled(f.Origin);
         for(int i=0;i<f.Elapsed;i++)expected=AdvanceScheduled(expected);
         if(expected.Clock!=f.Clock||expected.Life!=f.Life||expected.AttackerPower!=f.AttackerPower||
-           expected.ReceiverPower!=f.ReceiverPower||expected.Elapsed!=f.Elapsed)
+           expected.ReceiverPower!=f.ReceiverPower||expected.Elapsed!=f.Elapsed||expected.MovedX!=f.MovedX)
             throw new ArgumentException("Unproved receiver freeze/payment receipt.");
     }
     private SourceRugalFarReceiverFrame AdvanceScheduled(SourceRugalFarReceiverFrame f)
     {
         var contact=f.Origin.FarNormalSet!.Pending!;
         var step=BindScheduled(contact).Step(f.Clock,false);
-        if(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested)
+        if(f.Elapsed<10&&(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested))
             throw new ArgumentException("Unproved receiver movement during freeze.");
-        return f with{Clock=step.After,Elapsed=f.Elapsed+1,
+        uint dx=contact.InitialClock.Reaction.Contact.Facing==1?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
+        uint moved=SourceFloat32.Add(f.PositionX,dx);
+        return f with{Clock=step.After,Elapsed=f.Elapsed+1,MovedX=moved==f.Origin.PeerX?null:moved,
             Life=f.Elapsed==0?f.Life-contact.Latch.Hit.Damage:f.Life,
             AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
             ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
@@ -161,7 +166,8 @@ public sealed class SourceRugalFirstNormalContact
     internal SourceRugalFarReceiverFrame StepScheduledReceiver(SourceRugalFarReceiverFrame prior)
     {
         ValidateScheduledReceiver(prior);
-        if(prior.Elapsed>=10)throw new ArgumentException("Unproved post-freeze receiver continuation.");
+        if(prior.Clock.Reaction.TerminalRequested||prior.Elapsed>=10&&prior.Origin.FarNormalSet?.Recovery!=true)
+            throw new ArgumentException("Unproved post-freeze receiver continuation.");
         return AdvanceScheduled(prior);
     }
     public SourceGroundHitClock OpenReceiver(SourceRugalFirstNormalReceipt witness)
