@@ -19,6 +19,7 @@ public sealed class SourceRugalNormalGeometry
     }
     private readonly Dictionary<int,Rect[][]> _states;
     private readonly Rect[] _hurt;
+    private readonly Dictionary<int,int[]> _durations;
     private static Rect Read(JsonElement element)
     {
         var a=element.EnumerateArray().Select(x=>x.GetSingle()).ToArray();
@@ -27,6 +28,7 @@ public sealed class SourceRugalNormalGeometry
     private SourceRugalNormalGeometry(JsonElement root)
     {
         _hurt=root.GetProperty("hurt").EnumerateArray().Select(Read).ToArray();
+        _durations=root.GetProperty("states").EnumerateArray().ToDictionary(s=>s.GetProperty("state").GetInt32(),s=>s.GetProperty("durations").EnumerateArray().Select(x=>x.GetInt32()).ToArray());
         _states=root.GetProperty("states").EnumerateArray().ToDictionary(s=>s.GetProperty("state").GetInt32(),
             s=>s.GetProperty("boxes").EnumerateArray().Select(b=>b.EnumerateArray().Select(Read).ToArray()).ToArray());
     }
@@ -36,6 +38,19 @@ public sealed class SourceRugalNormalGeometry
             throw new ArgumentException("Unproved normal geometry product.");
         using var doc=JsonDocument.Parse(product);
         return new(doc.RootElement);
+    }
+    internal (int Element,int Attack,int Hurt,SourceRugalGeometryProbe Geometry)? FirstAt(int state,int displayedTick,int face,float gap)
+    {
+        if(!_durations.TryGetValue(state,out var times)||displayedTick<0||displayedTick>=times.Sum())
+            throw new ArgumentException("Unproved displayed normal clock.");
+        int element=1;
+        while(displayedTick>=times[element-1])displayedTick-=times[element++-1];
+        for(int a=0;a<_states[state][element-1].Length;a++)for(int h=0;h<_hurt.Length;h++)
+        {
+            var result=Probe(state,element,a,h,face,gap);
+            if(result.Hit)return(element,a,h,result);
+        }
+        return null;
     }
     public SourceRugalGeometryProbe Probe(int state,int element,int attack,int hurt,int face,float gap)
     {
