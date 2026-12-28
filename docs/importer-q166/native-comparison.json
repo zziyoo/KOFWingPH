@@ -1,0 +1,77 @@
+{
+  "routes": [
+    {
+      "route": "1-0-idle-whiff.log",
+      "prefixRows": 51789,
+      "sha256": "2cbd6357a7c876429db412c8e984d67a4b8272a352e6c93fe803570a3160f2ec",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "1-0-idle-reverse-contact.log",
+      "prefixRows": 51789,
+      "sha256": "97d800cfa4f30fa1768b87024b8a8dc4285ffd74f9ff7f9f2183c88661f047d0",
+      "acceptedContacts": 2
+    },
+    {
+      "route": "1-1-start-whiff.log",
+      "prefixRows": 52105,
+      "sha256": "1aff86f2c9b128bb6d07ea13ace73f0124fa2505b5127e9db9856fda95d938bd",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "1-1-start-reverse-contact.log",
+      "prefixRows": 52105,
+      "sha256": "c0f3f9c8c93518e611ee567ce93445e0f95eb75395eefe725696277b0a6b9082",
+      "acceptedContacts": 2
+    },
+    {
+      "route": "4-0-start-whiff.log",
+      "prefixRows": 52285,
+      "sha256": "2b2d6c87111124bb77928adacfa6969c91aca4a45ff8a993e6ed8a61d6c4d6dc",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "4-0-start-reverse-contact.log",
+      "prefixRows": 52285,
+      "sha256": "810c37758d34f3f1877fa5b5d26937278d9a612891dd26c4d7dfbf514c2f5aa7",
+      "acceptedContacts": 2
+    },
+    {
+      "route": "4-1-grant-whiff.log",
+      "prefixRows": 52116,
+      "sha256": "032a98ca8eb264ddc75b8bf7c808c3f00c548d4bc20437147b5283ed9c8f9878",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "4-1-grant-reverse-contact.log",
+      "prefixRows": 52116,
+      "sha256": "62dec119d5010b55533ab4c61647e5d8466534876db42b0eca72d39011069332",
+      "acceptedContacts": 2
+    },
+    {
+      "route": "7-0-grant-whiff.log",
+      "prefixRows": 52297,
+      "sha256": "4bf6b6ebdc57434a8c8a94cc2be2065efbceaf733eee73d7a02dcc345676ef4d",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "7-0-grant-reverse-contact.log",
+      "prefixRows": 52297,
+      "sha256": "50401c6fc381f9f0fd00da47a46c119e9f2d61a5619802f76580c13a75fe3b90",
+      "acceptedContacts": 2
+    },
+    {
+      "route": "12-1-idle-whiff.log",
+      "prefixRows": 51970,
+      "sha256": "34c8fb248c38092f7f565503231616222590807aa0c6e39c19e9ad6570ab7037",
+      "acceptedContacts": 1
+    },
+    {
+      "route": "12-1-idle-reverse-contact.log",
+      "prefixRows": 51970,
+      "sha256": "8f0008559e4d0673f889a003313e3f159fd46c291c6301c09e46db6558587bde",
+      "acceptedContacts": 2
+    }
+  ],
+  "prefixRows": 625124
+}

@@ -1,0 +1,100 @@
+{
+  "frames": 4968,
+  "draws": 29304,
+  "actors": 62820,
+  "rootPasses": 9936,
+  "bodyPasses": 42930,
+  "standPasses": 2700,
+  "winPasses": 2568,
+  "hudPasses": 642,
+  "grants": 24,
+  "resets": 24,
+  "walkPasses": 120,
+  "walkEntries": 18,
+  "walkReturns": 18,
+  "normalPasses": 510,
+  "normalEntries": 24,
+  "normalReturns": 24,
+  "normalHitDefs": 42,
+  "normalGuard": 366,
+  "normalSounds": 34,
+  "normalDraws": 24,
+  "contactEntries": 18,
+  "contactRejects": 7854,
+  "nativeNextPayments": 18,
+  "refused": 7974,
+  "receipts": [
+    {
+      "path": "1-0-idle-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "A58A06F4AB65BE812911DAB124CA8C618BDC15C955D7984DCBF1029870A7E3D7"
+    },
+    {
+      "path": "1-0-idle-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "4AF7B26859CAA5DD9C69A1DD3B2D812BF1870F05A037CE311C7E5C9876F327DA"
+    },
+    {
+      "path": "1-1-start-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "5A8FEE98AACB510C528C4C8FBD0B7A51FD7C0A65701BAE23BF07D883CF0240D9"
+    },
+    {
+      "path": "1-1-start-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "18B5EA3EFF5FD3832A1FB772EC50E9B1F132DB578567CA235EEBB7D87AD9C1CE"
+    },
+    {
+      "path": "12-1-idle-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "7B6602F1B3B2DC8EB673A1923B6A41F5E1F72D8FB890E41EB34AC1EC2C31C8EC"
+    },
+    {
+      "path": "12-1-idle-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "97CBB1B909552578E7442540A741A7D82051FEF60F2C653A99184AFE6E95556D"
+    },
+    {
+      "path": "4-0-start-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "05822BBDD01F9EB3D76CF793DC5637F5A1DCD9B0D79401EECF322AAFE3062025"
+    },
+    {
+      "path": "4-0-start-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "5E063E11ABECEB9F8AB75D360807D375DDD7153BC70F1CA5A00BCF0BAFB90648"
+    },
+    {
+      "path": "4-1-grant-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "41CC2F01A3D9C272B386E68653D9289B45EA37397AAFF462F7C5B831A140171E"
+    },
+    {
+      "path": "4-1-grant-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "D282C959068FB4B266D5C3AFDC176CF1E0D6B56FA963DD26D499FFA8399F6E49"
+    },
+    {
+      "path": "7-0-grant-reverse-contact.log",
+      "n": 414,
+      "draws": 2426,
+      "checkpoint": "EB055A1C420A94D2533ED8DAE4B5E4C10B0345B20350188591B36EABAEF42D03"
+    },
+    {
+      "path": "7-0-grant-whiff.log",
+      "n": 414,
+      "draws": 2458,
+      "checkpoint": "9000E02767CD767E156F42A527E09D9D68DFACC13BA450024D49B5CF6E1DE990"
+    }
+  ]
+}

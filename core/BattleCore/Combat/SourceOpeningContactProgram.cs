@@ -78,16 +78,17 @@ public sealed class SourceOpeningContactProgram
         Need(anim==5000&&fired.SequenceEqual(transfer?new[]{3,5}:new[]{c.Time==0?0:3}),"Unproved source receiver selection.");
         return c with{State=transfer?5001:c.State,Time=transfer?0:c.Time,Anim=anim,Air=0,AnimTime=ReceiverAnimTime(0)};
     }
+    public void RequireContinuationRange(float distance)=>Need(float.IsFinite(distance)&&distance>46&&distance<230&&distance!=79,"Unproved continuous normal distance.");
     public void RequireApproach(float distance)=>Need(float.IsFinite(distance)&&distance>46&&distance<79,"Unproved contact-capable far normal distance.");
     private (Frame Frame,int Index) Find(int anim,int air){Need(_actions.TryGetValue(anim,out var ar)&&air>=0,"Unproved contact AIR position.");int at=0;for(int i=0;i<ar!.Length;i++){at+=ar[i].Time;if(air<at||i==ar.Length-1&&air==at)return(ar[i],i);}throw new ArgumentException("Unproved contact animation elapsed time.");}
     private static SourceOpeningContactBox World(SourceOpeningContactBox b,float x,int facing)=>facing==1?b with{Left=x+b.Left,Right=x+b.Right}:b with{Left=x-b.Right,Right=x-b.Left};
     private static bool Intersects(SourceOpeningContactBox a,SourceOpeningContactBox b)=>a.Left<b.Right&&a.Right>b.Left&&a.Top<b.Bottom&&a.Bottom>b.Top;
-    internal SourceOpeningContactPending? Detect(int tick,SourceOpeningOwnedCursor[] during,SourceOpeningGraphRoot[] roots,SourceOrderedQueueSnapshot queue)
+    internal SourceOpeningContactPending? Detect(int tick,SourceOpeningOwnedCursor[] during,SourceOpeningGraphRoot[] roots,SourceOrderedQueueSnapshot queue,bool continuation=false)
     {
         var attack=during.SingleOrDefault(c=>c.State==200);if(attack==null)return null;
         int a=attack.Seat,d=1-a;var defend=during[d];var hit=roots[a].Normal!.HitDef;
-        float ax=roots[a].Motion!.X,dx=roots[d].Motion!.X;RequireApproach(Math.Abs(dx-ax));
-        Need(defend.State==0&&defend.Ctrl&&roots[a].Life==1000&&roots[d].Life==1000&&roots[a].Power==0&&roots[d].Power==0&&roots[a].Motion!.Vx==0&&roots[d].Motion!.Vx==0,"Unproved standing unguarded contact domain.");
+        float ax=roots[a].Motion!.X,dx=roots[d].Motion!.X;if(continuation)RequireContinuationRange(Math.Abs(dx-ax));else RequireApproach(Math.Abs(dx-ax));
+        Need(defend.State==0&&defend.Ctrl&&(continuation?roots[a].Life>0&&roots[d].Life>0:roots[a].Life==1000&&roots[d].Life==1000&&roots[a].Power==0&&roots[d].Power==0)&&roots[a].Motion!.Vx==0&&roots[d].Motion!.Vx==0,"Unproved standing unguarded contact domain.");
         var ar=queue.Actors.Single(x=>x.Id==attack.Id);var dr=queue.Actors.Single(x=>x.Id==defend.Id);
         if(hit==null||ar.Move!=SourceOrderedActorQueue.Attack)return null;
         Need(dr.Move==SourceOrderedActorQueue.Idle,"Unproved contact receiver schedule.");
