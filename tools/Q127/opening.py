@@ -51,6 +51,10 @@ def lower(c, sounds):
 def compile_opening(path, engine, session):
     raw=session.read_bytes()
     require(sha256(raw).hexdigest()==SESSION, 'foreign session')
+    return delayed_entry(path, engine, json.loads(raw)['profiles'], SESSION)
+
+
+def delayed_entry(path, engine, profiles, session_sha):
     require(sha256((engine/'src/system.go').read_bytes()).hexdigest()==SYSTEM, 'unknown countdown')
     src, air, missing, prov = archive_inputs(path,ikemen_root=engine,act_request='1')
     require(not missing and prov['zipSha256']==PIN, 'unknown source')
@@ -82,7 +86,7 @@ def compile_opening(path, engine, session):
     # The private session already owns both ordered HitDef bodies.
     # Bind each contact cue to the same SND and to the source site.
     contacts = []
-    for profile in json.loads(raw)['profiles']:
+    for profile in profiles:
         state, = [r for r in profile['states'] if r['state'] >= 0]
         hit, = [c for c in state['controllers'] if c['kind']=='hitdef']
         value=hit['effect']['payload']['hitsound']
@@ -98,7 +102,7 @@ def compile_opening(path, engine, session):
     globals_, = [s for s in ir['states'] if s['number']==-2]
     flag, = [c for c in globals_['controllers'] if c['type']=='assertspecial' and
              dict(c['entries']).get('flag','').lower()=='nobardisplay']
-    return dict(scope='public-first-round-session-v1',sessionSha256=SESSION,systemSha256=SYSTEM,
+    return dict(scope='public-first-round-session-v1',sessionSha256=session_sha,systemSha256=SYSTEM,
                 host=host,p4Present=False,palNo=1,roundNo=1,roundsExisted=0,palette=selection(src,air),
                 entry=entry,peerSwitch=dict(line=exit_site['line'],group=1,target=nxt),bodies=bodies,
                 contacts=contacts,noBarSite=flag['line'],overlay=durations(effect['animation']),meter=durations(6000),

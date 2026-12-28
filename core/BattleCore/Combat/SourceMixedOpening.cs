@@ -20,11 +20,43 @@ internal sealed class SourceMixedOpening
     private readonly bool _delayed;
     private readonly int _overlayDuration, _meterDuration;
     internal int NoBarSite { get; }
-    internal SourceMixedOpening(JsonElement document, bool delayed=false)
+    internal const string PairDigest="74B6FCBD1A4A9AE50E5BB046709A43416BE7303E4CBAFAC6A581240FC6554963";
+    internal const string FirstRoot="54E3FE508B7F995EEC1CD782AE499BEB63F19CA7091AFB603030E69EA7E0991B";
+    internal const string SecondRoot="3CDE6F245A271BE519F34C405A2DFB181C6951D7D2832F06C8E52589B9C4CF3F";
+    internal SourcePublicBirth? Birth {get;}
+    internal int Palette => Birth?.Slot??1;
+    private readonly int _resetLine,_resetSlot;
+    private readonly int _spark, _sparkDuration, _sparkX, _sparkY;
+    private readonly HashSet<(int,int)> _absent=new();
+
+    internal SourceMixedOpening(JsonElement document, bool delayed=false, string? opponent=null,
+        int slot=1, string? owner=null)
     {
+        bool paired=owner!=null;
+        if(paired)
+        {
+            if(!delayed || owner is not (FirstRoot or SecondRoot) || string.IsNullOrEmpty(opponent))
+                throw new ArgumentException("Unverified public opponents.");
+            var options=document.GetProperty("palettes");
+            if(slot<1 || slot>options.GetArrayLength() || Int(options[slot-1],"slot")!=slot)
+                throw new ArgumentException("Unproved public palette.");
+            if(document.TryGetProperty("preResetWrite",out var transient))
+            {
+                _resetLine=Int(transient,"line");
+                _resetSlot=Int(transient,"slot");
+            }
+            if(document.TryGetProperty("missingSounds",out var absent))
+                foreach(var cue in absent.EnumerateArray()) _absent.Add((cue[0].GetInt32(),cue[1].GetInt32()));
+            var spark=document.GetProperty("spark");
+            _spark=Int(spark,"animation");
+            _sparkDuration=spark.GetProperty("durations").EnumerateArray().Sum(t=>t.GetInt32());
+            Birth=new(slot,options[slot-1].GetProperty("rgbaSha256").GetString()!,_sparkDuration);
+            _sparkX=Int(spark,"x");
+            _sparkY=Int(spark,"y");
+        }
         if (!Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(document.GetRawText()))).Equals(
-                delayed?PublicDigest:"84725b1b0db4f2640463ce2eac6ed790f3e481b9597acd03a7e7ed9227ff4974", StringComparison.OrdinalIgnoreCase)
-            || document.GetProperty("p4Present").GetBoolean() || Int(document,"palNo") != 1
+                owner??(delayed?PublicDigest:"84725b1b0db4f2640463ce2eac6ed790f3e481b9597acd03a7e7ed9227ff4974"), StringComparison.OrdinalIgnoreCase)
+            || document.GetProperty("p4Present").GetBoolean() || !paired && Int(document,"palNo") != 1
             || Int(document,"roundNo") != 1 || Int(document,"roundsExisted") != 0)
             throw new ArgumentException("Unverified single first-round opening.");
         _delayed=delayed;
@@ -36,7 +68,7 @@ internal sealed class SourceMixedOpening
             _overlayDuration=document.GetProperty("overlay").EnumerateArray().Sum(x=>x.GetInt32());
             _meterDuration=document.GetProperty("meter").EnumerateArray().Sum(x=>x.GetInt32());
         }
-        _enemy = document.GetProperty("host").GetProperty("name").GetString()!;
+        _enemy = opponent??document.GetProperty("host").GetProperty("name").GetString()!;
         _entry = document.GetProperty("entry").GetProperty("controllers").Clone();
         _selection = document.GetProperty("peerSwitch").Clone();
         foreach (var body in document.GetProperty("bodies").EnumerateArray())
@@ -58,6 +90,32 @@ internal sealed class SourceMixedOpening
             Int(cue,"group"),Int(cue,"sample"),Int(cue,"channel"));
     }
 
+    internal bool PreResetWrite(int line,int slot)=>_resetLine!=0 && line==_resetLine && slot==_resetSlot;
+
+    internal bool MissingSound(int group,int sample)=>_absent.Contains((group,sample));
+
+    internal SourceActualRequest ContactSpark(SourceActualContactBoundary c,int state) =>
+        new(c.Attacker,state,c.SourceSite,"aux")
+            {Aux=new("hit-spark",c.SourceSite,_spark,_sparkX,_sparkY,_sparkDuration)};
+
+    internal SourcePublicRound AdvanceDisplay(SourcePublicRound before,int seat,IReadOnlyList<SourceActualRequest> requests)
+    {
+        int age=before.SparkAge>0 && before.SparkAge<_sparkDuration?before.SparkAge+1:0;
+        int meters=0;
+        foreach(var r in requests)
+        {
+            if(r.Seat!=seat || r.Aux is not {} cue)continue;
+            if(cue.Kind=="hit-spark")
+            {
+                if(age!=0 || cue.A!=_spark)throw new ArgumentException("Competing spark.");
+                age=1;
+            }
+            if(cue.Kind=="explod")meters++;
+        }
+        if(meters!=(_meterDuration>0?1:0)) throw new ArgumentException("Lost public display.");
+        return before with{SparkAge=age,MeterCount=Math.Min(_meterDuration,before.MeterCount+meters)};
+    }
+
     internal SourcePublicRound Commit(SourcePublicRound prior,int countdown,bool hidden,int seat,
         List<SourceActualRequest> requests)
     {
@@ -75,8 +133,8 @@ internal sealed class SourceMixedOpening
             }
             if(cue.Kind=="explod")meters++;
         }
-        if(meters!=1)throw new ArgumentException("Missing or duplicated global display.");
-        return new(countdown,intro,hidden,age,Math.Min(_meterDuration,prior.MeterCount+meters));
+        if(meters!=(_meterDuration>0?1:0))throw new ArgumentException("Missing or duplicated global display.");
+        return new(countdown,intro,hidden,age,Math.Min(_meterDuration,prior.MeterCount+meters)){Birth=Birth};
     }
 
     private static int Int(JsonElement row, string key) => row.GetProperty(key).GetInt32();
@@ -127,7 +185,7 @@ internal sealed class SourceMixedOpening
                     case "remappal":
                         var src = c.GetProperty("source");
                         var dst = c.GetProperty("dest");
-                        Aux(line,"remappal",src[0].GetInt32(),src[1].GetInt32(),dst[0].GetInt32(),dst[1].GetInt32());
+                        Aux(line,"remappal",src[0].GetInt32(),src[1].GetInt32(),dst[0].GetInt32(),Birth!=null?Palette:dst[1].GetInt32());
                         break;
                     case "changestate":
                         f = f with { PreviousState=f.State, State=Int(c,"target"), Time=0 };

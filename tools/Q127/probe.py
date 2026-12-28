@@ -31,11 +31,20 @@ def build(engine, archives, out):
     finally:
         del PACKS['subject']
     copy_engine(engine, out)
+    compile_probe(out, probe_source())
+    return original
+
+
+def probe_source():
     setup = probe()
     code = setup[:setup.index('        fmt.Printf("STEP ')]
     code = code.replace('gap := 80','gap, _ := strconv.Atoi(os.Getenv("GAP"))')
     code += (HERE/'trace.go.in').read_text() + '\n'
     code += setup[setup.index('// Only the texture'):]
+    return code
+
+
+def compile_probe(out, code):
     (out/'src/birth_test.go').write_text(code)
     char = out/'src/char.go'
     src = char.read_text()
@@ -43,7 +52,6 @@ def build(engine, archives, out):
     require(src.count(marker)==1,'sound observer')
     char.write_text(src.replace(marker,marker+'\n\tq127Sound(c,params)'))
     subprocess.run(['go','test','-buildvcs=false','-vet=off','-c','-o','Opening.test','./src'],cwd=out,check=True)
-    return original
 
 
 def main():

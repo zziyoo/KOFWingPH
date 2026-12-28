@@ -17,7 +17,7 @@ from mugen_importer.common_states import FILE
 PEER = 'f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2'
 
 
-def identity(path, prov, sounds):
+def identity(path, prov, sounds, *, absent=frozenset()):
     with ZipFile(path) as z:
         sections = read_sections(decode(z.read(prov['definition'])))
         info, = [dict(s.entries) for s in sections if s.title == 'info']
@@ -38,7 +38,7 @@ def identity(path, prov, sounds):
                     and snd[cursor+16:cursor+20] == b'RIFF', 'invalid opening sample')
             found.add((group, sample))
             cursor = offset
-        require(sounds <= found, 'unlinked opening sound')
+        require(sounds <= found and not absent.intersection(found), 'unlinked opening sound')
         return dict(name=info['name'].strip('"'), author=info['author'].strip('"'),
                     displayName=info['displayname'].strip('"'), archiveSha256=prov['zipSha256'],
                     definitionSha256=prov['definitionSha256'], soundSha256=sha256(snd).hexdigest(),

@@ -48,8 +48,10 @@ public sealed partial class SourceActualNeutralProgram
         }
         var a=first.Prepare(pair.P1,x);var b=second.Prepare(pair.P2,y);
         var random=new SourceRandomFrame(pair.Random);var trace=new ActualRunTrace();
+        bool reverse=first.HasPublicEntry && RootPriority(pair.P2)>RootPriority(pair.P1);
+        if(reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
-        b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
+        if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         if(F(b.PositionX)-F(a.PositionX)<(contact?69:240))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
         if(contact&&FindMixedContact(first,second,a,b,pair.Frame) is {} boundary)
         {
@@ -63,6 +65,11 @@ public sealed partial class SourceActualNeutralProgram
             defender=defender with{State=5000,PreviousState=0,Time=0,Hit=new(boundary,owner.BindActualHit(defender.Facing,receiver).Enter(false),owner._damage,owner._attackPower,owner._receivePower)
                 {Origin=recovery?new(attacker.PositionX,defender.PositionX,defender.AirTime,owner._pause-1):null}};
             ValidateMixedReceiver(owner,receiver,defender);
+            if(owner._publicEntry is {} entry)
+            {
+                trace.requests.Add(entry.ContactSound(boundary,owner.AttackState));
+                trace.requests.Add(entry.ContactSpark(boundary,owner.AttackState));
+            }
             if(boundary.Attacker==0){a=attacker;b=defender;}else{a=defender;b=attacker;}
         }
         return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,trace.draws,
@@ -121,8 +128,13 @@ public sealed partial class SourceActualNeutralProgram
         if(FindMixedContact(first,second,c.Attacker==0?contactA:contactD,c.Attacker==0?contactD:contactA,c.Frame)!=c)
             throw new ArgumentException("Mixed pending collision drift.");
         var random=new SourceRandomFrame(pair.Random);var trace=new ActualRunTrace();
-        var a=first.ActRoot(pair.P1,pair.P2,x,0,pair.Frame,hit,second.SourceFront,random,trace,c.Defender==0?owner:null);
-        var b=second.ActRoot(pair.P2,a,y,1,pair.Frame,hit,first.SourceFront,random,trace,c.Defender==1?owner:null);
+        var a=pair.P1;
+        var b=pair.P2;
+        bool reverse=first.HasPublicEntry && RootPriority(b)>RootPriority(a);
+        SourceActualNeutralFrame RunSecond()=>second.ActRoot(b,a,y,1,pair.Frame,hit,first.SourceFront,random,trace,c.Defender==1?owner:null);
+        if(reverse)b=RunSecond();
+        a=first.ActRoot(a,b,x,0,pair.Frame,hit,second.SourceFront,random,trace,c.Defender==0?owner:null);
+        if(!reverse)b=RunSecond();
         var afterA=c.Attacker==0?a:b;var afterD=c.Defender==0?a:b;
         owner.Validate(afterA);ValidateMixedReceiver(owner,receiver,afterD);
         if(afterA.Power!=PriorPower(afterA)+owner._attackPower||afterD.Hit is not {Paid:true}||

@@ -125,6 +125,7 @@ public sealed partial class SourceActualNeutralProgram
 
     public SourceActualNeutralStep Step(SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands)
     {
+        if(PublicBirth!=null)throw new ArgumentException("Mixed opening requires both physical actors.");
         if(HasOwnedRoot)throw new ArgumentException("Owned globals require the physical battle host.");
         if(_profiles is null)return StepSingle(pair,p1Commands,p2Commands);
         var a=p1Commands.ToArray();var b=p2Commands.ToArray();
