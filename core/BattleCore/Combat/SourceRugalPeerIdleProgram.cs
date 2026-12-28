@@ -20,9 +20,13 @@ internal sealed class SourceRugalPeerIdleProgram
     }
     internal SourceRugalPeerIdleFrame Enter(SourceRugalReceiverFrame f,int animTime)
     {
-        if(!f.Clock.Reaction.TerminalRequested||f.Clock.Reaction.VelocityX!=0||!f.Clock.Reaction.Control)
+        return Enter(f.Clock,f.PositionX,f.Contact.ReceiverFacing,animTime);
+    }
+    internal SourceRugalPeerIdleFrame Enter(SourceGroundHitClockFrame clock,uint position,int facing,int animTime)
+    {
+        if(!clock.Reaction.TerminalRequested||clock.Reaction.VelocityX!=0||!clock.Reaction.Control)
             throw new ArgumentException("Unproved receiver return.");
-        return Execute(new(0,f.Clock.Reaction.Animation,f.Clock.Reaction.ControlTick,animTime,f.PositionX,f.Contact.ReceiverFacing));
+        return Execute(new(0,clock.Reaction.Animation,clock.Reaction.ControlTick,animTime,position,facing));
     }
     internal SourceRugalPeerIdleFrame Step(SourceRugalPeerIdleFrame f)
     {

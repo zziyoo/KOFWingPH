@@ -163,6 +163,7 @@ public sealed class SourceRugalFirstNormalContact
             AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
             ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
     }
+    internal int TerminalAnimTime(SourceRugalFarReceiverFrame f)=>_receiver.SourceAnimTime(f.Clock.Reaction.Animation,f.Clock.Reaction.ControlTick);
     internal SourceRugalFarReceiverFrame StepScheduledReceiver(SourceRugalFarReceiverFrame prior)
     {
         ValidateScheduledReceiver(prior);

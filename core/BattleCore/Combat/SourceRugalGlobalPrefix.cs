@@ -166,15 +166,27 @@ public sealed class SourceRugalGlobalPrefix
 
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepFarContactActive(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
-        SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit)
+        SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit,bool permitReturn=false)
     {
         if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||i.Control||
            i.Posture!="S"||i.Commands.Count!=0||before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime||
            body.Random!=f.Random||geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<80||Float(gap)>380)
             throw new ArgumentException("Unproved far contact active recovery.");
         var pass=new NormalSetPass(normals,body,false);
-        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass,farReturn:permitReturn);
         return(result,motion,pass.Receipt??throw new ArgumentException("Missing real recovery body."));
+    }
+
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarRecoveredIdle(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
+        SourceOwnedMotionFrame before,SourceRugalPostHitObservation postHit)
+    {
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||!i.Control||
+           i.Posture!="S"||i.Commands.Count!=0||before.State!=0||before.VelocityX!=0||postHit.TargetActive||postHit.Idle==null||
+           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<80||Float(gap)>380)
+            throw new ArgumentException("Unproved far return idle scope.");
+        var result=StepCore(f,i,0,geometry,program,before,0,out var motion,postHit:postHit,farIdle:true,farReturn:true);
+        return(result,motion);
     }
 
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarNormalIdle(
@@ -194,7 +206,7 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false,bool farReturn=false)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
@@ -256,7 +268,7 @@ public sealed class SourceRugalGlobalPrefix
                 "animtime" when setPass!=null&&!enemy&&rootState==setPass.Body.OriginalState=>prepared.AirTime-setPass.Program.DurationFor(rootState),
                 "animtime" when normal!=null&&!enemy&&rootState==normal.State=>prepared.AirTime-normal.Duration,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
-                "p2bodydist x" when setPass!=null&&!enemy=>Float(geometry!.PreciseGap!.Value)-33,
+                "p2bodydist x" when (setPass!=null||farIdle)&&!enemy=>Float(geometry!.PreciseGap!.Value)-33,
                 "p2bodydist x" when normal!=null&&!enemy=>normal.BodyGap(Float(geometry!.PreciseGap!.Value),f.Command.EnemyName=="RUGAL"),
                 "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>0f,
                 "vel x" when _full&&enemy=>postHit is null?0f:Float(postHit.Peer.Clock.Reaction.VelocityX),
@@ -463,7 +475,7 @@ public sealed class SourceRugalGlobalPrefix
                 throw new ArgumentException("Unproved normal-set body bank.");
             long before=random.State.Draws;
             var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50]);
-            if(postHit!=null&&(receipt.HitDefs.Count!=0||receipt.After.Returned))
+            if(postHit!=null&&(receipt.HitDefs.Count!=0||receipt.After.Returned&&!farReturn))
                 throw new ArgumentException("Unproved post-contact transfer or further HitDef.");
             setPass.Receipt=receipt;
             random=new SourceRandomFrame(receipt.After.Random);
