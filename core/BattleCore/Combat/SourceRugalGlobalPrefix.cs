@@ -133,23 +133,35 @@ public sealed class SourceRugalGlobalPrefix
         return(result,motion,pass.Receipt??throw new ArgumentException("Unproved normal-set body did not execute."));
     }
 
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarNormalIdle(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before)
+    {
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||
+           i.Posture!="S"||!i.Control||i.Commands.Count!=0||before.State!=0||before.VelocityX!=0||
+           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<210||Float(gap)>400)
+            throw new ArgumentException("Unproved far normal idle scope.");
+        var result=StepCore(f,i,0,geometry,program,before,0,out var motion,farIdle:true);
+        return(result,motion);
+    }
+
     internal SourceRugalPrefixFrame StepOpening(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry geometry,SourceRugalOpeningProgram.Pass opening)
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State)&&!(setPass!=null&&rootState==setPass.Body.OriginalState))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&setPass is null&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
+           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State)&&!(setPass!=null&&rootState==setPass.Body.OriginalState))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&setPass is null&&!farIdle&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!(setPass!=null&&geometry.PreviousState is 200 or 210 or 220 or 230))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!((setPass!=null||farIdle)&&geometry.PreviousState is 200 or 210 or 220 or 230))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
