@@ -26,6 +26,11 @@ public sealed partial class BattleSimulation
         if(_rugalOwned is not {} source)throw new ArgumentException("No explicit Rugal source host.");
         return RugalState(source.StartFromOpening(seat,seed,palette,waitPhase1,gameTimeOrigin));
     }
+    public BattleState CreateRugalOpeningStart(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        if(_rugalOwned is not {} source)throw new ArgumentException("No explicit Rugal source host.");
+        return RugalState(source.StartOpeningHost(seat,seed,palette,waitPhase1,gameTimeOrigin));
+    }
     private static FighterState[] RugalProjection(SourceRugalOwnedFrame f)
     {
         int seat=f.Global.Command.Seat;
@@ -78,6 +83,11 @@ public sealed partial class BattleSimulation
         int seat=f.Global.Command.Seat;
         if(input.ForPlayer(1-seat)!=InputBits.None||state.Fighters.Any(x=>x.PositionX<_stage.MinX+FixedPoint.FromInt(40)||x.PositionX>_stage.MaxX-FixedPoint.FromInt(40)))
             throw new ArgumentException("Unproved quiet peer input or wall.");
+        if(f.OpeningCursor!=null)
+        {
+            var opening=_rugalOwned!.StepOpeningHost(f,input.ForPlayer(seat));
+            return new(state.Frame,opening.After.Global.Command.Frame,input,RugalState(opening.After)){RugalOpeningSchedule=opening.Schedule};
+        }
         var step=_rugalOwned!.Step(f,input.ForPlayer(seat));
         var next=RugalState(step.After);
         var events=f.Receiver==null&&step.After.Receiver is {Paid:true} rx?

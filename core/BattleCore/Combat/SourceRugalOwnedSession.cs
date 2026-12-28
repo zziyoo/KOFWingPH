@@ -22,6 +22,7 @@ public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceO
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatContact{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? PriorReceiver{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningHandoff? OpeningHandoff{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningCursor? OpeningCursor{get;init;}
 }
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
@@ -60,26 +61,89 @@ public sealed class SourceRugalOwnedSession
             _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest,ContinueContact=_continueContact,PeerIdleProduct=_peerIdle is null?null:SourceRugalPeerIdleProgram.Digest,RepeatContact=_repeatContact};
         ValidateFrame(f);return f;
     }
-    public SourceRugalOwnedFrame StartFromOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    public SourceRugalOwnedFrame StartOpeningHost(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
     {
         if(_opening is null||seat is not(0 or 1)||waitPhase1 is not(29 or 34)||palette is not(3 or 11)||gameTimeOrigin is <0 or >=999000)
             throw new ArgumentException("Unproved ordinary opening handoff.");
         var opening=_opening.Start(seat,false,palette,seed,gameTimeOrigin);
-        for(int n=0;n<134;n++)
-        {
-            string? observed=n==133?"fwd":null;
-            opening=_opening.Step(opening,n<waitPhase1?0:n<133?1:2,observed,observed).After;
-        }
-        if(opening.Cursor is not {State:0,Control:true,PreviousState:191,Time:8,AirTime:8}||
-           opening.Global.Command.AiSwitch!=null||opening.Global.IntBank[30]!=gameTimeOrigin+133)
-            throw new ArgumentException("Opening did not return to authored neutral.");
-        int facing=seat==0?1:-1;
+        return ProjectOpening(opening,new(SourceRugalOpeningProgram.Digest,waitPhase1,134,gameTimeOrigin+133));
+    }
+    private static SourceRugalOwnedFrame ProjectOpening(SourceRugalOpeningFrame opening,SourceRugalOpeningHandoff handoff)
+    {
+        int facing=opening.Global.Command.Seat==0?1:-1;
         var motion=new SourceOwnedMotionFrame("Rugal2002",opening.Cursor.State,opening.Cursor.Time,opening.Cursor.Animation,opening.Cursor.AirTime,
             facing,Bits(-100*facing),0,opening.Global.IntBank[10],opening.Global.IntBank[30]);
-        var f=new SourceRugalOwnedFrame(opening.Global,motion,Bits(100*facing),0,-1,-1,191,palette,gameTimeOrigin)
+        var f=new SourceRugalOwnedFrame(opening.Global,motion,Bits(100*facing),0,-1,-1,opening.Cursor.PreviousState,opening.Palette,opening.Origin)
         {Normal=new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=SourceRugalContactProgram.Digest,ContinueContact=true,
-         PeerIdleProduct=SourceRugalPeerIdleProgram.Digest,RepeatContact=true,OpeningHandoff=new(SourceRugalOpeningProgram.Digest,waitPhase1,134,gameTimeOrigin+133)};
+         PeerIdleProduct=SourceRugalPeerIdleProgram.Digest,RepeatContact=true,OpeningHandoff=handoff,
+         OpeningCursor=opening.Global.Command.Frame<handoff.FirstControlFrame?opening.Cursor:null};
         ValidateFrame(f);return f;
+    }
+    private SourceRugalOpeningStep AdvanceOpening(SourceRugalOwnedFrame f)
+    {
+        int n=f.Global.Command.Frame;var h=f.OpeningHandoff!;
+        string? observed=n==133?"fwd":null;
+        return (_opening??throw new ArgumentException("Opening product missing.")).Step(
+            new(f.Global,f.OpeningCursor!,f.Palette,f.Origin),n<h.WaitPhase1?0:n<133?1:2,observed,observed);
+    }
+    public SourceRugalOwnedFrame StartFromOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        var f=StartOpeningHost(seat,seed,palette,waitPhase1,gameTimeOrigin);
+        for(int n=0;n<134;n++)
+            f=ProjectOpening(AdvanceOpening(f).After,f.OpeningHandoff!);
+        return f;
+    }
+    public (SourceRugalOwnedFrame After,SourceRugalOpeningStep Schedule) StepOpeningHost(SourceRugalOwnedFrame f,InputBits raw)
+    {
+        if(f.OpeningCursor==null||_opening==null)throw new ArgumentException("Unproved opening host entry.");
+        ValidateFrame(f);int n=f.Global.Command.Frame;
+        // Only the captured human command observation at phase 2 is admitted.
+        // The paired root/child observation is not a generic raw CMD decoder.
+        var expected=n==133?(f.Motion.Facing==1?InputBits.Right:InputBits.Left):InputBits.None;
+        if(raw!=expected)throw new ArgumentException("Unproved opening physical input.");
+        var step=AdvanceOpening(f);
+        var next=ProjectOpening(step.After,f.OpeningHandoff!);
+        if(next.OpeningCursor==null)
+        {
+            var independentlyReplayed=StartFromOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,f.OpeningHandoff!.WaitPhase1,f.Origin);
+            if(JsonSerializer.Serialize(next)!=JsonSerializer.Serialize(independentlyReplayed))
+                throw new ArgumentException("Unproved continuous opening transfer.");
+        }
+        return(next,step);
+    }
+    private static void ValidateOpeningFrame(SourceRugalOwnedFrame f)
+    {
+        var h=f.OpeningHandoff;var c=f.OpeningCursor!;var g=f.Global;var cmd=g.Command;
+        int n=cmd.Frame,seat=cmd.Seat,face=seat==0?1:-1;
+        if(h==null||h.Product!=SourceRugalOpeningProgram.Digest||h.WaitPhase1 is not(29 or 34)||h.FirstControlFrame!=134||
+           h.FirstControlGameTime!=f.Origin+133||n is <0 or >=134||f.Origin is <0 or >=999000||f.Palette is not(3 or 11)||
+           seat is not(0 or 1)||cmd.RootId!=seat+100||cmd.EnemyId!=101-seat||cmd.EnemyName!="Krizalid"||cmd.EnemyAuthor!="Nyankoro"||
+           g.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
+           g.Phase!=(n==0?-1:n<=h.WaitPhase1?0:1)||g.LastGameTime!=(n==0?-1:f.Origin+n-1)||g.Random.Draws!=3L*n||g.ExtraDraws!=0||
+           g.IntBank.Count!=60||g.FloatBank.Count!=60||g.IntBank[30]!=0||g.IntBank[12]!=0||
+           c.Control||c.RootVisits<0||
+           (n==0?c!=new SourceRugalOpeningCursor(5900,0,0,0,0,false,false,0):
+             n<=126?(c.State!=191||c.Time!=n||c.Animation!=191||c.AirTime!=n||c.PreviousState!=190):
+             (c.State!=0||c.Time!=n-126||c.Animation!=0||c.AirTime!=n-126||c.PreviousState!=191))||
+           f.Motion!=new SourceOwnedMotionFrame("Rugal2002",c.State,c.Time,c.Animation,c.AirTime,face,Bits(-100*face),0,g.IntBank[10],g.IntBank[30])||
+           f.PeerX!=Bits(100*face)||f.PreviousState!=c.PreviousState||f.LastDirection!=0||f.LastForward!=-1||f.LastBack!=-1||
+           f.Normal!=new SourceRugalNormalState(SourceRugalNormalAttack.Digest,0,false,null)||
+           f.ContactProduct!=SourceRugalContactProgram.Digest||!f.ContinueContact||f.PeerIdleProduct!=SourceRugalPeerIdleProgram.Digest||!f.RepeatContact||
+           f.Receiver!=null||f.PriorReceiver!=null||f.PendingContact!=null||f.PeerIdle!=null)
+            throw new ArgumentException("Unproved live opening cursor.");
+        g.Random.Validate();
+        int count=n==0?0:n<=h.WaitPhase1?1:3;
+        if(cmd.Pool.Instances.Count!=count||cmd.Pool.NextInstanceId!=count+1||
+           cmd.Children.Count!=(count==3?2:count)||cmd.Pool.Frame!=(count==3?h.WaitPhase1:0)||cmd.Pool.Root0!=100||cmd.Pool.Root1!=101||
+           cmd.Var27!=(count==3?21250:(int?)null)||g.IntBank[27]!=(count==3?21250:0)||cmd.Parent12!=null||
+           (n>0&&(cmd.Children[0].InstanceId!=1||cmd.Children[0].Time!=n||cmd.Children[0].Var1!=null||cmd.Children[0].Var2!=null))||
+           (count==3&&(cmd.Children[1].InstanceId!=2||cmd.Children[1].Time!=n-h.WaitPhase1||cmd.Children[1].Var1!=null||cmd.Children[1].Var2!=null))||
+           (n>0&&(cmd.Pool.Instances[0].InstanceId!=1||cmd.Pool.Instances[0].SourceId!=10000||cmd.Pool.Instances[0].CreatedFrame!=0))||
+           (count==3&&(cmd.Pool.Instances[1].InstanceId!=2||cmd.Pool.Instances[1].CreatedFrame!=h.WaitPhase1||cmd.Pool.Instances[1].SourceId!=31250||
+               cmd.Pool.Instances[2].InstanceId!=3||cmd.Pool.Instances[2].CreatedFrame!=h.WaitPhase1||cmd.Pool.Instances[2].SourceId!=21250||
+               cmd.AiSwitch is not {InstanceId:3,Var59:0}||cmd.AiSwitch.Time!=n-h.WaitPhase1))||
+           (count!=3&&cmd.AiSwitch!=null))
+            throw new ArgumentException("Unproved opening helper ledger.");
     }
     private static uint Gap(SourceRugalOwnedFrame f)
     {
@@ -88,6 +152,7 @@ public sealed class SourceRugalOwnedSession
     }
     internal static void ValidateFrame(SourceRugalOwnedFrame f)
     {
+        if(f.OpeningCursor!=null){ValidateOpeningFrame(f);return;}
         int n=f.Global.Command.Frame;int seat=f.Global.Command.Seat;
         var handoff=f.OpeningHandoff;
         if(handoff is not null&&(handoff.Product!=SourceRugalOpeningProgram.Digest||handoff.WaitPhase1 is not(29 or 34)||
@@ -163,6 +228,7 @@ public sealed class SourceRugalOwnedSession
     }
     public SourceRugalOwnedStep Step(SourceRugalOwnedFrame f,InputBits raw)
     {
+        if(f.OpeningCursor!=null)throw new ArgumentException("Opening requires dedicated host step.");
         ValidateFrame(f);int n=f.Global.Command.Frame;
         if(f.OpeningHandoff is {} h)
         {
