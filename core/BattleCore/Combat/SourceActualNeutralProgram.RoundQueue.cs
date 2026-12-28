@@ -13,6 +13,7 @@ public sealed partial class SourceActualNeutralProgram
         var lib=_battle!;
         int frame=input.Frame;
         _session?.ValidateLedger(a,b);
+        if(HasCrossing)PrepareCrossing(ref a,ref b,input);
         var previous=new[]{a,b};
         var roots=new[]{a.Root,b.Root};
         var hosts=new[]{a,b};

@@ -50,3 +50,38 @@ dotnet run -c Release --project tools/Q74/SessionCheck -- "$PRIVATE_OUT"
 | 卢卡尔 | 保留既有隐藏能力 | 根端独立候选的全局和动态 Helper 未合入 |
 
 同一工作树复跑 [Q69](../integration-q69/README.md) 两组 5,248 / 4,428 步，分别拒绝 30 / 27 例，编译拒绝 12 / 9 例。[Q66](../integration-q66/README.md) 4,192 步、72 个拒绝，[Q63](../integration-q63/README.md) 5,880 步、64 次命中、80 个拒绝。Q8 用 `Q8_IKEMEN="$IKEMEN" python3 -B -m unittest discover -s tools/Q8` 通过 82/82。保留原有 CS8602 警告。未复跑历史 O2 324,755 帧七文件、全量 Core / Python 基线、Windows 或 Godot，既有缺项与失败状态不变。
+
+## 可选的同局换边
+
+在 `d1d6097e47cece24479506c4160bddb8ead2ee3d` 的六产品入口上增加一份独立的前滚产品。沿用上面的 PRIVATE_OUT、ARCHIVES、IKEMEN 和 PYTHONPATH。原生复验还要准备 [无界面构建环境](../../tools/Q74/native/README.md)、干净的同版本 CLEAN_IKEMEN 和仓库外的新目录 PRIVATE_NATIVE。
+
+```sh
+PYTHONHASHSEED=0 python3 tools/Q74/peer_roll.py --archives "$ARCHIVES" --engine "$IKEMEN" --out "$PRIVATE_OUT/roll.json"
+PYTHONHASHSEED=123 python3 tools/Q74/peer_roll.py --archives "$ARCHIVES" --engine "$IKEMEN" --out "$PRIVATE_OUT/roll-repeat.json"
+cmp "$PRIVATE_OUT/roll.json" "$PRIVATE_OUT/roll-repeat.json"
+dotnet run -c Release --project tools/Q74/CrossingCheck -- "$PRIVATE_OUT"
+
+python3 tools/Q74/native/check.py --roll --engine "$CLEAN_IKEMEN" --archives "$ARCHIVES" --out "$PRIVATE_NATIVE"
+for mode in full noextra; do
+  dotnet run -c Release --project tools/Q74/NativeCompare -- "$PRIVATE_OUT" "$PRIVATE_NATIVE/$mode"
+  dotnet run -c Release --project tools/Q74/CrossingCheck -- "$PRIVATE_OUT" "$PRIVATE_NATIVE/turn/$mode"
+  dotnet run -c Release --project tools/Q74/NativeCompare -- "$PRIVATE_OUT" "$PRIVATE_NATIVE/combined/$mode" --cross
+done
+```
+
+* 两个种子的 roll SHA-256 均为 `977bc78c43c462af07d9b1089de077a82e796c4d21e1df0eb7ca69aef451e1e0`。调用 `ParseCrossingSession(battle,root,motion,mixed,peer,session,roll)`，宿主和输入 API 不变。快照标识 `Q74/C/MixedGroundCrossing`，禁止与六产品入口互读。共享会话校验两方归属、原始 −1 目标、AIR 5、前滚起点和推挤权限。恢复时只复核当前动作的局部时钟和位移，不向实时队列重复发出事件。
+* 双方均可控且静止、中心距 34 至 59 时，古利查力度同拍按 LightKick 和 LightPunch，或单独给出源逻辑键 SourceZ。真实 CMD 先匹配组合、恢复和单键名字，按原 −1 顺序选到 850。执行七个控制器及 AIR 850。前 24 拍请求免疫并关闭推挤，第二元素每拍 PosAdd 5.5，共 17 次。第三元素的第一拍 VelAdd 1，按源摩擦和速度阈值归零。总位移 94.5。保留声音、残影和调色参数请求。未渲染。
+* 各自恢复控制后才有资格自动转身，随后的按键按新朝向解释。转身读取双方各自的 AIR 5。恢复命令前保留转身动画。前滚与转身阶段只接受空输入，限定两方静止起步，不模拟滚动中对打、角落挤压或自由转身取消。
+* Core 独立测试 12 场，中心距 34、49、59，双席与两种初始朝向。每场第一次前滚后由假零反向命中，古利查力度重新走近出拳，假零按新方向站防。第二次用源逻辑 z 滚回，古利查力度再主动命中。5,232 步全部恢复，24 次穿身，192 拍转身动画，24 次声音和残影，576 拍免疫与推挤关闭，24 次命中、12 次格挡、301 个拒绝。第二次滚回只做了 Core 验证。
+* 原生联合长局从 5900 起，t209 同拍按轻脚、轻拳，t224 穿过对方 0.5。旧版距离转整数后为 0，t225 朝向未变，t226 假零才转身，t242 古利查力度转身。t249 假零起近拳，随后走完双向取消、双方受击恢复、站防和蹲防。t506 双方均可控，五次命中、三次防御、三次取消，生命与能量同前述八接触对局。两席共 1,014 次快照复算。
+
+每种原生配置的统计如下。两种配置各用独立的原生运行记录。数字不涵盖完整命令缓冲、随机流、所有变量、提示音或全部显示请求的逐字段原生对照。Core 回滚另比状态字节与事件。
+
+| 原生无界面与 Core | 局数 | 拍数 | 核对字段 | 差异 |
+|---|---:|---:|---:|---:|
+| 基础对局与边界 | 16 | 4,434 | 95,916 | 0 |
+| 换边、实际显示元素及反向命中 | 2 | 582 | 12,884 | 0 |
+| 同局换边、双向取消、防御与恢复 | 2 | 1,014 | 26,364 | 0 |
+| 每个配置合计 | 20 | 6,030 | 135,164 | 0 |
+
+前滚额外绑定同一 DEF 的 850、CMD、SFF、SND 和转身资源。两名角色均增加了已覆盖动作范围。此项不改变前述整包矩阵。

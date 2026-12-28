@@ -30,3 +30,32 @@ dotnet run --project tools/Q74/NativeCompare -- "$PRIVATE_SESSION" "$PRIVATE_FRE
 ```sh
 LC_ALL=C awk '/^Q74 / { print }' "$PRIVATE_FRESH"/full/*.log | sha256sum
 ```
+
+## 可选的前滚换边
+
+在新的私有输出目录运行下列命令。基础 16 组的观测和摘要保持原样。额外双席输出分别位于 `turn/full` 和 `turn/noextra`，各有两个 `roll-{0,1}-turn.log` 文件。
+
+```sh
+python3 tools/Q74/native/check.py --roll --engine "$CLEAN_IKEMEN" --archives "$AUTHORIZED_ZIPS" --out "$PRIVATE_FRESH"
+```
+
+A 固定表示 Krizalid，编号是 A 的席位，D 表示假零。初始间距 34。t209 A 同拍按 A 和 X，物理掩码 144。t255 D 按 X，掩码 128。其余拍输入均为空。记录至 t290，每局 291 拍。追加的 `facing`、`elem` 和 `draw` 分别是双方朝向、当前逻辑元素和本拍绘制元素。后两项按 1 起算，分别读取 `CurrentFrame` 使用的 `curelem` 和 `drawFrame` 使用的 `drawidx`。在 `globalTick` 推进后两者可能不同。这里未实际渲染。
+
+两席均在 t222 穿过对方位置。假零 t223 转向，AIR 5 持续四拍，t227 返回 AIR 0。Krizalid t241 恢复可控待机，t242 转向，t246 返回 AIR 0。假零随后出拳，Krizalid t258 进入 5000，t259 扣除 56 生命。最终双方恢复可控待机。两种配置各 582 行，按同一规则单独计算 SHA-256 均为 `427409c37b8c7c09bf98d08d1e0577b867baf0c13aaf85f6d95ab9dc538b69cd`。
+
+## 可选的换边长局
+
+同一条 `--roll` 命令还会生成 `combined/full` 和 `combined/noextra`。每个目录有两个 `long-{0,1}-cross.log` 文件，编号改回长局的假零席位。A 固定是假零，D 固定是 Krizalid。场地边界和种子沿用原长局，起点改为 −24 和 25。t209 由 D 同拍按 A 和 X，t210 至 t248 双方空按。确认双方已经换边并恢复可控待机后，t249 开始执行原长局的连打、走近、站防和下防。按键方向来自当时朝向，走近时长由现场距离决定。
+
+本例两席各 507 拍。t224 刚穿过时仅相差 0.5。固定版本的 `char.go` 在 `rdDistX` 中将旧版角色的距离向零截断为整数，因此假零在 t225 仍保持旧朝向，t226 才转向。Krizalid 在 t242 转向。五次命中发生在 t252、260、268、310、329，三次防御发生在 t380、418、469。t506 双方均恢复可控待机，生命 1440 和 1032，能量 302 和 142。两种配置各 1,014 拍，独立 SHA-256 均为 `197765406799a4699ebed6f90b77c404bae28fd377c645ed7afddf1266ba9e2c`。
+
+Core 对照需要额外的私有 `roll.json`。在已有六份会话文件且尚未生成该文件的目录执行下列命令。换边长局同时核对双方朝向和物理按键，并逐拍从快照复算。换边长局的 `elem` 和 `draw` 仅用于排查动画时序。双席短局另由 CrossingCheck 核对 850 和 5 的实际显示元素。
+
+```sh
+export PYTHONPATH="$PWD/tools/MugenImporter"
+python3 tools/Q74/peer_roll.py --engine "$CLEAN_IKEMEN" --archives "$AUTHORIZED_ZIPS" --out "$PRIVATE_SESSION/roll.json"
+dotnet run -c Release --project tools/Q74/CrossingCheck -- "$PRIVATE_SESSION" "$PRIVATE_FRESH/turn/full"
+dotnet run -c Release --project tools/Q74/CrossingCheck -- "$PRIVATE_SESSION" "$PRIVATE_FRESH/turn/noextra"
+dotnet run -c Release --project tools/Q74/NativeCompare -- "$PRIVATE_SESSION" "$PRIVATE_FRESH/combined/full" --cross
+dotnet run -c Release --project tools/Q74/NativeCompare -- "$PRIVATE_SESSION" "$PRIVATE_FRESH/combined/noextra" --cross
+```

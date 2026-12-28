@@ -14,6 +14,7 @@ public sealed partial class SourceActualNeutralProgram
                 "movetype"=>MoveType(f),"p2movetype"=>MoveType(enemy),
                 "movehit"=>Data.Guarded?0f:(float)Data.MoveContact,"movecontact"=>(float)Data.MoveContact,
                 "inguarddist"=>Data.InGuardDistance?1f:0f,
+                "animtime" when Roll!=null&&f.Animation==Roll.State=>(float)Roll.AnimTime(f.AirTime),
                 "animtime" when f.Animation is 10 or 11 or 12 or >=120 and <=153=>
                     (float)Session!.PeerGuard.AnimTime(f.Animation,f.AirTime),
                 _=>null

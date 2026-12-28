@@ -14,7 +14,7 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
-        bool ownedRoot=false,ownedBattle=false,ownedDuel=false,roundSession=false;
+        bool ownedRoot=false,ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
@@ -26,6 +26,7 @@ public static partial class BattleCheckpoint
             actualMixedContact |= fighter.SourceActualNeutralHost?.MixedContact == true;
             actualMixedWhiff |= fighter.SourceActualNeutralHost?.MixedWhiff == true;
             actualMixedNeutral |= fighter.SourceActualNeutralHost?.MixedNeutral == true;
+            crossing |= fighter.SourceActualNeutralHost?.OwnedRound?.Duel?.RollOwner!=null;
             roundSession |= fighter.SourceActualNeutralHost?.OwnedRound?.Duel!=null;
             ownedDuel |= fighter.SourceActualNeutralHost?.OwnedRound?.MixedOwner is not null;
             ownedBattle |= fighter.SourceActualNeutralHost?.OwnedRound is not null;
@@ -68,6 +69,8 @@ public static partial class BattleCheckpoint
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if (roundSession && crossing)
+            return "Q74/C/MixedGroundCrossing";
         if (roundSession) return "Q74/C/MixedGroundSession";
         if (ownedDuel) return "Q69/C/ActualMixedOwnedBattle";
         if (ownedBattle) return "Q69/C/ActualOwnedBattle";

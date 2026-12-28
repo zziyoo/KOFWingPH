@@ -67,9 +67,13 @@ func TestQ74(t *testing.T) {
 		p0 = 1
 	}
 	long := os.Getenv("Q74LONG") == "1"
+	roll := os.Getenv("Q74ROLL") == "1"
 	gap, _ := strconv.Atoi(os.Getenv("GAP"))
 	if long {
 		gap = 45
+		if roll {
+			gap = 49
+		}
 		if p0 == 0 {
 			sys.randseed = 1234567
 		}
@@ -139,7 +143,12 @@ func TestQ74(t *testing.T) {
 		sys.charList.xScreenBound()
 		sys.explodUpdate()
 		fmt.Printf("Q74 %d round=%d A=%d/%d/%d/%t/%d/%g/%g D=%d/%d/%d/%t/%d/%g/%g life=%d/%d pow=%d/%d shake=%d hit=%d hp=%d guarded=%t threat=%t helpers=%d", tick, sys.roundState(), a.ss.no, a.ss.time, a.animNo, a.ctrl(), a.ss.stateType, a.pos[0], a.vel[0], d.ss.no, d.ss.time, d.animNo, d.ctrl(), d.ss.stateType, d.pos[0], d.vel[0], a.life, d.life, a.power, d.power, d.ghv.hitshaketime, d.ghv.hittime, a.hitPauseTime, d.ghv.guarded, d.inguarddist, len(sys.charList.runOrder)-2)
-		if long {
+		if roll {
+			// CurrentFrame indexes curelem. drawFrame indexes drawidx,
+			// which can still be the previous element after globalTick.
+			fmt.Printf(" facing=%g/%g elem=%d/%d draw=%d/%d", a.facing, d.facing, a.anim.curelem+1, d.anim.curelem+1, a.anim.drawidx+1, d.anim.drawidx+1)
+		}
+		if long || roll {
 			fmt.Printf(" input=%d/%d dhp=%d", ka, kd, d.hitPauseTime)
 		}
 		fmt.Println()
@@ -160,6 +169,32 @@ func TestQ74(t *testing.T) {
 		step(0, 0)
 	}
 	ready()
+	if long && roll {
+		// Cross first. All later input uses the same live-facing and
+		// live-distance decisions as the original long round.
+		startFacing := a.facing
+		step(0, IB_A|IB_X)
+		for tick < 249 {
+			step(0, 0)
+		}
+		ready()
+		if a.facing != -startFacing || d.facing != startFacing || (d.pos[0]-a.pos[0])*a.facing <= 0 {
+			t.Fatal("roll failed to exchange sides")
+		}
+	} else if roll {
+		for tick <= 290 {
+			var ka, kd InputBits
+			if tick == 209 {
+				ka = IB_A | IB_X
+			}
+			if tick == 255 {
+				kd = IB_X
+			}
+			step(ka, kd)
+		}
+		ready()
+		return
+	}
 	if !long {
 		mode := os.Getenv("MODE")
 		first, last, down := 209, 232, 251

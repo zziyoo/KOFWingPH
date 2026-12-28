@@ -7,7 +7,15 @@ namespace NewKOF.BattleCore.State;
 /// <summary>Extra authority for the directed mixed match only. The previous
 /// attack and struck state identify its receiver clock across re-entries.</summary>
 public sealed record SourceDuelSeat(int Facing,bool Down=false,int FrozenTicks=0,int AttackPauseTicks=0,
-    int OriginState=0,int OriginPrevious=0,int StruckState=0,uint StruckVelocityX=0);
+    int OriginState=0,int OriginPrevious=0,int StruckState=0,uint StruckVelocityX=0)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? RollOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCrossing? Crossing {get;init;}
+}
+
+public sealed record SourceCrossing(int Entry,uint Start,uint Opponent,int Facing,bool NoPush);
 
 public sealed partial record SourceOwnedRound
 {
@@ -23,6 +31,13 @@ public sealed partial record SourceOwnedRound
             f.Owner!=(Foreign?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
             f.Facing!=d.Facing||f.Facing is not(-1 or 1)||f.Time<0||f.Time>n||f.AirTime<0||
             !SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||
+            d.RollOwner is not(null or SourcePeerRoll.Digest)||
+            (f.State==850||f.Animation==5||d.Crossing!=null)&&d.RollOwner==null||
+            f.State==850&&(d.Crossing==null||Control||f.Animation!=f.State||f.AirTime!=f.Time)||
+            f.Animation==5&&(f.State!=0||!Control||f.AirTime is <1 or >4)||
+            d.Crossing is {} c&&(!Foreign||c.Entry<0||c.Entry>=n||c.Facing!=f.Facing||
+                !SourceFloat32.Finite(c.Start)||!SourceFloat32.Finite(c.Opponent)||
+                f.State!=850&&(f.State!=0||f.PreviousState!=850||f.Time!=1||c.NoPush))||
             f.Hit!=null||f.Session!=null||f.ContactFreeze is <0 or >9||f.Variables.Count!=60||
             (n==0)!=(f.State==5900)||(f.State is 200 or 201 or 205)!=(f.Attack!=null)||
             (f.State is 5000 or 5001)!=Reaction.HasValue||(f.State is 10 or 11 or 12 or 120 or 130 or 131 or 140)!=Guard.HasValue||
@@ -43,7 +58,7 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)||
                 f.ContactFreeze>0&&f.Attack==null)
                 throw new ArgumentException("Public pose or attack ownership drift.");
@@ -61,8 +76,15 @@ public sealed partial record SourceOwnedRound
     private static void CheckDuelPair(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
     {
         var x=a.OwnedRound!;var y=b.OwnedRound!;
-        if(x.Duel==null||y.Duel==null||x.Foreign==y.Foreign||a.Root.Facing!=-b.Root.Facing||
-           (BitConverter.UInt32BitsToSingle(b.Root.PositionX)-BitConverter.UInt32BitsToSingle(a.Root.PositionX))*a.Root.Facing<34)
-            throw new ArgumentException("Mixed seat, orientation or push overlap.");
+        if(x.Duel==null||y.Duel==null||x.Foreign==y.Foreign||x.Duel.RollOwner!=y.Duel.RollOwner)
+            throw new ArgumentException("Mixed seat or crossing authority.");
+        float gap=(BitConverter.UInt32BitsToSingle(b.Root.PositionX)-BitConverter.UInt32BitsToSingle(a.Root.PositionX))*a.Root.Facing;
+        if((x.Foreign?x:y).Duel!.Crossing is {} cursor)
+        {
+            if((x.Foreign?b:a).Root.PositionX!=cursor.Opponent||!cursor.NoPush&&Math.Abs(gap)<34)
+                throw new ArgumentException("Missing push suppression or moving opponent.");
+        }
+        else if(a.Root.Facing!=-b.Root.Facing||gap<34)
+            throw new ArgumentException("Mixed orientation or push overlap.");
     }
 }

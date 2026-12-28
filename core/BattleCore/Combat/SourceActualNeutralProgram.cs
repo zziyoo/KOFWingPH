@@ -520,6 +520,7 @@ public sealed partial class SourceActualNeutralProgram
                         break;
                     case "changestate":
                         int target=effect.GetProperty("value").GetInt32();
+                        if(state==-1&&prelude?.Round is {} menu&&menu.BeginRoll(lastSite,target,input,ref f,enemy))return;
                         var selected=prelude?.Round?.PeerProfile(target)??body;
                         if(selected.HasNormalAttack&&state==-1&&target==selected.AttackState&&input.Contains(selected.AttackEdge)&&
                             (f.State==0||prelude?.Round!=null&&f.State==body.AttackState))
@@ -564,6 +565,11 @@ public sealed partial class SourceActualNeutralProgram
         {
             // The attacker still evaluated eligible ignorehitpause globals.
             if(f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
+            if(round.Roll is {} roll&&f.State==roll.State)
+            {
+                f=round.RollBody(f);
+                if(f.State!=0)return f;
+            }
             if(round.Data.Guard!=null||round.Data.GuardHit!=null)
             {
                 f=round.AdvanceGuard(f,input);

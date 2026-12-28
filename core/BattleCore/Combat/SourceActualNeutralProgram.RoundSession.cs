@@ -148,6 +148,15 @@ public sealed partial class SourceActualNeutralProgram
         var f=host.Root;
         var data=host.OwnedRound!;
         var s=data.Duel!;
+        if(HasCrossing&&data.Foreign&&raw is Chord or InputBits.SourceZ)
+        {
+            // Only one neutral edge with a forced release is linked. A
+            // chord also matches recovery and the individual button names.
+            if(raw==Chord)commands.UnionWith(["a+x","recovery","a","x","hold_a","hold_x"]);
+            else commands.UnionWith(["z","hold_z"]);
+            return host with{Frame=frame+1,Punch=raw==Chord?new(true,frame):new(false,host.Punch!.LastPressFrame),
+                OwnedRound=data with{Intro=false,HideBar=false,ThrowImmunity=false}};
+        }
         bool punch=raw==InputBits.LightPunch, down=raw.HasFlag(InputBits.Down);
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;

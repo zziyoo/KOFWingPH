@@ -53,7 +53,8 @@ public sealed partial class BattleSimulation
         float x=BitConverter.UInt32BitsToSingle(a.Root.PositionX),y=BitConverter.UInt32BitsToSingle(b.Root.PositionX);
         if(source.HasRoundSession&&x>y)(x,y)=(y,x);
         int minimum=source.SourceFront+(source.Foreign??source).SourceFront+(source.HasRoundSession?1:26);
-        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||y-x<minimum ||
+        bool suppressed=source.HasCrossing&&(a.OwnedRound!.Duel!.Crossing?.NoPush==true||b.OwnedRound!.Duel!.Crossing?.NoPush==true);
+        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||!suppressed&&y-x<minimum ||
             x< -600 || y>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
         string digest=SourceOwnedRound.Digest(a,b,random);
@@ -74,7 +75,8 @@ public sealed partial class BattleSimulation
         void CheckOwner(SourceActualNeutralHostState h,int seat)
         {
             bool foreign=seat==_foreignSeat;
-            if(_ownedBattle!.HasRoundSession!=(h.OwnedRound!.Duel!=null)||h.OwnedRound.Foreign!=foreign||_foreignSeat.HasValue!=(h.OwnedRound.MixedOwner!=null)||
+            if(_ownedBattle!.HasRoundSession!=(h.OwnedRound!.Duel!=null)||
+                _ownedBattle.HasCrossing!=(h.OwnedRound.Duel?.RollOwner!=null)||h.OwnedRound.Foreign!=foreign||_foreignSeat.HasValue!=(h.OwnedRound.MixedOwner!=null)||
                 h.Root.Owner!=(foreign?_ownedBattle!.Foreign!:_ownedBattle!).Owner)
                 throw new ArgumentException("First-round snapshot belongs to another roster.");
         }

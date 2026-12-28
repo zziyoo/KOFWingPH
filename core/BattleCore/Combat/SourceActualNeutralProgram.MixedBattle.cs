@@ -60,7 +60,7 @@ public sealed partial class SourceActualNeutralProgram
         if(_duel==null)return h;
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
             OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
-                Duel=HasRoundSession?new(facing):null}};
+                Duel=HasRoundSession?new(facing){RollOwner=HasCrossing?SourcePeerRoll.Digest:null}:null}};
     }
 
     private sealed partial class RoundPass
