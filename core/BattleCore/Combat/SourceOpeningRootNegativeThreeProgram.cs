@@ -34,10 +34,11 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         Need(rows.Length==15&&rows.Select(x=>N(x,"site")).SequenceEqual(Enumerable.Range(0,15)),"Unproved root -3 row order.");
         return new(rows);
     }
-    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)=>Run(f,false);
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk)
     {
         ArgumentNullException.ThrowIfNull(f);
-        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&f.State is 5900 or 190 or 191 or 192 or 193 or 0
+        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20)
             &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&!f.Hitpause&&f.Type=="S"&&f.Move=="I"&&f.Y==0
             &&f.NumEnemy==1&&f.NumTarget==0&&f.Target10==0&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
             &&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)

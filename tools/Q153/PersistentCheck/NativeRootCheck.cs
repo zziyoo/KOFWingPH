@@ -617,14 +617,14 @@ static class NativeRootCheck
         }
         return [runs,body,negative,count,birth,mark,external,prunes.Count,sourceBirth,sourceBody,sourceMark,visits,modes,modeRows,modeEffects,modeVisible,named,fresh,roots2,draws2,fired2,requests2,root1Passes,root1Rows,root1Writes,root1Fired,standPasses,standEvents];
     }
-    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir,SourceOpeningWinObserverProgram? win=null)
+    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir,SourceOpeningWinObserverProgram? win=null,SourceOpeningWalkProgram? walk=null)
     {
         if(win!=null)opening=opening.WithWinObserver(win);
-        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing);
+        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
-        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0;
+        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
             int seat=int.Parse(Path.GetFileNameWithoutExtension(path).Split('-')[1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
@@ -658,15 +658,15 @@ static class NativeRootCheck
                     j=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;j.AsObject().Remove("SourceOpeningGraph");Reject(()=>NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(j)));
                 }
                 if(win!=null&&t==308){
-                    foreach(var bit in new[]{NewKOF.BattleCore.Input.InputBits.LightPunch,NewKOF.BattleCore.Input.InputBits.Right}){
+                    foreach(var bit in new[]{NewKOF.BattleCore.Input.InputBits.LightPunch,walk==null?NewKOF.BattleCore.Input.InputBits.Right:NewKOF.BattleCore.Input.InputBits.Up}){
                         try{sim.Step(state,input with {Player1=bit});throw new Exception("Unproved active combat input accepted");}
-                        catch(ArgumentException e) when(e.Message.Contains("Only quiet post-control")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused active input mutated graph.");}
+                        catch(ArgumentException e) when(e.Message.Contains("Only quiet post-control")||e.Message.Contains("Only one grounded walking")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused active input mutated graph.");}
                     }
                     try{sim.Step(state with {SourceOpeningGraph=state.SourceOpeningGraph! with {ControlFrame=307}},input);throw new Exception("Wrong grant clock accepted");}
                     catch(ArgumentException e) when(e.Message.Contains("win observer lifetime")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused grant tamper mutated graph.");}
                 }
                 Check(state.SourceRandom!.Value.Seed==N(pre,"rand"),"Native graph shared pre seed");
-                battle.StepExact(1,_=>input);var step=battle.LastCommittedStep!;var repeated=sim.Step(restored,input);
+                try{battle.StepExact(1,_=>input);}catch(Exception e){throw new Exception($"{path} tick {t} input {input}",e);}var step=battle.LastCommittedStep!;var repeated=sim.Step(restored,input);
                 Check(battle.Scheduler.TotalSteps==t+1&&battle.CurrentState.Frame==t+1,"Actual battle session frame count");
                 Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"BattleSimulation modified prior graph");
                 var r=step.OpeningGraphSchedule!;var g=step.State.SourceOpeningGraph!;
@@ -689,7 +689,9 @@ static class NativeRootCheck
                     int ss=pass.Seat,id=g.Session.Session.Queue.Roots[ss];var root=g.Roots[ss];
                     var z=tick.Z[(id,"post2")];var zpre=tick.Z[(id,"pre2")];
                     var beforeRoot=state.SourceOpeningGraph!.Roots[ss];var actualPre3=tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");
-                    Check(beforeRoot.PreviousState==N(actualPre3,"prevState")&&beforeRoot.AttackMul.SequenceEqual(FV(zpre,"attackMul"))&&beforeRoot.Defense==F(zpre,"customDefense")&&beforeRoot.DefenseDelay==B(zpre,"defenseDelay")&&beforeRoot.Effects.SequenceEqual(V(zpre,"effects")),note+" persisted physical source preconditions");
+                    var priorCursor=state.SourceOpeningGraph.Session.Persistent!.Roots.Single(x=>x.Seat==ss);
+                    int prev=walk!=null&&priorCursor.State!=N(actualPre3,"state")?priorCursor.State:beforeRoot.PreviousState;
+                    Check(prev==N(actualPre3,"prevState")&&beforeRoot.AttackMul.SequenceEqual(FV(zpre,"attackMul"))&&beforeRoot.Defense==F(zpre,"customDefense")&&beforeRoot.DefenseDelay==B(zpre,"defenseDelay")&&beforeRoot.Effects.SequenceEqual(V(zpre,"effects")),note+" persisted physical source preconditions");
                     Check(pass.Negative3.Bank.Vars.SequenceEqual(V(tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="post"),"vars")),note+" -3 bank");
                     Check(EqBank(pass.Negative2.Bank,tick.R[(id,"post2")]),note+" -2 bank");
                     Check(pass.Negative2.Seed==N(z,"seed")&&pass.Negative2.Life==N(z,"life")&&pass.Negative2.Power==N(z,"power")&&pass.Negative2.AttackMul.SequenceEqual(FV(z,"attackMul"))&&pass.Negative2.CustomDefense==F(z,"customDefense")&&pass.Negative2.DefenseDelay==B(z,"defenseDelay")&&pass.Negative2.Effects.SequenceEqual(V(z,"effects")),note+" -2 world output");
@@ -697,11 +699,20 @@ static class NativeRootCheck
                     var n1=tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
                     Check(pass.Negative1.Bank.Vars.SequenceEqual(V(n1,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(n1,"floats"))&&pass.Negative1.Seed==N(n1,"seed"),note+" -1 bank & seed");
                     Check(pass.Negative1.Writes.Select(x=>(ss,id,x.Slot,x.Value,0,0)).SequenceEqual(tick.Neg1Vars.Where(x=>x.Seat==ss&&x.Actor==id)),note+" -1 writes");
+                    if(pass.Walk is {} moved){
+                        var wp=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+                        Check(moved.Body.State==N(wp,"state")&&moved.Body.Time==N(wp,"time")&&moved.Body.Anim==N(wp,"anim")&&moved.Body.Air==N(wp.GetProperty("elem"),"1")&&moved.BodyVelocity==F(wp,"vx"),note+" actual authored walk body");
+                        Check(EqBank(pass.Negative1.Bank,tick.R[(id,"positive")])&&pass.Negative1.Seed==N(wp,"seed"),note+" native walk root bank and RNG");
+                        Check(moved.Fired.All(x=>x is 1 or 2 or 3 or 4),"Unproved walk row fired");walkPasses++;
+                        if(priorCursor.State==0)walkEntries++;
+                    }
+                    if(walk!=null&&priorCursor.State==20&&pass.Standing is not null)walkReturns++;
                     if(pass.Positive is {} pos){var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();RunPositive(obs.Single(x=>S(x,"stage")=="pre"),obs,tick,ss,id,_=>pos);}
                     if(pass.Standing is {} stand){CheckStand(tick,ss,id,stand);var sp=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");Check(beforeRoot.AfterImage==N(sp,"after"),note+" persistent afterimage clock");standPasses++;}
                     foreach(var stageName in new[]{"action","finish","tickPre","airPre","airPost","tickPost","tick"}){
                         var native=tick.Clock[(id,stageName)];var c=(stageName is "action" or "finish" or "tickPre" or "airPre"?r.Clock.AfterAction:r.Clock.AfterAnimation).Single(x=>x.Seat==ss);
                         Check(c.State==N(native,"state")&&c.Time==N(native,"time")&&c.Anim==N(native,"anim")&&c.Air==N(native,"air")&&c.AnimTime==N(native,"animTime")&&c.Ctrl==B(native,"ctrl"),note+" native cursor "+stageName);
+                        if(walk!=null){Check(root.Motion!.X==F(native,"x")&&root.Motion.Vx==F(native,"vx"),note+" native world motion "+stageName);}
                         if(stageName is "finish" or "tick"){var bank=g.Session.Session.Roots[ss];Check(bank.Vars.SequenceEqual(V(native,"bank"))&&bank.Floats.SequenceEqual(FV(native,"floats")),note+" final native bank");}
                     }
                     rootPasses++;
@@ -713,6 +724,11 @@ static class NativeRootCheck
                         Check(body.Visits==3&&body.Fired.SequenceEqual(new[]{0,1})&&!body.DestroyRequested&&w.Animation==9999&&w.Air==1, note+" actual 8100 rows/AIR");
                         foreach(var z in new[]{nativePre,nativePost})Check(N(z,"anim")==w.Animation&&N(z,"animTime")== (body.Time==0?-1:0)&&!B(z,"ctrl")&&S(z,"type")=="A"&&S(z,"move")=="I"&&S(z,"physics")=="N"&&F(z,"vx")==0&&F(z,"vy")==0,note+" actual 8100 header");
                         Check(!B(nativePre,"noshadow")&&!B(nativePre,"invisible")&&N(nativePre,"bindTime")==0&&N(nativePre,"bindTo")==-1&&w.NoShadow==B(nativePost,"noshadow")&&w.Invisible==B(nativePost,"invisible")&&w.LastBindRoot==N(nativePost,"bindTo")&&w.LastBindTime==N(nativePost,"bindTime"),note+" native 8100 flags/bind");
+                        if(walk!=null){
+                            var old=state.SourceOpeningGraph!.Session.Session.Bodies.SingleOrDefault(x=>x.Id==body.Id);
+                            if(old!=null)Check(old.X==F(nativePre,"x"),note+" persisted physical win bind position");
+                            var committed=g.Session.Session.Bodies.Single(x=>x.Id==body.Id);Check(committed.X==g.Roots[committed.Seat].Motion!.X,note+" computed post-phase win bind");
+                        }
                         var cmd=g.Session.Inputs.Single(x=>x.ActorId==body.Id);
                         Check(clock.Active(cmd.State).ToHashSet(StringComparer.Ordinal).SetEquals(Active(tick.H[(body.Id,"pre")]))&&cmd.State.Samples==body.Time,note+" native 8100 command clock");
                         winPasses++;
@@ -742,7 +758,8 @@ static class NativeRootCheck
             Console.WriteLine($"{path} real BattleSimulation frames {n} shared draws {state.SourceRandom!.Value.Draws}");
         }
         if(win==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
-        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
+        else if(walk==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
+        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,refused,receipts}));
     }
     public static void Mirror(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
     {

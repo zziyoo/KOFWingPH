@@ -222,7 +222,7 @@ public sealed class SourceOpeningRootNegativeProgram
     {
         ArgumentNullException.ThrowIfNull(f);
         var b=f.Boundary;var p=f.Peer;
-        Need(f.State is 5900 or 190 or 191 or 192 or 193 or 0&&p.State is 5900 or 190 or 191 or 192 or 193 or 0
+        Need((f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20)&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20)
             &&f.Type=="S"&&f.Move=="I"&&p.Type=="S"&&p.Move=="I"&&b.RoundsExisted==0&&b.Phase is >=0 and <=2
             &&b.Alive&&!b.Hitpause&&f.Life==f.LifeMax&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
             &&f.NumProj==0&&f.Target10==0&&f.Target20==0&&f.Target30==0&&f.MoveContact==0&&f.MoveHit==0&&f.MoveGuarded==0&&f.MoveReversed==0

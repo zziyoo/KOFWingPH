@@ -105,6 +105,14 @@ public sealed class SourceOrderedOpeningBodySession
             _executing=false;Restore(before);throw;
         }finally{_created.Clear();_completed.Clear();_ran.Clear();_negative2.Clear();}
     }
+    internal void FinishWalkBindings(IReadOnlyDictionary<int,float> positions)
+    {
+        Require(!_executing&&_program.WinObserver!=null&&positions.Count==2&&positions.Values.All(float.IsFinite),"Unproved root binding world.");
+        foreach(var body in _bodies.Values.Where(b=>b.Source==8100&&!b.Retired).ToArray()){
+            Require(body.WinObserver is {LastBindTime:1} w&&w.LastBindRoot==Queue.Root(body.Seat).Id,"Unproved committed win observer binding.");
+            _bodies[body.Id]=body with{X=positions[body.Seat]};
+        }
+    }
     public SourceOpeningSessionSnapshot Capture()
     {
         if(_executing)throw new InvalidOperationException("Only committed opening boundaries can be captured.");

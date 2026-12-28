@@ -12,7 +12,7 @@ var pos=File.ReadAllBytes(args[6]);NativeRootCheck.Positive=SourceOpeningRootPos
 NativeRootCheck.NegativeThree=SourceOpeningRootNegativeThreeProgram.Parse(pos,Hash(pos));
 NativeRootCheck.NegativeOne=SourceOpeningRootNegativeOneProgram.Parse(pos,Hash(pos));
 var stand=File.ReadAllBytes(args[7]);NativeRootCheck.Standing=SourceOpeningAuthoredStandingProgram.Parse(stand,Hash(stand));
-if(Environment.GetEnvironmentVariable("Q156_WIN_PRODUCT") is string winPath){var win=File.ReadAllBytes(winPath);NativeRootCheck.Graph(detector,opening,clock,program,args[5],SourceOpeningWinObserverProgram.Parse(win,Hash(win)));return;}
+if(Environment.GetEnvironmentVariable("Q156_WIN_PRODUCT") is string winPath){var win=File.ReadAllBytes(winPath);var walkPath=Environment.GetEnvironmentVariable("Q157_WALK_PRODUCT");var walk=walkPath==null?null:File.ReadAllBytes(walkPath);NativeRootCheck.Graph(detector,opening,clock,program,args[5],SourceOpeningWinObserverProgram.Parse(win,Hash(win)),walk==null?null:SourceOpeningWalkProgram.Parse(walk,Hash(walk)));return;}
 if(Environment.GetEnvironmentVariable("Q155_GRAPH")=="1"){NativeRootCheck.Graph(detector,opening,clock,program,args[5]);return;}
 if(Environment.GetEnvironmentVariable("Q154_MIRROR")=="1"){NativeRootCheck.Mirror(detector,opening,clock,program,args[5]);return;}
 if(Environment.GetEnvironmentVariable("Q153_FOCUS")!="1")NativeRootCheck.StandRoundOnly(args[5]);

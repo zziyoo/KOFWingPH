@@ -49,7 +49,7 @@ public sealed class SourceOpeningWinObserverProgram
     internal SourceOpeningBodyReceipt Run(SourceOrderedActorQueue q,SourceOrderedActor a,SourceOpeningBank bank,SourceOpeningActorBody b,SourceOpeningBodyFacts f)
     {
         Need(Valid(b)&&a.Id==b.Id&&a.Source==8100&&a.Seat==b.Seat&&a.Key0&&a.Parent==q.Root(a.Seat).Id&&a.Move==SourceOrderedActorQueue.Idle&&a.Var59==0&&f.Phase==2&&
-            f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLife==1000&&f.PeerLife==1000&&f.RootState==0&&f.PeerState==0&&f.RootMove=="I"&&f.PeerMove=="I"&&f.Commands.Count==0&&b.X==f.RootX,
+            f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLife==1000&&f.PeerLife==1000&&(f.RootState==0||f.WalkLinked&&f.RootState==20)&&(f.PeerState==0||f.WalkLinked&&f.PeerState==20)&&f.RootMove=="I"&&f.PeerMove=="I"&&f.Commands.Count==0&&(b.X==f.RootX||f.WalkLinked),
             "Unproved win observer quiet domain or reached WinKO.");
         var fired=new List<int>();var w=b.WinObserver!;
         foreach(var row in _rows){
@@ -66,7 +66,7 @@ public sealed class SourceOpeningWinObserverProgram
         }
         // Single-frame AIR repeats. Bound root is stationary in this domain;
         // the one-tick bind request changes no physical position.
-        var after=b with{Time=checked(b.Time+1),X=f.RootX,WinObserver=w with{Air=1}};
+        var after=b with{Time=checked(b.Time+1),X=f.WalkLinked?b.X:f.RootX,WinObserver=w with{Air=1}};
         Need(Valid(after),"Unproved committed win observer state.");
         return new(a.Id,a.Source,b.Time,_rows.Length,fired.ToArray(),false,after,bank);
     }

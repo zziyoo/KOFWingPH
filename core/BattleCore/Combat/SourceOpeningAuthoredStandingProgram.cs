@@ -39,14 +39,15 @@ public sealed class SourceOpeningAuthoredStandingProgram
     public int ElementCount(int anim)=>_air.TryGetValue(anim,out var frames)?frames.Length:throw new ArgumentException("Unproved standing AIR.");
     public int AdvanceAir(int anim,int air){Need(_air.ContainsKey(anim)&&air>=0&&air<=_air[anim].Sum(),"Unproved finite standing AIR loop.");return air>=_air[anim].Sum()?1:checked(air+1);}
     public int AnimTime(int anim,int air){Need(_air.ContainsKey(anim)&&air>=0,"Unproved standing AIR action.");return air-_air[anim].Sum();}
-    public SourceOpeningStandingReceipt Run(SourceOpeningStandingFacts f)
+    public SourceOpeningStandingReceipt Run(SourceOpeningStandingFacts f,SourceOpeningWalkProgram? walk=null)
     {
         Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&f.State==0&&f.Time>=0&&f.Air>=0&&f.Alive&&f.Type=="S"&&f.Move=="I"&&f.Physics=="S"&&f.SpritePriority==0&&
             f.Phase is >=0 and <=2&&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)&&f.Bank.Vars[59] is 0 or -1&&
             f.Facing is -1 or 1&&float.IsFinite(f.X)&&f.Y==0&&float.IsFinite(f.Vx)&&float.IsFinite(f.Vy)&&f.AfterImageTime>=0,
             "Unproved authored standing input.");
-        Need(f.Anim is 0 or 1 or 5 or 191 or 192 or 193,"Unlinked standing entry animation.");
+        Need(f.Anim is 0 or 1 or 5 or 191 or 192 or 193||walk?.OwnsAir(f.Anim)==true,"Unlinked standing entry animation.");
         if(_air.ContainsKey(f.Anim))Need(f.AnimTime==AnimTime(f.Anim,f.Air),"Unproved native standing AIR clock.");
+        else if(walk?.OwnsAir(f.Anim)==true)Need(f.AnimTime==walk.AnimTime(f.Anim,f.Air),"Unproved incoming walk AIR.");
         else Need(f.AnimTime==f.Air+1,"Unproved held opening AIR clock.");
         var bank=new SourceOpeningBank((int[])f.Bank.Vars.Clone(),(float[])f.Bank.Floats.Clone());
         int anim=f.Anim,air=f.Air,at=f.AnimTime,after=f.AfterImageTime;float vx=f.Vx,vy=f.Vy;

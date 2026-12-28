@@ -18,9 +18,10 @@ public sealed partial class BattleSimulation
         return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_openingGraph=graph};
     }
     private static FighterState[] OpeningGraphProjection(SourceOpeningGraphState g)=>
-        g.Roots.Select(r=>new FighterState(r.Seat,1000,r.Life,FixedPoint.FromInt(r.Seat==0?-SourceOpeningGraphHost.StartOffset:SourceOpeningGraphHost.StartOffset),FixedPoint.Zero,
+        g.Roots.Select(r=>new FighterState(r.Seat,1000,r.Life,r.Motion is {} motion?SourceFloat32.Project(BitConverter.SingleToUInt32Bits(motion.X)):FixedPoint.FromInt(r.Seat==0?-SourceOpeningGraphHost.StartOffset:SourceOpeningGraphHost.StartOffset),FixedPoint.Zero,
             r.Seat==0?Facing.Right:Facing.Left,LogicState:FighterLogicState.Standing,
-            LogicStateTicks:g.Session.Persistent!.Roots.Single(c=>c.Seat==r.Seat).Time,Power:r.Power)).ToArray();
+            // Ground carrier has no horizontal velocity; native velocity stays in the exclusive source graph.
+            VelocityX:FixedPoint.Zero,LogicStateTicks:g.Session.Persistent!.Roots.Single(c=>c.Seat==r.Seat).Time,Power:r.Power)).ToArray();
     internal static void ValidateOpeningGraphHost(BattleState state)
     {
         if(state.SourceOpeningGraph is not {} g)return;

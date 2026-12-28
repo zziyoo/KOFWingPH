@@ -34,10 +34,10 @@ public sealed class SourceOrderedOpeningInputSession
         _opening=opening;_clock=clock;_body=new(opening,queue);
         _inputs=queue.Actors.Where(a=>queue.OwnsSource(a.Seat)&&Linked(a)).ToDictionary(a=>a.Id,a=>new SourceOpeningActorClock(a.Id,0,0,clock.Empty(a.Seat)));
     }
-    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null)
+    public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null)
     {
         Need(!_executing&&_persistent==null&&Queue.Tick==0,"Cannot replace active root clock.");
-        _persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed);
+        _persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed,walk);
     }
     private SourceOpeningOwnedCursor? PersistentInput(int id,int state,int time,int anim,bool ctrl)
     {
@@ -51,6 +51,7 @@ public sealed class SourceOrderedOpeningInputSession
     private static bool Intro(SourceOpeningPositiveReceipt r)=>r.Requests.Any(x=>x.Kind=="assertspecial"&&x.Value==1);
     internal SourceOpeningOwnedCursor OwnedAtAction(int seat)=>_persistent is {Running:true,Shared:true}?_persistent.AtAction(seat):throw new ArgumentException("Missing dual source action clock.");
     internal IReadOnlyDictionary<int,int> OwnedElements(SourceOpeningOwnedCursor c)=>_persistent!.Elements(c);
+    internal bool WalkLinked=>_persistent?.Walk!=null;
     private bool Shared=>_persistent?.Shared==true;
     private int Seed(int observed)=>_persistent?.RequireSeed(observed)??observed;
     private SourceOpeningOwnedCursor Peer(int seat)=>_persistent!.Peer(seat);
@@ -119,7 +120,7 @@ public sealed class SourceOrderedOpeningInputSession
         prior=_negative1[id];
         Need(facts.Id==id&&facts.Seat==Queue.Current(id).Seat&&SameBank(facts.Bank,prior.Bank)&&facts.State==prior.State&&facts.Time==prior.Time&&facts.Anim==prior.Anim&&facts.Air==prior.Air&&facts.AnimTime==prior.AnimTime&&facts.Ctrl==prior.Ctrl&&facts.Seed==prior.Seed,
             "Unproved direct standing source boundary.");
-        var result=program.Run(facts with {Bank=prior.Bank,Air=prior.Air,AnimTime=prior.AnimTime,Seed=prior.Seed});
+        var result=program.Run(facts with {Bank=prior.Bank,Air=prior.Air,AnimTime=prior.AnimTime,Seed=prior.Seed},_persistent?.Walk);
         _persistent?.Complete(id,result.State,result.Time,result.Anim,result.Air,result.AnimTime,result.Ctrl,false);
         _body.CompleteRootPositive(id,result.Bank);return result;
     }
@@ -153,6 +154,18 @@ public sealed class SourceOrderedOpeningInputSession
         }
         return (pos,result);
     }
+    internal SourceOpeningWalkReceipt RunWalk(int id,SourceOpeningGroundMotion motion,int facing,int phase)
+    {
+        Need(_executing&&WalkLinked&&_negative1.TryGetValue(id,out var prior)&&prior.State==20&&_negative1Consumed.Add(id),"Unproved owned walk source boundary.");
+        var c=_persistent!.Current(id);var body=_persistent.Walk!.Run(c,_negative1[id].Bank,NamedForCurrent(id),motion,facing,phase);
+        var b=body.Body;_persistent.Complete(id,b.State,b.Time,b.Anim,b.Air,b.AnimTime,b.Ctrl,false);
+        _body.CompleteRootPositive(id,_negative1[id].Bank);return body;
+    }
+    internal void FinishWalkBindings(IReadOnlyDictionary<int,float> positions)
+    {
+        Need(!_executing&&WalkLinked,"Unproved binding commit phase.");
+        _body.FinishWalkBindings(positions);
+    }
     public SourceOpeningNegativeThreeReceipt RunNegative3(int id,SourceOpeningRootNegativeThreeProgram program,SourceOpeningNegativeThreeFacts facts)
     {
         Need(_executing&&SourceOpeningRootNegativeThreeProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign root -3 program.");
@@ -165,7 +178,7 @@ public sealed class SourceOrderedOpeningInputSession
         }
         Need(Shared||facts.PeerAuthor=="TightRiam"&&facts.PeerMarker78441==null,"Unproved external peer -3 domain.");
         if(Shared){var peer=Peer(facts.Seat);Need(facts.PeerAuthor=="ikaruga"&&facts.PeerState==peer.State&&facts.P2State==peer.State,"Observed -3 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),PeerState=peer.State,P2State=peer.State};}
-        var result=program.Run(facts);
+        var result=program.Run(facts,WalkLinked);
         _persistent?.CommitSeed(result.Seed);
         var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
         _negative3.Add(id,internalResult);
@@ -223,7 +236,7 @@ public sealed class SourceOrderedOpeningInputSession
     {
         var a=Queue.Current(id);
         Need(a.Source==30000&&!_detectors.Contains(id),"Foreign or duplicate physical detector.");
-        var names=NamedForCurrent(id).Where(n=>n is "a" or "b" or "c" or "x" or "y" or "z" or "start" or "AI" or "/command").ToArray();
+        var names=NamedForCurrent(id).Where(n=>n is "a" or "b" or "c" or "x" or "y" or "z" or "start" or "AI" or "/command" or "F" or "B" or "U" or "D").ToArray();
         var result=Queue.DetectorBody(id,phase,names);
         _detectors.Add(id);return result;
     }
@@ -245,6 +258,7 @@ public sealed class SourceOrderedOpeningInputSession
                 int facing=a.Slot==0?owner.Facing:a.Source==30000?actor.Facing:_body.BodyState(id).Facing;
                 _inputs[id]=actor with {Facing=facing,State=_clock.Sample(actor.State,owner with {Facing=facing})};
             }
+            _persistent?.PrepareWalk(_levels!);
             var r=_body.Execute((_,a)=>action(this,a));
             Need(r.BeforePrune.Where(a=>a.Source==30000&&Queue.OwnsSource(a.Seat)).All(a=>_detectors.Contains(a.Id)),
                 "Detector was not dispatched with its owned physical clock.");
