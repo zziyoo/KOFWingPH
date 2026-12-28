@@ -21,7 +21,7 @@ public sealed class SourceRugalContactProgram
     private readonly int[][][] _attack,_hurt;
     private readonly int[] _attackTime,_receiverTime;
     private readonly SourceCommonGroundHitProgram _body;
-    private readonly int _pause,_shake,_hitTime,_slide;
+    private readonly int _pause,_shake,_hitTime,_slide,_activation;
     private readonly float _localVelocity,_stand,_crouch;
     private static uint Bits(float v)=>BitConverter.SingleToUInt32Bits(v);
     private static float F(uint v)=>BitConverter.UInt32BitsToSingle(v);
@@ -40,6 +40,15 @@ public sealed class SourceRugalContactProgram
         static int[] Times(JsonElement x)=>x.EnumerateArray().Select(v=>v.GetInt32()).ToArray();
         _attack=Boxes(n.GetProperty("boxes"));_hurt=Boxes(d.GetProperty("hurt"));
         _attackTime=Times(n.GetProperty("durations"));_receiverTime=Times(d.GetProperty("durations"));
+        var trigger=n.GetProperty("controllers")[2].GetProperty("groups")[0].EnumerateArray()
+            .Single(x=>x.GetProperty("kind").GetString()=="legacy-animelem");
+        if(trigger.GetProperty("value").GetString()!="=")throw new ArgumentException("Unproved contact activation.");
+        var args=trigger.GetProperty("args");
+        int Slot(int i)=>int.Parse(args[i].GetProperty("value").GetString()!,CultureInfo.InvariantCulture);
+        int element=Slot(0);
+        if(element<1||element>_attackTime.Length||Slot(1)<0||Slot(1)>=_attackTime[element-1])
+            throw new ArgumentException("Unproved source activation clock.");
+        _activation=_attackTime.Take(element-1).Sum()+Slot(1);
         _body=SourceCommonGroundHitProgram.Parse(d.GetProperty("groundHit"));
         _pause=d.GetProperty("pause")[0].GetInt32();_shake=d.GetProperty("pause")[1].GetInt32();
         _hitTime=d.GetProperty("hitTime").GetInt32();_slide=d.GetProperty("slide").GetInt32();
@@ -77,14 +86,14 @@ public sealed class SourceRugalContactProgram
     {
         if(f.Normal?.ActiveHit is not {} hit||f.Motion.State!=200)return null;
         int after=f.Global.Command.Frame;
-        return Find(after-1,f.Global.Command.Seat,f.Motion.PositionX,f.PeerX,f.Motion.AirTime,hit);
+        return Find(after-1,f.Global.Command.Seat,f.Motion.PositionX,f.PeerX,f.Motion.AirTime,hit,f.PeerIdle is {} idle?idle.AirTime-1:null);
     }
-    private SourceRugalContactBoundary? Find(int frame,int seat,uint actorX,uint peerX,int attackAir,SourceRugalHitReceipt hit)
+    private SourceRugalContactBoundary? Find(int frame,int seat,uint actorX,uint peerX,int attackAir,SourceRugalHitReceipt hit,int? receiverTick=null)
     {
         int facing=seat==0?1:-1;
-        if(seat is not(0 or 1)||frame<0||attackAir is <7 or >20)throw new ArgumentException("Unproved contact owner clock.");
+        if(seat is not(0 or 1)||frame<0||attackAir<_activation+1||attackAir>_attackTime.Sum())throw new ArgumentException("Unproved contact owner clock.");
         Admit((F(peerX)-F(actorX))*facing,false);
-        int ai=Element(_attackTime,attackAir-1),hi=Element(_receiverTime,frame%_receiverTime.Sum());
+        int ai=Element(_attackTime,attackAir-1),hi=Element(_receiverTime,receiverTick??frame%_receiverTime.Sum());
         for(int i=0;i<_attack[ai].Length;i++)for(int j=0;j<_hurt[hi].Length;j++)
         {
             var a=World(_attack[ai][i],actorX,facing);var b=World(_hurt[hi][j],peerX,-facing);
@@ -94,9 +103,15 @@ public sealed class SourceRugalContactProgram
         }
         return null;
     }
+    internal void RequireSecondContact(SourceRugalOwnedFrame f)
+    {
+        if(f.PeerIdle is not {} idle||Find(f.Global.Command.Frame+_activation,f.Global.Command.Seat,
+           f.Motion.PositionX,f.PeerX,_activation+1,f.Receiver!.Contact.Hit,(idle.AirTime+_activation)%_receiverTime.Sum()) is null)
+            throw new ArgumentException("Unproved second contact geometry.");
+    }
     internal void Verify(SourceRugalOwnedFrame f,SourceRugalContactBoundary c)
     {
-        if(f.Global.Command.EnemyName!="Krizalid"||Probe(f)!=c||f.Motion.AirTime!=7)
+        if(f.Global.Command.EnemyName!="Krizalid"||Probe(f)!=c||f.Motion.AirTime!=_activation+1)
             throw new ArgumentException("Unproved contact boundary receipt.");
     }
     public SourceRugalReceiverFrame Open(SourceRugalOwnedFrame f)
@@ -104,7 +119,18 @@ public sealed class SourceRugalContactProgram
         SourceRugalOwnedSession.ValidateFrame(f);
         var c=f.PendingContact??throw new ArgumentException("Contact not acquired.");
         Verify(f,c);
-        return new(c,c.InitialClock,c.ReceiverX,_d.GetProperty("receiverLife").GetInt32(),0,0,0,c.AttackerFreeze,false,f);
+        return Initial(f,c);
+    }
+    private SourceRugalReceiverFrame Initial(SourceRugalOwnedFrame f,SourceRugalContactBoundary c)
+    {
+        if(f.PriorReceiver is {} previous)
+        {
+            ValidateReceiver(previous);
+            if(!previous.Clock.Reaction.TerminalRequested||previous.Life<=c.Hit.Damage)
+                throw new ArgumentException("Unproved prior settlement or KO.");
+        }
+        return new(c,c.InitialClock,c.ReceiverX,f.PriorReceiver?.Life??_d.GetProperty("receiverLife").GetInt32(),
+            f.PriorReceiver?.AttackerPower??0,f.PriorReceiver?.ReceiverPower??0,0,c.AttackerFreeze,false,f);
     }
     private SourceRugalReceiverStep Advance(SourceRugalReceiverFrame f)
     {
@@ -112,24 +138,28 @@ public sealed class SourceRugalContactProgram
         uint dx=f.Contact.ReceiverFacing==1?step.Reaction.LocalDisplacementX:SourceFloat32.Negate(step.Reaction.LocalDisplacementX);
         var after=f with{Clock=step.After,PositionX=SourceFloat32.Add(f.PositionX,dx),
             Life=f.Paid?f.Life:f.Life-f.Contact.Hit.Damage,
-            AttackerPower=f.Paid?f.AttackerPower:f.Contact.Hit.HitPower,
-            ReceiverPower=f.Paid?f.ReceiverPower:f.Contact.Hit.GivePower,
+            AttackerPower=f.Paid?f.AttackerPower:checked(f.AttackerPower+f.Contact.Hit.HitPower),
+            ReceiverPower=f.Paid?f.ReceiverPower:checked(f.ReceiverPower+f.Contact.Hit.GivePower),
             Elapsed=f.Elapsed+1,AttackerFreeze=Math.Max(0,f.AttackerFreeze-1),Paid=true};
         return new(after,step.Reaction);
     }
-    public SourceRugalReceiverStep StepReceiver(SourceRugalReceiverFrame f)
+    internal void ValidateReceiver(SourceRugalReceiverFrame f)
     {
         var c=f.Contact;
         SourceRugalOwnedSession.ValidateFrame(f.Origin);
         Verify(f.Origin,c);
         if(f.Origin.PendingContact!=c||c.Product!=Digest||f.Elapsed is <0 or >120||c.Hit.Damage is <74 or >81||
            c.Hit.SoundGroup!=5||c.Hit.SoundSample is not(0 or 10)||c.Hit.HitPower!=59||c.Hit.GuardPower!=59||c.Hit.GivePower!=15||c.Hit.GiveGuardPower!=15||
-           Find(c.Frame,c.AttackerSeat,c.AttackerX,c.ReceiverX,7,c.Hit)!=c)
+           Find(c.Frame,c.AttackerSeat,c.AttackerX,c.ReceiverX,_activation+1,c.Hit,f.Origin.PeerIdle is {} idle?idle.AirTime-1:null)!=c)
             throw new ArgumentException("Unproved receiver continuation.");
-        var expected=new SourceRugalReceiverFrame(c,c.InitialClock,c.ReceiverX,_d.GetProperty("receiverLife").GetInt32(),0,0,0,c.AttackerFreeze,false,f.Origin);
+        var expected=Initial(f.Origin,c);
         for(int n=0;n<f.Elapsed;n++)expected=Advance(expected).After;
-        if(f!=expected||f.Clock.Reaction.TerminalRequested)
-            throw new ArgumentException("Unproved or terminal receiver cursor.");
+        if(f!=expected)throw new ArgumentException("Unproved receiver cursor.");
+    }
+    public SourceRugalReceiverStep StepReceiver(SourceRugalReceiverFrame f)
+    {
+        ValidateReceiver(f);
+        if(f.Clock.Reaction.TerminalRequested)throw new ArgumentException("Terminal receiver cursor.");
         return Advance(f);
     }
 }

@@ -18,6 +18,8 @@ public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceO
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? Receiver{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? PeerIdleProduct{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalPeerIdleFrame? PeerIdle{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatContact{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? PriorReceiver{get;init;}
 }
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
@@ -26,10 +28,10 @@ public sealed class SourceRugalOwnedSession
     private const string HorizontalDigest="b576d1f94d669ddc90af5cff61588c4dd3a4ffa45827cc6bbb84f89968395337";
     private readonly SourceRugalGlobalPrefix _global;
     private readonly SourceOwnedCommonMotionProgram _motion;
-    private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;private readonly SourceRugalContactProgram? _contact;private readonly bool _continueContact;private readonly SourceRugalPeerIdleProgram? _peerIdle;
-    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null,bool continueContact=false,SourceRugalPeerIdleProgram? peerIdle=null)
-    { _peerIdle=peerIdle;_continueContact=continueContact;_contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
-    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null,bool continueContact=false,byte[]? peerIdle=null)
+    private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;private readonly SourceRugalContactProgram? _contact;private readonly bool _continueContact;private readonly SourceRugalPeerIdleProgram? _peerIdle;private readonly bool _repeatContact;
+    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null,bool continueContact=false,SourceRugalPeerIdleProgram? peerIdle=null,bool repeatContact=false)
+    { _repeatContact=repeatContact;_peerIdle=peerIdle;_continueContact=continueContact;_contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
+    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null,bool continueContact=false,byte[]? peerIdle=null,bool repeatContact=false)
     {
         if(Convert.ToHexString(SHA256.HashData(global)).ToLowerInvariant()!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            Convert.ToHexString(SHA256.HashData(horizontal)).ToLowerInvariant()!=HorizontalDigest)
@@ -41,8 +43,8 @@ public sealed class SourceRugalOwnedSession
         int Window(string name)=>int.Parse(commands.Single(c=>c.GetProperty("role").GetString()==name)
             .GetProperty("time").GetString()!,CultureInfo.InvariantCulture);
         var contactProgram=contact is null?null:SourceRugalContactProgram.Parse(normal??throw new ArgumentException("Missing contact attacker."),contact);
-        if(peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
-        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact,peerIdle is null?null:new(peerIdle));
+        if(repeatContact&&peerIdle==null||peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
+        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact,peerIdle is null?null:new(peerIdle),repeatContact);
     }
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -52,7 +54,7 @@ public sealed class SourceRugalOwnedSession
             throw new ArgumentException("Unproved owned entry.");
         int facing=seat==0?1:-1;
         var f=new SourceRugalOwnedFrame(_global.Start(seat,seat+100,101-seat,mirror?"RUGAL":"Krizalid",mirror?"fxm508":"Nyankoro",seed),
-            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest,ContinueContact=_continueContact,PeerIdleProduct=_peerIdle is null?null:SourceRugalPeerIdleProgram.Digest};
+            _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest,ContinueContact=_continueContact,PeerIdleProduct=_peerIdle is null?null:SourceRugalPeerIdleProgram.Digest,RepeatContact=_repeatContact};
         ValidateFrame(f);return f;
     }
     private static uint Gap(SourceRugalOwnedFrame f)
@@ -99,7 +101,7 @@ public sealed class SourceRugalOwnedSession
         if(f.ContinueContact&&f.ContactProduct==null||f.Receiver is {} rx&&(!f.ContinueContact||f.PendingContact!=rx.Contact||
            rx.Origin.PendingContact!=rx.Contact||!rx.Origin.ContinueContact||rx.Origin.Receiver!=null||
            rx.Elapsed is <1 or >22||rx.Contact.Frame+1+rx.Elapsed+Math.Max(0,(f.PeerIdle?.Time??1)-1)!=n||rx.PositionX!=f.PeerX||!rx.Paid||
-           rx.Life!=1200-rx.Contact.Hit.Damage||rx.AttackerPower!=59||rx.ReceiverPower!=15||
+           rx.Life!=(f.PriorReceiver?.Life??1200)-rx.Contact.Hit.Damage||rx.AttackerPower!=(f.PriorReceiver?.AttackerPower??0)+59||rx.ReceiverPower!=(f.PriorReceiver?.ReceiverPower??0)+15||
            rx.AttackerFreeze!=Math.Max(0,10-rx.Elapsed)||rx.Clock.ActiveTicks!=rx.Elapsed-(rx.Clock.Reaction.TerminalRequested?1:0)||
            rx.Clock.Reaction.TerminalRequested!=(rx.Elapsed==22)||rx.Clock.Reaction.State!=(rx.Elapsed<=11?5000:5001)||
            rx.Clock.Shake!=Math.Max(0,11-rx.Elapsed)||rx.Clock.Hit!=Math.Max(-1,10-Math.Max(0,rx.Clock.ActiveTicks-10))||
@@ -107,12 +109,22 @@ public sealed class SourceRugalOwnedSession
            (f.PeerIdle is null||f.PeerIdle.Value.Time<=1)&&
            (f.Motion!=(rx.Origin.Motion with{Time=7+Math.Max(0,rx.Elapsed-10),AirTime=7+Math.Max(0,rx.Elapsed-10)})||f.Normal?.ActiveHit!=rx.Contact.Hit)))
             throw new ArgumentException("Unproved recovery host cursor.");
+        if(f.RepeatContact&&f.PeerIdleProduct==null||f.PriorReceiver is {} old&&(!f.RepeatContact||
+           !old.Paid||!old.Clock.Reaction.TerminalRequested||old.Elapsed!=22||old.Origin.PriorReceiver!=null||!old.Origin.RepeatContact||
+           old.Life!=1200-old.Contact.Hit.Damage||old.AttackerPower!=59||old.ReceiverPower!=15||
+           old.Contact.AttackerSeat!=seat||old.Origin.Global.Random.InitialSeed!=f.Global.Random.InitialSeed||
+           old.Contact.Frame+23>=n||f.Receiver!=null&&(f.Receiver.Origin.PriorReceiver?.Contact!=old.Contact||f.Receiver.Origin.PriorReceiver?.Life!=old.Life)))
+            throw new ArgumentException("Unproved prior paid contact.");
+        bool between=f.PriorReceiver!=null&&f.Receiver==null;
+        if(between&&(f.PeerIdle==null||f.Motion.State!=200||f.Motion.Time is <1 or >7||f.Normal?.Completed!=f.PriorReceiver!.Origin.Normal!.Completed+1||
+           f.PeerX!=f.PriorReceiver.PositionX||
+           f.PriorReceiver.Contact.Frame+22+f.PeerIdle.Value.Time!=n))throw new ArgumentException("Unproved second attack cursor.");
         if(f.PeerIdleProduct!=null&&(f.PeerIdleProduct!=SourceRugalPeerIdleProgram.Digest||!f.ContinueContact)||
-           f.PeerIdle is {} idle&&(f.PeerIdleProduct==null||f.Receiver?.Clock.Reaction.TerminalRequested!=true||
+           f.PeerIdle is {} idle&&(f.PeerIdleProduct==null||!between&&f.Receiver?.Clock.Reaction.TerminalRequested!=true||
            idle.Time is <1 or >121||idle.Animation!=0||idle.AirTime!=(idle.Time-1)%SourceRugalPeerIdleProgram.IdleDuration+1||
            idle.AnimTime!=idle.AirTime-SourceRugalPeerIdleProgram.IdleDuration||idle.PositionX!=f.PeerX||idle.Facing!=-f.Motion.Facing||
-           idle.Time==2&&(f.Motion.State!=200||f.Motion.Time!=20||f.Normal?.ActiveHit!=f.Receiver.Contact.Hit)||
-           idle.Time>=3&&(f.Motion.State is not(0 or 20)||f.Normal?.ActiveHit!=null||f.Normal?.Completed!=f.Receiver.Origin.Normal!.Completed+1)))
+           !between&&idle.Time==2&&(f.Motion.State!=200||f.Motion.Time!=20||f.Normal?.ActiveHit!=f.Receiver!.Contact.Hit)||
+           !between&&idle.Time>=3&&(f.Motion.State is not(0 or 20)||f.Normal?.ActiveHit!=null||f.Normal?.Completed!=f.Receiver!.Origin.Normal!.Completed+1)))
             throw new ArgumentException("Unproved peer idle continuation.");
         float gap=Float(Gap(f));
         if(gap<80||gap>380||!float.IsFinite(gap)||MathF.Abs(Float(f.Motion.PositionX))>1000||MathF.Abs(Float(f.PeerX))>1000)
@@ -121,13 +133,23 @@ public sealed class SourceRugalOwnedSession
     public SourceRugalOwnedStep Step(SourceRugalOwnedFrame f,InputBits raw)
     {
         ValidateFrame(f);int n=f.Global.Command.Frame;
-        if(f.ContinueContact!=_continueContact||(f.PeerIdleProduct!=null)!=(_peerIdle!=null))throw new ArgumentException("Foreign contact continuation mode.");
+        if(f.RepeatContact!=_repeatContact||f.ContinueContact!=_continueContact||(f.PeerIdleProduct!=null)!=(_peerIdle!=null))throw new ArgumentException("Foreign contact continuation mode.");
         if(f.PendingContact!=null)
         {
-            if(f.PeerIdle!=null&&_peerIdle!=null)return StepAfterReceiver(f,raw);
+            if(f.Receiver?.Clock.Reaction.TerminalRequested==true&&f.PeerIdle!=null&&_peerIdle!=null)
+            {
+                if(raw==InputBits.LightPunch&&_repeatContact&&f.PriorReceiver is null&&f.Motion.State==0)
+                {
+                    _contact!.ValidateReceiver(f.Receiver);
+                    _contact.RequireSecondContact(f);
+                    return StepSecondAttack(f with{PriorReceiver=f.Receiver,Receiver=null,PendingContact=null},raw,true);
+                }
+                return StepAfterReceiver(f,raw);
+            }
             if(!_continueContact||raw!=InputBits.None)throw new ArgumentException("Contact acquired; unsupported continuation.");
             return StepContactRecovery(f);
         }
+        if(f.PriorReceiver!=null&&f.Receiver==null)return StepSecondAttack(f,raw,false);
         if((f.ContactProduct!=null)!=(_contact!=null)||n>=600||(f.Normal is not null)!=(_normal is not null)||raw is not(InputBits.None or InputBits.Left or InputBits.Right)&&!(_normal!=null&&raw==InputBits.LightPunch))
             throw new ArgumentException("Unproved horizontal raw input.");
         bool attacking=f.Motion.State==200,press=raw==InputBits.LightPunch;
@@ -167,7 +189,7 @@ public sealed class SourceRugalOwnedSession
         // Native seat order: the receiver may run first. Power is paid at
         // actionRun's tail, hence this root reads its prior own power.
         var seen=f.Global.Command.Seat==0?prior:receiver;
-        var observed=new SourceRugalPostHitObservation(seen,prior.AttackerPower,prior.Elapsed<=1?0:prior.AttackerPower,1+Math.Max(0,prior.Elapsed-10));
+        var observed=new SourceRugalPostHitObservation(seen,prior.AttackerPower,prior.Elapsed<=1?(f.PriorReceiver?.AttackerPower??0):prior.AttackerPower,1+Math.Max(0,prior.Elapsed-10));
         uint gap=Gap(f with{PeerX=seen.PositionX});
         var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
         var result=_global.StepOwned(f.Global,new(2,prior.AttackerFreeze>0,false,"S",f.Palette,0,0,[]),geometry,_motion,f.Motion,0,_normal,observed);
@@ -180,12 +202,13 @@ public sealed class SourceRugalOwnedSession
     private SourceRugalOwnedStep StepAfterReceiver(SourceRugalOwnedFrame f,InputBits raw)
     {
         var peer=f.PeerIdle!.Value;var receiver=f.Receiver!;
+        if(_repeatContact)_contact!.ValidateReceiver(receiver);
         bool attacking=f.Motion.State==200;
         if(peer.Time>=121||raw is not(InputBits.None or InputBits.Left or InputBits.Right)||attacking&&raw!=InputBits.None)
             throw new ArgumentException("Unproved post-return input or scope.");
         var nextPeer=_peerIdle!.Step(peer);
         var seen=f.Global.Command.Seat==0?peer:nextPeer;
-        var observed=new SourceRugalPostHitObservation(receiver,59,59,attacking?1+Math.Max(0,receiver.Elapsed-10)+peer.Time-1:0,false,seen);
+        var observed=new SourceRugalPostHitObservation(receiver,receiver.AttackerPower,receiver.AttackerPower,attacking?1+Math.Max(0,receiver.Elapsed-10)+peer.Time-1:0,false,seen);
         int n=f.Global.Command.Frame;
         int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*f.Motion.Facing;
         bool edge=dir!=0&&dir!=f.LastDirection;
@@ -203,6 +226,25 @@ public sealed class SourceRugalOwnedSession
         var next=f with{Global=result.Global.After,Motion=result.Motion.After,PeerIdle=nextPeer,LastDirection=dir,
             LastForward=edge&&dir==1?n:f.LastForward,LastBack=edge&&dir==-1?n:f.LastBack,PreviousState=returned?200:prior,
             Normal=f.Normal! with{Held=false,Completed=f.Normal.Completed+(returned?1:0),ActiveHit=returned?null:f.Normal.ActiveHit}};
+        ValidateFrame(next);
+        return new(next,result.Global,result.Motion,Array.AsReadOnly(commands),gap);
+    }
+    private SourceRugalOwnedStep StepSecondAttack(SourceRugalOwnedFrame f,InputBits raw,bool starting)
+    {
+        if(!_repeatContact||f.PriorReceiver is not {} previous||f.PeerIdle is not {} peer||
+           (starting?raw!=InputBits.LightPunch:raw!=InputBits.None))
+            throw new ArgumentException("Unproved second physical input.");
+        _contact!.ValidateReceiver(previous);
+        var nextPeer=_peerIdle!.Step(peer);var seen=f.Global.Command.Seat==0?peer:nextPeer;
+        var observed=new SourceRugalPostHitObservation(previous,previous.AttackerPower,previous.AttackerPower,0,false,seen);
+        string[] commands=starting?["x","holdx"]:[];
+        uint gap=Gap(f);
+        var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
+        var result=_global.StepOwned(f.Global,new(2,false,starting,"S",f.Palette,0,0,commands),geometry,_motion,f.Motion,0,_normal,observed);
+        var next=f with{Global=result.Global.After,Motion=result.Motion.After,PeerIdle=nextPeer,
+            PreviousState=starting?f.Motion.State:f.PreviousState,Normal=f.Normal! with{Held=starting,ActiveHit=result.Global.Normal?.Hit??f.Normal.ActiveHit}};
+        if(_contact!.Probe(next) is {} c){_contact.Verify(next,c);next=next with{PendingContact=c};}
+        if(next.Motion.Time>=7&&next.PendingContact==null)throw new ArgumentException("Expected source contact not acquired.");
         ValidateFrame(next);
         return new(next,result.Global,result.Motion,Array.AsReadOnly(commands),gap);
     }
