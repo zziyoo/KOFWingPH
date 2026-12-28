@@ -11,7 +11,7 @@ public sealed record SourceRugalPrefixValue(int? Integer,uint? FloatBits);
 public sealed record SourceRugalPrefixRequest(int Site,string Kind,int Id,string? Flag=null,IReadOnlyList<SourceRugalPrefixValue>? Arguments=null);
 /// <summary>Observed native relative X and quiet peer helper count; first
 /// round ground stationary peer, no attack/defense or actual hit clock.</summary>
-public sealed record SourceRugalQuietGeometry(int Gap,int EnemyHelpers,int GameTime,int RootTime=0,int PreviousState=0,int EnemyVar11=0);
+public sealed record SourceRugalQuietGeometry(int Gap,int EnemyHelpers,int GameTime,int RootTime=0,int PreviousState=0,int EnemyVar11=0,uint? PreciseGap=null);
 public sealed record SourceRugalPrefixFrame(string Product,int Phase,SourceCommandSliceFrame Command,IReadOnlyList<int> IntBank,IReadOnlyList<uint> FloatBank,SourceRandomState Random,IReadOnlyList<SourceRugalPrefixHud> Hud,int LastGameTime=-1);
 public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCommandSliceStep Command,int Visited,IReadOnlyList<SourceRugalPrefixRequest> Requests);
 
@@ -62,7 +62,22 @@ public sealed class SourceRugalGlobalPrefix
     private static uint Bits(float f)=>BitConverter.SingleToUInt32Bits(f);
     private static float Float(uint f)=>BitConverter.UInt32BitsToSingle(f);
     public SourceRugalPrefixStep Step(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,SourceRugalQuietGeometry? geometry=null)
+        =>StepCore(f,i,rootState,geometry,null,default,0,out _);
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepOwned(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction)
     {
+        if(!_all||program.Owner!="Rugal2002"||i.RootHitPause||i.Phase!=2||!i.Control||
+           geometry.PreciseGap is null||prepared.Time!=geometry.RootTime)
+            throw new ArgumentException("Unproved owned Rugal composition.");
+        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion);
+        return(result,motion);
+    }
+    private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
+        SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion)
+    {
+        motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
@@ -71,7 +86,7 @@ public sealed class SourceRugalGlobalPrefix
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||geometry.PreviousState is not(0 or 20)||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||geometry.PreviousState is not(0 or 20)||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -117,7 +132,7 @@ public sealed class SourceRugalGlobalPrefix
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
                 "palno"=>i.Palette,"power"=>0,"time"=>enemy?0:geometry?.RootTime??0,
                 "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
-                "p2dist x" when _full=>(float)geometry!.Gap,"p2bodydist y" when _full=>0f,
+                "p2dist x" when _full=>geometry!.PreciseGap is uint gapBits?Float(gapBits):(float)geometry.Gap,"p2bodydist y" when _full=>0f,
                 "vel x" or "vel y" when _full&&enemy=>0f,
                 "numhelper" when _full&&enemy=>geometry!.EnemyHelpers,"numproj" when _full&&enemy=>0,
                 "numproj" when _all&&!enemy=>0,
@@ -265,11 +280,19 @@ public sealed class SourceRugalGlobalPrefix
         if(_all)RunRows(_minusThree,-3);
         RunRows(_rows,-2);
         if(_all)RunRows(_minusOne,-1);
+        // The positive body is due after all three negative lists and
+        // before the selected child body's turn. The global bank used by
+        // State 0 is the bank written this very tick, not a shadow copy.
+        if(motionProgram is not null)
+            motion=motionProgram.StepPrepared(prepared with{Var10=bank[10],Var30=bank[30]},direction);
         // The existing selected child host independently evaluates the same
         // pure bank writes and creator gate from the original checkpoint.
         // Only its one committed identity allocation/child phase survives;
         // this prefix does not allocate or execute that helper a second time.
-        var child=_slice.Step(f.Command,_full?i with{Var58=bank[58]}:i);
+        var childInput=_full?i with{Var58=bank[58]}:i;
+        if(motionProgram is not null)childInput=childInput with
+            {Commands=i.Commands.Where(x=>x is not("holdfwd" or "holdback" or "fwd" or "back")).ToArray()};
+        var child=_slice.Step(f.Command,childInput);
         if((child.After.Var27??0)!=bank[27]||child.Births!=birth)
             throw new ArgumentException("Contiguous source/selected child order mismatch.");
         bank[12]=child.After.Parent12??0;

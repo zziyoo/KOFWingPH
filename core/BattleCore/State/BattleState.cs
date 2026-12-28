@@ -35,6 +35,7 @@ public sealed record BattleState
     public SourceOpeningTimeline? SourceOpening {get;init;}
     internal void ValidateActualNeutralHost()
     {
+        Simulation.BattleSimulation.ValidateRugalOwnedHost(this);
         if(Fighters.All(f=>f.SourceActualNeutralHost is null))return;
         if(StateVersion!=CurrentStateVersion||Round.IsFinished||RoundOutro.IsActive||ScriptedPause.IsActive||SuperPause.IsActive||
             SourceRandom is not {} rng||rng.Draws<2L*Frame-(Fighters[0].SourceActualNeutralHost?.Root.Session??[]).Sum(h=>Math.Clamp(h.Origin?.InitialFreeze??0,0,90))-Fighters.Sum(f=>f.SourceActualNeutralHost is {ContactRecovery:true,Root.Hit:{Origin:not null} h}?Math.Min(Math.Max(0,h.Clock.ActiveTicks),Math.Clamp(h.Origin!.InitialFreeze,0,90)):0)||rng.Draws>(Fighters[0].SourceActualNeutralHost?.QuietSource==true||Fighters[0].SourceActualNeutralHost?.MixedNeutral==true?128L:6L)*Frame||SourceObjects is not null||Projectiles.Count!=0||

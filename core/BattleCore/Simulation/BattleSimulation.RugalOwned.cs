@@ -1,0 +1,78 @@
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+namespace NewKOF.BattleCore.Simulation;
+
+public sealed partial class BattleSimulation
+{
+    private SourceRugalOwnedSession? _rugalOwned {get;init;}
+    public static BattleSimulation ForRugalOwned(SourceRugalOwnedSession source,StageDefinition stage)
+    {
+        ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
+        if(stage.MinimumFighterSeparation>FixedPoint.FromInt(80)||stage.MaximumFighterSeparation is not null)
+            throw new ArgumentException("Unproved quiet stage.");
+        var carrier=new FighterDefinition("HiddenRugalOwnedCarrier",[],[]);
+        return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_rugalOwned=source};
+    }
+    public BattleState CreateRugalOwnedStart(int seat,float actorX,float peerX,bool mirror,int seed,int palette,int gameTimeOrigin=1)
+    {
+        if(_rugalOwned is not {} source)throw new ArgumentException("No explicit Rugal source host.");
+        var f=source.Start(seat,actorX,peerX,mirror,seed,palette,gameTimeOrigin);
+        return RugalState(f);
+    }
+    private static FighterState[] RugalProjection(SourceRugalOwnedFrame f)
+    {
+        int seat=f.Global.Command.Seat;
+        if(seat is not(0 or 1))throw new ArgumentException("Invalid owning seat.");
+        int peerLife=(f.Global.Command.EnemyName,f.Global.Command.EnemyAuthor) switch
+        {
+            ("RUGAL","fxm508")=>1000,("Krizalid","Nyankoro")=>1200,
+            _=>throw new ArgumentException("Foreign quiet peer.")
+        };
+        var a=new FighterState[2];
+        int facing=seat==0?1:-1;
+        a[seat]=new FighterState(seat,1000,1000,SourceFloat32.Project(f.Motion.PositionX),FixedPoint.Zero,
+            (Facing)facing,LogicStateTicks:f.Motion.Time){SourceRugalOwnedHost=f};
+        a[1-seat]=new FighterState(1-seat,peerLife,peerLife,SourceFloat32.Project(f.PeerX),FixedPoint.Zero,(Facing)(-facing));
+        return a;
+    }
+    internal static void ValidateRugalOwnedHost(BattleState s)
+    {
+        var owned=s.Fighters.Where(x=>x.SourceRugalOwnedHost is not null).ToArray();
+        if(owned.Length==0)return;
+        if(owned.Length!=1||owned[0].SourceRugalOwnedHost is not {} f||f.Global.Command.Frame!=s.Frame||
+           s.StateVersion!=BattleState.CurrentStateVersion||s.Round.IsFinished||s.RoundOutro.IsActive||s.ScriptedPause.IsActive||
+           s.SuperPause.IsActive||s.SourceObjects is not null||s.Projectiles.Count!=0||s.NextProjectileId!=1||
+           s.PendingThrow is not null||s.ThrowLock is not null||s.RootThrow is not null||s.ImportedThrow is not null||s.NormalThrow is not null||
+           s.TargetAcquisitions is not null||s.SourceTargets is not null||s.SourceTargetedBy is not null||s.SourceTargetRoundSerial is not null||
+           s.SourceTargetSelection is not null||s.SourceOpening is not null||s.SourceGameTimeBase is not null||s.RoundTimerRemainingFrames is not null||
+           s.SourceRandom!=f.Global.Random)
+            throw new ArgumentException("Ambiguous or invalid Rugal root frame.");
+        SourceRugalOwnedSession.ValidateFrame(f);
+        var expected=RugalProjection(f);
+        for(int i=0;i<2;i++)
+            if(s.Fighter(i)!=expected[i])throw new ArgumentException("Unproved Rugal fighter projection.");
+    }
+    private BattleState RugalState(SourceRugalOwnedFrame f)
+    {
+        var fighters=RugalProjection(f);
+        foreach(var actor in fighters)
+            if(actor.PositionX<_stage.MinX+FixedPoint.FromInt(40)||actor.PositionX>_stage.MaxX-FixedPoint.FromInt(40))
+                throw new ArgumentException("Unproved wall interaction.");
+        var s=new BattleState(f.Global.Command.Frame,fighters,BattleState.CurrentStateVersion){SourceRandom=f.Global.Random};
+        ValidateRugalOwnedHost(s);return s;
+    }
+    private BattleStepResult StepRugalOwned(BattleState state,FrameInput input)
+    {
+        ValidateRugalOwnedHost(state);
+        if(input.Frame!=state.Frame||state.Fighters.SingleOrDefault(x=>x.SourceRugalOwnedHost is not null).SourceRugalOwnedHost is not {} f)
+            throw new ArgumentException("Unproved owned source entry.");
+        int seat=f.Global.Command.Seat;
+        if(input.ForPlayer(1-seat)!=InputBits.None||state.Fighters.Any(x=>x.PositionX<_stage.MinX+FixedPoint.FromInt(40)||x.PositionX>_stage.MaxX-FixedPoint.FromInt(40)))
+            throw new ArgumentException("Unproved quiet peer input or wall.");
+        var step=_rugalOwned!.Step(f,input.ForPlayer(seat));
+        var next=RugalState(step.After);
+        return new(state.Frame,next.Frame,input,next){RugalOwnedSchedule=step};
+    }
+}

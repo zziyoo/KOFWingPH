@@ -66,7 +66,7 @@ public sealed class SourceOwnedCommonMotionProgram
     private void Validate(SourceOwnedMotionFrame f)
     {
         if(f.Owner!=_owner||f.State is not(0 or 20)||f.Time<0||f.Time>=1000000||
-           f.Facing is not(-1 or 1)||f.Var10 is not(0 or 2)||f.Var30 is not(0 or 1)||
+           f.Facing is not(-1 or 1)||f.Var10 is not(0 or 2)||(_owner=="Rugal2002"?f.Var30 is <0 or >=1000000:f.Var30 is not(0 or 1))||
            !_air.TryGetValue(f.Animation,out var a)||f.AirTime<0||f.AirTime>a.Duration)
             throw new ArgumentException("Unproved owned common frame.");
         SourceFloat32.Bound(f.PositionX,Bits(1000000));SourceFloat32.Bound(f.VelocityX,Bits(4));

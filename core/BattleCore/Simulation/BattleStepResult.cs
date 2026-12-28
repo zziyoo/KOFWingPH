@@ -16,6 +16,8 @@ public sealed record BattleStepResult
     /// <summary>Optional execution diagnostics. Never fed to the next tick or replay input.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<Combat.SourceOwnedSchedule>? OwnedSchedule { get; internal init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Combat.SourceRugalOwnedStep? RugalOwnedSchedule {get;internal init;}
     internal Combat.HitDecision? ReceiverObservation { get; init; }
 
     /// <summary>推进后的逻辑帧号。</summary>
