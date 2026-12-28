@@ -129,7 +129,7 @@ public sealed partial class BattleSimulation
         var step=_rugalOwned!.Step(f,input.ForPlayer(seat));
         var next=RugalState(step.After);
         var events=f.WideNormalSet?.Repeat is {Elapsed:0}&&step.After.WideNormalSet?.Repeat is {Elapsed:1,Contact:not null} rep?
-            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-200",rep.Contact.Latch.Hit.Damage)}:
+            new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,$"source-state-{rep.Cursor.OriginalState}",rep.Contact.Latch.Hit.Damage)}:
             f.Receiver==null&&step.After.Receiver is {Paid:true} rx?
             new[]{new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame),BattleEventType.Hit,seat,1-seat,"source-state-200",rx.Contact.Hit.Damage)}:
             f.FarNormalSet?.Receiver==null&&step.After.FarNormalSet?.Receiver is {Elapsed:1} paid?

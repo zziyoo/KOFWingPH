@@ -35,7 +35,7 @@ internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame? Cl
     internal string Posture=>Trip?.Posture??"S";
     internal string MoveType=>Trip?.MoveType??(Terminal?"I":"H");
 }
-internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null,int SecondState=0)
+internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null,int SecondState=0,bool PriorTripWake=false)
 {
     internal SourceRugalPostHitObservation(SourceRugalReceiverFrame peer,int power,int priorHudPower,int contactAge,bool targetActive=true,SourceRugalPeerIdleFrame? idle=null)
         :this(new SourceRugalObservedReceiver(peer.Clock,peer.Life,peer.ReceiverPower,peer.Paid,peer.Contact.Hit.Damage),power,priorHudPower,contactAge,targetActive,idle){}
@@ -164,7 +164,7 @@ public sealed class SourceRugalGlobalPrefix
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideNormal(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
         SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
-        SourceRugalNormalSetFrame body,bool entering,SourceOwnedCrouchProgram crouchProgram,SourceRugalPostHitObservation? repeat=null)
+        SourceRugalNormalSetFrame body,bool entering,SourceOwnedCrouchProgram crouchProgram,SourceRugalPostHitObservation? repeat=null,bool matrix=false)
     {
         bool crouch=body.OriginalState>=400;
         string button=(body.Raw&~InputBits.Down) switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
@@ -177,9 +177,9 @@ public sealed class SourceRugalGlobalPrefix
            entering&&(before.State!=(crouch?11:0)||body.Time!=0)||
            !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
             throw new ArgumentException("Unproved wide normal scheduler scope.");
-        if(repeat!=null&&(body.OriginalState!=200||repeat.TargetActive||!repeat.Peer.Terminal||repeat.Idle==null||repeat.ContactAge!=0||repeat.Peer.HitCount!=1))throw new ArgumentException("Unproved second normal input history.");
+        if(repeat!=null&&((matrix?body.OriginalState is not(200 or 210 or 220 or 400 or 410 or 420):body.OriginalState!=200)||repeat.TargetActive||!repeat.Peer.Terminal||repeat.Idle==null||repeat.ContactAge!=0||(!matrix&&repeat.Peer.HitCount!=1)))throw new ArgumentException("Unproved second normal input history.");
         var pass=new NormalSetPass(normals,body,entering,true,crouchProgram);
-        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:repeat,setPass:pass,freshRepeat:repeat!=null);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:repeat,setPass:pass,freshRepeat:repeat!=null,wideIdleReturn:matrix);
         return(result,motion,pass.Receipt??throw new ArgumentException("Wide source body not executed."));
     }
 
@@ -299,7 +299,7 @@ public sealed class SourceRugalGlobalPrefix
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!((setPass!=null||farIdle)&&geometry.PreviousState is 200 or 210 or 220 or 230)&&!(setPass?.Wide==true&&geometry.PreviousState is 10 or 11 or 12)&&!(wideIdleReturn&&geometry.PreviousState is 205 or 215 or 225 or 235))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!((setPass!=null||farIdle)&&geometry.PreviousState is 200 or 210 or 220 or 230)&&!(setPass?.Wide==true&&geometry.PreviousState is 10 or 11 or 12)&&!(wideIdleReturn&&geometry.PreviousState is 205 or 215 or 225 or 235)&&!(freshRepeat&&wideIdleReturn&&geometry.PreviousState is 400 or 410 or 420 or 430))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -309,7 +309,7 @@ public sealed class SourceRugalGlobalPrefix
         {
             int v=f.IntBank[n];bool ok=n switch
             {
-                9 when postHit?.Peer.Trip!=null=>v is 0 or 1,37 when postHit?.Peer.Trip!=null=>v is >=0 and <=80,15 or 17 when postHit?.Peer.Trip!=null=>v is 0 or -16,12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
+                9 when postHit?.Peer.Trip!=null=>v is 0 or 1,37 when postHit?.Peer.Trip!=null=>v is >=0 and <=80,15 or 17 when postHit?.Peer.Trip!=null||postHit?.PriorTripWake==true=>v is 0 or -16,12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
                 30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:postHit.Peer.Trip!=null?v is >=-1 and <=21:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17||postHit.SecondState==235&&v is 1 or 2)):v is >=-1 and <=18):v is >=-1 and <=10,
                 _=>v==0
             };
