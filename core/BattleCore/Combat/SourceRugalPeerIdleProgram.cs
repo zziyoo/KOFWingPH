@@ -34,11 +34,11 @@ internal sealed class SourceRugalPeerIdleProgram
             throw new ArgumentException("Unproved actual Trip return.");
         return Execute(new(0,c.Animation,c.AirTime,0,c.PositionX,c.Facing),5120);
     }
-    internal SourceRugalPeerIdleFrame Step(SourceRugalPeerIdleFrame f)
+    internal SourceRugalPeerIdleFrame Step(SourceRugalPeerIdleFrame f,int previous=5001)
     {
-        if(f.Time<1||f.Animation!=0||f.AirTime!=((f.Time-1)%_duration)+1||f.AnimTime!=f.AirTime-_duration)
+        if(previous is not(5001 or 5120)||f.Time<1||f.Animation!=0||f.AirTime!=((f.Time-1)%_duration)+1||f.AnimTime!=f.AirTime-_duration)
             throw new ArgumentException("Unproved idle cursor.");
-        return Execute(f);
+        return Execute(f,previous);
     }
     private SourceRugalPeerIdleFrame Execute(SourceRugalPeerIdleFrame f,int prev=5001)
     {

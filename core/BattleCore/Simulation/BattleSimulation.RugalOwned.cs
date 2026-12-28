@@ -74,6 +74,7 @@ public sealed partial class BattleSimulation
                 VelocityY=c.State==5071?SourceFloat32.Project(SourceFloat32.Negate(c.VelocityY)):FixedPoint.Zero,
                 StunRemainingFrames=c.State switch{5070=>c.Shake+1,5110=>Math.Max(1,c.Down),5120=>Math.Max(1,18-c.AirTime),_=>0}};
         }
+        if(f.WideNormalSet?.Tail is {} tail)a[1-seat]=a[1-seat] with{LogicState=FighterLogicState.Standing,LogicStateTicks=tail.Peer.Time};
         return a;
     }
     internal static void ValidateRugalOwnedHost(BattleState s)
