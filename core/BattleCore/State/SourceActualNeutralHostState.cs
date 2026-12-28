@@ -39,6 +39,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public bool MixedSession {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceOwnedRound? OwnedRound {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourcePublicRound? PublicRound {get;init;}
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
@@ -48,6 +50,11 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     };
     internal void ValidateProjection(FighterState fighter)
     {
+        if(PublicRound!=null)
+        {
+            PublicRound.Validate(this,fighter);
+            if(PublicRound.Countdown>0)return;
+        }
         if(OwnedRound is {} round)
         {
             round.CheckSeat(this,fighter);

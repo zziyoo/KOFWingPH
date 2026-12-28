@@ -17,6 +17,8 @@ public sealed record BattleStepResult
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<Combat.SourceOwnedSchedule>? OwnedSchedule { get; internal init; }
     [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<Combat.SourceActualRequest>? PublicOpeningRequests {get;internal init;}
+    [System.Text.Json.Serialization.JsonIgnore]
     public Combat.SourceRugalOwnedStep? RugalOwnedSchedule {get;internal init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public Combat.SourceRugalOpeningStep? RugalOpeningSchedule {get;internal init;}

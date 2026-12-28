@@ -17,6 +17,7 @@ public static partial class BattleCheckpoint
         bool sequence = version == BattleState.StrikeSequenceVersion;
         bool ownedRoot=false,rugalOwned=false,rugalNormal=false,rugalContact=false,rugalRecovery=false,rugalIdle=false,rugalRepeat=false,rugalOpening=false,rugalOpeningActive=false,rugalSpecialOpening=false,rugalCrouch=false,rugalFarNormal=false,rugalFarContact=false,rugalFarSettlement=false,rugalFarRecovery=false,rugalFarReturn=false,rugalWide=false,rugalWideSettlement=false,rugalWideRecovery=false,rugalWideEarlyReturn=false,rugalWideOpening=false,rugalWideTwoHit=false,rugalWideTwoHitSet=false,rugalWideTrip=false,rugalWideUnified=false,rugalWideContinuous=false,rugalWideRepeatOwned=false,rugalWideRepeatMatrix=false;
         bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,multiGround=false,special=false,capture=false;
+        bool publicRound=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
@@ -69,6 +70,7 @@ public static partial class BattleCheckpoint
             ownedBattle |= fighter.SourceActualNeutralHost?.OwnedRound is not null;
             ownedRoot |= fighter.SourceActualNeutralHost?.Root?.Owned is not null;
             actualNeutral |= fighter.SourceActualNeutralHost is not null;
+            publicRound |= fighter.SourceActualNeutralHost?.PublicRound!=null;
             actualNormal |= fighter.SourceActualNeutralHost?.Punch is not null;
             actualContact |= fighter.SourceActualNeutralHost?.ContactGeometry == true;
             actualSettlement |= fighter.SourceActualNeutralHost?.ContactSettlement == true;
@@ -120,6 +122,7 @@ public static partial class BattleCheckpoint
         if (ownedDuel) return "Q69/C/ActualMixedOwnedBattle";
         if (ownedBattle) return "Q69/C/ActualOwnedBattle";
         if (ownedRoot) return actualMixedNeutral?"Q66/C/ActualOwnedMixed":"Q66/C/ActualOwnedRoot";
+        if (publicRound) return "Q127/C/PublicOpeningSession";
         if (actualNeutral) return actualMixedSession?"Q63/C/ActualMixedSession":actualMixedRecovery?"Q62/C/ActualMixedRecovery":actualMixedPayment?"Q61/C/ActualMixedPayment":actualMixedContact?"Q60/C/ActualMixedContact":actualMixedWhiff?"Q59/C/ActualMixedWhiff":actualMixedNeutral?"Q58/C/ActualMixedNeutral":actualQuietSession?"Q57/C/ActualQuietNearFarSession":actualQuietSet?"Q56/C/ActualQuietNearFarSource":actualQuietNear?"Q56/C/ActualQuietNearSource":actualQuietAttack&&actualRecovery?"Q55/C/ActualQuietRecoverySource":actualQuietAttack&&actualSettlement?"Q54/C/ActualQuietSettlementSource":actualQuietAttack&&actualContact?"Q53/C/ActualQuietContactSource":actualQuietAttack?"Q52/C/ActualQuietAttackSource":actualQuietWalk?"Q51/C/ActualQuietWalkSource":actualQuiet?"Q50/C/ActualQuietSource":actualNearSet?"Q49/C/ActualNearNormalSetSession":actualNear?"Q49/C/ActualNearNormalSession":actualSet?"Q48/C/ActualNormalSetSession":actualAlternate?"Q47/C/ActualAlternateNormalSession":actualSession?"Q46/C/ActualContactSession":actualRecovery?"Q45/C/ActualContactRecovery":actualSettlement?"Q44/C/ActualContactSettlement":actualContact?"Q43/C/ActualContactGeometry":actualNormal?"Q42/C/ActualNormalAttackHost":"Q41/C/ActualNeutralHost";
         if (ordinaryHit) return "Q38/C/SourceGroundHitReaction";
         if (guardReaction) return guardMotion?(guardPayment?"Q34/C/SourceGuardMotion+Payment":"Q34/C/SourceGuardMotion"):

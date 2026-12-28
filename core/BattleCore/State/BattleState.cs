@@ -56,6 +56,14 @@ public sealed record BattleState
             SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
             Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
             throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
+        if(Fighters.Any(f=>f.SourceActualNeutralHost!.PublicRound!=null))
+        {
+            SourcePublicRound.ValidatePair(Fighters[0].SourceActualNeutralHost!,Fighters[1].SourceActualNeutralHost!,rng);
+            if(Fighters.Any(f=>f.SourceActualNeutralHost!.OwnedRound!=null))
+                throw new ArgumentException("Competing entry schedulers.");
+        }
+        else if(Fighters.Any(f=>f.SourceActualNeutralHost!.Root?.Owner==SourceMixedOpening.PublicDigest))
+            throw new ArgumentException("Missing public entry clocks.");
         if(Fighters.Any(f=>f.SourceActualNeutralHost!.OwnedRound!=null))
         {
             SourceOwnedRound.CheckPair(this,rng);

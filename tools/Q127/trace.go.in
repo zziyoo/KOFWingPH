@@ -1,0 +1,32 @@
+        fmt.Printf("STEP %d %d %d %d %d %d %d",tick,ka,kd,sys.randseed,sys.intro,sys.roundState(),len(sys.charList.runOrder))
+        for _, c := range []*Char{a,d} {
+            fmt.Printf(" %d/%d/%d/%d/%t/%08x/%08x/%d/%d/%d/%g/%d/%d", c.ss.no,c.ss.prevno,c.ss.time,c.animNo,
+                c.ctrl(),math.Float32bits(c.pos[0]),math.Float32bits(c.vel[0]),c.life,c.power,c.hitPauseTime,c.facing,
+                c.anim.curelem+1,c.anim.drawidx+1)
+            fmt.Print(":")
+            for i:=int32(0);i<60;i++ {
+                if v:=c.varGet(i).ToI();v!=0 {fmt.Printf("%d=%d,",i,v)}
+            }
+            fmt.Print(":")
+            for _,e:=range sys.explods[c.playerNo] {
+                if e.anim!=nil {fmt.Printf("%d=%d/%d,",e.animNo,e.id,e.time)}
+            }
+        }
+        fmt.Println(" "+q127Sounds+"-")
+        q127Sounds=""
+        tick++
+    }
+    for tick<208 {
+        var ka InputBits
+        if tick==124 {ka=IB_X}
+        if tick>=182 && tick<185 {
+            ka=IB_PL
+            if p0==1 {ka=IB_PR}
+        }
+        step(ka,0)
+    }
+}
+var q127Sounds string
+func q127Sound(c *Char,p *PlaySndParams) {
+    q127Sounds+=fmt.Sprintf("%d/%d/%d/%d,",c.playerNo,p.group,p.number,p.channel)
+}

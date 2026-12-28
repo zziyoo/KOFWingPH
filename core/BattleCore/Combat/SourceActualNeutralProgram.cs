@@ -248,7 +248,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     public SourceActualNeutralFrame Enter(int facing,float position,int[] bank,int power=0,int previous=0)
     {
-        if(_battle!=null)throw new ArgumentException("First round requires the owned battle host.");
+        if(_battle!=null||HasPublicEntry)throw new ArgumentException("First round requires its opening host.");
         if(HasQuietSource&&(power!=0||previous!=0||bank.Any(x=>x!=0)))throw new ArgumentException("Unproved quiet initial source bank.");
         var f=new SourceActualNeutralFrame(_owner,0,previous,0,0,0,facing,Bits(position),0,power,Array.AsReadOnly(bank.ToArray()));
         if(HasOwnedRoot)
@@ -316,10 +316,20 @@ public sealed partial class SourceActualNeutralProgram
         // Native actionPrepare runs before global -3/-2/-1. Control
         // and movement state are already selected when these triggers read them.
         var random=new SourceRandomFrame(pair.Random);var trace=new ActualRunTrace();
-        var a=ActRoot(f1,f2,input1,0,pair.Frame,pending,SourceFront,random,trace);
-        var b=ActRoot(f2,a,input2,1,pair.Frame,pending,SourceFront,random,trace);
+        // Sort before actionPrepare. A newly selected normal cannot jump
+        // the queue. A finishing attacker still runs ahead of an idle peer.
+        var a=f1;
+        var b=f2;
+        bool secondFirst=HasPublicEntry && RootPriority(pair.P2)>RootPriority(pair.P1);
+        if(secondFirst)b=ActRoot(f2,f1,input2,1,pair.Frame,pending,SourceFront,random,trace);
+        a=ActRoot(f1,b,input1,0,pair.Frame,pending,SourceFront,random,trace);
+        if(!secondFirst)b=ActRoot(f2,a,input2,1,pair.Frame,pending,SourceFront,random,trace);
         if(F(b.PositionX)-F(a.PositionX)<MinimumActualGap)throw new ArgumentException("Source movement reaches unlinked contact domain.");
-        if(pending is null&&FindContactBoundary(a,b,pair.Frame) is {} boundary)CommitActualHit(ref a,ref b,boundary);
+        if(pending is null&&FindContactBoundary(a,b,pair.Frame) is {} boundary)
+        {
+            CommitActualHit(ref a,ref b,boundary);
+            if(_publicEntry!=null)trace.requests.Add(_publicEntry.ContactSound(boundary,AttackState));
+        }
         Validate(a);Validate(b);
         return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,trace.draws,
             (f1.State!=pair.P1.State?1:0)+(f2.State!=pair.P2.State?1:0)+trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly()};
@@ -332,7 +342,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
@@ -343,6 +353,12 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(entry!=null && kind=="symbol")
+            {
+                if(key=="roundstate")return entry.Phase;
+                if(key=="ctrl")return entry.Control?1f:0f;
+                if(key=="animtime" && f.State is not (0 or 5900))return (float)(f.AirTime-entry.Body.Duration(f.State));
+            }
             if(prelude!=null && kind=="symbol")
             {
                 if(key=="roundstate")return (float)prelude.Phase;
@@ -455,6 +471,12 @@ public sealed partial class SourceActualNeutralProgram
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
                 if(battle==null && (c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean()))throw new ArgumentException("Reached excluded controller modifier.");
                 var kind=c.GetProperty("kind").GetString();var effect=c.GetProperty("effect");
+                if(entry!=null && state==-2 && lastSite==entry.Body.NoBarSite && kind=="assertspecial")
+                {
+                    entry.Hidden=true;
+                    trace.requests.Add(new(seat,state,lastSite,"aux"){Aux=new("nobardisplay",lastSite,1,0,0,0)});
+                    continue;
+                }
                 if(state==-1&&battle?.BeginCapture(lastSite,ref f)==true)return;
                 if(state==-1&&prelude?.Round?.BeginSpecial(lastSite,ref f,trace.requests)==true)return;
                 if(state==-1&&(battle??prelude?.Round)?.BeginGround(lastSite,ref f,trace.requests)==true)return;
@@ -560,6 +582,11 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if(entry!=null && f.State!=0)
+        {
+            f=entry.Body.Step(f,seat,true,trace.requests);
+            if(f.State!=0)return f;
+        }
         if(incoming!=null)
         {
             f=incoming.Advance(f);
@@ -643,7 +670,10 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            var tick=_quietStand!.Execute(new(f.Time,f.Animation,HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation),f.VelocityX,0,true,true,0));
+            int animTime=entry!=null && f.Time==0 && f.PreviousState!=0
+                ? f.AirTime-entry.Body.Duration(f.PreviousState)
+                : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);
+            var tick=_quietStand!.Execute(new(f.Time,f.Animation,animTime,f.VelocityX,0,entry?.Control??true,true,0));
             if(tick.RequestedState!=null||!HasQuietWalk&&tick.After.VelocityX!=0||tick.After.VelocityY!=0||tick.After.Animation!=0)
                 throw new ArgumentException("Unproved quiet positive state.");
             if(f.Animation!=tick.After.Animation)trace.animWrites++;
