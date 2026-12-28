@@ -7,8 +7,12 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>Persistent owned screen-effect receipt. This is not sprite playback.</summary>
 public sealed record SourceRugalPrefixHud(int Id,int Animation,int Site,string Anchor,int X,int Y,int Facing,int Priority,int OnTop,int OwnPal,int Pause,int SuperPause,uint ScaleX,uint ScaleY);
-public sealed record SourceRugalPrefixRequest(int Site,string Kind,int Id,string? Flag=null);
-public sealed record SourceRugalPrefixFrame(string Product,int Phase,SourceCommandSliceFrame Command,IReadOnlyList<int> IntBank,IReadOnlyList<uint> FloatBank,SourceRandomState Random,IReadOnlyList<SourceRugalPrefixHud> Hud);
+public sealed record SourceRugalPrefixValue(int? Integer,uint? FloatBits);
+public sealed record SourceRugalPrefixRequest(int Site,string Kind,int Id,string? Flag=null,IReadOnlyList<SourceRugalPrefixValue>? Arguments=null);
+/// <summary>Observed native relative X and quiet peer helper count; first
+/// round ground stationary peer, no attack/defense or actual hit clock.</summary>
+public sealed record SourceRugalQuietGeometry(int Gap,int EnemyHelpers,int GameTime,int RootTime=0,int PreviousState=0);
+public sealed record SourceRugalPrefixFrame(string Product,int Phase,SourceCommandSliceFrame Command,IReadOnlyList<int> IntBank,IReadOnlyList<uint> FloatBank,SourceRandomState Random,IReadOnlyList<SourceRugalPrefixHud> Hud,int LastGameTime=-1);
 public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCommandSliceStep Command,int Visited,IReadOnlyList<SourceRugalPrefixRequest> Requests);
 
 /// <summary>Contiguous actual -2 prefix through the command-helper creator.
@@ -18,37 +22,49 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 public sealed class SourceRugalGlobalPrefix
 {
     private const string Digest="57195d7cbc6549c52cc084029d9655ca1095e4b7f5a0a92c3c7a45c0ae84e03c";
+    private const string FullDigest="0fcddf0e86cba9ae674c2570461daf632f56f16ccf8dde88e9b7b2b7f77de7de";
+    private readonly string _digest;
+    private readonly bool _full;
+    private readonly (string Name,string Author,float YAccel,int Life)[] _peers;
     private readonly SourceRugalCommandSlice _slice;
     private readonly SourceDynamicHelperIds _ids;
     private readonly JsonElement[] _rows;
     private readonly int _life;
-    private SourceRugalGlobalPrefix(JsonElement d,SourceRugalCommandSlice slice,SourceDynamicHelperIds ids)
+    private SourceRugalGlobalPrefix(JsonElement d,SourceRugalCommandSlice slice,SourceDynamicHelperIds ids,string digest)
     {
+        _digest=digest;_full=digest==FullDigest;
+        _peers=_full?d.GetProperty("peers").EnumerateArray().Select(x=>(x.GetProperty("name").GetString()!,x.GetProperty("author").GetString()!,float.Parse(x.GetProperty("yaccel").GetString()!,CultureInfo.InvariantCulture),x.GetProperty("life").GetInt32())).ToArray():[];
         _slice=slice;_ids=ids;_rows=d.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();_life=d.GetProperty("ownerLife").GetInt32();
-        if(d.GetProperty("wholeGlobalProven").GetBoolean()||_rows.Length!=153||_life<=0||
+        if(d.GetProperty("wholeGlobalProven").GetBoolean()||_rows.Length!=(_full?249:153)||_life<=0||
            _rows.Where((x,i)=>x.GetProperty("index").GetInt32()!=i).Any())
             throw new ArgumentException("Unproved contiguous prefix.");
     }
     public static SourceRugalGlobalPrefix Parse(byte[] source,byte[] slice,byte[] identities)
     {
-        if(Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant()!=Digest)throw new ArgumentException("Unproved actual prefix source.");
+        var digest=Convert.ToHexString(SHA256.HashData(source)).ToLowerInvariant();
+        if(digest!=Digest&&digest!=FullDigest)throw new ArgumentException("Unproved actual prefix source.");
         using var d=JsonDocument.Parse(source);
         if(d.RootElement.GetProperty("sliceSha256").GetString()!=Convert.ToHexString(SHA256.HashData(slice)).ToLowerInvariant())
             throw new ArgumentException("Foreign child source.");
-        return new(d.RootElement,SourceRugalCommandSlice.Parse(slice,identities),SourceDynamicHelperIds.Parse(identities));
+        return new(d.RootElement,SourceRugalCommandSlice.Parse(slice,identities),SourceDynamicHelperIds.Parse(identities),digest);
     }
     public SourceRugalPrefixFrame Start(int seat,int root,int enemy,string name,string author,int seed)
-        =>new(Digest,-1,_slice.Start(seat,root,enemy,name,author),Array.AsReadOnly(new int[60]),Array.AsReadOnly(new uint[60]),SourceRandomState.Begin(seed),Array.AsReadOnly(Array.Empty<SourceRugalPrefixHud>()));
+        =>new(_digest,-1,_slice.Start(seat,root,enemy,name,author),Array.AsReadOnly(new int[60]),Array.AsReadOnly(new uint[60]),SourceRandomState.Begin(seed),Array.AsReadOnly(Array.Empty<SourceRugalPrefixHud>()));
     private static uint Bits(float f)=>BitConverter.SingleToUInt32Bits(f);
     private static float Float(uint f)=>BitConverter.UInt32BitsToSingle(f);
-    public SourceRugalPrefixStep Step(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState)
+    public SourceRugalPrefixStep Step(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,SourceRugalQuietGeometry? geometry=null)
     {
-        if(f.Product!=Digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
+        if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||i.Posture!="S"||rootState is not(0 or 20)||f.Phase is <-1 or >2||i.Phase<f.Phase||f.Random.Draws!=2L*f.Command.Frame)
+           i.Var59!=0||i.Posture!="S"||rootState is not(0 or 20)||f.Phase is <-1 or >2||i.Phase<f.Phase||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame)
             throw new ArgumentException("Unproved quiet first-round root frame.");
+        var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
+        if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
+                  geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||geometry.PreviousState is not(0 or 20)||
+                  f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
+            throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
         // other writers outside this prefix; do not import their histories
         // via an arbitrary snapshot.
@@ -56,10 +72,11 @@ public sealed class SourceRugalGlobalPrefix
         {
             int v=f.IntBank[n];bool ok=n switch
             {
-                12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>v is >=0 and <=3,
+                12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
+                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>v is -1 or 0,
                 _=>v==0
             };
-            float fv=Float(f.FloatBank[n]);bool fok=n switch{20 or 21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,_=>fv==0};
+            float fv=Float(f.FloatBank[n]);bool fok=n switch{20 or 21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
             if(!ok||!fok)throw new ArgumentException("Unproved quiet prefix bank.");
         }
         foreach(var hud in f.Hud)
@@ -67,7 +84,7 @@ public sealed class SourceRugalGlobalPrefix
                _rows[hud.Site].GetProperty("kind").GetString()!="explod"||
                hud.Anchor!=(f.Command.Seat==0?"left":"right")||!SourceFloat32.Finite(hud.ScaleX)||!SourceFloat32.Finite(hud.ScaleY))
                 throw new ArgumentException("Unproved retained HUD identity.");
-        var bank=f.IntBank.ToArray();var fl=f.FloatBank.ToArray();bank[58]=i.Var58;bank[59]=0;
+        var bank=f.IntBank.ToArray();var fl=f.FloatBank.ToArray();if(!_full)bank[58]=i.Var58;bank[59]=0;
         var random=new SourceRandomFrame(f.Random);var huds=f.Hud.ToList();var requests=new List<SourceRugalPrefixRequest>();
         int Flag(bool yes)=>yes?1:0;
         float Num(object x)=>x switch{int n=>n,float v=>v,_=>throw new ArgumentException("Expected source number.")};
@@ -84,13 +101,19 @@ public sealed class SourceRugalGlobalPrefix
             {
                 "id"=>enemy?f.Command.EnemyId:f.Command.RootId,
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
-                "life"=>enemy?1:_life,"ctrl"=>enemy?1:Flag(i.Control),
+                "life"=>enemy?(_full?peer.Life:1):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?1:Flag(i.Control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
                 "stateno"=>enemy?0:rootState,"p2stateno"=>0,"statetype" or "p2statetype"=>"S",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
-                "palno"=>i.Palette,"power"=>0,"time"=>0,
+                "palno"=>i.Palette,"power"=>0,"time"=>enemy?0:geometry?.RootTime??0,
+                "prevstateno" when _full=>geometry!.PreviousState,"gametime" when _full=>geometry!.GameTime,
+                "p2dist x" when _full=>(float)geometry!.Gap,"p2bodydist y" when _full=>0f,
+                "vel x" or "vel y" when _full&&enemy=>0f,
+                "numhelper" when _full&&enemy=>geometry!.EnemyHelpers,"numproj" when _full&&enemy=>0,
+                "inguarddist" when _full=>0,"command" when _full&&!enemy=>i.Commands.ToHashSet(StringComparer.OrdinalIgnoreCase),
+                "hitdefattr" when _full&&enemy=>"idle-hitdef",
                 "numenemy"=>1,"numpartner" or "numtarget"=>0,
-                "movehit" or "movecontact" or "movereversed" or "projhit" or "win" or "winko" or "lose" or "ishelper"=>0,
+                "movehit" or "moveguarded" or "movecontact" or "movereversed" or "projhit" or "win" or "winko" or "lose" or "ishelper"=>0,
                 "random" when !enemy=>random.Next(),
                 _=>throw new ArgumentException("Unproved prefix symbol: "+key)
             };
@@ -111,6 +134,9 @@ public sealed class SourceRugalGlobalPrefix
                 if(key=="numexplod"&&!enemy){int id=Int(E(0));return huds.Count(h=>h.Id==id);}
                 if(key=="numhelper"&&!enemy)return _ids.Count(f.Command.Pool,f.Command.Seat,Int(E(0)));
                 if(key=="gethitvar"&&a[0].GetProperty("value").GetString()=="damage")return 0;
+                if(_full&&enemy&&key=="gethitvar"&&a[0].GetProperty("value").GetString()=="hittime")return -1;
+                if(_full&&enemy&&key=="const"&&a[0].GetProperty("value").GetString()=="movement.yaccel")return peer.YAccel;
+                if(_full&&key=="numprojid"){_=Int(E(0));return 0;}
                 if(key=="floor")return checked((int)MathF.Floor(Num(E(0))));
                 if(key=="ifelse"){var c=E(0);var yes=E(1);var no=E(2);return Truth(c)?yes:no;}
                 throw new ArgumentException("Unproved prefix call: "+key);
@@ -124,8 +150,15 @@ public sealed class SourceRugalGlobalPrefix
             }
             if(kind=="binary")
             {
+                if(_full&&a[1].GetProperty("kind").GetString()=="attr-mask")
+                {
+                    if(E(0) is not string marker||marker!="idle-hitdef"||key is not("=" or "!="))
+                        throw new ArgumentException("Unproved hit attribute subject.");
+                    return Flag(key=="!=");
+                }
                 var x=E(0);var y=E(1);
-                bool Equal()=>x is string xs&&y is string ys?StringComparer.OrdinalIgnoreCase.Equals(xs,ys):
+                bool Equal()=>x is HashSet<string> commands&&y is string cmd?commands.Contains(cmd):
+                    x is string xs&&y is string ys?StringComparer.OrdinalIgnoreCase.Equals(xs,ys):
                     x is string||y is string?false:Num(x)==Num(y);
                 if(key=="="||key=="!=")return Flag(Equal()==(key=="="));
                 if(key=="&&")return Flag(Truth(x)&Truth(y));
@@ -187,6 +220,11 @@ public sealed class SourceRugalGlobalPrefix
                     if(index>=0){var scale=effect.GetProperty("scale");huds[index]=huds[index] with{ScaleX=Bits(Num(Eval(scale[0]))),ScaleY=Bits(Num(Eval(scale[1])))};requests.Add(new(site,kind,modify));}break;
                 case "removeexplod":
                     int remove=Operand("id");if(huds.RemoveAll(h=>h.Id==remove)>0)requests.Add(new(site,kind,remove));break;
+                case "displaytoclipboard" when _full:
+                    var values=effect.GetProperty("params").EnumerateArray().Select(x=>Eval(x) switch
+                    {int n=>new SourceRugalPrefixValue(n,null),float v=>new SourceRugalPrefixValue(null,Bits(v)),_=>throw new ArgumentException("Unproved diagnostic value.")}).ToArray();
+                    requests.Add(new(site,kind,0,effect.GetProperty("format").GetString(),Array.AsReadOnly(values)));break;
+                case "null" when _full:break;
                 case "helper":
                     if(site!=152||Operand("id")!=10000+bank[27]||Literal("target")!=12000)throw new ArgumentException("Foreign reached creator.");
                     birth++;break;
@@ -197,10 +235,10 @@ public sealed class SourceRugalGlobalPrefix
         // pure bank writes and creator gate from the original checkpoint.
         // Only its one committed identity allocation/child phase survives;
         // this prefix does not allocate or execute that helper a second time.
-        var child=_slice.Step(f.Command,i);
+        var child=_slice.Step(f.Command,_full?i with{Var58=bank[58]}:i);
         if((child.After.Var27??0)!=bank[27]||child.Births!=birth)
             throw new ArgumentException("Contiguous source/selected child order mismatch.");
         bank[12]=child.After.Parent12??0;
-        return new(new(Digest,i.Phase,child.After,Array.AsReadOnly(bank),Array.AsReadOnly(fl),random.State,huds.AsReadOnly()),child,visited,requests.AsReadOnly());
+        return new(new(_digest,i.Phase,child.After,Array.AsReadOnly(bank),Array.AsReadOnly(fl),random.State,huds.AsReadOnly(),geometry?.GameTime??-1),child,visited,requests.AsReadOnly());
     }
 }
