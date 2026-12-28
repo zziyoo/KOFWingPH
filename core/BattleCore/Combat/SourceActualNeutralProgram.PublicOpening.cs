@@ -34,45 +34,88 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
+    internal SourcePublicBirth? PublicBirth => _publicEntry?.Birth;
+
+    /// <summary>Bind the two actors before seat selection. The first argument
+    /// contains both opening owners, each with its own public-state reference.</summary>
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParsePublicPair(byte[] pair, byte[] subject, byte[] peer, int subjectSlot, int peerSlot)
+    {
+        ArgumentNullException.ThrowIfNull(pair);
+        if(Convert.ToHexString(SHA256.HashData(pair))!=SourceMixedOpening.PairDigest)
+            throw new ArgumentException("Unverified public pair product.");
+        using var doc=JsonDocument.Parse(pair);
+        var roots=doc.RootElement.GetProperty("roots");
+        SourceActualNeutralProgram Bind(int index, byte[] session,int slot,string owner)
+        {
+            ArgumentNullException.ThrowIfNull(session);
+            var d=roots[index];
+            if(!Convert.ToHexString(SHA256.HashData(session)).Equals(d.GetProperty("sessionSha256").GetString(),
+                StringComparison.OrdinalIgnoreCase))throw new ArgumentException("Unlinked public session.");
+            using var states=JsonDocument.Parse(session);
+            var p=Parse(states.RootElement);
+            var host=d.GetProperty("host");
+            if(p._archiveSha256!=host.GetProperty("archiveSha256").GetString() ||
+                states.RootElement.GetProperty("definitionSha256").GetString()!=host.GetProperty("definitionSha256").GetString())
+                throw new ArgumentException("Wrong public owner.");
+            var enemy=roots[1-index].GetProperty("host").GetProperty("name").GetString();
+            p._publicEntry=new SourceMixedOpening(d,true,enemy,slot,owner);
+            p._owner=owner;
+            return p;
+        }
+        var a=Bind(0,subject,subjectSlot,SourceMixedOpening.FirstRoot);
+        var b=Bind(1,peer,peerSlot,SourceMixedOpening.SecondRoot);
+        RequireMixedNeutralOwners(a,b,true,true,true,true,true);
+        return (a,b);
+    }
+
     internal SourceActualNeutralHostState PublicStart(int facing,float x)
     {
         if (!HasPublicEntry) throw new ArgumentException("Missing public opening.");
         var root=new SourceActualNeutralFrame(Owner,5900,0,0,0,0,facing,Bits(x),0,0,new int[60]);
-        return new(root,0) { PublicRound=new(),Punch=new(),AttackProfile=AttackProfile,
+        bool mixed=PublicBirth!=null;
+        return new(root,0) { PublicRound=new(){Birth=PublicBirth},Punch=new(),AttackProfile=AttackProfile,
+            MixedNeutral=mixed,MixedWhiff=mixed,MixedContact=mixed,MixedPayment=mixed,MixedRecovery=mixed,MixedSession=mixed,
             QuietSource=HasQuietSource,QuietWalk=HasQuietWalk,QuietAttack=HasQuietAttack,
             ContactGeometry=HasContactGeometry,ContactSettlement=HasContactSettlement,
             ContactRecovery=HasContactRecovery,ContactSession=HasContactSession };
     }
 
-    private sealed class EntryPass(SourceMixedOpening body, SourcePublicRound prior)
+    internal SourcePublicRound AdvancePublicDisplay(SourcePublicRound prior,int seat,IReadOnlyList<SourceActualRequest> requests)
+        => _publicEntry!.AdvanceDisplay(prior,seat,requests);
+
+    private sealed class EntryPass(SourceMixedOpening body, int countdown)
     {
         internal readonly SourceMixedOpening Body=body;
-        // system.go stepRoundState precedes the ordered action queue.
-        internal readonly int Countdown=prior.Countdown>2 && prior.Intro ? Math.Max(3,prior.Countdown-1) :
-            Math.Max(0,prior.Countdown-1);
-        internal float Phase => Countdown>3?0:Countdown>0?1:2;
+        internal float Phase => countdown>3?0:countdown>0?1:2;
         internal bool Hidden;
-        internal bool Control => Countdown==0;
+        internal bool Control => countdown==0;
     }
 
-    internal SourceActualNeutralStep OpenPair(SourceActualNeutralPair pair,SourcePublicRound prior,
-        out SourcePublicRound next)
+    internal SourceActualNeutralStep OpenPair(SourceActualNeutralProgram other,SourceActualNeutralPair pair,
+        SourcePublicRound left,SourcePublicRound right,out SourcePublicRound nextA,out SourcePublicRound nextB)
     {
-        if (_publicEntry==null || prior.Countdown==0 || pair.Frame>=600)
+        if (_publicEntry==null || other._publicEntry==null || left.Countdown==0 ||
+            left.Countdown!=right.Countdown || pair.Frame>=600)
             throw new ArgumentException("Unproved public opening phase.");
+        // system.go consumes the previous tick's shared Intro assertion
+        // before either actor runs. The shorter body can already be in 0.
+        int countdown=left.Countdown;
+        if(countdown!=3 || !(left.Intro||right.Intro))countdown--;
         var random=new SourceRandomFrame(pair.Random);
         var trace=new ActualRunTrace();
-        SourceActualNeutralFrame Run(SourceActualNeutralFrame f, SourceActualNeutralFrame peer, int seat,
-            out SourcePublicRound after)
+        SourceActualNeutralFrame Run(SourceActualNeutralProgram actor,SourceActualNeutralFrame f,
+            SourceActualNeutralFrame peer,int peerFront,int seat,SourcePublicRound prior,out SourcePublicRound after)
         {
-            var pass=new EntryPass(_publicEntry,prior);
-            var frame=ActRoot(f,peer,[],seat,pair.Frame,null,SourceFront,random,trace,entry:pass);
-            after=_publicEntry.Commit(prior,pass.Countdown,pass.Hidden,seat,trace.requests);
+            var body=actor._publicEntry!;
+            var pass=new EntryPass(body,countdown);
+            var frame=actor.ActRoot(f,peer,[],seat,pair.Frame,null,peerFront,random,trace,entry:pass);
+            after=body.Commit(prior,countdown,pass.Hidden,seat,trace.requests);
             return frame;
         }
-        var a=Run(pair.P1,pair.P2,0,out next);
-        var b=Run(pair.P2,a,1,out var other);
-        if (next!=other) throw new ArgumentException("Unproved asymmetric intro.");
+        var a=Run(this,pair.P1,pair.P2,other.SourceFront,0,left,out nextA);
+        var b=Run(other,pair.P2,a,SourceFront,1,right,out nextB);
+        if (PublicBirth==null && nextA!=nextB) throw new ArgumentException("Unproved asymmetric intro.");
         return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,
             trace.draws,trace.transfers,trace.animWrites) {Requests=trace.requests.AsReadOnly()};
     }

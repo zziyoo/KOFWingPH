@@ -385,7 +385,8 @@ public sealed partial class SourceActualNeutralProgram
                 "powermax" when HasQuietSource=>(float)_quietPowerLimit,
                 "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
                 "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
-                "roundno" or "palno" when HasQuietSource=>1f,
+                "roundno" when HasQuietSource=>1f,
+                "palno" when HasQuietSource=>(float)(_publicEntry?.Palette??1),
                 "gametime" when HasQuietSource=>(float)frame,
                 "teamside" when HasQuietSource=>(float)(seat+1),
                 "gamewidth" when HasQuietSource=>320f,"gameheight" when HasQuietSource=>240f,
@@ -503,6 +504,15 @@ public sealed partial class SourceActualNeutralProgram
                             if(index==-1&&kind=="varset"&&value==0){trace.writes++;continue;}
                             if(index is <0 or >=60)throw new ArgumentException("Unproved quiet bank write.");
                             bank[index]=kind=="varadd"?checked(bank[index]+value):value;trace.writes++;
+                            // The public reset runs after the first global pass. Only
+                            // this compiled site may temporarily enter the alternate mode.
+                            if(state==-2 && f.State==5900 && frame==0 && entry?.Body.PreResetWrite(lastSite,index)==true &&
+                                bank[index]==1 && kind=="varset")
+                            {
+                                trace.requests.Add(new(seat,state,lastSite,"aux")
+                                    {Aux=new("pre-reset-var",lastSite,index,value,0,0)});
+                                continue;
+                            }
                             if(bank[59]!=0||bank[5]!=0||bank[7]!=0||bank[33]!=0)throw new ArgumentException("Quiet source mode drift.");
                             continue;
                         case "displaytoclipboard":
@@ -570,7 +580,11 @@ public sealed partial class SourceActualNeutralProgram
                             if(f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
                             trace.draws++;sample+=random.Next()%mod.GetInt32();
                         }
-                        trace.requests.Add(new(seat,f.State,lastSite,"sound",effect.GetProperty("group").GetInt32(),sample,effect.GetProperty("channel").GetInt32()));break;
+                        int group=effect.GetProperty("group").GetInt32();
+                        trace.requests.Add(new(seat,f.State,lastSite,"sound",group,sample,effect.GetProperty("channel").GetInt32()));
+                        if(_publicEntry?.MissingSound(group,sample)==true)
+                            trace.requests.Add(new(seat,f.State,lastSite,"aux"){Aux=new("missing-sample",lastSite,group,sample,0,0)});
+                        break;
                     case "hitdef":
                         if(!HasNormalAttack||state!=body.AttackState||f.Attack is not {} attack||attack.HitDefActive||lastSite!=body._hitSite||f.AirTime!=body._activationTick)
                             throw new ArgumentException("Unproved ordinary HitDef activation.");

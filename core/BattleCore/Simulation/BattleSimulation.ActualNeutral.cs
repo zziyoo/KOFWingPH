@@ -19,6 +19,7 @@ public sealed partial class BattleSimulation
     public static BattleSimulation ForActualNeutral(SourceActualNeutralProgram source,StageDefinition stage)
     {
         ArgumentNullException.ThrowIfNull(source);ArgumentNullException.ThrowIfNull(stage);
+        if(source.PublicBirth!=null)throw new ArgumentException("Independent public owners require both roots.");
         if(!source.HasHorizontalInputProof&&!source.HasQuietSource||stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(source.MinimumActualGap)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
             throw new ArgumentException("Unproved actual neutral input/geometry host.");
@@ -35,6 +36,10 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
+        if((first.HasPublicEntry || second.HasPublicEntry) &&
+            (!session || first.PublicBirth==null || second.PublicBirth==null ||
+             stage.MinX!=FixedPoint.FromInt(-600) || stage.MaxX!=FixedPoint.FromInt(600)))
+            throw new ArgumentException("Incompatible public opening programs.");
         SourceActualNeutralProgram.RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
         if(stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(contact?69:240)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
@@ -46,16 +51,19 @@ public sealed partial class BattleSimulation
 
     public BattleState CreatePublicOpeningStart(float p1X,float p2X,int randomSeed)
     {
-        if(_actualNeutral is not {HasPublicEntry:true} p || _actualNeutralSecond!=null ||
+        bool mixed=_actualNeutralSecond!=null;
+        if(_actualNeutral is not {HasPublicEntry:true} p ||
             _stage.MinX!=FixedPoint.FromInt(-600) || _stage.MaxX!=FixedPoint.FromInt(600) ||
-            p1X!=-p2X || p2X is not (22 or 35 or 60))
+            p1X!=-p2X || (mixed ? !_mixedSession || randomSeed!=1 || p2X is not (35 or 38 or 39 or 60)
+                               : p2X is not (22 or 35 or 60)))
             throw new ArgumentException("Unproved first-round stage or roster.");
         var a=p.PublicStart(1,p1X);
-        var b=p.PublicStart(-1,p2X);
+        var second=_actualNeutralSecond??p;
+        var b=second.PublicStart(-1,p2X);
         var rng=SourceRandomState.Begin(randomSeed);
         RequireActualGeometry(a.Root,b.Root);
         SealPublicPair(ref a,ref b,rng);
-        var state=new BattleState(0,[a.Project(0,p.SourceLife),b.Project(1,p.SourceLife)],BattleState.CurrentStateVersion)
+        var state=new BattleState(0,[a.Project(0,p.SourceLife),b.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)
             {SourceRandom=rng};
         state.ValidateActualNeutralHost();
         return state;
@@ -152,6 +160,10 @@ public sealed partial class BattleSimulation
         if(source.HasPublicEntry!=(a.PublicRound!=null)||second.HasPublicEntry!=(b.PublicRound!=null))
             throw new ArgumentException("Foreign public opening host.");
         var opening=a.PublicRound;
+        var rightOpening=b.PublicRound;
+        if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
+            a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
+            throw new ArgumentException("Opening slot or seat drift.");
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
         if(!entering)
@@ -163,15 +175,20 @@ public sealed partial class BattleSimulation
         var p1=ActualHorizontal(source,a,input.Player1,state.Frame);var p2=ActualHorizontal(second,b,input.Player2,state.Frame);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
-        var stepped=entering?source.OpenPair(pair,opening!,out opening):source.HasOwnedRoot||second.HasOwnedRoot
+        var stepped=entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         if(opening!=null)
         {
+            if(mixed && !entering)
+            {
+                opening=source.AdvancePublicDisplay(opening,0,stepped.Requests);
+                rightOpening=second.AdvancePublicDisplay(rightOpening!,1,stepped.Requests);
+            }
             nextA=nextA with{PublicRound=opening};
-            nextB=nextB with{PublicRound=opening};
+            nextB=nextB with{PublicRound=rightOpening};
             SealPublicPair(ref nextA,ref nextB,stepped.After.Random);
         }
         var next=new BattleState(stepped.After.Frame,[nextA.Project(0,source.SourceLife),nextB.Project(1,second.SourceLife)],BattleState.CurrentStateVersion)

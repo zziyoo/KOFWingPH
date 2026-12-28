@@ -6,6 +6,7 @@ native allocation, rendering, negative dispatch past Q128, or root combat.
 from .opening_product import PINS,require,digest,wire,rows,node
 from .opening_negative import load,execute_prefix,config_prefix,_bank
 from .opening_menu import menu_tick
+from .opening_config import config_tick
 from .expressions import Expr,evaluate
 from copy import deepcopy
 import json
@@ -63,6 +64,19 @@ class OpeningActors:
         r=self._root(side);q=config_prefix(self.prefix,self.source['prefix'],a['bank'],r['bank'])
         a['bank']=q['local'];r['bank']=q['parent'];a['configured']=True
         return len(q['writes'])
+    def config_full(self,side,root_state,peer_state,time,peer_time):
+        a=self._actor(side,40000);r=self._root(side)
+        require(a['time']==time,'foreign Config actor clock')
+        q=config_tick(self.prefix,self.source['prefix'],dict(side=side,root=r['bank'],local=a['bank'],
+            explods=self.explods(side,40000),rootState=root_state,peerState=peer_state,time=time,peerTime=peer_time))
+        r['bank']=q['root'];a['bank']=q['local'];a['configured']=True;a['time']+=1
+        for e in q['requests']:
+            if e['kind']=='explod':
+                require(e['id']not in self.explods(side,40000),'duplicate Config effect')
+                self.effects.append(dict(ownerToken=a['token'],id=e['id'],params=e['params']))
+            elif e['kind']=='removeexplod':
+                self.effects=[x for x in self.effects if not(x['ownerToken']==a['token'] and x['id']==e['id'])]
+        return q
     def reserve(self,side):
         a=self._actor(side,40000);row=self.source['reserve']
         def ev(d):
@@ -115,10 +129,16 @@ class OpeningActors:
         r=t['row']
         return all(ev(x)for x in r['all']) and any(all(ev(x)for x in g)for g in r['groups'])
     def snapshot(self):
-        return wire(dict(product=self.pin,limit=self.limit,roots=self.roots,actors=self.actors,effects=self.effects,next=self.next))
+        d=dict(product=self.pin,limit=self.limit,roots=self.roots,actors=self.actors,effects=self.effects,next=self.next)
+        if any(a['sourceId']==40000 and a['time']>0 for a in self.actors):
+            d['quietConfigFull']=True
+        return wire(d)
     def restore(self,data):
         d=json.loads(data)
-        require(set(d)=={'product','limit','roots','actors','effects','next'} and d['product']==self.pin and d['limit']==self.limit,'foreign actor checkpoint')
+        keys={'product','limit','roots','actors','effects','next'}
+        require(set(d) in (keys,keys|{'quietConfigFull'}) and d['product']==self.pin and d['limit']==self.limit,'foreign actor checkpoint')
+        full=any(a['sourceId']==40000 and a['time']>0 for a in d['actors'])
+        require((d.get('quietConfigFull') is True) if full else ('quietConfigFull' not in d),'foreign Config checkpoint mode')
         roots={int(k):v for k,v in d['roots'].items()}
         require(set(roots)<= {1,2} and len(roots)==len(d['roots']),'foreign roots')
         for r in roots.values():
@@ -137,7 +157,7 @@ class OpeningActors:
             if a['sourceId']==40000:
                 expected=[0]*60
                 if a['configured']:expected[1]=5;expected[2]=1;expected[3]=1;expected[10]=1
-                require(a['bank']==expected and a['time']==0,'unproved Config cursor')
+                require(a['bank']==expected and (a['configured'] or a['time']==0),'unproved Config cursor')
             elif a['sourceId']==7600:
                 require(a['bank'][1]==int(a['destroyed']) and a['bank'][3]in (0,1) and 0<=a['bank'][2]<=a['time'] and
                         all(x==0 for i,x in enumerate(a['bank'])if i not in (1,2,3)),'unproved menu cursor')
@@ -150,10 +170,18 @@ class OpeningActors:
             require((side,9900)not in ids or c['configured'],'Reserve before Config')
         effect_keys=set()
         for e in d['effects']:
-            require(set(e)=={'ownerToken','id','params'} and e['ownerToken']in tokens and e['id']in (7560,7561,7562),'foreign effect')
+            require(set(e)=={'ownerToken','id','params'} and e['ownerToken']in tokens and e['id']in (7560,7561,7562,7600),'foreign effect')
             a=actors[e['ownerToken']-1]
-            require(a['sourceId']==7600 and (e['ownerToken'],e['id'])not in effect_keys and (not a['destroyed'] or e['id']==7562),'unproved effect lifecycle')
-            row=(14 if e['id']==7560 else 17 if e['id']==7561 else 26)+a['owner']-1
-            require(e['params']==dict(self.menu_source['body']['rows'][row]['params']),'effect source identity')
+            require((e['ownerToken'],e['id'])not in effect_keys and (not a['destroyed'] or e['id']==7562),'unproved effect lifecycle')
+            if a['sourceId']==40000:
+                require(a['configured'] and a['time']>0 and e['id']==7600,'unproved Config effect')
+                b,=[x for x in load(self.prefix,self.source['prefix'])['helpers']if x['state']==40000]
+                row=22 if a['owner']==1 else 25
+                expected=dict(b['rows'][row]['params'])
+            else:
+                require(a['sourceId']==7600 and e['id']in (7560,7561,7562),'foreign menu effect')
+                row=(14 if e['id']==7560 else 17 if e['id']==7561 else 26)+a['owner']-1
+                expected=dict(self.menu_source['body']['rows'][row]['params'])
+            require(e['params']==expected,'effect source identity')
             effect_keys.add((e['ownerToken'],e['id']))
         self.roots=deepcopy(roots);self.actors=deepcopy(actors);self.effects=deepcopy(d['effects']);self.next=d['next']

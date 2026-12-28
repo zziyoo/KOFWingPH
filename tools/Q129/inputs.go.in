@@ -1,0 +1,36 @@
+    // Only physical buttons. Neither fighter, its motion nor the RNG is
+    // written after the shared round setup. Long runs expose the cap edge.
+    peerFirst:=gap==76 || gap==78
+    limit:=320
+    if slot==1 || slot==10 {limit=580}
+    for tick<limit {
+        var ka,kd InputBits
+        send:=func(subject bool,key InputBits) {
+            if subject {ka=key} else {kd=key}
+        }
+        walk:=func(start,n int,subject bool) {
+            if tick<start || tick>=start+n {return}
+            key:=InputBits(IB_PL)
+            if subject==(p0==0) {key=IB_PR}
+            send(subject,key)
+        }
+        if tick==184 || tick==380 {send(!peerFirst,IB_X)}
+        if tick==282 || tick==478 {send(peerFirst,IB_X)}
+        if tick==576 {send(false,IB_X)}
+        if peerFirst {
+            walk(227,12,true)
+            walk(325,7,false)
+            walk(423,10,true)
+            walk(521,6,false)
+        } else {
+            walk(227,3,false)
+            walk(325,15,true)
+            walk(423,6,false)
+            walk(521,9,false)
+        }
+        step(ka,kd)
+        if tick==1 {
+            for i:=0;i<2;i++ { observeBirth(t,sys.chars[i][0],i) }
+        }
+    }
+}

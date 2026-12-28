@@ -62,7 +62,7 @@ public sealed record BattleState
             if(Fighters.Any(f=>f.SourceActualNeutralHost!.OwnedRound!=null))
                 throw new ArgumentException("Competing entry schedulers.");
         }
-        else if(Fighters.Any(f=>f.SourceActualNeutralHost!.Root?.Owner==SourceMixedOpening.PublicDigest))
+        else if(Fighters.Any(f=>f.SourceActualNeutralHost!.Root?.Owner is SourceMixedOpening.PublicDigest or SourceMixedOpening.FirstRoot or SourceMixedOpening.SecondRoot))
             throw new ArgumentException("Missing public entry clocks.");
         if(Fighters.Any(f=>f.SourceActualNeutralHost!.OwnedRound!=null))
         {
