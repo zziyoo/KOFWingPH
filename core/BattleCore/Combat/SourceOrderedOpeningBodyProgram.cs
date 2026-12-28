@@ -20,7 +20,7 @@ public sealed record SourceOpeningRootBoundary(int Seat,int Phase,int Pal,int Ro
 /// The source helper itself owns its position, variables, persistence and effects.</summary>
 public sealed record SourceOpeningBodyFacts(int Phase,int Pal,int RootState,string RootType,string RootMove,
     bool RootAlive,bool RootHitOver,int RootLife,int RootLifeMax,float RootX,int PeerState,int PeerTime,string PeerMove,
-    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false);
+    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false,bool NormalLinked=false);
 public sealed record SourceOpeningBodyReceipt(int Id,int Source,int Time,int Visits,int[] Fired,
     bool DestroyRequested,SourceOpeningActorBody After,SourceOpeningBank RootAfter,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null);
@@ -264,8 +264,8 @@ public sealed class SourceOrderedOpeningBodyProgram
     {
         Require(OwnsBody(actor.Source)&&actor.Id==body.Id&&actor.Source==body.Source&&actor.Seat==body.Seat&&!actor.Marked&&!body.Retired
             &&f.Phase is >=0 and <=2&&f.Pal is >=1 and <=12&&f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLifeMax>0&&f.PeerLife>0
-            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20)
-            &&f.RootMove=="I"&&f.RootType=="S"&&f.PeerMove=="I"&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
+            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200)
+            &&(f.RootMove=="I"||f.NormalLinked&&f.RootMove=="A")&&f.RootType=="S"&&(f.PeerMove=="I"||f.NormalLinked&&f.PeerMove=="A")&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
             &&bank.Vars[59] is 0 or -1,"Unproved quiet helper body domain.");
         if(actor.Source==7530)Require(_win!=null&&bank.Vars[40]==0&&ValidEffects(body)&&f.Phase==2,"Unproved active MAX HUD body.");
         if(actor.Source==8100)return (_win??throw new ArgumentException("Unlinked win observer body.")).Run(q,actor,bank,body,f);

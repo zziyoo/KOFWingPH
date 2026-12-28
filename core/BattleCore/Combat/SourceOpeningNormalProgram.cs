@@ -1,0 +1,88 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceOpeningNormalHitDef(int Attr,int HitFlag,int GuardFlag,int Damage,int GuardDamage,int GetPower,int GivePower,int[] Pause,int[] GuardPause,int GroundType,int Slide,int HitTime,float[] GroundVel,float[] AirVel,int Id);
+public sealed record SourceOpeningNormalState(int Entries,int Draws,bool GuardThreat,SourceOpeningNormalHitDef? HitDef);
+public sealed record SourceOpeningNormalSound(int Site,int Group,int Sample);
+public sealed record SourceOpeningNormalReceipt(SourceOpeningOwnedCursor Before,SourceOpeningOwnedCursor Body,SourceOpeningBank Bank,int Seed,string Move,
+    int[] Fired,SourceOpeningNormalSound[] Sounds,SourceOpeningRootDraw[] Draws,SourceOpeningNormalHitDef[] HitDefs,SourceOpeningNormalState State,bool Returned);
+
+/// <summary>Exact authored far standing light punch, one unguarded whiff per
+/// independent first-round source graph. Actual state-1 selection and body
+/// run on the ordered root, and no-contact is proved by source box separation.
+/// No audio, renderer or general collision/receiver simulation is installed.</summary>
+public sealed class SourceOpeningNormalProgram
+{
+    public const string Fingerprint="7a0b4082070866b4a07091e390c1423e163e60b9433f666e65943cf0704665d6";
+    private readonly JsonElement[] _rows;private readonly JsonElement _payload;private readonly int[] _times;private readonly float _reach;
+    public int GuardDist{get;}
+    private SourceOpeningNormalProgram(JsonElement[] rows,JsonElement payload,int[] times,float reach,int guard){_rows=rows;_payload=payload;_times=times;_reach=reach;GuardDist=guard;}
+    static void Need(bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
+    static string S(JsonElement x,string k)=>x.GetProperty(k).GetString()!;
+    static int N(JsonElement x,string k)=>x.GetProperty(k).GetInt32();
+    public static SourceOpeningNormalProgram Parse(byte[] bytes,string pin)
+    {
+        Need(pin==Fingerprint&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==pin,"Unreviewed authored normal product.");
+        using var doc=JsonDocument.Parse(bytes);var d=doc.RootElement;var h=d.GetProperty("header");
+        Need(N(d,"format")==1&&N(d,"line")==15&&S(d,"ownerSha256")=="776d3c6ec592f81d4cc4041e9d0dbc6221e35966c511245daebbbb2a9c029bd2"&&S(d,"opening")==SourceOpeningRootPositiveProgram.Fingerprint&&N(d,"selectSite")==67&&!d.GetProperty("dependencyClosed").GetBoolean()&&!d.GetProperty("finalLinked").GetBoolean(),"Foreign actual normal source.");
+        Need(S(h,"type")=="S"&&S(h,"movetype")=="A"&&S(h,"physics")=="N"&&S(h,"anim")=="200"&&S(h,"ctrl")=="0"&&S(h,"velset")=="0,0"&&S(h,"poweradd")=="0"&&S(h,"facep2")=="1","Unproved authored attack header.");
+        var rows=d.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
+        Need(rows.Select(x=>N(x,"site")).SequenceEqual(Enumerable.Range(0,8))&&rows.Select(x=>S(x,"kind")).SequenceEqual(new[]{"playsnd","playsnd","hitdef","hitdef","varadd","varadd","statetypeset","changestate"}),"Unproved authored normal rows.");
+        var actions=d.GetProperty("actions");var times=actions.GetProperty("200").GetProperty("times").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+        Need(times.SequenceEqual(new[]{3,4,5})&&N(d,"guardDist")==230,"Unproved authored normal AIR/distance.");
+        static int Bound(JsonElement ac,string clsn,bool max){
+            var x=ac.GetProperty("geometry").EnumerateArray().Select(e=>S(e,"source")).Where(s=>s.StartsWith(clsn+"[",StringComparison.OrdinalIgnoreCase)).Select(s=>s.Split('=')[1].Split(',').Select(v=>int.Parse(v.Trim(),CultureInfo.InvariantCulture)).ToArray());
+            return max?x.Max(a=>Math.Max(a[0],a[2])):x.Min(a=>Math.Min(a[0],a[2]));
+        }
+        int reach=Bound(actions.GetProperty("200"),"Clsn1",true)-Math.Min(Bound(actions.GetProperty("0"),"Clsn2",false),Bound(actions.GetProperty("1"),"Clsn2",false));
+        Need(reach==79,"Unproved authored disjoint box support.");return new(rows,d.GetProperty("payload").Clone(),times,reach,N(d,"guardDist"));
+    }
+    public bool OwnsAir(int anim)=>anim==200;
+    public int Count=>_times.Length;
+    public int ElemTime(int air,int n){Need(air is >=0 and <=12&&n>=1&&n<=Count,"Unproved normal AIR.");return air-_times.Take(n-1).Sum();}
+    public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
+    public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
+    public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move)
+    {
+        Need(n.State==200&&n.Bank.Vars[59]==-1&&peerMove=="I"&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");RequireWhiff(distance);
+        bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries==0:c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries==1,"Unproved actual normal entry/clock.");
+        var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
+        if(entry){state=state with{Entries=1,HitDef=null};move="A";}
+        var bank=new SourceOpeningBank((int[])n.Bank.Vars.Clone(),(float[])n.Bank.Floats.Clone());int seed=n.Seed;var fired=new List<int>();var sounds=new List<SourceOpeningNormalSound>();var draws=new List<SourceOpeningRootDraw>();var hits=new List<SourceOpeningNormalHitDef>();bool returned=false;
+        double Eval(JsonElement e,int site){
+            var k=S(e,"kind");var v=S(e,"value");var a=e.GetProperty("args");double A(int i)=>Eval(a[i],site);
+            if(k=="number")return double.Parse(v,CultureInfo.InvariantCulture);
+            if(k=="symbol")return v switch{"random"=>Random(site),"animelem"=>throw new ArgumentException("Unlinked bare element."),"animtime"=>before.AnimTime,"roundstate"=>2,"movecontact" or "movehit" or "moveguarded" or "movereversed"=>0,_=>throw new ArgumentException("Unlinked normal symbol "+v)};
+            if(k=="legacy-animelem"){Need(v=="=","Unproved normal element comparator.");return ElemTime(before.Air,(int)A(0))==(int)A(1)?1:0;}
+            if(k=="unary"){double x=A(0);return v switch{"!"=>x==0?1:0,"-"=>-x,_=>throw new ArgumentException("Unlinked unary.")};}
+            if(k=="assign"){Need(v==":="&&S(a[0],"kind")=="call"&&S(a[0],"value")=="var"&&S(a[0].GetProperty("args")[0],"value")=="28","Unproved normal guard assignment.");return bank.Vars[28]=checked((int)A(1));}
+            if(k=="call")return v switch{"animelemtime"=>ElemTime(before.Air,(int)A(0)),"var"=>bank.Vars[(int)A(0)],"fvar"=>bank.Floats[(int)A(0)],"ifelse"=>A(0)!=0?A(1):A(2),"floor"=>MathF.Floor((float)A(0)),_=>throw new ArgumentException("Unlinked normal call "+v)};
+            if(k=="redirect"){Need(S(a[0],"value")=="helper"&&S(a[0].GetProperty("args")[0],"value")=="40000"&&S(a[1],"value")=="var"&&S(a[1].GetProperty("args")[0],"value")=="0","Unproved normal helper query.");return config0;}
+            Need(k=="binary","Unproved normal AST "+k);
+            if(S(a[0],"kind")=="symbol"&&S(a[0],"value")=="p2movetype"){Need(v=="="&&S(a[1],"value")=="H","Unproved normal peer movement compare.");return peerMove=="H"?1:0;}
+            double x0=A(0);if(v=="&&")return x0!=0&&A(1)!=0?1:0;if(v=="||")return x0!=0||A(1)!=0?1:0;double x1=A(1);
+            return v switch{"="=>x0==x1?1:0,"!="=>x0!=x1?1:0,"<"=>x0<x1?1:0,">"=>x0>x1?1:0,">="=>x0>=x1?1:0,"<="=>x0<=x1?1:0,"+"=>(float)x0+(float)x1,"-"=>(float)x0-(float)x1,"*"=>(float)x0*(float)x1,"/"=>(float)x0/(float)x1,_=>throw new ArgumentException("Unproved normal operation "+v)};
+        }
+        int Random(int site){int prior=seed,q=seed/127773;seed=checked((seed-q*127773)*16807-q*2836);if(seed<=0)seed+=int.MaxValue-(seed==0?1:0);int val=seed/(int.MaxValue/1000+1);draws.Add(new(site,prior,seed,0,999,val));return val;}
+        int[] Num(string k,int site)=>_payload.GetProperty(k).EnumerateArray().Select(e=>checked((int)Eval(e,site))).ToArray();
+        float[] Vel(string k,int site){var a=_payload.GetProperty(k).EnumerateArray().Select(e=>(float)Eval(e,site)).ToList();while(a.Count<3)a.Add(0);return a.ToArray();}
+        foreach(var row in _rows){int site=N(row,"site");if(!row.GetProperty("all").EnumerateArray().All(e=>Eval(e,site)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,site)!=0)))continue;
+            var p=row.GetProperty("params").EnumerateArray().ToDictionary(e=>e[0].GetString()!,e=>e[1].GetString()!);fired.Add(site);
+            switch(S(row,"kind")){
+                case "playsnd":var a=p["value"][1..].Split(',');sounds.Add(new(site,int.Parse(a[0]),int.Parse(a[1])));break;
+                case "hitdef":Need(site==2&&p["attr"]=="S, NA"&&p["hitflag"]=="MAF"&&p["guardflag"]=="M"&&p["ground.type"]=="High","Unproved active normal HitDef.");var damage=Num("damage",site);var h=new SourceOpeningNormalHitDef(65,23,3,damage[0],damage[1],Num("getpower",site)[0],Num("givepower",site)[0],Num("pausetime",site),Num("guard.pausetime",site),1,Num("ground.slidetime",site)[0],Num("ground.hittime",site)[0],Vel("ground.velocity",site),Vel("air.velocity",site),Num("id",site)[0]);hits.Add(h);state=state with{HitDef=h};break;
+                case "statetypeset":Need(p["movetype"]=="I","Unlinked normal recovery move type.");move="I";break;
+                case "changestate":Need(p["value"]=="0"&&p["ctrl"]=="1","Unlinked normal return.");returned=true;state=state with{HitDef=null};break;
+                default:throw new ArgumentException("Unlinked normal controller reached: "+site);
+            }
+            if(returned)break;
+        }
+        Need(draws.Count==(entry?1:0),"Unproved extra normal source random.");state=state with{Draws=checked(state.Draws+draws.Count)};
+        var body=returned?before with{State=0,Time=0,Ctrl=true}:before;
+        return new(before,body,bank,seed,move,fired.ToArray(),sounds.ToArray(),draws.ToArray(),hits.ToArray(),state,returned);
+    }
+}

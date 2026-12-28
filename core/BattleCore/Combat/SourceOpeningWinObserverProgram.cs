@@ -49,7 +49,7 @@ public sealed class SourceOpeningWinObserverProgram
     internal SourceOpeningBodyReceipt Run(SourceOrderedActorQueue q,SourceOrderedActor a,SourceOpeningBank bank,SourceOpeningActorBody b,SourceOpeningBodyFacts f)
     {
         Need(Valid(b)&&a.Id==b.Id&&a.Source==8100&&a.Seat==b.Seat&&a.Key0&&a.Parent==q.Root(a.Seat).Id&&a.Move==SourceOrderedActorQueue.Idle&&a.Var59==0&&f.Phase==2&&
-            f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLife==1000&&f.PeerLife==1000&&(f.RootState==0||f.WalkLinked&&f.RootState==20)&&(f.PeerState==0||f.WalkLinked&&f.PeerState==20)&&f.RootMove=="I"&&f.PeerMove=="I"&&f.Commands.Count==0&&(b.X==f.RootX||f.WalkLinked),
+            f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLife==1000&&f.PeerLife==1000&&(f.RootState==0||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200)&&(f.PeerState==0||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200)&&(f.RootMove=="I"||f.NormalLinked&&f.RootMove=="A")&&(f.PeerMove=="I"||f.NormalLinked&&f.PeerMove=="A")&&f.Commands.Count==0&&(b.X==f.RootX||f.WalkLinked),
             "Unproved win observer quiet domain or reached WinKO.");
         var fired=new List<int>();var w=b.WinObserver!;
         foreach(var row in _rows){

@@ -44,11 +44,11 @@ public sealed class SourceOpeningRootNegativeOneProgram
     internal SourceOpeningNegativeOneReceipt Run(SourceOrderedOpeningInputSession host,int id,SourceOpeningNegativeOneFacts f)
     {
         var a=host.Queue.Current(id);var p=f.Peer;var input=host.RootBank(a.Seat);
-        Need(a.Slot==0&&a.Key0&&host.Queue.OwnsSource(a.Seat)&&f.Id==id&&f.Seat==a.Seat&&f.Owner==a.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20)&&
-            f.Type=="S"&&f.Move=="I"&&f.Alive&&!f.Hitpause&&f.Single&&f.RoundsExisted==0&&f.Time>=0&&f.Phase is >=0 and <=2&&
-            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&f.NumTarget==0&&!f.InGuardDist&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=3.16796875f)&&f.Vy==0&&
+        Need(a.Slot==0&&a.Key0&&host.Queue.OwnsSource(a.Seat)&&f.Id==id&&f.Seat==a.Seat&&f.Owner==a.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200)&&
+            f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A")&&f.Alive&&!f.Hitpause&&f.Single&&f.RoundsExisted==0&&f.Time>=0&&f.Phase is >=0 and <=2&&
+            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&f.NumTarget==0&&(!f.InGuardDist||host.NormalLinked)&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=3.16796875f)&&f.Vy==0&&
             f.MoveContact==0&&f.MoveHit==0&&f.MoveGuarded==0&&f.MoveReversed==0&&f.Life==f.LifeMax&&f.LifeMax==1000&&
-            p.Type=="S"&&p.Move=="I"&&p.Life>0&&p.Proj==0&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20)&&
+            p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A")&&p.Life>0&&p.Proj==0&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200)&&
             (StringComparer.OrdinalIgnoreCase.Equals(p.Author,"TightRiam")||p.Author=="ikaruga"&&host.Queue.OwnsSource(1-a.Seat))&&f.Seed>0&&f.Seed<int.MaxValue&&
             f.Bank.Vars.SequenceEqual(input.Vars)&&f.Bank.Floats.SequenceEqual(input.Floats)&&input.Vars[59] is -1 or 0,
             "Unproved quiet root -1 boundary.");
@@ -128,7 +128,12 @@ public sealed class SourceOpeningRootNegativeOneProgram
             int slot=index==96?58:51;int val=int.Parse(ps[$"var({slot})"],CultureInfo.InvariantCulture);
             bank.Vars[slot]=val;writes.Add(new(index,slot,val));
         }
-        for(int i=0;i<86;i++)Row(i);
+        for(int i=0;i<86;i++){
+            if(host.NormalLinked&&i==67){if(!Guard(i))continue;
+                Need(f.State==0&&f.Ctrl&&f.Move=="I"&&input.Vars[59]==-1&&f.P2BodyX>16&&commands.Contains("x"),"Unproved original far normal transfer.");
+                fired.Add(i);var early=host.Queue.Negative(id,earlyTransfer:200);return new(bank,200,0,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),early);
+            }Row(i);
+        }
         bool creates=Guard(86);if(creates)fired.Add(86);bool copies=false;
         var result=host.Queue.NegativeOrdered(id,child=>{
             Need((child!=null)==creates,"-1 detector create guard disagreement.");
