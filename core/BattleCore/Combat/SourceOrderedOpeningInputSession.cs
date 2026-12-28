@@ -16,6 +16,8 @@ public sealed class SourceOrderedOpeningInputSession
     private Dictionary<int,SourceOpeningActorClock> _inputs;
     private IReadOnlyDictionary<int,SourceOpeningPhysicalSample>? _levels;
     private readonly HashSet<int> _detectors=new();
+    private readonly Dictionary<int,SourceOpeningNegativeThreeReceipt> _negative3=new();
+    private readonly HashSet<int> _negative3Consumed=new();
     private bool _executing;
     public SourceOrderedActorQueue Queue=>_body.Queue;
     private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
@@ -42,9 +44,26 @@ public sealed class SourceOrderedOpeningInputSession
         _body.CompleteRootPositive(id,result.After.Bank);
         return result;
     }
+    public SourceOpeningNegativeThreeReceipt RunNegative3(int id,SourceOpeningRootNegativeThreeProgram program,SourceOpeningNegativeThreeFacts facts)
+    {
+        Need(_executing&&SourceOpeningRootNegativeThreeProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign root -3 program.");
+        var actor=Queue.Current(id);
+        Need(actor.Slot==0&&Queue.OwnsSource(actor.Seat)&&facts.Id==id&&facts.Seat==actor.Seat&&facts.Bank.Vars[59]==actor.Var59&&!_negative3.ContainsKey(id),"Invalid or duplicate root -3 pass.");
+        var result=program.Run(facts);
+        var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
+        _negative3.Add(id,internalResult);
+        return result;
+    }
     public SourceOpeningNegativeReceipt RunNegative2(int id,SourceOpeningRootNegativeProgram program,SourceOpeningNegativeFacts facts)
     {
         Need(_executing&&program.OpeningFingerprint==_opening.Fingerprint,"Foreign root -2 program.");
+        if(_negative3.TryGetValue(id,out var prior)){
+            Need(_negative3Consumed.Add(id),"Duplicate source -3 handoff.");
+            Need(facts.Boundary.Vars.SequenceEqual(prior.Bank.Vars)&&facts.Boundary.Floats.SequenceEqual(prior.Bank.Floats)
+                &&facts.State==prior.State&&facts.Time==prior.Time&&facts.Anim==prior.Anim&&facts.Ctrl==prior.Ctrl&&facts.Seed==prior.Seed,
+                "External post -3 observation differs from computed source boundary.");
+            facts=facts with {Boundary=facts.Boundary with {Vars=prior.Bank.Vars,Floats=prior.Bank.Floats},Seed=prior.Seed};
+        }
         var result=program.Run(this,id,facts);
         _body.ApplyNegative2(id,result.Bank);
         return result;
@@ -84,7 +103,7 @@ public sealed class SourceOrderedOpeningInputSession
         Need(!_executing&&levels.Keys.ToHashSet().SetEquals(Queue.Capture().SourceSeats),"Missing or foreign physical owner.");
         var before=Capture();
         try{
-            _executing=true;_levels=levels.ToDictionary(x=>x.Key,x=>x.Value);_detectors.Clear();
+            _executing=true;_levels=levels.ToDictionary(x=>x.Key,x=>x.Value);_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();
             foreach(var (id,actor) in _inputs.ToArray()){
                 var a=Queue.Actor(id);var owner=_levels[a.Seat];
                 int facing=a.Slot==0?owner.Facing:a.Source==30000?actor.Facing:_body.BodyState(id).Facing;
@@ -93,6 +112,7 @@ public sealed class SourceOrderedOpeningInputSession
             var r=_body.Execute((_,a)=>action(this,a));
             Need(r.BeforePrune.Where(a=>a.Source==30000&&Queue.OwnsSource(a.Seat)).All(a=>_detectors.Contains(a.Id)),
                 "Detector was not dispatched with its owned physical clock.");
+            Need(_negative3.Keys.ToHashSet().SetEquals(_negative3Consumed),"Unconsumed source -3 result.");
             var live=Queue.Actors.Where(a=>Queue.OwnsSource(a.Seat)&&Linked(a)).Select(a=>a.Id).ToHashSet();
             foreach(int id in _inputs.Keys.Where(i=>!live.Contains(i)).ToArray())_inputs.Remove(id);
             Need(_inputs.Keys.ToHashSet().SetEquals(live),"Linked keyctrl actor skipped physical command dispatch.");
@@ -100,7 +120,7 @@ public sealed class SourceOrderedOpeningInputSession
             return r;
         }catch{
             _executing=false;Restore(before);throw;
-        }finally{_detectors.Clear();_levels=null;}
+        }finally{_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();_levels=null;}
     }
     public SourceOpeningInputSnapshot Capture()
     {
