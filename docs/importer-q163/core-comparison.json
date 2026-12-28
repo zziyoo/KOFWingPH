@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    "Passed": 6935,
+    "Failed": 115,
+    "NotExecuted": 26
+  },
+  "candidate": {
+    "Passed": 6935,
+    "Failed": 115,
+    "NotExecuted": 26
+  },
+  "baselineTotal": 7076,
+  "candidateTotal": 7076,
+  "missing": [],
+  "added": [],
+  "fixed": [],
+  "changedNotFixed": [],
+  "newNonpassing": [],
+  "outcomeMatrixSHA256": "4a829f5d3d98b0ab59e0222fb646ad84653f5b6e71b439b9725bee65fd6e2423"
+}

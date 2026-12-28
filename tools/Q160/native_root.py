@@ -8,6 +8,7 @@ from native_queue import hook,make_probe,copy_engine,install,digest
 def main():
     p=argparse.ArgumentParser()
     for x in ('engine','archives','out'):p.add_argument('--'+x,type=Path,required=True)
+    p.add_argument('--freeze-observation',action='store_true',help='Extend read-only auxiliary observations through the attacker pause')
     a=p.parse_args();out=a.out.resolve()
     assert not any(out.is_relative_to(x.resolve()) for x in (a.engine,a.archives,HERE.parents[1]))
     out.mkdir(mode=0o700);d=install(a.archives,out,'CloneZero2000');s=install(a.archives,out,'Terry98')
@@ -36,7 +37,12 @@ def main():
     needle='func (c *Char) hitResultCheck(getter *Char, proj *Projectile) (hitResult int32) {'
     assert text.count(needle)==1
     text=text.replace(needle,needle+'\n    if c.helperIndex==0 && getter.helperIndex==0 && proj==nil {defer func(){if hitResult!=0 {q159Accepted(c,getter,hitResult)}}()}')
-    char.write_text(text);(out/'src/q145_observer.go').write_text((HERE/'observer.go.in').read_text())
+    char.write_text(text);observer=(HERE/'observer.go.in').read_text()
+    if a.freeze_observation:
+        needle='sys.tickCount>=318&&sys.tickCount<=320'
+        assert observer.count(needle)==1
+        observer=observer.replace(needle,'sys.tickCount>=318&&sys.tickCount<=329')
+    (out/'src/q145_observer.go').write_text(observer)
     common=out/'src/common.go';source=common.read_text()
     start='func Random() int32 {\n'
     end='\treturn sys.randseed\n}'

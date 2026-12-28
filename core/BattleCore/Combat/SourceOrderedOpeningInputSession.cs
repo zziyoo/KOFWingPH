@@ -16,6 +16,7 @@ public sealed class SourceOrderedOpeningInputSession
     private SourceOpeningPersistentClock? _persistent;
     private SourceOpeningContactProgram? _payment;
     internal bool PaymentLinked=>_payment!=null;
+    internal bool FreezeLinked=>_opening.FreezeReserveLinked;
     private Dictionary<int,SourceOpeningActorClock> _inputs;
     private IReadOnlyDictionary<int,SourceOpeningPhysicalSample>? _levels;
     private readonly HashSet<int> _detectors=new();
@@ -39,7 +40,7 @@ public sealed class SourceOrderedOpeningInputSession
     public void EnablePersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? payment=null)
     {
         Need(!_executing&&_persistent==null&&Queue.Tick==0,"Cannot replace active root clock.");
-        _payment=payment;_persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed,walk,normal,payment);
+        _payment=payment;_persistent=new(positive,standing,Queue,initialIntro,ctrlTime,sharedSeed,walk,normal,payment,FreezeLinked);
     }
     private SourceOpeningOwnedCursor? PersistentInput(int id,int state,int time,int anim,bool ctrl)
     {
@@ -165,12 +166,12 @@ public sealed class SourceOrderedOpeningInputSession
         _body.CompleteRootPositive(id,_negative1[id].Bank);return body;
     }
     internal (SourceOpeningNormalReceipt Normal,SourceOpeningStandingReceipt? Standing) RunNormal(int id,SourceOpeningNormalState state,string peerMove,float distance,
-        Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts,SourceOpeningContactProgram? contact=null,bool hitpause=false)
+        Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false)
     {
-        Need(_executing&&NormalLinked&&_negative1.TryGetValue(id,out var prior)&&prior.State==200&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
+        Need(_executing&&NormalLinked&&(!alreadyPaid||FreezeLinked&&hitpause)&&_negative1.TryGetValue(id,out var prior)&&prior.State==200&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
         var a=Queue.Current(id);var c=_persistent!.Current(id);var configs=Queue.LiveHelpers(a.Seat,40000);Need(configs.Length==1,"Unproved normal config authority.");
         int config0=BodyState(configs[0].Id).Vars[0];string move=a.Move==SourceOrderedActorQueue.Attack?"A":"I";
-        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact,hitpause);
+        var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact,hitpause,alreadyPaid);
         _persistent.CommitSeed(n.Seed);SourceOpeningStandingReceipt? st=null;var b=n.Body;
         Queue.SetExternalSchedule(id,n.Move=="A"?SourceOrderedActorQueue.Attack:SourceOrderedActorQueue.Idle);
         if(n.Returned){st=_persistent.StandingForNormal(standFacts(n.Bank,b,n.Seed));_persistent.Complete(id,st.State,st.Time,st.Anim,st.Air,st.AnimTime,st.Ctrl,false);_body.CompleteRootPositive(id,st.Bank);}
@@ -179,7 +180,7 @@ public sealed class SourceOrderedOpeningInputSession
     }
     internal void RunReceiver(int id,SourceOpeningContactPending hit,int facing,int peerFacing)
     {
-        Need(_executing&&_payment!=null&&_negative1.TryGetValue(id,out var prior)&&prior.State==5000&&_negative1Consumed.Add(id),"Unproved receiver action");
+        Need(_executing&&_payment!=null&&(!hit.Paid||FreezeLinked)&&_negative1.TryGetValue(id,out var prior)&&prior.State==5000&&_negative1Consumed.Add(id),"Unproved receiver action");
         var b=_payment!.RunReceiver(_persistent!.Current(id),_negative1[id],hit,facing,peerFacing);
         _persistent.Complete(id,b.State,b.Time,b.Anim,b.Air,b.AnimTime,b.Ctrl,false);_body.CompleteRootPositive(id,_negative1[id].Bank);
     }

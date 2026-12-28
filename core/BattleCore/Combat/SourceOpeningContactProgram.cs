@@ -42,10 +42,11 @@ public sealed class SourceOpeningContactProgram
         Need(rows.Length==7&&rows.Select(x=>x.GetProperty("site").GetInt32()).SequenceEqual(Enumerable.Range(0,7))&&air.SequenceEqual(new[]{1,4}),"Unproved receiver source clock.");
         return new(actions,con.GetProperty("attack").GetInt32(),con.GetProperty("defence").GetInt32(),con.GetProperty("airjuggle").GetInt32(),rows,air);
     }
+    internal Dictionary<int,int> ReceiverElements(int air)=>Enumerable.Range(1,_receiverAir.Length).ToDictionary(i=>i,i=>air-_receiverAir.Take(i-1).Sum());
     internal int ReceiverAnimTime(int air){Need(air>=0&&air<=_receiverAir.Sum(),"Unproved receiver AIR");return air-_receiverAir.Sum();}
     internal SourceOpeningOwnedCursor RunReceiver(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningContactPending h,int facing,int peerFacing)
     {
-        Need(c.State==5000&&c.Time==0&&!c.Ctrl&&n.State==5000&&h.ReceiverId==c.Id&&h.GetHitPending&&!h.Paid&&h.ReceiverHitShake>0,"Unproved first source receiver pass.");
+        Need(c.State==5000&&(c.Time==0&&h.GetHitPending&&!h.Paid||h.Paid&&!h.GetHitPending&&c.Time>0&&h.AttackerHitPause>0)&&!c.Ctrl&&n.State==5000&&h.ReceiverId==c.Id&&h.ReceiverHitShake>0,"Unproved first source receiver pass.");
         string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
         int E(JsonElement e){string k=S(e,"kind"),v=S(e,"value");var a=e.GetProperty("args");int V(int i)=>E(a[i]);
             if(k=="number")return int.Parse(v,System.Globalization.CultureInfo.InvariantCulture);
@@ -60,12 +61,13 @@ public sealed class SourceOpeningContactProgram
         foreach(var row in _receiverRows){
             if(!row.GetProperty("all").EnumerateArray().All(e=>E(e)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>E(e)!=0)))continue;
             int site=row.GetProperty("site").GetInt32();fired.Add(site);
-            Need(site==0&&S(row,"kind")=="changeanim"&&n.Bank.Vars[1]==0,"Unlinked receiver controller or peer selector");
+            Need((c.Time==0?site==0:site==3)&&S(row,"kind")=="changeanim"&&n.Bank.Vars[1]==0,"Unlinked receiver controller or peer selector");
             var ps=row.GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
+            if(site==3){Need(ps["value"]=="anim"&&anim==5000,"Unproved repeated receiver animation.");continue;}
             Need(ps["value"]=="ifelse((GetHitVar(groundtype) = 1 + ifelse(Facing * EnemyNear(Var(1)),Facing = -1,0,1)),5000,5010) + GetHitVar(animtype)","Unproved receiver animation expression");
             anim=(h.ReceiverGroundType==1+(facing*peerFacing==-1?0:1)?5000:5010)+h.ReceiverAnimType;
         }
-        Need(anim==5000&&fired.SequenceEqual(new[]{0}),"Unproved source receiver selection.");
+        Need(anim==5000&&fired.SequenceEqual(new[]{c.Time==0?0:3}),"Unproved source receiver selection.");
         return c with{Anim=anim,Air=0,AnimTime=ReceiverAnimTime(0)};
     }
     public void RequireApproach(float distance)=>Need(float.IsFinite(distance)&&distance>46&&distance<79,"Unproved contact-capable far normal distance.");

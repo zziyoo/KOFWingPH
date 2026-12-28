@@ -52,7 +52,7 @@ public sealed class SourceOpeningNormalProgram
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
     public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
-    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false)
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false)
     {
         Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||hitpause&&peerMove=="H")&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
         bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries==0:c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries==1,"Unproved actual normal entry/clock.");
@@ -76,7 +76,7 @@ public sealed class SourceOpeningNormalProgram
         int Random(int site){int prior=seed,q=seed/127773;seed=checked((seed-q*127773)*16807-q*2836);if(seed<=0)seed+=int.MaxValue-(seed==0?1:0);int val=seed/(int.MaxValue/1000+1);draws.Add(new(site,prior,seed,0,999,val));return val;}
         int[] Num(string k,int site)=>_payload.GetProperty(k).EnumerateArray().Select(e=>checked((int)Eval(e,site))).ToArray();
         float[] Vel(string k,int site){var a=_payload.GetProperty(k).EnumerateArray().Select(e=>(float)Eval(e,site)).ToList();while(a.Count<3)a.Add(0);return a.ToArray();}
-        foreach(var row in _rows){int site=N(row,"site");if(hitpause&&!row.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="ignorehitpause"&&x[1].GetString()=="1"))continue;if(!row.GetProperty("all").EnumerateArray().All(e=>Eval(e,site)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,site)!=0)))continue;
+        foreach(var row in _rows){int site=N(row,"site");if(alreadyPaid&&site==5){Need(row.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="persistent"&&x[1].GetString()=="0"),"Missing once-only paused normal row");continue;}if(hitpause&&!row.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="ignorehitpause"&&x[1].GetString()=="1"))continue;if(!row.GetProperty("all").EnumerateArray().All(e=>Eval(e,site)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,site)!=0)))continue;
             var p=row.GetProperty("params").EnumerateArray().ToDictionary(e=>e[0].GetString()!,e=>e[1].GetString()!);fired.Add(site);
             switch(S(row,"kind")){
                 case "playsnd":var a=p["value"][1..].Split(',');sounds.Add(new(site,int.Parse(a[0]),int.Parse(a[1])));break;

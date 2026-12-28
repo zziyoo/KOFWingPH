@@ -225,7 +225,7 @@ public sealed class SourceOpeningRootNegativeProgram
         var b=f.Boundary;var p=f.Peer;
         Need((f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200||host.PaymentLinked&&f.State==5000)&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200||host.PaymentLinked&&p.State==5000)
             &&f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A"||host.PaymentLinked&&f.Move=="H")&&p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A"||host.PaymentLinked&&p.Move=="H")&&b.RoundsExisted==0&&b.Phase is >=0 and <=2
-            &&b.Alive&&(!b.Hitpause||host.PaymentLinked)&&f.Life==f.LifeMax&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
+            &&b.Alive&&(!b.Hitpause||host.PaymentLinked)&&(f.Life==f.LifeMax||host.FreezeLinked&&f.State==5000&&f.Life>0&&f.Life<f.LifeMax)&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
             &&f.NumProj==0&&(host.PaymentLinked?f.Target10==f.MoveContact&&f.MoveHit==f.MoveContact&&f.MoveContact is 0 or 1:f.Target10==0&&f.MoveContact==0&&f.MoveHit==0)&&f.Target20==0&&f.Target30==0&&f.MoveGuarded==0&&f.MoveReversed==0
             &&f.Power is >=0 and <=3000&&f.Seed>0&&f.Seed<int.MaxValue&&f.Attack>0&&f.AttackMul.Length==4&&f.AttackMul.All(float.IsFinite)
             &&b.Vars.Length==60&&b.Floats.Length==40&&b.Floats.All(float.IsFinite)&&f.EffectTotal>=f.Effects.Length&&f.EffectMax>0&&float.IsFinite(f.CustomDefense)&&f.CustomDefense>0,"Unproved quiet root -2 boundary.");
@@ -236,6 +236,7 @@ public sealed class SourceOpeningRootNegativeProgram
                 if(r.Site is >14 and <=20)continue;
                 if(b.Hitpause&&r.Params.GetValueOrDefault("ignorehitpause")!="1")continue;
                 if(!Fires(r,c))continue;c.Fired.Add(r.Site);
+                if(r.Kind=="playsnd"){Need(host.FreezeLinked&&f.State==5000&&f.Time==1&&r.Site==141&&r.Params["value"]=="s11,1 + (GetHitVar(AnimType) >= 1)"&&r.Params["channel"]=="12"&&f.HitAnimType==0,"Unproved receiver sound request.");c.Requests.Add(new(r.Site,r.Kind,Arguments:[11,1,12]));continue;}
                 if(r.Kind=="afterimage"){Need(host.PaymentLinked&&f.Move=="H"&&r.Site==136&&r.Params.GetValueOrDefault("time")=="1","Unproved receiver afterimage request.");c.Requests.Add(new(r.Site,r.Kind,Value:1));continue;}
                 if(r.Kind=="nothitby"){Need(host.PaymentLinked&&b.Hitpause&&r.Site==122&&r.Params.GetValueOrDefault("value")=="SCA","Unproved paused NotHitBy request.");c.Requests.Add(new(r.Site,r.Kind,Value:1,Arguments:[7]));continue;}
                 var e=r.Effect;Need(e.ValueKind==JsonValueKind.Object,"Unproved reached source controller "+r.Kind);
