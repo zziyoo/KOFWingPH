@@ -19,6 +19,8 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
     public SourcePublicBirth? Birth {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int SparkAge {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int BlockSparkDuration {get;init;}
 
     internal static string Digest(SourceActualNeutralHostState left, SourceActualNeutralHostState right,
         SourceRandomState random)
@@ -40,6 +42,8 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
 
     internal void Validate(SourceActualNeutralHostState host, FighterState fighter)
     {
+        if(BlockSparkDuration!=0 && (Cast?.AfterRise!=true || BlockSparkDuration<1 || SparkAge<1 ||
+            SparkAge>BlockSparkDuration))throw new ArgumentException("Unproved block effect.");
         var f=host.Root;
         if (Birth!=null)
         {
@@ -51,7 +55,7 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
                 !host.ContactGeometry || !host.ContactSettlement || !host.ContactRecovery || !host.ContactSession ||
                 host.Frame is <0 or >600 || Countdown is <0 or >5 || OverlayAge<0 || MeterCount is <0 or >2 ||
                 Birth.Slot<1 || Birth.Slot>(quiet?12:1) || Birth.RgbaSha256 is not {Length:64} ||
-                Birth.SparkDuration<=0 || SparkAge<0 || SparkAge>Birth.SparkDuration || !quiet && (OverlayAge!=0 || MeterCount!=0) ||
+                Birth.SparkDuration<=0 || SparkAge<0 || SparkAge>(BlockSparkDuration>0?BlockSparkDuration:Birth.SparkDuration) || !quiet && (OverlayAge!=0 || MeterCount!=0) ||
                 fighter.MaxHealth!=(quiet?1000:1200) || f.Facing!=(fighter.Id==0?1:-1) ||
                 Countdown==0 && (Intro || HideBar || OverlayAge!=0 || f.State is 5900 or 190 or 191))
                 throw new ArgumentException("Unproved mixed opening authority.");

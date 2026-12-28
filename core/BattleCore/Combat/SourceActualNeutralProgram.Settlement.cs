@@ -12,7 +12,11 @@ public sealed record SourceActualHit(SourceActualContactBoundary Boundary,Source
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? VoiceRoll {get;init;}
 }
-public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int IdleAirTime,int InitialFreeze);
+public sealed record SourceActualHitOrigin(uint AttackerX,uint ReceiverX,int IdleAirTime,int InitialFreeze)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Interrupted {get;init;}
+}
 
 public sealed partial class SourceActualNeutralProgram
 {
@@ -132,9 +136,12 @@ public sealed partial class SourceActualNeutralProgram
         }
         var rx=expected.Reaction;
         int state=terminal?0:rx.State;
-        int previous=terminal?5001:rx.State==5001?5000:0;
+        bool counter=h.Origin?.Interrupted==true;
+        if(counter && (receiver is not {HasCastSession:true,HasQuietSource:true} || h.Origin!.IdleAirTime!=1))
+            throw new ArgumentException("Unverified interrupted attack.");
+        int previous=terminal?5001:rx.State==5001?5000:counter?200:0;
         int time=terminal?1:rx.Time;
-        int animation=terminal?0:h.Paid?rx.Animation:0;
+        int animation=terminal?0:h.Paid?rx.Animation:counter?200:0;
         int? air=terminal?1:h.Paid?rx.ControlTick:h.Origin?.IdleAirTime;
         if(h.Boundary.SourceOwner!=_owner||h.Boundary.ReceiverOwner!=receiver?.Owner||h.Boundary.HitDefPayloadSha256!=_contactPayloadSha||
             h.Damage!=_damage||h.AttackPower!=_attackPower||h.ReceivePower!=_receivePower||h.Clock!=expected||

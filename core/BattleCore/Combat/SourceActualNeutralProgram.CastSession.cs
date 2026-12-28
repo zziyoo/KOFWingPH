@@ -1,0 +1,154 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+/// <summary>Retired object payment before the first ordinary attack. The receipt
+/// reserves one slot in the mixed ledger without creating a live target.</summary>
+public sealed record SourceHelperEpoch(SourceCastReceipt Payment,int PaidFrame,int RetiredFrame,int ReturnFrame,int FallTime);
+
+/// <summary>Root-only contact flags at the end of globalTick. Target lifetime
+/// extends beyond MoveHit, up to the receiver's exit from MoveType H.</summary>
+public sealed record SourceContactSignals(int MoveHit,int Countered,bool InGuardDistance,
+    int TargetSeat,int TargetedBySeat,int ReceivedHits,int MoveGuarded,bool Guarded,int FallTime);
+
+public sealed partial class SourceActualNeutralProgram
+{
+    internal bool HasCastSession {get;private set;}
+    private int _attackDistance;
+
+    private sealed class StandingGuard
+    {
+        internal readonly SourceCommonGuardProgram Pose;
+        internal readonly SourceCommonGuardContactProgram Impact;
+        internal readonly int Spark,Duration,X,Y,Group,Sample;
+        internal StandingGuard(SourceActualNeutralProgram actor,JsonElement d,JsonElement engine)
+        {
+            if(d.GetProperty("owner").GetProperty("archiveSha256").GetString()!=actor._archiveSha256 ||
+               d.GetProperty("front").GetInt32()!=actor.SourceFront || d.GetProperty("back").GetInt32()!=actor.SourceBack ||
+               d.GetProperty("height").GetInt32() is <1 or >300 ||
+               d.GetProperty("attackDistance").GetInt32()!=actor._attackDistance)
+                throw new ArgumentException("Foreign standing size proof.");
+            actor._sizeDisjoint=true;
+            Pose=SourceCommonGuardProgram.Parse(d.GetProperty("guard"));
+            Impact=SourceCommonGuardContactProgram.Parse(JsonSerializer.SerializeToElement(new{
+                format=1,charSha256=engine.GetProperty("src/char.go"),guardHit=d.GetProperty("guardHit"),
+                receipt=d.GetProperty("incoming"),dependencyClosed=false,finalLinked=false}));
+            foreach(var row in d.GetProperty("air").EnumerateArray())
+            {
+                int n=row.GetProperty("action").GetInt32();
+                int[] ticks=row.GetProperty("durations").Deserialize<int[]>()!;
+                var boxes=row.GetProperty("boxes").EnumerateArray().Select(frame=>frame.EnumerateArray()
+                    .Select(b=>new LocalBox(b[0].GetInt32(),b[1].GetInt32(),b[2].GetInt32(),b[3].GetInt32())).ToArray()).ToArray();
+                actor._contactAir.Add(n,new(ticks.Select(t=>t==-1?1:t).ToArray(),boxes.Select(_=>Array.Empty<LocalBox>()).ToArray(),boxes));
+            }
+            var spark=d.GetProperty("spark");
+            Spark=spark.GetProperty("animation").GetInt32();
+            Duration=spark.GetProperty("durations").Deserialize<int[]>()!.Sum();
+            X=spark.GetProperty("offset")[0].GetInt32();
+            Y=spark.GetProperty("offset")[1].GetInt32();
+            Group=d.GetProperty("sound")[0].GetInt32();
+            Sample=d.GetProperty("sound")[1].GetInt32();
+        }
+    }
+    private StandingGuard? _standingGuard;
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseParentCastSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,byte[] session)
+    {
+        var (a,b)=ParseParentCastRecovery(pair,subject,peer,cast,recovery,1000);
+        ArgumentNullException.ThrowIfNull(session);
+        if(Convert.ToHexString(SHA256.HashData(session))!="65EF7BBD51D28BEC78D9D0B71E7C46EBCAFA3B60B71AA2FD18D0D34339D3EFCD")
+            throw new ArgumentException("Unverified guard and session source.");
+        using var doc=JsonDocument.Parse(session);
+        var roots=doc.RootElement.GetProperty("roots");
+        var engine=doc.RootElement.GetProperty("engine");
+        a._standingGuard=new(a,roots[0],engine);
+        b._standingGuard=new(b,roots[1],engine);
+        a.HasCastSession=b.HasCastSession=true;
+        return (a,b);
+    }
+
+    private static int ContactCount(SourceActualNeutralFrame f)=>
+        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:1);
+
+    internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
+        SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast)
+    {
+        if(cast is not {ContinueSession:true,Recovery:{ReturnFrame:>=0} recovery})return step;
+        var pair=step.After;
+        var a=pair.P1;
+        var b=pair.P2;
+        if(recovery.ReturnFrame==pair.Frame-1)
+        {
+            if(cast.Contact is not {Paid:true} hit || cast.Helper!=null || recovery.RetiredFrame<0 ||
+                a.State!=0 || b.State!=0 || a.PrecedingHelper!=null || b.PrecedingHelper!=null)
+                throw new ArgumentException("Missing terminal helper receipt.");
+            var epoch=new SourceHelperEpoch(hit,hit.Boundary.Frame+1,recovery.RetiredFrame,recovery.ReturnFrame,recovery.FallTime);
+            a=a with{PrecedingHelper=epoch};
+            b=b with{PrecedingHelper=epoch};
+        }
+        else
+        {
+            var last=recovery.Cursor!;
+            cast=cast with{Recovery=recovery with{Cursor=last with{
+                ThrowImmune=Math.Max(0,last.ThrowImmune-1),AllImmune=Math.Max(0,last.AllImmune-1)}}};
+        }
+        var left=Signals(a,b,first,second);
+        var right=Signals(b,a,second,first);
+        return step with{After=pair with{P1=a with{Signals=left},P2=b with{Signals=right}}};
+    }
+
+    private static SourceContactSignals Signals(SourceActualNeutralFrame f,SourceActualNeutralFrame other,
+        SourceActualNeutralProgram self,SourceActualNeutralProgram opponent)
+    {
+        var target=other.Hit is {Clock.Reaction.TerminalRequested:false};
+        var incoming=f.Hit is {Clock.Reaction.TerminalRequested:false};
+        int move=target && f.State==200 && other.Hit is {} hit
+            ?1+Math.Max(0,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze):0;
+        // Detection precedes the receiver's ChangeState on the contact tick.
+        bool threat=(other.State==200 || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
+                    Math.Abs(F(f.PositionX)-F(other.PositionX))<opponent._attackDistance;
+        var epoch=f.PrecedingHelper!;
+        bool launched=epoch.Payment.Boundary.Defender==Seat(f);
+        bool struck=f.Hit!=null || (f.Session??[]).Any(h=>h.Boundary.Defender==Seat(f));
+        // A new contact replaces the live fall clock, including a zero-chip
+        // block. The prior paid receipt remains in the chronological ledger.
+        int fall=launched && !struck && f.Block?.Contact==null?epoch.FallTime:0;
+        int blocked=other.Block?.Impact is {} guard && f.State==200
+            ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
+        return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
+            target || other.Block?.Impact!=null?Seat(other):-1,
+            incoming || f.Block?.Impact!=null?Seat(other):-1,launched || struck?1:0,blocked,f.Block?.Contact!=null,fall);
+    }
+
+    private static void CheckEpoch(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
+        SourceActualNeutralPair pair)
+    {
+        var a=pair.P1;
+        var b=pair.P2;
+        if(first.HasCastSession!=second.HasCastSession || a.PrecedingHelper!=b.PrecedingHelper ||
+           first.HasCastSession!=(a.PrecedingHelper!=null))
+            throw new ArgumentException("Unowned helper epoch.");
+        if(a.PrecedingHelper is not {} epoch)return;
+        if(epoch.Payment is not {Paid:true} || epoch.ReturnFrame>=pair.Frame ||
+           a.Signals!=Signals(a,b,first,second) || b.Signals!=Signals(b,a,second,first))
+            throw new ArgumentException("Stale helper or contact signal.");
+    }
+
+    // Only a first-element startup with no attacking boxes may be interrupted.
+    // A trade requires two independent reactions and cannot use this ledger.
+    private static bool Startup(SourceActualNeutralProgram program,SourceActualNeutralFrame f)=>
+        program.HasCastSession && program.HasQuietSource && f.State==200 && f.Animation==200 &&
+        f.Time==1 && f.AirTime==1 && program._contactAir[200].Attack[0].Length==0;
+
+    private static SourceActualNeutralFrame AtImpact(SourceActualNeutralProgram receiver,SourceActualNeutralFrame f,
+        SourceActualHitOrigin origin)
+    {
+        int state=origin.Interrupted?200:0;
+        var result=f with{State=state,Time=origin.IdleAirTime,Animation=state,AirTime=origin.IdleAirTime,
+            PositionX=origin.ReceiverX,Attack=null,Hit=null};
+        if(origin.Interrupted && !Startup(receiver,result))throw new ArgumentException("Unverified counter origin.");
+        return result;
+    }
+}

@@ -17,13 +17,18 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceCastRecovery? Recovery {get;init;}
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ContinueSession {get;init;}
+    internal bool AfterRise=>ContinueSession && Recovery is {ReturnFrame:>=0};
+
     internal void Check(SourceActualNeutralHostState h,FighterState fighter)
     {
         var r=h.Root;
         bool subject=h.QuietSource;
         var hit=Contact;
         bool launched=Recovery?.Cursor!=null;
-        if(h.PublicRound?.Birth?.Slot!=1 || StartPower is not(0 or 1000) ||
+        if(ContinueSession && (StartPower!=1000 || Recovery==null) ||
+           h.PublicRound?.Birth?.Slot!=1 || StartPower is not(0 or 1000) ||
            FirstForward < -1 || Turn < -1 || Press < -1 || FirstForward>=h.Frame || Turn>=h.Frame || Press>=h.Frame ||
            Turn>=0 && (FirstForward<0 || Turn-FirstForward is not(13 or 15)) ||
            Press>=0 && (Turn<0 || Press!=Turn+1) || Released && Press<0 ||
@@ -37,10 +42,27 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
               hit.Boundary.SourceOwner!=SourceMixedOpening.FirstRoot || hit.Boundary.ReceiverOwner!=SourceMixedOpening.SecondRoot ||
               hit.Boundary.SourceSite!=(Helper?.HitSite??257) || hit.Boundary.OverlapX<0 || hit.Boundary.OverlapY<0 ||
               hit.Paid!=(h.Frame>hit.Boundary.Frame+1)) ||
-           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new()})
+           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new(),ContinueSession=ContinueSession})
             throw new ArgumentException("Invalid parent command, helper or target clock.");
         if(h.PublicRound.Countdown>0)return;
         Recovery?.Validate(this,h);
+        if(AfterRise)
+        {
+            var epoch=r.PrecedingHelper;
+            if(hit is not {Paid:true} || epoch==null || epoch.Payment!=hit ||
+               epoch.PaidFrame!=hit.Boundary.Frame+1 || epoch.RetiredFrame!=Recovery!.RetiredFrame ||
+               epoch.ReturnFrame!=Recovery.ReturnFrame || epoch.RetiredFrame<=epoch.PaidFrame ||
+               epoch.FallTime!=Recovery.FallTime || epoch.FallTime<=hit.Shake || Recovery.Cursor==null ||
+               epoch.ReturnFrame-hit.Boundary.Frame<hit.Shake+Recovery.Cursor.ActiveTicks ||
+               epoch.ReturnFrame<=epoch.RetiredFrame || Helper!=null || Effects!=null ||
+               Pause!=0 || MoveTime!=0 || Tint!=0 || Flash!=0 || Protected!=0 || !Released ||
+               Press<0 || Press>=hit.Boundary.Frame || r.Session is {Count:>3} ||
+               r.Hit!=null && (r.Session?.Count??0)>=3 ||
+               r.Attack?.EntryFrame<=epoch.ReturnFrame || r.Hit?.Boundary.Frame<=epoch.ReturnFrame ||
+               r.Session?.Any(x=>x.Boundary.Frame<=epoch.ReturnFrame || !x.Paid)==true)
+                throw new ArgumentException("Invalid post-recovery chronology.");
+            return;
+        }
         if(subject && r.State is not(0 or 20 or 200 or 2000 or 2010) ||
            !subject && !launched && r.State!=(hit==null?0:5000) ||
            (r.State==200)!=(r.Attack!=null) || subject && r.State==200 && StartPower!=0 ||

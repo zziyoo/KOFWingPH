@@ -100,11 +100,19 @@ internal sealed class SourceMixedOpening
 
     internal SourcePublicRound AdvanceDisplay(SourcePublicRound before,int seat,IReadOnlyList<SourceActualRequest> requests)
     {
-        int age=before.SparkAge>0 && before.SparkAge<_sparkDuration?before.SparkAge+1:0;
+        int duration=before.BlockSparkDuration;
+        int age=before.SparkAge>0 && before.SparkAge<(duration>0?duration:_sparkDuration)?before.SparkAge+1:0;
+        if(age==0)duration=0;
         int meters=0;
         foreach(var r in requests)
         {
             if(r.Seat!=seat || r.Aux is not {} cue)continue;
+            if(cue.Kind=="guard-spark")
+            {
+                if(age!=0 || !before.Cast!.AfterRise)throw new ArgumentException("Unexpected block spark.");
+                duration=cue.D;
+                age=1;
+            }
             if(cue.Kind=="hit-spark")
             {
                 if(age!=0 || cue.A!=_spark)throw new ArgumentException("Competing spark.");
@@ -112,14 +120,14 @@ internal sealed class SourceMixedOpening
             }
             if(cue.Kind=="explod")meters++;
         }
-        if(before.Cast is {} cast && _meterDuration==2)
+        if(before.Cast is {AfterRise:false} cast && _meterDuration==2)
         {
             bool pause=cast.Buffer==~1;
             if(meters!=(pause?0:1))throw new ArgumentException("Unproved paused meter.");
             return before with{MeterCount=(cast.Pause==1 && cast.Buffer==1?0:1)+meters};
         }
         if(meters!=(_meterDuration>0?1:0)) throw new ArgumentException("Lost public display.");
-        return before with{SparkAge=age,MeterCount=Math.Min(_meterDuration,before.MeterCount+meters)};
+        return before with{SparkAge=age,BlockSparkDuration=duration,MeterCount=Math.Min(_meterDuration,before.MeterCount+meters)};
     }
 
     internal SourcePublicRound Commit(SourcePublicRound prior,int countdown,bool hidden,int seat,

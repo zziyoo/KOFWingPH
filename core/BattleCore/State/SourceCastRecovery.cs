@@ -41,6 +41,13 @@ public sealed record SourceCastRecovery(SourceLiveRecoveryFrame? Cursor=null,int
             return;
         }
         int age=h.Frame-1-ReturnFrame;
+        if(cast.ContinueSession)
+        {
+            if(WalkStart!=-1 || LastWalk!=-1 || Punch!=-1 || Cursor.PositionY!=0 || Cursor.VelocityY!=0 ||
+               Cursor.ThrowImmune!=Math.Max(0,12-age) || Cursor.AllImmune!=Math.Max(0,3-age))
+                throw new ArgumentException("Stale get-up mask or competing command owner.");
+            return;
+        }
         if(f.State is not(0 or 20 or 200) || RetiredFrame<0 || Cursor.PositionY!=0 || Cursor.VelocityY!=0 ||
            Cursor.ThrowImmune!=Math.Max(0,12-age) || Cursor.AllImmune!=Math.Max(0,3-age) ||
            f.State==200 && (Punch<0 || f.Attack?.EntryFrame!=Punch) ||

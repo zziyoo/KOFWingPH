@@ -19,6 +19,12 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public int ContactFreeze {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceOwnedGlobalState? Owned {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceHelperEpoch? PrecedingHelper {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceContactSignals? Signals {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceStandingBlock? Block {get;init;}
     private IReadOnlyList<SourceActualHit>? _session;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
@@ -65,7 +71,8 @@ public sealed partial class SourceActualNeutralProgram
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
     private const string AnimationSource="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2";
-    private int Duration(int a)=>a==AttackState&&HasNormalAttack?_attackDurations.Sum():_ownedMotion?.Duration(a)??_walk.Duration(a);
+    private int Duration(int a)=>_standingGuard!=null && a is >=120 and <=151?
+        _contactAir[a].Durations.Sum():a==AttackState&&HasNormalAttack?_attackDurations.Sum():_ownedMotion?.Duration(a)??_walk.Duration(a);
     internal string Owner=>_owner;
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float F(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -177,7 +184,7 @@ public sealed partial class SourceActualNeutralProgram
                 header.GetProperty("powerAdd").GetInt32()!=0||!header.GetProperty("velocity").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{0,0})||
                 normal.GetProperty("maxAttackReach").GetInt32() is <1 or >120||normal.GetProperty("maxHurtReach").GetInt32() is <1 or >120||
                 normal.GetProperty("maxAttackReach").GetInt32()+normal.GetProperty("maxHurtReach").GetInt32()>=240||
-                normal.GetProperty("attackDistance").GetInt32()+SourceFront*2>=240)
+                (_attackDistance=normal.GetProperty("attackDistance").GetInt32())+SourceFront*2>=240)
                 throw new ArgumentException("Unproved far whiff header/geometry.");
             _juggle=header.GetProperty("juggle").GetInt32();_priority=header.GetProperty("spritePriority").GetInt32();
             _attackDurations=normal.GetProperty("durations").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
@@ -261,6 +268,8 @@ public sealed partial class SourceActualNeutralProgram
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
+        if(!HasCastSession && (f.PrecedingHelper!=null || f.Signals!=null || f.Block!=null))
+            throw new ArgumentException("Unexpected prior helper receipt.");
         if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
         f.Owned?.Validate(f);
         if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
@@ -353,6 +362,16 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(kind=="symbol" && f.Signals is {} signals)
+            {
+                if(key=="movecontact")return (float)(signals.MoveHit+signals.MoveGuarded);
+                if(key=="movehit")return (float)signals.MoveHit;
+                if(key=="moveguarded")return (float)signals.MoveGuarded;
+                if(key=="movecountered")return (float)signals.Countered;
+                if(key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
+                if(key=="movetype" && f.Block?.Impact!=null)return "H";
+                if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
+            }
             if(cast!=null && cast.Resolve(kind!,key!,a,f,enemy) is {} castValue)return castValue;
             if(entry!=null && kind=="symbol")
             {
@@ -384,6 +403,7 @@ public sealed partial class SourceActualNeutralProgram
                 "life" when HasQuietSettlement=>(float)(SourceLife-PriorDamage(f)-(f.Hit is {Paid:true} paidHit?paidHit.Damage:0)),
                 "life" or "lifemax" when HasQuietSource=>(float)SourceLife,
                 "powermax" when HasQuietSource=>(float)_quietPowerLimit,
+                "inguarddist" when f.Signals is {} flags=>flags.InGuardDistance?1f:0f,
                 "inguarddist" when HasQuietContact=>throw new ArgumentException("Unproved reached guard-distance trigger."),
                 "p2bodydist y" or "winko" or "roundsexisted" or "inguarddist" or "moveguarded" when HasQuietSource=>0f,
                 "roundno" when HasQuietSource=>1f,
@@ -534,7 +554,7 @@ public sealed partial class SourceActualNeutralProgram
                                 throw new ArgumentException("Unproved receiver voice roll.");
                             bank[4]=random.NextRange(0,30);if(HasQuietSession)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};trace.draws++;trace.writes++;continue;
                         case "afterimage":
-                            if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
+                            if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001)&&!(HasCastSession&&f.Block?.Impact!=null))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
                             Aux("afterimage",1);continue;
                         case "attackmulset":
                             if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
@@ -668,12 +688,20 @@ public sealed partial class SourceActualNeutralProgram
             }
             return battle.Finish(f,enemy,input);
         }
+        if(f.Block is {ReturnFrame:<0})
+        {
+            f=AdvanceBlock(f,input.Contains("holdback"),frame,seat,trace);
+            if(f.State!=0)return f;
+        }
+        if(enemy.Block!=null && f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
         if(owned!=null)return owned.Finish(_ownedMotion!,f,input);
         if(f.ContactFreeze>0)
             return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
         if(f.Hit is {} hit)
         {
             var step=(foreignAttacker==null?BindActualHit(f.Facing):foreignAttacker.BindActualHit(f.Facing,this)).Step(hit.Clock,false);
+            if(HasCastSession && step.Reaction.Feedback is {} feedback)
+                trace.requests.Add(new(seat,feedback.State,0,"aux"){Aux=new("forcefeedback",0,feedback.Duration,0,0,0)});
             if(!HasContactRecovery&&(step.After.ActiveTicks!=1||step.After.Reaction.State!=5000||step.Reaction.LocalDisplacementX!=0||step.After.Reaction.VelocityX!=0))
                 throw new ArgumentException("Unproved first source hit initialization.");
             var r=step.After.Reaction;
