@@ -37,7 +37,8 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var x=actor.OwnedRound!;
                 var y=target.OwnedRound!;
-                if((Ground!=null)!=(x.Match?.Normals!=null)||(Ground!=null)!=(y.Match?.Normals!=null))
+                if((Ground!=null)!=(x.Match?.Normals!=null)||(Ground!=null)!=(y.Match?.Normals!=null)||
+                   Ground!=null&&(x.Match!.Normals!.Moves!=Ground.Moves.Identity||y.Match!.Normals!.Moves!=Ground.Moves.Identity))
                     throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
@@ -102,6 +103,10 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     // Replace the legacy near/far terms exactly once per
                     // extended receipt. The just-queued hit has not paid yet.
+                    if(Ground.Moves.MultiGap(x.Foreign,x.Duel!.OriginState)>0||
+                       x.Match!.Normals!.Contacts.Any(c=>Ground.Moves.MultiGap(!x.Foreign,c.State)>0)||
+                       y.Match!.Normals!.Contacts.Any(c=>Ground.Moves.MultiGap(!y.Foreign,c.State)>0))
+                        throw new ArgumentException("Noncontact ground body cannot own a payment receipt.");
                     int prior=x.Match!.Clock.StartFrame-1,hits=0,blocks=0;
                     foreach(var item in x.Match.Normals!.Contacts)
                     {

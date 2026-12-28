@@ -20,6 +20,8 @@ internal sealed record SourceGroundHit(SourceOwnedHitDef Payment,float AirX,floa
 internal sealed class SourceGroundNormals
 {
     internal const string Digest="0E96FC4AC9B730F6C6B04B4D9A5FDDD7D11A202C356C98781B5D874B489756E2";
+    internal const string MultiDigest="07BB40F39756D9DF92EDC55C4C81B1B31B3A01D05C6FF2978B6398903950AFA7";
+    internal string Identity {get;}
     private static int Int(JsonElement o,string key)=>o.GetProperty(key).GetInt32();
     private static string Text(JsonElement o,string key)=>o.GetProperty(key).GetString()!;
     private static float Float(uint bits)=>BitConverter.UInt32BitsToSingle(bits);
@@ -28,6 +30,7 @@ internal sealed class SourceGroundNormals
     private readonly Dictionary<(bool,int),(int Duration,bool Complete)> _sparks=new();
     private readonly Dictionary<bool,string> _archives=new();
     internal int MinimumGap {get;}
+    internal int MultiGap(bool zero,int state)=>Supports(zero,state)?Body(zero,state).MultiGap:0;
 
     internal readonly record struct Box(int Left,int Top,int Right,int Bottom)
     {
@@ -64,7 +67,7 @@ internal sealed class SourceGroundNormals
         }
     }
 
-    internal SourceGroundNormals(byte[] wire)
+    internal SourceGroundNormals(byte[] wire,byte[]? multiWhiff=null)
     {
         ArgumentNullException.ThrowIfNull(wire);
         if(Convert.ToHexString(SHA256.HashData(wire))!=Digest)
@@ -91,6 +94,24 @@ internal sealed class SourceGroundNormals
             }
         }
         MinimumGap=gap;
+        Identity=multiWhiff==null?Digest:MultiDigest;
+        if(multiWhiff!=null)
+        {
+            if(Convert.ToHexString(SHA256.HashData(multiWhiff))!=MultiDigest)
+                throw new ArgumentException("Unproved multi-HitDef whiff product.");
+            using var extra=JsonDocument.Parse(multiWhiff);
+            var e=extra.RootElement;
+            if(Text(e,"archive")!=_archives[false]||Text(e,"baseDigest").ToUpperInvariant()!=Digest)
+                throw new ArgumentException("Mismatched ground body owner.");
+            var peer=d.GetProperty("peer");
+            foreach(var row in e.GetProperty("moves").EnumerateArray())
+            {
+                int n=Int(row,"state"),action=int.Parse(Text(row.GetProperty("header"),"anim"),CultureInfo.InvariantCulture);
+                var track=new Track(row.GetProperty("track"));
+                _tracks.Add((false,action),track);
+                _moves.Add((false,n),new(false,row,action,track,Int(peer,"attackDistance"),attack,receive,Int(row,"minGap")));
+            }
+        }
     }
 
     private Move Body(bool zero,int state)=>_moves.TryGetValue((zero,state),out var m)?m:
@@ -129,7 +150,7 @@ internal sealed class SourceGroundNormals
     internal SourceGroundHit Hit(bool zero,int state,int site=0)
     {
         var m=Body(zero,state);
-        if(site!=0&&site!=m.Site)throw new ArgumentException("Foreign ground HitDef site.");
+        if(site!=0&&(site!=m.Site||m.MultiGap>0))throw new ArgumentException("Foreign or noncontact ground HitDef site.");
         return m.Hit;
     }
     internal int SparkDuration(bool zero,int action)=>_sparks.TryGetValue((zero,action),out var fx)?fx.Duration:
@@ -138,7 +159,8 @@ internal sealed class SourceGroundNormals
 
     private sealed class Move
     {
-        internal readonly int Entry,Action,Site,Activation,Juggle,Priority,Return;
+        internal readonly int Entry,Action,Site,Activation,Juggle,Priority,Return,MultiGap;
+        internal readonly (int Site,int Tick)[] Activations;
         internal readonly string Type;
         internal readonly Track Air;
         internal readonly SourceGroundHit Hit;
@@ -146,7 +168,7 @@ internal sealed class SourceGroundNormals
         internal readonly bool[] Control;
         internal readonly JsonElement Rows;
 
-        internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive)
+        internal Move(bool zero,JsonElement body,int action,Track air,int distance,float attack,float receive,int multiGap=0)
         {
             var header=body.GetProperty("header");
             int Header(string key)=>header.TryGetProperty(key,out var value)
@@ -158,12 +180,21 @@ internal sealed class SourceGroundNormals
             Juggle=Header("juggle");
             Priority=Header("sprpriority");
             Rows=body.GetProperty("controllers").Clone();
-            var hit=Rows.EnumerateArray().Single(c=>Text(c,"kind")=="hitdef");
+            MultiGap=multiGap;
+            var hitRows=Rows.EnumerateArray().Where(c=>Text(c,"kind")=="hitdef").ToArray();
+            if(MultiGap==0&&hitRows.Length!=1||MultiGap>0&&(zero||hitRows.Length<2))
+                throw new ArgumentException("Unproved ground activations.");
+            var hit=hitRows[0];
             Site=Int(hit,"line");
             Hit=Payload(zero,hit.GetProperty("effect"),attack,receive);
-            // Only stationary 0/11 entries can reach these actions. All of them
-            // take the non-cancel arm of PrevStateNo in the pinned library.
-            Activation=Enumerable.Range(0,air.Duration).Single(t=>Enabled(hit,t,0,1,null));
+            // For the extra product the only admitted path is a stationary
+            // untouched S target; its actual predicates are evaluated below.
+            Activations=hitRows.Select(row=>(Site:Int(row,"line"),
+                Tick:Enumerable.Range(0,air.Duration).Single(t=>Enabled(row,t,0,1,null)))).ToArray();
+            Activation=Activations[0].Tick;
+            if(Activations.Select(x=>x.Tick).Distinct().Count()!=Activations.Length||
+               !Activations.Select(x=>x.Tick).SequenceEqual(Activations.Select(x=>x.Tick).Order()))
+                throw new ArgumentException("Unproved multi-HitDef order.");
             var leave=Rows.EnumerateArray().Single(c=>Text(c,"kind")=="changestate");
             Return=(int)Eval(leave.GetProperty("effect").GetProperty("value"),air.Duration,0,1,null);
             if(Return is not (0 or 11)||!Enabled(leave,air.Duration,0,1,null))
@@ -207,8 +238,11 @@ internal sealed class SourceGroundNormals
                 {
                     "time"=>tick,"animtime"=>tick-Air.Duration,"prevstateno"=>previous,"p2dist x"=>distance,
                     "win"=>0,"random" when random!=null=>random.Next(),
+                    "movecontact" when MultiGap>0=>0,
+                    "p2statetype" when MultiGap>0=>0, // stationary S only, validated by host
                     _=>throw new ArgumentException("Unknown ground trigger.")
                 };
+                case "string" when MultiGap>0&&op=="A":return 1;
                 case "call" when op=="ceil":return MathF.Ceiling(Arg(0));
                 case "call" when op=="var"&&Arg(0) is 5 or 9 or 12 or 13:return 0;
                 case "call" when op=="fvar"&&Arg(0)==1:return 1;
@@ -226,6 +260,7 @@ internal sealed class SourceGroundNormals
                     return op switch
                     {
                         "="=>Flag(a==b),"<"=>Flag(a<b),"||"=>Flag(a!=0||b!=0),
+                        "!=" when MultiGap>0=>Flag(a!=b),"&&" when MultiGap>0=>Flag(a!=0&&b!=0),
                         "%"=>a%b,"+"=>a+b,"-"=>a-b,"*"=>a*b,"/"=>a/b,
                         _=>throw new ArgumentException("Unknown ground operator.")
                     };
@@ -277,6 +312,17 @@ internal sealed class SourceGroundNormals
 
     private static void Cursor(Move m,SourceActualNeutralFrame f)
     {
+        if(m.MultiGap>0)
+        {
+            var latest=m.Activations.Where(x=>x.Tick<f.Time).ToArray();
+            int site=latest.Length==0?m.Site:latest[^1].Site;
+            if(f.Attack is not {} multi||f.Time<1||f.Time>m.Air.Duration||f.Animation!=m.Action||
+               f.AirTime!=f.Time||multi.EntryFrame<0||multi.Juggle!=m.Juggle||multi.SpritePriority!=m.Priority||
+               multi.HitDefSite!=site||multi.ActivatedFrame!=(latest.Length==0?null:checked(multi.EntryFrame+latest[^1].Tick))||
+               multi.HitDefActive!=(latest.Length>0)||f.ContactFreeze!=0)
+                throw new ArgumentException("Unproved multi-HitDef whiff cursor.");
+            return;
+        }
         if(f.Attack is not {} a||f.Time<1||f.Time>m.Air.Duration||f.Animation!=m.Action||
            f.AirTime!=f.Time||a.EntryFrame<0||a.Juggle!=m.Juggle||a.SpritePriority!=m.Priority||
            a.HitDefSite!=m.Site||a.ActivatedFrame!=(f.Time>m.Activation?checked(a.EntryFrame+m.Activation):null)||
@@ -314,7 +360,8 @@ internal sealed class SourceGroundNormals
         var m=Body(zero,f.State);
         CheckBank(zero,f,buffered);
         if(seat is not (0 or 1)||frame<0||!float.IsFinite(distance)||distance<=0||
-           f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0)
+           f.ContactFreeze!=0||moveContact<0||guarded&&moveContact==0||
+           m.MultiGap>0&&(moveContact!=0||guarded||buffered||distance<m.MultiGap))
             throw new ArgumentException("Unproved ground normal execution.");
         if(f.Time==0)
         {
@@ -352,9 +399,18 @@ internal sealed class SourceGroundNormals
                     requests.Add(new(seat,f.State,line,"sound",sample[0].GetInt32(),sample[1].GetInt32(),-1));
                     break;
                 case "hitdef":
-                    if(tick!=m.Activation||f.Attack!.ActivatedFrame!=null)
-                        throw new ArgumentException("Repeated ground activation.");
-                    f=f with{Attack=f.Attack with{ActivatedFrame=frame,HitDefActive=true}};
+                    if(m.MultiGap>0)
+                    {
+                        if(!m.Activations.Contains((line,tick)))
+                            throw new ArgumentException("Unproved second ground activation.");
+                        f=f with{Attack=f.Attack! with{HitDefSite=line,ActivatedFrame=frame,HitDefActive=true}};
+                    }
+                    else
+                    {
+                        if(tick!=m.Activation||f.Attack!.ActivatedFrame!=null)
+                            throw new ArgumentException("Repeated ground activation.");
+                        f=f with{Attack=f.Attack with{ActivatedFrame=frame,HitDefActive=true}};
+                    }
                     requests.Add(new(seat,f.State,line,"hitdef"));
                     break;
                 case "changestate":
@@ -392,6 +448,9 @@ internal sealed class SourceGroundNormals
            (Float(target.PositionX)-Float(attacker.PositionX))*attacker.Facing<MinimumGap||
            !_tracks.TryGetValue((!zero,target.Animation),out var other))
             throw new ArgumentException("Unproved ground target, orientation or separation.");
+        if(m.MultiGap>0&&(target.State!=0||target.VelocityX!=0||
+           (Float(target.PositionX)-Float(attacker.PositionX))*attacker.Facing<m.MultiGap))
+            throw new ArgumentException("Unproved multi-HitDef whiff geometry.");
         var attack=m.Air.At(attacker.AirTime,true);
         var hurt=other.At(target.AirTime,false);
         foreach(var a in attack)
@@ -400,7 +459,11 @@ internal sealed class SourceGroundNormals
             if(a.Bottom<b.Top||b.Bottom<a.Top)continue;
             var x=a.World(attacker);
             var y=b.World(target);
-            if(x.Right>=y.Left&&y.Right>=x.Left)return true;
+            if(x.Right>=y.Left&&y.Right>=x.Left)
+            {
+                if(m.MultiGap>0)throw new ArgumentException("Unproved multi-HitDef contact.");
+                return true;
+            }
         }
         return false;
     }

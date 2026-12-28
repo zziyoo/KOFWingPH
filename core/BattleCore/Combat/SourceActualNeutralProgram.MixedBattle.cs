@@ -64,7 +64,7 @@ public sealed partial class SourceActualNeutralProgram
                     {Capture=_match.Capture==null?null:new(SourceRootThrow.Digest,new())
                         {HelperAllowance=foreign?0:_match.Capture.Flight.MeterAllowance},
                      Special=_match.Special==null?null:new(SourceSpecialBody.Digest,seat,seat,seat,new()),
-                     Normals=_match.Ground==null?null:new(CommandsDigest,SourceGroundNormals.Digest,SourceCrouch.Digest,null,"S",[]),
+                     Normals=_match.Ground==null?null:new(CommandsDigest,_match.Ground.Moves.Identity,SourceCrouch.Digest,null,"S",[]),
                      AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null,
                      PeerVictoryOwner=_match.PeerVictory==null?null:SourcePeerVictory.Digest,
                      OwnedKoOwner=_match.OwnedKo==null?null:SourceOwnedKnockout.Digest,

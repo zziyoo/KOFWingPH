@@ -11,11 +11,11 @@ public sealed partial class SourceActualNeutralProgram
 
     public static SourceActualNeutralProgram ParseGroundNormalSession(byte[] battle,byte[] root,byte[] motion,
         byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,
-        byte[] jump,byte[] air,byte[] ownedKnockout,byte[] peerVictory,byte[] commands,byte[] normals,byte[] crouch)
+        byte[] jump,byte[] air,byte[] ownedKnockout,byte[] peerVictory,byte[] commands,byte[] normals,byte[] crouch,byte[]? multiWhiff=null)
     {
         var p=ParsePeerVictorySession(battle,root,motion,mixed,peer,session,roll,match,knockout,victory,
             jump,air,ownedKnockout,peerVictory);
-        var ground=new GroundLibrary(p,commands,normals,crouch);
+        var ground=new GroundLibrary(p,commands,normals,crouch,multiWhiff);
         p._session=p._session! with{Ground=ground};
         p._match=p._match! with{Ground=ground};
         return p;
@@ -32,11 +32,11 @@ public sealed partial class SourceActualNeutralProgram
         internal readonly Dictionary<(bool,int),string> Buttons=[];
         private readonly Dictionary<bool,Dictionary<string,string>> keys=[];
 
-        internal GroundLibrary(SourceActualNeutralProgram p,byte[] commands,byte[] normals,byte[] crouch)
+        internal GroundLibrary(SourceActualNeutralProgram p,byte[] commands,byte[] normals,byte[] crouch,byte[]? multiWhiff=null)
         {
             if(Convert.ToHexString(SHA256.HashData(commands))!=CommandsDigest)
                 throw new ArgumentException("Unknown command library.");
-            Moves=new(normals);
+            Moves=new(normals,multiWhiff);
             Crouch=new(crouch);
             Receiver=new(crouch);
             using var doc=JsonDocument.Parse(commands);
@@ -183,6 +183,9 @@ public sealed partial class SourceActualNeutralProgram
                     return f with{ContactFreeze=f.ContactFreeze-1};
                 }
                 float gap=(F(enemy.PositionX)-F(f.PositionX))*f.Facing;
+                if(g.Moves.MultiGap(own,f.State)>0&&(enemy.State!=0||enemy.Animation!=0||enemy.VelocityX!=0||
+                   gap<g.Moves.MultiGap(own,f.State)||enemy.Attack!=null))
+                    throw new ArgumentException("Unproved multihit stationary whiff peer.");
                 if(!g.Moves.Step(own,ref f,frame,seat,gap,random,output,Data.MoveContact,Data.Guarded,BufferedNormal(f,Data,f.Attack?.EntryFrame??frame)))
                 {
                     Data=Data with{Control=g.Moves.Control(own,f.State,f.Time),

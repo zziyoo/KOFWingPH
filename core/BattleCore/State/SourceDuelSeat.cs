@@ -44,7 +44,7 @@ public sealed partial record SourceOwnedRound
         var bank=Match?.Normals;
         bool normal=bank!=null&&f.State is >=210 and <500;
         bool free=bank!=null&&Guard==null&&SourceCrouch.IsPose(f.State);
-        if(bank!=null&&(bank.Commands!=SourceActualNeutralProgram.CommandsDigest||bank.Moves!=SourceGroundNormals.Digest||
+        if(bank!=null&&(bank.Commands!=SourceActualNeutralProgram.CommandsDigest||bank.Moves is not(SourceGroundNormals.Digest or SourceGroundNormals.MultiDigest)||
            bank.Crouch!=SourceCrouch.Digest||bank.Posture is not("C" or "S")||bank.Contacts==null||
            bank.Contacts.Count>Hits+Blocks||bank.Button is not(null or "a" or "b" or "x" or "y")||
            (bank.Button!=null)!=(normal&&f.Attack?.EntryFrame==n-1)))
