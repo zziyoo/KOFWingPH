@@ -14,6 +14,8 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalPeerIdleFrame? Idle{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? EarlyReturn{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningWalk? Walk{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? TwoHit{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalSecondTrack? Second{get;init;}
 }
 
 public sealed partial class SourceRugalOwnedSession
@@ -27,6 +29,8 @@ public sealed partial class SourceRugalOwnedSession
 
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
+        if(track.TwoHit==false||track.TwoHit==true&&(track.EarlyReturn!=true||f.OpeningHandoff!=null||track.Walk!=null||track.CrouchCursor!=null||track.Cursor!=null&&track.Cursor.OriginalState!=215))throw new ArgumentException("Unproved two-hit scope.");
+        if(track.Second!=null){ValidateSecondFrame(f,track);return;}
         int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
         var handoff=f.OpeningHandoff;bool special=f.OpeningSpecialPause!=null;
         int first=special?386:134;
@@ -119,7 +123,7 @@ public sealed partial class SourceRugalOwnedSession
                Float(f.Motion.PositionX)!=Float(track.AnchorX)+active.Position)
                 throw new ArgumentException("Unproved wide source body cursor.");
             int site=SourceRugalFirstNormalContact.LatestActivation(active.State,active.Time);
-            if((site>=0)!=(track.Latch!=null)||track.Latch is {} l&&(l.Before.Time!=site||l.Before.OriginalState!=active.State||l.Before.Raw!=active.Raw||
+            if((site>=0)!=(track.Latch!=null)||track.Latch is {} l&&(l.DamageFactor!=null||l.Before.Time!=site||l.Before.OriginalState!=active.State||l.Before.Raw!=active.Raw||
                    l.Before.Facing!=active.Facing||l.Before.BodyGap!=active.BodyGap||l.Scale is <95 or >105||l.Hit.Damage<=0)||
                track.Pending is {} p&&(p.Frame!=n-1-(track.Receiver?.Elapsed??0)-Math.Max(0,(track.Idle?.Time??1)-1)||p.State!=active.State||p.ContactTime!=active.Time-1-Math.Max(0,(track.Receiver?.Elapsed??0)-10)-Math.Max(0,(track.Idle?.Time??1)-1)||p.Latch!=track.Latch||
                  p.AttackerX!=f.Motion.PositionX||p.ReceiverX!=(track.Receiver?.Origin.PeerX??f.PeerX)||p.AttackerFreeze!=10||(p.InitialClock==null)!=(p.State==430)||
@@ -205,6 +209,9 @@ public sealed partial class SourceRugalOwnedSession
     {
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
+        if((track.TwoHit==true)!=(_wideTwoHitGeometry!=null))throw new ArgumentException("Foreign two-hit authority.");
+        if(track.Second!=null)return StepWideSecond(f,raw);
+        if(track.TwoHit==true&&track.Cursor==null&&raw is not(InputBits.None or InputBits.HeavyPunch))throw new ArgumentException("Unproved two-hit input.");
         if((track.EarlyReturn==true)!=_wideEarlyReturn||(track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
         if((f.OpeningHandoff!=null)!=(_opening!=null))throw new ArgumentException("Foreign wide opening authority.");
         if(n>=600)throw new ArgumentException("Wide scope ended.");
@@ -316,7 +323,8 @@ public sealed partial class SourceRugalOwnedSession
         int duration=_wideNormalSet!.DurationFor(cursor.OriginalState);
         var initial=track.Pending!.InitialClock!.Value;
         int total=initial.Shake+initial.Hit+1;
-        if(track.Latch!.Before.Time!=SourceRugalFirstNormalContact.LatestActivation(cursor.OriginalState,duration)||
+        bool later=_wideTwoHitGeometry!=null&&track.TwoHit==true&&cursor.OriginalState==215&&track.Latch!.Before.Time==6;
+        if(!later&&track.Latch!.Before.Time!=SourceRugalFirstNormalContact.LatestActivation(cursor.OriginalState,duration)||
            !_wideEarlyReturn&&prior.Origin.WideNormalSet!.Cursor!.Time+total-10>duration+1)
             throw new ArgumentException("Unproved later HitDef or early wide attacker return.");
         _wideContact!.ValidateWideReceiver(prior);
@@ -330,8 +338,13 @@ public sealed partial class SourceRugalOwnedSession
         uint gap=Gap(f with{PeerX=seen.PositionX});
         var geo=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+f.Global.Command.Frame,f.Motion.Time,f.PreviousState,0,gap);
         string[] commands=crouch?["holddown"]:[];
-        var result=_global.StepWideContactActive(f.Global,new(2,false,false,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,_wideNormalSet!,cursor,observed,_wideCrouch!,permitReturn:_wideEarlyReturn||receiver.Clock.Reaction.TerminalRequested);
+        var result=_global.StepWideContactActive(f.Global,new(2,false,false,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,_wideNormalSet!,cursor,observed,_wideCrouch!,permitReturn:_wideEarlyReturn||receiver.Clock.Reaction.TerminalRequested,permitLater:later);
         var next=result.Body.After;
+        if(result.Body.HitDefs.Count!=0)
+        {
+            if(!later)throw new ArgumentException("Unproved later source activation.");
+            return CreateSecondContact(f,receiver,result.Global,result.Motion,result.Body,commands,gap);
+        }
         var after=f with{Global=result.Global.After,Motion=result.Motion.After,PeerX=receiver.PositionX,
             PreviousState=next.Returned?cursor.OriginalState:f.PreviousState,WideNormalSet=track with{Cursor=next,Receiver=receiver,Idle=idle}};
         ValidateFrame(after);return new(after,result.Global,result.Motion,commands,gap);

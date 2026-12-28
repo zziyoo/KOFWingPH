@@ -10,7 +10,10 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceRugalFirstNormalReceipt(InputBits Raw,float InitialGap,int Facing,int Seed,int Scale,int State,
     int ActivationTime,int ContactTime,int Element,int AttackBox,int HurtBox,uint OverlapX,uint OverlapY,SourceRugalNormalSetHit Hit);
 
-public sealed record SourceRugalScheduledLatch(SourceRugalNormalSetFrame Before,int Scale,SourceRugalNormalSetHit Hit);
+public sealed record SourceRugalScheduledLatch(SourceRugalNormalSetFrame Before,int Scale,SourceRugalNormalSetHit Hit)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public uint? DamageFactor{get;init;}
+}
 public sealed record SourceRugalScheduledContact(int Frame,int State,int ContactTime,int Element,int AttackBox,int HurtBox,
     uint OverlapX,uint OverlapY,uint AttackerX,uint ReceiverX,int AttackerFreeze,SourceGroundHitClockFrame InitialClock,SourceRugalScheduledLatch Latch);
 
@@ -76,10 +79,10 @@ public sealed class SourceRugalFirstNormalContact
         }
         return null;
     }
-    internal SourceRugalScheduledLatch Latch(SourceRugalNormalSetFrame before,SourceRugalNormalSetStep step)
+    internal SourceRugalScheduledLatch Latch(SourceRugalNormalSetFrame before,SourceRugalNormalSetStep step,uint? factor=null)
     {
         if(step.HitDefs.Count!=1)throw new ArgumentException("Unproved scheduled HitDef count.");
-        var result=new SourceRugalScheduledLatch(before,step.After.Var50,step.HitDefs[0]);
+        var result=new SourceRugalScheduledLatch(before,step.After.Var50,step.HitDefs[0]){DamageFactor=factor};
         ValidateLatch(step.After,result);
         return result;
     }
@@ -95,7 +98,7 @@ public sealed class SourceRugalFirstNormalContact
         // Source quiet negative prefix: ordinal 32 VarRandom v50, then two
         // other proved draws. The body uses the freshly written v50.
         int scale=random.NextRange(95,105);random.Next();random.Next();
-        var hit=_body.StepScheduled(before,random.State,scale);
+        var hit=_body.StepScheduled(before,random.State,scale,latch.DamageFactor is uint bits?BitConverter.UInt32BitsToSingle(bits):1f);
         if(scale!=latch.Scale||hit.HitDefs.Count!=1||hit.HitDefs[0]!=latch.Hit)
             throw new ArgumentException("Unproved latched source HitDef.");
     }
@@ -119,7 +122,7 @@ public sealed class SourceRugalFirstNormalContact
             if(latch!=null)throw new ArgumentException("Premature latched HitDef.");
             return null;
         }
-        if(latch==null)throw new ArgumentException("Missing latched source HitDef.");
+        if(latch==null||latch.DamageFactor!=null)throw new ArgumentException("Missing or foreign latched source HitDef.");
         ValidateLatch(body,latch);
         float gap=(BitConverter.UInt32BitsToSingle(f.PeerX)-BitConverter.UInt32BitsToSingle(f.Motion.PositionX))*body.Facing;
         var overlap=_geometry.FirstAt(body.OriginalState,body.AirTime-1,body.Facing,gap);
@@ -137,7 +140,7 @@ public sealed class SourceRugalFirstNormalContact
             if(latch!=null)throw new ArgumentException("Premature wide HitDef.");
             return null;
         }
-        if(latch==null)throw new ArgumentException("Missing wide HitDef.");
+        if(latch==null||latch.DamageFactor!=null)throw new ArgumentException("Missing or foreign wide HitDef.");
         ValidateLatch(body,latch);
         float gap=(BitConverter.UInt32BitsToSingle(f.PeerX)-BitConverter.UInt32BitsToSingle(f.Motion.PositionX))*body.Facing;
         var overlap=_geometry.FirstAt(body.OriginalState,body.AirTime-1,body.Facing,gap);
@@ -227,6 +230,7 @@ public sealed class SourceRugalFirstNormalContact
             AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
             ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
     }
+    internal int LaterAnimTime(SourceGroundHitClockFrame clock)=>_receiver.SourceAnimTime(clock.Reaction.Animation,clock.Reaction.ControlTick);
     internal int TerminalAnimTime(SourceRugalFarReceiverFrame f)=>_receiver.SourceAnimTime(f.Clock.Reaction.Animation,f.Clock.Reaction.ControlTick);
     internal SourceRugalFarReceiverFrame StepScheduledReceiver(SourceRugalFarReceiverFrame prior)
     {
@@ -242,6 +246,8 @@ public sealed class SourceRugalFirstNormalContact
         return Bind(witness.State,witness.Hit,-witness.Facing,
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(witness))));
     }
+    internal SourceGroundHitClock BindLater(SourceRugalScheduledLatch latch,int frame) => Bind(latch.Before.OriginalState,latch.Hit,-latch.Before.Facing,
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=latch,Frame=frame}))));
     private SourceGroundHitClock Bind(int state,SourceRugalNormalSetHit hit,int facing,string owner)
     {
         var row=_rows[state][hit.Site];

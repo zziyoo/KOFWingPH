@@ -24,7 +24,7 @@ public sealed record SourceRugalPrefixStep(SourceRugalPrefixFrame After,SourceCo
 /// Quiet human, single owner, first-round, ordinary palettes, no contact
 /// or other owned effects. The root/child phases are still a bounded
 /// standalone composition, not the full match scheduler.</summary>
-internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame Clock,int Life,int ReceiverPower,bool Paid,int Damage);
+internal sealed record SourceRugalObservedReceiver(SourceGroundHitClockFrame Clock,int Life,int ReceiverPower,bool Paid,int Damage,int HitCount=1);
 internal sealed record SourceRugalPostHitObservation(SourceRugalObservedReceiver Peer,int Power,int PriorHudPower,int ContactAge,bool TargetActive=true,SourceRugalPeerIdleFrame? Idle=null)
 {
     internal SourceRugalPostHitObservation(SourceRugalReceiverFrame peer,int power,int priorHudPower,int contactAge,bool targetActive=true,SourceRugalPeerIdleFrame? idle=null)
@@ -192,7 +192,7 @@ public sealed class SourceRugalGlobalPrefix
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideContactActive(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,SourceOwnedCommonMotionProgram program,
         SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,SourceRugalNormalSetFrame body,SourceRugalPostHitObservation postHit,
-        SourceOwnedCrouchProgram crouchProgram,bool permitReturn=false)
+        SourceOwnedCrouchProgram crouchProgram,bool permitReturn=false,bool permitLater=false)
     {
         bool crouch=body.OriginalState>=400;
         if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||i.Control||
@@ -201,7 +201,7 @@ public sealed class SourceRugalGlobalPrefix
            body.Random!=f.Random||geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<40||Float(gap)>380)
             throw new ArgumentException("Unproved wide contact active scope.");
         var pass=new NormalSetPass(normals,body,false,true,crouchProgram);
-        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass,farReturn:permitReturn);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,postHit:postHit,setPass:pass,farReturn:permitReturn,laterHit:permitLater);
         return(result,motion,pass.Receipt??throw new ArgumentException("Missing wide recovery body."));
     }
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepWideEarlyNeutral(
@@ -277,7 +277,7 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false,bool farReturn=false,bool wideIdleReturn=false)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false,bool crouchReturned=false,CrouchPass? crouch=null,NormalSetPass? setPass=null,bool farIdle=false,bool farReturn=false,bool wideIdleReturn=false,bool laterHit=false)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
@@ -299,10 +299,10 @@ public sealed class SourceRugalGlobalPrefix
             int v=f.IntBank[n];bool ok=n switch
             {
                 12 or 27=>true,50=>v==0||v is >=95 and <=105,57=>v is 0 or 3000,58=>_full?v==0:v is >=0 and <=3,
-                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:setPass!=null?(i.RootHitPause?v is -1 or 0 or 10 or 18:v is >=-1 and <=18):v is >=-1 and <=10,
+                30 when _full=>v is >=0 and <1000000,31 when _full=>v is >=0 and <=2,35 when _full=>v is >=0 and <=10,36 when _full=>postHit is null?v is -1 or 0:setPass!=null?(i.RootHitPause?(v is -1 or 0 or 10 or 18||postHit.Peer.HitCount==2&&(v is 16 or 17)):v is >=-1 and <=18):v is >=-1 and <=10,
                 _=>v==0
             };
-            float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:fv is 0 or .5f or 1,21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
+            float fv=Float(f.FloatBank[n]);bool fok=n switch{20=>postHit is null?fv is 0 or 1:(fv is 0 or .5f or 1||postHit.Peer.HitCount==2&&fv==1f/3f),21 or 30 or 31 or 32=>fv is 0 or 1,35 or 36 or 37 or 38=>fv is 0 or 100,1 when _full=>fv==0||fv is >=10 and <=40,2 when _full=>fv is >=0 and <=400,14 when _full=>fv is >=0 and <=1000,10 when _full=>fv is 0 or 1,_=>fv==0};
             if(!ok||!fok)throw new ArgumentException($"Unproved quiet prefix bank slot {n}: int {v}, float {fv}.");
         }
         foreach(var hud in f.Hud)
@@ -400,7 +400,7 @@ public sealed class SourceRugalGlobalPrefix
                     return a[0].GetProperty("value").GetString() switch
                     {
                         "damage"=>postHit.Peer.Paid?0:postHit.Peer.Damage,
-                        "hitcount"=>1,"hittime"=>postHit.Peer.Clock.Hit,
+                        "hitcount"=>postHit.Peer.HitCount,"hittime"=>postHit.Peer.Clock.Hit,
                         _=>throw new ArgumentException("Unproved reached receiver hit variable.")
                     };
                 if(key=="gethitvar"&&a[0].GetProperty("value").GetString()=="damage")return 0;
@@ -551,11 +551,11 @@ public sealed class SourceRugalGlobalPrefix
         {
             if(rootState!=setPass.Body.OriginalState||setPass.Entering!=entered)
                 throw new ArgumentException("Unproved normal-set source transfer.");
-            if(Float(fl[10])!=1f||(postHit==null?Float(fl[20])!=1f:Float(fl[20]) is not(0 or .5f or 1f))||Float(fl[35])!=100f||bank[9]!=0||bank[52]!=0||bank[59]!=0)
+            if(Float(fl[10])!=1f||(postHit==null?Float(fl[20])!=1f:Float(fl[20]) is not(0 or .5f or 1f)&&!(postHit.Peer.HitCount==2&&Float(fl[20])==1f/3f))||Float(fl[35])!=100f||bank[9]!=0||bank[52]!=0||bank[59]!=0)
                 throw new ArgumentException("Unproved normal-set body bank.");
             long before=random.State.Draws;
-            var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50]);
-            if(postHit!=null&&(receipt.HitDefs.Count!=0||receipt.After.Returned&&!farReturn))
+            var receipt=setPass.Program.StepScheduled(setPass.Body,random.State,bank[50],laterHit?Float(fl[20]):1f);
+            if(postHit!=null&&((receipt.HitDefs.Count!=0&&!laterHit||receipt.HitDefs.Count>1)||receipt.After.Returned&&!farReturn))
                 throw new ArgumentException("Unproved post-contact transfer or further HitDef.");
             setPass.Receipt=receipt;
             random=new SourceRandomFrame(receipt.After.Random);

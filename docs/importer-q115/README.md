@@ -1,0 +1,27 @@
+# Q115: actual second HitDef, Rugal State 215 (bounded original ground path)
+
+Base Q114 `ed758f5f617d24f28cc0a911b69169f6780f3b68`. This explicitly opt-in `ParseWideTwoHit` host admits the original standing close heavy punch 215 at initial gap 40–<56, against the same verified quiet grounded Krizalid receiver, no wall, no other actor or move. It does not expose a formal player-selectable role. The existing wide and opening hosts keep their original later-HitDef rejection and original wire contracts. The new checkpoint discriminator is `Q115/C/ActualRugalWideTwoHit`.
+
+## Source behavior
+
+The authored body activates the first HitDef at zero-based source time 6, site 2, and the second at source time 9, site 3. The first paid receiver is not discarded: the actual shared negative/positive scheduler advances through the first freeze and next actual body ticks. The original `fvar(20)` reduction is read from the executed shared bank, not inferred from the combo counter or fixed to 1. The second latch binds independent source RNG/scale and 0.5 damage-factor bits, with the original integer/float expression. After the second hit, the two-hit target observation causes the source reduction bank to reach 1/3; the original source target-loss reset is retained. The second contact uses actual actor position, first receiver's **post-update** reaction position and displayed AIR, not standing AIR or a static-gap approximation. The second source contact is admitted only at the proved activation and overlap; it cannot be issued a second time by the same latch.
+
+The source anchors in the exact private package/native files establish the two original non-falling ordinary HitDefs (`MAF`), same grounded target, attack/juggle budget, native new HitDef clears its own previously-hit target list, nonfall hits do not consume the air-juggle budget, and the existing unguarded hit receiver increments combo hitcount. `source_certificate.py` checks the original archived source and these pinned native anchors; it is not a substitute for a fresh native whole match. The new immutable second epoch retains the old first receipt and its actual receiver replay. It has its own source `SourceGroundHitClock`, once-only payment, displacement, idle cursor, and strict scope/clock validation. During restoration the second activation and receiver history are recomputed from the preserved first epoch. `BattleSimulation` projects cumulative life/power and emits the second event only on the transition from second elapsed=0 to 1. Invalid geometry, schema, or foreign host stays rejected. The two-hit mode cannot be combined with the previous optional geometry observer; it uses its own bound source geometry for second settlement.
+
+## Reproduce
+
+Generate exact private products from the authorized ZIPs using Q114 instructions. `P` is the private product directory, `REACTION` the Q113 geometry document, `ARCHIVES` the private archives directory, `REF` pinned native `*.go` reference files, `GO` Go binary. No originals, private generated data, or traces are committed.
+
+```sh
+export PYTHONPATH=tools/MugenImporter
+python3 tools/Q115/source_certificate.py --archives "$ARCHIVES" --engine "$REF" --normal "$P/normal.json" --global "$P/global.json"
+dotnet run -c Release --project tools/Q115/TwoHitCheck -- "$P/global.json" "$P/slice.json" "$P/identity.json" "$P/motion.json" "$P/horizontal.json" "$P/normal.json" "$P/geometry.json" "$P/contact.json" "$P/crouch.json" "$P/peer.json" "$REACTION" /tmp/q115-live.json
+python3 tools/Q114/native_live_reaction.py --product "$REACTION" --engine "$REF" --go "$GO" --live /tmp/q115-live.json
+```
+
+## Observed validation
+
+- Red: missing new actual later-HitDef host. Green both seats, both seeds (1 / 191702), initial gaps 40 / 55.75: 8 full actual State 215 two-hit routes, 680 deterministic restored steps, 16 independent damage events, 8 dual returns and 48 invalid authority/schema/receipt rejections. Legacy host rejects each at the existing later-HitDef fence. Actual source damage pairs 93 + 45 and 89 + 45, cumulative attacker power 200 and receiver power 30, cumulative opponent HP 1062 or 1066 from 1200. The second damage expression uses the executed 0.5 source bank; post-contact source hitcount 2 drives 1/3. No extra payment during freeze/replay/recovery. Actual second activation bit-exact native display/overlap comparator: 8/8, attack element 6 against original receiver action 5012 element 1. This uses pinned extracted native animation/rectangle functions, not a whole native character duel.
+- Q114 unchanged default/diagnostic comparison: 136 original routes, 9,472 steps/restores, 136 once-only first payments, 120 dual returns, 16 existing later fences, 3,588 actual geometry observations, byte-for-byte private receipt SHA-256 `0d864a1721e7254208666b6c5da7bf143fc13a57517e4968f7addbfe3720a1bb` unchanged.
+- Q112 composed opening/walk regression: 16 routes, 4,160 opening, 792 motion, 624 combat restores, 4,952 exact old comparisons, 16 once-only payments/dual returns, 160 rejects, 472 actual observations; private receipt hash `cfcdd003bcde78e1edd57742edd800ac3421ca08d44666dc2b751f31f38d918e` unchanged.
+- Prior sparse workspace full-suite missing art/Windows-specific assertion remains. No full Core suite, new Godot package, whole native duel, role-visible configuration, or whole-character final link claimed. State 230 and 235 later HitDefs, Trip, arbitrary actions and actual pairwise control remain outside this candidate. Current whole-package final link count 0/5.

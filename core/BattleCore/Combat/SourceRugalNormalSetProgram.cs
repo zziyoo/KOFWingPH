@@ -112,13 +112,15 @@ public sealed class SourceRugalNormalSetProgram
     /// Caller must obtain the bank scale and prefix stream from actual scheduler;
     /// this function does not execute or claim the prefix.</summary>
     public SourceRugalNormalSetStep StepScheduled(SourceRugalNormalSetFrame f,SourceRandomState prefix,int scale)
+        =>StepScheduled(f,prefix,scale,1f);
+    internal SourceRugalNormalSetStep StepScheduled(SourceRugalNormalSetFrame f,SourceRandomState prefix,int scale,float damageFactor)
     {
         var b=ValidateBody(f);
-        if(scale is <95 or >105||prefix.InitialSeed!=f.Random.InitialSeed||
+        if(damageFactor!=1f&&damageFactor!=.5f&&damageFactor!=1f/3f||scale is <95 or >105||prefix.InitialSeed!=f.Random.InitialSeed||
            prefix.Draws!=checked(f.Random.Draws+3)||f.Random.Draws<_drawPrefix[b.State][f.Time])
             throw new ArgumentException("Unproved normal shared-stream advance.");
         prefix.Validate();
-        return Execute(f with{Random=prefix,Var50=scale},b);
+        return Execute(f with{Random=prefix,Var50=scale},b,damageFactor);
     }
     internal int DurationFor(int state)=>_bodies.TryGetValue(state,out var b)?b.Duration:throw new ArgumentException("Unproved normal duration.");
     internal long PositiveDraws(int state,int time)
@@ -137,10 +139,10 @@ public sealed class SourceRugalNormalSetProgram
         return b;
     }
     private static int Number(string s)=>int.Parse(s,CultureInfo.InvariantCulture);
-    private static SourceRugalNormalSetStep Execute(SourceRugalNormalSetFrame f,Body b)
+    private static SourceRugalNormalSetStep Execute(SourceRugalNormalSetFrame f,Body b,float damageFactor=1f)
     {
         var random=new SourceRandomFrame(f.Random);
-        var c=new EvalContext(Commands(f.Raw),b.State>=400?"C":"S",b.State,f.BodyGap,f.Time,f.AirTime,b.Durations,false,f.Var50,random);
+        var c=new EvalContext(Commands(f.Raw),b.State>=400?"C":"S",b.State,f.BodyGap,f.Time,f.AirTime,b.Durations,false,f.Var50,random,damageFactor);
         List<SourceRugalNormalSetHit> hits=[];List<SourceRugalSoundReceipt> sounds=[];
         int visited=0,delta=0,returnState=-1;
         foreach(var row in b.Controllers.EnumerateArray())
@@ -177,7 +179,7 @@ public sealed class SourceRugalNormalSetProgram
         return new(after,hits.AsReadOnly(),sounds.AsReadOnly(),delta,visited);
     }
     private sealed class EvalContext(HashSet<string> commands,string posture,int state,float gap,int time,int air,int[] durations,
-        bool control,int scale,SourceRandomFrame? random)
+        bool control,int scale,SourceRandomFrame? random,float damageFactor=1f)
     {
         internal static float Num(object x)=>x switch{int n=>n,float v=>v,_=>throw new ArgumentException("Expected source number.")};
         internal static int Int(object x)=>x is int n?n:checked((int)Num(x));
@@ -200,7 +202,7 @@ public sealed class SourceRugalNormalSetProgram
             if(kind=="call")
             {
                 if(key=="var")return Int(E(0)) switch{9 or 52 or 59=>0,50=>scale,_=>throw new ArgumentException("Unproved normal-set variable.")};
-                if(key=="fvar")return Int(E(0)) switch{10 or 20=>1f,35=>100f,_=>throw new ArgumentException("Unproved normal-set float variable.")};
+                if(key=="fvar")return Int(E(0)) switch{10=>1f,20=>damageFactor,35=>100f,_=>throw new ArgumentException("Unproved normal-set float variable.")};
                 if(key=="ceil")return checked((int)MathF.Ceiling(Num(E(0))));
                 if(key=="ifelse"){var condition=E(0);var yes=E(1);var no=E(2);return Truth(condition)?yes:no;}
             }
