@@ -13,6 +13,9 @@ public sealed record BattleStepResult
     /// <summary>推进前的逻辑帧号。</summary>
     public int FrameBefore { get; }
     internal IReadOnlyList<RootTrace>? RootTraces { get; init; }
+    /// <summary>Optional execution diagnostics. Never fed to the next tick or replay input.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<Combat.SourceOwnedSchedule>? OwnedSchedule { get; internal init; }
     internal Combat.HitDecision? ReceiverObservation { get; init; }
 
     /// <summary>推进后的逻辑帧号。</summary>

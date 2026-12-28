@@ -10,12 +10,14 @@ internal sealed class SourceOwnedDisplay
 {
     private readonly JsonElement _controllers;
     private readonly int[][] _stable = new int[2][];
+    internal int State { get; }
 
     internal SourceOwnedDisplay(JsonElement document)
     {
         var header = document.GetProperty("header");
         _controllers = document.GetProperty("controllers").Clone();
-        if (document.GetProperty("state").GetInt32() != 8000 || header.GetProperty("ctrl").GetString() != "0" ||
+        State = document.GetProperty("state").GetInt32();
+        if (State != 8000 || header.GetProperty("ctrl").GetString() != "0" ||
             header.GetProperty("movetype").GetString() != "I" || header.GetProperty("physics").GetString() != "N" ||
             _controllers.GetArrayLength() != 69)
             throw new ArgumentException("Unproved display helper.");
@@ -25,24 +27,26 @@ internal sealed class SourceOwnedDisplay
         int[] bank = new int[60];
         for (int seat = 0; seat < 2; seat++)
         {
-            var ids = Run(seat, [], bank, 0, null);
-            if (ids.Length != 2 || !ids.SequenceEqual(Run(seat, ids, bank, 0, null)))
+            var ids = Run(seat, [], bank, 0, null, out _, out _);
+            if (ids.Length != 2 || !ids.SequenceEqual(Run(seat, ids, bank, 0, null, out _, out _)))
                 throw new ArgumentException("Unproved persistent display set.");
             _stable[seat] = ids;
         }
     }
 
-    internal int[] Step(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int> request)
+    internal int[] Step(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int> request,
+        out int visits, out int fired)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (seat is not (0 or 1) || bank is not { Length: 60 } || power != 0 ||
             bank[12] != 0 || bank[13] != 0 || bank[14] != 0 || prior == null ||
             prior.Length != 0 && !prior.SequenceEqual(_stable[seat]))
             throw new ArgumentException("Unproved owner, display snapshot or power mode.");
-        return Run(seat, prior, bank, power, request);
+        return Run(seat, prior, bank, power, request, out visits, out fired);
     }
 
-    private int[] Run(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int>? request)
+    private int[] Run(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int>? request,
+        out int visits, out int fired)
     {
         // Native NumExplod, RemoveExplod and ModifyExplod match the executing
         // helper's owner ID. Neither the root nor its opponent shares this set.
@@ -108,9 +112,12 @@ internal sealed class SourceOwnedDisplay
                 if (Eval(guard) == 0) return false;
             return true;
         }
+        visits = fired = 0;
         foreach (var c in _controllers.EnumerateArray())
         {
+            visits++;
             if (!All(c.GetProperty("all")) || !c.GetProperty("groups").EnumerateArray().Any(All)) continue;
+            fired++;
             if (c.GetProperty("persistent").GetInt32() != 1)
                 throw new ArgumentException("Display requires an unproved one-shot cursor.");
             int line = c.GetProperty("line").GetInt32();

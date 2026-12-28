@@ -21,6 +21,21 @@ PINS={**PIN,'src/bytecode.go':'919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb
  'src/anim.go':'6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2',
  'src/input.go':'8a821ba893daf35e31c0cec032f83e7d63f29cda193baa74cf3d2decac6c7d37',
  'src/common.go':'1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b'}
+# Q65 v1 authenticates bytes, not merely JSON values. A new canonical
+# digest needs explicit version review. Do not overwrite an old product.
+Q65 = {
+    'Terry98': '8163d9a00cff010c3a34383b9a7f575b9e61783b5022f15fd67d84fbe0510509',
+    'CloneZero2000': '923b50bad8ee0109aa17b8f3c6d9e54019a94a8f96319bbedd9713a2fb426ca4',
+    'Rugal2002': '931eb626e759487fea3afb00f3d747e090c682181af054dbf91627379aad3e34',
+}
+
+
+def q65_bytes(name,product):
+    raw=json.dumps(product,ensure_ascii=False,separators=(',',':')).encode('utf8')
+    digest=sha256(raw).hexdigest()
+    require(digest==Q65[name],f'{name} requires wire version review: {digest}, Q65 {Q65[name]}')
+    return raw
+
 def compile_owned(s,air,prov,engine):
     root=Path(engine).resolve()
     for name,digest in PINS.items():
@@ -79,7 +94,7 @@ def main():
         source=next(p for p in args.archives.glob('*.zip') if sha256(p.read_bytes()).hexdigest()==digest)
         s,air,gaps,prov=archive_inputs(source);require(not gaps,'unresolved owned common dependency')
         result=compile_owned(s,air,prov,args.engine)
-        f=args.out/(name+'.json');f.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':')),encoding='utf8')
+        f=args.out/(name+'.json');f.write_bytes(q65_bytes(name,result))
         print(name,len(result['states']),sum(len(r['controllers']) for r in result['states']),len(result['animations']),sha256(f.read_bytes()).hexdigest())
 
 if __name__=='__main__':main()

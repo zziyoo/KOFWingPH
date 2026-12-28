@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/Q64'))
-from owned_motion import PACKS, archive_inputs, build_ir, compile_owned, parse_expression, require
+from owned_motion import PACKS, archive_inputs, build_ir, compile_owned, parse_expression, q65_bytes, require
 from owned_display import compile_display
 from mugen_importer.state200 import read_sections
 
@@ -139,6 +139,7 @@ def generate(archives, engine, out):
     cmd = sources[sources.source_info['commandMember']]
     require(not any(s.title in ('defaults', 'remap') for s in read_sections(cmd)), 'unproved CMD overrides')
     motion = compile_owned(sources, air, provenance, engine)
+    q65_bytes("CloneZero2000", motion)
     program = compile_root(build_ir(sources, air), motion)
     out.mkdir(exist_ok=False, parents=True)
     for name, product in [('motion', motion), ('root', program)]:

@@ -5,19 +5,35 @@ explicitly a partial check. Never learn or replace a digest from a live run.
 """
 import argparse
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from owned_root import PACKS, ROOT, archive_inputs, compile_owned, encode, require
+from owned_root import PACKS, ROOT, archive_inputs, compile_owned, require
 
-Q65 = {
-    'Terry98': '8163d9a00cff010c3a34383b9a7f575b9e61783b5022f15fd67d84fbe0510509',
-    'CloneZero2000': '923b50bad8ee0109aa17b8f3c6d9e54019a94a8f96319bbedd9713a2fb426ca4',
-    'Rugal2002': '931eb626e759487fea3afb00f3d747e090c682181af054dbf91627379aad3e34',
-}
+from owned_motion import Q65, q65_bytes
+
+
+def check_pin(name, raw):
+    """Catch accidental weakening of the v1 wire check to JSON equality."""
+    product = json.loads(raw)
+    require(raw == q65_bytes(name, product), 'v1 byte round trip')
+    for row in product['states']:
+        for controller in row['controllers']:
+            effect = controller['effect']
+            require(list(effect) == sorted(effect), 'noncanonical effect field order')
+    # Change ordering only, including for owners with no multi-key effects.
+    changed = dict(reversed(product.items()))
+    require(changed == product, 'expected semantically identical payload')
+    try:
+        q65_bytes(name, changed)
+    except ValueError as exc:
+        require('requires wire version review' in str(exc), 'unexpected drift rejection')
+    else:
+        raise ValueError('v1 accepted a byte-different product for ' + name)
 
 
 def worker(archives, engine, out, names):
@@ -25,9 +41,7 @@ def worker(archives, engine, out, names):
         source, = [p for p in archives.glob('*.zip') if sha256(p.read_bytes()).hexdigest() == PACKS[name]]
         sources, air, missing, prov = archive_inputs(source)
         require(not missing, 'missing DEF input')
-        raw = encode(compile_owned(sources, air, prov, engine))
-        actual = sha256(raw).hexdigest()
-        require(actual == Q65[name], f'{name} requires separate wire version review: {actual}, Q65 {Q65[name]}')
+        raw = q65_bytes(name, compile_owned(sources, air, prov, engine))
         (out / (name + '.json')).write_bytes(raw)
 
 
@@ -48,12 +62,15 @@ def check(archives, engine, out, names):
                 cmd.extend(('--owner', name))
             subprocess.run(cmd, check=True, env=dict(os.environ, PYTHONHASHSEED=str(seed)))
             products = {name: (target / (name + '.json')).read_bytes() for name in names}
+            for name, raw in products.items():
+                check_pin(name, raw)
             require(not baseline or products == baseline, 'seed-dependent motion product bytes')
             baseline = products
     out.mkdir(parents=True)
     for name, raw in baseline.items():
         (out / (name + '.json')).write_bytes(raw)
-    print('Q65 full' if set(names) == set(PACKS) else 'PARTIAL ONLY', names, 'matched across seeds', seeds)
+    print('Q65 full' if set(names) == set(PACKS) else 'PARTIAL ONLY', names, 'matched across seeds', seeds,
+          'wire drift rejects', len(names) * len(seeds))
 
 
 if __name__ == '__main__':

@@ -11,7 +11,11 @@ if(args.Length!=3)throw new ArgumentException("OwnedRootCheck PRIVATE_OUT KYO_WA
 var globals=File.ReadAllBytes(Path.Combine(args[0],"root.json"));
 var motion=File.ReadAllBytes(Path.Combine(args[0],"motion.json"));
 var owned=SourceActualNeutralProgram.ParseOwned(globals,motion);
-var peers=args.Skip(1).Select(path=>SourceActualNeutralProgram.Parse(JsonDocument.Parse(File.ReadAllBytes(path)).RootElement)).ToArray();
+var files=args.Skip(1).Select(File.ReadAllBytes).ToArray();
+Check(files.Select(data=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(data)).ToLowerInvariant())
+    .SequenceEqual(new[]{"f044ffc41f7cb13e862a2ee1904e86069a85f53f996fafe516743d37a87e3a14",
+                          "9c4aaa5d97547bd49f21d8b678f5b22d1395bfbde07bf0a6fb91d03a3a05948e"}),"Q58 original fingerprints");
+var peers=files.Select(data=>SourceActualNeutralProgram.Parse(JsonDocument.Parse(data).RootElement)).ToArray();
 var stage=new StageDefinition(-600,600,0,60);
 BattleSimulation Mirror()=>BattleSimulation.ForActualNeutral(owned,stage);
 int[] Bank(int owner)
@@ -28,6 +32,7 @@ void Reject(Action candidate,string name)
     throw new Exception("Admitted "+name);
 }
 
+long randomDraws=0,guardFields=0,globalVisits=0,displayVisits=0,effects=0,displayFired=0;
 int steps=0,restores=0,mirror=0,mixed=0,ownedTicks=0,peerWalking=0,walking=0,idles=0,releases=0;
 int reversals=0,births=0,spawns=0,updates=0,stopRequests=0,sessionCount=0,displayFlags=0;
 for(int opponent=-1;opponent<2;opponent++)
@@ -84,7 +89,11 @@ foreach(int seed in new[]{1,2,99,1234567})
             int clock=peer.State==(Direction(1-side)==0?0:20)?peer.Time:0;
             draws=1+(opponent==0?(clock==1?28:27):(clock==1?3:1));
         }
-        for(int i=0;i<draws;i++)rng.Next();
+        randomDraws+=draws;
+        int firstDraw=rng.Next(),lastDraw=firstDraw;
+        for(int i=1;i<draws;i++)lastDraw=rng.Next();
+        Check(step.OwnedSchedule is {} schedule && schedule.Count==(same?2:1) &&
+              schedule.SequenceEqual(replay.OwnedSchedule!),"restored negative state schedule");
         Check(step.State.SourceRandom==rng.State,"match RNG count or seed mismatch");
         var events=step.Events;
         // The action queue runs the two existing roots, then the display
@@ -106,6 +115,22 @@ foreach(int seed in new[]{1,2,99,1234567})
             }
             var prior=state.Fighter(seat).SourceActualNeutralHost!.Root;
             var o=root.Owned!;
+            var observed=step.OwnedSchedule!.Single(c=>c.Seat==seat);
+            int roll=seat==0?firstDraw:lastDraw;
+            int reads=420+2*(t%2==0?1:0)+2*(roll%2);
+            Check(observed.MinusThree==117 && observed.MinusTwo==88 && observed.MinusOne==42 &&
+                observed.RandomSite==713 && observed.RandomValue==roll &&
+                observed.Effects==(t==0?8:7) && observed.GuardFields==reads,
+                $"global schedule t={t} expected {reads} fields and roll {roll}, got {observed}");
+            Check(observed.PreparedState==root.State && observed.PreparedTime+1==root.Time &&
+                observed.PriorVelocity==prior.VelocityX,"premature StateDef reset");
+            Check(observed.DisplayVisits==69 && observed.DisplayFired==(t==0?31:29) &&
+                observed.DisplaySlot==2+(same?seat:0) && observed.Newborn==(t==0),"display queue coverage");
+            guardFields+=observed.GuardFields;
+            globalVisits+=observed.MinusThree+observed.MinusTwo+observed.MinusOne;
+            displayVisits+=observed.DisplayVisits;
+            displayFired+=observed.DisplayFired;
+            effects+=observed.Effects;
             int facing=seat==0?1:-1;
             int anim=dir==0?0:dir==1?20:21;
             int duration=dir==0?103:dir==1?48:56;
@@ -128,7 +153,7 @@ foreach(int seed in new[]{1,2,99,1234567})
                 root.PositionX==Bits(x[seat]) && root.VelocityX==Bits(speed*.85f),"owned motion/clock");
             Check(fighter.MaxHealth==1500 && fighter.Health==1500 && fighter.Power==0 &&
                 root.Variables[8]==1 && root.Variables.Where((_,i)=>i!=8).All(v=>v==0) &&
-                o.Float1==Bits(1) && o.CustomDefense==Bits(1) && o.NoAirGuard && o.NoJuggleCheck,"ordered globals");
+                o.Float1==Bits(1) && o.CustomDefense==Bits(1) && o.DefenseMulDelay && o.NoAirGuard && o.NoJuggleCheck,"ordered globals");
             int id=4000+100*seat;
             Check(prior.Owned!.HelperTime==t && prior.Owned.HelperId==(t==0?0:8000) &&
                   o.Ticks==t+1 && o.HelperTime==t+1 && o.HelperId==8000 &&
@@ -140,6 +165,7 @@ foreach(int seed in new[]{1,2,99,1234567})
             var expected=new List<ActualSourceAuxCue>{new("stopsnd",707,30,0,0,0)};
             if(t==0)
             {
+                Check(prior.Owned.CustomDefense==Bits(1) && !prior.Owned.DefenseMulDelay,"initial defence");
                 Check(requests[1].MoveId=="source-state--2" && prior.Owned.DisplayIds.Count==0,"creation slot");
                 expected.Add(new("helper",743,8000,0,0,0));
                 births++;
@@ -158,6 +184,7 @@ foreach(int seed in new[]{1,2,99,1234567})
         }
         state=step.State;
     }
+    Check(rng.State.Draws==(same?1200:opponent==0?3151:254),"source RNG lane");
     Reject(()=>simulation.Step(state,FrameInput.Empty(limit)),"frame scope");
 }
 Check(births==24&&spawns==2*births&&peerWalking>0&&releases>0&&reversals==8&&steps==restores,"scenario coverage");
@@ -225,6 +252,16 @@ Forged(released,j=>Host(j)["LastForwardFrame"]=-1,"drop previous press");
 Forged(released,j=>Child(j)["RecentDirections"]=0,"drop direction history");
 Forged(released,j=>Root(j)["PreviousState"]=0,"invent standing birth");
 Forged(released,j=>Root(j)["Owned"]=null,"unlinked state");
+Forged(started,j=>Child(j)["DefenseMulDelay"]=false,"lost on-hit restriction");
+var held=solo.Step(started,new(1,InputBits.Right,0)).State;
+held=solo.Step(held,new(2,InputBits.Right,0)).State;
+Forged(held,j=>Child(j)["RecentDirections"]=17,"fabricated intermediate release");
+var mixedHost=BattleSimulation.ForActualMixedNeutral(owned,peers[0],stage);
+var mixedInit=mixedHost.CreateActualNeutralStart(-220,220,77,Bank(-1),Bank(0));
+var mixedFirst=mixedHost.Step(mixedInit,FrameInput.Empty(0)).State;
+Reject(()=>BattleCheckpoint.Write(mixedFirst with{SourceRandom=started.SourceRandom}),"wrong mixed draw ledger");
+Check(randomDraws==32040,"RNG coverage");
 
-Console.WriteLine(JsonSerializer.Serialize(new {sessionCount,steps,restores,mirror,mixed,ownedTicks,peerWalking,
-    walking,idles,releases,reversals,births,spawns,updates,displayFlags,stopRequests,rejected}));
+Console.WriteLine(JsonSerializer.Serialize(new {sessionCount,steps,restores,mirror,mixed,randomDraws,ownedTicks,peerWalking,
+    globalVisits,guardFields,effects,displayVisits,displayFired,walking,idles,releases,reversals,
+    births,spawns,updates,displayFlags,stopRequests,rejected}));

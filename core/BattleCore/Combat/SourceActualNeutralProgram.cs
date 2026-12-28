@@ -326,6 +326,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed class ActualRunTrace
     {
         internal int sites,reads,writes,draws,animWrites,transfers;
+        internal List<SourceOwnedSchedule>? owned;
         internal readonly List<SourceActualRequest> requests=[];
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
@@ -365,7 +366,13 @@ public sealed partial class SourceActualNeutralProgram
                 "teammode" when HasQuietSource=>"single","turns" when HasQuietSource=>"turns",
                 "random"=>Draw(),_=>throw new ArgumentException("Reached unsupported source symbol.")
             };
-            float Draw(){trace.draws++;return random.Next();}
+            float Draw()
+            {
+                trace.draws++;
+                int value=random.Next();
+                owned?.ObserveDraw(lastSite,value);
+                return value;
+            }
             float Num(object v)=>v is float x?x:throw new ArgumentException("Expected numeric source value.");
             bool Bool(object v)=>Num(v)!=0;
             float Flag(bool v)=>v?1f:0f;
@@ -418,12 +425,22 @@ public sealed partial class SourceActualNeutralProgram
             }
             throw new ArgumentException($"Reached unsupported source expression {kind}/{key} site {lastSite}.");
         }
-        bool All(JsonElement es){foreach(var e in es.EnumerateArray()){if(Eval(e) is not float v)throw new ArgumentException("Nonboolean source trigger.");if(v==0)return false;}return true;}
+        bool All(JsonElement es)
+        {
+            foreach(var e in es.EnumerateArray())
+            {
+                owned?.ObserveGuard();
+                if(Eval(e) is not float v)throw new ArgumentException("Nonboolean source trigger.");
+                if(v==0)return false;
+            }
+            return true;
+        }
         void Run(int state)
         {
             foreach(var c in _states[state].EnumerateArray())
             {
                 trace.sites++;lastSite=c.GetProperty("line").GetInt32();
+                owned?.ObserveSite(state);
                 if(f.ContactFreeze>0&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
                 if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
                 if(c.GetProperty("persistent").GetInt32()!=1||!HasQuietSource&&owned==null&&c.GetProperty("ignoreHitPause").GetBoolean())throw new ArgumentException("Reached excluded controller modifier.");
