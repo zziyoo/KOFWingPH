@@ -332,7 +332,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         int lastSite=0;
@@ -342,6 +342,12 @@ public sealed partial class SourceActualNeutralProgram
             trace.reads++;
             var kind=e.GetProperty("kind").GetString();var key=e.GetProperty("value").GetString();var a=e.GetProperty("args");
             object E(int i)=>Eval(a[i]);
+            if(prelude!=null && kind=="symbol")
+            {
+                if(key=="roundstate")return (float)prelude.Phase;
+                if(key=="ctrl")return prelude.Control?1f:0f;
+                if(key=="animtime" && f.Animation==192)return (float)(f.AirTime-prelude.Body.Duration(192));
+            }
             if(battle!=null && battle.Resolve(kind!,key!,a,Eval,f,enemy) is {} resolved)return resolved;
             if(owned!=null && owned.Resolve(kind!,key!,a,Eval) is {} value)return value;
             if(kind=="number")return float.Parse(key!,CultureInfo.InvariantCulture);
@@ -350,7 +356,7 @@ public sealed partial class SourceActualNeutralProgram
             if(kind=="symbol")return key switch
             {
                 "stateno"=>(float)f.State,"prevstateno"=>(float)f.PreviousState,"time"=>(float)f.Time,
-                "anim"=>(float)f.Animation,"animtime"=>(float)(f.Hit!=null&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
+                "anim"=>(float)f.Animation,"animtime"=>(float)((f.Hit!=null||incoming!=null)&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-Duration(f.Animation)),
                 "vel x"=>F(f.VelocityX),"pos y"=>0f,"alive"=>1f,"ctrl"=>f.State==AttackState||f.State is 5000 or 5001?0f:1f,
                 "statetype" or "p2statetype"=>"S","movetype"=>f.State==AttackState?"A":f.State is 5000 or 5001?"H":"I","p2movetype"=>enemy.State==AttackState?"A":enemy.State is 5000 or 5001?"H":"I",
                 "p2bodydist x"=>(float)(int)((F(enemy.PositionX)-F(f.PositionX))*f.Facing-(SourceFront+enemyFront)),
@@ -543,6 +549,17 @@ public sealed partial class SourceActualNeutralProgram
             }
         }
         Run(-3);Run(-2);Run(-1);
+        if(incoming!=null)
+        {
+            f=incoming.Advance(f);
+            if(incoming.Returned){Run(0);f=incoming.Commit(f);}
+            return f;
+        }
+        if(prelude!=null && f.State is 5900 or 192)
+        {
+            f=prelude.Body.Step(f,seat,true,trace.requests);
+            if(f.State!=0)return f;
+        }
         if(battle!=null)
         {
             for(int depth=0;f.State is 5900 or 190;depth++)

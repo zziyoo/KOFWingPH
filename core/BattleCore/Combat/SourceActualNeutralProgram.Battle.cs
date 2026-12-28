@@ -72,7 +72,7 @@ public sealed partial class SourceActualNeutralProgram
         return new(f,0){OwnedRound=new(),Punch=new()};
     }
 
-    private sealed class RoundPass
+    private sealed partial class RoundPass
     {
         private readonly RoundLibrary lib;
         private readonly SourceActualNeutralProgram program;
@@ -90,6 +90,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             program=p; lib=p._battle!; seat=id; frame=host.Frame-1; round=phase; Data=host.OwnedRound!;
             random=rng;requests=events;spawn=append;peer=other;
+            if(Data.Foreign)return; // The peer owns its own globals, with no local meter.
             meter=host.Root.Owned!.HelperId;
             float1=host.Root.Owned.Float1;
         }
@@ -150,12 +151,12 @@ public sealed partial class SourceActualNeutralProgram
                 if(whom is "enemy" or "enemynear" && (!indexed||Number(eval(target.GetProperty("args")[0]))==0))
                     return field switch
                     {
-                        "roundsexisted"=>0f,"name"=>lib.Name,"authorname"=>lib.Author,
-                        "life"=>(float)(program.SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
+                        "roundsexisted"=>0f,"name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
+                        "life"=>(float)((program.Foreign??program).SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
                         "statetype"=>"S","movetype"=>enemy.State==200?"A":enemy.State is 150 or 151 or 5000 or 5001?"H":"I",
                         "facing"=>(float)enemy.Facing,"movehit"=>peer().Guarded?0f:(float)peer().MoveContact,
                         "hitdefattr"=>enemy.Attack!=null?"NA":"absent",
-                        "backedgebodydist"=>(float)(int)(600+enemy.Facing*F(enemy.PositionX)-program.SourceBack),
+                        "backedgebodydist"=>(float)(int)(600+enemy.Facing*F(enemy.PositionX)-(program.Foreign??program).SourceBack),
                         _=>throw new ArgumentException("Unknown first-round redirect "+field)
                     };
             }
@@ -236,7 +237,7 @@ public sealed partial class SourceActualNeutralProgram
                     break;
                 case "helper":
                     int id=effect.GetProperty("id").GetInt32();
-                    if(frame!=0)throw new ArgumentException("Late round helper.");
+                    if(frame!=program.MeterBirth)throw new ArgumentException("Late round helper.");
                     if(state==5900 && id==lib.Switch.State && !Data.SwitchAlive)Data=Data with{SwitchAlive=true};
                     else if(state==-2 && id==program._display!.State && meter==0)meter=id;
                     else throw new ArgumentException("Unproved round child.");
@@ -250,7 +251,8 @@ public sealed partial class SourceActualNeutralProgram
                             MoveContact=0,Guarded=false,Control=false};
                         requests.Add(new(seat,target,line,"start"));
                     }
-                    else if(!((state==5900&&target==190)||(state==190&&target==0)))
+                    else if(!(state==5900&&target==190 || state==190&&target==0 ||
+                        program._duel!=null&&frame==0&&(state==-2&&target==190 || state==190&&target==193)))
                         throw new ArgumentException("Unlinked round transfer.");
                     f=f with{PreviousState=f.State,State=target,Time=0};
                     return true;
@@ -268,11 +270,28 @@ public sealed partial class SourceActualNeutralProgram
 
         internal SourceActualNeutralFrame Finish(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input)
         {
-            if(!defence||!noAirGuard||!noJuggle||meter!=program._display!.State)
-                throw new ArgumentException("Incomplete first-round global pass.");
             var o=f.Owned!;
-            f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=Bits(1),DefenseMulDelay=true,
-                NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
+            // The rival transfer terminates -2 before defence and meter creation.
+            if(frame==0 && program._duel!=null)
+            {
+                if(f.State!=193||meter!=0||Data.SwitchAlive)
+                    throw new ArgumentException("Missing early rival transfer.");
+                f=f with{Owned=o with{Ticks=1,Float1=float1,NoAirGuard=noAirGuard,NoJuggleCheck=noJuggle}};
+            }
+            else
+            {
+                if(!defence||!noAirGuard||!noJuggle||meter!=program._display!.State)
+                    throw new ArgumentException("Incomplete first-round global pass.");
+                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=Bits(1),DefenseMulDelay=true,
+                    NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
+            }
+            if(f.State==193)
+            {
+                int start=requests.Count;
+                f=program._duel!.Opening.Step(f,seat,false,requests);
+                ApplyIntro(requests.Skip(start));
+                if(f.State!=0)return f;
+            }
             var motion=program._ownedMotion!;
             if(f.State==190)
             {

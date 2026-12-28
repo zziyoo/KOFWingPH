@@ -12,7 +12,7 @@ public sealed partial class BattleSimulation
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(stage);
-        if(!source.HasBattle || stage.MaximumFighterSeparation!=null ||
+        if(!source.HasBattle || source.Foreign!=null || stage.MaximumFighterSeparation!=null ||
             stage.MinimumFighterSeparation>FixedPoint.FromInt(56))
             throw new ArgumentException("Unproved first-round source or geometry.");
         var carrier=new FighterDefinition("HiddenSourceRound",[],
@@ -20,10 +20,28 @@ public sealed partial class BattleSimulation
         return new BattleSimulation(new FightRoster(carrier,carrier),stage,manageSourceTargets:false){_ownedBattle=source};
     }
 
+    private int? _foreignSeat {get;init;}
+    public static BattleSimulation ForMixedOwnedBattle(SourceActualNeutralProgram source,int ownedSeat,StageDefinition stage)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(stage);
+        if(!source.HasBattle||source.Foreign is not {} peer||ownedSeat is not(0 or 1)||
+           stage.MaximumFighterSeparation!=null||stage.MinimumFighterSeparation>FixedPoint.FromInt(59))
+            throw new ArgumentException("Unproved mixed first-round source or geometry.");
+        FighterDefinition Carrier(int seat)
+        {
+            var p=seat==ownedSeat?source:peer;
+            return new FighterDefinition("HiddenSourceRound"+seat,[],[],
+                groundBodyWidths:new GroundBodyWidths(p.SourceFront,p.SourceBack));
+        }
+        return new BattleSimulation(new FightRoster(Carrier(0),Carrier(1)),stage,manageSourceTargets:false)
+            {_ownedBattle=source,_foreignSeat=1-ownedSeat};
+    }
+
     public BattleState CreateOwnedBattleStart(float p1X,float p2X,int seed)
     {
         var source=_ownedBattle??throw new ArgumentException("Missing first-round source.");
-        return CommitOwned(source.BattleEntry(1,p1X),source.BattleEntry(-1,p2X),SourceRandomState.Begin(seed));
+        return CommitOwned(source.FirstRoundSeat(1,p1X,_foreignSeat==0),source.FirstRoundSeat(-1,p2X,_foreignSeat==1),SourceRandomState.Begin(seed));
     }
 
     private BattleState CommitOwned(SourceActualNeutralHostState a,SourceActualNeutralHostState b,SourceRandomState random)
@@ -32,12 +50,12 @@ public sealed partial class BattleSimulation
         float left=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MinX));
         float right=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MaxX));
         float x=BitConverter.UInt32BitsToSingle(a.Root.PositionX),y=BitConverter.UInt32BitsToSingle(b.Root.PositionX);
-        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||y-x<2*source.SourceFront+26 ||
+        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+32||y>right-32||y-x<source.SourceFront+(source.Foreign??source).SourceFront+26 ||
             x< -600 || y>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
         string digest=SourceOwnedRound.Digest(a,b,random);
         FighterState Seat(SourceActualNeutralHostState h,int id)=>
-            (h with{OwnedRound=h.OwnedRound! with{PairDigest=digest}}).Project(id,source.SourceLife);
+            (h with{OwnedRound=h.OwnedRound! with{PairDigest=digest}}).Project(id,id==_foreignSeat?source.Foreign!.SourceLife:source.SourceLife);
         var next=new BattleState(a.Frame,[Seat(a,0),Seat(b,1)],BattleState.CurrentStateVersion){SourceRandom=random};
         next.ValidateActualNeutralHost();
         return next;
@@ -50,6 +68,15 @@ public sealed partial class BattleSimulation
            state.Fighter(0).SourceActualNeutralHost is not {OwnedRound:not null} a ||
            state.Fighter(1).SourceActualNeutralHost is not {OwnedRound:not null} b)
             throw new ArgumentException("Missing first-round pair, bad input frame or time bound.");
+        void CheckOwner(SourceActualNeutralHostState h,int seat)
+        {
+            bool foreign=seat==_foreignSeat;
+            if(h.OwnedRound!.Foreign!=foreign||_foreignSeat.HasValue!=(h.OwnedRound.MixedOwner!=null)||
+                h.Root.Owner!=(foreign?_ownedBattle!.Foreign!:_ownedBattle!).Owner)
+                throw new ArgumentException("First-round snapshot belongs to another roster.");
+        }
+        CheckOwner(a,0);
+        CheckOwner(b,1);
         var random=new SourceRandomFrame(state.SourceRandom!.Value);
         List<SourceActualRequest> requests=[];
         var (one,two)=_ownedBattle!.RunBattle(a,b,input,random,requests);

@@ -29,7 +29,7 @@ public sealed partial class SourceActualNeutralProgram
         var queue=new List<RoundSlot>(6);
         void Append(int seat,int id)
         {
-            if(frame!=0||queue.Any(slot=>slot.Seat==seat&&slot.Helper==id))
+            if(frame!=MeterBirth||queue.Any(slot=>slot.Seat==seat&&slot.Helper==id))
                 throw new ArgumentException("Duplicate or late first-round helper.");
             queue.Add(new(seat,id,2,queue.Count));
         }
@@ -37,11 +37,11 @@ public sealed partial class SourceActualNeutralProgram
         {
             var root=roots[i];
             if(root.State==200)lib.Normal.Validate(root,frame);
-            if(hosts[i].OwnedRound!.Reaction is {} rx)lib.Receiver.Validate(rx);
+            if(hosts[i].OwnedRound!.Reaction is {} rx && !hosts[i].OwnedRound!.Foreign)lib.Receiver.Validate(rx);
             if(hosts[i].OwnedRound!.Guard is {} g)lib.Guard.Validate(g);
             if(hosts[i].OwnedRound!.GuardHit is {} gh)lib.Guard.ValidateHit(gh);
             queue.Add(new(i,0,root.State==200?5:root.State is 5000 or 5001 or 150 or 151?3:4,i));
-            if(root.Owned!.HelperId!=0)queue.Add(new(i,_display!.State,2,2+i*2));
+            if(root.Owned is {HelperId: not 0})queue.Add(new(i,_display!.State,2,2+i*2));
             if(hosts[i].OwnedRound!.SwitchAlive)queue.Add(new(i,lib.Switch.State,2,3+i*2));
         }
         queue.Sort((x,y)=>x.Priority!=y.Priority?y.Priority.CompareTo(x.Priority):x.SpawnOrder.CompareTo(y.SpawnOrder));
@@ -54,6 +54,8 @@ public sealed partial class SourceActualNeutralProgram
             var f=roots[i];
             var data=host.OwnedRound!;
             InputBits raw=i==0?input.Player1:input.Player2;
+            if(_duel!=null && raw!=0 && (data.Foreign||raw!=InputBits.LightPunch||data.Starts!=0||f.State!=0))
+                throw new ArgumentException("Only one owned normal against the foreign receiver is linked.");
             if(raw is not(InputBits.None or InputBits.LightPunch or InputBits.Left or InputBits.Right)||
                phase!=2&&raw!=0 || data.Reaction!=null&&raw!=0)
                 throw new ArgumentException("Unproved round input authority.");
@@ -107,7 +109,8 @@ public sealed partial class SourceActualNeutralProgram
             var p=pass[i];
             if(slot.Helper==0)
             {
-                roots[i]=ActRoot(roots[i],roots[j],cmd[i],i,frame,null,SourceFront,random,trace,battle:p);
+                roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j]) :
+                    ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
                 // Native life and power commit at the end of each root
                 // action, before the queued meter reads its owner's power.
                 var own=previous[i].OwnedRound!;
@@ -117,8 +120,9 @@ public sealed partial class SourceActualNeutralProgram
                     bool guarded=own.GuardHit!=null;
                     var hit=lib.Normal.HitFor(previous[j].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
-                    p.Data=p.Data with{Damage=p.Data.Damage+(guarded?0:hit.Damage)};
-                    requests.Add(new(j,hit.Id,0,guarded?"block":"payment",guarded?0:hit.Damage));
+                    int damage=guarded?0:own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
+                    p.Data=p.Data with{Damage=p.Data.Damage+damage};
+                    requests.Add(new(j,hit.Id,0,guarded?"block":"payment",damage));
                 }
                 if(other.Reaction is {ActiveTicks:0} || other.GuardHit is {ActiveTicks:0})
                 {
@@ -141,10 +145,10 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var f=roots[i];
                 var o=f.Owned!;
-                if(slot.Helper!=o.HelperId||o.HelperTime!=frame)throw new ArgumentException("Foreign meter slot.");
+                if(slot.Helper!=o.HelperId||o.HelperTime!=frame-MeterBirth)throw new ArgumentException("Foreign meter slot.");
                 var ids=_display!.StepRound(i,o.DisplayIds.ToArray(),f.Variables.ToArray(),f.Power,phase,f.State,
                     (line,kind,x,y,z,w)=>p.Aux(slot.Helper,line,kind,x,y,z,w),out _,out _);
-                roots[i]=f with{Owned=o with{HelperTime=frame+1,DisplayIds=Array.AsReadOnly(ids)}};
+                roots[i]=f with{Owned=o with{HelperTime=o.HelperTime+1,DisplayIds=Array.AsReadOnly(ids)}};
             }
         }
 
@@ -173,7 +177,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(roots[j].State!=0 && !(roots[j].State==5001 && roots[i].PreviousState==200 &&
                     pass[i].Data.LastContact<attack.EntryFrame))throw new ArgumentException("Unlinked simultaneous action.");
-                if(!lib.Normal.Contact(roots[i],roots[j]))continue;
+                if(!(defender.Foreign?_duel!.Contact.Contact(roots[i],roots[j]):lib.Normal.Contact(roots[i],roots[j])))continue;
             }
             var h=lib.Normal.HitFor(roots[i].PreviousState);
             if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=2||
@@ -190,7 +194,8 @@ public sealed partial class SourceActualNeutralProgram
             }
             else
             {
-                var clock=lib.Receiver.Enter(roots[j].Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
+                var clock=defender.Foreign?Foreign!.ForeignHitClock(this,roots[j].Facing).Enter(false):
+                    lib.Receiver.Enter(roots[j].Facing,Bits(h.Velocity),h.Slide,h.GroundHitTime,h.Shake);
                 roots[j]=roots[j] with{State=5000,Time=0,PreviousState=roots[j].State};
                 pass[i].Data=pass[i].Data with{Hits=pass[i].Data.Hits+1};
                 pass[j].Data=pass[j].Data with{Control=false,Reaction=clock,Received=defender.Received+1};

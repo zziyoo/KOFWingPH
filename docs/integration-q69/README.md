@@ -39,3 +39,39 @@ dotnet run -c Release --project tools/Q69/BattleEntryCheck -- "$PRIVATE_OUT"
 | 持续按住 x | 只起拳一次 |
 
 [Q66 的复验命令](../integration-q66/README.md) 可直接使用这里的 root、motion。已复跑 Q66 4,192 步与 72 个拒绝，Q63 5,880 步、64 次跨所有者命中和 80 个拒绝，Q8 Python 82/82。Release 构建保留既有 CS8602。未运行原生 Ikemen 二进制、Windows、Godot、全量 Core 或 O2 历史七文件。
+
+## 异主开场与普通命中
+
+使用同一工作树、同一私有输出目录，另需授权 Krizalid ZIP。Q63 会话产品按原命令重建。固定源码树还需包含 src/sound.go。两个原包的 DEF、AIR、SFF、SND 和实际调用的语音编号均经过身份检查。Krizalid 的 Q63 AIR 指纹来自解码后重新编码的 UTF-8 文本，混合产品的开场与碰撞则共同核对原始 ZIP 成员字节。两处取自同一授权原包。
+
+~~~sh
+python3 tools/Q40/product.py --archives "$ARCHIVES" --engine "$IKEMEN" --out "$PRIVATE_OUT/peer.json" --session200
+for seed in 0 1 123; do
+  PYTHONHASHSEED=$seed python3 tools/Q69/mixed_battle.py --archives "$ARCHIVES" --engine "$IKEMEN" --out "$PRIVATE_OUT/mixed-$seed.json"
+done
+cmp "$PRIVATE_OUT/mixed-0.json" "$PRIVATE_OUT/mixed-1.json"
+cmp "$PRIVATE_OUT/mixed-0.json" "$PRIVATE_OUT/mixed-123.json"
+python3 tools/Q69/check_mixed.py --archives "$ARCHIVES" --engine "$IKEMEN"
+dotnet run -c Release --project tools/Q69/MixedEntryCheck -- "$PRIVATE_OUT" "$PRIVATE_OUT/mixed-0.json" "$PRIVATE_OUT/peer.json"
+~~~
+
+* 混合产品 SHA-256 为 `18cf4181b5e9098ea29c025670c80087e03ce69b3056b281ed5da3c5dadb85b7`，三次编译字节一致。Q63 原产品保留 `ad68574e2fe44ebdb309736bcb68c336e1533f07412dc1bc71026704ec85023a`。9 个编译拒绝覆盖 5900 遮蔽、同级重名、控制权、音量、循环、资源、免疫、坐标和缩放。
+* 调用 SourceActualNeutralProgram.ParseMixedOwnedBattle(battle, root, motion, mixed, peer)，然后 BattleSimulation.ForMixedOwnedBattle(program, ownedSeat, stage)。ownedSeat 为假零的席位 0 或 1。后续使用相同的 CreateOwnedBattleStart 和 Step。复用镜像的队列、动作选择、结算和共享随机流。新增快照标识 Q69/C/ActualMixedOwnedBattle。快照同时绑定两个实际根、不同的状态库、混合开场与接触产品和原席位排列。Krizalid 使用 [Q63](../integration-q63/README.md) 的原有负状态、0、受击正文、动画、摩擦及语音。结算由本场队列负责，没有写入虚构的 Q63 历史接触。
+* 第 0 拍两个根从 5900 开始。假零的 −2 第 25 行依据真实敌方名字先转 190，再由 190 选 193。首拍不执行假零 5900 正文、后段全局随机抽取或 20000 的创建。第 1 拍才由 −2 创建 8000，双方根之后的动作槽立即执行它。Krizalid 使用公共 common1.cns.zss 的 5900 做两组变量清空、调色请求和转移。190 按对手名字选 192，P4 缺席。第 10 和 36 拍各有一次有来源的开场语音请求，后者保留源音量 60、混音前参数 111。
+* 两边在第 88 和 200 拍分别同拍执行原状态 0。宿主等待到第 204 拍才给控制权，同时发出两条首次显示请求。第 209 拍按轻拳，第 212 拍由当前攻击框与当前受击框判定，第 213 拍扣血与增加能量。Krizalid 从 1200 到 1144，双方能量为 62、20。受击进入 5000、5001，第一次后退 5.75，经过 5005 动画并于第 224 拍执行 0。中心距 112 刚好命中，112.25 落空。每个时间点都来自输入测试的断言，运行时按源触发器、时钟与碰撞框推进。
+
+异主验收共 18 局，两席互换、三种种子、三种距离。4,428 步均在新宿主恢复并比对状态字节、事件、输入快照和随机游标。12 次命中、6 次落空、24 次反馈请求，双方均恢复控制。种子 1、1234567 和 500 分别覆盖两个受击语音编号和不发声。27 个拒绝包含错席、错宿主、预置助手、受击时钟、额外输入和五种私有产品字节篡改。连同镜像共 50 局、9,676 步和等量复算。
+
+## 五包剩余矩阵
+
+| 原包 | 本候选的依据 | 仍未闭合 |
+|---|---|---|
+| CloneZero2000 | 自有开场、全局、助手、走动、轻拳及取消、镜像防御和受击、对 Krizalid 普通命中 | 更多命令和取消、异主受击、其他对象及整包链接 |
+| Krizalid | Q63 原会话和本次 5900、专属开场、受击与恢复 | 本场反向攻击、防御及整包链接 |
+| Kyo | Q66 异主走动和 Q63 双向普通接触旧回归 | 与假零的开场和普通接触、整包链接 |
+| Terry98 | 根端提供三种子重建与旧序还原证据，本分支双摘要准入及篡改拒绝策略 | 此工作树未复跑特瑞原包，仍缺全局、对象与整包链接 |
+| Rugal2002 | 保留 Q65 的 0/20 和三种子输出核验 | 本分支未合入并行动态助手工作，仍缺整包链接 |
+
+混合入口只准入一侧一次按键，另一侧无输入，单人队、首轮、无跳过、无墙角、无同时出招。镜像取消与防御的验证不外推至异主。所有新产品仍声明 dependencyClosed=false 和 finalLinked=false。角色可见性、普通 ZIP 入口与 main 保持原状。E5 专用 1000 招式及目标链的安装条件独立，本次没有将其历史轨迹、特制伤害或目标权限移入 200。没有额外接入 S2 专用入口。
+
+[Q66 的历史门禁说明](../integration-q66/README.md) 继续适用。[Q6](../integration-q6/README.md) 隐藏路线、O2 的 324,755 帧七文件与 [Q7](../integration-q7/README.md) 默认缺 ACT 或外部文件的 14 行原结果未重跑。[旧全量 Core/Python 失败及缺件报告](../integration-q8/multiple-root-entries.md) 仍保留，历史 TRX 缺口未补齐。本报告的实测限于原包离线编译与实际 Core 的 BattleSimulation，不包含外部独立模拟器或 Ikemen 原生采样。
