@@ -7,6 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>A post-opening controlled Rugal root against a fixed quiet source
 /// peer. The peer is an observation anchor, not a second simulated actor.</summary>
+public sealed record SourceRugalOpeningHandoff(string Product,int WaitPhase1,int FirstControlFrame,int FirstControlGameTime);
 public sealed record SourceRugalNormalState(string Product,int Completed,bool Held,SourceRugalHitReceipt? ActiveHit);
 public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceOwnedMotionFrame Motion,
     uint PeerX,int LastDirection,int LastForward,int LastBack,int PreviousState,int Palette,int Origin)
@@ -20,6 +21,7 @@ public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceO
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalPeerIdleFrame? PeerIdle{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)] public bool RepeatContact{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? PriorReceiver{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningHandoff? OpeningHandoff{get;init;}
 }
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
@@ -28,10 +30,11 @@ public sealed class SourceRugalOwnedSession
     private const string HorizontalDigest="b576d1f94d669ddc90af5cff61588c4dd3a4ffa45827cc6bbb84f89968395337";
     private readonly SourceRugalGlobalPrefix _global;
     private readonly SourceOwnedCommonMotionProgram _motion;
+    private readonly SourceRugalOpeningProgram? _opening;
     private readonly int _forward,_back;private readonly SourceRugalNormalAttack? _normal;private readonly SourceRugalContactProgram? _contact;private readonly bool _continueContact;private readonly SourceRugalPeerIdleProgram? _peerIdle;private readonly bool _repeatContact;
-    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null,bool continueContact=false,SourceRugalPeerIdleProgram? peerIdle=null,bool repeatContact=false)
-    { _repeatContact=repeatContact;_peerIdle=peerIdle;_continueContact=continueContact;_contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
-    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null,bool continueContact=false,byte[]? peerIdle=null,bool repeatContact=false)
+    private SourceRugalOwnedSession(SourceRugalGlobalPrefix global,SourceOwnedCommonMotionProgram motion,int forward,int back,SourceRugalNormalAttack? normal=null,SourceRugalContactProgram? contact=null,bool continueContact=false,SourceRugalPeerIdleProgram? peerIdle=null,bool repeatContact=false,SourceRugalOpeningProgram? opening=null)
+    { _opening=opening;_repeatContact=repeatContact;_peerIdle=peerIdle;_continueContact=continueContact;_contact=contact;_global=global;_motion=motion;_forward=forward;_back=back;_normal=normal; }
+    public static SourceRugalOwnedSession Parse(byte[] global,byte[] slice,byte[] ids,byte[] motion,byte[] horizontal,byte[]? normal=null,byte[]? contact=null,bool continueContact=false,byte[]? peerIdle=null,bool repeatContact=false,byte[]? opening=null)
     {
         if(Convert.ToHexString(SHA256.HashData(global)).ToLowerInvariant()!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            Convert.ToHexString(SHA256.HashData(horizontal)).ToLowerInvariant()!=HorizontalDigest)
@@ -43,8 +46,8 @@ public sealed class SourceRugalOwnedSession
         int Window(string name)=>int.Parse(commands.Single(c=>c.GetProperty("role").GetString()==name)
             .GetProperty("time").GetString()!,CultureInfo.InvariantCulture);
         var contactProgram=contact is null?null:SourceRugalContactProgram.Parse(normal??throw new ArgumentException("Missing contact attacker."),contact);
-        if(repeatContact&&peerIdle==null||peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
-        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact,peerIdle is null?null:new(peerIdle),repeatContact);
+        if(opening!=null&&!repeatContact||repeatContact&&peerIdle==null||peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
+        return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact,peerIdle is null?null:new(peerIdle),repeatContact,opening is null?null:SourceRugalOpeningProgram.Parse(opening,global,slice,ids,motion));
     }
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
@@ -57,6 +60,27 @@ public sealed class SourceRugalOwnedSession
             _motion.Start(facing,0,0) with{PositionX=Bits(actorX)},Bits(peerX),0,-1,-1,0,palette,gameTimeOrigin){Normal=_normal is null?null:new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=_contact is null?null:SourceRugalContactProgram.Digest,ContinueContact=_continueContact,PeerIdleProduct=_peerIdle is null?null:SourceRugalPeerIdleProgram.Digest,RepeatContact=_repeatContact};
         ValidateFrame(f);return f;
     }
+    public SourceRugalOwnedFrame StartFromOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        if(_opening is null||seat is not(0 or 1)||waitPhase1 is not(29 or 34)||palette is not(3 or 11)||gameTimeOrigin is <0 or >=999000)
+            throw new ArgumentException("Unproved ordinary opening handoff.");
+        var opening=_opening.Start(seat,false,palette,seed,gameTimeOrigin);
+        for(int n=0;n<134;n++)
+        {
+            string? observed=n==133?"fwd":null;
+            opening=_opening.Step(opening,n<waitPhase1?0:n<133?1:2,observed,observed).After;
+        }
+        if(opening.Cursor is not {State:0,Control:true,PreviousState:191,Time:8,AirTime:8}||
+           opening.Global.Command.AiSwitch!=null||opening.Global.IntBank[30]!=gameTimeOrigin+133)
+            throw new ArgumentException("Opening did not return to authored neutral.");
+        int facing=seat==0?1:-1;
+        var motion=new SourceOwnedMotionFrame("Rugal2002",opening.Cursor.State,opening.Cursor.Time,opening.Cursor.Animation,opening.Cursor.AirTime,
+            facing,Bits(-100*facing),0,opening.Global.IntBank[10],opening.Global.IntBank[30]);
+        var f=new SourceRugalOwnedFrame(opening.Global,motion,Bits(100*facing),0,-1,-1,191,palette,gameTimeOrigin)
+        {Normal=new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=SourceRugalContactProgram.Digest,ContinueContact=true,
+         PeerIdleProduct=SourceRugalPeerIdleProgram.Digest,RepeatContact=true,OpeningHandoff=new(SourceRugalOpeningProgram.Digest,waitPhase1,134,gameTimeOrigin+133)};
+        ValidateFrame(f);return f;
+    }
     private static uint Gap(SourceRugalOwnedFrame f)
     {
         var v=SourceFloat32.Add(f.PeerX,SourceFloat32.Negate(f.Motion.PositionX));
@@ -65,15 +89,22 @@ public sealed class SourceRugalOwnedSession
     internal static void ValidateFrame(SourceRugalOwnedFrame f)
     {
         int n=f.Global.Command.Frame;int seat=f.Global.Command.Seat;
+        var handoff=f.OpeningHandoff;
+        if(handoff is not null&&(handoff.Product!=SourceRugalOpeningProgram.Digest||handoff.WaitPhase1 is not(29 or 34)||
+            handoff.FirstControlFrame!=134||handoff.FirstControlGameTime!=f.Origin+133||n<134||!f.RepeatContact||f.Palette is not(3 or 11)||
+            f.Global.Command.AiSwitch!=null||f.Global.Command.Pool.Instances.Count!=2||
+            f.Global.Command.Pool.Instances[0].CreatedFrame!=0||f.Global.Command.Pool.Instances[1].CreatedFrame!=handoff.WaitPhase1||
+            f.Global.Command.Pool.NextInstanceId!=4||f.Global.Command.Pool.Instances[0].InstanceId!=1||f.Global.Command.Pool.Instances[1].InstanceId!=2))
+            throw new ArgumentException("Unproved opening handoff ledger.");
         if(seat is not(0 or 1)||f.Motion.Owner!="Rugal2002"||f.Motion.Facing!=(seat==0?1:-1)||
            f.Global.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            f.Global.Command.RootId!=seat+100||f.Global.Command.EnemyId!=101-seat||f.Global.Phase!=(n==0?-1:2)||
-           f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Motion.Time<0||f.Motion.Time>n||(f.Motion.State!=(f.LastDirection==0?0:20)&&!(f.Normal!=null&&f.Motion.State==200&&f.LastDirection==0))||(f.PreviousState is not(0 or 20)&&!(f.Normal!=null&&f.PreviousState==200))||f.LastDirection is <-1 or >1||
+           f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Motion.Time<0||f.Motion.Time>n||(f.Motion.State!=(f.LastDirection==0?0:20)&&!(f.Normal!=null&&f.Motion.State==200&&f.LastDirection==0))||(f.PreviousState is not(0 or 20)&&!(f.Normal!=null&&f.PreviousState==200)&&!(handoff!=null&&f.PreviousState==191))||f.LastDirection is <-1 or >1||
            f.LastForward< -1||f.LastBack< -1||f.LastForward>=n||f.LastBack>=n||
-           f.Origin is <1 or >=999000||f.Palette is <1 or >11||n is <0 or >600||
+           f.Origin<(handoff==null?1:0)||f.Origin>=999000||f.Palette is <1 or >11||n is <0 or >600||
            f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Global.IntBank.Count!=60||
            f.Motion.Var10!=f.Global.IntBank[10]||f.Motion.Var30!=f.Global.IntBank[30]||
-           f.Motion.Var30!=(n==0?0:f.Origin)||
+           f.Motion.Var30!=(handoff?.FirstControlGameTime??(n==0?0:f.Origin))||
            f.Global.IntBank[12]!=0||!SourceFloat32.Finite(f.Motion.PositionX)||!SourceFloat32.Finite(f.PeerX))
             throw new ArgumentException("Unproved owned frame.");
         if(f.Normal is {} normal)
@@ -133,6 +164,15 @@ public sealed class SourceRugalOwnedSession
     public SourceRugalOwnedStep Step(SourceRugalOwnedFrame f,InputBits raw)
     {
         ValidateFrame(f);int n=f.Global.Command.Frame;
+        if(f.OpeningHandoff is {} h)
+        {
+            if(_opening==null)throw new ArgumentException("Opening product missing.");
+            if(n==h.FirstControlFrame)
+            {
+                var expected=StartFromOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,h.WaitPhase1,f.Origin);
+                if(JsonSerializer.Serialize(f)!=JsonSerializer.Serialize(expected))throw new ArgumentException("Unproved opening transfer snapshot.");
+            }
+        }
         if(f.RepeatContact!=_repeatContact||f.ContinueContact!=_continueContact||(f.PeerIdleProduct!=null)!=(_peerIdle!=null))throw new ArgumentException("Foreign contact continuation mode.");
         if(f.PendingContact!=null)
         {
@@ -168,7 +208,7 @@ public sealed class SourceRugalOwnedSession
         int previous=transfer?f.Motion.State:f.PreviousState;
         uint gap=Gap(f);
         var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,prepared.Time,previous,0,gap);
-        var result=_global.StepOwned(f.Global,new(2,false,!attacking,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir,_normal);
+        var result=_global.StepOwned(f.Global,new(2,false,!attacking,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir,_normal,openingReturned:f.OpeningHandoff!=null);
         var next=f with{Global=result.Global.After,Motion=result.Motion.After,
             LastDirection=dir,LastForward=edge&&dir==1?n:f.LastForward,LastBack=edge&&dir==-1?n:f.LastBack,PreviousState=result.Global.Normal?.Returned==true?200:result.Global.Normal?.Entered==true?prepared.State:previous,
             Normal=f.Normal is {} track?track with{Held=press,Completed=track.Completed+(result.Global.Normal?.Returned==true?1:0),

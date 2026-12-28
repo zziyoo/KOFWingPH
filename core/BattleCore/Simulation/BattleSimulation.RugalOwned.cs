@@ -21,6 +21,11 @@ public sealed partial class BattleSimulation
         var f=source.Start(seat,actorX,peerX,mirror,seed,palette,gameTimeOrigin);
         return RugalState(f);
     }
+    public BattleState CreateRugalOwnedFromOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        if(_rugalOwned is not {} source)throw new ArgumentException("No explicit Rugal source host.");
+        return RugalState(source.StartFromOpening(seat,seed,palette,waitPhase1,gameTimeOrigin));
+    }
     private static FighterState[] RugalProjection(SourceRugalOwnedFrame f)
     {
         int seat=f.Global.Command.Seat;
