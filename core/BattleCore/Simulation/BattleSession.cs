@@ -76,6 +76,7 @@ public sealed class BattleSession
     public void PrimeOpeningInputs(IReadOnlyList<FrameInput> samples, InputBuffer buffer)
     {
         ThrowIfFaulted();
+        if(CurrentState.SourceOpeningGraph!=null)throw new NotSupportedException("Owned opening graph requires real battle steps.");
         ArgumentNullException.ThrowIfNull(samples);
         ArgumentNullException.ThrowIfNull(buffer);
         if (!Scheduler.IsPaused || CurrentState.Frame != _initialFrame || Scheduler.TotalSteps != 0 ||

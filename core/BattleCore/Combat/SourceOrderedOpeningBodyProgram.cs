@@ -20,7 +20,7 @@ public sealed record SourceOpeningRootBoundary(int Seat,int Phase,int Pal,int Ro
 /// The source helper itself owns its position, variables, persistence and effects.</summary>
 public sealed record SourceOpeningBodyFacts(int Phase,int Pal,int RootState,string RootType,string RootMove,
     bool RootAlive,bool RootHitOver,int RootLife,int RootLifeMax,float RootX,int PeerState,int PeerTime,string PeerMove,
-    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null);
+    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga");
 public sealed record SourceOpeningBodyReceipt(int Id,int Source,int Time,int Visits,int[] Fired,
     bool DestroyRequested,SourceOpeningActorBody After,SourceOpeningBank RootAfter,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null);
@@ -167,7 +167,7 @@ public sealed class SourceOrderedOpeningBodyProgram
                     "time"=>c.Body!.Time,"palno"=>c.RootFacts?.Pal??c.Facts!.Pal,
                     "p2dist x"=>(object)((c.Facts!.PeerX-c.Body!.X)*c.Body.Facing),
                     "p2movetype"=>c.Facts!.PeerMove,"p2stateno"=>c.Facts!.PeerState,"numenemy"=>1,
-                    "p2name"=>"clone zero","power" when IsMode(c.Actor.Source)=>c.Facts!.RootPower,
+                    "p2name"=>c.Facts!.PeerName,"power" when IsMode(c.Actor.Source)=>c.Facts!.RootPower,
                     _=>throw new ArgumentException("Unproved symbol "+v)};
             case "unary":
                 object x=E(0);
@@ -214,7 +214,7 @@ public sealed class SourceOrderedOpeningBodyProgram
                 if(Is(a[0],"symbol","enemy")){
                     Require(S(a[1],"kind")=="symbol","Unproved peer accessor.");
                     return S(a[1],"value") switch{"time"=>c.Facts!.PeerTime,"life"=>c.Facts!.PeerLife,"stateno"=>c.Facts!.PeerState,
-                        "movetype"=>c.Facts!.PeerMove,"authorname"=>"ikaruga",_=>throw new ArgumentException("Unproved peer operand "+S(a[1],"value"))};
+                        "movetype"=>c.Facts!.PeerMove,"authorname"=>c.Facts!.PeerAuthor,_=>throw new ArgumentException("Unproved peer operand "+S(a[1],"value"))};
                 }
                 throw new ArgumentException("Unproved source redirect.");
             default:throw new ArgumentException("Unproved reached AST node "+kind);

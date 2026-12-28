@@ -9,10 +9,10 @@ public static partial class BattleCheckpoint
     // Format describes just the common C checkpoint. RootSchema is a separate,
     // versioned discriminator. Neither branch owns the other's numeric space.
     private static string? SchemaFor(BattleState state) =>
-        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow, state.NormalThrow, state.StateVersion);
+        SchemaFor(state.Fighters, state.RootThrow, state.ImportedThrow, state.NormalThrow, state.StateVersion,state.SourceOpeningGraph);
 
     private static string? SchemaFor(IEnumerable<FighterState> fighters,
-        RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
+        RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version,SourceOpeningGraphState? graph=null)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
         bool ownedRoot=false,rugalOwned=false,rugalNormal=false,rugalContact=false,rugalRecovery=false,rugalIdle=false,rugalRepeat=false,rugalOpening=false,rugalOpeningActive=false,rugalSpecialOpening=false,rugalCrouch=false,rugalFarNormal=false,rugalFarContact=false,rugalFarSettlement=false,rugalFarRecovery=false,rugalFarReturn=false,rugalWide=false,rugalWideSettlement=false,rugalWideRecovery=false,rugalWideEarlyReturn=false,rugalWideOpening=false,rugalWideTwoHit=false,rugalWideTwoHitSet=false,rugalWideTrip=false,rugalWideUnified=false,rugalWideContinuous=false,rugalWideRepeatOwned=false,rugalWideRepeatMatrix=false;
@@ -104,10 +104,11 @@ public static partial class BattleCheckpoint
 
         // Each of these hosts owns the same two roots. Guessing precedence
         // would silently lose one host's state on the next Step.
-        int owners = (rugalOwned?1:0)+(actualNeutral?1:0)+(ordinaryHit?1:0)+(guardReaction?1:0)+(sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
+        int owners = (graph!=null?1:0)+(rugalOwned?1:0)+(actualNeutral?1:0)+(ordinaryHit?1:0)+(guardReaction?1:0)+(sequence ? 1 : 0) + (literal ? 1 : 0) + (hit ? 1 : 0) + (reversal ? 1 : 0)
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if(graph!=null)return "Q155/C/SourceOpeningGraph";
         if (rugalOwned) return rugalWideRepeatMatrix?"Q121/C/ActualRugalRepeatMatrix":rugalWideRepeatOwned?"Q120/C/ActualRugalRepeatedNormal":rugalWideContinuous?"Q119/C/ActualRugalContinuousNormals":rugalWideUnified?"Q118/C/ActualRugalUnifiedNormals":rugalWideTrip?"Q117/C/ActualRugalWideTrip":rugalWideTwoHitSet?"Q116/C/ActualRugalWideTwoHitSet":rugalWideTwoHit?"Q115/C/ActualRugalWideTwoHit":rugalWideOpening?"Q112/C/ActualRugalWideOpening":rugalWideEarlyReturn?"Q110/C/ActualRugalWideEarlyReturn":rugalWideRecovery?"Q109/C/ActualRugalWideRecovery":rugalWideSettlement?"Q108/C/ActualRugalWideSettlement":rugalWide?"Q104/C/ActualRugalWideNormalHost":rugalFarReturn?"Q103/C/ActualRugalFarReturnHost":rugalFarRecovery?"Q102/C/ActualRugalFarRecoveryHost":rugalFarSettlement?"Q101/C/ActualRugalFarSettlementHost":rugalFarContact?"Q100/C/ActualRugalFarContactHost":rugalFarNormal?"Q96/C/ActualRugalFarNormalHost":rugalCrouch?"Q90/C/ActualRugalCrouchSession":rugalSpecialOpening?(rugalOpeningActive?"Q88/C/ActualRugalSpecialOpeningActive":"Q88/C/ActualRugalSpecialOpeningHandoff"):rugalOpeningActive?"Q84/C/ActualRugalOpeningActive":rugalOpening?"Q83/C/ActualRugalOpeningHandoff":rugalRepeat?"Q81/C/ActualRugalRepeat":rugalIdle?"Q79/C/ActualRugalReturn":rugalRecovery?"Q78/C/ActualRugalFreeze":rugalContact?"Q77/C/ActualRugalContact":rugalNormal?"Q76/C/ActualRugalNormal":"Q75/C/ActualRugalOwned";
         if (capture) return "Q105/C/MixedPause";
         if (special) return "Q98/C/MixedSpecial";

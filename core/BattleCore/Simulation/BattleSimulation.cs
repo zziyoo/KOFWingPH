@@ -126,6 +126,7 @@ public sealed partial class BattleSimulation
     /// resource clocks or round time advance. The committed frame number still advances.</summary>
     internal BattleStepResult SampleOpeningInput(BattleState state, FrameInput input,SourceOpeningTimeline? timeline=null)
     {
+        if(_openingGraph!=null||state.SourceOpeningGraph!=null)throw new NotSupportedException("Owned opening graph cannot be replaced by input-only intro.");
         if(_sourceObjects?.HasNativeTailRoundState==true)
             throw new NotSupportedException("Native -1 RoundState reader needs a real source opening host; synthetic input-only intro is unsupported.");
         state=InitializeNativeRootRound(state);
@@ -449,6 +450,8 @@ public sealed partial class BattleSimulation
     public BattleStepResult Step(BattleState state, FrameInput input)
     {
         ArgumentNullException.ThrowIfNull(state);
+        if(_openingGraph is not null)return StepOpeningGraph(state,input);
+        if(state.SourceOpeningGraph is not null)throw new ArgumentException("Source opening graph checkpoint requires its explicit host.");
         if(_rugalOwned is not null)return StepRugalOwned(state,input);
         if(state.Fighters.Any(f=>f.SourceRugalOwnedHost is not null))
             throw new ArgumentException("Source Rugal checkpoint requires its exclusive proven host.");

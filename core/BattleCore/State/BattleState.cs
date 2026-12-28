@@ -33,6 +33,7 @@ public sealed record BattleState
     public bool? SourceTargetSelection {get;init;}
     /// <summary>Explicit source pre-fight schedule; a native schedule also remains as the completed host receipt during gameplay.</summary>
     public SourceOpeningTimeline? SourceOpening {get;init;}
+    public SourceOpeningGraphState? SourceOpeningGraph {get;init;}
     internal void ValidateActualNeutralHost()
     {
         Simulation.BattleSimulation.ValidateRugalOwnedHost(this);
@@ -53,7 +54,7 @@ public sealed record BattleState
             SourceRandom is not {} rng||rng.Draws<2L*Frame-skippedDraw-skippedPause-(Fighters[0].SourceActualNeutralHost?.Root.Session??[]).Sum(h=>Math.Clamp(h.Origin?.InitialFreeze??0,0,90))-Fighters.Sum(f=>f.SourceActualNeutralHost is {ContactRecovery:true,Root.Hit:{Origin:not null} h}?Math.Min(Math.Max(0,h.Clock.ActiveTicks),Math.Clamp(h.Origin!.InitialFreeze,0,90)):0)||rng.Draws>(Fighters[0].SourceActualNeutralHost?.QuietSource==true||Fighters[0].SourceActualNeutralHost?.MixedNeutral==true?128L:6L)*Frame||SourceObjects is not null||Projectiles.Count!=0||
             NextProjectileId!=1||PendingThrow is not null||ThrowLock is not null||RootThrow is not null||ImportedThrow is not null||NormalThrow is not null||
             TargetAcquisitions is not null||SourceTargets is not null||SourceTargetedBy is not null||SourceTargetRoundSerial is not null||
-            SourceTargetSelection is not null||SourceOpening is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
+            SourceTargetSelection is not null||SourceOpening is not null||SourceOpeningGraph is not null||SourceGameTimeBase is not null||RoundTimerRemainingFrames is not null||
             Fighters.Any(f=>f.SourceActualNeutralHost is not {} host||host.Frame!=Frame))
             throw new ArgumentException("Actual neutral requires its exclusive two-root source frame.");
         if(Fighters.Any(f=>f.SourceActualNeutralHost!.PublicRound!=null))
@@ -106,7 +107,7 @@ public sealed record BattleState
         if (!entering && StateVersion != StrikeSequenceVersion) return;
         if (RootThrow != null || NormalThrow != null || ImportedThrow != null || SourceObjects != null ||
             TargetAcquisitions != null || SourceTargets != null || SourceTargetedBy != null ||
-            SourceTargetRoundSerial != null || SourceTargetSelection != null || SourceOpening != null ||
+            SourceTargetRoundSerial != null || SourceTargetSelection != null || SourceOpening != null || SourceOpeningGraph != null ||
             SourceRandom != null || SourceGameTimeBase != null || ThrowLock != null || PendingThrow != null ||
             Fighters.Any(f => f.RootReversal != null || f.HitContext != null || f.SourceLiteral != null ||
                 f.SourceNeutral != null || f.SourceAction != null || f.SourceCommandClock != null ||

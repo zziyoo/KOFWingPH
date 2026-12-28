@@ -24,6 +24,8 @@ public sealed record BattleStepResult
     public Combat.SourceRugalOpeningStep? RugalOpeningSchedule {get;internal init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public Combat.SourceRugalReactionObservation? RugalReactionGeometry {get;internal init;}
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Combat.SourceOpeningGraphStep? OpeningGraphSchedule {get;internal init;}
     internal Combat.HitDecision? ReceiverObservation { get; init; }
 
     /// <summary>推进后的逻辑帧号。</summary>

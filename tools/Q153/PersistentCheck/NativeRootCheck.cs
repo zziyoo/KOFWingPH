@@ -614,6 +614,95 @@ static class NativeRootCheck
         }
         return [runs,body,negative,count,birth,mark,external,prunes.Count,sourceBirth,sourceBody,sourceMark,visits,modes,modeRows,modeEffects,modeVisible,named,fresh,roots2,draws2,fired2,requests2,root1Passes,root1Rows,root1Writes,root1Fired,standPasses,standEvents];
     }
+    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
+    {
+        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing);
+        var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
+        var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
+        int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
+        var receipts=new List<object>();
+        foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
+            int seat=int.Parse(Path.GetFileNameWithoutExtension(path).Split('-')[1]);
+            int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
+            var ticks=Read(path,true);
+            var initial=ticks[0].R.Values.Where(x=>S(x,"stage")=="pre2").OrderBy(x=>N(x,"seat")).ToArray();
+            var state=sim.CreateSourceOpeningGraphStart(seed,N(initial[0],"pal"),N(initial[1],"pal"));int n=0;
+            var battle=new NewKOF.BattleCore.Simulation.BattleSession(state,simulation:sim);
+            for(int t=0;t<ticks.Length;t++){
+                var tick=ticks[t];var pre=tick.Stages["pre"];var finish=tick.Stages["finish"];var end=tick.Stages["tick"];
+                var inp=pre.GetProperty("input");var a=InputAdapter.Sample(inp[0].GetInt32(),seat==0?1:-1);var b=InputAdapter.Sample(inp[1].GetInt32(),seat==0?-1:1);
+                var input=new NewKOF.BattleCore.Input.FrameInput(t,seat==0?a.Held:b.Held,seat==0?b.Held:a.Held);
+                var bytes=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
+                var restored=NewKOF.BattleCore.State.BattleCheckpoint.Read(bytes);
+                Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(restored)),"Graph checkpoint canonical restore");
+                if(t==ticks.Length-1){
+                    Check(tick.Events.Count(e=>e.Kind=="RUN"&&e.N(3)==8100)==2,"Expected actual dual 8100 invocation at excluded grant");
+                    try{battle.StepExact(1,_=>input);}catch(ArgumentException e) when(e.Message.Contains("8100")){refused++;Check(battle.Scheduler.TotalSteps==t&&bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(battle.CurrentState)),"Session advanced after refused control");}
+                    foreach(var candidate in new[]{state,restored}){try{sim.Step(candidate,input);}catch(ArgumentException e) when(e.Message.Contains("8100")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(candidate)),"Control boundary mutated state");continue;}throw new Exception("Unlinked control boundary accepted");}
+                    break;
+                }
+                if(t==0){
+                    // Old host, untagged/missing source checkpoint, malformed seed, and mixed projection cannot consume this lane.
+                    var graph=state.SourceOpeningGraph!;
+                    void Reject(Action action){try{action();}catch(ArgumentException){refused++;return;}catch(JsonException){refused++;return;}catch(NotSupportedException){refused++;return;}throw new Exception("Graph refusal accepted");}
+                    Reject(()=>new NewKOF.BattleCore.Simulation.BattleSimulation().Step(state,input));
+                    Reject(()=>sim.Step(state with {SourceOpeningGraph=null},input));
+                    Reject(()=>sim.Step(state with {SourceRandom=NewKOF.BattleCore.State.SourceRandomState.Begin(seed+1)},input));
+                    Reject(()=>sim.Step(state,input with {Frame=1}));
+                    battle.Scheduler.Pause();var buffer=new NewKOF.BattleCore.Input.InputBuffer();Reject(()=>battle.PrimeOpeningInputs(new[]{input},buffer));battle.Scheduler.Resume();Check(buffer.History.Count==0&&battle.Scheduler.TotalSteps==0,"Synthetic intro altered source input/step history");
+                    var j=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;j.AsObject().Remove("RootSchema");Reject(()=>NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(j)));
+                    j=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;j.AsObject().Remove("SourceOpeningGraph");Reject(()=>NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(j)));
+                }
+                Check(state.SourceRandom!.Value.Seed==N(pre,"rand"),"Native graph shared pre seed");
+                battle.StepExact(1,_=>input);var step=battle.LastCommittedStep!;var repeated=sim.Step(restored,input);
+                Check(battle.Scheduler.TotalSteps==t+1&&battle.CurrentState.Frame==t+1,"Actual battle session frame count");
+                Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"BattleSimulation modified prior graph");
+                var r=step.OpeningGraphSchedule!;var g=step.State.SourceOpeningGraph!;
+                Check(step.AdvancedExactlyOneFrame&&NewKOF.BattleCore.State.BattleCheckpoint.Write(step.State).SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(repeated.State)),"Graph real battle rollback");
+                Check(JsonSerializer.Serialize(r)==JsonSerializer.Serialize(repeated.OpeningGraphSchedule),"Graph deterministic event/schedule");
+                var note=$"{Path.GetFileName(path)} tick{t}";
+                Check(g.Random.Seed==N(end,"rand"),note+" final native random");
+                var expectedRound=CheckRound(tick);Check(r.Clock.Round.Intro==expectedRound.Intro&&r.Clock.Round.Roots.SequenceEqual(expectedRound.Roots)&&r.Clock.Round.Events.SequenceEqual(expectedRound.Events),note+" native round");
+                var runs=tick.Events.Where(e=>e.Kind=="RUN").Select(e=>e.N(0)).ToArray();
+                Check(r.Clock.Queue.InvocationOrder.SequenceEqual(runs),note+" native actor order");
+                Check(g.Session.Session.Queue.Order.SequenceEqual(Arr(end,"queue").Select(x=>N(x,"id"))),note+" native committed order");
+                Check(r.Clock.Queue.Prunes.SequenceEqual(tick.Events.Where(e=>e.Kind=="PRUNE").Select(e=>new SourceOrderedPrune(e.N(0),e.N(1),e.N(2),e.N(3)))),note+" prunes");
+                var meta=Arr(finish,"queue").ToDictionary(x=>N(x,"id"));
+                var helpers=Arr(finish,"helpers").Where(x=>N(x,"index")>=0).ToDictionary(x=>N(x,"id"));
+                foreach(var actor in r.Clock.Queue.BeforePrune){
+                    var j=meta[actor.Id];Check(actor.Seat==N(j,"seat")&&actor.Source==N(j,"helperId")&&actor.Move==N(j,"moveType")&&actor.Marked==B(j,"destroyed")&&actor.Key0==j.GetProperty("keyctrl")[0].GetBoolean(),note+" actor metadata");
+                    if(actor.Slot>0){var h=helpers[actor.Id];Check(actor.Slot==N(h,"index")&&actor.Parent==N(h,"parent")&&actor.Var59==N(h,"v59"),note+" helper identity");}
+                }
+                foreach(var pass in r.Roots){
+                    int ss=pass.Seat,id=g.Session.Session.Queue.Roots[ss];var root=g.Roots[ss];
+                    var z=tick.Z[(id,"post2")];var zpre=tick.Z[(id,"pre2")];
+                    var beforeRoot=state.SourceOpeningGraph!.Roots[ss];var actualPre3=tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");
+                    Check(beforeRoot.PreviousState==N(actualPre3,"prevState")&&beforeRoot.AttackMul.SequenceEqual(FV(zpre,"attackMul"))&&beforeRoot.Defense==F(zpre,"customDefense")&&beforeRoot.DefenseDelay==B(zpre,"defenseDelay")&&beforeRoot.Effects.SequenceEqual(V(zpre,"effects")),note+" persisted physical source preconditions");
+                    Check(pass.Negative3.Bank.Vars.SequenceEqual(V(tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="post"),"vars")),note+" -3 bank");
+                    Check(EqBank(pass.Negative2.Bank,tick.R[(id,"post2")]),note+" -2 bank");
+                    Check(pass.Negative2.Seed==N(z,"seed")&&pass.Negative2.Life==N(z,"life")&&pass.Negative2.Power==N(z,"power")&&pass.Negative2.AttackMul.SequenceEqual(FV(z,"attackMul"))&&pass.Negative2.CustomDefense==F(z,"customDefense")&&pass.Negative2.DefenseDelay==B(z,"defenseDelay")&&pass.Negative2.Effects.SequenceEqual(V(z,"effects")),note+" -2 world output");
+                    Check(pass.Negative2.RngDraws.Select(d=>(ss,id,d.Before,d.After)).SequenceEqual(tick.Draws.Where(d=>d.Seat==ss&&d.Actor==id)),note+" -2 RNG");
+                    var n1=tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
+                    Check(pass.Negative1.Bank.Vars.SequenceEqual(V(n1,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(n1,"floats"))&&pass.Negative1.Seed==N(n1,"seed"),note+" -1 bank & seed");
+                    Check(pass.Negative1.Writes.Select(x=>(ss,id,x.Slot,x.Value,0,0)).SequenceEqual(tick.Neg1Vars.Where(x=>x.Seat==ss&&x.Actor==id)),note+" -1 writes");
+                    if(pass.Positive is {} pos){var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();RunPositive(obs.Single(x=>S(x,"stage")=="pre"),obs,tick,ss,id,_=>pos);}
+                    if(pass.Standing is {} stand){CheckStand(tick,ss,id,stand);var sp=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");Check(beforeRoot.AfterImage==N(sp,"after"),note+" persistent afterimage clock");standPasses++;}
+                    foreach(var stageName in new[]{"action","finish","tickPre","airPre","airPost","tickPost","tick"}){
+                        var native=tick.Clock[(id,stageName)];var c=(stageName is "action" or "finish" or "tickPre" or "airPre"?r.Clock.AfterAction:r.Clock.AfterAnimation).Single(x=>x.Seat==ss);
+                        Check(c.State==N(native,"state")&&c.Time==N(native,"time")&&c.Anim==N(native,"anim")&&c.Air==N(native,"air")&&c.AnimTime==N(native,"animTime")&&c.Ctrl==B(native,"ctrl"),note+" native cursor "+stageName);
+                        if(stageName is "finish" or "tick"){var bank=g.Session.Session.Roots[ss];Check(bank.Vars.SequenceEqual(V(native,"bank"))&&bank.Floats.SequenceEqual(FV(native,"floats")),note+" final native bank");}
+                    }
+                    rootPasses++;
+                }
+                foreach(var body in r.Bodies){Body(body.After,tick.H[(body.Id,"post")],true,note+" native helper");Check(EqBank(body.RootAfter,tick.H[(body.Id,"post")]),note+" native helper root bank");bodyPasses++;}
+                frames++;n++;actors+=runs.Length;draws+=(int)(g.Random.Draws-state.SourceRandom!.Value.Draws);
+                state=step.State;
+            }
+            receipts.Add(new{path=Path.GetFileName(path),n,draws=state.SourceRandom!.Value.Draws,checkpoint=Convert.ToHexString(SHA256.HashData(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)))});
+            Console.WriteLine($"{path} real BattleSimulation frames {n} shared draws {state.SourceRandom!.Value.Draws}");
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
+    }
     public static void Mirror(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
     {
         int frames=0,draws=0,refused=0;var receipts=new List<object>();

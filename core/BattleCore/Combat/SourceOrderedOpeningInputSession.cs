@@ -49,6 +49,8 @@ public sealed class SourceOrderedOpeningInputSession
     }
     private static bool SameElements(IReadOnlyDictionary<int,int> a,IReadOnlyDictionary<int,int> b)=>a.Count==b.Count&&a.All(p=>b.TryGetValue(p.Key,out var v)&&v==p.Value);
     private static bool Intro(SourceOpeningPositiveReceipt r)=>r.Requests.Any(x=>x.Kind=="assertspecial"&&x.Value==1);
+    internal SourceOpeningOwnedCursor OwnedAtAction(int seat)=>_persistent is {Running:true,Shared:true}?_persistent.AtAction(seat):throw new ArgumentException("Missing dual source action clock.");
+    internal IReadOnlyDictionary<int,int> OwnedElements(SourceOpeningOwnedCursor c)=>_persistent!.Elements(c);
     private bool Shared=>_persistent?.Shared==true;
     private int Seed(int observed)=>_persistent?.RequireSeed(observed)??observed;
     private SourceOpeningOwnedCursor Peer(int seat)=>_persistent!.Peer(seat);
@@ -129,6 +131,27 @@ public sealed class SourceOrderedOpeningInputSession
         var result=stand.Run(facts with {Bank=prior.Bank,Air=prior.Air,AnimTime=positive.AnimTime(prior.Anim,prior.Air),Seed=prior.Seed});
         _persistent?.Complete(id,result.State,result.Time,result.Anim,result.Air,result.AnimTime,result.Ctrl,Intro(pos));
         _body.CompleteRootPositive(id,result.Bank);return new(pos,result);
+    }
+    // The bounded real graph host builds the authored standing operands from
+    // the one computed transfer. No preview or second source RNG evaluation.
+    internal (SourceOpeningPositiveReceipt Positive,SourceOpeningStandingReceipt? Standing) RunPositiveGraph(
+        int id,SourceOpeningRootPositiveProgram positive,SourceOpeningPositiveFacts facts,SourceOpeningAuthoredStandingProgram stand,
+        Func<SourceOpeningPositiveTransfer,SourceOpeningStandingFacts> standingFacts)
+    {
+        Need(Shared&&_persistent!.Running,"Only the owned mirror graph can select a computed standing transfer.");
+        var pos=EvaluatePositive(id,positive,facts);var a=pos.After;
+        SourceOpeningStandingReceipt? result=null;
+        if(pos.PublicStateBoundary){
+            var f=standingFacts(a);
+            Need(a.State==0&&f.Id==id&&f.Seat==Queue.Current(id).Seat&&SameBank(f.Bank,a.Bank)&&f.State==a.State&&f.Time==a.Time&&f.Anim==a.Anim&&f.Air==a.Air&&f.AnimTime==positive.AnimTime(a.Anim,a.Air)&&f.Ctrl==a.Ctrl&&f.Seed==a.Seed&&f.Vx==a.Vx&&f.Vy==a.Vy,"Unproved graph standing transfer.");
+            result=stand.Run(f);
+            _persistent!.Complete(id,result.State,result.Time,result.Anim,result.Air,result.AnimTime,result.Ctrl,Intro(pos));
+            _body.CompleteRootPositive(id,result.Bank);
+        }else{
+            _persistent!.Complete(id,a.State,a.Time,a.Anim,a.Air,positive.AnimTime(a.Anim,a.Air),a.Ctrl,Intro(pos));
+            _body.CompleteRootPositive(id,a.Bank);
+        }
+        return (pos,result);
     }
     public SourceOpeningNegativeThreeReceipt RunNegative3(int id,SourceOpeningRootNegativeThreeProgram program,SourceOpeningNegativeThreeFacts facts)
     {
