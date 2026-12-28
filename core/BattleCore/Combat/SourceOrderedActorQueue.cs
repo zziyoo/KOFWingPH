@@ -136,11 +136,11 @@ public sealed class SourceOrderedActorQueue
         Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id),"Duplicate source negative phase.");
         var r=_program.RunNegative(this,a,hitpause,earlyTransfer);_negativeVisited.Add(id);return r;
     }
-    internal SourceOrderedNegativeResult NegativeOrdered(int id,Action<SourceOrderedActor?> between)
+    internal SourceOrderedNegativeResult NegativeOrdered(int id,Action<SourceOrderedActor?> between,bool hitpause=false)
     {
         var a=Current(id);
         Require(a.Slot==0&&!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id),"Duplicate or foreign ordered root negative phase.");
-        var r=_program.RunNegative(this,a,false,null,between);_negativeVisited.Add(id);return r;
+        var r=_program.RunNegative(this,a,hitpause,null,between);_negativeVisited.Add(id);return r;
     }
     public SourceOrderedDetectorResult DetectorBody(int id,int phase,IEnumerable<string> commands)
     {

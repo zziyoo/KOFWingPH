@@ -44,11 +44,11 @@ public sealed class SourceOpeningRootNegativeOneProgram
     internal SourceOpeningNegativeOneReceipt Run(SourceOrderedOpeningInputSession host,int id,SourceOpeningNegativeOneFacts f)
     {
         var a=host.Queue.Current(id);var p=f.Peer;var input=host.RootBank(a.Seat);
-        Need(a.Slot==0&&a.Key0&&host.Queue.OwnsSource(a.Seat)&&f.Id==id&&f.Seat==a.Seat&&f.Owner==a.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200)&&
-            f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A")&&f.Alive&&!f.Hitpause&&f.Single&&f.RoundsExisted==0&&f.Time>=0&&f.Phase is >=0 and <=2&&
-            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&f.NumTarget==0&&(!f.InGuardDist||host.NormalLinked)&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=3.16796875f)&&f.Vy==0&&
-            f.MoveContact==0&&f.MoveHit==0&&f.MoveGuarded==0&&f.MoveReversed==0&&f.Life==f.LifeMax&&f.LifeMax==1000&&
-            p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A")&&p.Life>0&&p.Proj==0&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200)&&
+        Need(a.Slot==0&&a.Key0&&host.Queue.OwnsSource(a.Seat)&&f.Id==id&&f.Seat==a.Seat&&f.Owner==a.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200||host.PaymentLinked&&f.State==5000)&&
+            f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A"||host.PaymentLinked&&f.Move=="H")&&f.Alive&&(!f.Hitpause||host.PaymentLinked)&&f.Single&&f.RoundsExisted==0&&f.Time>=0&&f.Phase is >=0 and <=2&&
+            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&(host.PaymentLinked?f.NumTarget==f.MoveContact:f.NumTarget==0)&&(!f.InGuardDist||host.NormalLinked)&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=3.16796875f)&&f.Vy==0&&
+            (host.PaymentLinked?f.MoveContact==f.MoveHit&&f.MoveHit is 0 or 1:f.MoveContact==0&&f.MoveHit==0)&&f.MoveGuarded==0&&f.MoveReversed==0&&f.Life==f.LifeMax&&f.LifeMax==1000&&
+            p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A"||host.PaymentLinked&&p.Move=="H")&&p.Life>0&&p.Proj==0&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200||host.PaymentLinked&&p.State==5000)&&
             (StringComparer.OrdinalIgnoreCase.Equals(p.Author,"TightRiam")||p.Author=="ikaruga"&&host.Queue.OwnsSource(1-a.Seat))&&f.Seed>0&&f.Seed<int.MaxValue&&
             f.Bank.Vars.SequenceEqual(input.Vars)&&f.Bank.Floats.SequenceEqual(input.Floats)&&input.Vars[59] is -1 or 0,
             "Unproved quiet root -1 boundary.");
@@ -120,7 +120,7 @@ public sealed class SourceOpeningRootNegativeOneProgram
             }
             throw new ArgumentException("Unproved reached -1 operand "+k+"/"+v);
         }
-        bool Guard(int index){site=index;visited++;var r=_rows[index];try{return r.GetProperty("all").EnumerateArray().All(e=>T(Eval(e)))&&r.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>T(Eval(e))));}catch(ArgumentException e){throw new ArgumentException($"Root -1 site {index}: {e.Message}",e);}}
+        bool Guard(int index){site=index;visited++;var r=_rows[index];try{if(f.Hitpause&&!r.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="ignorehitpause"&&x[1].GetString()=="1"))return false;return r.GetProperty("all").EnumerateArray().All(e=>T(Eval(e)))&&r.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>T(Eval(e))));}catch(ArgumentException e){throw new ArgumentException($"Root -1 site {index}: {e.Message}",e);}}
         void Row(int index){
             if(!Guard(index))return;fired.Add(index);var r=_rows[index];string kind=S(r,"kind");
             Need(kind=="varset"&&index is 96 or 103,"Reached unlinked root -1 controller "+index+"/"+kind);
@@ -139,7 +139,7 @@ public sealed class SourceOpeningRootNegativeOneProgram
             Need((child!=null)==creates,"-1 detector create guard disagreement.");
             for(int i=87;i<95;i++)Row(i);
             copies=Guard(95);if(copies)fired.Add(95);
-        });
+        },f.Hitpause);
         Need(copies==(result.Write!=null),"-1 detector copy guard disagreement.");
         if(result.Write!=null){
             bank.Vars[59]=host.Queue.Actor(id).Var59;writes.Add(new(95,59,bank.Vars[59]));

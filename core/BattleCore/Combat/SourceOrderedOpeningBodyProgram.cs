@@ -13,17 +13,17 @@ public sealed record SourceOpeningEffect(int Id,int Animation,
 public sealed record SourceOpeningModeRequest(int Site,string Kind,int Id,int? Animation,float? ScaleX,float? ScaleY,
     float? PositionX,float? PositionY,string? Postype,int Facing,bool Applied);
 public sealed record SourceOpeningActorBody(int Id,int Seat,int Source,int Time,int[] Vars,float[] Floats,
-    float X,float Y,int Facing,int[] Spent,SourceOpeningEffect[] Effects,bool Retired=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWinObserverState? WinObserver=null);
+    float X,float Y,int Facing,int[] Spent,SourceOpeningEffect[] Effects,bool Retired=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWinObserverState? WinObserver=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? AuthoredState=null);
 public sealed record SourceOpeningRootBoundary(int Seat,int Phase,int Pal,int RoundsExisted,bool Alive,bool Hitpause,
     float X,float Y,int Facing,int[] Vars,float[] Floats,float? LeftEdge=null);
 /// <summary>Already-owned surrounding actor facts for the quiet first round.
 /// The source helper itself owns its position, variables, persistence and effects.</summary>
 public sealed record SourceOpeningBodyFacts(int Phase,int Pal,int RootState,string RootType,string RootMove,
     bool RootAlive,bool RootHitOver,int RootLife,int RootLifeMax,float RootX,int PeerState,int PeerTime,string PeerMove,
-    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false,bool NormalLinked=false);
+    int PeerLife,float PeerX,IReadOnlyList<string> Commands,int RootPower=0,IReadOnlyList<int>? DeniedModeBirthSites=null,string PeerName="clone zero",string PeerAuthor="ikaruga",bool WalkLinked=false,bool NormalLinked=false,bool PaymentLinked=false);
 public sealed record SourceOpeningBodyReceipt(int Id,int Source,int Time,int Visits,int[] Fired,
     bool DestroyRequested,SourceOpeningActorBody After,SourceOpeningBank RootAfter,
-    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null);
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int[]? NestedFired=null);
 public sealed record SourceOpeningSessionSnapshot(string Program,SourceOrderedQueueSnapshot Queue,
     Dictionary<int,SourceOpeningBank> Roots,SourceOpeningActorBody[] Bodies,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? WinObserver=null);
 
@@ -43,6 +43,8 @@ public sealed class SourceOrderedOpeningBodyProgram
     private readonly Row[] _creators;
     private readonly HashSet<string> _menuCommands,_commandNames;
     private SourceOpeningWinObserverProgram? _win;
+    private bool _payment;
+    public const string PaymentReserveFingerprint="724477f6dc6ac938dd86e060b3803291ba098190ea82cd7729eef71033b9c4f7";
     public string? WinObserver=>_win==null?null:SourceOpeningWinObserverProgram.Fingerprint;
     public string Fingerprint {get;}
     public string DetectorFingerprint {get;}
@@ -79,10 +81,21 @@ public sealed class SourceOrderedOpeningBodyProgram
         var bodies=new Dictionary<int,Body>(_bodies);bodies.Add(7530,new(7530,win.HudRows.Select(Read).ToArray()));
         return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=win};
     }
-    public bool OwnsBody(int id)=>_bodies.ContainsKey(id)||id==8100&&_win!=null;
+    public SourceOrderedOpeningBodyProgram WithPaymentReserve(byte[] bytes)
+    {
+        Require(_win!=null&&!_payment&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==PaymentReserveFingerprint,"Unreviewed source reserve successor.");
+        using var doc=JsonDocument.Parse(bytes);var d=doc.RootElement;
+        var successors=d.GetProperty("states").EnumerateArray().Select(x=>new Body(N(x,"state"),x.GetProperty("rows").EnumerateArray().Select(Read).ToArray())).ToArray();
+        Require(successors.Select(x=>x.State).SequenceEqual(new[]{9901,9902})&&successors.All(x=>x.Rows.Length==15&&x.Rows.Select(r=>r.Site).SequenceEqual(Enumerable.Range(0,15))),"Unproved source reserve successor rows.");
+        var bodies=new Dictionary<int,Body>(_bodies);foreach(var b in successors)bodies.Add(b.State,b);
+        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=_win,_payment=true};
+    }
+    internal bool PaymentReserveLinked=>_payment;
+    public bool OwnsBody(int id)=>id is not(9901 or 9902)&&(_bodies.ContainsKey(id)||id==8100&&_win!=null);
     public static bool IsMode(int id)=>id is 7500 or 7510;
     internal bool ValidEffects(SourceOpeningActorBody b)
     {
+        if(b.AuthoredState!=null&&(!_payment||b.Source!=9900||b.AuthoredState is not(9901 or 9902)||b.Time!=1))return false;
         if(b.Source==8100)return _win!=null&&SourceOpeningWinObserverProgram.Valid(b);
         if(b.WinObserver!=null)return false;
         if(b.Source==7530)return _win!=null&&b.Effects.Length==0&&b.Y==-9999&&b.Vars.All(x=>x==0)&&b.Floats.All(x=>x==0);
@@ -237,11 +250,12 @@ public sealed class SourceOrderedOpeningBodyProgram
         Action<SourceOpeningActorBody> register)
     {
         Require(root.Slot==0&&q.OwnsSource(root.Seat)&&root.Seat==facts.Seat&&facts.Phase is >=0 and <=2&&facts.RoundsExisted==0
-            &&facts.Pal is >=1 and <=12&&facts.Alive&&!facts.Hitpause&&facts.Facing is -1 or 1&&float.IsFinite(facts.X)&&float.IsFinite(facts.Y),
+            &&facts.Pal is >=1 and <=12&&facts.Alive&&facts.Facing is -1 or 1&&float.IsFinite(facts.X)&&float.IsFinite(facts.Y),
             "Unproved first-round creator facts.");
         var ctx=new Context(q,root,bank,facts,null,null,read,new(StringComparer.Ordinal));
         var requests=new List<SourceOrderedActor>();
         foreach(var row in _creators){
+            if(facts.Hitpause&&row.Params.GetValueOrDefault("ignorehitpause")!="1")continue;
             if(!Fires(row,ctx))continue;
             var p=row.Params;int id=int.Parse(p["id"],CultureInfo.InvariantCulture);
             bool key=p.GetValueOrDefault("keyctrl","0")=="1";
@@ -263,9 +277,9 @@ public sealed class SourceOrderedOpeningBodyProgram
         SourceOpeningBank bank,SourceOpeningActorBody body,SourceOpeningBodyFacts f,Func<int,SourceOpeningActorBody> read)
     {
         Require(OwnsBody(actor.Source)&&actor.Id==body.Id&&actor.Source==body.Source&&actor.Seat==body.Seat&&!actor.Marked&&!body.Retired
-            &&f.Phase is >=0 and <=2&&f.Pal is >=1 and <=12&&f.RootAlive&&f.RootLife==f.RootLifeMax&&f.RootLifeMax>0&&f.PeerLife>0
-            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200)
-            &&(f.RootMove=="I"||f.NormalLinked&&f.RootMove=="A")&&f.RootType=="S"&&(f.PeerMove=="I"||f.NormalLinked&&f.PeerMove=="A")&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
+            &&f.Phase is >=0 and <=2&&f.Pal is >=1 and <=12&&f.RootAlive&&(f.RootLife==f.RootLifeMax||f.PaymentLinked&&f.RootLife>0&&f.RootLife<f.RootLifeMax)&&f.RootLifeMax>0&&f.PeerLife>0
+            &&(f.RootState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.RootState==20||f.NormalLinked&&f.RootState==200||f.PaymentLinked&&f.RootState==5000)&&(f.PeerState is (190 or 191 or 192 or 193 or 0)||f.WalkLinked&&f.PeerState==20||f.NormalLinked&&f.PeerState==200||f.PaymentLinked&&f.PeerState==5000)
+            &&(f.RootMove=="I"||f.NormalLinked&&f.RootMove=="A"||f.PaymentLinked&&f.RootMove=="H")&&f.RootType=="S"&&(f.PeerMove=="I"||f.NormalLinked&&f.PeerMove=="A"||f.PaymentLinked&&f.PeerMove=="H")&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
             &&bank.Vars[59] is 0 or -1,"Unproved quiet helper body domain.");
         if(actor.Source==7530)Require(_win!=null&&bank.Vars[40]==0&&ValidEffects(body)&&f.Phase==2,"Unproved active MAX HUD body.");
         if(actor.Source==8100)return (_win??throw new ArgumentException("Unlinked win observer body.")).Run(q,actor,bank,body,f);
@@ -273,7 +287,7 @@ public sealed class SourceOrderedOpeningBodyProgram
         Require(cmd.Count==f.Commands.Count&&cmd.IsSubsetOf(actor.Source==7600?_menuCommands:actor.Source==99999?_commandNames:new HashSet<string>()),
             "Unlinked named command fact.");
         var ctx=new Context(q,actor,bank,null,f,body,read,cmd);var rows=_bodies[actor.Source].Rows;
-        var fired=new List<int>();var spent=body.Spent.ToHashSet();bool destroy=false;
+        var fired=new List<int>();var spent=body.Spent.ToHashSet();bool destroy=false;int? transfer=null;
         bool mode=IsMode(actor.Source);
         var denied=f.DeniedModeBirthSites??Array.Empty<int>();
         var deny=denied.ToHashSet();var requests=new List<SourceOpeningModeRequest>();
@@ -283,6 +297,7 @@ public sealed class SourceOrderedOpeningBodyProgram
             :denied.Count==0,"Unproved mode body boundary.");
         foreach(var row in rows){
             if(spent.Contains(row.Site)||!Fires(row,ctx))continue;
+            if(row.Kind=="changestate"){Require(_payment&&f.PaymentLinked&&actor.Source==9900&&row.Site is 54 or 55,"Unproved reserve transfer.");transfer=int.Parse(row.Params["value"],CultureInfo.InvariantCulture);fired.Add(row.Site);break;}
             var e=row.Effect;Require(e.ValueKind==JsonValueKind.Object,"Unproved reached body site "+actor.Source+"/"+row.Site+" "+row.Kind);
             fired.Add(row.Site);
             if(row.Params.GetValueOrDefault("persistent","1")=="0")spent.Add(row.Site);
@@ -340,8 +355,23 @@ public sealed class SourceOrderedOpeningBodyProgram
             }
             if(destroy)break;
         }
-        var after=ctx.Body! with {Time=checked(body.Time+1),Spent=spent.Order().ToArray(),Retired=destroy};
+        int[]? nested=null;
+        if(transfer is int to){
+            Require(to is 9901 or 9902&&!destroy&&body.AuthoredState==null,"Unproved reserve successor entry.");
+            var nrows=_bodies[to].Rows;ctx.Body=ctx.Body! with{Time=0,AuthoredState=to};spent.Clear();var nf=new List<int>();
+            foreach(var row in nrows){
+                if(!Fires(row,ctx))continue;nf.Add(row.Site);var e=row.Effect;
+                switch(row.Kind){
+                    case "removeexplod":int rm=I(Evaluate(e.GetProperty("id"),ctx));ctx.Body=ctx.Body! with{Effects=ctx.Body!.Effects.Where(x=>x.Id!=rm).ToArray()};break;
+                    case "explod":int eid=I(Evaluate(e.GetProperty("id"),ctx)),an=I(Evaluate(e.GetProperty("animation"),ctx));ctx.Body=ctx.Body! with{Effects=[..ctx.Body!.Effects,new SourceOpeningEffect(eid,an)]};break;
+                    case "varset":int slot=N(e,"slot");Require(!e.GetProperty("float").GetBoolean()&&slot>=0&&slot<60&&slot!=59,"Unproved reserve entry bank write");ctx.Body!.Vars[slot]=I(Evaluate(e.GetProperty("value"),ctx));break;
+                    default:throw new ArgumentException("Unlinked reserve successor controller "+row.Site);
+                }
+            }
+            nested=nf.ToArray();
+        }
+        var after=ctx.Body! with {Time=transfer==null?checked(body.Time+1):1,Spent=spent.Order().ToArray(),Retired=destroy};
         Require(deny.Count==0&&ValidEffects(after),"Unobserved allocation denial or invalid mode effects.");
-        return new(actor.Id,actor.Source,body.Time,rows.Length,fired.ToArray(),destroy,after,bank,mode?requests.ToArray():null);
+        return new(actor.Id,actor.Source,body.Time,rows.Length,fired.ToArray(),destroy,after,bank,mode?requests.ToArray():null,nested);
     }
 }

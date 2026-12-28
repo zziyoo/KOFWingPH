@@ -35,12 +35,12 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         return new(rows);
     }
     public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)=>Run(f,false);
-    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false)
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false)
     {
         ArgumentNullException.ThrowIfNull(f);
-        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200)
-            &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&!f.Hitpause&&f.Type=="S"&&(f.Move=="I"||normal&&f.Move=="A")&&f.Y==0
-            &&f.NumEnemy==1&&f.NumTarget==0&&f.Target10==0&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
+        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200||payment&&f.State==5000)
+            &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&(!f.Hitpause||payment)&&f.Type=="S"&&(f.Move=="I"||normal&&f.Move=="A"||payment&&f.Move=="H")&&f.Y==0
+            &&f.NumEnemy==1&&(payment?f.NumTarget==f.Target10&&f.Target10 is 0 or 1:f.NumTarget==0&&f.Target10==0)&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
             &&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)
             &&f.Bank.Vars[59] is -1 or 0&&f.Width is {Length:2}&&f.Width.All(float.IsFinite)&&f.PlayerWidth is {Length:2}&&f.PlayerWidth.All(float.IsFinite),
             "Unproved quiet root -3 boundary.");
@@ -72,6 +72,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         }
         foreach(var row in _rows)
         {
+            if(f.Hitpause&&!row.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="ignorehitpause"&&x[1].GetString()=="1"))continue;
             if(!row.GetProperty("all").EnumerateArray().All(x=>(int)Eval(x)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(x=>(int)Eval(x)!=0)))continue;
             int site=N(row,"site");string type=S(row,"kind");fired.Add(site);var parameters=row.GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
             switch(type){

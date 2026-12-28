@@ -40,15 +40,21 @@ public sealed class SourceOpeningNormalProgram
         int reach=Bound(actions.GetProperty("200"),"Clsn1",true)-Math.Min(Bound(actions.GetProperty("0"),"Clsn2",false),Bound(actions.GetProperty("1"),"Clsn2",false));
         Need(reach==79,"Unproved authored disjoint box support.");return new(rows,d.GetProperty("payload").Clone(),times,reach,N(d,"guardDist"));
     }
+    internal int ContactSpark(int var40)
+    {
+        var p=_rows[2].GetProperty("params").EnumerateArray().ToDictionary(e=>e[0].GetString()!,e=>e[1].GetString()!);
+        Need(p["sparkno"]=="s6000+ifelse(var(40),3,0)"&&var40==0,"Unproved source spark selector");
+        return 6000+(var40!=0?3:0);
+    }
     public bool OwnsAir(int anim)=>anim==200;
     public int Count=>_times.Length;
     public int ElemTime(int air,int n){Need(air is >=0 and <=12&&n>=1&&n<=Count,"Unproved normal AIR.");return air-_times.Take(n-1).Sum();}
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
     public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
-    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null)
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false)
     {
-        Need(n.State==200&&n.Bank.Vars[59]==-1&&peerMove=="I"&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
+        Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||hitpause&&peerMove=="H")&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
         bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries==0:c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries==1,"Unproved actual normal entry/clock.");
         var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
         if(entry){state=state with{Entries=1,HitDef=null};move="A";}
@@ -56,7 +62,7 @@ public sealed class SourceOpeningNormalProgram
         double Eval(JsonElement e,int site){
             var k=S(e,"kind");var v=S(e,"value");var a=e.GetProperty("args");double A(int i)=>Eval(a[i],site);
             if(k=="number")return double.Parse(v,CultureInfo.InvariantCulture);
-            if(k=="symbol")return v switch{"random"=>Random(site),"animelem"=>throw new ArgumentException("Unlinked bare element."),"animtime"=>before.AnimTime,"roundstate"=>2,"movecontact" or "movehit" or "moveguarded" or "movereversed"=>0,_=>throw new ArgumentException("Unlinked normal symbol "+v)};
+            if(k=="symbol")return v switch{"random"=>Random(site),"animelem"=>throw new ArgumentException("Unlinked bare element."),"animtime"=>before.AnimTime,"roundstate"=>2,"movecontact" or "movehit"=>hitpause?1:0,"moveguarded" or "movereversed"=>0,_=>throw new ArgumentException("Unlinked normal symbol "+v)};
             if(k=="legacy-animelem"){Need(v=="=","Unproved normal element comparator.");return ElemTime(before.Air,(int)A(0))==(int)A(1)?1:0;}
             if(k=="unary"){double x=A(0);return v switch{"!"=>x==0?1:0,"-"=>-x,_=>throw new ArgumentException("Unlinked unary.")};}
             if(k=="assign"){Need(v==":="&&S(a[0],"kind")=="call"&&S(a[0],"value")=="var"&&S(a[0].GetProperty("args")[0],"value")=="28","Unproved normal guard assignment.");return bank.Vars[28]=checked((int)A(1));}
@@ -70,11 +76,12 @@ public sealed class SourceOpeningNormalProgram
         int Random(int site){int prior=seed,q=seed/127773;seed=checked((seed-q*127773)*16807-q*2836);if(seed<=0)seed+=int.MaxValue-(seed==0?1:0);int val=seed/(int.MaxValue/1000+1);draws.Add(new(site,prior,seed,0,999,val));return val;}
         int[] Num(string k,int site)=>_payload.GetProperty(k).EnumerateArray().Select(e=>checked((int)Eval(e,site))).ToArray();
         float[] Vel(string k,int site){var a=_payload.GetProperty(k).EnumerateArray().Select(e=>(float)Eval(e,site)).ToList();while(a.Count<3)a.Add(0);return a.ToArray();}
-        foreach(var row in _rows){int site=N(row,"site");if(!row.GetProperty("all").EnumerateArray().All(e=>Eval(e,site)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,site)!=0)))continue;
+        foreach(var row in _rows){int site=N(row,"site");if(hitpause&&!row.GetProperty("params").EnumerateArray().Any(x=>x[0].GetString()=="ignorehitpause"&&x[1].GetString()=="1"))continue;if(!row.GetProperty("all").EnumerateArray().All(e=>Eval(e,site)!=0)||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,site)!=0)))continue;
             var p=row.GetProperty("params").EnumerateArray().ToDictionary(e=>e[0].GetString()!,e=>e[1].GetString()!);fired.Add(site);
             switch(S(row,"kind")){
                 case "playsnd":var a=p["value"][1..].Split(',');sounds.Add(new(site,int.Parse(a[0]),int.Parse(a[1])));break;
                 case "hitdef":Need(site==2&&p["attr"]=="S, NA"&&p["hitflag"]=="MAF"&&p["guardflag"]=="M"&&p["ground.type"]=="High","Unproved active normal HitDef.");var damage=Num("damage",site);var h=new SourceOpeningNormalHitDef(65,23,3,damage[0],damage[1],Num("getpower",site)[0],Num("givepower",site)[0],Num("pausetime",site),Num("guard.pausetime",site),1,Num("ground.slidetime",site)[0],Num("ground.hittime",site)[0],Vel("ground.velocity",site),Vel("air.velocity",site),Num("id",site)[0]);hits.Add(h);state=state with{HitDef=h};break;
+                case "varadd":Need(hitpause&&site==5&&p["fvar(13)"]=="floor((4-var(21))*fvar(16))","Unproved normal paused bank write.");bank.Floats[13]+=MathF.Floor((4-bank.Vars[21])*bank.Floats[16]);break;
                 case "statetypeset":Need(p["movetype"]=="I","Unlinked normal recovery move type.");move="I";break;
                 case "changestate":Need(p["value"]=="0"&&p["ctrl"]=="1","Unlinked normal return.");returned=true;state=state with{HitDef=null};break;
                 default:throw new ArgumentException("Unlinked normal controller reached: "+site);

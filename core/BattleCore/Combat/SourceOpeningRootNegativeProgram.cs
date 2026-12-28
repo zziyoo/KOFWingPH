@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceOpeningNegativePeer(int State,int Time,string Type,string Move,int Life,float X,float Y,float VelY,
-    float Yaccel,float BackEdge,float FrontEdge,int Hide,int Var24,int Var43,float Float21,float Float35,int[] Effects,bool Ctrl,bool HitShakeOver,float HitYaccel,int HitTime,int SlideTime,int HitDamage,int HitShakeTime,string Name="Zero",string Author="TightRiam",SourceOpeningBank? OwnedBank=null);
+    float Yaccel,float BackEdge,float FrontEdge,int Hide,int Var24,int Var43,float Float21,float Float35,int[] Effects,bool Ctrl,bool HitShakeOver,float HitYaccel,int HitTime,int SlideTime,int HitDamage,int HitShakeTime,string Name="Zero",string Author="TightRiam",SourceOpeningBank? OwnedBank=null,float HitVelX=0);
 public sealed record SourceOpeningNegativeFacts(SourceOpeningRootBoundary Boundary,int Seed,int Power,int Life,int LifeMax,
     int State,int Time,int Anim,int AnimTime,IReadOnlyDictionary<int,int> Elem,int GameTime,string Type,string Move,bool Ctrl,
     float Vx,float Vy,float BodyX,float BodyY,int Attack,float[] AttackMul,int MoveContact,int MoveHit,int MoveGuarded,int MoveReversed,
@@ -120,7 +120,7 @@ public sealed class SourceOpeningRootNegativeProgram
             "ctrl"=>B(p.Ctrl),"hitshakeover"=>B(p.HitShakeOver),"teammode"=>"single",_=>throw new ArgumentException("Unproved peer symbol "+v)};
         Need(k=="call"&&args.GetArrayLength()==1,"Unproved peer call.");
         if(v=="const"){Need(Is(args[0],"symbol","movement.yaccel"),"Foreign peer constant");return p.Yaccel;}
-        if(v=="gethitvar")return S(args[0],"value") switch{"yaccel"=>(object)p.HitYaccel,"hittime"=>p.HitTime,"slidetime"=>p.SlideTime,"damage"=>p.HitDamage,"hitshaketime"=>p.HitShakeTime,_=>throw new ArgumentException("Foreign peer hit fact")};
+        if(v=="gethitvar")return S(args[0],"value") switch{"yaccel"=>(object)p.HitYaccel,"hittime"=>p.HitTime,"slidetime"=>p.SlideTime,"damage"=>p.HitDamage,"hitshaketime"=>p.HitShakeTime,"xvel"=>p.HitVelX,_=>throw new ArgumentException("Foreign peer hit fact")};
         int i=Slot(args[0]);return v switch{
             "var" when p.OwnedBank!=null&&i>=0&&i<60=>p.OwnedBank.Vars[i],"fvar" when p.OwnedBank!=null&&i>=0&&i<40=>p.OwnedBank.Floats[i],"var" when i==24=>p.Var24,"var" when i==37=>p.Hide,"var" when i==43=>p.Var43,
             "fvar" when i==21=>p.Float21,"fvar" when i==35=>p.Float35,"numexplod"=>p.Effects.Count(x=>x==i),
@@ -187,7 +187,8 @@ public sealed class SourceOpeningRootNegativeProgram
                 if(Is(a[0],"symbol","enemy")||Is(a[0],"symbol","enemynear")||
                     (Is(a[0],"call","enemy")||Is(a[0],"call","enemynear"))&&I(Eval(a[0].GetProperty("args")[0],c,depth+1))==0)return Peer(a[1],c);
                 if(Is(a[0],"call","helper")){
-                    int id=Slot(a[0].GetProperty("args")[0]);Need(id==40000,"Unproved root helper reference.");
+                    int id=Slot(a[0].GetProperty("args")[0]);if(c.Host.PaymentLinked&&id==99999){var helpers=c.Host.Queue.LiveHelpers(c.Facts.Boundary.Seat,id);Need(helpers.Length==1,"Unproved source recovery helper.");var h=c.Host.BodyState(helpers[0].Id);return Bank(a[1],h.Vars,h.Floats);}
+                    Need(id==40000,"Unproved root helper reference.");
                     var cfg=c.Config();return Bank(a[1],cfg.Vars,cfg.Floats);
                 }
                 throw new ArgumentException("Unproved root redirect "+a[0]);
@@ -206,7 +207,7 @@ public sealed class SourceOpeningRootNegativeProgram
         c.Created.AddRange(created);
         c.ShadowCounts=counts;
         foreach(var r in _rows.Skip(14).Take(7)){
-            c.CurrentSite=r.Site;bool fired=Fires(r,c);if(!fired)continue;c.Fired.Add(r.Site);
+            c.CurrentSite=r.Site;bool fired=(!b.Hitpause||r.Params.GetValueOrDefault("ignorehitpause")=="1")&&Fires(r,c);if(!fired)continue;c.Fired.Add(r.Site);
             if(r.Kind=="null")continue;
             Need(r.Kind=="helper","Unexpected source creator block");
             int id=I(Eval(r.Effect.GetProperty("id"),c));
@@ -222,10 +223,10 @@ public sealed class SourceOpeningRootNegativeProgram
     {
         ArgumentNullException.ThrowIfNull(f);
         var b=f.Boundary;var p=f.Peer;
-        Need((f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200)&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200)
-            &&f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A")&&p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A")&&b.RoundsExisted==0&&b.Phase is >=0 and <=2
-            &&b.Alive&&!b.Hitpause&&f.Life==f.LifeMax&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
-            &&f.NumProj==0&&f.Target10==0&&f.Target20==0&&f.Target30==0&&f.MoveContact==0&&f.MoveHit==0&&f.MoveGuarded==0&&f.MoveReversed==0
+        Need((f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200||host.PaymentLinked&&f.State==5000)&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200||host.PaymentLinked&&p.State==5000)
+            &&f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A"||host.PaymentLinked&&f.Move=="H")&&p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A"||host.PaymentLinked&&p.Move=="H")&&b.RoundsExisted==0&&b.Phase is >=0 and <=2
+            &&b.Alive&&(!b.Hitpause||host.PaymentLinked)&&f.Life==f.LifeMax&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
+            &&f.NumProj==0&&(host.PaymentLinked?f.Target10==f.MoveContact&&f.MoveHit==f.MoveContact&&f.MoveContact is 0 or 1:f.Target10==0&&f.MoveContact==0&&f.MoveHit==0)&&f.Target20==0&&f.Target30==0&&f.MoveGuarded==0&&f.MoveReversed==0
             &&f.Power is >=0 and <=3000&&f.Seed>0&&f.Seed<int.MaxValue&&f.Attack>0&&f.AttackMul.Length==4&&f.AttackMul.All(float.IsFinite)
             &&b.Vars.Length==60&&b.Floats.Length==40&&b.Floats.All(float.IsFinite)&&f.EffectTotal>=f.Effects.Length&&f.EffectMax>0&&float.IsFinite(f.CustomDefense)&&f.CustomDefense>0,"Unproved quiet root -2 boundary.");
         var c=new Context(f,host,rootId);
@@ -233,7 +234,10 @@ public sealed class SourceOpeningRootNegativeProgram
             try{
                 c.CurrentSite=r.Site;if(r.Site==14){Creators(c);continue;}
                 if(r.Site is >14 and <=20)continue;
+                if(b.Hitpause&&r.Params.GetValueOrDefault("ignorehitpause")!="1")continue;
                 if(!Fires(r,c))continue;c.Fired.Add(r.Site);
+                if(r.Kind=="afterimage"){Need(host.PaymentLinked&&f.Move=="H"&&r.Site==136&&r.Params.GetValueOrDefault("time")=="1","Unproved receiver afterimage request.");c.Requests.Add(new(r.Site,r.Kind,Value:1));continue;}
+                if(r.Kind=="nothitby"){Need(host.PaymentLinked&&b.Hitpause&&r.Site==122&&r.Params.GetValueOrDefault("value")=="SCA","Unproved paused NotHitBy request.");c.Requests.Add(new(r.Site,r.Kind,Value:1,Arguments:[7]));continue;}
                 var e=r.Effect;Need(e.ValueKind==JsonValueKind.Object,"Unproved reached source controller "+r.Kind);
                 switch(r.Kind){
                     case "null":break;
