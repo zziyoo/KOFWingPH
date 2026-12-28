@@ -1,0 +1,32 @@
+
+// Native-state observation only, after actual queue/finish/tick entry points.
+func q142Observe(stage string,tick,p0 int,ka,kd InputBits) {
+    roots:=[]any{}
+    helpers:=[]any{}
+    queue:=[]any{}
+    for _,c:=range sys.charList.runOrder {
+        queue=append(queue,map[string]any{"id":c.id,"seat":c.playerNo,"helperId":c.helperId,"state":c.ss.no,"moveType":c.ss.moveType,"keyctrl":c.keyctrl,"destroyed":c.csf(CSF_destroy)})
+    }
+    for _,seat:=range []int{p0,1-p0} {
+        c:=sys.chars[seat][0]
+        roots=append(roots,map[string]any{
+            "seat":seat,"id":c.id,"state":c.ss.no,"time":c.ss.time,"anim":c.animNo,
+            "ctrl":c.ctrl(),"alive":c.alive(),"life":c.life,"red":c.redLife,"power":c.getPower(),
+            "x":math.Float32bits(c.pos[0]),"vx":math.Float32bits(c.vel[0]),"facing":c.facing,
+            "slot":c.gi().palno,"v0":c.varGet(0).ToI(),"v9":c.varGet(9).ToI(),"v10":c.varGet(10).ToI(),
+            "v37":c.varGet(37).ToI(),"v39":c.varGet(39).ToI(),"v56":c.varGet(56).ToI(),"v57":c.varGet(57).ToI(),
+            "v59":c.varGet(59).ToI(),"fv38":c.fvarGet(38).ToF(),"fv39":c.fvarGet(39).ToF(),
+            "marker":c.numExplod(BytecodeInt(78412)).ToI(),
+        })
+        for _,h:=range sys.chars[seat][1:] {
+            helpers=append(helpers,map[string]any{"seat":seat,"id":h.id,"helperId":h.helperId,"index":h.helperIndex,
+                "parent":h.parentId,"state":h.ss.no,"time":h.ss.time,"destroyed":h.csf(CSF_destroy),
+                "v10":h.varGet(10).ToI(),"v59":h.varGet(59).ToI(),"v33":h.varGet(33).ToI(),
+            })
+        }
+    }
+    rec:=map[string]any{"stage":stage,"tick":tick,"rand":sys.randseed,"round":sys.roundState(),"win":sys.winType,
+        "input":[]InputBits{ka,kd},"roots":roots,"helpers":helpers,"queue":queue}
+    b,err:=json.Marshal(rec);if err!=nil{panic(err)}
+    fmt.Println("Q142 "+string(b))
+}
