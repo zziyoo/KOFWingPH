@@ -14,7 +14,7 @@ public static partial class BattleCheckpoint
         RootThrowRound? live, ImportedThrowRound? imported, NormalThrowRound? normal, int version)
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
-        bool ownedRoot=false,ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,special=false;
+        bool ownedRoot=false,ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,special=false,capture=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
@@ -26,6 +26,7 @@ public static partial class BattleCheckpoint
             actualMixedContact |= fighter.SourceActualNeutralHost?.MixedContact == true;
             actualMixedWhiff |= fighter.SourceActualNeutralHost?.MixedWhiff == true;
             actualMixedNeutral |= fighter.SourceActualNeutralHost?.MixedNeutral == true;
+            capture |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Capture!=null;
             special |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Special!=null;
             groundNormals |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Normals!=null;
             peerVictory |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.PeerVictoryOwner!=null;
@@ -75,6 +76,7 @@ public static partial class BattleCheckpoint
             + (live != null ? 1 : 0) + (imported != null ? 1 : 0) + (normal != null ? 1 : 0);
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
+        if (capture) return "Q105/C/MixedPause";
         if (special) return "Q98/C/MixedSpecial";
         if (groundNormals) return "Q92/C/MixedGroundNormals";
         if (peerVictory) return "Q86/C/MixedPeerVictory";

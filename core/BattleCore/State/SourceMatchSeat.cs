@@ -14,6 +14,8 @@ public sealed record SourceMatchClock(int Number,int StartFrame,int Phase,int In
     public int PeerWins {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public int PastSkippedDraws {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGlobalPause? Pause {get;init;}
 }
 
 public sealed record SourceMatchDefense(uint Final=0x3f800000,uint Fall=0x3f800000);
@@ -34,6 +36,8 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceSpecialBank? Special {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCaptureFrame? Capture {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNormalBank? Normals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -67,6 +71,15 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
     {
         if(Special is {} b)
         {
+            if(b.StateOwner!=b.Seat&&Capture!=null&&f.SourceActualNeutralHost!.Root.State==1406)
+            {
+                // Keep the native crossing sample in the bank. The fighter
+                // projection stops at the floor until next tick's SelfState.
+                var y=SourceFloat32.Project(SourceFloat32.Negate(b.PositionY));
+                return f with{LogicState=FighterLogicState.AirHitstun,
+                    PositionY=y<FixedPoint.Zero?FixedPoint.Zero:y,
+                    VelocityY=SourceFloat32.Project(SourceFloat32.Negate(b.VelocityY))};
+            }
             if(b.StateOwner!=b.Seat)
                 return f with{LogicState=FighterLogicState.Thrown,
                     PositionY=SourceFloat32.Project(SourceFloat32.Negate(b.PositionY))};
@@ -121,6 +134,14 @@ public sealed partial record SourceOwnedRound
            x.PeerVictoryOwner!=null&&x.AirOwner==null||y.OwnedKnockout!=null||y.Defense!=null||y.KoExplod!=0||
            x.OwnedKnockout==null&&x.KoExplod!=0||(x.PeerVictoryOwner!=null)!=(x.Defense!=null)||
            c.PastSkippedDraws<0||c.PastSkippedDraws>2*c.StartFrame||
+           (x.Capture==null)!=(y.Capture==null)||(x.Capture==null)!=(c.Pause==null)||
+           x.Capture!=null&&(x.Special==null||y.Special==null)||
+           c.Pause is {} pause&&(pause.Remaining is <0 or >2||pause.Frozen<0||pause.Frozen>state.Frame-c.StartFrame||
+              pause.Requests<0||pause.Requests>state.Frame-c.StartFrame||
+              (pause.Requests==0?pause!=new SourceGlobalPause():
+                 pause.Issuer!=y.Special!.Seat||!pause.Background||pause.Buffer is not (-3 or 2)||
+                 pause.Buffer<0&&pause.Remaining!=0||pause.Frozen!=2L*pause.Requests-
+                 (pause.Buffer<0?2:Math.Max(0,pause.Remaining-1))))||
            (x.Normals==null)!=(y.Normals==null)||x.Normals!=null&&x.PeerVictoryOwner==null||
            x.AirOwner is not(null or SourceJump.AirDigest)||x.AirOwner!=y.AirOwner||
            x.Jump?.Air!=null&&x.AirOwner==null||y.AirHitFrame!=null||

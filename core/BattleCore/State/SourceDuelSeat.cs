@@ -34,7 +34,12 @@ public sealed partial record SourceOwnedRound
         var special=Match?.Special;
         bool casting=Foreign&&special?.Attack!=null&&f.State is 1010 or 1012;
         bool captured=!Foreign&&special!=null&&f.State==1013;
-        bool recovering=!Foreign&&special?.Recovery!=null;
+        bool throwing=!Foreign&&Match?.Capture?.Receipt!=null&&f.State is 1500 or 1501;
+        bool borrowed=Foreign&&Match?.Capture!=null&&f.State is 1502 or 1406;
+        bool recovering=special?.Recovery!=null&&(!Foreign||Match?.Capture is {Landing:>=0});
+        // The owner keeps the host frame origin while the meter continues
+        // to tick during a global pause. Only the root loses these actions.
+        int actorTicks=n-(Match?.Clock.Pause?.Frozen??0);
         int extraContacts=special==null?0:CheckSpecialSeat(h,fighter.Id,captured,recovering);
         var bank=Match?.Normals;
         bool normal=bank!=null&&f.State is >=210 and <500;
@@ -75,7 +80,7 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&!borrowed&&!recovering&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
                 f.ContactFreeze>0&&f.Attack==null&&!(casting&&f.State==1010))
                 throw new ArgumentException("Public pose or attack ownership drift.");
@@ -83,8 +88,8 @@ public sealed partial record SourceOwnedRound
         else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&!normal&&Match?.Jump?.Connected!=true||
             d.FrozenTicks!=0&&bank==null&&Match?.AirHitFrame is not >=0||
             (!ko&&(win?f.State is not(181 or 182):Match?.Jump!=null?
-                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&!captured&&!recovering&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
-            o.Ticks!=n||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&!captured&&!recovering&&!throwing&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
+            o.Ticks!=actorTicks||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||
                 o.DisplayIds.Skip(2).Where((id,i)=>id!=o.DisplayIds[0]+3+i).Any())||
@@ -102,13 +107,45 @@ public sealed partial record SourceOwnedRound
         var m=Match!;
         var s=m.Special!;
         var f=h.Root;
+        bool held=Foreign&&m.Capture!=null&&f.State==1502;
+        bool flight=Foreign&&m.Capture!=null&&f.State==1406;
+        bool away=captured||held||flight;
+        bool borrowedAir=(captured||held)&&f.Time>0;
+        if(m.Capture is {} cursor)
+        {
+            if(cursor.Owner!=SourceRootThrow.Digest||cursor.Input==null||m.Clock.Pause==null||
+               cursor.BorrowedTicks<0||cursor.BorrowedTicks>h.Frame||
+               cursor.Landing< -1||cursor.Landing>=h.Frame||cursor.ThrowImmune<0||
+               !SourceFloat32.Finite(cursor.FallDefense)||cursor.FallDefense<0x3f800000||
+               (Foreign?cursor.Receipt!=null||cursor.HelperAllowance!=0:
+                  cursor.BorrowedTicks!=0||cursor.Landing!=-1||cursor.FallDefense!=0x3f800000)||
+               held&&(f.Time!=cursor.BorrowedTicks||f.PreviousState!=5000||s.PositionY!=0||
+                  (f.Time==0?f.Animation!=0:f.Animation is not (1503 or 1504))||s.Bound!=(f.Time==1))||
+               flight&&(f.PreviousState!=1502||f.Time<1||f.Animation is not (5052 or 5050)||
+                  s.Bound||s.AllImmune!=1||cursor.BorrowedTicks<=f.Time)||
+               Foreign&&recovering&&s.Recovery!.ActiveTicks!=h.Frame-cursor.Landing)
+                throw new ArgumentException("Invalid root capture authority or receiver clock.");
+            if(cursor.Receipt is {} receipt&&
+               (receipt.Entry<m.Clock.StartFrame||receipt.Entry>=h.Frame||Starts==0||
+                receipt.Returned< -1||receipt.Returned>=h.Frame||
+                (receipt.Returned<0)!=(f.State is 1500 or 1501)||
+                receipt.Activation< -1||receipt.Activation>=h.Frame||
+                receipt.Acquired< -1||receipt.Acquired>=h.Frame||
+                receipt.Acquired>=0&&(receipt.Activation<receipt.Entry||receipt.Activation>receipt.Acquired)||
+                receipt.Paid< -1||receipt.Paid>=h.Frame||receipt.Damage<0||
+                (receipt.Paid>=0)!=(receipt.Damage>0)||receipt.Paid>=0&&(receipt.Acquired<0||receipt.Paid<=receipt.Acquired)||
+                receipt.Released< -1||receipt.Released>=h.Frame||
+                receipt.Released>=0&&(receipt.Paid<0||receipt.Paid>=receipt.Released)||
+                f.State is 1500 or 1501&&(m.Clock.Phase!=2||m.Jump!=null||m.Lethal!=null||Duel!.Crossing!=null)))
+                throw new ArgumentException("Invalid source throw receipt.");
+        }
         if(m.Normals==null||s.Owner!=SourceSpecialBody.Digest||s.Seat!=seat||s.Command==null||
-           s.StateOwner!=(captured?1-seat:seat)||s.AirOwner!=(captured&&f.Time>0?1-seat:seat)||
-           s.Bound&&(!captured||f.Time==0)||s.Recovery!=null&&!recovering||
+           s.StateOwner!=(away?1-seat:seat)||s.AirOwner!=(borrowedAir?1-seat:seat)||
+           s.Bound&&!borrowedAir||s.Recovery!=null&&!recovering||
            s.Attack!=null&&!Foreign||s.AllImmune is <0 or >4||
            !SourceFloat32.Finite(s.PositionY)||!SourceFloat32.Finite(s.VelocityY)||
-           !recovering&&(s.VelocityY!=0||!captured&&s.PositionY!=0)||
-           (captured||recovering||f.State is 1010 or 1012)&&
+           !recovering&&!flight&&(s.VelocityY!=0||!captured&&s.PositionY!=0)||
+           (away||recovering||f.State is 1010 or 1012)&&
               (Control||m.Clock.Phase!=2||m.Lethal!=null||m.Jump!=null||Duel!.Crossing!=null)||
            captured&&(f.Time==0?f.Animation is not (0 or 5011)||s.PositionY!=0:
               f.Animation!=1013||f.AirTime!=f.Time)||

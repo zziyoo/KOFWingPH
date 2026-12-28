@@ -23,6 +23,7 @@ internal sealed class SourceLiveRecovery
     internal uint FallDefense=>_body.FallDefense;
     internal int LieDownTime=>_body.LieDownTime;
     internal SourceLiveRecovery(byte[] wire)=>_body=SourceOwnedKnockout.ReadLive(wire);
+    internal SourceLiveRecovery(SourceOwnedKnockout body)=>_body=body;
 
     internal int Duration(int animation)=>_body.Duration(animation);
     internal int Elements(int animation)=>_body.Elements(animation);
@@ -60,7 +61,8 @@ internal sealed class SourceLiveRecovery
 // product contains no lethal lead-in, KO state or standing attack assumptions.
 internal sealed partial class SourceOwnedKnockout
 {
-    private sealed record Release(int State,int Previous,int Animation,uint VelocityX);
+    private sealed record Release(int State,int Previous,int Animation,uint VelocityX,
+        bool Peer=false,int AirTime=0,uint PositionY=0,uint VelocityY=0,int Immune=0);
     private readonly Release? _release;
     internal int LieDownTime {get;}
 
@@ -73,31 +75,31 @@ internal sealed partial class SourceOwnedKnockout
         return new SourceOwnedKnockout(doc.RootElement);
     }
 
-    private SourceOwnedKnockout(JsonElement d)
+    private SourceOwnedKnockout(JsonElement d,bool peer=false)
     {
         var release=d.GetProperty("release");
         ArchiveSha256=d.GetProperty("resources").GetProperty("archiveSha256").GetString()!;
         AttackerArchiveSha256=release.GetProperty("archive").GetString()!;
-        _release=new(Int(release,"state"),Int(release,"previous"),Int(release,"animation"),
-            release.GetProperty("velocity")[0].GetUInt32());
+        LoadProgram(d);
+        _release=peer?AirborneRelease(release):new(Int(release,"state"),Int(release,"previous"),
+            Int(release,"animation"),release.GetProperty("velocity")[0].GetUInt32());
         var c=d.GetProperty("constants");
         _volume=Int(c,"volume");
         FallDefense=Bits(1f+Int(c,"fallDefenceUp")/100f);
         FallY=c.GetProperty("fallY").GetUInt32();
         LieDownTime=Int(c,"lieDownTime");
-        if(!c.GetProperty("inheritFallX").GetBoolean()||release.GetProperty("velocity")[1].GetUInt32()!=0)
+        if(!c.GetProperty("inheritFallX").GetBoolean()||!peer&&release.GetProperty("velocity")[1].GetUInt32()!=0)
             throw new ArgumentException("Unsupported release velocity.");
-        LoadProgram(d);
     }
 
     private Runner LiveEntry(SourceActualNeutralFrame f)
     {
         var release=_release??throw new ArgumentException("Missing living receiver program.");
-        if(f.Owner!=SourceActualNeutralProgram.BattleDigest||f.State!=release.State||
-           f.PreviousState!=release.Previous||f.Time!=0||f.Animation!=release.Animation||
-           f.AirTime!=0||f.VelocityX!=release.VelocityX||f.Facing is not (-1 or 1)||
-           f.Owned==null||f.Session!=null||f.ContactFreeze!=0||f.Hit!=null||f.Attack!=null||
-           f.Variables.Count!=60||f.Variables[59]!=0||f.Variables[30]!=0)
+        if(f.Owner!=(release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
+           f.State!=release.State||f.PreviousState!=release.Previous||f.Time!=0||f.Animation!=release.Animation||
+           f.AirTime!=release.AirTime||f.VelocityX!=release.VelocityX||f.Facing is not (-1 or 1)||
+           (f.Owned==null)!=release.Peer||f.Session!=null||f.ContactFreeze!=0||f.Hit!=null||f.Attack!=null||
+           f.Variables.Count!=60||(release.Peer?f.Variables[20]!=0:f.Variables[59]!=0||f.Variables[30]!=0))
             throw new ArgumentException("Unproved SelfState recovery entry.");
         SourceFloat32.Bound(f.PositionX,Bits(160));
         return new Runner(this,f);
@@ -110,7 +112,7 @@ internal sealed partial class SourceOwnedKnockout
         if(cursor.ActiveTicks<1||cursor.Facing!=f.Facing)
             throw new ArgumentException("Invalid live receiver clock.");
         var m=LiveEntry(f with{State=release.State,PreviousState=release.Previous,Time=0,
-            Animation=release.Animation,AirTime=0,PositionX=cursor.OriginX,VelocityX=release.VelocityX});
+            Animation=release.Animation,AirTime=release.AirTime,PositionX=cursor.OriginX,VelocityX=release.VelocityX});
         while(m.Age<cursor.ActiveTicks&&m.State!=0)m.Advance(0,null);
         if(m.State==0||m.LiveCursor!=cursor||m.Apply(f)!=f)
             throw new ArgumentException("Unreachable live receiver snapshot.");
@@ -141,6 +143,9 @@ internal sealed partial class SourceOwnedKnockout
             :this(program,new SourceKnockoutFrame(0,f.Facing,f.PositionX,0,"L",0,0,0,-1,0,false),false)
         {
             State=f.State;_previous=f.PreviousState;Animation=f.Animation;Vx=f.VelocityX;
+            var release=program._release!;
+            Tick=release.AirTime;Y=release.PositionY;Vy=release.VelocityY;
+            _fallFlag=release.Peer;
             _down=program.LieDownTime;
         }
 
@@ -152,7 +157,8 @@ internal sealed partial class SourceOwnedKnockout
         // slot-0 renewal on the same tick as the transfer to standing.
         private void BeginRecoveryTick()
         {
-            _all0=Math.Max(0,_all0-1);
+            // On entry the outgoing body has already run this tick.
+            _all0=Age==0?Program._release!.Immune:Math.Max(0,_all0-1);
             _all1=Math.Max(0,_all1-1);
             _throw0=Math.Max(0,_throw0-1);
         }

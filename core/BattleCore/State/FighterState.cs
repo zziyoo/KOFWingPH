@@ -436,7 +436,9 @@ public readonly record struct FighterState(
         else if (LogicState==FighterLogicState.Knockdown &&
                  (sourceFall is {Posture:"L"} ||
                   SourceActualNeutralHost is {Root.State:5100 or 5101 or 5110 or 5120,
-                      OwnedRound:{Foreign:false,Match.Special.Recovery:not null}}))
+                      OwnedRound:{Foreign:false,Match.Special.Recovery:not null}} ||
+                  SourceActualNeutralHost is {Root.State:5100 or 5101 or 5110,
+                      OwnedRound:{Foreign:true,Match:{Capture:{Landing:>=0},Special.Recovery:not null}}}))
         {
             if (JumpKind!=Combat.JumpKind.None || KnockbackFriction!=FixedPoint.Zero)
                 throw new InvalidOperationException("Inconsistent source bounce projection.");

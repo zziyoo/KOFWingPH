@@ -3,17 +3,27 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
+// Reuse this gate unchanged on the older entry by default. The optional
+// newer authority also accepts the opposite owner's down-back prefix.
+bool withPause = args.LastOrDefault() == "--with-pause";
+if (withPause) args = args[..^1];
 if (args.Length is < 2 or > 3)
-    throw new ArgumentException("SpecialCheck PRIVATE_PRODUCTS PRIVATE_LOGS [--seat0 | --seat1 | --follow | filter]");
+    throw new ArgumentException("SpecialCheck PRIVATE_PRODUCTS PRIVATE_LOGS [--seat0 | --seat1 | --follow | filter] [--with-pause]");
 
 string[] names =
 [
     "battle", "root", "motion", "mixed", "peer", "session", "roll", "match", "knockout", "victory",
     "jump", "air", "owned_ko", "peer_victory", "commands", "normals", "crouch", "special", "grapple", "recovery"
 ];
+if (withPause) names = [..names, "throw", "flight", "landing"];
 var files = names.Select(name => File.ReadAllBytes(Path.Combine(args[0], name + ".json"))).ToArray();
 var stage = new StageDefinition(-160, 160, 0, 0);
-BattleSimulation Host(int z) => BattleSimulation.ForMixedOwnedBattle(SourceActualNeutralProgram.ParseSpecialSession(
+BattleSimulation Host(int z) => BattleSimulation.ForMixedOwnedBattle(withPause ?
+    SourceActualNeutralProgram.ParsePauseSession(
+        files[0], files[1], files[2], files[3], files[4], files[5], files[6], files[7], files[8], files[9],
+        files[10], files[11], files[12], files[13], files[14], files[15], files[16], files[17], files[18],
+        files[19], files[20], files[21], files[22]) :
+    SourceActualNeutralProgram.ParseSpecialSession(
     files[0], files[1], files[2], files[3], files[4], files[5], files[6], files[7], files[8], files[9],
     files[10], files[11], files[12], files[13], files[14], files[15], files[16], files[17], files[18], files[19]),
     z, stage);
@@ -136,7 +146,7 @@ foreach (int z in new[] { 0, 1 })
                     break;
                 }
                 if (!follow && mode == "direct" && gap == 70 && guard == "none" && tick == 209)
-                    negatives += Negative.CheckReverseMotion(replay, state, z);
+                    negatives += Negative.CheckReverseMotion(replay, state, z, withPause);
                 if (!follow && mode is ("cancel" or "direct") && gap == 70 && first == 0)
                     negatives += Negative.Check(replay, state, z, input);
                 var result = simulation.Step(state, input);

@@ -113,10 +113,15 @@ public sealed partial class SourceActualNeutralProgram
         private static float Number(object v)=>v is float n&&float.IsFinite(n)?n:
             throw new ArgumentException("Unproved round numeric operand.");
 
+        // Bodies commit their post-tick AIR locally. During actionRun
+        // redirects must still see the animation before Char.tick.
+        internal int? PeerActionAir {get;set;}
+
         internal object? Resolve(string kind,string key,JsonElement args,Func<JsonElement,object> eval,
             SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
         {
             float N(int i)=>Number(eval(args[i]));
+            bool captured=Data.Match is {Capture.Receipt.Acquired:>=0,Special.Relation:not null};
             if(kind=="symbol")
                 return key switch
                 {
@@ -138,8 +143,8 @@ public sealed partial class SourceActualNeutralProgram
                     "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600=>
                         (float)program._match!.Jump.AnimTime(f.Animation,f.AirTime),
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
-                    "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??0),
-                    "numenemy" or "palno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
+                    "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??peer().Match!.Special?.PositionY??0),
+                    "numenemy" or "palno"=>1f,"numtarget"=>captured||Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
                     "numpartner"=>0f,"hitpausetime"=>(float)f.ContactFreeze,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),
@@ -165,6 +170,7 @@ public sealed partial class SourceActualNeutralProgram
                     int h=(int)N(0);
                     return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
+                if(key=="numtarget"&&captured)return N(0)==Session!.Capture!.Body.HitId?1f:0f;
                 if(key=="numtarget")return N(0)==(IsNormal(f.State)?Session!.Ground!.Moves.Hit(true,f.State).Payment.Id:f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
@@ -187,8 +193,10 @@ public sealed partial class SourceActualNeutralProgram
                 if(whom is "enemy" or "enemynear" && (!indexed||Number(eval(target.GetProperty("args")[0]))==0))
                     return field switch
                     {
+                        "animtime" when Session?.Capture is {} capture&&peer().Match!.Special!.Recovery!=null=>
+                            (float)capture.Landing.AnimTime(enemy.Animation,PeerActionAir??enemy.AirTime),
                         "roundsexisted"=>(float)((Data.Match?.Clock.Number??1)-1),
-                        "vel y" when Data.Match!=null=>F(peer().Match!.Knockout?.VelocityY??0),
+                        "vel y" when Data.Match!=null=>F(peer().Match!.Knockout?.VelocityY??peer().Match!.Special?.VelocityY??0),
                         "name"=>program._duel?.Name??lib.Name,"authorname"=>program._duel?.Author??lib.Author,
                         "life"=>(float)((program.Foreign??program).SourceLife-peer().Damage),"ctrl"=>peer().Control?1f:0f,
                         "statetype"=>Posture(peer()),"movetype"=>MoveType(enemy),
@@ -202,7 +210,12 @@ public sealed partial class SourceActualNeutralProgram
             {
                 int index=(int)N(0)-1,offset=(int)N(1);
                 int tick;
-                if(Session?.Special is {} sp&&f.Animation==1013)
+                if(Session?.Capture is {} cap&&f.Animation is 1500 or 1501)
+                {
+                    if(index<0||index>=cap.Body.Elements(f.Animation))return 0f;
+                    tick=cap.Body.ElementTime(f.Animation,f.AirTime,index+1);
+                }
+                else if(Session?.Special is {} sp&&f.Animation==1013)
                 {
                     if(index<0||index>=sp.Throw.Elements(f.Animation))return 0f;
                     tick=sp.Throw.ElementTime(f.Animation,f.AirTime,index+1);
@@ -275,6 +288,19 @@ public sealed partial class SourceActualNeutralProgram
         internal bool Apply(int state,int line,string kind,JsonElement effect,int[] bank,
             Func<JsonElement,object> eval,ref SourceActualNeutralFrame f)
         {
+            if(state==-2&&kind=="nothitby"&&Session?.Capture is {} capture&&
+                capture.Flight.Exclusions.TryGetValue(line,out var exclude))
+            {
+                // Both authenticated controllers write legacy value (slot
+                // zero). A later throw-only mask replaces the earlier SCA.
+                var m=Data.Match!;
+                if(peer().Match!.Special!.Recovery==null)throw new ArgumentException("Unlinked get-up exclusion.");
+                Data=Data with{Match=m with{
+                    Special=m.Special! with{AllImmune=exclude.All?exclude.Time:0},
+                    Capture=m.Capture! with{ThrowImmune=exclude.All?0:exclude.Time}}};
+                Aux(state,line,kind,exclude.Time,exclude.All?1:0);
+                return false;
+            }
             if(effect.ValueKind!=JsonValueKind.Object&&!lib.Links.TryGetValue((state,line,kind),out effect))
                 throw new ArgumentException($"Unlinked first-round controller {state}/{line}/{kind}.");
             float Value()=>Number(eval(effect.GetProperty("expression")));
@@ -380,7 +406,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(defence!=(f.ContactFreeze==0)||!noAirGuard||!noJuggle||meter!=program._display!.State)
                     throw new ArgumentException("Incomplete first-round global pass.");
-                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=defence?customDefense:o.CustomDefense,DefenseMulDelay=defence||o.DefenseMulDelay,
+                f=f with{Owned=o with{Ticks=frame+1-(Data.Match?.Clock.Pause?.Frozen??0),Float1=float1,CustomDefense=defence?customDefense:o.CustomDefense,DefenseMulDelay=defence||o.DefenseMulDelay,
                     NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
             }
             if(Data.Match is {} match)
@@ -388,6 +414,11 @@ public sealed partial class SourceActualNeutralProgram
                 if(Borrowed||match.Special?.Recovery!=null)
                 {
                     f=AdvanceTarget(f,enemy);
+                    if(f.State!=0)return f;
+                }
+                if(f.State is 1500 or 1501)
+                {
+                    f=AdvanceThrow(f,enemy);
                     if(f.State!=0)return f;
                 }
                 if(HandlesGround(f.State))
@@ -518,7 +549,8 @@ public sealed partial class SourceActualNeutralProgram
             int previousDuration=0;
             if(f.Time==0&&Session?.Ground is {} groundBodies)
             {
-                if(f.PreviousState==5120&&Session.Special!=null)previousDuration=Session.Special.Landing.Duration(f.Animation);
+                if(f.PreviousState is 1500 or 1501&&Session.Capture!=null)previousDuration=Session.Capture.Body.Duration(f.Animation);
+                else if(f.PreviousState==5120&&Session.Special!=null)previousDuration=Session.Special.Landing.Duration(f.Animation);
                 else if(f.PreviousState==12&&f.Animation==12)previousDuration=groundBodies.Crouch.Duration(false,12);
                 else if(IsNormal(f.PreviousState)&&groundBodies.Moves.Animation(true,f.PreviousState)==f.Animation)
                     previousDuration=groundBodies.Moves.Duration(true,f.PreviousState);

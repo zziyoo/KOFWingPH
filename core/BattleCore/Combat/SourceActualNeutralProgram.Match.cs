@@ -72,6 +72,7 @@ public sealed partial class SourceActualNeutralProgram
         SourceKnockout Knockout,SourceVictory Victory,SourceJump Jump)
     {
         internal SpecialLibrary? Special {get;init;}
+        internal CaptureLibrary? Capture {get;init;}
         internal GroundLibrary? Ground {get;init;}
         internal SourceOwnedKnockout? OwnedKo {get;init;}
         internal SourcePeerVictory? PeerVictory {get;init;}
@@ -80,7 +81,7 @@ public sealed partial class SourceActualNeutralProgram
         internal int FlashId=>Flash.GetProperty("id").GetInt32();
         private int T(string key)=>Timing.GetProperty(key).GetInt32();
         internal SourceMatchClock Start(int number,int frame,int wins)=>new(number,frame,0,
-            T("start")+T("control")+1,T("forcewintime"),T("wintime"),wins,T("slow"));
+            T("start")+T("control")+1,T("forcewintime"),T("wintime"),wins,T("slow")){Pause=Capture==null?null:new()};
 
         // system.go stepRoundState runs before actionPrepare, using last
         // action's assertions. No timeout, skip, dialogue or custom motif.
@@ -88,7 +89,8 @@ public sealed partial class SourceActualNeutralProgram
             int countdown,bool ready)
         {
             if(c.Over)throw new ArgumentException("Round already complete.");
-            if(countdown==0&&c.Intro>=0)c=c with{PlayTime=c.PlayTime+1};
+            if(countdown==0&&c.Intro>=0&&c.Pause is not {Remaining:>0})c=c with{PlayTime=c.PlayTime+1};
+            if(c.Pause!=null)c=c with{Pause=c.Pause.Prepare()};
             bool reverse=own.Match!.OwnedKnockout!=null;
             var loser=reverse?own:peer;
             var winner=reverse?peer:own;
@@ -244,7 +246,7 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Invalid active spark.");
                 prior=spark.Birth;
             }
-            if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact&&
+            if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact&&m.Capture?.Receipt?.Acquired!=d.LastContact&&
                 m.Special?.Attack?.Contacts.Any(x=>x.Frame==d.LastContact&&x.Guarded&&
                 h.Frame-x.Frame>Special!.Body.Lifetime(Special.Body.Guard(x.Site).Payment.GuardSpark))!=true)
                 throw new ArgumentException("Missing recent spark.");
