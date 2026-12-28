@@ -31,7 +31,7 @@ def compile_tail(ir,opening,prefix,engine):
     return wire(dict(format=1,archive=p['archive'],prefix=digest(prefix),opening=digest(opening),negative=compiled,
                      lifeMax=int(data['life']),attack=int(data['attack']),dependencyClosed=False,finalLinked=False))
 
-def tail_tick(product,pin,facts,*,allow_human_detector=False,allow_reserve_flags=False):
+def tail_tick(product,pin,facts,*,allow_human_detector=False,allow_reserve_flags=False,allow_opening_choice=False):
     d=_loaded(product,pin)
     require(set(facts)=={'seed','state','phase','time','gameTime','peerState','peerTime','peerName','peerAuthor','peerYaccel',
                         'power','vars','fvars','config','menuLive','reserveLive','modeLive','aiHelperLive','aiHelperAfter','aiHelperVar59',
@@ -49,8 +49,10 @@ def tail_tick(product,pin,facts,*,allow_human_detector=False,allow_reserve_flags
     fv=[f32(x)for x in fv]
     require(type(allow_reserve_flags)==bool and (not allow_reserve_flags or facts['reserveLive'] and fv[38:40]==[1.,1.]),'unproved Reserve flags')
     allowed_float_slots=(0,1,2,3,7,8,12,16,38,39) if allow_reserve_flags else (0,1,2,3,7,8,12,16)
+    require(type(allow_opening_choice)==bool and (not allow_opening_choice or v[0] in (0,1,2) and (facts['state'] not in (191,192,193) or v[0]==facts['state']-191)),'unproved intro choice')
+    allowed_int_slots=(0,9,10,21,24,36,37,55,56,57,59) if allow_opening_choice else (9,10,21,24,36,37,55,56,57,59)
     require(v[59] in ((0,-1) if allow_human_detector else (0,)) and v[58]==0 and v[9]in (0,1) and v[40]==0 and
-            all(x==0 for i,x in enumerate(v)if i not in (9,10,21,24,36,37,55,56,57,59)) and
+            all(x==0 for i,x in enumerate(v)if i not in allowed_int_slots) and
             fv[18]==0 and all(x==0 or i in allowed_float_slots for i,x in enumerate(fv)),'unproved human quiet bank')
     require(c in ([0]*60,[5 if i==1 else 1 if i in (2,3,10) else 0 for i in range(60)]),'unproved Config observation')
     seed=facts['seed'];draws=[];visits=[];requests=[];power=facts['power'];powerRequest=None;site=None;state=None

@@ -6,13 +6,13 @@ from .opening_product import require,node,document
 from .opening_negative import load,_bank,_set
 from .expressions import Expr,evaluate
 
-def config_tick(prefix,pin,facts):
+def config_tick(prefix,pin,facts,*,allow_human_detector=False):
     d=load(prefix,pin)
     require(set(facts)=={'side','root','local','explods','rootState','peerState','time','peerTime'},'unproved Config observation')
     require(type(facts['side'])==int and facts['side']in (1,2) and type(facts['time'])==type(facts['peerTime'])==int and
             0<=facts['time']==facts['peerTime']<=1000 and facts['rootState']in (5900,190,191,192,193) and facts['peerState']in (5900,190,191,192,193),'unproved quiet Config clock')
     root=_bank(facts['root']);local=_bank(facts['local'])
-    require(root[59]==0 and root[9]in (0,1) and root[37]in (0,1),'unproved human Config root')
+    require(type(allow_human_detector)==bool and root[59] in ((0,-1) if allow_human_detector else (0,)) and root[9]in (0,1) and root[37]in (0,1),'unproved human Config root')
     counts=facts['explods']
     require(type(counts)==list and len(counts)==len(set(counts)) and set(counts)<={7600},'unproved quiet Config Explod count')
     body,=[b for b in d['helpers']if b['state']==40000]
