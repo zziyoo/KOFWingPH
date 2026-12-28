@@ -57,6 +57,12 @@ public sealed class SourceOrderedOpeningBodySession
             &&bank.Vars[59]==a.Var59,"Invalid post -2 root boundary.");
         _roots[a.Seat]=Copy(bank);_negative2.Add(a.Seat);
     }
+    internal void ApplyNegative1(int id,SourceOpeningBank bank)
+    {
+        Require(_executing&&_negative2.Contains(Queue.Current(id).Seat)&&!_completed.Contains(Queue.Current(id).Seat)
+            &&Valid(bank)&&bank.Vars[59]==Queue.Current(id).Var59,"Invalid post -1 root boundary.");
+        _roots[Queue.Current(id).Seat]=Copy(bank);
+    }
     internal void CompleteRootPositive(int id,SourceOpeningBank bank)
     {
         Require(_executing&&_negative2.Contains(Queue.Current(id).Seat),"Missing source -2 pass before positive.");

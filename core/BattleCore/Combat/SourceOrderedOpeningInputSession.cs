@@ -18,6 +18,8 @@ public sealed class SourceOrderedOpeningInputSession
     private readonly HashSet<int> _detectors=new();
     private readonly Dictionary<int,SourceOpeningNegativeThreeReceipt> _negative3=new();
     private readonly HashSet<int> _negative3Consumed=new();
+    private readonly Dictionary<int,SourceOpeningNegativeOneReceipt> _negative1=new();
+    private readonly HashSet<int> _negative1Consumed=new();
     private bool _executing;
     public SourceOrderedActorQueue Queue=>_body.Queue;
     private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
@@ -34,12 +36,33 @@ public sealed class SourceOrderedOpeningInputSession
     public SourceOpeningBank RootBank(int seat)=>_body.RootBank(seat);
     public SourceOpeningActorBody BodyState(int id)=>_body.BodyState(id);
     public IReadOnlyList<SourceOrderedActor> CreateFromRoot(int id,SourceOpeningRootBoundary facts)=>_body.CreateFromRoot(id,facts);
-    public void CompleteRoot(int id,SourceOpeningBank bank)=>_body.CompleteRoot(id,bank);
+    public void CompleteRoot(int id,SourceOpeningBank bank)
+    {
+        if(_negative1.TryGetValue(id,out var prior)){
+            Need(prior.State==0&&_negative1Consumed.Add(id)&&bank.Vars.SequenceEqual(prior.Bank.Vars)&&bank.Floats.SequenceEqual(prior.Bank.Floats),"Unproved external public standing body bank.");
+            bank=prior.Bank;
+        }
+        _body.CompleteRoot(id,bank);
+    }
+    public SourceOpeningNegativeOneReceipt RunNegative1(int id,SourceOpeningRootNegativeOneProgram program,SourceOpeningNegativeOneFacts facts)
+    {
+        Need(_executing&&!_negative1.ContainsKey(id)&&SourceOpeningRootNegativeOneProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign or duplicate root -1 program.");
+        var r=program.Run(this,id,facts);
+        _body.ApplyNegative1(id,r.Bank);
+        _negative1.Add(id,r with {Bank=new((int[])r.Bank.Vars.Clone(),(float[])r.Bank.Floats.Clone())});
+        return r;
+    }
     public SourceOpeningPositiveReceipt RunPositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
     {
         Need(_executing&&SourceOpeningRootPositiveProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign root positive program.");
         var actor=Queue.Current(id);
         Need(actor.Slot==0&&Queue.OwnsSource(actor.Seat)&&facts.Bank.Vars[59]==actor.Var59,"Invalid root post -1 boundary.");
+        if(_negative1.TryGetValue(id,out var prior)){
+            Need(_negative1Consumed.Add(id)&&facts.Bank.Vars.SequenceEqual(prior.Bank.Vars)&&facts.Bank.Floats.SequenceEqual(prior.Bank.Floats)
+                &&facts.State==prior.State&&facts.Time==prior.Time&&facts.Anim==prior.Anim&&facts.Ctrl==prior.Ctrl&&facts.Seed==prior.Seed,
+                "External post -1 observation differs from computed source boundary.");
+            facts=facts with {Bank=prior.Bank,Seed=prior.Seed};
+        }
         var result=program.Run(facts);
         _body.CompleteRootPositive(id,result.After.Bank);
         return result;
@@ -103,7 +126,7 @@ public sealed class SourceOrderedOpeningInputSession
         Need(!_executing&&levels.Keys.ToHashSet().SetEquals(Queue.Capture().SourceSeats),"Missing or foreign physical owner.");
         var before=Capture();
         try{
-            _executing=true;_levels=levels.ToDictionary(x=>x.Key,x=>x.Value);_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();
+            _executing=true;_levels=levels.ToDictionary(x=>x.Key,x=>x.Value);_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();_negative1.Clear();_negative1Consumed.Clear();
             foreach(var (id,actor) in _inputs.ToArray()){
                 var a=Queue.Actor(id);var owner=_levels[a.Seat];
                 int facing=a.Slot==0?owner.Facing:a.Source==30000?actor.Facing:_body.BodyState(id).Facing;
@@ -113,6 +136,7 @@ public sealed class SourceOrderedOpeningInputSession
             Need(r.BeforePrune.Where(a=>a.Source==30000&&Queue.OwnsSource(a.Seat)).All(a=>_detectors.Contains(a.Id)),
                 "Detector was not dispatched with its owned physical clock.");
             Need(_negative3.Keys.ToHashSet().SetEquals(_negative3Consumed),"Unconsumed source -3 result.");
+            Need(_negative1.Keys.ToHashSet().SetEquals(_negative1Consumed),"Unconsumed source -1 result.");
             var live=Queue.Actors.Where(a=>Queue.OwnsSource(a.Seat)&&Linked(a)).Select(a=>a.Id).ToHashSet();
             foreach(int id in _inputs.Keys.Where(i=>!live.Contains(i)).ToArray())_inputs.Remove(id);
             Need(_inputs.Keys.ToHashSet().SetEquals(live),"Linked keyctrl actor skipped physical command dispatch.");
@@ -120,7 +144,7 @@ public sealed class SourceOrderedOpeningInputSession
             return r;
         }catch{
             _executing=false;Restore(before);throw;
-        }finally{_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();_levels=null;}
+        }finally{_detectors.Clear();_negative3.Clear();_negative3Consumed.Clear();_negative1.Clear();_negative1Consumed.Clear();_levels=null;}
     }
     public SourceOpeningInputSnapshot Capture()
     {

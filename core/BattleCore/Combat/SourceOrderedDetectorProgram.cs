@@ -163,7 +163,7 @@ public sealed class SourceOrderedDetectorProgram
     }
     private bool Fired(Row r,EvalContext c)=>r.All.EnumerateArray().All(e=>Eval(e,c)!=0)
       &&r.Groups.EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,c)!=0));
-    internal SourceOrderedNegativeResult RunNegative(SourceOrderedActorQueue q,SourceOrderedActor caller,bool hitpause,int? earlyTransfer)
+    internal SourceOrderedNegativeResult RunNegative(SourceOrderedActorQueue q,SourceOrderedActor caller,bool hitpause,int? earlyTransfer,Action<SourceOrderedActor?>? between=null)
     {
         Need(q.OwnsSource(caller.Seat)&&caller.Key0&&!caller.Marked&&(earlyTransfer is null or 200),"Unproved negative entry.");
         if(earlyTransfer.HasValue)
@@ -173,6 +173,7 @@ public sealed class SourceOrderedDetectorProgram
         }
         var ctx=new EvalContext(q,caller.Id,0,new(StringComparer.Ordinal),new());SourceOrderedActor? child=null;SourceDetectorBankWrite? write=null;
         if(!hitpause&&Fired(_create,ctx))child=q.SpawnOwned(caller.Id,30000,SourceOrderedActorQueue.Idle,true);
+        between?.Invoke(child);
         if(Fired(_copy,ctx))
         {
             var h=q.LiveHelpers(caller.Seat,30000);Need(h.Length==1&&h[0].Var59 is -1 or 1,"Unproved detector latch.");
