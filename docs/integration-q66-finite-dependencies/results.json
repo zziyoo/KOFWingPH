@@ -1,0 +1,83 @@
+{
+  "archives": {
+    "CloneZero2000": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+    "Krizalid": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+    "KyoOrochiType": "f86f6b65b8d63a41f2939f02d92244c64c83dd8d991a5b8c1115a5a685adbbeb",
+    "Rugal2002": "1b5ba6c1281bb735c9a939be18cc5f79e7964c0a4ac9ba4981a3c34b3a19a390",
+    "Terry98": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698"
+  },
+  "finalLinked": 0,
+  "format": 1,
+  "nativePins": {
+    "src/bytecode.go": "919cedce3dcd2ca81bdf7da261873ecffecfe7bc2727ed5bb7024fb0d78a25b8",
+    "src/char.go": "57f7da76316ab4afa926a1ead4236679b7425838e9c8716cda2c24fc13e77fed"
+  },
+  "packages": {
+    "CloneZero2000": {
+      "boundedWithOwnBank": 11,
+      "boundedWithoutBank": 10,
+      "dynamicSites": 34,
+      "localBoundedStateSites": 5,
+      "localCandidatesPresent": 5,
+      "provenFreshOwnSlots": 47,
+      "remainingByField": {
+        "changeanim.value": 23
+      }
+    },
+    "Krizalid": {
+      "boundedWithOwnBank": 6,
+      "boundedWithoutBank": 6,
+      "dynamicSites": 6,
+      "localBoundedStateSites": 5,
+      "localCandidatesPresent": 5,
+      "provenFreshOwnSlots": 0,
+      "remainingByField": {}
+    },
+    "KyoOrochiType": {
+      "boundedWithOwnBank": 8,
+      "boundedWithoutBank": 8,
+      "dynamicSites": 14,
+      "localBoundedStateSites": 6,
+      "localCandidatesPresent": 6,
+      "provenFreshOwnSlots": 0,
+      "remainingByField": {
+        "changeanim.value": 5,
+        "explod.anim": 1
+      }
+    },
+    "Rugal2002": {
+      "boundedWithOwnBank": 31,
+      "boundedWithoutBank": 8,
+      "dynamicSites": 71,
+      "helperIdAudit": {
+        "evaluations": 70,
+        "sites": 14,
+        "slotValues": 5,
+        "writerSites": 5
+      },
+      "localBoundedStateSites": 3,
+      "localCandidatesPresent": 3,
+      "provenFreshOwnSlots": 31,
+      "remainingByField": {
+        "changeanim.value": 24,
+        "explod.anim": 8,
+        "explod.id": 8
+      }
+    },
+    "Terry98": {
+      "boundedWithOwnBank": 39,
+      "boundedWithoutBank": 39,
+      "dynamicSites": 100,
+      "localBoundedStateSites": 14,
+      "localCandidatesPresent": 14,
+      "provenFreshOwnSlots": 17,
+      "remainingByField": {
+        "changeanim.value": 39,
+        "changestate.value": 1,
+        "explod.anim": 20,
+        "helper.id": 1
+      }
+    }
+  },
+  "runtimeComplete": false
+}
