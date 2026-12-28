@@ -69,12 +69,12 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _);
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepOwned(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
-        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,bool openingReturned=false)
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame prepared,int direction,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,bool openingReturned=false,bool specialOpeningReturned=false)
     {
         if(!_all||program.Owner!="Rugal2002"||i.RootHitPause&&postHit is null||i.Phase!=2||(!i.Control&&normal is null)||
            geometry.PreciseGap is null||prepared.Time!=geometry.RootTime)
             throw new ArgumentException("Unproved owned Rugal composition.");
-        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal,postHit,openingReturned:openingReturned);
+        var result=StepCore(f,i,prepared.State,geometry,program,prepared,direction,out var motion,normal,postHit,openingReturned:openingReturned,specialOpeningReturned:specialOpeningReturned);
         return(result,motion);
     }
     internal SourceRugalPrefixFrame StepOpening(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
@@ -82,7 +82,7 @@ public sealed class SourceRugalGlobalPrefix
         =>StepCore(f,i,rootState,geometry,null,default,0,out _,null,null,opening).After;
     private SourceRugalPrefixStep StepCore(SourceRugalPrefixFrame f,SourceCommandSliceInput i,int rootState,
         SourceRugalQuietGeometry? geometry,SourceOwnedCommonMotionProgram? motionProgram,
-        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false)
+        SourceOwnedMotionFrame prepared,int direction,out SourceOwnedMotionStep motion,SourceRugalNormalAttack? normal=null,SourceRugalPostHitObservation? postHit=null,SourceRugalOpeningProgram.Pass? opening=null,bool openingReturned=false,bool specialOpeningReturned=false)
     {
         motion=default;
         if(f.Product!=_digest||f.IntBank is null||f.IntBank.Count!=60||f.FloatBank is null||f.FloatBank.Count!=60||
@@ -93,7 +93,7 @@ public sealed class SourceRugalGlobalPrefix
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==191))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191)))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has

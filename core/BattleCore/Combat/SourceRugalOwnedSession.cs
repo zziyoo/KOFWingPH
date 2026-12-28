@@ -23,6 +23,7 @@ public sealed record SourceRugalOwnedFrame(SourceRugalPrefixFrame Global,SourceO
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalReceiverFrame? PriorReceiver{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningHandoff? OpeningHandoff{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningCursor? OpeningCursor{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalIntroPause? OpeningSpecialPause{get;init;}
 }
 public sealed record SourceRugalOwnedStep(SourceRugalOwnedFrame After,SourceRugalPrefixStep Global,
     SourceOwnedMotionStep Motion,IReadOnlyList<string> Commands,uint GapBefore);
@@ -68,6 +69,13 @@ public sealed class SourceRugalOwnedSession
         var opening=_opening.Start(seat,false,palette,seed,gameTimeOrigin);
         return ProjectOpening(opening,new(SourceRugalOpeningProgram.Digest,waitPhase1,134,gameTimeOrigin+133));
     }
+    public SourceRugalOwnedFrame StartSpecialOpeningHost(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        if(_opening is null||seat is not(0 or 1)||waitPhase1 is not(149 or 154)||palette is not(1 or 2 or 7 or 8)||gameTimeOrigin is <0 or >=999000)
+            throw new ArgumentException("Unproved special opening handoff.");
+        var opening=_opening.StartSpecial(seat,false,palette,seed,gameTimeOrigin);
+        return ProjectOpening(opening,new(SourceRugalOpeningProgram.Digest,waitPhase1,386,gameTimeOrigin+385));
+    }
     private static SourceRugalOwnedFrame ProjectOpening(SourceRugalOpeningFrame opening,SourceRugalOpeningHandoff handoff)
     {
         int facing=opening.Global.Command.Seat==0?1:-1;
@@ -76,15 +84,15 @@ public sealed class SourceRugalOwnedSession
         var f=new SourceRugalOwnedFrame(opening.Global,motion,Bits(100*facing),0,-1,-1,opening.Cursor.PreviousState,opening.Palette,opening.Origin)
         {Normal=new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=SourceRugalContactProgram.Digest,ContinueContact=true,
          PeerIdleProduct=SourceRugalPeerIdleProgram.Digest,RepeatContact=true,OpeningHandoff=handoff,
-         OpeningCursor=opening.Global.Command.Frame<handoff.FirstControlFrame?opening.Cursor:null};
+         OpeningCursor=opening.Global.Command.Frame<handoff.FirstControlFrame?opening.Cursor:null,OpeningSpecialPause=opening.SpecialPause};
         ValidateFrame(f);return f;
     }
     private SourceRugalOpeningStep AdvanceOpening(SourceRugalOwnedFrame f)
     {
         int n=f.Global.Command.Frame;var h=f.OpeningHandoff!;
-        string? observed=n==133?"fwd":null;
+        int first=h.FirstControlFrame-1;string? observed=n==first?"fwd":null;
         return (_opening??throw new ArgumentException("Opening product missing.")).Step(
-            new(f.Global,f.OpeningCursor!,f.Palette,f.Origin),n<h.WaitPhase1?0:n<133?1:2,observed,observed);
+            new SourceRugalOpeningFrame(f.Global,f.OpeningCursor!,f.Palette,f.Origin){SpecialPause=f.OpeningSpecialPause},n<h.WaitPhase1?0:n<first?1:2,observed,observed);
     }
     public SourceRugalOwnedFrame StartFromOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
     {
@@ -93,19 +101,30 @@ public sealed class SourceRugalOwnedSession
             f=ProjectOpening(AdvanceOpening(f).After,f.OpeningHandoff!);
         return f;
     }
+    public SourceRugalOwnedFrame StartFromSpecialOpening(int seat,int seed,int palette,int waitPhase1,int gameTimeOrigin=0)
+    {
+        var f=StartSpecialOpeningHost(seat,seed,palette,waitPhase1,gameTimeOrigin);
+        for(int n=0;n<386;n++)
+            f=ProjectOpening(AdvanceOpening(f).After,f.OpeningHandoff!);
+        return f;
+    }
+    private SourceRugalOwnedFrame ReplayHandoff(SourceRugalOwnedFrame f)=>
+        f.OpeningSpecialPause==null
+            ?StartFromOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,f.OpeningHandoff!.WaitPhase1,f.Origin)
+            :StartFromSpecialOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,f.OpeningHandoff!.WaitPhase1,f.Origin);
     public (SourceRugalOwnedFrame After,SourceRugalOpeningStep Schedule) StepOpeningHost(SourceRugalOwnedFrame f,InputBits raw)
     {
         if(f.OpeningCursor==null||_opening==null)throw new ArgumentException("Unproved opening host entry.");
         ValidateFrame(f);int n=f.Global.Command.Frame;
         // Only the captured human command observation at phase 2 is admitted.
         // The paired root/child observation is not a generic raw CMD decoder.
-        var expected=n==133?(f.Motion.Facing==1?InputBits.Right:InputBits.Left):InputBits.None;
+        var expected=n==f.OpeningHandoff!.FirstControlFrame-1?(f.Motion.Facing==1?InputBits.Right:InputBits.Left):InputBits.None;
         if(raw!=expected)throw new ArgumentException("Unproved opening physical input.");
         var step=AdvanceOpening(f);
         var next=ProjectOpening(step.After,f.OpeningHandoff!);
         if(next.OpeningCursor==null)
         {
-            var independentlyReplayed=StartFromOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,f.OpeningHandoff!.WaitPhase1,f.Origin);
+            var independentlyReplayed=ReplayHandoff(f);
             if(JsonSerializer.Serialize(next)!=JsonSerializer.Serialize(independentlyReplayed))
                 throw new ArgumentException("Unproved continuous opening transfer.");
         }
@@ -115,16 +134,19 @@ public sealed class SourceRugalOwnedSession
     {
         var h=f.OpeningHandoff;var c=f.OpeningCursor!;var g=f.Global;var cmd=g.Command;
         int n=cmd.Frame,seat=cmd.Seat,face=seat==0?1:-1;
-        if(h==null||h.Product!=SourceRugalOpeningProgram.Digest||h.WaitPhase1 is not(29 or 34)||h.FirstControlFrame!=134||
-           h.FirstControlGameTime!=f.Origin+133||n is <0 or >=134||f.Origin is <0 or >=999000||f.Palette is not(3 or 11)||
+        bool special=f.OpeningSpecialPause!=null;int first=special?386:134;int intro=special?192:191;int duration=special?378:126;
+        if(special&&f.OpeningSpecialPause!=(n==0?new SourceRugalIntroPause(-1,0,0,0):new SourceRugalIntroPause(0,120,120,Math.Max(0,121-n))))
+            throw new ArgumentException("Unproved active special pause receipt.");
+        if(h==null||h.Product!=SourceRugalOpeningProgram.Digest||(special?h.WaitPhase1 is not(149 or 154):h.WaitPhase1 is not(29 or 34))||h.FirstControlFrame!=first||
+           h.FirstControlGameTime!=f.Origin+first-1||n<0||n>=first||f.Origin is <0 or >=999000||(special?f.Palette is not(1 or 2 or 7 or 8):f.Palette is not(3 or 11))||
            seat is not(0 or 1)||cmd.RootId!=seat+100||cmd.EnemyId!=101-seat||cmd.EnemyName!="Krizalid"||cmd.EnemyAuthor!="Nyankoro"||
            g.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            g.Phase!=(n==0?-1:n<=h.WaitPhase1?0:1)||g.LastGameTime!=(n==0?-1:f.Origin+n-1)||g.Random.Draws!=3L*n||g.ExtraDraws!=0||
            g.IntBank.Count!=60||g.FloatBank.Count!=60||g.IntBank[30]!=0||g.IntBank[12]!=0||
            c.Control||c.RootVisits<0||
            (n==0?c!=new SourceRugalOpeningCursor(5900,0,0,0,0,false,false,0):
-             n<=126?(c.State!=191||c.Time!=n||c.Animation!=191||c.AirTime!=n||c.PreviousState!=190):
-             (c.State!=0||c.Time!=n-126||c.Animation!=0||c.AirTime!=n-126||c.PreviousState!=191))||
+             n<=duration?(c.State!=intro||c.Time!=n||c.Animation!=intro||c.AirTime!=n||c.PreviousState!=190):
+             (c.State!=0||c.Time!=n-duration||c.Animation!=0||c.AirTime!=n-duration||c.PreviousState!=intro))||
            f.Motion!=new SourceOwnedMotionFrame("Rugal2002",c.State,c.Time,c.Animation,c.AirTime,face,Bits(-100*face),0,g.IntBank[10],g.IntBank[30])||
            f.PeerX!=Bits(100*face)||f.PreviousState!=c.PreviousState||f.LastDirection!=0||f.LastForward!=-1||f.LastBack!=-1||
            f.Normal!=new SourceRugalNormalState(SourceRugalNormalAttack.Digest,0,false,null)||
@@ -140,7 +162,7 @@ public sealed class SourceRugalOwnedSession
            (count==3&&(cmd.Children[1].InstanceId!=2||cmd.Children[1].Time!=n-h.WaitPhase1||cmd.Children[1].Var1!=null||cmd.Children[1].Var2!=null))||
            (n>0&&(cmd.Pool.Instances[0].InstanceId!=1||cmd.Pool.Instances[0].SourceId!=10000||cmd.Pool.Instances[0].CreatedFrame!=0))||
            (count==3&&(cmd.Pool.Instances[1].InstanceId!=2||cmd.Pool.Instances[1].CreatedFrame!=h.WaitPhase1||cmd.Pool.Instances[1].SourceId!=31250||
-               cmd.Pool.Instances[2].InstanceId!=3||cmd.Pool.Instances[2].CreatedFrame!=h.WaitPhase1||cmd.Pool.Instances[2].SourceId!=21250||
+               cmd.Pool.Instances[2].InstanceId!=3||cmd.Pool.Instances[2].CreatedFrame!=h.WaitPhase1||cmd.Pool.Instances[2].SourceId!=21250||cmd.Pool.Instances[2].Site!=(special?13:12)||
                cmd.AiSwitch is not {InstanceId:3,Var59:0}||cmd.AiSwitch.Time!=n-h.WaitPhase1))||
            (count!=3&&cmd.AiSwitch!=null))
             throw new ArgumentException("Unproved opening helper ledger.");
@@ -154,9 +176,10 @@ public sealed class SourceRugalOwnedSession
     {
         if(f.OpeningCursor!=null){ValidateOpeningFrame(f);return;}
         int n=f.Global.Command.Frame;int seat=f.Global.Command.Seat;
-        var handoff=f.OpeningHandoff;
-        if(handoff is not null&&(handoff.Product!=SourceRugalOpeningProgram.Digest||handoff.WaitPhase1 is not(29 or 34)||
-            handoff.FirstControlFrame!=134||handoff.FirstControlGameTime!=f.Origin+133||n<134||!f.RepeatContact||f.Palette is not(3 or 11)||
+        var handoff=f.OpeningHandoff;bool special=f.OpeningSpecialPause!=null;int first=special?386:134;
+        if(special&&(handoff==null||f.OpeningSpecialPause!=new SourceRugalIntroPause(0,120,120,0)))throw new ArgumentException("Unproved retired special pause receipt.");
+        if(handoff is not null&&(handoff.Product!=SourceRugalOpeningProgram.Digest||(special?handoff.WaitPhase1 is not(149 or 154):handoff.WaitPhase1 is not(29 or 34))||
+            handoff.FirstControlFrame!=first||handoff.FirstControlGameTime!=f.Origin+first-1||n<first||!f.RepeatContact||(special?f.Palette is not(1 or 2 or 7 or 8):f.Palette is not(3 or 11))||
             f.Global.Command.AiSwitch!=null||f.Global.Command.Pool.Instances.Count!=2||
             f.Global.Command.Pool.Instances[0].CreatedFrame!=0||f.Global.Command.Pool.Instances[1].CreatedFrame!=handoff.WaitPhase1||
             f.Global.Command.Pool.NextInstanceId!=4||f.Global.Command.Pool.Instances[0].InstanceId!=1||f.Global.Command.Pool.Instances[1].InstanceId!=2))
@@ -164,7 +187,7 @@ public sealed class SourceRugalOwnedSession
         if(seat is not(0 or 1)||f.Motion.Owner!="Rugal2002"||f.Motion.Facing!=(seat==0?1:-1)||
            f.Global.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            f.Global.Command.RootId!=seat+100||f.Global.Command.EnemyId!=101-seat||f.Global.Phase!=(n==0?-1:2)||
-           f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Motion.Time<0||f.Motion.Time>n||(f.Motion.State!=(f.LastDirection==0?0:20)&&!(f.Normal!=null&&f.Motion.State==200&&f.LastDirection==0))||(f.PreviousState is not(0 or 20)&&!(f.Normal!=null&&f.PreviousState==200)&&!(handoff!=null&&f.PreviousState==191))||f.LastDirection is <-1 or >1||
+           f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Motion.Time<0||f.Motion.Time>n||(f.Motion.State!=(f.LastDirection==0?0:20)&&!(f.Normal!=null&&f.Motion.State==200&&f.LastDirection==0))||(f.PreviousState is not(0 or 20)&&!(f.Normal!=null&&f.PreviousState==200)&&!(handoff!=null&&f.PreviousState==(special?192:191)))||f.LastDirection is <-1 or >1||
            f.LastForward< -1||f.LastBack< -1||f.LastForward>=n||f.LastBack>=n||
            f.Origin<(handoff==null?1:0)||f.Origin>=999000||f.Palette is <1 or >11||n is <0 or >600||
            f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Global.IntBank.Count!=60||
@@ -235,7 +258,7 @@ public sealed class SourceRugalOwnedSession
             if(_opening==null)throw new ArgumentException("Opening product missing.");
             if(n==h.FirstControlFrame)
             {
-                var expected=StartFromOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,h.WaitPhase1,f.Origin);
+                var expected=ReplayHandoff(f);
                 if(JsonSerializer.Serialize(f)!=JsonSerializer.Serialize(expected))throw new ArgumentException("Unproved opening transfer snapshot.");
             }
         }
@@ -274,7 +297,7 @@ public sealed class SourceRugalOwnedSession
         int previous=transfer?f.Motion.State:f.PreviousState;
         uint gap=Gap(f);
         var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,prepared.Time,previous,0,gap);
-        var result=_global.StepOwned(f.Global,new(2,false,!attacking,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir,_normal,openingReturned:f.OpeningHandoff!=null);
+        var result=_global.StepOwned(f.Global,new(2,false,!attacking,"S",f.Palette,0,0,cmd),geometry,_motion,prepared,dir,_normal,openingReturned:f.OpeningHandoff!=null,specialOpeningReturned:f.OpeningSpecialPause!=null);
         var next=f with{Global=result.Global.After,Motion=result.Motion.After,
             LastDirection=dir,LastForward=edge&&dir==1?n:f.LastForward,LastBack=edge&&dir==-1?n:f.LastBack,PreviousState=result.Global.Normal?.Returned==true?200:result.Global.Normal?.Entered==true?prepared.State:previous,
             Normal=f.Normal is {} track?track with{Held=press,Completed=track.Completed+(result.Global.Normal?.Returned==true?1:0),
