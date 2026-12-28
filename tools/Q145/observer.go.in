@@ -1,0 +1,44 @@
+package main
+import (
+    "encoding/json"
+    "fmt"
+    "sort"
+)
+func q145Vars(c *Char) []int32 { v:=make([]int32,60);for i:=range v {v[i]=c.varGet(int32(i)).ToI()};return v }
+func q145Floats(c *Char) []float32 {v:=make([]float32,40);for i:=range v {v[i]=c.fvarGet(int32(i)).ToF()};return v}
+func q145Body(stage string,c *Char) {
+    if c.helperId!=40000 && c.helperId!=7600 && c.helperId!=99999 && c.helperId!=9900 && c.helperId!=30000 {return}
+    if c.playerNo<0 || c.playerNo>=2 {return}
+    root:=sys.chars[c.playerNo][0]
+    peer:=sys.chars[1-c.playerNo][0]
+    commands:=[]string{}
+    if c.cmd!=nil {
+        for k:=range c.cmd[c.playerNo].Names {if c.commandByName(k) {commands=append(commands,fmt.Sprintf("%x",[]byte(k)))}}
+        sort.Strings(commands)
+    }
+    effects:=[][]int32{}
+    for _,e:=range sys.explods[c.playerNo] {if e.matchId(-1,c.id) {effects=append(effects,[]int32{e.id,e.animNo})}}
+    var config *Char
+    for _,h:=range sys.chars[c.playerNo][1:] {if h.helperIndex>0 && !h.csf(CSF_destroy) && h.helperId==40000 {config=h;break}}
+    var cv []int32
+    if config!=nil {cv=q145Vars(config)}
+    body:=map[string]any{
+      "tick":sys.tickCount,"stage":stage,"seat":c.playerNo,"phase":sys.roundState(),"id":c.id,"helper":c.helperId,"parent":c.parentId,
+      "state":c.ss.no,"time":c.ss.time,"pal":root.gi().palno,"destroyed":c.csf(CSF_destroy),"hitpause":c.hitPause(),
+      "local":q145Vars(c),"float":q145Floats(c),"root":q145Vars(root),"rootFloat":q145Floats(root),"config":cv,
+      "rootState":root.ss.no,"rootTime":root.ss.time,"rootType":root.ss.stateType.TriggerValue(),"rootMove":root.ss.moveType.TriggerValue(),
+      "rootAlive":root.alive(),"rootHitOver":root.hitOver(),"rootLife":root.life,"rootLifeMax":root.lifeMax,"rootX":root.pos[0],
+      "peerState":peer.ss.no,"peerTime":peer.ss.time,"peerMove":peer.ss.moveType.TriggerValue(),"peerLife":peer.life,
+      "p2dist":c.rdDistX(peer,c).ToF(),"x":c.pos[0],"y":c.pos[1],"facing":c.facing,
+      "commands":commands,"effects":effects,"count6510":c.numHelper(BytecodeInt(6510)).ToI(),"seed":sys.randseed,
+    }
+    b,err:=json.Marshal(body);if err!=nil {panic(err)};fmt.Println("Q145BODY "+string(b))
+}
+func q145Root(stage string,c *Char) {
+    if c.helperIndex!=0 || c.playerNo<0 || c.playerNo>=2 {return}
+    body:=map[string]any{"tick":sys.tickCount,"stage":stage,"seat":c.playerNo,"id":c.id,"phase":sys.roundState(),
+       "state":c.ss.no,"time":c.ss.time,"pal":c.gi().palno,"roundsExisted":c.roundsExisted(),"alive":c.alive(),
+       "root":q145Vars(c),"rootFloat":q145Floats(c),"x":c.pos[0],"y":c.pos[1],"facing":c.facing,
+       "hitpause":c.hitPause()}
+    b,err:=json.Marshal(body);if err!=nil {panic(err)};fmt.Println("Q145ROOT "+string(b))
+}
