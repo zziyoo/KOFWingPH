@@ -29,7 +29,7 @@ internal sealed class SourceGroundNormals
     private readonly Dictionary<bool,string> _archives=new();
     internal int MinimumGap {get;}
 
-    private readonly record struct Box(int Left,int Top,int Right,int Bottom)
+    internal readonly record struct Box(int Left,int Top,int Right,int Bottom)
     {
         internal static Box Read(JsonElement e)=>new(e[0].GetInt32(),e[1].GetInt32(),e[2].GetInt32(),e[3].GetInt32());
         internal (float Left,float Right) World(SourceActualNeutralFrame f)
@@ -39,7 +39,7 @@ internal sealed class SourceGroundNormals
         }
     }
 
-    private sealed class Track
+    internal sealed class Track
     {
         private readonly Box[][] _attack,_hurt;
         internal readonly int[] Start;

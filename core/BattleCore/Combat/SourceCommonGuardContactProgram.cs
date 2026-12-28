@@ -47,7 +47,7 @@ public sealed class SourceCommonGuardContactProgram
     internal static void CheckNormal(SourceGroundHit hit,bool crouching)
     {
         var h=hit.Payment;
-        if(hit.P2State!=0 || hit.Fall || hit.GuardFlag is not ("m" or "ma" or "l") ||
+        if(hit.P2State!=0 || hit.Fall || hit.GuardFlag is not ("m" or "ma" or "l" or "ha") || hit.GuardFlag=="ha"&&crouching ||
            hit.GuardFlag=="l" && !crouching || !float.IsFinite(h.Velocity) || h.Velocity is < -32 or >=0 ||
            h.Slide is <1 or >60 || h.GuardCtrlTime<0 || h.GuardCtrlTime>h.Slide ||
            h.GuardShake is <1 or >44 || h.GuardPause is <0 or >44)

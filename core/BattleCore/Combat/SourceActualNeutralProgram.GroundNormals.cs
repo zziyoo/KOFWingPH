@@ -139,7 +139,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed partial class RoundPass
     {
         internal bool IsNormal(int state)=>Session?.Ground?.Moves.Supports(!Data.Foreign,state)==true;
-        private SourceGroundHit? GroundIncoming=>Session?.Ground?.Incoming(Data.Foreign,Data.Duel!.OriginState);
+        private SourceGroundHit? GroundIncoming=>Session?.SpecialGuard(Data)??Session?.Ground?.Incoming(Data.Foreign,Data.Duel!.OriginState);
         internal bool BeginGround(int line,ref SourceActualNeutralFrame f,List<SourceActualRequest> output)
         {
             if(Session?.Ground is not {} g||!g.Targets.TryGetValue((!Data.Foreign,line),out int target)||
@@ -193,6 +193,13 @@ public sealed partial class SourceActualNeutralProgram
         private float? GroundTime(SourceActualNeutralFrame f)
         {
             if(Session?.Ground is not {} g)return null;
+            if(Session.Special is {} special)
+            {
+                if(f.Animation==1010)return f.AirTime-special.Body.Duration;
+                if(Borrowed&&f.Animation==5011)return g.Receiver.AnimTime(false,f.Animation,f.AirTime);
+                if(f.Animation is 1012 or 1013)return special.Throw.AnimTime(f.Animation,f.AirTime);
+                if(Data.Match!.Special!.Recovery!=null)return special.Landing.AnimTime(f.Animation,f.AirTime);
+            }
             if(SourceCrouch.IsPose(f.Animation))return g.Crouch.AnimTime(Data.Foreign,f.Animation,f.AirTime);
             if(IsNormal(f.State)&&f.Time>0)return g.Moves.AnimTime(!Data.Foreign,f.State,f.AirTime);
             if(IsNormal(f.PreviousState)&&f.Time==0&&f.Animation==g.Moves.Animation(!Data.Foreign,f.PreviousState))

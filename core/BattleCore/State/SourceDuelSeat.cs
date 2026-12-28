@@ -31,6 +31,11 @@ public sealed partial record SourceOwnedRound
         bool ko=Match?.Lethal!=null;
         bool win=Match is {Clock.WinPose:<=0}&&!ko;
         var f=h.Root;
+        var special=Match?.Special;
+        bool casting=Foreign&&special?.Attack!=null&&f.State is 1010 or 1012;
+        bool captured=!Foreign&&special!=null&&f.State==1013;
+        bool recovering=!Foreign&&special?.Recovery!=null;
+        int extraContacts=special==null?0:CheckSpecialSeat(h,fighter.Id,captured,recovering);
         var bank=Match?.Normals;
         bool normal=bank!=null&&f.State is >=210 and <500;
         bool free=bank!=null&&Guard==null&&SourceCrouch.IsPose(f.State);
@@ -50,7 +55,7 @@ public sealed partial record SourceOwnedRound
             d.Crossing is {} c&&(!Foreign||c.Entry<0||c.Entry>=n||c.Facing!=f.Facing||
                 !SourceFloat32.Finite(c.Start)||!SourceFloat32.Finite(c.Opponent)||
                 f.State!=850&&(f.State!=0||f.PreviousState!=850||f.Time!=1||c.NoPush))||
-            f.Hit!=null||f.Session!=null||f.ContactFreeze<0||f.ContactFreeze>(normal?43:Match?.Jump?.Connected==true?10:9)||f.Variables.Count!=60||
+            f.Hit!=null||f.Session!=null||f.ContactFreeze<0||f.ContactFreeze>(normal?43:casting&&f.State==1010?11:Match?.Jump?.Connected==true?10:9)||f.Variables.Count!=60||
             held!=(f.State==5900)||(normal||f.State is 200 or 201 or 205)!=(f.Attack!=null)||
             (ko?f.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150): (f.State is 5000 or 5001)!=Reaction.HasValue)||(!free&&f.State is 10 or 11 or 12 or 120 or 130 or 131 or 140)!=Guard.HasValue||
             (f.State is 150 or 151 or 152 or 153)!=GuardHit.HasValue||
@@ -58,7 +63,7 @@ public sealed partial record SourceOwnedRound
             GuardHit is {} gh&&(gh.Reaction.State!=f.State||gh.Reaction.Time!=f.Time)||
             Reaction is {} rx&&(rx.Reaction.State!=f.State||rx.Reaction.Time!=f.Time)||
             SwitchAlive||SwitchTicks!=0||Countdown is <0 or >5||Countdown>0&&(Control||f.Power!=(Match?.OpeningPower??0)||Damage!=0||Starts!=0)||
-            Starts<0||Starts>n||Cancels<0||Cancels>Starts||Hits<0||Blocks<0||Hits+Blocks>Starts||
+            Starts<0||Starts>n||Cancels<0||Cancels>Starts||Hits<0||Blocks<0||(long)Hits+Blocks>Starts+extraContacts||
             Received<0||Blocked<0||LastContact>=n||LastContact< -1||(Hits+Blocks==0)!=(LastContact==-1)||
             d.FrozenTicks<0||d.FrozenTicks>n||d.AttackPauseTicks<0||d.AttackPauseTicks>(bank!=null?43:9)||
             d.Down&&h.LastDirection!=-1&&!(bank!=null&&h.LastDirection==0)||h.LastDirection is < -1 or >1||h.LastForwardFrame< -1||h.LastBackFrame< -1||
@@ -70,15 +75,15 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Invalid mixed session root or input projection.");
         if(Foreign)
         {
-            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
+            if(f.Owned!=null||f.Variables[20]!=0||(win?f.State!=184:!ko&&!normal&&!casting&&f.State is not(5900 or 192 or 0 or 20 or 200 or 201 or 850 or 5000 or 5001
                 or 10 or 11 or 12 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
-                f.ContactFreeze>0&&f.Attack==null)
+                f.ContactFreeze>0&&f.Attack==null&&!(casting&&f.State==1010))
                 throw new ArgumentException("Public pose or attack ownership drift.");
         }
         else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&!normal&&Match?.Jump?.Connected!=true||
             d.FrozenTicks!=0&&bank==null&&Match?.AirHitFrame is not >=0||
             (!ko&&(win?f.State is not(181 or 182):Match?.Jump!=null?
-                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):!normal&&!free&&!captured&&!recovering&&f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153)))||
             o.Ticks!=n||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||
@@ -89,12 +94,74 @@ public sealed partial record SourceOwnedRound
             throw new ArgumentException("Owned pose, global or display drift.");
     }
 
+    // A successful TargetState changes state ownership on the acquisition
+    // tick. Only the subsequent ChangeAnim2 grants foreign AIR authority.
+    // The source host validates the precise controller and AIR clocks.
+    private int CheckSpecialSeat(SourceActualNeutralHostState h,int seat,bool captured,bool recovering)
+    {
+        var m=Match!;
+        var s=m.Special!;
+        var f=h.Root;
+        if(m.Normals==null||s.Owner!=SourceSpecialBody.Digest||s.Seat!=seat||s.Command==null||
+           s.StateOwner!=(captured?1-seat:seat)||s.AirOwner!=(captured&&f.Time>0?1-seat:seat)||
+           s.Bound&&(!captured||f.Time==0)||s.Recovery!=null&&!recovering||
+           s.Attack!=null&&!Foreign||s.AllImmune is <0 or >4||
+           !SourceFloat32.Finite(s.PositionY)||!SourceFloat32.Finite(s.VelocityY)||
+           !recovering&&(s.VelocityY!=0||!captured&&s.PositionY!=0)||
+           (captured||recovering||f.State is 1010 or 1012)&&
+              (Control||m.Clock.Phase!=2||m.Lethal!=null||m.Jump!=null||Duel!.Crossing!=null)||
+           captured&&(f.Time==0?f.Animation is not (0 or 5011)||s.PositionY!=0:
+              f.Animation!=1013||f.AirTime!=f.Time)||
+           s.Recovery is {} r&&(f.State is not (5100 or 5101 or 5110 or 5120)||r.ActiveTicks<1||
+              r.ActiveTicks>h.Frame||r.Facing!=f.Facing||r.PositionY!=s.PositionY||r.VelocityY!=s.VelocityY||
+              r.AllImmune!=s.AllImmune||r.FallCount!=(f.State==5120?0:1)))
+            throw new ArgumentException("Invalid special owner, borrowed animation or recovery cursor.");
+
+        SourceTargetIdentity Root(int id)=>new(id,0,0,id,RoundSerial:m.Clock.Number);
+        if(s.Relation is {} link&&(link.AcquiredFrame<m.Clock.StartFrame||link.AcquiredFrame>=h.Frame||
+           link.AcquiredFrame>LastContact||link!=new SourceTargetRelation(Root(seat),Root(1-seat),link.AcquiredFrame)||
+           link.AcquiredFrame!=LastContact&&
+           !(s.Attack is {Origin:230,Contacts:[{Guarded:false}]}&&m.Normals.Contacts.LastOrDefault().Frame==link.AcquiredFrame||
+             s.Attack is {Contacts:[{Guarded:true} first,{Guarded:true}]}&&first.Frame==link.AcquiredFrame)))
+            throw new ArgumentException("Unproved special target relation.");
+        if(s.Attack is not {} a)return 0;
+        if(a.Entry<m.Clock.StartFrame||a.Entry>=h.Frame||a.Origin is not (12 or 230)||Starts<1||
+           a.Released< -1||a.Released>=h.Frame||a.Contacts.Count>2||
+           a.Contacts.Count==2&&a.Contacts.Any(c=>!c.Guarded)||
+           a.Released>=0&&(a.Contacts.Count!=1||a.Contacts[0].Guarded||a.Released<=a.Contacts[0].Frame))
+            throw new ArgumentException("Invalid special attack history.");
+        int prior=a.Entry-1,guards=0;
+        foreach(var c in a.Contacts)
+        {
+            if(c.Frame<=prior||c.Frame>=h.Frame||c.Site<=0||c.Tick<1)
+                throw new ArgumentException("Unordered special contacts.");
+            if(c.Guarded)guards++;
+            prior=c.Frame;
+        }
+        if(guards>Blocks||a.Contacts.Count-guards>Hits||a.Contacts.Count>0&&LastContact!=prior)
+            throw new ArgumentException("Special contact count or payment drift.");
+        // Two separate guarded activations may share one special start.
+        return a.Contacts.Count==2?1:0;
+    }
+
     private static void CheckDuelPair(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
     {
         var x=a.OwnedRound!;var y=b.OwnedRound!;
         if(x.Duel==null||y.Duel==null||x.Foreign==y.Foreign||x.Duel.RollOwner!=y.Duel.RollOwner)
             throw new ArgumentException("Mixed seat or crossing authority.");
         float gap=(BitConverter.UInt32BitsToSingle(b.Root.PositionX)-BitConverter.UInt32BitsToSingle(a.Root.PositionX))*a.Root.Facing;
+        var (capture,_)=GrappleGeometry(a,b);
+        if(capture)return;
+        // After SelfState the attacker is still facing away until its first
+        // idle action. Both roots have already recovered normal push widths.
+        var peer=x.Foreign?a:b;
+        var receiver=x.Foreign?b:a;
+        if(peer.Root.State==1012&&receiver.OwnedRound!.Match?.Special?.Recovery!=null)
+        {
+            if(peer.Root.Facing!=receiver.Root.Facing||(x.Foreign?-gap:gap)<34)
+                throw new ArgumentException("Unproved post-release orientation or spacing.");
+            return;
+        }
         if((x.Foreign?x:y).Duel!.Crossing is {} cursor)
         {
             if((x.Foreign?b:a).Root.PositionX!=cursor.Opponent||!cursor.NoPush&&Math.Abs(gap)<34)

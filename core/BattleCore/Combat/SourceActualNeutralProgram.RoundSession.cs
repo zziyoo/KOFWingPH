@@ -15,6 +15,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record DuelLibrary(SourceDuelContact Contact,SourceOwnedGuard OwnGuard,
         SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
     {
+        internal SpecialLibrary? Special {get;init;}
         internal GroundLibrary? Ground {get;init;}
         internal SourceJump? Air {get;init;}
 
@@ -22,6 +23,13 @@ public sealed partial class SourceActualNeutralProgram
         // terms (checked at load). A contact is payable on the next action.
         internal void ValidateLedger(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
         {
+            if((a.OwnedRound!.Match?.Special!=null)!=(Special!=null)||
+               (b.OwnedRound!.Match?.Special!=null)!=(Special!=null))
+                throw new ArgumentException("Unmatched special session.");
+            var receipt=(a.OwnedRound.Foreign?a:b).OwnedRound!.Match?.Special?.Attack;
+            if(Special!=null)ValidateSpecial(Special,a.OwnedRound.Foreign?a:b,a.OwnedRound.Foreign?b:a);
+            int grabs=receipt?.Contacts.Count(c=>!c.Guarded)??0;
+            int guards=receipt?.Contacts.Count(c=>c.Guarded)??0;
             void Verify(SourceActualNeutralHostState actor,SourceActualNeutralHostState target)
             {
                 var x=actor.OwnedRound!;
@@ -30,8 +38,8 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Ground command and receipt libraries must match the session.");
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
-                int Blocks(SourceOwnedRound d)=>d.Blocked-(d.GuardHit is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Foreign?0:grabs)-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
+                int Blocks(SourceOwnedRound d)=>d.Blocked-(d.Foreign?0:guards)-(d.GuardHit is {ActiveTicks:0}&&d.Duel!.OriginState!=1010?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
                 int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
@@ -50,6 +58,31 @@ public sealed partial class SourceActualNeutralProgram
                             power+=h.ReceivePower-other.ReceivePower;
                         }
                         else power+=h.AttackPower-own.AttackPower;
+                    }
+                }
+                if(receipt!=null)
+                {
+                    var lib=Special!;
+                    if(x.Foreign)
+                    {
+                        power+=lib.Body.EntryPower;
+                        frozen-=grabs*Math.Max(0,own.Pause-1)+guards*Math.Max(0,own.GuardPause-1);
+                    }
+                    foreach(var c in receipt.Contacts)
+                    {
+                        var h=lib.Body.Guard(c.Site).Payment;
+                        if(c.Guarded)
+                        {
+                            if(x.Foreign)frozen+=Math.Max(0,h.GuardPause-1);
+                            if(actor.Frame<=c.Frame+1)continue;
+                            power+=x.Foreign?h.GuardAttackPower:h.GuardReceivePower;
+                            if(!x.Foreign)damage+=h.Damage;
+                        }
+                        else
+                        {
+                            if(x.Foreign&&actor.Frame>c.Frame+1)power+=lib.Throw.OwnerPower;
+                            if(!x.Foreign&&receipt.Released>=0)damage+=lib.Throw.ThrowDamage;
+                        }
                     }
                 }
                 bool latestNormal=false;
@@ -89,7 +122,7 @@ public sealed partial class SourceActualNeutralProgram
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
                     x.Duel.OriginState!=0&&!latestNormal&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
                         !(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
-                        x.Duel.OriginState is not(200 or 201)))
+                        x.Duel.OriginState is not(200 or 201)&&!(x.Duel.OriginState==1010&&grabs+guards>0)))
                     throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
             }
             Verify(a,b);Verify(b,a);
@@ -97,9 +130,14 @@ public sealed partial class SourceActualNeutralProgram
 
         // The defender's immutable receipt identifies the original HitDef
         // even after the attack has returned to idle or been cancelled.
+        internal SourceGroundHit? SpecialGuard(SourceOwnedRound d)=>
+            Special!=null&&d.Duel!.OriginState==1010&&d.Match!.Special!.GuardSite!=0?
+                Special.Body.Guard(d.Match.Special.GuardSite) with{Fall=false,P2State=0}:null;
+
         internal SourceOwnedHitDef Incoming(SourceOwnedRound defender)
         {
             var d=defender.Duel!;
+            if(SpecialGuard(defender) is {} guard)return guard.Payment;
             if(defender.Foreign&&d.OriginState==600&&Air!=null)return Air.AirHit;
             if(Ground?.Incoming(defender.Foreign,d.OriginState) is {} hit)return hit.Payment;
             return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
@@ -142,9 +180,9 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
-    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State==600?"A":
-        f.State is 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Special?.Recovery!=null?"L":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
+    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State is 600 or 1010 or 1012?"A":
+        f.State is 1013 or 1014 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
@@ -194,7 +232,7 @@ public sealed partial class SourceActualNeutralProgram
             if(d.MoveContact!=1+jump.ActiveTicks-jump.ContactTick||d.Guarded)
                 throw new ArgumentException("Aerial contact window drift.");
         }
-        else if(d.MoveContact!=0)
+        else if(d.MoveContact!=0&&!(s.Special!=null&&f.State is 1010 or 1012))
             throw new ArgumentException("Inactive attack retained a contact window.");
         // A collision queues 5000, but its header clears the previous
         // velocity at the following action, not during collision itself.
@@ -202,7 +240,7 @@ public sealed partial class SourceActualNeutralProgram
             d.Duel.StruckState is not(0 or 5001)&&!(s.Ground?.Incoming(d.Foreign,d.Duel.OriginState)!=null&&
                 d.Duel.StruckState is 120 or 130 or 131)||d.Duel.StruckState==0&&f.VelocityX!=0))
             throw new ArgumentException("Receiver entry velocity or prior state drift.");
-        var extended=s.Ground?.Incoming(d.Foreign,d.Duel!.OriginState);
+        var extended=s.SpecialGuard(d)??s.Ground?.Incoming(d.Foreign,d.Duel!.OriginState);
         if(d.Reaction is {} receipt&&extended!=null)s.Ground!.Receiver.Validate(d.Foreign,receipt,extended);
         else if(d.Reaction is {} rx&&!d.Foreign)
         {

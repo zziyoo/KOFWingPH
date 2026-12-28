@@ -33,6 +33,8 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
     IReadOnlyList<SourceMatchSpark> Sparks,int OpeningPower=0,int FlashTime=-1,int LastDown=-1,SourceKnockoutFrame? Knockout=null,SourceJumpFrame? Jump=null)
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceSpecialBank? Special {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNormalBank? Normals {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? AirOwner {get;init;}
@@ -63,6 +65,18 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
 
     internal FighterState Project(FighterState f)
     {
+        if(Special is {} b)
+        {
+            if(b.StateOwner!=b.Seat)
+                return f with{LogicState=FighterLogicState.Thrown,
+                    PositionY=SourceFloat32.Project(SourceFloat32.Negate(b.PositionY))};
+            if(b.Recovery is {} live)
+                return f with{LogicState=f.SourceActualNeutralHost!.Root.State==5120?
+                    FighterLogicState.Wakeup:FighterLogicState.Knockdown,
+                    PositionY=SourceFloat32.Project(SourceFloat32.Negate(live.PositionY)),
+                    VelocityY=SourceFloat32.Project(SourceFloat32.Negate(live.VelocityY)),
+                    StunRemainingFrames=Math.Max(1,live.DownTime)};
+        }
         if(Jump is {} jump)
         {
             var body=f.SourceActualNeutralHost!.Root;

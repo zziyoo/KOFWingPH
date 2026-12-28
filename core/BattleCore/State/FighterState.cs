@@ -433,7 +433,10 @@ public readonly record struct FighterState(
                 throw new InvalidOperationException(
                     $"角色 {Id} 处于空中状态 {LogicState} 但携带地面击退摩擦 {KnockbackFriction}。");
         }
-        else if (sourceFall is {Posture:"L"} && LogicState==FighterLogicState.Knockdown)
+        else if (LogicState==FighterLogicState.Knockdown &&
+                 (sourceFall is {Posture:"L"} ||
+                  SourceActualNeutralHost is {Root.State:5100 or 5101 or 5110 or 5120,
+                      OwnedRound:{Foreign:false,Match.Special.Recovery:not null}}))
         {
             if (JumpKind!=Combat.JumpKind.None || KnockbackFriction!=FixedPoint.Zero)
                 throw new InvalidOperationException("Inconsistent source bounce projection.");

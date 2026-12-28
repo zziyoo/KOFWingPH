@@ -131,6 +131,8 @@ public sealed partial class SourceActualNeutralProgram
                     "animtime" when GroundTime(f) is float ground=>ground,
                     "animtime" when Data.Match?.OwnedKnockout!=null&&f.Animation>=5000=>
                         (float)program._match!.OwnedKo!.AnimTime(f.Animation,f.AirTime),
+                    "pos y" when (Borrowed||Data.Match?.Special?.Recovery!=null)=>F(Data.Match!.Special!.PositionY),
+                    "vel y" when (Borrowed||Data.Match?.Special?.Recovery!=null)=>F(Data.Match!.Special!.VelocityY),
                     "pos y" when Data.Match?.Jump is {} jump=>F(jump.PositionY),
                     "vel y" when Data.Match?.Jump is {} leap=>F(leap.VelocityY),
                     "animtime" when Data.Match?.Jump!=null&&f.Animation is >=40 and <=47 or 600=>
@@ -200,7 +202,18 @@ public sealed partial class SourceActualNeutralProgram
             {
                 int index=(int)N(0)-1,offset=(int)N(1);
                 int tick;
-                if(Session?.Ground is {} g&&GroundTime(f)!=null)
+                if(Session?.Special is {} sp&&f.Animation==1013)
+                {
+                    if(index<0||index>=sp.Throw.Elements(f.Animation))return 0f;
+                    tick=sp.Throw.ElementTime(f.Animation,f.AirTime,index+1);
+                }
+                else if(Data.Match?.Special?.Recovery!=null)
+                {
+                    var landing=Session!.Special!.Landing;
+                    if(index<0||index>=landing.Elements(f.Animation))return 0f;
+                    tick=landing.ElementTime(f.Animation,f.AirTime,index+1);
+                }
+                else if(Session?.Ground is {} g&&GroundTime(f)!=null)
                 {
                     int id=IsNormal(f.State)?f.State:f.PreviousState;
                     if(SourceCrouch.IsPose(f.Animation))
@@ -372,6 +385,11 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(Data.Match is {} match)
             {
+                if(Borrowed||match.Special?.Recovery!=null)
+                {
+                    f=AdvanceTarget(f,enemy);
+                    if(f.State!=0)return f;
+                }
                 if(HandlesGround(f.State))
                 {
                     f=AdvanceGround(f,enemy,requests);
@@ -500,7 +518,8 @@ public sealed partial class SourceActualNeutralProgram
             int previousDuration=0;
             if(f.Time==0&&Session?.Ground is {} groundBodies)
             {
-                if(f.PreviousState==12&&f.Animation==12)previousDuration=groundBodies.Crouch.Duration(false,12);
+                if(f.PreviousState==5120&&Session.Special!=null)previousDuration=Session.Special.Landing.Duration(f.Animation);
+                else if(f.PreviousState==12&&f.Animation==12)previousDuration=groundBodies.Crouch.Duration(false,12);
                 else if(IsNormal(f.PreviousState)&&groundBodies.Moves.Animation(true,f.PreviousState)==f.Animation)
                     previousDuration=groundBodies.Moves.Duration(true,f.PreviousState);
                 else if(f.PreviousState==5001&&GroundIncoming!=null)
