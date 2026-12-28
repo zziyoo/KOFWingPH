@@ -43,7 +43,7 @@ public sealed partial class BattleSimulation
     {
         var source=_ownedBattle??throw new ArgumentException("Missing first-round source.");
         int toward=source.HasRoundSession&&p1X>p2X?-1:1;
-        return CommitOwned(source.FirstRoundSeat(toward,p1X,_foreignSeat==0),source.FirstRoundSeat(-toward,p2X,_foreignSeat==1),SourceRandomState.Begin(seed));
+        return CommitOwned(source.FirstRoundSeat(toward,p1X,_foreignSeat==0,0),source.FirstRoundSeat(-toward,p2X,_foreignSeat==1,1),SourceRandomState.Begin(seed));
     }
 
     private BattleState CommitOwned(SourceActualNeutralHostState a,SourceActualNeutralHostState b,SourceRandomState random)
@@ -52,12 +52,15 @@ public sealed partial class BattleSimulation
         float left=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MinX));
         float right=BitConverter.UInt32BitsToSingle(SourceFloat32.FromFixed(_stage.MaxX));
         float x=BitConverter.UInt32BitsToSingle(a.Root.PositionX),y=BitConverter.UInt32BitsToSingle(b.Root.PositionX);
-        if(source.HasRoundSession&&x>y)(x,y)=(y,x);
+        var (capture,wallSeat)=SourceOwnedRound.GrappleGeometry(a,b);
+        bool lethal=a.OwnedRound?.Match?.Lethal!=null||b.OwnedRound?.Match?.Lethal!=null;
+        int marginX=lethal||wallSeat==0?0:32, marginY=lethal||wallSeat==1?0:32;
         int minimum=source.SourceFront+(source.Foreign??source).SourceFront+(source.HasRoundSession?1:26);
         bool suppressed=source.HasCrossing&&(a.OwnedRound!.Duel!.Crossing?.NoPush==true||b.OwnedRound!.Duel!.Crossing?.NoPush==true);
-        int margin=a.OwnedRound?.Match?.Lethal!=null||b.OwnedRound?.Match?.Lethal!=null?0:32;
-        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+margin||y>right-margin||!suppressed&&y-x<minimum ||
-            x< -600 || y>600)
+        float gap=source.HasRoundSession?Math.Abs(y-x):y-x;
+        if(!float.IsFinite(x)||!float.IsFinite(y)||x<left+marginX||x>right-marginX||
+            y<left+marginY||y>right-marginY||!suppressed&&!capture&&gap<minimum||
+            Math.Abs(x)>600||Math.Abs(y)>600)
             throw new ArgumentException("Unproved near, wall or contact geometry.");
         string digest=SourceOwnedRound.Digest(a,b,random);
         FighterState Seat(SourceActualNeutralHostState h,int id)=>
@@ -97,7 +100,7 @@ public sealed partial class BattleSimulation
             r.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,
                 "sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
                 "payment"=>BattleEventType.Hit,"block"=>BattleEventType.Blocked,_=>throw new ArgumentException("Unknown battle event.")},
-            r.Seat,r.Kind is "payment" or "block"?1-r.Seat:r.Seat,"source-state-"+r.State,r.Kind=="payment"?r.Group:0)
+            r.Seat,r.Kind is "payment" or "block"?1-r.Seat:r.Seat,"source-state-"+r.State,r.Kind is "payment" or "block"?r.Group:0)
             {ActualSound=r.Kind=="sound"?new ActualSourceSoundCue(r.Group,r.Sample,r.Channel,r.Site):null,
              ActualAux=r.Aux}).ToList();
         if(next.Round.WinnerFighterId is int winner)

@@ -9,7 +9,7 @@ namespace NewKOF.BattleCore.Combat;
 /// The scheduler supplies globals, life and power, KO voice and round clock.
 /// Controller persistence and the landing effect can both be reconstructed
 /// from the original contact and the active tick.</summary>
-internal sealed class SourceOwnedKnockout
+internal sealed partial class SourceOwnedKnockout
 {
     internal const string Digest="3609E86545ABDE70CD58527E5B13BDE499A4868E371D9E3765AF238145C7E0E8";
     internal string ArchiveSha256 {get;}
@@ -81,6 +81,11 @@ internal sealed class SourceOwnedKnockout
         FallY=Read("fallY");
         if(!c.GetProperty("inheritFallX").GetBoolean()||Bits(attack.GetProperty("yAccel").GetSingle())!=YAccel)
             throw new ArgumentException("Unproved aerial hit acceleration or bounce.");
+        LoadProgram(d);
+    }
+
+    private void LoadProgram(JsonElement d)
+    {
         foreach(var row in d.GetProperty("animations").EnumerateArray())
             _tracks.Add(Int(row,"action"),row.GetProperty("durations").Deserialize<int[]>()!);
         foreach(var row in d.GetProperty("program").GetProperty("bodies").EnumerateArray())
@@ -189,7 +194,7 @@ internal sealed class SourceOwnedKnockout
         if(kind=="symbol")return op switch
         {
             "ishelper" or "canrecover" or "command"=>_=>0,
-            "alive"=>m=>Flag(m.Age==0),
+            "alive"=>m=>Flag(m.Living||m.Age==0),
             "matchover"=>m=>Flag(m.MatchOver),
             "hitfall"=>_=>1,
             "anim"=>m=>m.Animation,
@@ -249,7 +254,7 @@ internal sealed class SourceOwnedKnockout
         throw new ArgumentException("Unknown KO expression.");
     }
 
-    private sealed class Runner
+    private sealed partial class Runner
     {
         internal readonly SourceOwnedKnockout Program;
         internal readonly bool MatchOver;
@@ -278,6 +283,7 @@ internal sealed class SourceOwnedKnockout
         {
             // Only the final body receives a time/motion tick. PosFreeze and
             // earlier velocity writes survive same-action state transfers.
+            if(Living)BeginRecoveryTick();
             bool freeze=false,immune=false;
             for(int depth=0;;depth++)
             {
@@ -309,6 +315,11 @@ internal sealed class SourceOwnedKnockout
                         case "changestate":
                             int next=Number("value");
                             _previous=State;State=next;Time=0;transfer=true;
+                            if(Living&&next==0)
+                            {
+                                ReturnControl(Number("ctrl"));
+                                return;
+                            }
                             break;
                         case "statetypeset":
                             _posture=p.GetProperty("statetype").GetString()!.ToUpperInvariant();
@@ -355,16 +366,29 @@ internal sealed class SourceOwnedKnockout
                             Aux("gamemakeanim",Number("value"),Number("under"),Offset(0),Offset(1));
                             break;
                         case "nothitby":
-                            immune=p.GetProperty("value").GetString()=="SCA"&&Number("time")==1;
+                            if(Living)
+                            {
+                                int duration=Number("time"),mask=Int(p,"mask"),slot=Int(p,"slot");
+                                Exclude(slot,mask,duration);
+                                Aux("nothitby",duration,mask,slot);
+                            }
+                            else immune=p.GetProperty("value").GetString()=="SCA"&&Number("time")==1;
+                            break;
+                        case "hitfallset" when Living:
+                            int fall=Number("value");
+                            SetFall(fall);
+                            Aux("hitfallset",fall);
                             break;
                         case "hitfalldamage":case "fallenvshake":case "null":
-                            // Pinned standing HitDef has zero fall damage and shake duration.
+                            // Both linked receipts have zero fall damage and shake duration.
                             break;
                         default:throw new ArgumentException("Unexpected owned KO controller.");
                     }
                     if(transfer)break;
                 }
-                if(!transfer)break;
+                if(transfer)continue;
+                if(Living&&TryGetUp())continue;
+                break;
             }
             if(State==5150&&!immune)throw new ArgumentException("Missing terminal SCA exclusion.");
             if(!freeze)
@@ -377,6 +401,7 @@ internal sealed class SourceOwnedKnockout
             if(Shake==0)Hit=Math.Max(-1,Hit-1);
             if(Program.AnimTime(Animation,Tick)==0)Tick=0;
             Tick++;Time++;Age++;
+            if(Living)FinishRecoveryTick();
         }
     }
 }

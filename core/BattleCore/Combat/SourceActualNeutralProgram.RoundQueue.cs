@@ -82,7 +82,8 @@ public sealed partial class SourceActualNeutralProgram
             if(_session!=null)
             {
                 cmd[i]=new(StringComparer.Ordinal);
-                hosts[i]=PrepareDuel(host,previous[other],raw,phase,remaining,cmd[i]);
+                hosts[i]=_session.Special!=null?PrepareSpecial(host,previous[other],raw,phase,remaining,cmd[i]):
+                    PrepareDuel(host,previous[other],raw,phase,remaining,cmd[i]);
                 roots[i]=hosts[i].Root;
                 pass[i]=new(this,i,hosts[i],phase,random,requests,Append,()=>pass[other].Data);
                 continue;
@@ -144,6 +145,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 roots[i]=p.Data.Foreign ? p.ActRival(roots[i],roots[j],cmd[i]) :
                     ActRoot(roots[i],roots[j],cmd[i],i,frame,null,Foreign?.SourceFront??SourceFront,random,trace,battle:p);
+                if(p.ReleaseDamage!=0)roots[j]=p.Transfer(roots[j],pass[j]);
                 if(p.Data.Match?.Defense!=null)
                     p.ApplyDefense(roots[i]);
                 // Native life and power commit at the end of each root
@@ -155,7 +157,7 @@ public sealed partial class SourceActualNeutralProgram
                     bool guarded=own.GuardHit!=null;
                     var hit=_session?.Incoming(own)??lib.Normal.HitFor(previous[j].Root.PreviousState);
                     roots[i]=roots[i] with{Power=roots[i].Power+(guarded?hit.GuardReceivePower:hit.ReceivePower)};
-                    int damage=guarded?0:_session!=null?_session.Contact.Damage(own.Foreign,hit.Damage):
+                    int damage=guarded?(own.Duel?.OriginState==1010?hit.Damage:0):_session!=null?_session.Contact.Damage(own.Foreign,hit.Damage):
                         own.Foreign?_duel!.Contact.Damage(hit.Damage):hit.Damage;
                     if(own.Match?.Lethal is {ActiveTicks:0})
                     {
@@ -265,6 +267,7 @@ public sealed partial class SourceActualNeutralProgram
             pass[i].Aux(200,attack.HitDefSite,guarded?"guardspark":"hitspark",
                 guarded?h.GuardSpark:h.Spark,h.SparkX,h.SparkY,j);
         }
+        if(_session?.Special!=null)MaintainTargets(pass,roots,frame);
         if(_match!=null)
         {
             int actor=pass[0].Data.Foreign?1:0;

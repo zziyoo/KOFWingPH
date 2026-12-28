@@ -71,6 +71,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record MatchLibrary(JsonElement Timing,JsonElement Owned,JsonElement Peer,
         SourceKnockout Knockout,SourceVictory Victory,SourceJump Jump)
     {
+        internal SpecialLibrary? Special {get;init;}
         internal GroundLibrary? Ground {get;init;}
         internal SourceOwnedKnockout? OwnedKo {get;init;}
         internal SourcePeerVictory? PeerVictory {get;init;}
@@ -131,7 +132,7 @@ public sealed partial class SourceActualNeutralProgram
             var c=saved.Clock;
             if(!c.Over||MatchOver(c)||c.Number!=1)
                 throw new ArgumentException("No further source round.");
-            var reset=program.FirstRoundSeat(saved.StartFacing,F(saved.StartX),old.Foreign);
+            var reset=program.FirstRoundSeat(saved.StartFacing,F(saved.StartX),old.Foreign,saved.Special?.Seat??0);
             int[] vars=h.Root.Variables.ToArray();
             int count=(old.Foreign?Peer:Owned).GetProperty("persist").GetInt32();
             Array.Clear(vars,0,count);
@@ -212,7 +213,8 @@ public sealed partial class SourceActualNeutralProgram
             bool incoming=d.Reaction is {ActiveTicks:0}||d.GuardHit is {ActiveTicks:0}||
                 d.Match!.OwnedKnockout is {ActiveTicks:0};
             var owner=f.Owned!;
-            uint fall=d.Match!.OwnedKnockout!=null&&f.State is 5100 or 5101 or 5110 or 5150
+            uint fall=d.Match!.Special?.Recovery?.FallCount==1?Special!.Landing.FallDefense:
+                d.Match!.OwnedKnockout!=null&&f.State is 5100 or 5101 or 5110 or 5150
                 ?OwnedKo!.FallDefense:Bits(1);
             float active=!owner.DefenseMulDelay||!incoming&&MoveType(f)=="H"?F(owner.CustomDefense):1;
             return new(Bits(100f*active*F(fall)/100f),fall);
@@ -228,6 +230,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unproved input or spark history.");
             foreach(var spark in m.Sparks)
             {
+                bool special=m.Special?.Attack?.Contacts.Any(x=>x.Frame==spark.Birth)==true;
                 var normal=m.Normals?.Contacts.SingleOrDefault(x=>x.Frame==spark.Birth);
                 if(normal is {State:>0} item)
                 {
@@ -236,12 +239,14 @@ public sealed partial class SourceActualNeutralProgram
                         throw new ArgumentException("Normal spark mismatch.");
                 }
                 if(spark.Birth<=prior||spark.Birth<m.Clock.StartFrame||spark.Birth>d.LastContact||
-                   h.Frame-spark.Birth>spark.Duration||spark.Duration!=(normal is {State:>0}?
+                   h.Frame-spark.Birth>spark.Duration||spark.Duration!=(special?Special!.Body.Lifetime(spark.Action):normal is {State:>0}?
                        Ground!.Moves.SparkDuration(!d.Foreign,spark.Action):Lifetime(Spark(d.Foreign,spark.Action))))
                     throw new ArgumentException("Invalid active spark.");
                 prior=spark.Birth;
             }
-            if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact)
+            if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact&&
+                m.Special?.Attack?.Contacts.Any(x=>x.Frame==d.LastContact&&x.Guarded&&
+                h.Frame-x.Frame>Special!.Body.Lifetime(Special.Body.Guard(x.Site).Payment.GuardSpark))!=true)
                 throw new ArgumentException("Missing recent spark.");
             if(m.Knockout is {} ko)Knockout.Validate(f,ko);
             if(m.Defense!=null&&(d.Foreign||OwnedKo==null||m.Defense!=Defense(f,d)))

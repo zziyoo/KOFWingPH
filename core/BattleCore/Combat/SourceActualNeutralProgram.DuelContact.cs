@@ -44,6 +44,11 @@ public sealed partial class SourceActualNeutralProgram
         var target=roots[j];
         bool owned=!pass[i].Data.Foreign;
         float gap=(F(target.PositionX)-F(src.PositionX))*src.Facing;
+        if(!owned&&lib.Special!=null&&src.State is 1010 or 1012)
+        {
+            SpecialContact(i,j,roots,pass,cmd,frame,requests,gap);
+            return;
+        }
         var jump=pass[i].Data.Match?.Jump;
         var air=jump?.Air;
         if(src.State==600&&(!owned||air==null||gap<_match!.Jump.MinimumGap||target.Facing!=-src.Facing||

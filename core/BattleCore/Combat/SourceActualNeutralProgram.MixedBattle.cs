@@ -54,14 +54,15 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    internal SourceActualNeutralHostState FirstRoundSeat(int facing,float position,bool foreign)
+    internal SourceActualNeutralHostState FirstRoundSeat(int facing,float position,bool foreign,int seat=0)
     {
         var h=BattleEntry(facing,position);
         if(_duel==null)return h;
         return h with{Root=foreign?h.Root with{Owner=_duel.Peer.Owner,Owned=null}:h.Root,
             OwnedRound=new(){MixedOwner=HasRoundSession?SessionDigest:MixedBattleDigest,Foreign=foreign,
                 Match=_match==null?null:new(MatchDigest,_match.Start(1,0,0),h.Root.PositionX,facing,[])
-                    {Normals=_match.Ground==null?null:new(CommandsDigest,SourceGroundNormals.Digest,SourceCrouch.Digest,null,"S",[]),
+                    {Special=_match.Special==null?null:new(SourceSpecialBody.Digest,seat,seat,seat,new()),
+                     Normals=_match.Ground==null?null:new(CommandsDigest,SourceGroundNormals.Digest,SourceCrouch.Digest,null,"S",[]),
                      AirOwner=_match.Jump.HasAir?SourceJump.AirDigest:null,
                      PeerVictoryOwner=_match.PeerVictory==null?null:SourcePeerVictory.Digest,
                      OwnedKoOwner=_match.OwnedKo==null?null:SourceOwnedKnockout.Digest,
@@ -105,7 +106,7 @@ public sealed partial class SourceActualNeutralProgram
             var body=PeerProfile(f.State)??receiver;
             var next=body.ActRoot(f,enemy,commands,seat,frame,null,program.SourceFront,
                 random,trace,prelude:new(duel.Opening,round,Data.Control,Session!=null?this:null));
-            if(Session!=null&&!IsNormal(next.State)&&!IsNormal(f.State))
+            if(Session!=null&&next.State is not(1010 or 1012)&&f.State is not(1010 or 1012)&&!IsNormal(next.State)&&!IsNormal(f.State))
             {
                 if(next.Attack is {} attack && attack.EntryFrame==frame)
                     Data=Data with{Control=false,Starts=Data.Starts+1,Cancels=Data.Cancels+(f.Attack!=null?1:0),

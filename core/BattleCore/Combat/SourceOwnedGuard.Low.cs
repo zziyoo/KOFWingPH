@@ -169,7 +169,9 @@ public sealed partial class SourceOwnedGuard
             parts[3].Any(x => x is not ('0' or '1')))
             throw new ArgumentException("Invalid guard contact trace.");
         var pose = new SourceCommonGuardFrame(air, tick, parts[2], parts[2], air, tick, false);
-        ValidatePose(pose);
+        if(air==150&&parts[2]=="S"&&tick is >=1 and <=60&&normal?.GuardFlag=="ha")
+            pose=pose with{State=130};
+        else ValidatePose(pose);
         var c = f.Reaction.Contact;
         var current = BeginGuardHit(pose, c.Facing, Orient(c.GroundHitVelocityX, c.Facing), c.SlideTime, c.CtrlTime, shake, normal);
         foreach (char down in parts[3])
@@ -227,6 +229,18 @@ public sealed partial class SourceOwnedGuard
         var h=hit.Payment;
         return BeginGuardHit(guard,facing,BitConverter.SingleToUInt32Bits(h.Velocity),
             h.Slide,h.GuardCtrlTime,h.GuardShake,hit);
+    }
+
+    // A later activation interrupts an existing guard reaction. Preserve
+    // its outgoing AIR and clock through the new shake, including AIR 150.
+    internal SourceGuardClockFrame ReenterHit(SourceGuardClockFrame prior,int facing,SourceGroundHit hit)
+    {
+        var r=prior.Reaction;
+        if(r.State!=151||r.Animation!=150||r.Posture!="S"||prior.Shake!=0||hit.GuardFlag!="ha")
+            throw new ArgumentException("Unproved chained guard.");
+        var h=hit.Payment;
+        return BeginGuardHit(new(130,r.ControlTick,"S","S",r.Animation,r.ControlTick,false),
+            facing,BitConverter.SingleToUInt32Bits(h.Velocity),h.Slide,h.GuardCtrlTime,h.GuardShake,hit);
     }
 
     internal void ValidateHit(SourceGuardClockFrame frame,SourceGroundHit hit)=>ValidateGuardHit(frame,hit);

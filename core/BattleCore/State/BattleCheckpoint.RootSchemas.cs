@@ -15,7 +15,7 @@ public static partial class BattleCheckpoint
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
         bool ownedRoot=false,rugalOwned=false,rugalNormal=false,rugalContact=false,rugalRecovery=false,rugalIdle=false,rugalRepeat=false,rugalOpening=false,rugalOpeningActive=false,rugalSpecialOpening=false,rugalCrouch=false,rugalFarNormal=false,rugalFarContact=false,rugalFarSettlement=false,rugalFarRecovery=false,rugalFarReturn=false,rugalWide=false;
-        bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false;
+        bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false,airContact=false,peerVictory=false,groundNormals=false,special=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
@@ -43,6 +43,7 @@ public static partial class BattleCheckpoint
             actualMixedContact |= fighter.SourceActualNeutralHost?.MixedContact == true;
             actualMixedWhiff |= fighter.SourceActualNeutralHost?.MixedWhiff == true;
             actualMixedNeutral |= fighter.SourceActualNeutralHost?.MixedNeutral == true;
+            special |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Special!=null;
             groundNormals |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.Normals!=null;
             peerVictory |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.PeerVictoryOwner!=null;
             airContact |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.AirHitFrame!=null;
@@ -92,6 +93,7 @@ public static partial class BattleCheckpoint
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
         if (rugalOwned) return rugalWide?"Q104/C/ActualRugalWideNormalHost":rugalFarReturn?"Q103/C/ActualRugalFarReturnHost":rugalFarRecovery?"Q102/C/ActualRugalFarRecoveryHost":rugalFarSettlement?"Q101/C/ActualRugalFarSettlementHost":rugalFarContact?"Q100/C/ActualRugalFarContactHost":rugalFarNormal?"Q96/C/ActualRugalFarNormalHost":rugalCrouch?"Q90/C/ActualRugalCrouchSession":rugalSpecialOpening?(rugalOpeningActive?"Q88/C/ActualRugalSpecialOpeningActive":"Q88/C/ActualRugalSpecialOpeningHandoff"):rugalOpeningActive?"Q84/C/ActualRugalOpeningActive":rugalOpening?"Q83/C/ActualRugalOpeningHandoff":rugalRepeat?"Q81/C/ActualRugalRepeat":rugalIdle?"Q79/C/ActualRugalReturn":rugalRecovery?"Q78/C/ActualRugalFreeze":rugalContact?"Q77/C/ActualRugalContact":rugalNormal?"Q76/C/ActualRugalNormal":"Q75/C/ActualRugalOwned";
+        if (special) return "Q98/C/MixedSpecial";
         if (groundNormals) return "Q92/C/MixedGroundNormals";
         if (peerVictory) return "Q86/C/MixedPeerVictory";
         if (airContact) return "Q86/C/MixedAirContact";

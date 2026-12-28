@@ -104,6 +104,40 @@ public sealed partial record SourceOwnedRound(
             throw new ArgumentException("Owned rival meter or command drift.");
     }
 
+    // Only the captured seat may leave the ordinary near-wall domain. A
+    // one-frame TargetBind can lapse while the throw continues to hold the
+    // receiver in a borrowed state. Use ownership and the linked target here,
+    // not just the transient bind flag.
+    internal static (bool Capture,int WallSeat) GrappleGeometry(SourceActualNeutralHostState a,
+        SourceActualNeutralHostState b)
+    {
+        var x=a.OwnedRound;
+        var y=b.OwnedRound;
+        if(x?.Match?.Special==null&&y?.Match?.Special==null)return (false,-1);
+        if(x?.Match?.Special is not {} first||y?.Match?.Special is not {} second||
+           x.Foreign==y.Foreign||first.Seat!=0||second.Seat!=1)
+            throw new ArgumentException("Inconsistent special session seats.");
+        var owner=x.Foreign?a:b;
+        var target=x.Foreign?b:a;
+        var peer=x.Foreign?first:second;
+        var own=x.Foreign?second:first;
+        var attack=peer.Attack;
+        bool acquired=target.Root.State==1013;
+        bool released=attack is {Released:>=0};
+        bool throwing=owner.Root.State==1012;
+        bool landing=own.Recovery!=null;
+        if(acquired&&(!throwing||released||target.Root.Time!=owner.Root.Time||
+                own.StateOwner!=peer.Seat||attack?.Contacts is not [{Guarded:false}])||
+           throwing&&!acquired&&(!landing||target.Root.State is not (5100 or 5101))||
+           landing&&(!released||own.Recovery!.ActiveTicks!=target.Frame-attack!.Released)||
+           (acquired||landing&&target.Root.State!=5120)&&peer.Relation?.Target?.Seat!=own.Seat||
+           landing&&target.Root.State==5120&&peer.Relation!=null)
+            throw new ArgumentException("Invalid grapple pairing, release or target lifetime.");
+        bool capture=acquired&&target.Root.Time>0;
+        bool atWall=capture||landing||released&&target.Root is {State:0,PreviousState:5120};
+        return (capture,atWall?own.Seat:-1);
+    }
+
     // Corruption check over both immutable roots and the random cursor. It
     // complements structural validation and is not a signature or a replay.
     internal static string Digest(SourceActualNeutralHostState a,SourceActualNeutralHostState b,SourceRandomState rng)
