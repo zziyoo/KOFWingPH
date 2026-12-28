@@ -15,6 +15,8 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record DuelLibrary(SourceDuelContact Contact,SourceOwnedGuard OwnGuard,
         SourcePeerGuard PeerGuard,SourceActualNeutralProgram Near)
     {
+        internal SourceJump? Air {get;init;}
+
         // Near and far variants on each side have identical economic
         // terms (checked at load). A contact is payable on the next action.
         internal void ValidateLedger(SourceActualNeutralHostState a,SourceActualNeutralHostState b)
@@ -30,10 +32,28 @@ public sealed partial class SourceActualNeutralProgram
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
                 int frozen=(x.Hits*Math.Max(0,own.Pause-1)+x.Blocks*Math.Max(0,own.GuardPause-1))-actor.Root.ContactFreeze;
-                if(x.Damage!=Math.Min(x.Foreign?1200:1500,Hits(x)*Contact.Damage(x.Foreign,other.Damage))||
+                int damage=Hits(x)*Contact.Damage(x.Foreign,other.Damage);
+                if((x.Foreign?y:x).Match?.AirHitFrame is >=0 and int edge)
+                {
+                    var h=Air?.AirHit??throw new ArgumentException("Missing aerial authority.");
+                    if(!x.Foreign)frozen+=h.Pause-1-Math.Max(0,own.Pause-1);
+                    // Attack and receiver power are committed in different
+                    // queue slots on the first action following contact.
+                    if(actor.Frame>edge+1)
+                    {
+                        if(x.Foreign)
+                        {
+                            damage+=Contact.Damage(true,h.Damage)-Contact.Damage(true,other.Damage);
+                            power+=h.ReceivePower-other.ReceivePower;
+                        }
+                        else power+=h.AttackPower-own.AttackPower;
+                    }
+                }
+                if(x.Damage!=Math.Min(x.Foreign?1200:1500,damage)||
                     actor.Root.Power!=power||power>=3000||
                     frozen!=x.Duel!.FrozenTicks||Hits(x)<0||Blocks(x)<0||
-                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205):
+                    x.Duel.OriginState!=0&&(x.Foreign?x.Duel.OriginState is not(200 or 205)&&
+                        !(x.Duel.OriginState==600&&y.Match?.AirHitFrame is >=0):
                         x.Duel.OriginState is not(200 or 201)))
                     throw new ArgumentException("Unbalanced hit, guard or freeze ledger.");
             }
@@ -45,6 +65,7 @@ public sealed partial class SourceActualNeutralProgram
         internal SourceOwnedHitDef Incoming(SourceOwnedRound defender)
         {
             var d=defender.Duel!;
+            if(defender.Foreign&&d.OriginState==600&&Air!=null)return Air.AirHit;
             return Contact.Hit(defender.Foreign,d.OriginPrevious,d.OriginState);
         }
     }
@@ -118,6 +139,11 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Peer attack clock or activation drift.");
             }
         }
+        else if(d.Match?.Jump is {Connected:true} jump&&f.State==600)
+        {
+            if(d.MoveContact!=1+jump.ActiveTicks-jump.ContactTick||d.Guarded)
+                throw new ArgumentException("Aerial contact window drift.");
+        }
         else if(d.MoveContact!=0)
             throw new ArgumentException("Inactive attack retained a contact window.");
         // A collision queues 5000, but its header clears the previous
@@ -154,8 +180,8 @@ public sealed partial class SourceActualNeutralProgram
             bool airPress=_match.Jump.HasAir&&raw==InputBits.LightPunch&&data.Match!.Jump is {Released:true,Air:null}
                 &&f.State==50&&data.Control&&!host.Punch!.Held;
             if(phase!=2||!airPress&&raw is not(InputBits.Up or InputBits.None)||host.LastDirection!=0||
-               opponent.Root.State!=0||opponent.Root.Animation!=0||
-               opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control)
+               data.Match!.Jump?.Connected!=true&&(opponent.Root.State!=0||opponent.Root.Animation!=0||
+               opponent.Root.VelocityX!=0||!opponent.OwnedRound!.Control))
                 throw new ArgumentException("Unlinked jump command or opponent.");
             var m=data.Match!;
             if(m.Jump==null)

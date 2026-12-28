@@ -42,7 +42,7 @@ public sealed partial record SourceOwnedRound
             d.Crossing is {} c&&(!Foreign||c.Entry<0||c.Entry>=n||c.Facing!=f.Facing||
                 !SourceFloat32.Finite(c.Start)||!SourceFloat32.Finite(c.Opponent)||
                 f.State!=850&&(f.State!=0||f.PreviousState!=850||f.Time!=1||c.NoPush))||
-            f.Hit!=null||f.Session!=null||f.ContactFreeze is <0 or >9||f.Variables.Count!=60||
+            f.Hit!=null||f.Session!=null||f.ContactFreeze<0||f.ContactFreeze>(Match?.Jump?.Connected==true?10:9)||f.Variables.Count!=60||
             held!=(f.State==5900)||(f.State is 200 or 201 or 205)!=(f.Attack!=null)||
             (ko?f.State is not(5000 or 5030 or 5050 or 5100 or 5101 or 5110 or 5150): (f.State is 5000 or 5001)!=Reaction.HasValue)||(f.State is 10 or 11 or 12 or 120 or 130 or 131 or 140)!=Guard.HasValue||
             (f.State is 150 or 151 or 152 or 153)!=GuardHit.HasValue||
@@ -67,9 +67,10 @@ public sealed partial record SourceOwnedRound
                 f.ContactFreeze>0&&f.Attack==null)
                 throw new ArgumentException("Public pose or attack ownership drift.");
         }
-        else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0||d.FrozenTicks!=0||
+        else if(f.Owned is not {} o||f.Variables[59]!=0||f.ContactFreeze!=0&&Match?.Jump?.Connected!=true||
+            d.FrozenTicks!=0&&Match?.AirHitFrame is not >=0||
             (win?f.State is not(181 or 182):Match?.Jump!=null?
-                f.State is not(40 or 50 or 52)&&!(f.State==600&&Match.Jump.HitDefActive):f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
+                f.State is not(40 or 50 or 52)&&!(f.State==600&&(Match.Jump.HitDefActive||Match.Jump.Connected)):f.State is not (5900 or 193 or 0 or 20 or 200 or 205 or 5000 or 5001 or 120 or 130 or 131 or 140 or 150 or 151 or 152 or 153))||
             o.Ticks!=n||o.HelperId!=(n<=birth?0:8000)||o.HelperTime!=Math.Max(0,n-birth)||
             o.DisplayIds.Count!=(Match!=null?(Match.Clock.Phase==2?2+f.Power/1000:0):Countdown==0?2:0)||
             o.DisplayIds.Count>0&&(o.DisplayIds[0]!=4000+100*fighter.Id||o.DisplayIds[1]!=o.DisplayIds[0]+2||

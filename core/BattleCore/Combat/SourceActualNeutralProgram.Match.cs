@@ -11,7 +11,16 @@ public sealed partial class SourceActualNeutralProgram
     internal bool HasMatch=>_match!=null;
 
     public static SourceActualNeutralProgram ParseMatchSession(byte[] battle,byte[] root,byte[] motion,
-        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,byte[]? air=null)
+        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,byte[]? air=null)=>
+        ParseMatch(battle,root,motion,mixed,peer,session,roll,match,knockout,victory,jump,air,false);
+
+    public static SourceActualNeutralProgram ParseAirContactSession(byte[] battle,byte[] root,byte[] motion,
+        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,byte[] air)=>
+        ParseMatch(battle,root,motion,mixed,peer,session,roll,match,knockout,victory,jump,air,true);
+
+    private static SourceActualNeutralProgram ParseMatch(byte[] battle,byte[] root,byte[] motion,
+        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,
+        byte[]? air,bool contact)
     {
         if(Convert.ToHexString(SHA256.HashData(match))!=MatchDigest)
             throw new ArgumentException("Unknown source match library.");
@@ -19,7 +28,8 @@ public sealed partial class SourceActualNeutralProgram
         using var doc=JsonDocument.Parse(match);
         var d=doc.RootElement;
         var lib=p._match=new(d.GetProperty("timing").Clone(),d.GetProperty("owned").Clone(),
-            d.GetProperty("peer").Clone(),new(knockout),new(victory),new(jump,air));
+            d.GetProperty("peer").Clone(),new(knockout),new(victory),new(jump,air,contact));
+        if(contact)p._session=p._session! with{Air=lib.Jump};
         static string OwnerOf(JsonElement body)=>body.GetProperty("resources").GetProperty("archiveSha256").GetString()!;
         if(OwnerOf(lib.Owned)!=p._archiveSha256||OwnerOf(lib.Peer)!=p.Foreign!._archiveSha256||
            lib.Jump.ArchiveSha256!=p._archiveSha256||
@@ -111,11 +121,27 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
-            if(Jump.HasAir!=(d.Match.AirOwner!=null))
+            if(Jump.HasAir!=(d.Match.AirOwner!=null)||Jump.HasContact!=d.Match.AirHitFrame.HasValue)
                 throw new ArgumentException("Mismatched aerial command authority.");
-            if(d.Match.Jump is {} jump&&(loser.Root.State!=0||loser.Root.VelocityX!=0||
+            if(d.Match.Jump is {Connected:false} jump&&(loser.Root.State!=0||loser.Root.VelocityX!=0||
                jump.Distance!=Bits((F(loser.Root.PositionX)-F(winner.Root.PositionX))*winner.Root.Facing)))
                 throw new ArgumentException("Opponent moved during vertical jump.");
+            if(d.Match.AirHitFrame is >=0 and int edge)
+            {
+                var r=loser.OwnedRound;
+                int age=winner.Frame-edge-1;
+                int pause=Jump.AirHit.Pause-1;
+                if(d.Match.Jump is {Connected:true} j&&
+                      (age!=j.ActiveTicks-j.ContactTick+j.FrozenTicks||d.LastContact!=edge)||
+                   (r.Duel!.OriginState==600)!=(d.LastContact==edge)||
+                   age<pause&&d.Match.Jump?.Connected!=true||
+                   winner.Root.ContactFreeze!=Math.Max(0,pause-age)||
+                   d.LastContact==edge&&(r.Duel is not {OriginPrevious:50,StruckState:0,StruckVelocityX:0}||
+                     (r.Reaction?.ActiveTicks??-1)!=(age<=Jump.AirHit.Shake+Jump.AirHit.GroundHitTime+1?age:-1)))
+                    throw new ArgumentException("Unreachable airborne contact history.");
+            }
+            else if(d.Match.Jump?.Connected==true||loser.OwnedRound.Duel!.OriginState==600)
+                throw new ArgumentException("Missing airborne receipt.");
             int elapsed=Math.Max(0,(k?.ActiveTicks??0)-1);
             int wait=T("waittime");
             int poses=k?.OverKo==true?Math.Max(0,Math.Min(elapsed-wait,loser.Root.Time-1)):0;
@@ -162,8 +188,8 @@ public sealed partial class SourceActualNeutralProgram
             if(m.Jump is {} jump)
             {
                 Jump.Validate(f,jump);
-                if(jump.Air is {} air&&(h.Punch!.LastPressFrame!=h.Frame-jump.ActiveTicks+air.EntryTick||
-                    h.Punch.Held!=(h.Punch.LastPressFrame==h.Frame-1)||air.HitDefActive!=(f.State==600)))
+                if(jump.Air is {} air&&(h.Punch!.LastPressFrame!=h.Frame-jump.ActiveTicks-jump.FrozenTicks+air.EntryTick||
+                    h.Punch.Held!=(h.Punch.LastPressFrame==h.Frame-1)||air.HitDefActive!=(f.State==600&&!jump.Connected)))
                     throw new ArgumentException("Aerial input or activation drift.");
             }
             if(!d.Foreign)

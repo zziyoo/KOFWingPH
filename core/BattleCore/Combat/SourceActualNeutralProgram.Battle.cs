@@ -122,7 +122,7 @@ public sealed partial class SourceActualNeutralProgram
                     "p2life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-peer().Damage),
                     "p2bodydist y" when Data.Match!=null=>(float)(int)F(peer().Match!.Knockout?.PositionY??0),
                     "numenemy" or "palno"=>1f,"numtarget"=>Data.MoveContact>0&&peer().Reaction!=null?1f:0f,
-                    "numpartner" or "hitpausetime"=>0f,
+                    "numpartner"=>0f,"hitpausetime"=>(float)f.ContactFreeze,
                     "inguarddist"=>Data.InGuardDistance?1f:0f,
                     "statetype" when Session!=null=>Posture(Data),
                     "p2statetype" when Session!=null=>Posture(peer()),
@@ -147,7 +147,7 @@ public sealed partial class SourceActualNeutralProgram
                     int h=(int)N(0);
                     return h==program._match?.FlashId&&Data.Match?.FlashTime>=0||h==meter&&meter!=0 || h==lib.Switch.State&&Data.SwitchAlive?1f:0f;
                 }
-                if(key=="numtarget")return N(0)==(f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
+                if(key=="numtarget")return N(0)==(f.State==600?Data.Match!.Jump!.Air!.HitId:f.State==205?205:lib.Normal.Hit.Id) && Data.MoveContact>0&&peer().Reaction!=null?1f:0f;
                 if(key=="gethitvar")
                     return args[0].GetProperty("value").GetString() switch
                     {
@@ -320,17 +320,20 @@ public sealed partial class SourceActualNeutralProgram
             }
             else
             {
-                if(!defence||!noAirGuard||!noJuggle||meter!=program._display!.State)
+                if(defence!=(f.ContactFreeze==0)||!noAirGuard||!noJuggle||meter!=program._display!.State)
                     throw new ArgumentException("Incomplete first-round global pass.");
-                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=Bits(1),DefenseMulDelay=true,
+                f=f with{Owned=o with{Ticks=frame+1,Float1=float1,CustomDefense=defence?Bits(1):o.CustomDefense,DefenseMulDelay=defence||o.DefenseMulDelay,
                     NoAirGuard=true,NoJuggleCheck=true,HelperId=meter}};
             }
             if(Data.Match is {} match)
             {
                 if(match.Jump is {} jump)
                 {
+                    bool paused=f.ContactFreeze>0;
                     var next=program._match!.Jump.Step(ref f,jump,input.Contains("holdup"),seat,requests,random);
-                    Data=Data with{Control=next?.Control??true,Match=match with{Jump=next}};
+                    Data=Data with{Control=next?.Control??true,Match=match with{Jump=next},
+                        MoveContact=f.State==600&&jump.Connected?Data.MoveContact+(paused?0:1):0,
+                        Duel=paused?Data.Duel! with{FrozenTicks=Data.Duel.FrozenTicks+1}:Data.Duel};
                     if(next!=null)return f;
                 }
                 if(f.State==5900&&match.Clock.Number==2&&Data.Countdown>0)

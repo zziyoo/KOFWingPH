@@ -160,7 +160,7 @@ internal sealed class Native
             var air=match.Jump!.Air!;
             Check("air id",I("hitdef"),air.HitId);
             Check("air attribute",I("hitdef",1),air.Attribute);
-            Check("air active",I("hitdef",2),air.HitDefActive?1:0);
+            Check("air atktmp",I("hitdef",2),air.HitDefActive||air.Consumed?1:0);
             Check("air ClsnCheck",I("hitdef",3),air.P2ClsnCheck);
             Check("air raw damage",I("hitdef",4),air.RawDamage);
             Check("air guard damage",I("hitdef",5),0);

@@ -39,21 +39,37 @@ public sealed partial class SourceActualNeutralProgram
         var target=roots[j];
         bool owned=!pass[i].Data.Foreign;
         float gap=(F(target.PositionX)-F(src.PositionX))*src.Facing;
-        var air=pass[i].Data.Match?.Jump?.Air;
-        if(src.State==600&&(!owned||air is not {HitDefActive:true}||gap<_match!.Jump.MinimumGap||
-            target.State!=0||target.Animation!=0||target.VelocityX!=0||target.Facing!=-src.Facing))
+        var jump=pass[i].Data.Match?.Jump;
+        var air=jump?.Air;
+        if(src.State==600&&(!owned||air==null||gap<_match!.Jump.MinimumGap||target.Facing!=-src.Facing||
+            !jump!.Connected&&(!air.HitDefActive||target.State!=0||target.Animation!=0||target.VelocityX!=0)))
             throw new ArgumentException("Unproved airborne collision.");
         bool threat=src.State==600?gap<air!.GuardDistance:
             src.Attack!=null&&gap<geometry.GuardDistance(owned,src.Time,src.State);
         var defender=pass[j].Data;
         pass[j].Data=defender=defender with{InGuardDistance=threat,GuardReady=cmd[j].Contains("holdback")&&
             (defender.Control||defender.Guard!=null||defender.GuardHit!=null)};
-        if(src.Attack is not {HitDefActive:true} activation)return;
-        if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
-        if(!geometry.Contact(owned,src,target))return;
+        SourceOwnedHitDef h;
+        int site;
+        var activation=src.Attack;
+        if(src.State==600)
+        {
+            if(lib.Air==null||!lib.Air.Contact(src,jump!,target))return;
+            if(pass[i].Data.Match!.AirHitFrame!=-1||!defender.Control||defender.Guard!=null)
+                throw new ArgumentException("Unlinked repeat or guarded aerial attack.");
+            h=lib.Air.Hit(src);
+            site=air!.HitDefSite;
+        }
+        else
+        {
+            if(activation is not {HitDefActive:true})return;
+            if(target.Attack!=null)throw new ArgumentException("Simultaneous attacks require a priority transaction.");
+            if(!geometry.Contact(owned,src,target))return;
+            h=geometry.Hit(owned,src.PreviousState,src.State);
+            site=activation.HitDefSite;
+        }
         if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(_match==null?8:SourceMatchSeat.MaxContacts))
             throw new ArgumentException("Ground contact count outside the verified domain.");
-        var h=geometry.Hit(owned,src.PreviousState,src.State);
         bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat;
         var origin=defender.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
         if(guarded)
@@ -67,7 +83,7 @@ public sealed partial class SourceActualNeutralProgram
         else
         {
             if(target.State!=0 && !(target.State==5001 && defender.Reaction!=null &&
-                pass[i].Data.LastContact<activation.EntryFrame))
+                pass[i].Data.LastContact<activation!.EntryFrame))
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
             roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
             var receipt=defender with{Control=false,Received=defender.Received+1,Duel=origin};
@@ -87,14 +103,16 @@ public sealed partial class SourceActualNeutralProgram
         }
         // Native WinMUGEN compatibility consumes the first pause tick on
         // collision. The receiver's independent shake clock starts next Step.
-        roots[i]=src with{Attack=activation with{HitDefActive=false},ContactFreeze=Math.Max(0,(guarded?h.GuardPause:h.Pause)-1)};
+        roots[i]=src with{Attack=activation==null?null:activation with{HitDefActive=false},ContactFreeze=Math.Max(0,(guarded?h.GuardPause:h.Pause)-1)};
         var data=pass[i].Data;
+        if(src.State==600)
+            data=data with{Match=data.Match! with{Jump=lib.Air!.OnContact(jump!),AirHitFrame=frame}};
         pass[i].Data=data with{MoveContact=1,Guarded=guarded,LastContact=frame,
             Hits=data.Hits+(guarded?0:1),Blocks=data.Blocks+(guarded?1:0)};
-        requests.Add(new(i,src.State,activation.HitDefSite,"sound",guarded?h.GuardSoundGroup:h.SoundGroup,
+        requests.Add(new(i,src.State,site,"sound",guarded?h.GuardSoundGroup:h.SoundGroup,
             guarded?h.GuardSoundSample:h.SoundSample,-1));
         if(_match!=null)pass[i].Data=_match.Impact(pass[i].Data,guarded?h.GuardSpark:h.Spark,guarded,frame);
-        pass[i].Aux(src.State,activation.HitDefSite,guarded?"guardspark":"hitspark",guarded?h.GuardSpark:h.Spark,
+        pass[i].Aux(src.State,site,guarded?"guardspark":"hitspark",guarded?h.GuardSpark:h.Spark,
             h.SparkX,h.SparkY,j);
     }
 }
