@@ -105,10 +105,10 @@ public sealed class SourceOrderedOpeningBodySession
             Require(b is not null&&seen.Add(b.Id)&&b.Id>0&&b.Id<=q.LastId&&_roots.ContainsKey(b.Seat)&&_program.OwnsBody(b.Source)
                 &&Valid(new(b.Vars,b.Floats))&&float.IsFinite(b.X)&&float.IsFinite(b.Y)&&b.Facing is -1 or 1
                 &&b.Time>=1&&b.Time<=q.Tick&&b.Spent is not null&&b.Spent.SequenceEqual(b.Spent.Distinct().Order())
-                &&b.Spent.All(x=>_program.IsPersistentOnce(b.Source,x))&&b.Effects is not null&&b.Effects.All(e=>e is not null&&e.Id>=0&&e.Animation>=0),
+                &&b.Spent.All(x=>_program.IsPersistentOnce(b.Source,x))&&b.Effects is not null&&b.Effects.All(e=>e is not null&&e.Id>=0&&e.Animation>=0)&&_program.ValidEffects(b),
                 "Invalid opening checkpoint body.");
             var a=q.Actors!.SingleOrDefault(a=>a.Id==b!.Id);
-            Require(b!.Retired?b.Source==7600&&a==null:a!=null&&a.Seat==b.Seat&&a.Source==b.Source&&a.Slot>0&&a.Var59==b.Vars[59],
+            Require(b!.Retired?(b.Source==7600||b.Source==7510&&b.Time>=3)&&a==null:a!=null&&a.Seat==b.Seat&&a.Source==b.Source&&a.Slot>0&&a.Var59==b.Vars[59],
                 "Detached or unproved retired body.");
         }
         Require(q.Actors!.Where(a=>a.Slot>0&&_roots.ContainsKey(a.Seat)&&_program.OwnsBody(a.Source)).All(a=>seen.Contains(a.Id)),
