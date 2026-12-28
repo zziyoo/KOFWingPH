@@ -1,0 +1,92 @@
+using System.Text.Json.Serialization;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Numerics;
+
+namespace NewKOF.BattleCore.State;
+
+// Intro is the engine's signed clock. Wins belongs to the owned library,
+// independent of its seat. The linked losing body belongs to the peer.
+public sealed record SourceMatchClock(int Number,int StartFrame,int Phase,int Intro,
+    int WinWait,int WinPose,int Wins,int SlowTime,int PlayTime=0,int FadeTime=0,
+    bool RoundNotOver=false,bool Over=false);
+
+// The birth frame selects the current AIR tick even during owner hitpause.
+// Separate receipts permit overlapping sparks on a cancel.
+public readonly record struct SourceMatchSpark(int Action,int Birth,int Duration);
+
+public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint StartX,int StartFacing,
+    IReadOnlyList<SourceMatchSpark> Sparks,int OpeningPower=0,int FlashTime=-1,int LastDown=-1,SourceKnockoutFrame? Knockout=null,SourceJumpFrame? Jump=null)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? AirOwner {get;init;}
+    public IReadOnlyList<SourceMatchSpark> Sparks {get;init;}=Array.AsReadOnly(Sparks.ToArray());
+    internal const int MaxFrames=4096, MaxContacts=32;
+    internal int MeterBirth=>Clock.Number==1?1:Clock.StartFrame;
+
+    internal FighterState Project(FighterState f)
+    {
+        if(Jump is {} jump)
+        {
+            var body=f.SourceActualNeutralHost!.Root;
+            return body.State switch
+            {
+                40=>f with{LogicState=FighterLogicState.PreJump,PhaseRemainingFrames=6-body.Time},
+                50 or 600=>f with{LogicState=FighterLogicState.Airborne,AirAttackUsed=body.State==600,
+                    JumpKind=body.Variables[4]==1?JumpKind.ShortHop:JumpKind.HighJump,
+                    PositionY=SourceFloat32.Project(SourceFloat32.Negate(jump.PositionY)),
+                    VelocityY=SourceFloat32.Project(SourceFloat32.Negate(jump.VelocityY))},
+                52=>f with{LogicState=FighterLogicState.Landing,StunRemainingFrames=6-body.Time},
+                _=>throw new ArgumentException("Jump without airborne or landing body.")
+            };
+        }
+        if(Knockout is not {} ko)return f;
+        if(ko.Posture=="A")
+            return f with{LogicState=FighterLogicState.AirHitstun,
+                PositionY=SourceFloat32.Project(SourceFloat32.Negate(ko.PositionY)),
+                VelocityY=SourceFloat32.Project(SourceFloat32.Negate(ko.VelocityY))};
+        return f with{PositionY=SourceFloat32.Project(SourceFloat32.Negate(ko.PositionY)),
+            VelocityY=SourceFloat32.Project(SourceFloat32.Negate(ko.VelocityY)),
+            LogicState=ko.Posture=="L"?FighterLogicState.Knockdown:FighterLogicState.Hitstun,
+            StunRemainingFrames=Math.Max(1,ko.Hit+ko.Shake)};
+    }
+}
+
+public sealed partial record SourceOwnedRound
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceMatchSeat? Match {get;init;}
+
+    internal static void CheckMatch(BattleState state,SourceOwnedRound a,SourceOwnedRound b)
+    {
+        var own=a.Foreign?b:a;
+        var peer=a.Foreign?a:b;
+        if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
+           x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
+           own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
+           x.AirOwner is not(null or SourceJump.AirDigest)||x.AirOwner!=y.AirOwner||
+           x.Jump?.Air!=null&&x.AirOwner==null||
+           x.Jump is {} jump&&(c.Phase!=2||y.Knockout!=null||own.Control!=jump.Control||jump.ActiveTicks<1||
+               jump.ActiveTicks>state.Frame-c.StartFrame||own.Reaction!=null||own.Guard!=null||own.GuardHit!=null)||
+           !SourceFloat32.Finite(x.StartX)||!SourceFloat32.Finite(y.StartX)||
+           x.StartFacing is not (-1 or 1)||x.StartFacing!=-y.StartFacing||
+           (BitConverter.UInt32BitsToSingle(y.StartX)-BitConverter.UInt32BitsToSingle(x.StartX))*x.StartFacing<34||
+           c.Number is <1 or >2||c.StartFrame<0||(c.StartFrame==0)!=(c.Number==1)||
+           c.StartFrame>state.Frame||c.Number==2&&c.StartFrame==state.Frame||
+           c.Number==1&&(x.OpeningPower!=0||y.OpeningPower!=0)||
+           x.OpeningPower is <0 or >=3000||y.OpeningPower is <0 or >=3000||
+           own.Countdown!=Math.Max(0,c.Intro)||c.Intro is <-256 or >5||
+           c.Phase!=(c.Intro>3?0:c.Intro>0?1:c.Intro==0?2:c.Intro>=-45?3:4)||
+           c.Over!=(c.Intro==-256)||c.Wins!=c.Number-(c.Intro<=-10?0:1)||
+           c.SlowTime is <0 or >60||c.PlayTime<0||c.PlayTime>state.Frame-c.StartFrame||c.FadeTime is <0 or >30||
+           c.WinPose is <-400 or >45||c.WinWait is <0 or >900||
+           (c.Phase<4&&c.WinPose!=45)||c.Phase==4&&(own.Control||peer.Control)||
+           (c.Phase>2)!=(x.FlashTime>0)||x.FlashTime is 0 or < -1||
+           c.Phase>2&&(peer.Damage!=1200||x.FlashTime!=y.Knockout?.ActiveTicks-1)||
+           y.Knockout is {} ko&&(peer.Control||peer.Reaction!=null||ko.ActiveTicks<0||ko.ActiveTicks>state.Frame||
+              (peer.Damage==1200)!=(ko.ActiveTicks>0))||
+           own.Damage is <0 or >=1500||peer.Damage is <0 or >1200||peer.Damage==1200&&y.Knockout==null||
+           state.Round.IsFinished!=c.Over||c.Over&&state.Round!=RoundState.FromFinalHealth(
+               RoundState.InProgress,state.Fighter(0).Health,state.Fighter(1).Health))
+            throw new ArgumentException("Invalid source match clocks, receipts or result.");
+    }
+}

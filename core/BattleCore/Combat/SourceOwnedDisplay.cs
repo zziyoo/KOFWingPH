@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace NewKOF.BattleCore.Combat;
 
-/// <summary>Ordered meter-helper requests in the live single-root 0/20 domain.
+/// <summary>Ordered meter-helper requests for a single human root.
 /// The parent admits the exact document and owns creation and retirement.
 /// No sprite playback, collision or global effect ownership is inferred.</summary>
 internal sealed class SourceOwnedDisplay
@@ -45,8 +45,26 @@ internal sealed class SourceOwnedDisplay
         return Run(seat, prior, bank, power, request, out visits, out fired);
     }
 
+    // The intro begins with no owned effects. During battle the first bar
+    // threshold is still out of reach, including eight admitted payments of at most 62.
+    internal int[] StepRound(int seat, int[] prior, int[] bank, int power, int roundState, int rootState,
+        Action<int,string,int,int,int,int> request, out int visits, out int fired)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (seat is not (0 or 1) || bank is not { Length: 60 } || prior == null ||
+            roundState is < 0 or > 2 || rootState is < 0 or 900 or 950 ||
+            power is < 0 or > 496 || bank[12] != 0 || bank[13] != 0 || bank[14] != 0 ||
+            roundState < 2 && (power != 0 || prior.Length != 0) ||
+            prior.Length != 0 && !prior.SequenceEqual(_stable[seat]))
+            throw new ArgumentException("Unproved round display or gauge mode.");
+        var ids = Run(seat, prior, bank, power, request, out visits, out fired, roundState, rootState);
+        if (roundState == 2 ? !ids.SequenceEqual(_stable[seat]) : ids.Length != 0)
+            throw new ArgumentException("Unproved round display transition.");
+        return ids;
+    }
+
     private int[] Run(int seat, int[] prior, int[] bank, int power, Action<int,string,int,int,int,int>? request,
-        out int visits, out int fired)
+        out int visits, out int fired, int roundState = 2, int? rootState = null)
     {
         // Native NumExplod, RemoveExplod and ModifyExplod match the executing
         // helper's owner ID. Neither the root nor its opponent shares this set.
@@ -68,7 +86,8 @@ internal sealed class SourceOwnedDisplay
             if (kind == "symbol") return op switch
             {
                 "power" => power, // char.go powerOwner returns the root in singles.
-                "roundstate" => 2,
+                "roundstate" => roundState,
+                "stateno" when root && rootState.HasValue => rootState.Value,
                 "teamside" => seat + 1,
                 _ => throw new ArgumentException("Unproved display symbol.")
             };
@@ -88,7 +107,7 @@ internal sealed class SourceOwnedDisplay
                 // Fold only comparisons with identical outcomes for both
                 // possible root states. A reachable AnimElem would need the
                 // actual root AIR cursor and remains an explicit rejection.
-                if (op == "=" && args[0].GetProperty("kind").GetString() == "redirect")
+                if (rootState == null && op == "=" && args[0].GetProperty("kind").GetString() == "redirect")
                 {
                     var pair = args[0].GetProperty("args");
                     if (RedirectsRoot(pair[0]) && pair[1].GetProperty("kind").GetString() == "symbol" &&
@@ -146,13 +165,37 @@ internal sealed class SourceOwnedDisplay
                     if (!live.Contains(id)) break;
                     var scale = effect.GetProperty("scale");
                     float sx = Eval(scale[0]), sy = Eval(scale[1]);
-                    if (sx != 0 || sy != 1) throw new ArgumentException("Unproved nonempty gauge scale.");
-                    request?.Invoke(line, kind, id, (int)sx, (int)sy, 0);
+                    // Only the separate match entry admits earned stocks.
+                    // The source bar fills again after each whole thousand.
+                    if (power >= 1000)
+                    {
+                        if (power >= 3000 || sx != (power % 1000) / 1000f || sy != 1)
+                            throw new ArgumentException("Unproved remaining gauge scale.");
+                        request?.Invoke(line, "modifyexplod-f32", id,
+                            BitConverter.SingleToInt32Bits(sx), BitConverter.SingleToInt32Bits(sy), 0);
+                        break;
+                    }
+                    if (sx != power / 1000f || sy != 1) throw new ArgumentException("Unproved gauge scale.");
+                    if (power == 0) request?.Invoke(line, kind, id, (int)sx, (int)sy, 0);
+                    else request?.Invoke(line, "modifyexplod-f32", id,
+                        BitConverter.SingleToInt32Bits(sx), BitConverter.SingleToInt32Bits(sy), 0);
                     break;
                 default:
                     throw new ArgumentException("Unproved reached display effect.");
             }
         }
         return live.Order().ToArray();
+    }
+
+    // The match owner binds the private product and verifies the exact
+    // previous IDs and committed result. Old entry points keep their limits.
+    internal int[] RunMatch(int seat, int[] prior, int[] bank, int power, int phase, int rootState,
+        Action<int,string,int,int,int,int>? request, out int visits, out int fired)
+    {
+        if (seat is not (0 or 1) || prior==null || bank is not {Length:60} ||
+            power is <0 or >=3000 || phase is <0 or >4 || rootState is <0 or 900 or 950 ||
+            bank[12]!=0 || bank[13]!=0 || bank[14]!=0)
+            throw new ArgumentException("Unproved normal-mode match display.");
+        return Run(seat,prior,bank,power,request,out visits,out fired,phase,rootState);
     }
 }

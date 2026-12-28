@@ -16,6 +16,8 @@ public sealed class SourceOwnedCommonMotionProgram
     private static readonly IReadOnlyDictionary<string,string> Products=new Dictionary<string,string>
     {
         ["8163d9a00cff010c3a34383b9a7f575b9e61783b5022f15fd67d84fbe0510509"]="Terry98",
+        // v1 canonical XY ordering. Keep the original YX bytes admissible.
+        ["0164eaf6b954228a020de766001514c5e0c3a2c1838079bd57325328bd814d83"]="Terry98",
         ["923b50bad8ee0109aa17b8f3c6d9e54019a94a8f96319bbedd9713a2fb426ca4"]="CloneZero2000",
         ["931eb626e759487fea3afb00f3d747e090c682181af054dbf91627379aad3e34"]="Rugal2002",
     };
@@ -96,17 +98,27 @@ public sealed class SourceOwnedCommonMotionProgram
     {
         if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=191)
             throw new ArgumentException("Foreign intro return animation.");
-        return Execute(f,0,true,true);
+        return Execute(f,0,true,true,true);
     }
     internal SourceOwnedMotionStep ReturnFromRugalNormal(SourceOwnedMotionFrame f)
     {
         if(_owner!="Rugal2002"||f.State!=0||f.Time!=0||f.Animation!=200)
             throw new ArgumentException("Foreign return animation.");
+        return Execute(f,0,true,true,true);
+    }
+    // A positive transfer retains the previous animation until the real
+    // state 0 ChangeAnim fires. The prior frame belongs to the same library.
+    internal SourceOwnedMotionStep EnterStanding(SourceOwnedMotionFrame f)
+    {
+        if(f.Owner!=_owner||f.State!=0||f.Time!=0||f.Animation is not(47 or 190 or 193 or 200 or 5000 or 5005 or 140 or 141))
+            throw new ArgumentException("Unproved standing transfer.");
         return Execute(f,0,true,true);
     }
-    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool foreignReturn=false)
+
+    private SourceOwnedMotionStep Execute(SourceOwnedMotionFrame f,int direction,bool prepared,bool transfer=false,bool rugalTransfer=false)
     {
-        Validate(foreignReturn?f with{Animation=0,AirTime=0}:f);
+        if(rugalTransfer)Validate(f with{Animation=0,AirTime=0});
+        else if(!transfer)Validate(f);
         if(direction is not(-1 or 0 or 1))throw new ArgumentException("Unproved direction.");
         int state=direction==0?0:20;
         if(prepared && state!=f.State)throw new ArgumentException("Unproved prepared movement state.");

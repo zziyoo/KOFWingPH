@@ -14,13 +14,27 @@ from tempfile import TemporaryDirectory
 
 from owned_root import PACKS, ROOT, archive_inputs, compile_owned, require
 
-from owned_motion import Q65, q65_bytes
+from owned_motion import CANONICAL, Q65, q65_bytes
+
+
+def legacy_bytes(name, raw):
+    original = json.loads(raw)
+    if Q65[name] != CANONICAL[name]:
+        state, = [s for s in original['states'] if s['state'] == 0]
+        edits = 0
+        for c in state['controllers']:
+            if c['kind'] == 'velset' and list(c['effect']) == ['x', 'y']:
+                c['effect'] = dict(reversed(c['effect'].items()))
+                edits += 1
+        require(edits and original == json.loads(raw), 'unexpected v1 upgrade')
+    return q65_bytes(name, original, legacy=True)
 
 
 def check_pin(name, raw):
     """Catch accidental weakening of the v1 wire check to JSON equality."""
     product = json.loads(raw)
     require(raw == q65_bytes(name, product), 'v1 byte round trip')
+    legacy_bytes(name, raw)
     for row in product['states']:
         for controller in row['controllers']:
             effect = controller['effect']
@@ -67,8 +81,10 @@ def check(archives, engine, out, names):
             require(not baseline or products == baseline, 'seed-dependent motion product bytes')
             baseline = products
     out.mkdir(parents=True)
+    (out / 'legacy').mkdir()
     for name, raw in baseline.items():
         (out / (name + '.json')).write_bytes(raw)
+        (out / 'legacy' / (name + '.json')).write_bytes(legacy_bytes(name, raw))
     print('Q65 full' if set(names) == set(PACKS) else 'PARTIAL ONLY', names, 'matched across seeds', seeds,
           'wire drift rejects', len(names) * len(seeds))
 

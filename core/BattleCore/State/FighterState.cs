@@ -396,6 +396,10 @@ public readonly record struct FighterState(
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动标记与当前状态不匹配。");
         if (AuthoredAirMotion && PositionY < FixedPoint.Zero)
             throw new InvalidOperationException($"角色 {Id} 的脚本空中运动高度为负：{PositionY}。");
+        // The validated source receiver retains its own ground-crossing and
+        // bounce clock. A launch can begin stationary and cross the floor
+        // before the CNS landing transfer. Its binary32 Y remains authoritative.
+        var sourceFall=SourceActualNeutralHost?.OwnedRound?.Match?.Knockout;
         if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun
             or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack)
         {
@@ -410,14 +414,14 @@ public readonly record struct FighterState(
             }
             else
             {
-                if (PositionY < FixedPoint.Zero &&
+                if (sourceFall==null && PositionY < FixedPoint.Zero &&
                     LaunchReaction is not { Phase: LaunchReactionPhase.Bounce, Profile.GroundSlam: not null })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击但高度为负：{PositionY}。");
                 // Y=0 且垂直速度为 0 是「地面受击误入空中受击」的唯一特征（D93），继续拒绝；
                 // 仍在下降（vy < 0）表示击飞已到达地面坐标（含脚本空中运动的最后一个 tick 被
                 // 判定为空中目标），由下一帧的空中积分立即落地。
-                if (PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
+                if (sourceFall==null && PositionY == FixedPoint.Zero && VelocityY == FixedPoint.Zero &&
                     LaunchReaction is not { GroundCrossed: true })
                     throw new InvalidOperationException(
                         $"角色 {Id} 处于空中受击且高度为 0，但垂直速度为 0" +
@@ -430,6 +434,11 @@ public readonly record struct FighterState(
             if (KnockbackFriction != FixedPoint.Zero)
                 throw new InvalidOperationException(
                     $"角色 {Id} 处于空中状态 {LogicState} 但携带地面击退摩擦 {KnockbackFriction}。");
+        }
+        else if (sourceFall is {Posture:"L"} && LogicState==FighterLogicState.Knockdown)
+        {
+            if (JumpKind!=Combat.JumpKind.None || KnockbackFriction!=FixedPoint.Zero)
+                throw new InvalidOperationException("Inconsistent source bounce projection.");
         }
         else if (LogicState == FighterLogicState.Thrown)
         {

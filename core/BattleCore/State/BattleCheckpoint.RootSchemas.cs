@@ -15,6 +15,7 @@ public static partial class BattleCheckpoint
     {
         bool sequence = version == BattleState.StrikeSequenceVersion;
         bool ownedRoot=false,rugalOwned=false,rugalNormal=false,rugalContact=false,rugalRecovery=false,rugalIdle=false,rugalRepeat=false,rugalOpening=false,rugalOpeningActive=false;
+        bool ownedBattle=false,ownedDuel=false,roundSession=false,crossing=false,sourceMatch=false,airMatch=false;
         bool actualNeutral=false,actualNormal=false,actualContact=false,actualSettlement=false,actualRecovery=false,actualSession=false,actualAlternate=false,actualSet=false,actualNearSet=false,actualNear=false,actualQuiet=false,actualMixedSession=false,actualMixedRecovery=false,actualMixedPayment=false,actualMixedContact=false,actualMixedWhiff=false,actualMixedNeutral=false,actualQuietSession=false,actualQuietNear=false,actualQuietSet=false,actualQuietAttack=false,actualQuietWalk=false,ordinaryHit=false,guardReaction=false,guardPayment=false,guardMotion=false;
         bool literal = false, hit = false, reversal = false, helpers = false, commands = false;
         bool launch = false, impact = false, hold = false, branch = false;
@@ -34,6 +35,12 @@ public static partial class BattleCheckpoint
             actualMixedContact |= fighter.SourceActualNeutralHost?.MixedContact == true;
             actualMixedWhiff |= fighter.SourceActualNeutralHost?.MixedWhiff == true;
             actualMixedNeutral |= fighter.SourceActualNeutralHost?.MixedNeutral == true;
+            airMatch |= fighter.SourceActualNeutralHost?.OwnedRound?.Match?.AirOwner!=null;
+            sourceMatch |= fighter.SourceActualNeutralHost?.OwnedRound?.Match!=null;
+            crossing |= fighter.SourceActualNeutralHost?.OwnedRound?.Duel?.RollOwner!=null;
+            roundSession |= fighter.SourceActualNeutralHost?.OwnedRound?.Duel!=null;
+            ownedDuel |= fighter.SourceActualNeutralHost?.OwnedRound?.MixedOwner is not null;
+            ownedBattle |= fighter.SourceActualNeutralHost?.OwnedRound is not null;
             ownedRoot |= fighter.SourceActualNeutralHost?.Root?.Owned is not null;
             actualNeutral |= fighter.SourceActualNeutralHost is not null;
             actualNormal |= fighter.SourceActualNeutralHost?.Punch is not null;
@@ -74,6 +81,12 @@ public static partial class BattleCheckpoint
         if (owners > 1 || (helpers && commands))
             throw new JsonException("Ambiguous root checkpoint ownership.");
         if (rugalOwned) return rugalOpeningActive?"Q84/C/ActualRugalOpeningActive":rugalOpening?"Q83/C/ActualRugalOpeningHandoff":rugalRepeat?"Q81/C/ActualRugalRepeat":rugalIdle?"Q79/C/ActualRugalReturn":rugalRecovery?"Q78/C/ActualRugalFreeze":rugalContact?"Q77/C/ActualRugalContact":rugalNormal?"Q76/C/ActualRugalNormal":"Q75/C/ActualRugalOwned";
+        if (sourceMatch) return airMatch?"Q80/C/MixedMatchAir":"Q80/C/MixedMatch";
+        if (roundSession && crossing)
+            return "Q74/C/MixedGroundCrossing";
+        if (roundSession) return "Q74/C/MixedGroundSession";
+        if (ownedDuel) return "Q69/C/ActualMixedOwnedBattle";
+        if (ownedBattle) return "Q69/C/ActualOwnedBattle";
         if (ownedRoot) return actualMixedNeutral?"Q66/C/ActualOwnedMixed":"Q66/C/ActualOwnedRoot";
         if (actualNeutral) return actualMixedSession?"Q63/C/ActualMixedSession":actualMixedRecovery?"Q62/C/ActualMixedRecovery":actualMixedPayment?"Q61/C/ActualMixedPayment":actualMixedContact?"Q60/C/ActualMixedContact":actualMixedWhiff?"Q59/C/ActualMixedWhiff":actualMixedNeutral?"Q58/C/ActualMixedNeutral":actualQuietSession?"Q57/C/ActualQuietNearFarSession":actualQuietSet?"Q56/C/ActualQuietNearFarSource":actualQuietNear?"Q56/C/ActualQuietNearSource":actualQuietAttack&&actualRecovery?"Q55/C/ActualQuietRecoverySource":actualQuietAttack&&actualSettlement?"Q54/C/ActualQuietSettlementSource":actualQuietAttack&&actualContact?"Q53/C/ActualQuietContactSource":actualQuietAttack?"Q52/C/ActualQuietAttackSource":actualQuietWalk?"Q51/C/ActualQuietWalkSource":actualQuiet?"Q50/C/ActualQuietSource":actualNearSet?"Q49/C/ActualNearNormalSetSession":actualNear?"Q49/C/ActualNearNormalSession":actualSet?"Q48/C/ActualNormalSetSession":actualAlternate?"Q47/C/ActualAlternateNormalSession":actualSession?"Q46/C/ActualContactSession":actualRecovery?"Q45/C/ActualContactRecovery":actualSettlement?"Q44/C/ActualContactSettlement":actualContact?"Q43/C/ActualContactGeometry":actualNormal?"Q42/C/ActualNormalAttackHost":"Q41/C/ActualNeutralHost";
         if (ordinaryHit) return "Q38/C/SourceGroundHitReaction";
