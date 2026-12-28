@@ -13,6 +13,12 @@ public sealed record SourceRugalScheduledLatch(SourceRugalNormalSetFrame Before,
 public sealed record SourceRugalScheduledContact(int Frame,int State,int ContactTime,int Element,int AttackBox,int HurtBox,
     uint OverlapX,uint OverlapY,uint AttackerX,uint ReceiverX,int AttackerFreeze,SourceGroundHitClockFrame InitialClock,SourceRugalScheduledLatch Latch);
 
+public sealed record SourceRugalFarReceiverFrame(SourceRugalOwnedFrame Origin,SourceGroundHitClockFrame Clock,
+    int Life,int AttackerPower,int ReceiverPower,int Elapsed)
+{
+    [System.Text.Json.Serialization.JsonIgnore] public int AttackerFreeze=>Math.Max(0,10-Elapsed);
+}
+
 /// <summary>Bounded first collision against the verified quiet standing peer.
 /// Authored positive body and native display geometry, no actual match scheduler,
 /// no post-contact attacker continuation or payment. Trip requires a separate receiver.</summary>
@@ -117,6 +123,46 @@ public sealed class SourceRugalFirstNormalContact
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=latch,Frame=f.Global.Command.Frame-1}))));
         return new(f.Global.Command.Frame-1,body.OriginalState,body.Time-1,c.Element,c.Attack,c.Hurt,c.Geometry.OverlapX,c.Geometry.OverlapY,
             f.Motion.PositionX,f.PeerX,clock.InitialAttackerPause-1,clock.Enter(false),latch);
+    }
+    private SourceGroundHitClock BindScheduled(SourceRugalScheduledContact contact)
+        =>Bind(contact.State,contact.Latch.Hit,-contact.Latch.Before.Facing,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=contact.Latch,Frame=contact.Frame}))));
+    internal SourceRugalFarReceiverFrame OpenScheduled(SourceRugalOwnedFrame origin)
+    {
+        var track=origin.FarNormalSet??throw new ArgumentException("Missing contact owner.");
+        if(!track.Settlement||track.Receiver!=null||track.Pending is not {} contact||
+           ProbeScheduled(origin,track.Latch)!=contact)
+            throw new ArgumentException("Unproved frozen receiver origin.");
+        SourceRugalOwnedSession.ValidateFrame(origin);
+        var clock=BindScheduled(contact).Enter(false);
+        if(clock!=contact.InitialClock)throw new ArgumentException("Unproved source receiver start.");
+        return new(origin,clock,1200,0,0,0);
+    }
+    internal void ValidateScheduledReceiver(SourceRugalFarReceiverFrame f)
+    {
+        if(f.Elapsed is <0 or >10)throw new ArgumentException("Unproved frozen receiver duration.");
+        var expected=OpenScheduled(f.Origin);
+        for(int i=0;i<f.Elapsed;i++)expected=AdvanceScheduled(expected);
+        if(expected.Clock!=f.Clock||expected.Life!=f.Life||expected.AttackerPower!=f.AttackerPower||
+           expected.ReceiverPower!=f.ReceiverPower||expected.Elapsed!=f.Elapsed)
+            throw new ArgumentException("Unproved receiver freeze/payment receipt.");
+    }
+    private SourceRugalFarReceiverFrame AdvanceScheduled(SourceRugalFarReceiverFrame f)
+    {
+        var contact=f.Origin.FarNormalSet!.Pending!;
+        var step=BindScheduled(contact).Step(f.Clock,false);
+        if(step.Reaction.LocalDisplacementX!=0||step.After.Reaction.TerminalRequested)
+            throw new ArgumentException("Unproved receiver movement during freeze.");
+        return f with{Clock=step.After,Elapsed=f.Elapsed+1,
+            Life=f.Elapsed==0?f.Life-contact.Latch.Hit.Damage:f.Life,
+            AttackerPower=f.Elapsed==0?f.AttackerPower+contact.Latch.Hit.HitPower:f.AttackerPower,
+            ReceiverPower=f.Elapsed==0?f.ReceiverPower+contact.Latch.Hit.GivePower:f.ReceiverPower};
+    }
+    internal SourceRugalFarReceiverFrame StepScheduledReceiver(SourceRugalFarReceiverFrame prior)
+    {
+        ValidateScheduledReceiver(prior);
+        if(prior.Elapsed>=10)throw new ArgumentException("Unproved post-freeze receiver continuation.");
+        return AdvanceScheduled(prior);
     }
     public SourceGroundHitClock OpenReceiver(SourceRugalFirstNormalReceipt witness)
     {
