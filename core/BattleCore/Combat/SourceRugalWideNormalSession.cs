@@ -1,0 +1,126 @@
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Numerics;
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceRugalWideBoundary(int Frame,int State,int ContactTime,int Element,int AttackBox,int HurtBox,
+    uint OverlapX,uint OverlapY,uint AttackerX,uint ReceiverX,int AttackerFreeze,SourceGroundHitClockFrame? InitialClock,SourceRugalScheduledLatch Latch);
+public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,string Crouch,uint AnchorX,
+    SourceOwnedCrouchFrame? CrouchCursor=null,SourceRugalNormalSetFrame? Cursor=null,SourceRugalScheduledLatch? Latch=null,SourceRugalWideBoundary? Pending=null);
+
+public sealed partial class SourceRugalOwnedSession
+{
+    private readonly SourceRugalNormalSetProgram? _wideNormalSet;
+    private readonly SourceRugalFirstNormalContact? _wideContact;
+    private readonly SourceOwnedCrouchProgram? _wideCrouch;
+
+    private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
+    {
+        int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
+        if(track.Product!=SourceRugalNormalSetProgram.Digest||track.Geometry!=SourceRugalFirstNormalContact.Product||track.Crouch!=SourceOwnedCrouchProgram.Digest||
+           f.FarNormalSet!=null||f.Normal!=null||f.ContactProduct!=null||f.ContinueContact||f.RepeatContact||f.PendingContact!=null||f.Receiver!=null||
+           f.PriorReceiver!=null||f.PeerIdleProduct!=null||f.PeerIdle!=null||f.OpeningHandoff!=null||f.OpeningCursor!=null||f.OpeningSpecialPause!=null||
+           f.CrouchProduct!=null||f.CrouchCursor!=null||seat is not(0 or 1)||n is <0 or >600||f.Motion.Owner!="Rugal2002"||
+           f.Motion.Facing!=(seat==0?1:-1)||f.Motion.VelocityX!=0||f.Global.Command.EnemyName!="Krizalid"||f.Global.Command.EnemyAuthor!="Nyankoro"||
+           f.Global.Command.RootId!=seat+100||f.Global.Command.EnemyId!=101-seat||f.Global.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
+           f.Global.Phase!=(n==0?-1:2)||f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Global.IntBank is not {Count:60}||
+           f.Global.IntBank[12]!=0||f.Motion.Time<0||f.Motion.Time>n||f.Motion.Var10!=f.Global.IntBank[10]||f.Motion.Var30!=f.Global.IntBank[30]||f.Motion.Var30!=(n==0?0:f.Origin)||
+           f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Origin is <1 or >=999000||f.Palette is <1 or >11||
+           f.LastDirection!=0||f.LastForward!=-1||f.LastBack!=-1||!SourceFloat32.Finite(track.AnchorX)||Float(track.AnchorX)!=MathF.Truncate(Float(track.AnchorX))||!SourceFloat32.Finite(f.PeerX)||
+           !SourceFloat32.Finite(f.Motion.PositionX)||MathF.Abs(Float(f.PeerX))>1000||MathF.Abs(Float(f.Motion.PositionX))>1000||
+           Float(Gap(f)) is <40 or >380)
+            throw new ArgumentException("Unproved wide normal root.");
+        f.Global.Random.Validate();
+        if(track.Cursor is {} active)
+        {
+            int state=active.OriginalState;
+            int duration=state switch{200=>20,205=>15,210=>52,215=>34,220=>25,225=>13,230=>46,235=>50,400=>14,410=>36,420=>13,430=>40,_=>0};
+            var button=state switch{200 or 205 or 400=>InputBits.LightPunch,210 or 215 or 410=>InputBits.HeavyPunch,
+                220 or 225 or 420=>InputBits.LightKick,230 or 235 or 430=>InputBits.HeavyKick,_=>InputBits.None};
+            int activations=state switch{200=>active.Time>=7?1:0,205=>active.Time>=4?1:0,210=>active.Time>=18?1:0,
+                215=>(active.Time>=7?1:0)+(active.Time>=10?1:0),220=>active.Time>=8?1:0,225=>active.Time>=5?1:0,
+                230=>(active.Time>=13?1:0)+(active.Time>=16?1:0),235=>(active.Time>=7?1:0)+(active.Time>=25?1:0),
+                400=>active.Time>=4?1:0,410=>active.Time>=10?1:0,420=>active.Time>=5?1:0,430=>active.Time>=13?1:0,_=>0};
+            bool light=state is 200 or 205 or 220 or 225 or 400 or 420;
+            int position=state==210?((active.Time>=13?8:0)+(active.Time>=15?8:0)+(active.Time>=17?8:0))*active.Facing:0;
+            if(track.CrouchCursor!=null||active.Returned||active.Time<1||active.Time>duration||active.State!=active.OriginalState||active.State!=f.Motion.State||
+               active.Raw!=(button|(state>=400?InputBits.Down:0))||state<400&&(active.BodyGap<23)!=(state%10==5)||
+               active.Position!=position||f.Global.ExtraDraws!=(light?active.Time:0)+activations||
+               active.State!=f.Motion.Animation||active.AirTime!=active.Time||active.Time!=f.Motion.Time||active.AirTime!=f.Motion.AirTime||
+               active.Facing!=f.Motion.Facing||active.Random!=f.Global.Random||active.Var50!=f.Global.IntBank[50]||
+               active.GeometryProven!=(active.State!=215)||f.PreviousState!=(active.State>=400?11:0)||
+               Float(Gap(f))!=active.BodyGap+33-active.Position*active.Facing||
+               Float(f.Motion.PositionX)!=Float(track.AnchorX)+active.Position)
+                throw new ArgumentException("Unproved wide source body cursor.");
+            int site=SourceRugalFirstNormalContact.LatestActivation(active.State,active.Time);
+            if((site>=0)!=(track.Latch!=null)||track.Latch is {} l&&(l.Before.Time!=site||l.Before.OriginalState!=active.State||l.Before.Raw!=active.Raw||
+                   l.Before.Facing!=active.Facing||l.Before.BodyGap!=active.BodyGap||l.Scale is <95 or >105||l.Hit.Damage<=0)||
+               track.Pending is {} p&&(p.Frame!=n-1||p.State!=active.State||p.ContactTime!=active.Time-1||p.Latch!=track.Latch||
+                 p.AttackerX!=f.Motion.PositionX||p.ReceiverX!=f.PeerX||p.AttackerFreeze!=10||(p.InitialClock==null)!=(p.State==430)||
+                 p.InitialClock is {} ic&&(ic.Reaction.State!=5000||ic.Reaction.Time!=0||ic.ActiveTicks!=0||ic.Shake!=(light?11:12)||ic.Hit!=(light?10:18))))
+                throw new ArgumentException("Unproved wide pending contact.");
+        }
+        else
+        {
+            if(track.Pending!=null||track.Latch!=null||f.Global.ExtraDraws!=0||f.Motion.PositionX!=track.AnchorX)
+                throw new ArgumentException("Unproved wide pre-attack ledger.");
+            if(track.CrouchCursor is {} c)
+            {
+                if(c.Motion!=f.Motion||c.PreviousState!=f.PreviousState||c.Posture!=(f.Motion.State is 10 or 11?"C":"S")||
+                   f.Motion.State is not(10 or 11 or 12)||!c.Control||c.DownHeld!=(f.Motion.State!=12)||c.AnchorX!=track.AnchorX||
+                   c.Tick<1||c.Tick>600||c.Motion.Time<1||c.Motion.Time>c.Tick||c.Motion.AirTime!=c.Motion.Time||c.Motion.Animation!=c.Motion.State||
+                   (c.Motion.State is 10 or 12&&c.Motion.Time>6))throw new ArgumentException("Unproved wide crouch cursor.");
+            }
+            else if(f.Motion.State!=0||f.Motion.Animation!=0)throw new ArgumentException("Unproved wide standing cursor.");
+        }
+    }
+
+    private SourceRugalOwnedStep StepWide(SourceRugalOwnedFrame f,InputBits raw)
+    {
+        var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
+        int n=f.Global.Command.Frame;
+        if(n>=600)throw new ArgumentException("Wide scope ended.");
+        if(track.Cursor is {} active)
+        {
+            if(_wideContact!.ProbeWide(f,active,track.Latch)!=track.Pending)throw new ArgumentException("Unproved wide contact receipt.");
+            if(track.Pending!=null)throw new ArgumentException("Wide first contact captured; continuation not linked.");
+        }
+        bool entering=track.Cursor==null;
+        bool down=(raw&InputBits.Down)!=0;var button=raw&~InputBits.Down;
+        if(entering&&button==InputBits.None)
+        {
+            uint gap=Gap(f);
+            if(down||track.CrouchCursor!=null)
+            {
+                var before=track.CrouchCursor??_wideCrouch!.BeginFromStanding(f.Motion);
+                var prep=_wideCrouch!.Prepare(before,raw);
+                var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,prep.Time,prep.PreviousState,0,gap);
+                var step=_global.StepCrouch(f.Global,new(2,false,true,prep.Posture,f.Palette,0,0,prep.Commands),geometry,_wideCrouch,before,raw);
+                var b=step.Receipt.Body.After;
+                var after=f with{Global=step.Global.After,Motion=b.Motion,PreviousState=b.PreviousState,WideNormalSet=track with{CrouchCursor=b.Motion.State==0?null:b}};
+                ValidateFrame(after);return new(after,step.Global,step.Motion,prep.Commands,gap){Crouch=step.Receipt};
+            }
+            var g=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,f.Motion.Time,f.PreviousState,0,gap);
+            var idle=_global.StepFarNormalIdle(f.Global,new(2,false,true,"S",f.Palette,0,0,[]),g,_motion,f.Motion,contact:true,wide:true);
+            var next=f with{Global=idle.Global.After,Motion=idle.Motion.After};
+            ValidateFrame(next);return new(next,idle.Global,idle.Motion,[],gap);
+        }
+        if(entering&&(button is not(InputBits.LightPunch or InputBits.HeavyPunch or InputBits.LightKick or InputBits.HeavyKick)||
+           down!=(track.CrouchCursor?.Motion.State==11))||!entering&&(button!=InputBits.None||down!=(track.Cursor!.OriginalState>=400)))
+            throw new ArgumentException("Unproved wide physical input.");
+        uint attackGap=Gap(f);
+        var cursor=track.Cursor??program.StartScheduled(raw,Float(attackGap)-33,f.Motion.Facing,f.Global.Random);
+        if(entering&&cursor.OriginalState==210&&Float(attackGap)<64)
+            throw new ArgumentException("Wide heavy motion would cross proved gap.");
+        string name=button switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
+        bool crouch=cursor.OriginalState>=400;
+        string[] commands=crouch?(entering?["holddown",name,"hold"+name]:["holddown"]):(entering?[name,"hold"+name]:[]);
+        var geo=new SourceRugalQuietGeometry((int)Float(attackGap),0,f.Origin+n,f.Motion.Time,f.PreviousState,0,attackGap);
+        var result=_global.StepWideNormal(f.Global,new(2,false,entering,crouch?"C":"S",f.Palette,0,0,commands),geo,_motion,f.Motion,program,cursor,entering);
+        var latch=result.Body.HitDefs.Count==1?_wideContact!.Latch(cursor,result.Body):track.Latch;
+        var nextTrack=track with{Cursor=result.Body.After,CrouchCursor=null,Latch=latch};
+        var nextFrame=f with{Global=result.Global.After,Motion=result.Motion.After,PreviousState=crouch?11:0,WideNormalSet=nextTrack};
+        var pending=_wideContact!.ProbeWide(nextFrame,result.Body.After,latch);
+        nextFrame=nextFrame with{WideNormalSet=nextTrack with{Pending=pending}};
+        ValidateFrame(nextFrame);return new(nextFrame,result.Global,result.Motion,commands,attackGap);
+    }
+}

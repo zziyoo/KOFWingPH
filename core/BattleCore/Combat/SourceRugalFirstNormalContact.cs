@@ -101,8 +101,10 @@ public sealed class SourceRugalFirstNormalContact
     }
     internal static int LatestActivation(int state,int afterTime)=>state switch
     {
-        200 when afterTime>=7=>6,210 when afterTime>=18=>17,220 when afterTime>=8=>7,
-        230 when afterTime>=16=>15,230 when afterTime>=13=>12,_=>-1
+        200 when afterTime>=7=>6,205 when afterTime>=4=>3,210 when afterTime>=18=>17,
+        215 when afterTime>=10=>9,215 when afterTime>=7=>6,220 when afterTime>=8=>7,225 when afterTime>=5=>4,
+        230 when afterTime>=16=>15,230 when afterTime>=13=>12,235 when afterTime>=25=>24,235 when afterTime>=7=>6,
+        400 when afterTime>=4=>3,410 when afterTime>=10=>9,420 when afterTime>=5=>4,430 when afterTime>=13=>12,_=>-1
     };
     internal SourceRugalScheduledContact? ProbeScheduled(SourceRugalOwnedFrame f,SourceRugalScheduledLatch? latch)
     {
@@ -126,6 +128,24 @@ public sealed class SourceRugalFirstNormalContact
             Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=latch,Frame=f.Global.Command.Frame-1}))));
         return new(f.Global.Command.Frame-1,body.OriginalState,body.Time-1,c.Element,c.Attack,c.Hurt,c.Geometry.OverlapX,c.Geometry.OverlapY,
             f.Motion.PositionX,f.PeerX,clock.InitialAttackerPause-1,clock.Enter(false),latch);
+    }
+    internal SourceRugalWideBoundary? ProbeWide(SourceRugalOwnedFrame f,SourceRugalNormalSetFrame body,SourceRugalScheduledLatch? latch)
+    {
+        int active=LatestActivation(body.OriginalState,body.Time);
+        if(active<0)
+        {
+            if(latch!=null)throw new ArgumentException("Premature wide HitDef.");
+            return null;
+        }
+        if(latch==null)throw new ArgumentException("Missing wide HitDef.");
+        ValidateLatch(body,latch);
+        float gap=(BitConverter.UInt32BitsToSingle(f.PeerX)-BitConverter.UInt32BitsToSingle(f.Motion.PositionX))*body.Facing;
+        var overlap=_geometry.FirstAt(body.OriginalState,body.AirTime-1,body.Facing,gap);
+        if(overlap is not {} c)return null;
+        SourceGroundHitClockFrame? receiver=body.State==430?null:Bind(body.OriginalState,latch.Hit,-body.Facing,
+            Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new{Latch=latch,Frame=f.Global.Command.Frame-1})))).Enter(false);
+        return new(f.Global.Command.Frame-1,body.OriginalState,body.Time-1,c.Element,c.Attack,c.Hurt,c.Geometry.OverlapX,c.Geometry.OverlapY,
+            f.Motion.PositionX,f.PeerX,int.Parse(_rows[body.State][latch.Hit.Site].GetProperty("params").GetProperty("pausetime").GetString()!.Split(',')[0],CultureInfo.InvariantCulture)-1,receiver,latch);
     }
     private SourceGroundHitClock BindScheduled(SourceRugalScheduledContact contact)
         =>Bind(contact.State,contact.Latch.Hit,-contact.Latch.Before.Facing,

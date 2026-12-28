@@ -106,11 +106,12 @@ public sealed class SourceRugalGlobalPrefix
         var result=StepCore(f,i,pass.Prepared.State,geometry,null,default,0,out var motion,crouch:pass);
         return(result,motion,pass.Receipt??throw new ArgumentException("Crouch body did not execute."));
     }
-    private sealed class NormalSetPass(SourceRugalNormalSetProgram program,SourceRugalNormalSetFrame body,bool entering)
+    private sealed class NormalSetPass(SourceRugalNormalSetProgram program,SourceRugalNormalSetFrame body,bool entering,bool wide=false)
     {
         internal readonly SourceRugalNormalSetProgram Program=program;
         internal readonly SourceRugalNormalSetFrame Body=body;
         internal readonly bool Entering=entering;
+        internal readonly bool Wide=wide;
         internal SourceRugalNormalSetStep? Receipt;
     }
 
@@ -146,6 +147,27 @@ public sealed class SourceRugalGlobalPrefix
         var pass=new NormalSetPass(normals,body,entering);
         var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,setPass:pass);
         return(result,motion,pass.Receipt??throw new ArgumentException("Unproved normal-set body did not execute."));
+    }
+
+    internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion,SourceRugalNormalSetStep Body) StepWideNormal(
+        SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,SourceRugalNormalSetProgram normals,
+        SourceRugalNormalSetFrame body,bool entering)
+    {
+        bool crouch=body.OriginalState>=400;
+        string button=(body.Raw&~InputBits.Down) switch{InputBits.LightPunch=>"x",InputBits.HeavyPunch=>"y",InputBits.LightKick=>"a",InputBits.HeavyKick=>"b",_=>""};
+        string[] expected=crouch?(entering?["holddown",button,"hold"+button]:["holddown"]):(entering?[button,"hold"+button]:[]);
+        if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||i.Control!=entering||
+           button==""||i.Posture!=(crouch?"C":"S")||!i.Commands.SequenceEqual(expected)||before.Owner!="Rugal2002"||
+           before.VelocityX!=0||before.Var10!=f.IntBank[10]||before.Var30!=f.IntBank[30]||before.Facing!=body.Facing||
+           geometry.PreciseGap is not uint gap||Float(gap)<40||Float(gap)>380||
+           before.Time!=geometry.RootTime||body.Random!=f.Random||Float(gap)!=body.BodyGap+33-body.Position*body.Facing||
+           entering&&(before.State!=(crouch?11:0)||body.Time!=0)||
+           !entering&&(before.State!=body.OriginalState||before.Time!=body.Time||before.AirTime!=body.AirTime))
+            throw new ArgumentException("Unproved wide normal scheduler scope.");
+        var pass=new NormalSetPass(normals,body,entering,true);
+        var result=StepCore(f,i,before.State,geometry,program,before,0,out var motion,setPass:pass);
+        return(result,motion,pass.Receipt??throw new ArgumentException("Wide source body not executed."));
     }
 
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarContactFrozen(
@@ -191,11 +213,11 @@ public sealed class SourceRugalGlobalPrefix
 
     internal (SourceRugalPrefixStep Global,SourceOwnedMotionStep Motion) StepFarNormalIdle(
         SourceRugalPrefixFrame f,SourceCommandSliceInput i,SourceRugalQuietGeometry geometry,
-        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,bool contact=false)
+        SourceOwnedCommonMotionProgram program,SourceOwnedMotionFrame before,bool contact=false,bool wide=false)
     {
         if(!_all||program.Owner!="Rugal2002"||f.Command.EnemyName!="Krizalid"||i.Phase!=2||i.RootHitPause||
            i.Posture!="S"||!i.Control||i.Commands.Count!=0||before.State!=0||before.VelocityX!=0||
-           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<(contact?80:210)||Float(gap)>400)
+           geometry.RootTime!=before.Time||geometry.PreciseGap is not uint gap||Float(gap)<(wide?40:contact?80:210)||Float(gap)>400)
             throw new ArgumentException("Unproved far normal idle scope.");
         var result=StepCore(f,i,0,geometry,program,before,0,out var motion,farIdle:true);
         return(result,motion);
@@ -213,11 +235,11 @@ public sealed class SourceRugalGlobalPrefix
            f.FloatBank.Any(x=>!SourceFloat32.Finite(x))||f.Hud is null||f.Hud.Count>4||
            f.Hud.Select(h=>h.Id).Distinct().Count()!=f.Hud.Count||f.IntBank[27]!=(f.Command.Var27??0)||
            f.IntBank[12]!=(f.Command.Parent12??0)||i.Phase is not(0 or 1 or 2)||i.Palette is <1 or >11||
-           i.Var59!=0||(crouch==null?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State)&&!(setPass!=null&&rootState==setPass.Body.OriginalState))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&setPass is null&&!farIdle&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
+           i.Var59!=0||(crouch==null&&setPass?.Wide!=true?i.Posture!="S":i.Posture is not("S" or "C"))||(rootState is not(0 or 20)&&!(normal is not null&&rootState==normal.State)&&!(opening!=null&&rootState is 5900 or 191)&&!(opening?.Special==true&&rootState==192)&&!(crouch!=null&&rootState==crouch.Prepared.State)&&!(setPass!=null&&rootState==setPass.Body.OriginalState)&&!(setPass?.Wide==true&&rootState==11))||f.Phase is <-1 or >2||i.Phase<f.Phase||f.ExtraDraws<0||normal is null&&setPass is null&&!farIdle&&f.ExtraDraws!=0||f.Random.Draws!=(_full?3L:2L)*f.Command.Frame+f.ExtraDraws)
             throw new ArgumentException("Unproved quiet first-round root frame.");
         var peer=_peers.FirstOrDefault(x=>StringComparer.OrdinalIgnoreCase.Equals(x.Name,f.Command.EnemyName)&&StringComparer.OrdinalIgnoreCase.Equals(x.Author,f.Command.EnemyAuthor));
         if(_full?(peer.Name is null||geometry is null||geometry.Gap is <40 or >400||geometry.EnemyHelpers is <0 or >2||
-                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!((setPass!=null||farIdle)&&geometry.PreviousState is 200 or 210 or 220 or 230))||
+                  (_all&&geometry.EnemyVar11!=0)||geometry.PreciseGap is uint bits&&(!_all||!SourceFloat32.Finite(bits)||Float(bits)<40||Float(bits)>400||(int)Float(bits)!=geometry.Gap)||geometry.GameTime<0||geometry.GameTime>=1000000||geometry.RootTime<0||(geometry.PreviousState is not(0 or 20)&&!(normal is not null&&geometry.PreviousState==normal.State)&&!(opening!=null&&geometry.PreviousState is 5900 or 190 or 191)&&!(opening?.Special==true&&geometry.PreviousState==192)&&!(openingReturned&&geometry.PreviousState==(specialOpeningReturned?192:191))&&!(crouch!=null&&geometry.PreviousState==crouch.Prepared.PreviousState)&&!(crouchReturned&&geometry.PreviousState==12)&&!((setPass!=null||farIdle)&&geometry.PreviousState is 200 or 210 or 220 or 230)&&!(setPass?.Wide==true&&geometry.PreviousState is 10 or 11 or 12))||
                   f.Command.Frame>0&&geometry.GameTime!=f.LastGameTime+1):geometry is not null)
             throw new ArgumentException("Unproved quiet peer identity, geometry or clock.");
         // Quiet scope owns only these finite bank cells. The source has
@@ -260,7 +282,7 @@ public sealed class SourceRugalGlobalPrefix
                 "name" when enemy=>f.Command.EnemyName,"authorname" when enemy=>f.Command.EnemyAuthor,
                 "life"=>enemy?(postHit?.Peer.Life??(_full?peer.Life:1)):_life, "lifemax"=>enemy?(_full?peer.Life:1):_life,"ctrl"=>enemy?(postHit is null?1:Flag(postHit.Peer.Clock.Reaction.Control)):Flag(control),
                 "roundstate"=>i.Phase,"roundsexisted"=>0,"teamside"=>f.Command.Seat+1,
-                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" when !enemy&&crouch!=null=>i.Posture,"statetype" or "p2statetype"=>"S",
+                "stateno"=>enemy?((postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State)):rootState,"p2stateno"=>(postHit is null||postHit.Peer.Clock.Reaction.TerminalRequested?0:postHit.Peer.Clock.Reaction.State),"statetype" when !enemy&&(crouch!=null||setPass?.Wide==true)=>i.Posture,"statetype" or "p2statetype"=>"S",
                 "movetype" when !enemy&&(normal!=null&&rootState==normal.State||setPass!=null&&rootState==setPass.Body.OriginalState)=>"A",
                 "movetype" when enemy&&postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H","p2movetype" when postHit!=null=>postHit.Peer.Clock.Reaction.TerminalRequested?"I":"H",
                 "movetype" or "p2movetype"=>"I","teammode"=>"single","turns"=>"turns",
@@ -402,6 +424,15 @@ public sealed class SourceRugalGlobalPrefix
             int site=c.GetProperty("index").GetInt32();visited++;
             if(i.RootHitPause&&!c.GetProperty("ignoreHitPause").GetBoolean())continue;
             if(!All(c.GetProperty("all"))||!c.GetProperty("groups").EnumerateArray().Any(All))continue;
+            if(setPass?.Wide==true&&setPass.Entering&&state==-1&&site is >=36 and <=47&&c.GetProperty("kind").GetString()=="changestate")
+            {
+                int[] states=[200,205,210,215,220,225,230,235,400,410,420,430];
+                int selected=states[site-36];
+                if(!control||rootState!=(selected>=400?11:0)||selected!=setPass.Body.OriginalState)
+                    throw new ArgumentException("Foreign wide source entry.");
+                rootState=selected;prepared=prepared with{State=rootState,Time=0,Animation=rootState,AirTime=0,VelocityX=0};
+                entered=true;control=false;break;
+            }
             if(setPass!=null&&setPass.Entering&&state==-1&&site is 36 or 38 or 40 or 42&&c.GetProperty("kind").GetString()=="changestate")
             {
                 int selected=200+(site-36)*5;
@@ -483,6 +514,7 @@ public sealed class SourceRugalGlobalPrefix
             prepared=prepared with{Var10=bank[10],Var30=bank[30],PositionX=Bits(Float(prepared.PositionX)+receipt.PositionDelta)};
             if(receipt.After.Returned)
             {
+                if(setPass.Wide)throw new ArgumentException("Wide return continuation not yet linked.");
                 rootState=0;control=true;
                 motion=motionProgram!.ReturnFromRugalNormalSet(prepared with{State=0,Time=0});
             }
