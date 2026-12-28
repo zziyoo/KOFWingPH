@@ -24,6 +24,7 @@ static class NativeRootCheck
         public List<E> Events {get;}=[];
         public Dictionary<(int,string),JsonElement> R {get;}=[];
         public Dictionary<(int,string),JsonElement> H {get;}=[];
+        public Dictionary<(int,string),JsonElement> Win {get;}=[];
         public Dictionary<(int,string),JsonElement> M {get;}=[];
         public Dictionary<(int,string),JsonElement> Z {get;}=[];
         public Dictionary<(int,string),JsonElement> Clock {get;}=[];
@@ -68,7 +69,9 @@ static class NativeRootCheck
     {
         var ticks=Enumerable.Range(0,420).Select(_=>new TickData()).ToArray();
         foreach(string line in File.ReadLines(path)){
-            if(line.StartsWith("Q153CLOCK ")){
+            if(line.StartsWith("Q156WIN ")){
+                using var doc=JsonDocument.Parse(line[8..]);var j=doc.RootElement;ticks[N(j,"tick")].Win.Add((N(j,"id"),S(j,"stage")),j.Clone());
+            }else if(line.StartsWith("Q153CLOCK ")){
                 using var doc=JsonDocument.Parse(line[10..]);var j=doc.RootElement;ticks[N(j,"tick")].Clock.Add((N(j,"id"),S(j,"stage")),j.Clone());
             }else if(line.StartsWith("Q153INTRO ")){
                 var a=line.Split(' ').Skip(1).Select(int.Parse).ToArray();ticks[a[0]].Intro.Add((a[1],a[2],a[3],a[4]));
@@ -614,13 +617,14 @@ static class NativeRootCheck
         }
         return [runs,body,negative,count,birth,mark,external,prunes.Count,sourceBirth,sourceBody,sourceMark,visits,modes,modeRows,modeEffects,modeVisible,named,fresh,roots2,draws2,fired2,requests2,root1Passes,root1Rows,root1Writes,root1Fired,standPasses,standEvents];
     }
-    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
+    public static void Graph(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir,SourceOpeningWinObserverProgram? win=null)
     {
+        if(win!=null)opening=opening.WithWinObserver(win);
         var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
-        var receipts=new List<object>();
+        var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
             int seat=int.Parse(Path.GetFileNameWithoutExtension(path).Split('-')[1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
@@ -635,7 +639,7 @@ static class NativeRootCheck
                 var bytes=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
                 var restored=NewKOF.BattleCore.State.BattleCheckpoint.Read(bytes);
                 Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(restored)),"Graph checkpoint canonical restore");
-                if(t==ticks.Length-1){
+                if(win==null&&t==ticks.Length-1){
                     Check(tick.Events.Count(e=>e.Kind=="RUN"&&e.N(3)==8100)==2,"Expected actual dual 8100 invocation at excluded grant");
                     try{battle.StepExact(1,_=>input);}catch(ArgumentException e) when(e.Message.Contains("8100")){refused++;Check(battle.Scheduler.TotalSteps==t&&bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(battle.CurrentState)),"Session advanced after refused control");}
                     foreach(var candidate in new[]{state,restored}){try{sim.Step(candidate,input);}catch(ArgumentException e) when(e.Message.Contains("8100")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(candidate)),"Control boundary mutated state");continue;}throw new Exception("Unlinked control boundary accepted");}
@@ -653,6 +657,14 @@ static class NativeRootCheck
                     var j=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;j.AsObject().Remove("RootSchema");Reject(()=>NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(j)));
                     j=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;j.AsObject().Remove("SourceOpeningGraph");Reject(()=>NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(j)));
                 }
+                if(win!=null&&t==308){
+                    foreach(var bit in new[]{NewKOF.BattleCore.Input.InputBits.LightPunch,NewKOF.BattleCore.Input.InputBits.Right}){
+                        try{sim.Step(state,input with {Player1=bit});throw new Exception("Unproved active combat input accepted");}
+                        catch(ArgumentException e) when(e.Message.Contains("Only quiet post-control")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused active input mutated graph.");}
+                    }
+                    try{sim.Step(state with {SourceOpeningGraph=state.SourceOpeningGraph! with {ControlFrame=307}},input);throw new Exception("Wrong grant clock accepted");}
+                    catch(ArgumentException e) when(e.Message.Contains("win observer lifetime")){refused++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused grant tamper mutated graph.");}
+                }
                 Check(state.SourceRandom!.Value.Seed==N(pre,"rand"),"Native graph shared pre seed");
                 battle.StepExact(1,_=>input);var step=battle.LastCommittedStep!;var repeated=sim.Step(restored,input);
                 Check(battle.Scheduler.TotalSteps==t+1&&battle.CurrentState.Frame==t+1,"Actual battle session frame count");
@@ -662,7 +674,7 @@ static class NativeRootCheck
                 Check(JsonSerializer.Serialize(r)==JsonSerializer.Serialize(repeated.OpeningGraphSchedule),"Graph deterministic event/schedule");
                 var note=$"{Path.GetFileName(path)} tick{t}";
                 Check(g.Random.Seed==N(end,"rand"),note+" final native random");
-                var expectedRound=CheckRound(tick);Check(r.Clock.Round.Intro==expectedRound.Intro&&r.Clock.Round.Roots.SequenceEqual(expectedRound.Roots)&&r.Clock.Round.Events.SequenceEqual(expectedRound.Events),note+" native round");
+                var expectedRound=CheckRound(tick);grants+=r.Clock.Round.Events.Count(x=>x.Kind=="ctrl");resets+=r.Clock.Round.Events.Count(x=>x.Kind=="reset");Check(r.Clock.Round.Intro==expectedRound.Intro&&r.Clock.Round.Roots.SequenceEqual(expectedRound.Roots)&&r.Clock.Round.Events.SequenceEqual(expectedRound.Events),note+" native round");
                 var runs=tick.Events.Where(e=>e.Kind=="RUN").Select(e=>e.N(0)).ToArray();
                 Check(r.Clock.Queue.InvocationOrder.SequenceEqual(runs),note+" native actor order");
                 Check(g.Session.Session.Queue.Order.SequenceEqual(Arr(end,"queue").Select(x=>N(x,"id"))),note+" native committed order");
@@ -694,14 +706,43 @@ static class NativeRootCheck
                     }
                     rootPasses++;
                 }
-                foreach(var body in r.Bodies){Body(body.After,tick.H[(body.Id,"post")],true,note+" native helper");Check(EqBank(body.RootAfter,tick.H[(body.Id,"post")]),note+" native helper root bank");bodyPasses++;}
+                foreach(var body in r.Bodies){
+                    Body(body.After,tick.H[(body.Id,"post")],true,note+" native helper");Check(EqBank(body.RootAfter,tick.H[(body.Id,"post")]),note+" native helper root bank");bodyPasses++;
+                    if(body.Source==8100){
+                        var nativePre=tick.Win[(body.Id,"pre")];var nativePost=tick.Win[(body.Id,"post")];var w=body.After.WinObserver!;
+                        Check(body.Visits==3&&body.Fired.SequenceEqual(new[]{0,1})&&!body.DestroyRequested&&w.Animation==9999&&w.Air==1, note+" actual 8100 rows/AIR");
+                        foreach(var z in new[]{nativePre,nativePost})Check(N(z,"anim")==w.Animation&&N(z,"animTime")== (body.Time==0?-1:0)&&!B(z,"ctrl")&&S(z,"type")=="A"&&S(z,"move")=="I"&&S(z,"physics")=="N"&&F(z,"vx")==0&&F(z,"vy")==0,note+" actual 8100 header");
+                        Check(!B(nativePre,"noshadow")&&!B(nativePre,"invisible")&&N(nativePre,"bindTime")==0&&N(nativePre,"bindTo")==-1&&w.NoShadow==B(nativePost,"noshadow")&&w.Invisible==B(nativePost,"invisible")&&w.LastBindRoot==N(nativePost,"bindTo")&&w.LastBindTime==N(nativePost,"bindTime"),note+" native 8100 flags/bind");
+                        var cmd=g.Session.Inputs.Single(x=>x.ActorId==body.Id);
+                        Check(clock.Active(cmd.State).ToHashSet(StringComparer.Ordinal).SetEquals(Active(tick.H[(body.Id,"pre")]))&&cmd.State.Samples==body.Time,note+" native 8100 command clock");
+                        winPasses++;
+                    }
+                    if(body.Source==7530){Check(body.Visits==30&&body.After.Effects.Length==0&&body.After.Vars[1]==0,note+" quiet source max HUD");hudPasses++;}
+                }
                 frames++;n++;actors+=runs.Length;draws+=(int)(g.Random.Draws-state.SourceRandom!.Value.Draws);
                 state=step.State;
+            }
+            if(win!=null){
+                Check(state.SourceOpeningGraph!.ControlFrame==308&&state.Frame==320&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0),"Actual first-control host boundary");
+                int shared=seed,globalDraws=0;bool started=false;
+                foreach(var line in File.ReadLines(path)){
+                    if(line.StartsWith("Q154INITIAL "))started=true;
+                    if(!started||!line.StartsWith("Q154RAND "))continue;
+                    var v=line.Split(' ').Skip(1).Select(int.Parse).ToArray();
+                    Check(v[3]==0&&v[1]>0&&v[2] is 0 or 1&&((v[4]==v[1]&&v[5]==-1)||(v[5]==v[1]&&v[4]==-1))&&v[6]==-1&&v[7]==-1&&v[8]==shared,"Unproved extra source RNG actor.");
+                    int w=shared/127773;shared=checked((shared-w*127773)*16807-w*2836);if(shared<=0)shared+=int.MaxValue-(shared==0?1:0);
+                    Check(v[9]==shared,"Native global source RNG transition");globalDraws++;
+                }
+                Check(shared==state.SourceRandom!.Value.Seed&&globalDraws==state.SourceRandom.Value.Draws,"Every actual global RNG draw covered.");
+                var cp=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
+                try{sim.Step(state,NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Unproved longer postcontrol accepted");}
+                catch(ArgumentException e) when(e.Message.Contains("longer post-control")){refused++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Refused longer route mutated checkpoint.");}
             }
             receipts.Add(new{path=Path.GetFileName(path),n,draws=state.SourceRandom!.Value.Draws,checkpoint=Convert.ToHexString(SHA256.HashData(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)))});
             Console.WriteLine($"{path} real BattleSimulation frames {n} shared draws {state.SourceRandom!.Value.Draws}");
         }
-        Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
+        if(win==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,refused,receipts}));
+        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
     }
     public static void Mirror(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
     {

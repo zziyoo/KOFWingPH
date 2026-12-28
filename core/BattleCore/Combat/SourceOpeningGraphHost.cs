@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
@@ -9,7 +10,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceOpeningGraphRoot(int Seat,int Palette,int PreviousState,int Life,int Power,
     float[] AttackMul,float Defense,bool DefenseDelay,int[] Effects,int AfterImage);
 public sealed record SourceOpeningGraphState(string Program,SourceOpeningInputSnapshot Session,
-    SourceOpeningGraphRoot[] Roots,SourceRandomState Random);
+    SourceOpeningGraphRoot[] Roots,SourceRandomState Random,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlFrame=null);
 public sealed record SourceOpeningGraphRootPass(int Seat,SourceOpeningNegativeThreeReceipt Negative3,
     SourceOpeningNegativeReceipt Negative2,SourceOpeningNegativeOneReceipt Negative1,
     SourceOpeningPositiveReceipt? Positive,SourceOpeningStandingReceipt? Standing);
@@ -67,12 +68,21 @@ public sealed class SourceOpeningGraphHost
         ArgumentNullException.ThrowIfNull(g);
         Need(g.Program==Fingerprint&&g.Session is {Persistent:{} p,Session:{Queue:{} q}}&&g.Roots is {Length:2},"Foreign source graph checkpoint.");
         var s=g.Session;var c=s.Persistent!;var queue=s.Session.Queue;
-        Need(frame>=0&&frame<=420&&frame==c.Tick&&frame==queue.Tick&&c.Intro is >0 and <=5&&
+        Need(frame>=0&&frame<=420&&frame==c.Tick&&frame==queue.Tick&&c.Intro is >=0 and <=5&&
             c.CtrlTime==2&&c.InitialIntro==5&&c.InitialSeed==g.Random.InitialSeed&&c.Seed==g.Random.Seed&&
             g.Random.InitialSeed>0&&g.Random.InitialSeed<int.MaxValue&&g.Random.Draws==6L*frame+Math.Min(frame,2)*2&&
             queue.Program!=null&&queue.Limit==56&&queue.SourceSeats!=null&&queue.Roots!=null&&queue.Actors!=null&&queue.Order!=null&&queue.SourceSeats.SequenceEqual(new[]{0,1})&&queue.Roots.Count==2&&queue.Roots.GetValueOrDefault(0)==56&&queue.Roots.GetValueOrDefault(1)==57&&
-            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>!r.Ctrl),
+            c.Roots is {Length:2}&&c.Roots.All(x=>x!=null)&&c.Roots.Select(x=>x.Seat).SequenceEqual(new[]{0,1})&&c.Roots.Select(x=>x.Id).SequenceEqual(new[]{56,57})&&c.Roots.All(r=>r.Ctrl==(c.Intro==0)&&(!r.Ctrl||r.State==0)),
             "Unproved quiet mirror checkpoint clock.");
+        bool linked=s.Session.WinObserver==SourceOpeningWinObserverProgram.Fingerprint;
+        Need((s.Session.WinObserver==null||linked)&&((c.Intro>0&&g.ControlFrame==null)||(linked&&c.Intro==0&&g.ControlFrame is int grant&&grant>0&&grant<=frame&&frame-grant<=12)),"Unproved source graph control handoff.");
+        var winActors=queue.Actors.Where(a=>a.Source==8100).ToArray();
+        var winBodies=s.Session.Bodies?.Where(b=>b.Source==8100).ToArray()??[];
+        Need(c.Intro>0?winActors.Length==0&&winBodies.Length==0:
+            winActors.Length==2&&winBodies.Length==2&&winActors.Select(a=>a.Seat).Order().SequenceEqual(new[]{0,1})&&
+            winActors.All(a=>a.Key0&&a.Parent==queue.Roots[a.Seat]&&winBodies.Any(b=>b.Id==a.Id&&b.Seat==a.Seat&&b.Time==frame-g.ControlFrame!.Value+1&&
+                b.WinObserver?.LastBindRoot==a.Parent&&SourceOpeningWinObserverProgram.Valid(b))),
+            "Unproved win observer lifetime or root bind.");
         g.Random.Validate();
         for(int i=0;i<2;i++){
             var r=g.Roots[i];
@@ -97,7 +107,10 @@ public sealed class SourceOpeningGraphHost
         // State 8100 is born and actively invoked on the grant tick in native.
         // Its source body is not linked; refusing before the tick preserves the
         // old host's fail-closed contract rather than silently treating it idle.
-        Need(cursor.Intro>1,"First-control grant requires the unlinked source 8100 body.");
+        Need(before.Session.Session.WinObserver==_body.WinObserver,"Foreign linked win observer graph.");
+        if(_body.WinObserver==null)Need(cursor.Intro>1,"First-control grant requires the unlinked source 8100 body.");
+        if(cursor.Intro<=1)Need(input.Player1==InputBits.None&&input.Player2==InputBits.None,"Only quiet post-control physical input is proved.");
+        if(before.ControlFrame is int at)Need(input.Frame-at<12,"Unproved longer post-control route.");
         var session=Fresh(before.Random.InitialSeed);session.Restore(before.Session);
         var roots=before.Roots.Select(x=>x with {AttackMul=(float[])x.AttackMul.Clone(),Effects=(int[])x.Effects.Clone()}).ToArray();
         var random=new SourceRandomFrame(before.Random);
@@ -106,7 +119,7 @@ public sealed class SourceOpeningGraphHost
         var nextRound=SourceOpeningRoundClock.Run(ownFacts);
         // Native roundState is 0 above ctrlTime+1, 1 while intro remains,
         // 2 when the host grants control. The latter is not admitted here.
-        int phase=nextRound.Intro>cursor.CtrlTime+1?0:1;
+        int phase=nextRound.Intro==0?2:nextRound.Intro>cursor.CtrlTime+1?0:1;
         var levels=new Dictionary<int,SourceOpeningPhysicalSample>{
             {0,new(input.Player1,1)},{1,new(input.Player2,-1)}};
         void Draws(IEnumerable<SourceOpeningRootDraw> draws)
@@ -165,7 +178,7 @@ public sealed class SourceOpeningGraphHost
             }
         });
         var snapshot=session.Capture();Need(snapshot.Persistent!.Seed==random.State.Seed,"Opening graph and shared battle RNG disagree.");
-        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State);ValidateEnvelope(result,input.Frame+1);
+        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State,before.ControlFrame??(snapshot.Persistent!.Intro==0?input.Frame+1:null));ValidateEnvelope(result,input.Frame+1);
         return new(result,receipt,passes.ToArray(),bodies.ToArray());
     }
 }

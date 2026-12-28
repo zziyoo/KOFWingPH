@@ -24,7 +24,7 @@ public sealed class SourceOrderedOpeningInputSession
     private bool _executing;
     public SourceOrderedActorQueue Queue=>_body.Queue;
     private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
-    private static bool Linked(SourceOrderedActor a)=>a.Key0&&(a.Slot==0||a.Source is 7600 or 99999 or 30000);
+    private bool Linked(SourceOrderedActor a)=>a.Key0&&(a.Slot==0||a.Source is 7600 or 99999 or 30000||a.Source==8100&&_opening.WinObserver!=null);
     private static SourceOpeningActorClock Copy(SourceOpeningActorClock a)=>a with {State=a.State with{
         Ages=(int[])a.State.Ages.Clone(),Cursors=a.State.Cursors.Select(c=>c with {Completed=(bool[])c.Completed.Clone(),Timers=(int[])c.Timers.Clone()}).ToArray()}};
     public SourceOrderedOpeningInputSession(SourceOrderedOpeningBodyProgram opening,SourceOrderedActorQueue queue,SourceOpeningPhysicalCommandClock clock)
@@ -192,6 +192,7 @@ public sealed class SourceOrderedOpeningInputSession
             facts=facts with {Seed=Seed(facts.Seed),Peer=p with {State=peer.State,Time=peer.Time,Ctrl=peer.Ctrl,Var24=bank.Vars[24],Hide=bank.Vars[37],Var43=bank.Vars[43],Float21=bank.Floats[21],Float35=bank.Floats[35],OwnedBank=bank}};
         }
         var result=program.Run(this,id,facts);
+        if(_opening.WinObserver!=null)foreach(var child in result.Created.Where(x=>x.Source is 8100 or 7530))_body.RegisterWinObserver(child,facts.Boundary);
         _persistent?.CommitSeed(result.Seed);
         _body.ApplyNegative2(id,result.Bank);
         return result;
@@ -277,7 +278,7 @@ public sealed class SourceOrderedOpeningInputSession
             snap.Inputs.All(s=>s.FirstSampleTick>=0&&s.FirstSampleTick<=q.Tick&&s.State.Samples==q.Tick-s.FirstSampleTick&&
                 s.State.Seat==live[s.ActorId].Seat&&(s.Facing is 1 or -1||q.Tick==0&&live[s.ActorId].Slot==0&&s.Facing==0)&&
                 (live[s.ActorId].Slot!=0?s.FirstSampleTick>0:s.FirstSampleTick==0)&&
-                (live[s.ActorId].Source is not(7600 or 99999)||snap.Session.Bodies.Any(b=>b.Id==s.ActorId&&b.Time==s.State.Samples+1))),"Foreign or stale physical actor checkpoint.");
+                (live[s.ActorId].Source is not(7600 or 99999 or 8100)||snap.Session.Bodies.Any(b=>b.Id==s.ActorId&&b.Time==s.State.Samples+1))),"Foreign or stale physical actor checkpoint.");
         foreach(var s in snap.Inputs)_clock.Validate(s.State);
         var next=snap.Inputs.ToDictionary(s=>s.ActorId,Copy);
         _body.Restore(snap.Session);_inputs=next;

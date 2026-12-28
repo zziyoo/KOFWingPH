@@ -13,7 +13,7 @@ public sealed record SourceOpeningEffect(int Id,int Animation,
 public sealed record SourceOpeningModeRequest(int Site,string Kind,int Id,int? Animation,float? ScaleX,float? ScaleY,
     float? PositionX,float? PositionY,string? Postype,int Facing,bool Applied);
 public sealed record SourceOpeningActorBody(int Id,int Seat,int Source,int Time,int[] Vars,float[] Floats,
-    float X,float Y,int Facing,int[] Spent,SourceOpeningEffect[] Effects,bool Retired=false);
+    float X,float Y,int Facing,int[] Spent,SourceOpeningEffect[] Effects,bool Retired=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWinObserverState? WinObserver=null);
 public sealed record SourceOpeningRootBoundary(int Seat,int Phase,int Pal,int RoundsExisted,bool Alive,bool Hitpause,
     float X,float Y,int Facing,int[] Vars,float[] Floats,float? LeftEdge=null);
 /// <summary>Already-owned surrounding actor facts for the quiet first round.
@@ -25,7 +25,7 @@ public sealed record SourceOpeningBodyReceipt(int Id,int Source,int Time,int Vis
     bool DestroyRequested,SourceOpeningActorBody After,SourceOpeningBank RootAfter,
     [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningModeRequest[]? ModeRequests=null);
 public sealed record SourceOpeningSessionSnapshot(string Program,SourceOrderedQueueSnapshot Queue,
-    Dictionary<int,SourceOpeningBank> Roots,SourceOpeningActorBody[] Bodies);
+    Dictionary<int,SourceOpeningBank> Roots,SourceOpeningActorBody[] Bodies,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? WinObserver=null);
 
 /// <summary>
 /// Reviewed private compiler product for actual first-round Helper creators
@@ -42,6 +42,8 @@ public sealed class SourceOrderedOpeningBodyProgram
     private readonly Dictionary<int,Body> _bodies;
     private readonly Row[] _creators;
     private readonly HashSet<string> _menuCommands,_commandNames;
+    private SourceOpeningWinObserverProgram? _win;
+    public string? WinObserver=>_win==null?null:SourceOpeningWinObserverProgram.Fingerprint;
     public string Fingerprint {get;}
     public string DetectorFingerprint {get;}
     private SourceOrderedOpeningBodyProgram(string pin,string detector,Dictionary<int,Body> bodies,Row[] creators,HashSet<string> menu,HashSet<string> commands)
@@ -72,10 +74,18 @@ public sealed class SourceOrderedOpeningBodyProgram
         Require(menu.SetEquals(new[]{"Grant","Kain","start","fwd","back"}),"Unproved menu names.");
         return new(pin,detector.Fingerprint,bodies,creators,menu,commands);
     }
-    public bool OwnsBody(int id)=>_bodies.ContainsKey(id);
+    public SourceOrderedOpeningBodyProgram WithWinObserver(SourceOpeningWinObserverProgram win){
+        ArgumentNullException.ThrowIfNull(win);Require(Fingerprint==ReviewedModes&&_win==null,"Expected reviewed opening mode program.");
+        var bodies=new Dictionary<int,Body>(_bodies);bodies.Add(7530,new(7530,win.HudRows.Select(Read).ToArray()));
+        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=win};
+    }
+    public bool OwnsBody(int id)=>_bodies.ContainsKey(id)||id==8100&&_win!=null;
     public static bool IsMode(int id)=>id is 7500 or 7510;
     internal bool ValidEffects(SourceOpeningActorBody b)
     {
+        if(b.Source==8100)return _win!=null&&SourceOpeningWinObserverProgram.Valid(b);
+        if(b.WinObserver!=null)return false;
+        if(b.Source==7530)return _win!=null&&b.Effects.Length==0&&b.Y==-9999&&b.Vars.All(x=>x==0)&&b.Floats.All(x=>x==0);
         if(!IsMode(b.Source))return b.Effects.All(e=>e.ModeSite is null&&e.ScaleX is null&&e.ScaleY is null);
         if(b.Retired&&b.Effects.Length!=0||b.Effects.Select(e=>e.Id).Distinct().Count()!=b.Effects.Length)return false;
         return b.Effects.All(e=>e.ModeSite is int site&&site>=0&&site<_bodies[b.Source].Rows.Length&&
@@ -84,7 +94,7 @@ public sealed class SourceOrderedOpeningBodyProgram
             &&e.ScaleY==1&&e.ScaleX is float sx&&float.IsFinite(sx)&&
             (e.Id==(b.Source==7500?7501:7512)?sx>=0&&sx<1:sx==1));
     }
-    internal bool IsPersistentOnce(int id,int site)=>_bodies[id].Rows.Any(r=>r.Site==site&&r.Params.GetValueOrDefault("persistent","1")=="0");
+    internal bool IsPersistentOnce(int id,int site)=>id!=8100&&_bodies[id].Rows.Any(r=>r.Site==site&&r.Params.GetValueOrDefault("persistent","1")=="0");
     public IReadOnlySet<string> NamedCommands(int id)=>new HashSet<string>(id==7600?_menuCommands:id==99999?_commandNames:new HashSet<string>(),StringComparer.Ordinal);
     private static bool Is(JsonElement e,string k,string v)=>S(e,"kind")==k&&S(e,"value")==v;
     private static int I(object n)=>n switch{int i=>i,float f when float.IsFinite(f)=>checked((int)f),_=>throw new ArgumentException("Non-numeric integer conversion.")};
@@ -257,6 +267,8 @@ public sealed class SourceOrderedOpeningBodyProgram
             &&f.RootState is (190 or 191 or 192 or 193 or 0)&&f.PeerState is (190 or 191 or 192 or 193 or 0)
             &&f.RootMove=="I"&&f.RootType=="S"&&f.PeerMove=="I"&&f.PeerTime>=0&&float.IsFinite(f.RootX)&&float.IsFinite(f.PeerX)
             &&bank.Vars[59] is 0 or -1,"Unproved quiet helper body domain.");
+        if(actor.Source==7530)Require(_win!=null&&bank.Vars[40]==0&&ValidEffects(body)&&f.Phase==2,"Unproved active MAX HUD body.");
+        if(actor.Source==8100)return (_win??throw new ArgumentException("Unlinked win observer body.")).Run(q,actor,bank,body,f);
         var cmd=f.Commands.ToHashSet(StringComparer.Ordinal);
         Require(cmd.Count==f.Commands.Count&&cmd.IsSubsetOf(actor.Source==7600?_menuCommands:actor.Source==99999?_commandNames:new HashSet<string>()),
             "Unlinked named command fact.");

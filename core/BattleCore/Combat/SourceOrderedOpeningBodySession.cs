@@ -49,6 +49,11 @@ public sealed class SourceOrderedOpeningBodySession
         });
         _created.Add(a.Seat);return result;
     }
+    internal void RegisterWinObserver(SourceOrderedActor child,SourceOpeningRootBoundary boundary)
+    {
+        Require(_executing&&child.Source is 8100 or 7530&&_program.WinObserver!=null&&_created.Contains(child.Seat)&&!_completed.Contains(child.Seat),"Unproved win observer creator phase.");
+        Require(_bodies.TryAdd(child.Id,SourceOpeningWinObserverProgram.Birth(child,boundary)),"Duplicate win observer.");
+    }
     internal void ApplyNegative2(int id,SourceOpeningBank bank)
     {
         Require(_executing,"Opening source is not executing.");
@@ -104,12 +109,12 @@ public sealed class SourceOrderedOpeningBodySession
     {
         if(_executing)throw new InvalidOperationException("Only committed opening boundaries can be captured.");
         return new(_program.Fingerprint,Queue.Capture(),_roots.Keys.Order().ToDictionary(s=>s,s=>RootBank(s)),
-            _bodies.Values.OrderBy(b=>b.Id).Select(Copy).ToArray());
+            _bodies.Values.OrderBy(b=>b.Id).Select(Copy).ToArray(),_program.WinObserver);
     }
     private void Validate(SourceOpeningSessionSnapshot snap)
     {
         ArgumentNullException.ThrowIfNull(snap);
-        Require(snap.Program==_program.Fingerprint&&snap.Queue is not null&&snap.Roots is not null&&snap.Bodies is not null
+        Require(snap.Program==_program.Fingerprint&&snap.WinObserver==_program.WinObserver&&snap.Queue is not null&&snap.Roots is not null&&snap.Bodies is not null
             &&snap.Roots.Keys.ToHashSet().SetEquals(_roots.Keys),"Foreign opening checkpoint.");
         var q=snap.Queue!;
         Require(q.Actors is not null&&q.Roots is not null&&q.Tick>=0,"Invalid opening queue.");
