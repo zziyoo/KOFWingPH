@@ -10,6 +10,21 @@ public sealed partial class SourceActualNeutralProgram
     private MatchLibrary? _match;
     internal bool HasMatch=>_match!=null;
 
+    internal int BattleFrameLimit=>_match==null?600:_match.PeerVictory==null?SourceMatchSeat.MaxFrames:SourceMatchSeat.PeerFrames;
+
+    public static SourceActualNeutralProgram ParsePeerVictorySession(byte[] battle,byte[] root,byte[] motion,
+        byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,
+        byte[] air,byte[] ownedKnockout,byte[] peerVictory)
+    {
+        var p=ParseAirContactSession(battle,root,motion,mixed,peer,session,roll,match,knockout,victory,jump,air);
+        var receiver=new SourceOwnedKnockout(ownedKnockout);
+        var winner=new SourcePeerVictory(peerVictory);
+        if(receiver.ArchiveSha256!=p._archiveSha256||receiver.AttackerArchiveSha256!=p.Foreign!._archiveSha256||winner.ArchiveSha256!=p.Foreign._archiveSha256)
+            throw new ArgumentException("Mismatched lethal receiver or winner.");
+        p._match=p._match! with{OwnedKo=receiver,PeerVictory=winner};
+        return p;
+    }
+
     public static SourceActualNeutralProgram ParseMatchSession(byte[] battle,byte[] root,byte[] motion,
         byte[] mixed,byte[] peer,byte[] session,byte[] roll,byte[] match,byte[] knockout,byte[] victory,byte[] jump,byte[]? air=null)=>
         ParseMatch(battle,root,motion,mixed,peer,session,roll,match,knockout,victory,jump,air,false);
@@ -56,6 +71,9 @@ public sealed partial class SourceActualNeutralProgram
     private sealed record MatchLibrary(JsonElement Timing,JsonElement Owned,JsonElement Peer,
         SourceKnockout Knockout,SourceVictory Victory,SourceJump Jump)
     {
+        internal SourceOwnedKnockout? OwnedKo {get;init;}
+        internal SourcePeerVictory? PeerVictory {get;init;}
+        internal bool MatchOver(SourceMatchClock clock)=>Math.Max(clock.Wins,clock.PeerWins)>=T("firstTo");
         internal JsonElement Flash=>Owned.GetProperty("flash");
         internal int FlashId=>Flash.GetProperty("id").GetInt32();
         private int T(string key)=>Timing.GetProperty(key).GetInt32();
@@ -69,16 +87,20 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(c.Over)throw new ArgumentException("Round already complete.");
             if(countdown==0&&c.Intro>=0)c=c with{PlayTime=c.PlayTime+1};
-            if(peer.Damage!=Peer.GetProperty("life").GetInt32())
+            bool reverse=own.Match!.OwnedKnockout!=null;
+            var loser=reverse?own:peer;
+            var winner=reverse?peer:own;
+            if(loser.Damage!=(reverse?Owned:Peer).GetProperty("life").GetInt32())
                 return c with{Intro=countdown,Phase=countdown>T("control")+1?0:countdown>0?1:2};
             int intro=c.Intro-1, rs4=-T("waittime");
-            int wins=c.Wins+(intro==-T("hittime")?1:0);
-            if(c.WinWait>0&&intro==rs4-1&&(!ready||!own.Control||peer.Match!.Knockout?.OverKo!=true))
+            int award=intro==-T("hittime")?1:0;
+            if(c.WinWait>0&&intro==rs4-1&&(!ready||!winner.Control||loser.Match!.Lethal?.OverKo!=true))
                 intro=rs4;
             int pose=c.WinPose-(intro<rs4?1:0);
             int fade=rs4-2-T("time")+T("fade");
             if(intro==fade&&c.RoundNotOver)intro++;
-            return c with{Intro=intro,Phase=intro<rs4?4:3,Wins=wins,WinPose=pose,
+            return c with{Intro=intro,Phase=intro<rs4?4:3,Wins=c.Wins+(reverse?0:award),
+                PeerWins=c.PeerWins+(reverse?award:0),WinPose=pose,
                 FadeTime=intro>fade?0:intro-rs4+2+T("time"),SlowTime=Math.Max(0,c.SlowTime-1),
                 WinWait=pose<=0?0:Math.Max(0,c.WinWait-1),RoundNotOver=false,Over=intro<rs4-T("time")};
         }
@@ -98,19 +120,20 @@ public sealed partial class SourceActualNeutralProgram
                 [..m.Sparks,new(action,frame,Lifetime(spark))])}};
         }
 
-        internal SourceActualNeutralHostState Restart(SourceActualNeutralProgram program,SourceActualNeutralHostState h)
+        internal SourceActualNeutralHostState Restart(SourceActualNeutralProgram program,SourceActualNeutralHostState h,int skipped)
         {
             var old=h.OwnedRound!;
             var saved=old.Match!;
             var c=saved.Clock;
-            if(!c.Over||c.Wins>=T("firstTo")||c.Number!=1)
+            if(!c.Over||MatchOver(c)||c.Number!=1)
                 throw new ArgumentException("No further source round.");
             var reset=program.FirstRoundSeat(saved.StartFacing,F(saved.StartX),old.Foreign);
             int[] vars=h.Root.Variables.ToArray();
             int count=(old.Foreign?Peer:Owned).GetProperty("persist").GetInt32();
             Array.Clear(vars,0,count);
             var root=reset.Root with{Power=h.Root.Power,Variables=Array.AsReadOnly(vars)};
-            var match=reset.OwnedRound!.Match! with{Clock=Start(c.Number+1,h.Frame,c.Wins),OpeningPower=root.Power};
+            var match=reset.OwnedRound!.Match! with{Clock=Start(c.Number+1,h.Frame,c.Wins)
+                with{PeerWins=c.PeerWins,PastSkippedDraws=PeerVictory==null?0:skipped},OpeningPower=root.Power};
             return reset with{Frame=h.Frame,Root=root,OwnedRound=reset.OwnedRound with{Match=match}};
         }
 
@@ -121,6 +144,8 @@ public sealed partial class SourceActualNeutralProgram
             var d=winner.OwnedRound!;
             var c=d.Match!.Clock;
             var k=loser.OwnedRound!.Match!.Knockout;
+            if(d.Match.PeerVictoryOwner!=(PeerVictory==null?null:SourcePeerVictory.Digest))
+                throw new ArgumentException("Mismatched victory authority.");
             if(Jump.HasAir!=(d.Match.AirOwner!=null)||Jump.HasContact!=d.Match.AirHitFrame.HasValue)
                 throw new ArgumentException("Mismatched aerial command authority.");
             if(d.Match.Jump is {Connected:false} jump&&(loser.Root.State!=0||loser.Root.VelocityX!=0||
@@ -142,6 +167,13 @@ public sealed partial class SourceActualNeutralProgram
             }
             else if(d.Match.Jump?.Connected==true||loser.OwnedRound.Duel!.OriginState==600)
                 throw new ArgumentException("Missing airborne receipt.");
+            bool reverse=d.Match.OwnedKnockout!=null;
+            if(reverse)
+            {
+                k=d.Match.OwnedKnockout;
+                (winner,loser)=(loser,winner);
+                d=winner.OwnedRound!;
+            }
             int elapsed=Math.Max(0,(k?.ActiveTicks??0)-1);
             int wait=T("waittime");
             int poses=k?.OverKo==true?Math.Max(0,Math.Min(elapsed-wait,loser.Root.Time-1)):0;
@@ -156,7 +188,7 @@ public sealed partial class SourceActualNeutralProgram
                 int beforeFade=T("time")+1-T("fade");
                 int freeTicks=Math.Max(0,poses-beforeFade);
                 // The assertion is consumed before the next root action.
-                int held=Math.Clamp(T("wintime")+Victory.HoldTicks-beforeFade,0,freeTicks);
+                int held=Math.Clamp(T("wintime")+(reverse?PeerVictory!.HoldTicks:Victory.HoldTicks)-beforeFade,0,freeTicks);
                 if(c.Intro!=-Math.Min(elapsed,wait)-poses+held||d.LastContact!=winner.Frame-2-elapsed||
                     loser.OwnedRound.Duel is not {OriginState:200,OriginPrevious:0,StruckState:0,StruckVelocityX:0})
                     throw new ArgumentException("Unreachable post-round timer or lethal receipt.");
@@ -165,6 +197,19 @@ public sealed partial class SourceActualNeutralProgram
             if(c.FadeTime!=(c.Intro>fade?0:c.Intro+wait+2+T("time"))||
                 c.SlowTime!=Math.Max(0,T("slow")-elapsed)||c.WinPose!=pose||c.WinWait!=(pose<=0?0:Math.Max(0,T("forcewintime")-elapsed)))
                 throw new ArgumentException("Unreachable victory timer.");
+        }
+
+        internal SourceMatchDefense Defense(SourceActualNeutralFrame f,SourceOwnedRound d)
+        {
+            // A collision already queued the new state, but its first action
+            // and the on-hit defence update have not run at that boundary.
+            bool incoming=d.Reaction is {ActiveTicks:0}||d.GuardHit is {ActiveTicks:0}||
+                d.Match!.OwnedKnockout is {ActiveTicks:0};
+            var owner=f.Owned!;
+            uint fall=d.Match!.OwnedKnockout!=null&&f.State is 5100 or 5101 or 5110 or 5150
+                ?OwnedKo!.FallDefense:Bits(1);
+            float active=!owner.DefenseMulDelay||!incoming&&MoveType(f)=="H"?F(owner.CustomDefense):1;
+            return new(Bits(100f*active*F(fall)/100f),fall);
         }
 
         internal void Validate(SourceActualNeutralHostState h,int seat)
@@ -185,6 +230,15 @@ public sealed partial class SourceActualNeutralProgram
             if(d.LastContact>=0&&h.Frame-d.LastContact<=12&&prior!=d.LastContact)
                 throw new ArgumentException("Missing recent spark.");
             if(m.Knockout is {} ko)Knockout.Validate(f,ko);
+            if(m.Defense!=null&&(d.Foreign||OwnedKo==null||m.Defense!=Defense(f,d)))
+                throw new ArgumentException("Delayed or falling defence drift.");
+            if(m.OwnedKnockout is {} fatal)
+            {
+                if(OwnedKo==null)throw new ArgumentException("Missing owned KO body.");
+                // ExplodId validates and reconstructs the complete body.
+                if(m.KoExplod!=OwnedKo.ExplodId(f,fatal,MatchOver(m.Clock)))
+                    throw new ArgumentException("Drifting landing effect.");
+            }
             if(m.Jump is {} jump)
             {
                 Jump.Validate(f,jump);
@@ -195,10 +249,18 @@ public sealed partial class SourceActualNeutralProgram
             if(!d.Foreign)
             {
                 Victory.ValidateDisplay(seat,f.Owned!.DisplayIds,f.Power,m.Clock.Phase,f.State);
+                if(m.OwnedKnockout!=null)return;
                 if(f.State is 181 or 182)Victory.Validate(f);
                 if((f.State is 181 or 182)!=(m.Clock.WinPose<=0)||
                    m.Clock.WinPose<=0&&(f.Time!=1-m.Clock.WinPose||m.Clock.RoundNotOver!=(f.Time<=Victory.HoldTicks)))
                     throw new ArgumentException("Drifting source win pose.");
+            }
+            else if(m.Knockout==null&&m.Clock.WinPose<=0)
+            {
+                if(PeerVictory==null||f.State!=184||f.Time!=1-m.Clock.WinPose||
+                    m.Clock.RoundNotOver!=(f.Time<=PeerVictory.HoldTicks))
+                    throw new ArgumentException("Drifting peer victory.");
+                PeerVictory.Validate(f);
             }
         }
     }
@@ -216,7 +278,8 @@ public sealed partial class SourceActualNeutralProgram
         var x=a.OwnedRound!.Foreign?b:a;
         var y=a.OwnedRound.Foreign?a:b;
         var previous=x.OwnedRound!.Match!.Clock;
-        var clock=_match!.Advance(previous,x.OwnedRound,y.OwnedRound!,remaining,x.Root.State==0);
+        bool reverse=x.OwnedRound.Match.OwnedKnockout!=null;
+        var clock=_match!.Advance(previous,x.OwnedRound,y.OwnedRound!,remaining,(reverse?y:x).Root.State==0);
         phase=clock.Phase;
         SourceActualNeutralHostState Prepare(SourceActualNeutralHostState h)
         {
@@ -226,7 +289,7 @@ public sealed partial class SourceActualNeutralProgram
                &&!d.Foreign&&clock.Number>1)
                 f=f with{PreviousState=f.State,State=0,Time=0};
             if(clock.Phase==4&&previous.Phase!=4)d=d with{Control=false};
-            if(clock.WinPose==0&&!d.Foreign)
+            if(clock.WinPose==0&&d.Foreign==reverse)
             {
                 if(f.State!=0||f.Attack!=null)throw new ArgumentException("Unproved forced victory interruption.");
                 f=f with{State=180,PreviousState=f.State,Time=0};
@@ -241,6 +304,17 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed partial class RoundPass
     {
+        internal SourceActualNeutralFrame AdvancePeerWin(SourceActualNeutralFrame f,HashSet<string> input,
+            List<SourceActualRequest> trace)
+        {
+            var m=Data.Match!;
+            if(!Data.Foreign||m.Clock.WinPose>0||peer().Match!.OwnedKnockout?.OverKo!=true)
+                throw new ArgumentException("Unproved peer win transition.");
+            bool hold=program._match!.PeerVictory!.Step(ref f,seat,random,trace,input);
+            Data=Data with{Match=m with{Clock=m.Clock with{RoundNotOver=hold}}};
+            return f;
+        }
+
         internal SourceActualNeutralFrame AdvanceKo(SourceActualNeutralFrame f,List<SourceActualRequest> trace)
         {
             var m=Data.Match!;

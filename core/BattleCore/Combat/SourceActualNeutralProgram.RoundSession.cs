@@ -27,7 +27,7 @@ public sealed partial class SourceActualNeutralProgram
                 var y=target.OwnedRound!;
                 var own=Contact.Hit(!x.Foreign);
                 var other=Contact.Hit(x.Foreign);
-                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Knockout is {ActiveTicks:0}?1:0);
+                int Hits(SourceOwnedRound d)=>d.Received-(d.Reaction is {ActiveTicks:0}||d.Match?.Lethal is {ActiveTicks:0}?1:0);
                 int Blocks(SourceOwnedRound d)=>d.Blocked-(d.GuardHit is {ActiveTicks:0}?1:0);
                 int power=(x.Match?.OpeningPower??0)+own.AttackPower*Hits(y)+own.GuardAttackPower*Blocks(y)+
                     other.ReceivePower*Hits(x)+other.GuardReceivePower*Blocks(x);
@@ -106,9 +106,9 @@ public sealed partial class SourceActualNeutralProgram
         return p;
     }
 
-    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Knockout?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
+    private static string Posture(SourceOwnedRound data)=>data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??"S";
     private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State==600?"A":
-        f.State is 5000 or 5001 or 5030 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
+        f.State is 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)
     {
@@ -213,7 +213,7 @@ public sealed partial class SourceActualNeutralProgram
         var horizontal=raw&~InputBits.Down;
         int dir=horizontal==InputBits.Right?f.Facing:horizontal==InputBits.Left?-f.Facing:0;
         bool posture=data.Guard!=null||data.GuardHit!=null;
-        if(raw!=0 && (phase!=2||data.Match?.Knockout!=null||opponent.OwnedRound?.Match?.Knockout!=null||data.Reaction!=null||f.ContactFreeze>0||
+        if(raw!=0 && (phase!=2||data.Match?.Lethal!=null||opponent.OwnedRound?.Match?.Lethal!=null||data.Reaction!=null||f.ContactFreeze>0||
             !punch&&dir==0||down&&dir!=-1||posture&&dir!=-1||
             !posture&&dir!=0&&(!data.Control&&data.Countdown==0||f.State is not (0 or 20))||
             punch&&(f.State is not (0 or 200 or 201 or 205)||host.LastDirection!=0||

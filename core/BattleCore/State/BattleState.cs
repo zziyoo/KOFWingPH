@@ -39,6 +39,11 @@ public sealed record BattleState
         // A rival ChangeState exits the first global pass before Random.
         int skippedDraw=Frame==1 && Fighters[0].SourceActualNeutralHost?.OwnedRound?.MixedOwner!=null?1:0;
         long skippedPause=Fighters.Sum(f=>(long)(f.SourceActualNeutralHost?.OwnedRound?.Duel?.FrozenTicks??0));
+        // The owned random guard is conditioned on Life > 0. Its last
+        // draw is on payment. The peer independently skips draws in pause.
+        foreach(var f in Fighters)
+            if(f.SourceActualNeutralHost?.OwnedRound is {Foreign:false,Match:{PeerVictoryOwner:not null} m})
+                skippedPause+=m.Clock.PastSkippedDraws+Math.Max(0,(m.OwnedKnockout?.ActiveTicks??0)-1);
         if(StateVersion!=CurrentStateVersion||Round.IsFinished&&Fighters[0].SourceActualNeutralHost?.OwnedRound?.Match==null||RoundOutro.IsActive||ScriptedPause.IsActive||SuperPause.IsActive||
             SourceRandom is not {} rng||rng.Draws<2L*Frame-skippedDraw-skippedPause-(Fighters[0].SourceActualNeutralHost?.Root.Session??[]).Sum(h=>Math.Clamp(h.Origin?.InitialFreeze??0,0,90))-Fighters.Sum(f=>f.SourceActualNeutralHost is {ContactRecovery:true,Root.Hit:{Origin:not null} h}?Math.Min(Math.Max(0,h.Clock.ActiveTicks),Math.Clamp(h.Origin!.InitialFreeze,0,90)):0)||rng.Draws>(Fighters[0].SourceActualNeutralHost?.QuietSource==true||Fighters[0].SourceActualNeutralHost?.MixedNeutral==true?128L:6L)*Frame||SourceObjects is not null||Projectiles.Count!=0||
             NextProjectileId!=1||PendingThrow is not null||ThrowLock is not null||RootThrow is not null||ImportedThrow is not null||NormalThrow is not null||

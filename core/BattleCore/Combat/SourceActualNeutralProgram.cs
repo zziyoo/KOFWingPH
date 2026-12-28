@@ -563,6 +563,8 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(prelude?.Round is {} round)
         {
+            if(round.Data.Match?.PeerVictoryOwner!=null&&f.State is 180 or 184)
+                return round.AdvancePeerWin(f,input,trace.requests);
             if(round.Data.Match?.Knockout!=null)return round.AdvanceKo(f,trace.requests);
             if(round.Data.Match?.Clock.Number==2&&f.State==5900)f=round.ReturnEntry(f,trace.requests);
             // The attacker still evaluated eligible ignorehitpause globals.

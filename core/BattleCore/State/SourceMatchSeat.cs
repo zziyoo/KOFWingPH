@@ -5,10 +5,18 @@ using NewKOF.BattleCore.Numerics;
 namespace NewKOF.BattleCore.State;
 
 // Intro is the engine's signed clock. Wins belongs to the owned library,
-// independent of its seat. The linked losing body belongs to the peer.
+// independent of seat assignment. PeerWins belongs to the other library.
 public sealed record SourceMatchClock(int Number,int StartFrame,int Phase,int Intro,
     int WinWait,int WinPose,int Wins,int SlowTime,int PlayTime=0,int FadeTime=0,
-    bool RoundNotOver=false,bool Over=false);
+    bool RoundNotOver=false,bool Over=false)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PeerWins {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int PastSkippedDraws {get;init;}
+}
+
+public sealed record SourceMatchDefense(uint Final=0x3f800000,uint Fall=0x3f800000);
 
 // The birth frame selects the current AIR tick even during owner hitpause.
 // Separate receipts permit overlapping sparks on a cancel.
@@ -23,8 +31,25 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
     // single airborne payment per round, retaining it after landing.
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public int? AirHitFrame {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? PeerVictoryOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? OwnedKoOwner {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceKnockoutFrame? OwnedKnockout {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public int KoExplod {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceMatchDefense? Defense {get;init;}
+    [JsonIgnore] public uint FinalDefense=>Defense?.Final??0x3f800000;
+    [JsonIgnore] public uint FallDefense=>Defense?.Fall??0x3f800000;
+    // Only the dual-finish products prove the longer second round and
+    // all fifty contacts. Q80 and air-only readers retain their old limits.
+    internal SourceKnockoutFrame? Lethal=>Knockout??OwnedKnockout;
+    internal int FrameLimit=>PeerVictoryOwner==null?MaxFrames:PeerFrames;
+    internal int ContactLimit=>PeerVictoryOwner==null?MaxContacts:50;
     public IReadOnlyList<SourceMatchSpark> Sparks {get;init;}=Array.AsReadOnly(Sparks.ToArray());
-    internal const int MaxFrames=4096, MaxContacts=32;
+    internal const int MaxFrames=4096, MaxContacts=32, PeerFrames=5794;
     internal int MeterBirth=>Clock.Number==1?1:Clock.StartFrame;
 
     internal FighterState Project(FighterState f)
@@ -43,7 +68,7 @@ public sealed record SourceMatchSeat(string Owner,SourceMatchClock Clock,uint St
                 _=>throw new ArgumentException("Jump without airborne or landing body.")
             };
         }
-        if(Knockout is not {} ko)return f;
+        if(Lethal is not {} ko)return f;
         if(ko.Posture=="A")
             return f with{LogicState=FighterLogicState.AirHitstun,
                 PositionY=SourceFloat32.Project(SourceFloat32.Negate(ko.PositionY)),
@@ -67,6 +92,12 @@ public sealed partial record SourceOwnedRound
         if(own.Match is not {} x||peer.Match is not {} y||x.Clock is not {} c||y.Clock!=c||
            x.Owner!=SourceActualNeutralProgram.MatchDigest||x.Owner!=y.Owner||
            own.Duel?.RollOwner==null||peer.Duel?.RollOwner==null||x.Knockout!=null||y.FlashTime!=-1||y.Jump!=null||
+           x.PeerVictoryOwner!=y.PeerVictoryOwner||x.PeerVictoryOwner is not(null or SourcePeerVictory.Digest)||
+           x.OwnedKoOwner!=y.OwnedKoOwner||x.OwnedKoOwner!=(x.PeerVictoryOwner==null?null:SourceOwnedKnockout.Digest)||
+           x.PeerVictoryOwner==null&&(c.PeerWins!=0||c.PastSkippedDraws!=0||x.OwnedKnockout!=null)||
+           x.PeerVictoryOwner!=null&&x.AirOwner==null||y.OwnedKnockout!=null||y.Defense!=null||y.KoExplod!=0||
+           x.OwnedKnockout==null&&x.KoExplod!=0||(x.PeerVictoryOwner!=null)!=(x.Defense!=null)||
+           c.PastSkippedDraws<0||c.PastSkippedDraws>2*c.StartFrame||
            x.AirOwner is not(null or SourceJump.AirDigest)||x.AirOwner!=y.AirOwner||
            x.Jump?.Air!=null&&x.AirOwner==null||y.AirHitFrame!=null||
            x.AirHitFrame is int edge&&(x.AirOwner==null||edge< -1||edge>=state.Frame||
@@ -82,15 +113,18 @@ public sealed partial record SourceOwnedRound
            x.OpeningPower is <0 or >=3000||y.OpeningPower is <0 or >=3000||
            own.Countdown!=Math.Max(0,c.Intro)||c.Intro is <-256 or >5||
            c.Phase!=(c.Intro>3?0:c.Intro>0?1:c.Intro==0?2:c.Intro>=-45?3:4)||
-           c.Over!=(c.Intro==-256)||c.Wins!=c.Number-(c.Intro<=-10?0:1)||
+           c.Over!=(c.Intro==-256)||c.Wins is <0 or >2||c.PeerWins is <0 or >2||c.Wins+c.PeerWins!=c.Number-(c.Intro<=-10?0:1)||
            c.SlowTime is <0 or >60||c.PlayTime<0||c.PlayTime>state.Frame-c.StartFrame||c.FadeTime is <0 or >30||
            c.WinPose is <-400 or >45||c.WinWait is <0 or >900||
            (c.Phase<4&&c.WinPose!=45)||c.Phase==4&&(own.Control||peer.Control)||
-           (c.Phase>2)!=(x.FlashTime>0)||x.FlashTime is 0 or < -1||
-           c.Phase>2&&(peer.Damage!=1200||x.FlashTime!=y.Knockout?.ActiveTicks-1)||
+           (c.Phase>2&&x.OwnedKnockout==null)!=(x.FlashTime>0)||x.FlashTime is 0 or < -1||
+           c.Phase>2&&x.OwnedKnockout==null&&(peer.Damage!=1200||x.FlashTime!=y.Knockout?.ActiveTicks-1)||
            y.Knockout is {} ko&&(peer.Control||peer.Reaction!=null||ko.ActiveTicks<0||ko.ActiveTicks>state.Frame||
               (peer.Damage==1200)!=(ko.ActiveTicks>0))||
-           own.Damage is <0 or >=1500||peer.Damage is <0 or >1200||peer.Damage==1200&&y.Knockout==null||
+           x.OwnedKnockout is {} fatal&&(own.Control||own.Reaction!=null||x.Jump!=null||y.Knockout!=null||
+              fatal.ActiveTicks<0||fatal.ActiveTicks>state.Frame||(own.Damage==1500)!=(fatal.ActiveTicks>0)||
+              c.Phase>2&&own.Damage!=1500)||
+           own.Damage==1500&&x.OwnedKnockout==null||own.Damage is <0 or >1500||peer.Damage is <0 or >1200||peer.Damage==1200&&y.Knockout==null||
            state.Round.IsFinished!=c.Over||c.Over&&state.Round!=RoundState.FromFinalHealth(
                RoundState.InProgress,state.Fighter(0).Health,state.Fighter(1).Health))
             throw new ArgumentException("Invalid source match clocks, receipts or result.");

@@ -192,6 +192,8 @@ internal sealed class Native
         // -1 is an anonymous impact spark. The owned bank retains only
         // the distinct named meter objects, in controller creation order.
         string Named(string key) => string.Join("/", data[key].Where(v => v != "" && v != "-1"));
+        if(match.Jump?.Connected==true)
+            Check("aerial impact lifetime",data["fxA"].Count(v=>v=="-1"),match.Sparks.Count);
         Check("A named Explods", Named("fxA"), string.Join("/", meter.DisplayIds));
         Check("D named Explods", Named("fxD"), "");
         _tick++;

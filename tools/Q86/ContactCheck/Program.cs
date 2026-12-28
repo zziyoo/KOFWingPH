@@ -5,12 +5,17 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length!=2)throw new ArgumentException("ContactCheck PRIVATE_PRODUCTS PRIVATE_NATIVE_LOGS");
+if(args.Length is <2 or >3||args.Length==3&&args[2]!="--peer-victory")
+    throw new ArgumentException("ContactCheck PRIVATE_PRODUCTS PRIVATE_NATIVE_LOGS [--peer-victory]");
+bool both=args.Length==3;
 byte[] Read(string file)=>File.ReadAllBytes(Path.Combine(args[0],file+".json"));
-var names=new[]{"battle","root","motion","mixed","peer","session","roll","match","knockout","victory","jump"};
-names=[..names,"air"];
+var names=new[]{"battle","root","motion","mixed","peer","session","roll","match","knockout","victory","jump","air"};
+if(both)names=[..names,"owned_ko","peer_victory"];
 var files=names.Select(Read).ToArray();
-SourceActualNeutralProgram Load()=>SourceActualNeutralProgram.ParseAirContactSession(files[0],files[1],files[2],
+SourceActualNeutralProgram Load()=>both?
+    SourceActualNeutralProgram.ParsePeerVictorySession(files[0],files[1],files[2],files[3],files[4],files[5],
+        files[6],files[7],files[8],files[9],files[10],files[11],files[12],files[13]):
+    SourceActualNeutralProgram.ParseAirContactSession(files[0],files[1],files[2],
     files[3],files[4],files[5],files[6],files[7],files[8],files[9],files[10],files[11]);
 var stage=new StageDefinition(-160,160,0,0);
 BattleSimulation Host(int seat)=>BattleSimulation.ForMixedOwnedBattle(Load(),seat,stage);
@@ -76,7 +81,7 @@ for(int z=0;z<=1;z++)
             if(state.Frame==0)
             {
                 var wire=JsonNode.Parse(before)!;
-                Check((string?)wire["RootSchema"]=="Q86/C/MixedAirContact","schema");
+                Check((string?)wire["RootSchema"]==(both?"Q86/C/MixedPeerVictory":"Q86/C/MixedAirContact"),"schema");
                 wire["RootSchema"]="Q74/C/MixedGroundCrossing";
                 Reject(()=>BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wire)),"schema downgrade");
             }
@@ -142,6 +147,10 @@ for(int z=0;z<=1;z++)
             {
                 Check(Actor(z).Root.ContactFreeze==10&&Round(k).Reaction is {ActiveTicks:0,Shake:11,Hit:10}&&
                     state.Fighter(k).Health==1200&&!jump.HitDefActive,"queued hit");
+                Check(result.Events.Count(e=>e.SourceFighterId==z&&e.MoveId=="source-state-600"&&
+                    e.ActualSound is {Group:5,Sample:0,Channel:-1})==1&&
+                    result.Events.Count(e=>e.SourceFighterId==z&&e.MoveId=="source-state-600"&&
+                    e.ActualAux is {Kind:"hitspark",A:7000,B:-10,C:-30} spark&&spark.D==k)==1,"aerial cues");
                 Corrupt(z,"repeat",x=>x["Jump"]!["Air"]!["HitDefActive"]=true);
                 Corrupt(z,"displaced collision",x=>x["Jump"]!["Distance"]=BitConverter.SingleToUInt32Bits(76));
                 Corrupt(k,"wrong HitDef",x=>x.Parent!["Duel"]!["OriginState"]=200);

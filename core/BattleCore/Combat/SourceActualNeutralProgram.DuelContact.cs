@@ -10,6 +10,10 @@ public sealed partial class SourceActualNeutralProgram
         {
             return name switch
             {
+                "win" or "winko" when Data.Match!=null=>round>=3&&peer().Match!.OwnedKnockout!=null?1f:0f,
+                "p2life" when Data.Match!=null=>(float)(program.SourceLife-peer().Damage),
+                "animtime" when f.Animation==184&&program._match?.PeerVictory is {} win=>
+                    (float)win.AnimTime(f.Animation,f.AirTime),
                 "alive" when Data.Match!=null=>Data.Damage<program.Foreign!.SourceLife?1f:0f,
                 "life" when Data.Match!=null=>(float)(program.Foreign!.SourceLife-Data.Damage),
                 "roundno" when Data.Match!=null=>(float)Data.Match.Clock.Number,
@@ -68,7 +72,7 @@ public sealed partial class SourceActualNeutralProgram
             h=geometry.Hit(owned,src.PreviousState,src.State);
             site=activation.HitDefSite;
         }
-        if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(_match==null?8:SourceMatchSeat.MaxContacts))
+        if(pass[0].Data.Hits+pass[1].Data.Hits+pass[0].Data.Blocks+pass[1].Data.Blocks>=(defender.Match?.ContactLimit??8))
             throw new ArgumentException("Ground contact count outside the verified domain.");
         bool guarded=defender.Guard is {State:120 or 130 or 131} && defender.GuardReady && threat;
         var origin=defender.Duel! with{OriginState=src.State,OriginPrevious=src.PreviousState,StruckState=target.State,StruckVelocityX=target.VelocityX};
@@ -87,12 +91,16 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unlinked interruption or guard release at contact.");
             roots[j]=target with{State=5000,PreviousState=target.State,Time=0};
             var receipt=defender with{Control=false,Received=defender.Received+1,Duel=origin};
+            if(!owned&&defender.Match is {FinalDefense:not 0x3f800000})
+                throw new ArgumentException("No linked payment against an active damage multiplier.");
             if(_match!=null&&defender.Damage+geometry.Damage(owned,h.Damage)>=(owned?Foreign!:this).SourceLife)
             {
-                if(!owned||target.State!=0||src.State!=200||src.PreviousState!=0)
+                if((!owned&&_match.OwnedKo==null)||target.State!=0||src.State!=200||src.PreviousState!=0)
                     throw new ArgumentException("No lethal receiver for this contact.");
-                var cursor=_match.Knockout.Enter(roots[j],h);
-                pass[j].Data=receipt with{Match=defender.Match! with{Knockout=cursor}};
+                var match=defender.Match!;
+                pass[j].Data=receipt with{Match=owned?
+                    match with{Knockout=_match.Knockout.Enter(roots[j],h)}:
+                    match with{OwnedKnockout=_match.OwnedKo!.Enter(roots[j],h)}};
             }
             else
             {

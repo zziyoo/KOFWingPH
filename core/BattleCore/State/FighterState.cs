@@ -397,7 +397,7 @@ public readonly record struct FighterState(
         // The validated source receiver retains its own ground-crossing and
         // bounce clock. A launch can begin stationary and cross the floor
         // before the CNS landing transfer. Its binary32 Y remains authoritative.
-        var sourceFall=SourceActualNeutralHost?.OwnedRound?.Match?.Knockout;
+        var sourceFall=SourceActualNeutralHost?.OwnedRound?.Match?.Lethal;
         if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun
             or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack)
         {
