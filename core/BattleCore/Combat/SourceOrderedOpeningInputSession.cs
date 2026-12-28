@@ -33,6 +33,15 @@ public sealed class SourceOrderedOpeningInputSession
     public SourceOpeningActorBody BodyState(int id)=>_body.BodyState(id);
     public IReadOnlyList<SourceOrderedActor> CreateFromRoot(int id,SourceOpeningRootBoundary facts)=>_body.CreateFromRoot(id,facts);
     public void CompleteRoot(int id,SourceOpeningBank bank)=>_body.CompleteRoot(id,bank);
+    public SourceOpeningPositiveReceipt RunPositive(int id,SourceOpeningRootPositiveProgram program,SourceOpeningPositiveFacts facts)
+    {
+        Need(_executing&&SourceOpeningRootPositiveProgram.OpeningFingerprint==_opening.Fingerprint,"Foreign root positive program.");
+        var actor=Queue.Current(id);
+        Need(actor.Slot==0&&Queue.OwnsSource(actor.Seat)&&facts.Bank.Vars[59]==actor.Var59,"Invalid root post -1 boundary.");
+        var result=program.Run(facts);
+        _body.CompleteRootPositive(id,result.After.Bank);
+        return result;
+    }
     public SourceOpeningNegativeReceipt RunNegative2(int id,SourceOpeningRootNegativeProgram program,SourceOpeningNegativeFacts facts)
     {
         Need(_executing&&program.OpeningFingerprint==_opening.Fingerprint,"Foreign root -2 program.");
