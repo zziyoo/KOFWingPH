@@ -75,7 +75,7 @@ public sealed partial class SourceRugalOwnedSession
         var contactProgram=contact is null?null:SourceRugalContactProgram.Parse(normal??throw new ArgumentException("Missing contact attacker."),contact);
         if(wideNormalSet!=null||wideGeometry!=null||widePeer!=null||wideCrouch!=null||wideSettlement||wideIdlePeer!=null||wideEarlyReturn)
         {
-            if(wideEarlyReturn&&wideIdlePeer==null||wideIdlePeer!=null&&!wideSettlement||wideNormalSet==null||wideGeometry==null||widePeer==null||wideCrouch==null||normal!=null||contact!=null||continueContact||peerIdle!=null||repeatContact||opening!=null||crouch!=null||
+            if(wideEarlyReturn&&wideIdlePeer==null||wideIdlePeer!=null&&!wideSettlement||wideNormalSet==null||wideGeometry==null||widePeer==null||wideCrouch==null||normal!=null||contact!=null||continueContact||peerIdle!=null||repeatContact||opening!=null&&!wideEarlyReturn||crouch!=null||
                farNormalSet!=null||farGeometry!=null||farPeer!=null||farSettlement||farRecovery||farIdlePeer!=null)
                 throw new ArgumentException("Ambiguous wide normal authority.");
         }
@@ -83,14 +83,14 @@ public sealed partial class SourceRugalOwnedSession
         if(farRecovery&&!farSettlement)throw new ArgumentException("Missing payment authority.");
         if((farGeometry!=null||farPeer!=null||farSettlement)&&(farNormalSet==null||farGeometry==null||farPeer==null))throw new ArgumentException("Incomplete far contact authority.");
         if(farNormalSet!=null&&(normal!=null||contact!=null||continueContact||peerIdle!=null||repeatContact||opening!=null||crouch!=null))throw new ArgumentException("Ambiguous normal ownership.");
-        if(crouch!=null&&opening==null||opening!=null&&!repeatContact||repeatContact&&peerIdle==null||peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
+        if(crouch!=null&&opening==null||opening!=null&&!repeatContact&&wideNormalSet==null||repeatContact&&peerIdle==null||peerIdle!=null&&!continueContact||continueContact&&contactProgram==null)throw new ArgumentException("Missing receiver product.");
         return new(SourceRugalGlobalPrefix.Parse(global,slice,ids),m,Window("FF"),Window("BB"),normal is null?null:new(normal,contactProgram),contactProgram,continueContact,peerIdle is null?null:new(peerIdle),repeatContact,opening is null?null:SourceRugalOpeningProgram.Parse(opening,global,slice,ids,motion),crouch is null?null:SourceOwnedCrouchProgram.Parse(crouch,motion),farNormalSet is null?null:SourceRugalNormalSetProgram.Parse(farNormalSet),farGeometry is null?null:SourceRugalFirstNormalContact.Parse(farNormalSet!,farGeometry,farPeer!),farSettlement,farRecovery,farIdlePeer is null?null:new SourceRugalPeerIdleProgram(farIdlePeer),wideNormalSet is null?null:SourceRugalNormalSetProgram.Parse(wideNormalSet),wideGeometry is null?null:SourceRugalFirstNormalContact.Parse(wideNormalSet!,wideGeometry,widePeer!),wideCrouch is null?null:SourceOwnedCrouchProgram.Parse(wideCrouch,motion),wideSettlement,wideIdlePeer is null?null:new SourceRugalPeerIdleProgram(wideIdlePeer),wideEarlyReturn);
     }
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
     static float Float(uint x)=>BitConverter.UInt32BitsToSingle(x);
     public SourceRugalOwnedFrame Start(int seat,float actorX,float peerX,bool mirror,int seed,int palette,int gameTimeOrigin=1)
     {
-        if((_contact!=null||_farNormalSet!=null||_wideNormalSet!=null)&&mirror||seat is not(0 or 1)||palette is <1 or >11||gameTimeOrigin is <1 or >=999000)
+        if(_opening!=null&&_wideNormalSet!=null||(_contact!=null||_farNormalSet!=null||_wideNormalSet!=null)&&mirror||seat is not(0 or 1)||palette is <1 or >11||gameTimeOrigin is <1 or >=999000)
             throw new ArgumentException("Unproved owned entry.");
         int facing=seat==0?1:-1;
         var f=new SourceRugalOwnedFrame(_global.Start(seat,seat+100,101-seat,mirror?"RUGAL":"Krizalid",mirror?"fxm508":"Nyankoro",seed),
@@ -120,6 +120,10 @@ public sealed partial class SourceRugalOwnedSession
         {Normal=new(SourceRugalNormalAttack.Digest,0,false,null),ContactProduct=SourceRugalContactProgram.Digest,ContinueContact=true,
          PeerIdleProduct=SourceRugalPeerIdleProgram.Digest,RepeatContact=true,OpeningHandoff=handoff,
          OpeningCursor=opening.Global.Command.Frame<handoff.FirstControlFrame?opening.Cursor:null,OpeningSpecialPause=opening.SpecialPause,CrouchProduct=_crouch==null?null:SourceOwnedCrouchProgram.Digest};
+        if(_wideNormalSet!=null)
+            f=f with{Normal=null,ContactProduct=null,ContinueContact=false,PeerIdleProduct=null,RepeatContact=false,CrouchProduct=null,
+                WideNormalSet=new(SourceRugalNormalSetProgram.Digest,SourceRugalFirstNormalContact.Product,SourceOwnedCrouchProgram.Digest,motion.PositionX)
+                {Settlement=true,IdleProduct=SourceRugalPeerIdleProgram.Digest,EarlyReturn=true}};
         ValidateFrame(f);return f;
     }
     private SourceRugalOpeningStep AdvanceOpening(SourceRugalOwnedFrame f)
@@ -149,7 +153,7 @@ public sealed partial class SourceRugalOwnedSession
             :StartFromSpecialOpening(f.Global.Command.Seat,f.Global.Random.InitialSeed,f.Palette,f.OpeningHandoff!.WaitPhase1,f.Origin);
     public (SourceRugalOwnedFrame After,SourceRugalOpeningStep Schedule) StepOpeningHost(SourceRugalOwnedFrame f,InputBits raw)
     {
-        if(f.OpeningCursor==null||_opening==null||(f.CrouchProduct!=null)!=(_crouch!=null))throw new ArgumentException("Unproved opening host entry.");
+        if(f.OpeningCursor==null||_opening==null||(f.CrouchProduct!=null)!=(_crouch!=null)||(f.WideNormalSet!=null)!=(_wideNormalSet!=null))throw new ArgumentException("Unproved opening host entry.");
         ValidateFrame(f);int n=f.Global.Command.Frame;
         // Only the captured human command observation at phase 2 is admitted.
         // The paired root/child observation is not a generic raw CMD decoder.
@@ -172,7 +176,7 @@ public sealed partial class SourceRugalOwnedSession
         bool special=f.OpeningSpecialPause!=null;int first=special?386:134;int intro=special?192:191;int duration=special?378:126;
         if(special&&f.OpeningSpecialPause!=(n==0?new SourceRugalIntroPause(-1,0,0,0):new SourceRugalIntroPause(0,120,120,Math.Max(0,121-n))))
             throw new ArgumentException("Unproved active special pause receipt.");
-        if(f.CrouchCursor!=null||f.CrouchProduct!=null&&f.CrouchProduct!=SourceOwnedCrouchProgram.Digest||h==null||h.Product!=SourceRugalOpeningProgram.Digest||(special?h.WaitPhase1 is not(149 or 154):h.WaitPhase1 is not(29 or 34))||h.FirstControlFrame!=first||
+        if(f.FarNormalSet!=null||f.CrouchCursor!=null||f.CrouchProduct!=null&&f.CrouchProduct!=SourceOwnedCrouchProgram.Digest||h==null||h.Product!=SourceRugalOpeningProgram.Digest||(special?h.WaitPhase1 is not(149 or 154):h.WaitPhase1 is not(29 or 34))||h.FirstControlFrame!=first||
            h.FirstControlGameTime!=f.Origin+first-1||n<0||n>=first||f.Origin is <0 or >=999000||(special?f.Palette is not(1 or 2 or 7 or 8):f.Palette is not(3 or 11))||
            seat is not(0 or 1)||cmd.RootId!=seat+100||cmd.EnemyId!=101-seat||cmd.EnemyName!="Krizalid"||cmd.EnemyAuthor!="Nyankoro"||
            g.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
@@ -184,8 +188,11 @@ public sealed partial class SourceRugalOwnedSession
              (c.State!=0||c.Time!=n-duration||c.Animation!=0||c.AirTime!=n-duration||c.PreviousState!=intro))||
            f.Motion!=new SourceOwnedMotionFrame("Rugal2002",c.State,c.Time,c.Animation,c.AirTime,face,Bits(-100*face),0,g.IntBank[10],g.IntBank[30])||
            f.PeerX!=Bits(100*face)||f.PreviousState!=c.PreviousState||f.LastDirection!=0||f.LastForward!=-1||f.LastBack!=-1||
-           f.Normal!=new SourceRugalNormalState(SourceRugalNormalAttack.Digest,0,false,null)||
-           f.ContactProduct!=SourceRugalContactProgram.Digest||!f.ContinueContact||f.PeerIdleProduct!=SourceRugalPeerIdleProgram.Digest||!f.RepeatContact||
+           (f.WideNormalSet==null?(f.Normal!=new SourceRugalNormalState(SourceRugalNormalAttack.Digest,0,false,null)||
+             f.ContactProduct!=SourceRugalContactProgram.Digest||!f.ContinueContact||f.PeerIdleProduct!=SourceRugalPeerIdleProgram.Digest||!f.RepeatContact):
+             (f.Normal!=null||f.ContactProduct!=null||f.ContinueContact||f.PeerIdleProduct!=null||f.RepeatContact||f.CrouchProduct!=null||
+               f.WideNormalSet!=new SourceRugalWideNormalTrack(SourceRugalNormalSetProgram.Digest,SourceRugalFirstNormalContact.Product,SourceOwnedCrouchProgram.Digest,f.Motion.PositionX)
+               {Settlement=true,IdleProduct=SourceRugalPeerIdleProgram.Digest,EarlyReturn=true}))||
            f.Receiver!=null||f.PriorReceiver!=null||f.PendingContact!=null||f.PeerIdle!=null)
             throw new ArgumentException("Unproved live opening cursor.");
         g.Random.Validate();
@@ -209,7 +216,11 @@ public sealed partial class SourceRugalOwnedSession
     }
     internal static void ValidateFrame(SourceRugalOwnedFrame f)
     {
-        if(f.WideNormalSet is {} wide){ValidateWideFrame(f,wide);return;}
+        if(f.WideNormalSet is {} wide)
+        {
+            if(f.OpeningCursor!=null){ValidateOpeningFrame(f);return;}
+            ValidateWideFrame(f,wide);return;
+        }
         if(f.FarNormalSet is {} far)ValidateFarNormalFrame(f,far);
         if(f.CrouchProduct!=null&&f.CrouchProduct!=SourceOwnedCrouchProgram.Digest)
             throw new ArgumentException("Foreign crouch product.");

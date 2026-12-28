@@ -4,6 +4,7 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceRugalWideBoundary(int Frame,int State,int ContactTime,int Element,int AttackBox,int HurtBox,
     uint OverlapX,uint OverlapY,uint AttackerX,uint ReceiverX,int AttackerFreeze,SourceGroundHitClockFrame? InitialClock,SourceRugalScheduledLatch Latch);
+public sealed record SourceRugalOpeningWalk(int Ticks,int StopTicks);
 public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,string Crouch,uint AnchorX,
     SourceOwnedCrouchFrame? CrouchCursor=null,SourceRugalNormalSetFrame? Cursor=null,SourceRugalScheduledLatch? Latch=null,SourceRugalWideBoundary? Pending=null)
 {
@@ -12,6 +13,7 @@ public sealed record SourceRugalWideNormalTrack(string Product,string Geometry,s
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public string? IdleProduct{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalPeerIdleFrame? Idle{get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public bool? EarlyReturn{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] public SourceRugalOpeningWalk? Walk{get;init;}
 }
 
 public sealed partial class SourceRugalOwnedSession
@@ -26,21 +28,54 @@ public sealed partial class SourceRugalOwnedSession
     private static void ValidateWideFrame(SourceRugalOwnedFrame f,SourceRugalWideNormalTrack track)
     {
         int seat=f.Global.Command.Seat,n=f.Global.Command.Frame;
+        var handoff=f.OpeningHandoff;bool special=f.OpeningSpecialPause!=null;
+        int first=special?386:134;
+        bool walking=track.Walk is {StopTicks:0 or 1};
         if(track.EarlyReturn==false||track.EarlyReturn==true&&track.IdleProduct==null||track.IdleProduct!=null&&(track.IdleProduct!=SourceRugalPeerIdleProgram.Digest||track.Settlement!=true)||
            track.Idle!=null&&(track.IdleProduct==null||track.Receiver?.Clock.Reaction.TerminalRequested!=true)||track.Settlement==false||track.Receiver!=null&&(track.Settlement!=true||track.Pending?.InitialClock==null)||track.Product!=SourceRugalNormalSetProgram.Digest||track.Geometry!=SourceRugalFirstNormalContact.Product||track.Crouch!=SourceOwnedCrouchProgram.Digest||
            f.FarNormalSet!=null||f.Normal!=null||f.ContactProduct!=null||f.ContinueContact||f.RepeatContact||f.PendingContact!=null||f.Receiver!=null||
-           f.PriorReceiver!=null||f.PeerIdleProduct!=null||f.PeerIdle!=null||f.OpeningHandoff!=null||f.OpeningCursor!=null||f.OpeningSpecialPause!=null||
+           f.PriorReceiver!=null||f.PeerIdleProduct!=null||f.PeerIdle!=null||f.OpeningCursor!=null||handoff==null&&f.OpeningSpecialPause!=null||
            f.CrouchProduct!=null||f.CrouchCursor!=null||seat is not(0 or 1)||n is <0 or >600||f.Motion.Owner!="Rugal2002"||
-           f.Motion.Facing!=(seat==0?1:-1)||f.Motion.VelocityX!=0||f.Global.Command.EnemyName!="Krizalid"||f.Global.Command.EnemyAuthor!="Nyankoro"||
+           f.Motion.Facing!=(seat==0?1:-1)||!walking&&f.Motion.VelocityX!=0||f.Global.Command.EnemyName!="Krizalid"||f.Global.Command.EnemyAuthor!="Nyankoro"||
            f.Global.Command.RootId!=seat+100||f.Global.Command.EnemyId!=101-seat||f.Global.Product!="1c4c9fb6ca80da3390e0fb3dbdf7a238f358ce26489a04c398a51cb33f857780"||
            f.Global.Phase!=(n==0?-1:2)||f.Global.Random.Draws!=3L*n+f.Global.ExtraDraws||f.Global.IntBank is not {Count:60}||
-           f.Global.IntBank[12]!=0||f.Motion.Time<0||f.Motion.Time>n||f.Motion.Var10!=f.Global.IntBank[10]||f.Motion.Var30!=f.Global.IntBank[30]||f.Motion.Var30!=(n==0?0:f.Origin)||
-           f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Origin is <1 or >=999000||f.Palette is <1 or >11||
-           f.LastDirection!=0||f.LastForward!=-1||f.LastBack!=-1||!SourceFloat32.Finite(track.AnchorX)||Float(track.AnchorX)!=MathF.Truncate(Float(track.AnchorX))||!SourceFloat32.Finite(f.PeerX)||
+           f.Global.IntBank[12]!=0||f.Motion.Time<0||f.Motion.Time>n||f.Motion.Var10!=f.Global.IntBank[10]||f.Motion.Var30!=f.Global.IntBank[30]||f.Motion.Var30!=(handoff?.FirstControlGameTime??(n==0?0:f.Origin))||
+           f.Global.LastGameTime!=(n==0?-1:f.Origin+n-1)||f.Origin<(handoff==null?1:0)||f.Origin>=999000||f.Palette is <1 or >11||
+           f.LastDirection!=(track.Walk is {StopTicks:0}?1:0)||f.LastForward!=(track.Walk==null?-1:first+1)||f.LastBack!=-1||!SourceFloat32.Finite(track.AnchorX)||track.Walk==null&&Float(track.AnchorX)!=MathF.Truncate(Float(track.AnchorX))||!SourceFloat32.Finite(f.PeerX)||
            !SourceFloat32.Finite(f.Motion.PositionX)||MathF.Abs(Float(f.PeerX))>1000||MathF.Abs(Float(f.Motion.PositionX))>1000||
            Float(Gap(f)) is <40 or >380)
             throw new ArgumentException("Unproved wide normal root.");
         f.Global.Random.Validate();
+        if(handoff!=null)
+        {
+            var cmd=f.Global.Command;int facing=f.Motion.Facing;
+            if(track.EarlyReturn!=true||handoff.Product!=SourceRugalOpeningProgram.Digest||handoff.FirstControlFrame!=first||
+               handoff.FirstControlGameTime!=f.Origin+first-1||n<first||
+               (special?handoff.WaitPhase1 is not(149 or 154):handoff.WaitPhase1 is not(29 or 34))||
+               (special?f.Palette is not(1 or 2 or 7 or 8):f.Palette is not(3 or 11))||
+               special&&f.OpeningSpecialPause!=new SourceRugalIntroPause(0,120,120,0)||
+               cmd.AiSwitch!=null||cmd.Pool.Instances.Count!=2||cmd.Pool.NextInstanceId!=4||
+               cmd.Pool.Instances[0].CreatedFrame!=0||cmd.Pool.Instances[1].CreatedFrame!=handoff.WaitPhase1||
+               cmd.Pool.Instances[0].InstanceId!=1||cmd.Pool.Instances[1].InstanceId!=2||
+               cmd.Pool.Instances[0].SourceId!=10000||cmd.Pool.Instances[1].SourceId!=31250||
+               track.Receiver==null&&f.PeerX!=Bits(100*facing))
+                throw new ArgumentException("Unproved wide opening handoff.");
+            if(track.Walk is {} walk)
+            {
+                if(walk.Ticks is <1 or >50||walk.StopTicks is <0 or >2||n<first+1+walk.Ticks+walk.StopTicks||
+                   (walk.StopTicks<2&&(n!=first+1+walk.Ticks+walk.StopTicks||track.Cursor!=null||track.CrouchCursor!=null||track.Receiver!=null)))
+                    throw new ArgumentException("Unproved continuous opening walk.");
+                uint velocity=SourceFloat32.Multiply(1075478528,1062836634),position=Bits(-100*facing);
+                for(int k=0;k<walk.Ticks;k++)position=SourceFloat32.Add(position,facing==1?1075478528u:SourceFloat32.Negate(1075478528));
+                if(walk.StopTicks>=1)position=SourceFloat32.Add(position,facing==1?velocity:SourceFloat32.Negate(velocity));
+                if(track.AnchorX!=position||walk.StopTicks==0&&(f.Motion.State!=20||f.Motion.Animation!=20||f.Motion.Time!=walk.Ticks||f.Motion.AirTime!=walk.Ticks||f.Motion.VelocityX!=velocity||f.PreviousState!=0)||
+                   walk.StopTicks==1&&(f.Motion.State!=0||f.Motion.Animation!=0||f.Motion.Time!=1||f.Motion.AirTime!=1||f.Motion.VelocityX!=SourceFloat32.Multiply(velocity,1062836634)||f.PreviousState!=20))
+                    throw new ArgumentException("Unproved opening walk source displacement.");
+            }
+            else if(n>first+1||track.Cursor!=null||track.CrouchCursor!=null||track.AnchorX!=Bits(-100*facing))
+                throw new ArgumentException("Unproved opening neutral bridge.");
+        }
+        else if(track.Walk!=null)throw new ArgumentException("Foreign wide walk authority.");
         if(track.Cursor is {} active)
         {
             int state=active.OriginalState;
@@ -126,7 +161,7 @@ public sealed partial class SourceRugalOwnedSession
                    c.Tick<1||c.Tick>600||c.Motion.Time<1||c.Motion.Time>c.Tick||c.Motion.AirTime!=c.Motion.Time||c.Motion.Animation!=c.Motion.State||
                    (c.Motion.State is 10 or 12&&c.Motion.Time>6))throw new ArgumentException("Unproved wide crouch cursor.");
             }
-            else if(f.Motion.State!=0||f.Motion.Animation!=0)throw new ArgumentException("Unproved wide standing cursor.");
+            else if(!walking&&(f.Motion.State!=0||f.Motion.Animation!=0))throw new ArgumentException("Unproved wide standing cursor.");
         }
     }
 
@@ -171,7 +206,10 @@ public sealed partial class SourceRugalOwnedSession
         var track=f.WideNormalSet!;var program=_wideNormalSet??throw new ArgumentException("Wide owner missing.");
         int n=f.Global.Command.Frame;
         if((track.EarlyReturn==true)!=_wideEarlyReturn||(track.IdleProduct!=null)!=(_wideIdlePeer!=null)||(track.Settlement==true)!=_wideSettlement)throw new ArgumentException("Foreign wide settlement authority.");
+        if((f.OpeningHandoff!=null)!=(_opening!=null))throw new ArgumentException("Foreign wide opening authority.");
         if(n>=600)throw new ArgumentException("Wide scope ended.");
+        if(f.OpeningHandoff is {} handoff&&(track.Walk==null||track.Walk.StopTicks<2))
+            return StepWideOpeningWalk(f,raw,handoff);
         if(track.Cursor is {} active)
         {
             if(active.Returned)
@@ -226,6 +264,32 @@ public sealed partial class SourceRugalOwnedSession
         var pending=returned?null:_wideContact!.ProbeWide(nextFrame,result.Body.After,latch);
         nextFrame=nextFrame with{WideNormalSet=nextTrack with{Pending=pending}};
         ValidateFrame(nextFrame);return new(nextFrame,result.Global,result.Motion,commands,attackGap);
+    }
+    private SourceRugalOwnedStep StepWideOpeningWalk(SourceRugalOwnedFrame f,InputBits raw,SourceRugalOpeningHandoff handoff)
+    {
+        var track=f.WideNormalSet!;int n=f.Global.Command.Frame;
+        bool bridge=n==handoff.FirstControlFrame;
+        if(bridge&&System.Text.Json.JsonSerializer.Serialize(f)!=System.Text.Json.JsonSerializer.Serialize(ReplayHandoff(f)))
+            throw new ArgumentException("Unproved composed opening handoff snapshot.");
+        var forward=f.Motion.Facing==1?InputBits.Right:InputBits.Left;
+        var walk=track.Walk;
+        if(bridge?raw!=InputBits.None:walk==null?raw!=forward:walk.StopTicks==1?raw!=InputBits.None:raw!=forward&&raw!=InputBits.None)
+            throw new ArgumentException("Unproved composed opening physical walk.");
+        int dir=raw==forward?1:0;
+        if(dir==1&&walk?.Ticks>=50)throw new ArgumentException("Opening walk scope limit.");
+        bool edge=dir==1&&walk==null;
+        string[] commands=dir==0?[]:edge?["holdfwd","fwd"]:["holdfwd"];
+        int state=dir==0?0:20;bool transfer=state!=f.Motion.State;
+        var prepared=transfer?f.Motion with{State=state,Time=0}:f.Motion;
+        int previous=transfer?f.Motion.State:f.PreviousState;
+        uint gap=Gap(f);
+        var geometry=new SourceRugalQuietGeometry((int)Float(gap),0,f.Origin+n,prepared.Time,previous,0,gap);
+        var result=_global.StepOwned(f.Global,new(2,false,true,"S",f.Palette,0,0,commands),geometry,_motion,prepared,dir,
+            openingReturned:true,specialOpeningReturned:f.OpeningSpecialPause!=null);
+        var nextWalk=bridge?null:dir==1?new SourceRugalOpeningWalk((walk?.Ticks??0)+1,0):walk! with{StopTicks=walk.StopTicks+1};
+        var after=f with{Global=result.Global.After,Motion=result.Motion.After,PreviousState=previous,LastDirection=dir,
+            LastForward=edge?n:f.LastForward,WideNormalSet=track with{AnchorX=result.Motion.After.PositionX,Walk=nextWalk}};
+        ValidateFrame(after);return new(after,result.Global,result.Motion,commands,gap);
     }
     private SourceRugalOwnedStep StepWideFrozen(SourceRugalOwnedFrame f,InputBits raw)
     {
