@@ -33,6 +33,13 @@ public sealed class SourceOrderedOpeningInputSession
     public SourceOpeningActorBody BodyState(int id)=>_body.BodyState(id);
     public IReadOnlyList<SourceOrderedActor> CreateFromRoot(int id,SourceOpeningRootBoundary facts)=>_body.CreateFromRoot(id,facts);
     public void CompleteRoot(int id,SourceOpeningBank bank)=>_body.CompleteRoot(id,bank);
+    public SourceOpeningNegativeReceipt RunNegative2(int id,SourceOpeningRootNegativeProgram program,SourceOpeningNegativeFacts facts)
+    {
+        Need(_executing&&program.OpeningFingerprint==_opening.Fingerprint,"Foreign root -2 program.");
+        var result=program.Run(this,id,facts);
+        _body.ApplyNegative2(id,result.Bank);
+        return result;
+    }
     public IReadOnlyList<string> NamedForCurrent(int id)
     {
         Need(_executing,"Physical command snapshot is committed outside the actor pass.");

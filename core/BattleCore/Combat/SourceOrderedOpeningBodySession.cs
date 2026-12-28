@@ -10,7 +10,7 @@ public sealed class SourceOrderedOpeningBodySession
     private readonly SourceOrderedOpeningBodyProgram _program;
     private Dictionary<int,SourceOpeningBank> _roots;
     private Dictionary<int,SourceOpeningActorBody> _bodies=new();
-    private readonly HashSet<int> _created=new(),_completed=new(),_ran=new();
+    private readonly HashSet<int> _created=new(),_completed=new(),_ran=new(),_negative2=new();
     private bool _executing;
     public SourceOrderedActorQueue Queue {get;}
     private static void Require(bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
@@ -49,6 +49,14 @@ public sealed class SourceOrderedOpeningBodySession
         });
         _created.Add(a.Seat);return result;
     }
+    internal void ApplyNegative2(int id,SourceOpeningBank bank)
+    {
+        Require(_executing,"Opening source is not executing.");
+        var a=Queue.Current(id);
+        Require(a.Slot==0&&_created.Contains(a.Seat)&&!_completed.Contains(a.Seat)&&!_negative2.Contains(a.Seat)&&Valid(bank)
+            &&bank.Vars[59]==a.Var59,"Invalid post -2 root boundary.");
+        _roots[a.Seat]=Copy(bank);_negative2.Add(a.Seat);
+    }
     public void CompleteRoot(int id,SourceOpeningBank bank)
     {
         Require(_executing,"Opening source is not executing.");
@@ -70,7 +78,7 @@ public sealed class SourceOrderedOpeningBodySession
     public SourceOrderedFrameReceipt Execute(Action<SourceOrderedOpeningBodySession,SourceOrderedActor> action)
     {
         ArgumentNullException.ThrowIfNull(action);
-        var before=Capture();_created.Clear();_completed.Clear();_ran.Clear();_executing=true;
+        var before=Capture();_created.Clear();_completed.Clear();_ran.Clear();_negative2.Clear();_executing=true;
         try{
             var result=Queue.Execute((_,a)=>action(this,a));
             Require(_roots.Keys.All(s=>_created.Contains(s)&&_completed.Contains(s)),"Incomplete source root boundary.");
@@ -79,7 +87,7 @@ public sealed class SourceOrderedOpeningBodySession
             _executing=false;var after=Capture();Validate(after);return result;
         }catch{
             _executing=false;Restore(before);throw;
-        }finally{_created.Clear();_completed.Clear();_ran.Clear();}
+        }finally{_created.Clear();_completed.Clear();_ran.Clear();_negative2.Clear();}
     }
     public SourceOpeningSessionSnapshot Capture()
     {
