@@ -44,9 +44,9 @@ public sealed class SourceOpeningContactProgram
     }
     internal Dictionary<int,int> ReceiverElements(int air)=>Enumerable.Range(1,_receiverAir.Length).ToDictionary(i=>i,i=>air-_receiverAir.Take(i-1).Sum());
     internal int ReceiverAnimTime(int air){Need(air>=0&&air<=_receiverAir.Sum(),"Unproved receiver AIR");return air-_receiverAir.Sum();}
-    internal SourceOpeningOwnedCursor RunReceiver(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningContactPending h,int facing,int peerFacing)
+    internal SourceOpeningOwnedCursor RunReceiver(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningContactPending h,int facing,int peerFacing,bool thaw=false)
     {
-        Need(c.State==5000&&(c.Time==0&&h.GetHitPending&&!h.Paid||h.Paid&&!h.GetHitPending&&c.Time>0&&h.AttackerHitPause>0)&&!c.Ctrl&&n.State==5000&&h.ReceiverId==c.Id&&h.ReceiverHitShake>0,"Unproved first source receiver pass.");
+        Need(c.State==5000&&(c.Time==0&&h.GetHitPending&&!h.Paid||h.Paid&&!h.GetHitPending&&c.Time>0&&(h.AttackerHitPause>0||thaw))&&!c.Ctrl&&n.State==5000&&h.ReceiverId==c.Id&&h.ReceiverHitShake>0,"Unproved first source receiver pass.");
         string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
         int E(JsonElement e){string k=S(e,"kind"),v=S(e,"value");var a=e.GetProperty("args");int V(int i)=>E(a[i]);
             if(k=="number")return int.Parse(v,System.Globalization.CultureInfo.InvariantCulture);

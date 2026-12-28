@@ -35,7 +35,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         return new(rows);
     }
     public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)=>Run(f,false);
-    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false)
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false,bool thaw=false)
     {
         ArgumentNullException.ThrowIfNull(f);
         Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200||payment&&f.State==5000)
@@ -55,8 +55,13 @@ public sealed class SourceOpeningRootNegativeThreeProgram
             if(kind=="symbol")return value switch{"numtarget"=>f.NumTarget,"alive"=>B(f.Alive),"ishelper"=>0,"numenemy"=>f.NumEnemy,"inguarddist"=>B(f.InGuardDist),
                 "stateno"=>f.State,"prevstateno"=>f.PreviousState,"statetype"=>f.Type,"movetype"=>f.Move,"p2stateno"=>f.P2State,"id"=>f.Id,
                 _=>throw new ArgumentException("Unlinked negative three symbol "+value)};
-            if(kind=="call"){int slot=Int(a[0]);return value switch{"var" when slot>=0&&slot<60=>bank.Vars[slot],"numtarget" when slot==10=>f.Target10,_=>throw new ArgumentException("Unlinked negative three call "+value)};}
+            if(kind=="call"){int slot=Int(a[0]);return value switch{"fvar" when thaw&&slot>=0&&slot<40=>(object)bank.Floats[slot],"var" when slot>=0&&slot<60=>bank.Vars[slot],"numtarget" when slot==10=>f.Target10,_=>throw new ArgumentException("Unlinked negative three call "+value)};}
             if(kind=="redirect"){
+                if(S(a[0],"value")=="target"){
+                    Need(thaw&&payment&&f.NumTarget==1&&f.Target10==1&&f.PeerState==5000&&
+                        (S(a[0],"kind")=="symbol"||S(a[0],"kind")=="call"&&Int(a[0].GetProperty("args")[0])==10),"Unproved owned target redirect.");
+                    return S(a[1],"value") switch{"alive"=>1,"stateno"=>f.PeerState,"statetype"=>"S","movetype"=>"H",_=>throw new ArgumentException("Unlinked owned target fact.")};
+                }
                 Need(S(a[0],"kind")=="symbol"&&S(a[0],"value")=="enemy","Unproved target or helper redirect.");
                 if(S(a[1],"kind")=="call"&&S(a[1],"value")=="numexplod"&&S(a[1].GetProperty("args")[0],"value")=="78441"){Need(f.PeerMarker78441 is >=0,"Missing peer marker observation");return f.PeerMarker78441!.Value;}
                 return S(a[1],"value") switch{"backedgedist"=>f.PeerBack,"frontedgedist"=>f.PeerFront,"authorname"=>f.PeerAuthor,"stateno"=>f.PeerState,_=>throw new ArgumentException("Unlinked negative three peer fact.")};
@@ -67,7 +72,7 @@ public sealed class SourceOpeningRootNegativeThreeProgram
             if(value=="&&")return B(Int(a[0])!=0&&Int(a[1])!=0);
             if(value=="||")return B(Int(a[0])!=0||Int(a[1])!=0);
             object l=Eval(a[0]),r=Eval(a[1]);
-            int c=l is string ls&&r is string rs?StringComparer.OrdinalIgnoreCase.Compare(ls,rs):((int)l).CompareTo((int)r);
+            int c=l is string ls&&r is string rs?StringComparer.OrdinalIgnoreCase.Compare(ls,rs):l is float||r is float?Convert.ToSingle(l,CultureInfo.InvariantCulture).CompareTo(Convert.ToSingle(r,CultureInfo.InvariantCulture)):((int)l).CompareTo((int)r);
             return B(value switch{"="=>c==0,"!="=>c!=0,">="=>c>=0,"<="=>c<=0,">"=>c>0,"<"=>c<0,_=>throw new ArgumentException("Unproved negative three comparison.")});
         }
         foreach(var row in _rows)

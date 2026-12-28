@@ -1,0 +1,36 @@
+{
+  "routes": [
+    {
+      "path": "1-0-idle.log",
+      "identicalHistoricalRows": 57846,
+      "additionalAuxiliaryRows": 104
+    },
+    {
+      "path": "1-1-start.log",
+      "identicalHistoricalRows": 58162,
+      "additionalAuxiliaryRows": 104
+    },
+    {
+      "path": "12-1-idle.log",
+      "identicalHistoricalRows": 58202,
+      "additionalAuxiliaryRows": 104
+    },
+    {
+      "path": "4-0-start.log",
+      "identicalHistoricalRows": 58517,
+      "additionalAuxiliaryRows": 104
+    },
+    {
+      "path": "4-1-grant.log",
+      "identicalHistoricalRows": 58173,
+      "additionalAuxiliaryRows": 104
+    },
+    {
+      "path": "7-0-grant.log",
+      "identicalHistoricalRows": 58529,
+      "additionalAuxiliaryRows": 104
+    }
+  ],
+  "identicalHistoricalRows": 349429,
+  "additionalAuxiliaryRows": 624
+}

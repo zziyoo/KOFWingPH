@@ -630,9 +630,10 @@ static class NativeRootCheck
         if(win!=null)opening=opening.WithWinObserver(win);
         bool payment=Environment.GetEnvironmentVariable("Q160_PAYMENT")=="1";
         bool freeze=Environment.GetEnvironmentVariable("Q163_FREEZE")=="1";
+        bool thaw=Environment.GetEnvironmentVariable("Q164_THAW")=="1";
         var openingForOld=opening;
-        if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze);
-        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze);
+        if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw);
+        var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
@@ -725,7 +726,7 @@ static class NativeRootCheck
                     Check(pass.Negative3.Bank.Vars.SequenceEqual(V(tick.Neg3.Single(x=>N(x,"id")==id&&S(x,"stage")=="post"),"vars")),note+" -3 bank");
                     Check(EqBank(pass.Negative2.Bank,tick.R[(id,"post2")]),note+" -2 bank");
                     Check(pass.Negative2.Seed==N(z,"seed")&&pass.Negative2.Life==N(z,"life")&&pass.Negative2.Power==N(z,"power")&&pass.Negative2.AttackMul.SequenceEqual(FV(z,"attackMul"))&&pass.Negative2.CustomDefense==F(z,"customDefense")&&pass.Negative2.DefenseDelay==B(z,"defenseDelay")&&pass.Negative2.Effects.SequenceEqual(V(z,"effects")),note+" -2 world output");
-                    if(payment&&(t==319||freeze&&t is >=320 and <=329)){Check(pass.Negative2.EffectTotal==N(z,"effectTotal"),note+" actual logical effect capacity");
+                    if(payment&&(t==319||freeze&&t>=320&&t<=(thaw?331:329))){Check(pass.Negative2.EffectTotal==N(z,"effectTotal"),note+" actual logical effect capacity");
                        var ic=g.Session.Inputs.Single(x=>x.ActorId==id);
                        Check(clock.Active(ic.State).Order().SequenceEqual(Active(tick.Neg1.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre")).Order()),note+" actual root command truths during proved idle pause");}
                     Check(pass.Negative2.RngDraws.Select(d=>(ss,id,d.Before,d.After)).SequenceEqual(tick.Draws.Where(d=>d.Seat==ss&&d.Actor==id)),note+" -2 RNG");
@@ -755,11 +756,11 @@ static class NativeRootCheck
                     if(pass.Positive is {} pos){var obs=tick.Pos.Where(x=>N(x,"id")==id).ToArray();RunPositive(obs.Single(x=>S(x,"stage")=="pre"),obs,tick,ss,id,_=>pos);}
                     if(pass.Standing is {} stand){CheckStand(tick,ss,id,stand);var sp=tick.Stands.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");Check(beforeRoot.AfterImage==N(sp,"after"),note+" persistent afterimage clock");standPasses++;}
                     foreach(var stageName in new[]{"action","finish","tickPre","airPre","airPost","tickPost","tick"}){
-                        if(g.Contact is {Paid:true} paidStage&&paidStage.AttackerSeat==ss&&stageName is "airPre" or "airPost"){Check(!tick.Clock.ContainsKey((id,stageName)),note+" frozen attacker skips AIR");continue;}
+                        if(g.Contact is {Paid:true} paidStage&&paidStage.AttackerSeat==ss&&state.SourceOpeningGraph!.Contact?.AttackerHitPause>0&&stageName is "airPre" or "airPost"){Check(!tick.Clock.ContainsKey((id,stageName)),note+" frozen attacker skips AIR");continue;}
                         var native=tick.Clock[(id,stageName)];var c=(g.Contact!=null&&stageName is "tickPost" or "tick"?g.Session.Persistent!.Roots:stageName is "action" or "finish" or "tickPre" or "airPre"?r.Clock.AfterAction:r.Clock.AfterAnimation).Single(x=>x.Seat==ss);
                         Check(c.State==N(native,"state")&&c.Time==N(native,"time")&&c.Anim==N(native,"anim")&&c.Air==N(native,"air")&&c.AnimTime==N(native,"animTime")&&c.Ctrl==B(native,"ctrl"),note+" native cursor "+stageName);
                         if(walk!=null){Check(root.Motion!.X==F(native,"x")&&root.Motion.Vx==F(native,"vx"),note+" native world motion "+stageName);}
-                        if(normal!=null&&stageName=="tick"){var actor=g.Session.Session.Queue.Actors.Single(a=>a.Id==id);Check(S(native,"move")== (actor.Move==SourceOrderedActorQueue.Attack?"A":actor.Move==SourceOrderedActorQueue.Hurt?"H":"I")&&B(native,"inguard")==root.Normal!.GuardThreat&&N(native,"hdattr")== (root.Normal.HitDef?.Attr??0)&&N(native,"contact")== (g.Contact?.AttackerSeat==ss?1:0)&&N(native,"atktmp")== (actor.Move==SourceOrderedActorQueue.Attack||g.Contact?.Paid==true&&actor.Move==SourceOrderedActorQueue.Hurt?1:0),note+" actual committed normal/guard/contact");if(root.Normal!.GuardThreat)normalGuard++;}
+                        if(normal!=null&&stageName=="tick"){var actor=g.Session.Session.Queue.Actors.Single(a=>a.Id==id);Check(S(native,"move")== (actor.Move==SourceOrderedActorQueue.Attack?"A":actor.Move==SourceOrderedActorQueue.Hurt?"H":"I")&&B(native,"inguard")==root.Normal!.GuardThreat&&N(native,"hdattr")== (root.Normal.HitDef?.Attr??0)&&N(native,"contact")== (g.Contact?.AttackerSeat==ss?g.Contact.MoveContact:0)&&N(native,"atktmp")== (actor.Move==SourceOrderedActorQueue.Attack||g.Contact?.Paid==true&&actor.Move==SourceOrderedActorQueue.Hurt?1:0),note+" actual committed normal/guard/contact");if(root.Normal!.GuardThreat)normalGuard++;}
                         if(stageName is "finish" or "tick"){var bank=g.Session.Session.Roots[ss];Check(bank.Vars.SequenceEqual(V(native,"bank"))&&bank.Floats.SequenceEqual(FV(native,"floats")),note+" final native bank");}
                     }
                     rootPasses++;
@@ -788,7 +789,7 @@ static class NativeRootCheck
                     var dd=tick.PaymentPhases.Single(x=>N(x,"seat")==pay.ReceiverSeat&&S(x,"stage")=="postTick");
                     var spark=Arr(aa,"effects").Single(x=>N(x,"id")==-1);
                     Check(aux.SparkOwner==N(spark,"owner")&&aux.SparkAnimation==N(spark,"anim")&&aux.SparkTime==N(spark,"time")&&S(spark,"ffx")=="s"&&aux.PendingRed==N(dd,"pendingRed")&&aux.ReceiverRed==N(dd,"red")&&aux.Dizzy==N(dd,"dizzy")&&aux.Guard==N(dd,"guard")&&g.Roots[pay.AttackerSeat].AfterImage==N(aa,"after")&&g.Roots[pay.ReceiverSeat].AfterImage==N(dd,"after"),note+" native extra logical payment facts");
-                    Check(Arr(aa,"masks")[0].EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{aux.AttackMaskTime,aux.AttackMaskFlag,pay.Paid?1:0}),note+" native pause mask");
+                    Check(Arr(aa,"masks")[0].EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{aux.AttackMaskTime,aux.AttackMaskFlag,aux.AttackMaskTime>0?1:0}),note+" native pause mask");
                 }
                 if(contact!=null){
                     Check((g.Contact is {Paid:false})==(tick.Accepted.Count==1),note+" native accepted hit boundary");
@@ -810,6 +811,10 @@ static class NativeRootCheck
                         var a0=tick.ContactPhases.Single(x=>N(x,"seat")==paid.AttackerSeat&&S(x,"stage")=="postTick");
                         var d0=tick.ContactPhases.Single(x=>N(x,"seat")==paid.ReceiverSeat&&S(x,"stage")=="postTick");
                         Check(g.Roots[paid.AttackerSeat].Power==N(a0,"power")&&g.Roots[paid.ReceiverSeat].Power==N(d0,"power")&&g.Roots[paid.ReceiverSeat].Life==N(d0,"life")&&paid.AttackerHitPause==N(a0,"hitPause")&&paid.ReceiverHitShake==N(d0,"shake")&&paid.ReceiverHitTime==N(d0,"hittime")&&paid.ReceiverSlide==N(d0,"slide")&&!B(d0,"gethit")&&!paid.GetHitPending&&N(d0,"damage")==0&&N(a0,"mhPower")==0&&N(d0,"pendingPower")==0,note+" native paid ledger and clocks");
+                        if(thaw&&t>=330){
+                            Check(paid.MoveContact==N(a0,"contact")&&paid.HitCount==N(a0,"hitcount")&&paid.Targets.SequenceEqual(V(a0,"targets"))&&paid.HitDefTargets.SequenceEqual(V(a0,"hitTargets"))&&paid.TargetedBy.Length==1&&paid.TargetedBy[0].SequenceEqual(d0.GetProperty("targetedBy")[0].EnumerateArray().Select(x=>x.GetInt32()))&&N(d0,"hitid")==paid.HitId&&!B(d0,"guarded")&&!B(d0,"fall"),note+" native thaw contact counter and retained target proof");
+                        }
+
                     }
                 }
                 frames++;n++;actors+=runs.Length;draws+=(int)(g.Random.Draws-state.SourceRandom!.Value.Draws);
@@ -830,7 +835,8 @@ static class NativeRootCheck
                     RejectFreeze(state with{SourceOpeningGraph=g with{Contact=frozenHit with{AttackerHitPause=frozenHit.AttackerHitPause+1}}},idle);
                     RejectFreeze(state with{SourceOpeningGraph=g with{Contact=frozenHit with{ReceiverHitShake=frozenHit.ReceiverHitShake-1}}},idle);
                     RejectFreeze(state with{SourceOpeningGraph=g with{PaymentAux=g.PaymentAux! with{SparkTime=g.PaymentAux!.SparkTime+1}}},idle);
-                    if(frozenHit.AttackerHitPause>0){
+                    if(thaw){RejectFreeze(state with{SourceOpeningGraph=g with{ThawProgram=null}},idle);RejectFreeze(state with{SourceOpeningGraph=g with{Contact=frozenHit with{MoveContact=frozenHit.MoveContact+1}}},idle);}
+                    if(frozenHit.AttackerHitPause>0||thaw&&frozenHit.ReceiverHitShake>0){
                         RejectFreeze(state,idle with{Player1=NewKOF.BattleCore.Input.InputBits.LightPunch});
                         continue;
                     }
@@ -838,7 +844,7 @@ static class NativeRootCheck
                 if(g.Contact!=null){var cp=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);var restoredContact=NewKOF.BattleCore.State.BattleCheckpoint.Read(cp);
                     foreach(var candidate in new[]{state,restoredContact}){try{sim.Step(candidate,NewKOF.BattleCore.Input.FrameInput.Empty(candidate.Frame));throw new Exception("Unlinked pending-contact continuation accepted");}catch(ArgumentException e) when(e.Message.Contains("hitpause/payment")){refused++;contactRejects++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(candidate)),"Pending contact refusal mutated state");}}
                     if(payment){
-                        foreach(var bad in new[]{g with{PaymentAux=null},g with{PaymentAux=g.PaymentAux! with{SparkAnimation=6001}},g with{PaymentAux=g.PaymentAux! with{AttackMaskTime=0}},g with{PaymentProgram=null},g with{Session=g.Session with{Session=g.Session.Session with{Bodies=g.Session.Session.Bodies.Select(b=>b.AuthoredState!=null?b with{AuthoredState=null}:b).ToArray()}}}}){
+                        foreach(var bad in new[]{g with{PaymentAux=null},g with{PaymentAux=g.PaymentAux! with{SparkAnimation=6001}},g with{PaymentAux=g.PaymentAux! with{AttackMaskTime=thaw?1:0}},g with{PaymentProgram=null},g with{Session=g.Session with{Session=g.Session.Session with{Bodies=g.Session.Session.Bodies.Select(b=>b.AuthoredState!=null?b with{AuthoredState=null}:b).ToArray()}}}}){
                             try{sim.Step(state with{SourceOpeningGraph=bad},NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Tampered payment accepted");}catch(ArgumentException){refused++;contactRejects++;}
                         }
                     }
@@ -847,7 +853,7 @@ static class NativeRootCheck
                 }
             }
             if(win!=null){
-                Check(state.SourceOpeningGraph!.ControlFrame==308&&(contact!=null?state.Frame==(freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
+                Check(state.SourceOpeningGraph!.ControlFrame==308&&(contact!=null?state.Frame==(thaw?332:freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
                 int shared=seed,globalDraws=0;bool started=false;
                 foreach(var line in File.ReadLines(path)){
                     if(line.StartsWith("Q154INITIAL "))started=true;

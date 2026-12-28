@@ -45,6 +45,7 @@ public sealed class SourceOrderedOpeningBodyProgram
     private SourceOpeningWinObserverProgram? _win;
     private bool _payment;
     private bool _freeze;
+    private bool _thaw;
     public const string PaymentReserveFingerprint="724477f6dc6ac938dd86e060b3803291ba098190ea82cd7729eef71033b9c4f7";
     public string? WinObserver=>_win==null?null:SourceOpeningWinObserverProgram.Fingerprint;
     public string Fingerprint {get;}
@@ -82,22 +83,23 @@ public sealed class SourceOrderedOpeningBodyProgram
         var bodies=new Dictionary<int,Body>(_bodies);bodies.Add(7530,new(7530,win.HudRows.Select(Read).ToArray()));
         return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=win};
     }
-    public SourceOrderedOpeningBodyProgram WithPaymentReserve(byte[] bytes,bool freeze=false)
+    public SourceOrderedOpeningBodyProgram WithPaymentReserve(byte[] bytes,bool freeze=false,bool thaw=false)
     {
-        Require(_win!=null&&!_payment&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==PaymentReserveFingerprint,"Unreviewed source reserve successor.");
+        Require((!thaw||freeze)&&_win!=null&&!_payment&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==PaymentReserveFingerprint,"Unreviewed source reserve successor.");
         using var doc=JsonDocument.Parse(bytes);var d=doc.RootElement;
         var successors=d.GetProperty("states").EnumerateArray().Select(x=>new Body(N(x,"state"),x.GetProperty("rows").EnumerateArray().Select(Read).ToArray())).ToArray();
         Require(successors.Select(x=>x.State).SequenceEqual(new[]{9901,9902})&&successors.All(x=>x.Rows.Length==15&&x.Rows.Select(r=>r.Site).SequenceEqual(Enumerable.Range(0,15))),"Unproved source reserve successor rows.");
         var bodies=new Dictionary<int,Body>(_bodies);foreach(var b in successors)bodies.Add(b.State,b);
-        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=_win,_payment=true,_freeze=freeze};
+        return new(Fingerprint,DetectorFingerprint,bodies,_creators,_menuCommands,_commandNames){_win=_win,_payment=true,_freeze=freeze,_thaw=thaw};
     }
     internal bool PaymentReserveLinked=>_payment;
     internal bool FreezeReserveLinked=>_freeze;
+    internal bool ThawReserveLinked=>_thaw;
     public bool OwnsBody(int id)=>id is not(9901 or 9902)&&(_bodies.ContainsKey(id)||id==8100&&_win!=null);
     public static bool IsMode(int id)=>id is 7500 or 7510;
     internal bool ValidEffects(SourceOpeningActorBody b)
     {
-        if(b.AuthoredState!=null&&(!_payment||b.Source!=9900||b.AuthoredState is not(9901 or 9902)||b.Time<1||b.Time>(_freeze?11:1)))return false;
+        if(b.AuthoredState!=null&&(!_payment||b.Source!=9900||b.AuthoredState is not(9901 or 9902)||b.Time<1||b.Time>(_thaw?13:_freeze?11:1)))return false;
         if(b.Source==8100)return _win!=null&&SourceOpeningWinObserverProgram.Valid(b);
         if(b.WinObserver!=null)return false;
         if(b.Source==7530)return _win!=null&&b.Effects.Length==0&&b.Y==-9999&&b.Vars.All(x=>x==0)&&b.Floats.All(x=>x==0);

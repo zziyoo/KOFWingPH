@@ -9,7 +9,8 @@ def main():
     p=argparse.ArgumentParser()
     for x in ('engine','archives','out'):p.add_argument('--'+x,type=Path,required=True)
     p.add_argument('--freeze-observation',action='store_true',help='Extend read-only auxiliary observations through the attacker pause')
-    a=p.parse_args();out=a.out.resolve()
+    p.add_argument('--recovery-observation',action='store_true',help='Extend read-only auxiliary observations through the first receiver recovery')
+    a=p.parse_args();assert not(a.freeze_observation and a.recovery_observation);out=a.out.resolve()
     assert not any(out.is_relative_to(x.resolve()) for x in (a.engine,a.archives,HERE.parents[1]))
     out.mkdir(mode=0o700);d=install(a.archives,out,'CloneZero2000');s=install(a.archives,out,'Terry98')
     copy_engine(a.engine.resolve(),out)
@@ -38,10 +39,10 @@ def main():
     assert text.count(needle)==1
     text=text.replace(needle,needle+'\n    if c.helperIndex==0 && getter.helperIndex==0 && proj==nil {defer func(){if hitResult!=0 {q159Accepted(c,getter,hitResult)}}()}')
     char.write_text(text);observer=(HERE/'observer.go.in').read_text()
-    if a.freeze_observation:
+    if a.freeze_observation or a.recovery_observation:
         needle='sys.tickCount>=318&&sys.tickCount<=320'
         assert observer.count(needle)==1
-        observer=observer.replace(needle,'sys.tickCount>=318&&sys.tickCount<=329')
+        observer=observer.replace(needle,'sys.tickCount>=318&&sys.tickCount<='+('342' if a.recovery_observation else '329'))
     (out/'src/q145_observer.go').write_text(observer)
     common=out/'src/common.go';source=common.read_text()
     start='func Random() int32 {\n'

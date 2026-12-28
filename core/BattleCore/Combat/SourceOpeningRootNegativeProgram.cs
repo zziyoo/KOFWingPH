@@ -173,6 +173,8 @@ public sealed class SourceOpeningRootNegativeProgram
                     case "numhelper":return c.Count(I(E(0)));
                     case "numexplod":return c.Effects.Count(i=>i==I(E(0)));
                     case "numtarget":return I(E(0)) switch{0=>f.Target10+f.Target20+f.Target30,10=>f.Target10,20=>f.Target20,30=>f.Target30,_=>throw new ArgumentException("Foreign target query.")};
+                    case "projguardedtime":case "projhittime":
+                        Need(c.Host.ThawLinked&&f.NumProj==0&&I(E(0))==1000,"Unproved projectile contact clock.");return -1;
                     case "ishelper":return 0;
                     case "animelemtime":return f.Elem.TryGetValue(I(E(0)),out int et)?et:null;
                     case "const":Need(Is(a[0],"symbol","data.attack"),"Foreign root constant");return f.Attack;
@@ -226,7 +228,7 @@ public sealed class SourceOpeningRootNegativeProgram
         Need((f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.NormalLinked&&f.State==200||host.PaymentLinked&&f.State==5000)&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.NormalLinked&&p.State==200||host.PaymentLinked&&p.State==5000)
             &&f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A"||host.PaymentLinked&&f.Move=="H")&&p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A"||host.PaymentLinked&&p.Move=="H")&&b.RoundsExisted==0&&b.Phase is >=0 and <=2
             &&b.Alive&&(!b.Hitpause||host.PaymentLinked)&&(f.Life==f.LifeMax||host.FreezeLinked&&f.State==5000&&f.Life>0&&f.Life<f.LifeMax)&&p.Life>0&&f.NumEnemy==1&&f.NumPartner==0
-            &&f.NumProj==0&&(host.PaymentLinked?f.Target10==f.MoveContact&&f.MoveHit==f.MoveContact&&f.MoveContact is 0 or 1:f.Target10==0&&f.MoveContact==0&&f.MoveHit==0)&&f.Target20==0&&f.Target30==0&&f.MoveGuarded==0&&f.MoveReversed==0
+            &&f.NumProj==0&&(host.PaymentLinked?f.Target10==(f.MoveContact>0?1:0)&&f.MoveHit==f.MoveContact&&f.MoveContact>=0&&f.MoveContact<=(host.ThawLinked?3:1):f.Target10==0&&f.MoveContact==0&&f.MoveHit==0)&&f.Target20==0&&f.Target30==0&&f.MoveGuarded==0&&f.MoveReversed==0
             &&f.Power is >=0 and <=3000&&f.Seed>0&&f.Seed<int.MaxValue&&f.Attack>0&&f.AttackMul.Length==4&&f.AttackMul.All(float.IsFinite)
             &&b.Vars.Length==60&&b.Floats.Length==40&&b.Floats.All(float.IsFinite)&&f.EffectTotal>=f.Effects.Length&&f.EffectMax>0&&float.IsFinite(f.CustomDefense)&&f.CustomDefense>0,"Unproved quiet root -2 boundary.");
         var c=new Context(f,host,rootId);

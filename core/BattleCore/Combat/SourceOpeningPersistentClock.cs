@@ -19,6 +19,7 @@ public sealed class SourceOpeningPersistentClock
     private readonly SourceOpeningNormalProgram? _normal;
     private readonly SourceOpeningContactProgram? _payment;
     private readonly bool _freeze;
+    private readonly bool _thaw;
     private readonly HashSet<int> _frozen=new();
     private readonly int _ctrlTime,_initialIntro;
     private readonly Dictionary<int,SourceOpeningOwnedCursor> _roots;
@@ -30,11 +31,11 @@ public sealed class SourceOpeningPersistentClock
     private bool _ownedIntro,_nextOwnedIntro;
     private static void Need([DoesNotReturnIf(false)]bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
     public const string ProgramFingerprint="opening-persistent-owned-clock-v1:"+SourceOpeningRootPositiveProgram.Fingerprint+":"+SourceOpeningAuthoredStandingProgram.Fingerprint;
-    public SourceOpeningPersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,SourceOrderedActorQueue queue,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? payment=null,bool freeze=false)
+    public SourceOpeningPersistentClock(SourceOpeningRootPositiveProgram positive,SourceOpeningAuthoredStandingProgram standing,SourceOrderedActorQueue queue,int initialIntro,int ctrlTime,int? sharedSeed=null,SourceOpeningWalkProgram? walk=null,SourceOpeningNormalProgram? normal=null,SourceOpeningContactProgram? payment=null,bool freeze=false,bool thaw=false)
     {
         ArgumentNullException.ThrowIfNull(positive);ArgumentNullException.ThrowIfNull(standing);
         Need(queue.Tick==0&&initialIntro>ctrlTime&&ctrlTime>0,"Unproved initial opening clock.");
-        _positive=positive;_standing=standing;_walk=walk;_normal=normal;_payment=payment;_freeze=freeze;Need(!freeze||payment!=null,"Missing source freeze receiver.");_intro=_initialIntro=initialIntro;_ctrlTime=ctrlTime;
+        _positive=positive;_standing=standing;_walk=walk;_normal=normal;_payment=payment;_freeze=freeze;_thaw=thaw;Need(!thaw||freeze,"Missing source thaw receiver.");Need(!freeze||payment!=null,"Missing source freeze receiver.");_intro=_initialIntro=initialIntro;_ctrlTime=ctrlTime;
         _roots=queue.Actors.Where(a=>a.Slot==0&&queue.OwnsSource(a.Seat)).ToDictionary(a=>a.Id,a=>new SourceOpeningOwnedCursor(a.Id,a.Seat,5900,0,0,0,standing.AnimTime(0,0),false));
         Need(_roots.Count==1&&sharedSeed==null||_roots.Count==2&&sharedSeed is >0 and <int.MaxValue,"Unproved source-owned root/RNG configuration.");
         _initialSeed=_seed=sharedSeed;
@@ -114,7 +115,7 @@ public sealed class SourceOpeningPersistentClock
             if(snap.Tick==0)Need(c.State==5900&&c.Time==0&&c.Anim==0&&c.Air==0&&!c.Ctrl&&snap.Intro==_initialIntro&&!snap.OwnedIntro,"Invalid initial root clock.");
             else {
                 Need((c.Time>0||_payment!=null&&c.State==5000)&&c.Air>0&&c.Ctrl==(snap.Intro==0&&c.State!=200&&c.State!=5000)&&c.State!=5900,"Unproved committed source clock.");
-                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200=>_normal!=null&&c.Anim==200&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_freeze?11:1)&&c.Anim==5000&&c.Air==1),_=>false},"Unproved committed source state/AIR identity.");
+                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200=>_normal!=null&&c.Anim==200&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_thaw?13:_freeze?11:1)&&c.Anim==5000&&c.Air==1),_=>false},"Unproved committed source state/AIR identity.");
                 _=AdvanceAir(c.Anim,c.Air); // finite AIR cursor range check, no mutation
             }
         }

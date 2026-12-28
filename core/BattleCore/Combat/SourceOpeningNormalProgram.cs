@@ -52,9 +52,9 @@ public sealed class SourceOpeningNormalProgram
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
     public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
-    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false)
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false,int moveContact=0)
     {
-        Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||hitpause&&peerMove=="H")&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
+        Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||(hitpause||alreadyPaid)&&peerMove=="H")&&state.Entries is 0 or 1&&state.Draws is 0 or 1,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else contact.RequireApproach(distance);
         bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries==0:c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries==1,"Unproved actual normal entry/clock.");
         var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
         if(entry){state=state with{Entries=1,HitDef=null};move="A";}
@@ -62,7 +62,7 @@ public sealed class SourceOpeningNormalProgram
         double Eval(JsonElement e,int site){
             var k=S(e,"kind");var v=S(e,"value");var a=e.GetProperty("args");double A(int i)=>Eval(a[i],site);
             if(k=="number")return double.Parse(v,CultureInfo.InvariantCulture);
-            if(k=="symbol")return v switch{"random"=>Random(site),"animelem"=>throw new ArgumentException("Unlinked bare element."),"animtime"=>before.AnimTime,"roundstate"=>2,"movecontact" or "movehit"=>hitpause?1:0,"moveguarded" or "movereversed"=>0,_=>throw new ArgumentException("Unlinked normal symbol "+v)};
+            if(k=="symbol")return v switch{"random"=>Random(site),"animelem"=>throw new ArgumentException("Unlinked bare element."),"animtime"=>before.AnimTime,"roundstate"=>2,"movecontact" or "movehit"=>moveContact,"moveguarded" or "movereversed"=>0,_=>throw new ArgumentException("Unlinked normal symbol "+v)};
             if(k=="legacy-animelem"){Need(v=="=","Unproved normal element comparator.");return ElemTime(before.Air,(int)A(0))==(int)A(1)?1:0;}
             if(k=="unary"){double x=A(0);return v switch{"!"=>x==0?1:0,"-"=>-x,_=>throw new ArgumentException("Unlinked unary.")};}
             if(k=="assign"){Need(v==":="&&S(a[0],"kind")=="call"&&S(a[0],"value")=="var"&&S(a[0].GetProperty("args")[0],"value")=="28","Unproved normal guard assignment.");return bank.Vars[28]=checked((int)A(1));}
