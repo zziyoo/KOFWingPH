@@ -1,6 +1,6 @@
 # 两种离线策略基线
 
-[实验结果](../../docs/AI_POLICY_BASELINES.md) · [固定种子与测量](Experiment.cs) · [表学习与动作](Tables.cs) · [交换 v1](../AiExchange/README.md)
+[v2 泛化对照](Generalization/README.md) · [实验结果](../../docs/AI_POLICY_BASELINES.md) · [固定种子与测量](Experiment.cs) · [表学习与动作](Tables.cs) · [交换 v1](../AiExchange/README.md)
 
 仅需 .NET 8 和仓库内公开的 Kai、Rei。工具是独立进程，引用离线 AiExchange 与真实 BattleCore。没有模型下载、GPU 依赖、真人记录入口、后台采集或游戏接入。训练入口不接受文件作为训练集。
 
