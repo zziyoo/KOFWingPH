@@ -28,8 +28,9 @@ public static class Exchange
     }
 
     // Lab policies replay as committed actions, never as the built-in v1 teacher pair.
-    internal static VerifiedMatch Play(Duel duel, Func<MatchSession, FightRoster, AiInputSource> bind) =>
-        Run(Setup.Create(duel, null), null, local: bind);
+    internal static VerifiedMatch Play(Duel duel, Func<MatchSession, FightRoster, AiInputSource> bind,
+        Action<MatchEvent>? observe = null) =>
+        Run(Setup.Create(duel, null), null, local: bind, observe: observe);
 
     private sealed class LocalInput(IInputSource source) : IInputSource
     {
@@ -63,11 +64,12 @@ public static class Exchange
             phase: "1v1", scope: round);
 
     private static VerifiedMatch Run(Setup setup, IEnumerable<CommittedInput>? recorded,
-        IReadOnlyList<FrameRow>? expected = null, Func<MatchSession, FightRoster, IInputSource>? local = null)
+        IReadOnlyList<FrameRow>? expected = null, Func<MatchSession, FightRoster, IInputSource>? local = null,
+        Action<MatchEvent>? observe = null)
     {
         var header = setup.Header;
         var steps = new List<Step>();
-        var match = new MatchSession(setup.Rules, (_, _) => setup.Roster);
+        var match = new MatchSession(setup.Rules, (_, _) => setup.Roster, eventsCommitted: observe);
         match.SelectFighters(header.P1.Id, header.P2.Id);
         match.StartMatch();
         using var tape = recorded?.GetEnumerator();

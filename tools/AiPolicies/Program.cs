@@ -9,6 +9,9 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        train-v2 NEW_MODEL
+        study-v2 V1_MODEL V2_MODEL development|final
+        duel-v2 V1_MODEL V2_MODEL development|final INDEX MODE NEW_EXCHANGE
         train NEW_MODEL
         evaluate MODEL
         development MODEL
@@ -26,6 +29,28 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["train-v2", var destination]:
+                    if (File.Exists(LocalFile.Local(destination))) throw new IOException();
+                    var (weights, training) = Trials.Train();
+                    byte[] v2 = PolicyFile.Encode(weights);
+                    PolicyFile.Decode(v2);
+                    LocalFile.Save(destination, file => file.Write(v2));
+                    if (!v2.AsSpan().SequenceEqual(PolicyFile.Encode(PolicyFile.Load(destination))))
+                        throw new InvalidDataException();
+                    report = training;
+                    break;
+                case ["study-v2", var original, var learned, "development" or "final"]:
+                    report = Trials.Study(PolicyFile.Baseline(original), PolicyFile.Load(learned), args[3] == "development");
+                    break;
+                case ["duel-v2", var reference, var revised, "development" or "final", var index, var strategy, var replay]:
+                    int n = int.Parse(index, NumberStyles.None, CultureInfo.InvariantCulture);
+                    var fixture = Plan.Fixtures(args[3] == "development").ElementAt(n);
+                    var audit = new Diagnostics();
+                    var match = Trials.Play(fixture, strategy, PolicyFile.Baseline(reference), PolicyFile.Load(revised), audit);
+                    var tape = match.Encode();
+                    LocalFile.Save(replay, file => file.Write(tape));
+                    report = new { index = n, strategy, match.Result, sha256 = Wire.Hash(tape) };
+                    break;
                 case ["train", var target]:
                     if (File.Exists(LocalFile.Local(target))) throw new IOException();
                     var (tables, summary) = Experiment.Train();
