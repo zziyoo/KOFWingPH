@@ -9,6 +9,9 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        train-v3 NEW_MODEL
+        study-v3 V2_MODEL V3_MODEL development|final
+        duel-v3 V2_MODEL V3_MODEL development|final INDEX MODE NEW_EXCHANGE
         train-v2 NEW_MODEL
         study-v2 V1_MODEL V2_MODEL development|final
         duel-v2 V1_MODEL V2_MODEL development|final INDEX MODE NEW_EXCHANGE
@@ -29,6 +32,16 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["study-v3", var v2path, var v3path, "development" or "final"]:
+                    report = EdgeStudy.Study(v2path, v3path, args[3] == "development");
+                    break;
+                case ["duel-v3", var oldPath, var newPath, "development" or "final", var item, var kind, var file]:
+                    report = EdgeStudy.Duel(oldPath, newPath, args[3] == "development",
+                        int.Parse(item, NumberStyles.None, CultureInfo.InvariantCulture), kind, file);
+                    break;
+                case ["train-v3", var targetV3]:
+                    report = EdgeArena.Train(targetV3);
+                    break;
                 case ["train-v2", var destination]:
                     if (File.Exists(LocalFile.Local(destination))) throw new IOException();
                     var (weights, training) = Trials.Train();
