@@ -57,7 +57,7 @@ internal sealed class TrainingMeterHistory
         if (frame.Scope != _scope || Count > 0 && frame.LogicFrame != Latest.Frame + 1) Reset();
         _scope = frame.Scope;
         var current = new MeterFrame(frame.LogicFrame, Sample(frame, roster, 0), Sample(frame, roster, 1));
-        Measure(frame, current);
+        Measure(frame, current, roster);
         _frames[_next] = current;
         _next = (_next + 1) % _frames.Length;
         Count = Math.Min(_frames.Length, Count + 1);
@@ -203,7 +203,7 @@ internal sealed class TrainingMeterHistory
         return false;
     }
 
-    private void Measure(PresentationFrame frame, MeterFrame current)
+    private void Measure(PresentationFrame frame, MeterFrame current, FightRoster roster)
     {
         if (current.P1.Has(MeterMark.Contact) || current.P2.Has(MeterMark.Contact))
         {
@@ -221,10 +221,17 @@ internal sealed class TrainingMeterHistory
             var now = frame.StateAfter.Fighter(seat);
             ref int? ready = ref (seat == 0 ? ref _readyP1 : ref _readyP2);
             if (ready.HasValue) continue;
-            if (cell.Phase == MeterPhase.Ready) ready = current.Frame;
+            // A buffered jump, run or backdash can spend the first free tick
+            // without ever presenting an idle pose. Only count its entry.
+            bool startedMovement = now.LogicState != old.LogicState &&
+                now.LogicState is FighterLogicState.PreJump or FighterLogicState.Running or FighterLogicState.BackDash;
+            if (cell.Phase == MeterPhase.Ready || startedMovement) ready = current.Frame;
             else if (now.IsInMove && now.MoveStartedFrame == current.Frame)
             {
-                if (old.IsInMove && (old.LogicState != FighterLogicState.Recovery ||
+                // A guard cancel starts a move directly from blockstun. It has
+                // no source MoveId and does not represent natural recovery.
+                bool guardCancel = now.MoveId is { } id && roster.Fighter(seat).FindMoveById(id)?.GuardCancel is not null;
+                if (guardCancel || old.IsInMove && (old.LogicState != FighterLogicState.Recovery ||
                     old.PhaseRemainingFrames > 1 || cell.Has(MeterMark.Cancel)))
                 {
                     Measuring = false;

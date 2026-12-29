@@ -13,11 +13,25 @@ public readonly record struct RecoveryBufferedInput(
 
 internal static class RecoveryInputCapture
 {
-    /// <summary>A 44 recognized this frame consumes its last tap; a lone extra 4 must not pair with it.</summary>
-    internal static MovementInputState ConsumeCapturedBackDash(MovementInputState movement, RecoveryBufferedInput? pending, int frame) =>
-        pending is { Kind: RecoveryInputKind.BackDash, CompletedAt: var completed } && completed == frame
-            ? movement with { BackPressFrame = -1 }
-            : movement;
+    // Once a pair is complete, a third tap cannot reuse its last edge, even on the first
+    // standing tick after landing. Keep the held levels for the 66 execution check.
+    internal static MovementInputState ConsumeCapturedDoubleTap(MovementInputState movement, RecoveryBufferedInput? pending, int frame) =>
+        pending is { } input && input.CompletedAt == frame ? input.Kind switch
+        {
+            RecoveryInputKind.BackDash => movement with { BackPressFrame = -1 },
+            RecoveryInputKind.Run => movement with { ForwardPressFrame = -1 },
+            _ => movement,
+        } : movement;
+
+    // A tap paired for 66/44 can still direct a 268/248 jump. Only jumps see
+    // these timestamps, and a newer horizontal edge always takes precedence.
+    internal static (int Forward, int Back) JumpEdges(MovementInputState edges, RecoveryBufferedInput? pending) =>
+        pending switch
+        {
+            { Kind: RecoveryInputKind.Run } run => (Math.Max(edges.ForwardPressFrame, run.CompletedAt), edges.BackPressFrame),
+            { Kind: RecoveryInputKind.BackDash } dash => (edges.ForwardPressFrame, Math.Max(edges.BackPressFrame, dash.CompletedAt)),
+            _ => (edges.ForwardPressFrame, edges.BackPressFrame),
+        };
 
     internal static bool OwnsSlot(FighterLogicState state) => state is
         FighterLogicState.Startup or FighterLogicState.Active or FighterLogicState.Recovery or FighterLogicState.AirAttack
@@ -64,10 +78,11 @@ internal static class RecoveryInputCapture
         {
             // These are the same genuine relative-direction edges and authored thresholds
             // used by ordinary 66/44 and 268/248. Never synthesize an input on recovery.
-            int forward = input.Forward && !edges.ForwardHeld ? frame : edges.ForwardPressFrame;
-            int back = input.Back && !edges.BackHeld ? frame : edges.BackPressFrame;
+            var (forward, back) = JumpEdges(edges, previous);
+            if (input.Forward && !edges.ForwardHeld) forward = frame;
+            if (input.Back && !edges.BackHeld) back = frame;
             if (input.Up && !edges.UpHeld && edges.HasDownPrefix(frame, advanced.DownPrefixWindowFrames) &&
-                advanced.JumpDirectionBufferFrames > 0 && Math.Max(forward, back) > edges.DownPressFrame &&
+                advanced.JumpDirectionBufferFrames > 0 && Math.Max(forward, back) >= edges.DownPressFrame &&
                 forward != back && frame - Math.Max(forward, back) <= advanced.JumpDirectionBufferFrames)
             {
                 movement = new(forward > back ? RecoveryInputKind.ForwardHyperJump : RecoveryInputKind.BackHyperJump, frame);

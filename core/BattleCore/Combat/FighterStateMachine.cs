@@ -256,6 +256,7 @@ public static class FighterStateMachine
                 movementInput is { } movementHistory)
             {
                 int window = jumpBuffer.JumpDirectionBufferFrames;
+                var (f, b) = RecoveryInputCapture.JumpEdges(movementHistory, pendingRecoveryInput);
                 if (hyper)
                 {
                     // Pick the latest genuine horizontal edge in or just
@@ -263,8 +264,6 @@ public static class FighterStateMachine
                     // on the launch tick must not erase the previous level.
                     // Earlier opposite taps are not simultaneous intent.
                     int entryFrame = frame - definition.Movement.PreJumpFrames;
-                    int f = movementHistory.ForwardPressFrame;
-                    int b = movementHistory.BackPressFrame;
                     int latest = Math.Max(f, b);
                     if (latest >= 0 && latest >= movementHistory.DownPressFrame &&
                         entryFrame - latest <= window && f != b)
@@ -275,10 +274,10 @@ public static class FighterStateMachine
                 }
                 else if (!movementHistory.ForwardHeld && !movementHistory.BackHeld)
                 {
-                    // Preserve the existing ordinary jump window.
+                    // Ordinary jumps never used the consumed 44 tap. Preserve that rule
+                    // and the previous forward timing now that 66 is consumed too.
                     int entryFrame = frame - definition.Movement.PreJumpFrames - 1;
-                    bool recentForward = movementHistory.ForwardPressFrame >= 0 &&
-                        entryFrame - movementHistory.ForwardPressFrame <= window;
+                    bool recentForward = f >= 0 && entryFrame - f <= window;
                     bool recentBack = movementHistory.BackPressFrame >= 0 &&
                         entryFrame - movementHistory.BackPressFrame <= window;
                     if (recentForward != recentBack)

@@ -26,6 +26,7 @@
     <!-- 表现层源码：仅 scripts 目录。 -->
     <Compile Include="scripts\**\*.cs" />
     <Compile Include="tests\Stage3D\*.cs" Condition="'$(NewKofStage3DAcceptance)'=='true'" />
+    <Compile Include="tests\GodotHudAcceptance\TerryInputProbe.cs" Condition="'$(NewKofInputAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\DebugBoxToggleProbe.cs" Condition="'$(NewKofDebugBoxAcceptance)'=='true'" />
     <Compile Include="tests\GodotHudAcceptance\MechanicsProbe.cs" Condition="'$(NewKofMechanicsAcceptance)'=='true'" />
     <Compile Include="tests\GodotPaletteAcceptance\PaletteRenderProbe.cs" Condition="'$(NewKofPaletteAcceptance)'=='true'" />

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
@@ -764,6 +765,65 @@ public sealed partial class RecognitionState
                         !press.PressedWhileAirActionLocked))
             : match.RecognizedFrame < frame || Presses.Any(press => press.Frame == match.ButtonFrame &&
                 press.PressedWhileActionLocked);
+
+    // During a forced ground lock there is no voluntary recovery slot. Retire older
+    // queued actions as soon as a newer one completes, before any helper can expire.
+    // Compare physical buttons, not the later frame a chord window resolves on.
+    internal RecognitionState KeepLatestLockedGroundAction(FighterLogicState state, FighterDefinition definition,
+        int? frames)
+    {
+        if (frames is null or 0 || Buffer.Count < 2 || Last?.RecognizedFrame != LastObservedFrame ||
+            state is not (FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.Knockdown or
+                FighterLogicState.Wakeup or FighterLogicState.Standing or FighterLogicState.Crouching) ||
+            !Presses.Any(p => p.PressedWhileActionLocked && p.Frame == Last.ButtonFrame))
+            return this;
+
+        bool AllowsQueue(BufferedResult result)
+        {
+            if (result.Consumed || result.Match.ButtonFrame < 0) return false;
+            string id = result.Match.CommandId;
+            if (definition.ReservedGroundCommand(id) is { } reserved && !AllowsReservation(reserved, result))
+                return false;
+            bool GroundMove(MoveDefinition move) => (move.AllowedFrom & MoveAllowedStates.GroundIdle) != 0 &&
+                ActionBufferOptions.CanQueue(move, frames);
+            return definition.FindMoves(id).Any(GroundMove) || definition.FindMaxModeMoves(id).Any(GroundMove);
+        }
+
+        // A bare button decoded late is not a second gesture. An unqueued
+        // motion (246C) cannot evict a queued kick via its delayed C, either.
+        // A contextual throw still allows the normal if the opponent is out of range.
+        bool SameButtonMotion(CommandMatch button, BufferedResult prior) =>
+            !prior.Consumed && prior.Match.ButtonFrame == button.ButtonFrame && prior.Match.SequenceLength > 1 &&
+            prior.Match.RecognizedFrame < button.RecognizedFrame && prior.Match.Priority > button.Priority &&
+            definition.ReservedGroundCommand(prior.Match.CommandId)?.GroundReservationTarget is null &&
+            definition.FindCommandById(prior.Match.CommandId)?.RequiredButtons ==
+            definition.FindCommandById(button.CommandId)?.RequiredButtons;
+
+        int latest = -1;
+        var queued = new List<(int Index, bool Delayed)>();
+        for (int i = 0; i < Buffer.Count; ++i)
+        {
+            if (!AllowsQueue(Buffer[i])) continue;
+            var match = Buffer[i].Match;
+            bool delayed = match.SequenceLength == 0 && Buffer.Any(prior => SameButtonMotion(match, prior));
+            // Leave an unqueued motion's fallback to normal CMD arbitration.
+            // It neither advances the queue nor owns a queued button to retire.
+            if (delayed && !Buffer.Any(prior => SameButtonMotion(match, prior) && AllowsQueue(prior))) continue;
+            queued.Add((i, delayed));
+            if (!delayed) latest = Math.Max(latest, match.ButtonFrame);
+        }
+        if (queued.Count < 2 || latest < 0) return this;
+
+        BufferedResult[]? updated = null;
+        foreach (var (i, delayed) in queued)
+        {
+            var candidate = Buffer[i];
+            if (!delayed && candidate.Match.ButtonFrame == latest) continue;
+            updated ??= Buffer.ToArray();
+            updated[i] = candidate.Consume();
+        }
+        return updated is null ? this : ReplaceStepBuffer(Array.AsReadOnly(updated));
+    }
 
     // Once a voluntary action ends or is interrupted its earlier alternatives must not
     // leak through the ordinary queue. Keep consumed entries for parser edge deduplication.

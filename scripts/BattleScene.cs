@@ -1283,7 +1283,8 @@ public partial class BattleScene : Node2D
                 return; // The game shell owns pause/restart/return.
             if (_stage is Stage.DuelBattle or Stage.TeamBattle)
             {
-                HandleBattleKeyPress(pressed.Keycode);
+                // Preserve PhysicalKeycode when the keyboard supplies no logical key.
+                _inputMap.Handle(pressed);
                 if (_diagnostics) Trace("sample", DescribeHeldMasks());
                 SyncViewFromState();
             }
@@ -1315,10 +1316,10 @@ public partial class BattleScene : Node2D
                 HandleTeamSelectKey(pressed.Keycode);
                 return;
             case Stage.DuelBattle:
-                HandleDuelBattleKey(pressed.Keycode);
+                HandleDuelBattleKey(pressed);
                 return;
             case Stage.TeamBattle:
-                HandleTeamBattleKey(pressed.Keycode);
+                HandleTeamBattleKey(pressed);
                 return;
         }
     }
@@ -1430,8 +1431,9 @@ public partial class BattleScene : Node2D
         SyncViewFromState();
     }
 
-    private void HandleDuelBattleKey(Key code)
+    private void HandleDuelBattleKey(InputEventKey pressed)
     {
+        Key code = pressed.Keycode;
         switch (code)
         {
             case Key.F5:
@@ -1477,13 +1479,14 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        HandleBattleKeyPress(code);
+        _inputMap.Handle(pressed);
         if (_diagnostics) Trace("sample", DescribeHeldMasks());
         SyncViewFromState();
     }
 
-    private void HandleTeamBattleKey(Key code)
+    private void HandleTeamBattleKey(InputEventKey pressed)
     {
+        Key code = pressed.Keycode;
         switch (code)
         {
             case Key.F5:
@@ -1528,21 +1531,9 @@ public partial class BattleScene : Node2D
             return;
         }
 
-        HandleBattleKeyPress(code);
+        _inputMap.Handle(pressed);
         if (_diagnostics) Trace("sample", DescribeHeldMasks());
         SyncViewFromState();
-    }
-
-    /// <summary>把「已按下的键」重新包装成按键事件交给键盘映射（战斗阶段统一路径）。</summary>
-    private void HandleBattleKeyPress(Key code)
-    {
-        using var key = new InputEventKey
-        {
-            Keycode = code,
-            PhysicalKeycode = code,
-            Pressed = true,
-        };
-        _inputMap.Handle(key);
     }
 
     private void Trace(string category, string detail)
