@@ -27,6 +27,7 @@ internal static class ReplayV29
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
             "SourceTargetRoundSerial", "SourceTargetSelection"],
         [typeof(LaunchReactionProfile)] = ["GroundSlam"],
+        [typeof(LaunchReactionState)] = ["AttackDirection"],
         [typeof(ProjectileState)] = ["IsHelperReturn"],
         [typeof(FighterState)] = [
             "ReflectionHelper", "PendingReturn", "StrikeSequence", "SequenceReaction", "Var9Latch",
@@ -57,6 +58,8 @@ internal static class ReplayV29
 
     internal static JsonSerializerOptions ForRoster(FightRoster roster)
     {
+        if (roster.UseDirectionalCombatRules || roster.DisableAirGuard)
+            throw new NotSupportedException("Live directional or no-air-guard rules have no v29 encoding.");
         static bool Passive(FighterDefinition fighter) => fighter.SourceNeutral == null &&
             fighter.Moves.All(m => m.Attacks.Count == 0 && m.Throws.Count == 0 &&
                 m.Projectiles.Count == 0 && m.Reversals.Count == 0 && m.StrikeCapture == null &&
@@ -123,7 +126,7 @@ internal static class ReplayV29
                 "<IsHelperReturn>k__BackingField" or "<Var9Latch>k__BackingField" or
                 "<BufferSourceCommandsThisTick>k__BackingField" or "<SourceVelocitySet>k__BackingField" =>
                     extension is false,
-                "<EndCommandBufferFrames>k__BackingField" or "<LastHitContactEpoch>k__BackingField" =>
+                "<EndCommandBufferFrames>k__BackingField" or "<LastHitContactEpoch>k__BackingField" or "<AttackDirection>k__BackingField" =>
                     extension is 0,
                 "<SourceVelocityX>k__BackingField" or "<SourceVelocityY>k__BackingField" =>
                     extension is FixedPoint { RawValue: 0 },

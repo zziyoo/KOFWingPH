@@ -23,6 +23,9 @@ public readonly record struct LaunchReactionState(LaunchReactionProfile Profile,
     int Ticks, bool GroundCrossed = false, FixedPoint ImpactHorizontalVelocity = default, int TechInputTicks = 0,
     int LaunchOwner = -1, int AirElapsedTicks = 0)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int AttackDirection { get; init; }
+
     public bool IsLying => Phase is LaunchReactionPhase.Impact or LaunchReactionPhase.Bounce or
         LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying or LaunchReactionPhase.Wakeup;
 
@@ -33,13 +36,13 @@ public readonly record struct LaunchReactionState(LaunchReactionProfile Profile,
     public bool RestrictsAirFollowupFrom(int owner) => Profile.SuppressOwnerProjectilesDuringFall &&
         LaunchOwner == owner && IsInInitialFlight;
 
-    internal static LaunchReactionState Begin(LaunchReactionProfile profile, int owner, bool counterHit)
+    internal static LaunchReactionState Begin(LaunchReactionProfile profile, int owner, bool counterHit, int attackDirection = 0)
     {
         if (profile.GroundSlam is not null)
             throw new InvalidOperationException("Borrowed landing enters at impact and cannot start a free launch.");
         return new(profile, LaunchReactionPhase.Shake, 0,
             LaunchOwner: profile.SuppressOwnerProjectilesDuringFall && !(counterHit && profile.AllowOwnerProjectilesOnCounter)
-                ? owner : -1);
+                ? owner : -1) { AttackDirection = attackDirection };
     }
 
     internal bool HasValidOwner(int defender) => Profile.SuppressOwnerProjectilesDuringFall

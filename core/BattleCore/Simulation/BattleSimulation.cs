@@ -688,7 +688,7 @@ public sealed partial class BattleSimulation
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
                     sourceHistory: UsesSourceHistory);
                 RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
-                    RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
+                    RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame, _roster.UseDirectionalCombatRules);
                 fighters[seat] = fighter with
                 {
                     Recognition = recognition,
@@ -757,7 +757,7 @@ public sealed partial class BattleSimulation
                     actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
                     sourceHistory: UsesSourceHistory);
                 RecoveryBufferedInput? pausedRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
-                    fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame);
+                    fighter, definition, actionFrames, pausedRecognition, pausedInput, state.Frame, _roster.UseDirectionalCombatRules);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -824,7 +824,7 @@ public sealed partial class BattleSimulation
                     sourceHistory: UsesSourceHistory);
 
                 RecoveryBufferedInput? frozenRecoveryInput = roundOutroPending ? null : RecoveryInputCapture.Observe(
-                    fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame);
+                    fighter, definition, actionFrames, frozenRecognition, frozenInput, state.Frame, _roster.UseDirectionalCombatRules);
                 candidates[i] = new FighterCandidate
                 {
                     LogicState = fighter.LogicState,
@@ -889,7 +889,13 @@ public sealed partial class BattleSimulation
                 continue;
             }
 
-            // 1) 指令识别（D55）：纯函数推进，朝向取「帧开始状态」（D46）。
+            // Production movement reads the committed side on the first actionable turn tick.
+            // Do not manufacture a physical input edge just because the local axes reversed.
+            if (_roster.UseDirectionalCombatRules && DirectionalMovement.CanTurnBeforeInput(fighter))
+                fighter = DirectionalMovement.Turn(fighter, state.Fighter(1 - i).PositionX);
+
+            // 1) 指令识别（D55）：纯函数推进；历史使用帧开始朝向，
+            // live 模式仅在上述合法转向时采样新朝向。既有指令匹配保持不变。
             RecognitionState recognition = fighter.RecognitionState.Advance(
                 bits, fighter.Facing, state.Frame, i, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority,
@@ -907,7 +913,7 @@ public sealed partial class BattleSimulation
             RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
             MovementInputState movementInput = fighter.Movement.Advance(resolved, state.Frame);
             RecoveryBufferedInput? recoveryInput = roundOutroPending ? null :
-                RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame);
+                RecoveryInputCapture.Observe(fighter, definition, actionFrames, recognition, resolved, state.Frame, _roster.UseDirectionalCombatRules);
             movementInput = RecoveryInputCapture.ConsumeCapturedBackDash(movementInput, recoveryInput, state.Frame);
 
             if (fighter.LaunchReaction is not null)
@@ -921,7 +927,9 @@ public sealed partial class BattleSimulation
                 bool airPressed = airTech is not null && (bits & airTech.Buttons) == airTech.Buttons &&
                     (bits & ~fighter.RecognitionState.HeldAttacks & airTech.Buttons) != 0;
                 FighterState reaction = ScriptedLaunchLanding.Advance(fighter, techPressed, airPressed,
-                    resolved.Forward ? (int)fighter.Facing : resolved.Back ? -(int)fighter.Facing : 0,
+                    _roster.UseDirectionalCombatRules && fighter.LaunchReaction.Value.AttackDirection != 0
+                        ? fighter.LaunchReaction.Value.AttackDirection
+                        : resolved.Forward ? (int)fighter.Facing : resolved.Back ? -(int)fighter.Facing : 0,
                     includeDescendingTransitions: _roster.UsePlayerRecoveryRules);
                 if (reaction.LaunchReaction is { Phase: LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech } techTrigger &&
                     fighter.LaunchReaction?.Phase != techTrigger.Phase)
@@ -1020,7 +1028,8 @@ public sealed partial class BattleSimulation
                 fighter.MaxModeRemainingFrames,
                 recoveryInput,
                 fighter.PreJumpBufferedHorizontal, actionFrames,
-                horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right));
+                horizontalConflict: (bits & (InputBits.Left | InputBits.Right)) == (InputBits.Left | InputBits.Right),
+                useLiveMovementDirection: _roster.UseDirectionalCombatRules);
             if (literal != null) literalNext ??= literal.Enter(fighter,i,state.Frame,tick);
             if(sourceGate is not null)tick=tick with {Recognition=tick.Recognition.WithStepGate(null)};
             if(objectChoices is not null)
@@ -1206,7 +1215,7 @@ public sealed partial class BattleSimulation
                     velocityBeforeGravity: scriptedGravity.HasValue,
                     // AutomaticAirTechTicks is the pose index being entered by this step.
                     // Once that index reaches the terminal hold, resume natural descent on this tick.
-                    maxDescentPerTick: _roster.UsePlayerRecoveryRules && hitRecovery.AutomaticAirTechTicks > 0 &&
+                    maxDescentPerTick: _roster.UsePlayerRecoveryRules && !_roster.UseDirectionalCombatRules && hitRecovery.AutomaticAirTechTicks > 0 &&
                         hitRecovery.AutomaticAirTechTicks < _roster.AirTechAnimationFramesFor(i)
                         ? PlayerHitRecovery.AutomaticAirTechMaxFallSpeed : null);
 
@@ -1393,6 +1402,16 @@ public sealed partial class BattleSimulation
                 powerAfterCost = Math.Max(0, powerAfterCost - cost);
                 if (costMove.ClearsMaxMode)
                     maxModeRemaining = 0;
+            }
+
+            // Some authored move entries turn after command consumption. Keep
+            // physical edge history aligned even along this separate facing path.
+            if (_roster.UseDirectionalCombatRules && facing != fighter.Facing)
+            {
+                var rebased = DirectionalMovement.Rebase(fighter with {
+                    MovementInput = movementInput, RecoveryInput = recoveryInput }, facing);
+                movementInput = rebased.Movement;
+                recoveryInput = rebased.RecoveryInput;
             }
 
             candidates[i] = new FighterCandidate
@@ -2128,7 +2147,9 @@ public sealed partial class BattleSimulation
                 continue; // PreJump/Airborne/动作/硬直朝向冻结。
 
             FixedPoint opponentX = nextFighters[1 - i].PositionX;
-            if (opponentX > fighter.PositionX)
+            if (_roster.UseDirectionalCombatRules)
+                nextFighters[i] = DirectionalMovement.Turn(fighter, opponentX);
+            else if (opponentX > fighter.PositionX)
                 nextFighters[i] = fighter with { Facing = Facing.Right };
             else if (opponentX < fighter.PositionX)
                 nextFighters[i] = fighter with { Facing = Facing.Left };
@@ -2559,7 +2580,7 @@ public sealed partial class BattleSimulation
                 actionBufferFrames: actionFrames, actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
                 sourceHistory: UsesSourceHistory);
             RecoveryBufferedInput? recoveryInput = RecoveryInputCapture.Observe(
-                before, definition, actionFrames, recognition, resolved, state.Frame);
+                before, definition, actionFrames, recognition, resolved, state.Frame, _roster.UseDirectionalCombatRules);
             MovementInputState? movementInput = TrackRecoveryMovementDuringPause(before, actionFrames, resolved, state.Frame);
             if (movementInput.HasValue)
                 movementInput = RecoveryInputCapture.ConsumeCapturedBackDash(movementInput.Value, recoveryInput, state.Frame);
@@ -2972,7 +2993,8 @@ public sealed partial class BattleSimulation
                     HitLaunchGravity = settled.LaunchGravity,
                     LaunchReaction = PlayerHitRecovery.ApplyGroundTechPermission(settled.LaunchReaction,
                         _roster.UsePlayerRecoveryRules, settled.ForceKnockdown) is { } profile
-                            ? LaunchReactionState.Begin(profile, attacker, settled.NativeCounter) : null,
+                            ? LaunchReactionState.Begin(profile, attacker, settled.NativeCounter,
+                                _roster.UseDirectionalCombatRules ? settled.AttackDirection : 0) : null,
                     RecoveryAfterHit = _roster.UsePlayerRecoveryRules && settled.LaunchReaction is null &&
                         settled.ForceKnockdown ? new HitRecoveryState(ForcedKnockdown: true) : default,
                     LastHitAttackStartFrame = settled.SourceObjectId is null ? settled.AttackStartFrame : defenderState.LastHitAttackStartFrame,
@@ -3049,7 +3071,8 @@ public sealed partial class BattleSimulation
                 FighterState recovery = fighters[defender];
                 fighters[defender] = PlayerHitRecovery.BeginAutomaticAirTech(recovery,
                     _roster.Fighter(defender).Movement,
-                    settled.Launch ? recovery.HitLaunchGravity : defenderState.HitLaunchGravity);
+                    settled.Launch ? recovery.HitLaunchGravity : defenderState.HitLaunchGravity,
+                    _roster.UseDirectionalCombatRules ? settled.AttackDirection : 0);
             }
             fighters[attacker] = GrantPower(fighters[attacker], settled.AttackerPower);
             fighters[defender] = GrantPower(fighters[defender], settled.DefenderPower);
@@ -4223,6 +4246,7 @@ public sealed partial class BattleSimulation
               (span is not null && hit.Height == AttackHeight.Mid &&
                (defenderDefinition.RetainProjectileGuard || hit.RetainsGroundGuardOnFollowup) &&
                (defender.LogicState == FighterLogicState.Blockstun || defender.ProjectileGuardRecoveryRemaining > 0));
+        if (_roster.DisableAirGuard && defenderAirborne) guarding = false;
         HitstopByOutcome? stop = hit.HitstopByOutcome;
         var contactBox = new AttackContactBox(projectile.OwnerFighterId, projectile.SourceMoveId,
             span is null ? ProjectileBox(projectile, definition) : EntityHitbox(projectile, span),
@@ -4329,7 +4353,8 @@ public sealed partial class BattleSimulation
                 LandingWakeupFrames = launch?.WakeupFrames ?? hit.WakeupFrames,
                 HitLaunchGravity = launch is not null ? null : span?.LaunchGravity,
                 LaunchReaction = profile is not null
-                    ? LaunchReactionState.Begin(profile, projectile.OwnerFighterId, counterHit) : null,
+                    ? LaunchReactionState.Begin(profile, projectile.OwnerFighterId, counterHit,
+                        _roster.UseDirectionalCombatRules ? direction : 0) : null,
                 RecoveryAfterHit = _roster.UsePlayerRecoveryRules && profile is null && hit.ForceKnockdown
                     ? new HitRecoveryState(ForcedKnockdown: true) : default,
                 MoveStartedFrame = -1,
@@ -4542,7 +4567,8 @@ public sealed partial class BattleSimulation
             CombatSettlement settlement = ResolveAttack(attack, moveId, attackerState, defenderState,
                 backHeld, downHeld, history.Groups, group, attackerDefinition.DamageRules,
                 _roster.Fighter(defender),
-                move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null,sourceHitDefense);
+                move.SourceProgram is not null?attackerState.SourceAction?.EvaluatedHitDef:null,sourceHitDefense,
+                _roster.UseDirectionalCombatRules, _roster.DisableAirGuard);
             settlement = settlement with
             {
                 ForceKnockdown = attack.ForceKnockdown,
@@ -4570,7 +4596,7 @@ public sealed partial class BattleSimulation
     private static CombatSettlement ResolveAttack(AttackDefinition attack, string moveId,
         FighterState attackerState, FighterState defenderState, bool backHeld, bool downHeld, uint lifetimeGroups, uint group,
         DynamicDamageRules? attackerRules, FighterDefinition defenderDefinition,
-        EvaluatedSourceHitDef? evaluatedSource, DamageRatio? sourceHitDefense)
+        EvaluatedSourceHitDef? evaluatedSource, DamageRatio? sourceHitDefense, bool useDirectionalCombatRules = false, bool disableAirGuard = false)
     {
         DynamicDamageRules? defenderRules = defenderDefinition.DamageRules;
         // D79 与 D131 的传统状态资格保持不变。正式档允许在地面防御硬直中继续持后防独立接触。
@@ -4580,12 +4606,15 @@ public sealed partial class BattleSimulation
             ? GuardCovers(attack.Height, crouching ? FighterLogicState.Crouching : FighterLogicState.Standing)
             : CanGuard(defenderState, backHeld, attack.Height, attack.GroundGuardOnly, defenderDefinition.Movement) ||
                 (lifetimeGroups != 0 && defenderState.LogicState == FighterLogicState.Blockstun && attack.Height == AttackHeight.Mid);
+        if (disableAirGuard && defenderState.IsAirborne) guarding = false;
 
-        // 击退/击飞方向（D92/D93）：按<b>命中时双方的权威相对位置</b>决定「远离攻击者」；
-        // 位置完全相同时退化为攻击者的朝向（确定性平局规则）。
-        int direction = defenderState.PositionX > attackerState.PositionX ? 1
+        // Live hits use the authoritative accepted hitbox facing. Legacy
+        // playback and guard retain D92/D93's relative-position push rule.
+        int attackDirection = (int)attackerState.Facing;
+        int direction = useDirectionalCombatRules && !guarding ? attackDirection
+            : defenderState.PositionX > attackerState.PositionX ? 1
             : defenderState.PositionX < attackerState.PositionX ? -1
-            : (attackerState.Facing == Facing.Right ? 1 : -1);
+            : attackDirection;
 
         FixedPoint Impact(FixedPoint speed) => speed != FixedPoint.Zero && attackerState.MaxModeActive
             ? speed + attack.MaxModeImpactSpeedBonus : speed;
@@ -4618,7 +4647,7 @@ public sealed partial class BattleSimulation
                 LaunchVelocityX: FixedPoint.Zero, LaunchVelocityY: FixedPoint.Zero,
                 KnockdownFrames: 0, WakeupFrames: 0,
                 Hitstop: evaluatedSource?.ApplyStop(guardStop,true)??guardStop, FollowupGuardCrouching: followupGuardCrouching,
-                AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard);
+                AttackerPower: attack.GetPowerGuard, DefenderPower: attack.GivePowerGuard, AttackDirection: attackDirection);
         }
 
         bool airborne = defenderState.IsAirborne;
@@ -4668,7 +4697,7 @@ public sealed partial class BattleSimulation
             NativeCounter: nativeCounter,
             CounterPhase: phase,
             AttackerPower: attack.GetPowerHit,
-            DefenderPower: attack.GivePowerHit);
+            DefenderPower: attack.GivePowerHit, AttackDirection: attackDirection);
     }
 
     private static GroundHitReactionState ResolveGroundReaction(
@@ -5032,7 +5061,7 @@ public sealed partial class BattleSimulation
         int? SourceObjectId = null,
         int AcquisitionContactGroup = 0,
         int? AcquisitionHitDefController = null,
-        int? HitPriority = null);
+        int? HitPriority = null, int AttackDirection = 0);
 
     /// <summary>
     /// 原版 Clsn3/Clsn2 玩家推挤（阶段 32 可选兼容；仅双方都配置

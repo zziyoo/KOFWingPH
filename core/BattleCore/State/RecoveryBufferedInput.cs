@@ -45,7 +45,7 @@ internal static class RecoveryInputCapture
     }
 
     internal static RecoveryBufferedInput? Observe(FighterState fighter, FighterDefinition definition,
-        int? frames, RecognitionState recognition, RelativeInput input, int frame)
+        int? frames, RecognitionState recognition, RelativeInput input, int frame, bool directional = false)
     {
         if (frames is null or 0 || fighter.Health == 0)
             return null;
@@ -128,13 +128,14 @@ internal static class RecoveryInputCapture
                 continue; // e.g. the same CD edge also offers an air-only animation
             if (movement.HasValue && match.SequenceLength < 2)
                 return movement; // A complete multi-step attack wins over a direction edge inside that same motion.
-            if (!possible.Any(move => ActionBufferOptions.CanQueue(move, frames)))
+            if (!possible.Any(move => DirectionalMovement.CanQueue(definition,move,frames,directional:directional)))
                 return previous; // do not reinterpret its constituent buttons as a different queued action
             BufferedResult? alternative = contextualThrow
                 ? fresh.Where(other => IsOrdinaryAlternative(definition, match, other.Match, crouching))
                     .Select(other => (BufferedResult?)other).FirstOrDefault()
                 : null;
             return new RecoveryBufferedInput(RecoveryInputKind.Command, completed, result, crouching,
+                Horizontal: directional ? DirectionalMovement.CapturedDodgeDirection(definition,match.CommandId,input) : 0,
                 SameThrowButton: alternative);
         }
         return movement ?? previous;

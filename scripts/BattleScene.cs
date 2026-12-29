@@ -418,7 +418,9 @@ public partial class BattleScene : Node2D
         bool recoveryRules = UsePlayerRecoveryRules;
         return new FightRoster(p1, p2, PlayerActionBufferOverride, usePlayerRecoveryRules: recoveryRules,
             p1AirTechAnimationFrames: recoveryRules ? AirTechFrames(p1.FighterId) : null,
-            p2AirTechAnimationFrames: recoveryRules ? AirTechFrames(p2.FighterId) : null);
+            p2AirTechAnimationFrames: recoveryRules ? AirTechFrames(p2.FighterId) : null,
+            useDirectionalCombatRules: _managed && (!UsesResearchReplayArgs() || HasArg("--directional-combat-rules")),
+            disableAirGuard: _managed && (!UsesResearchReplayArgs() || HasArg("--disable-air-guard")));
     }
 
     private int? AirTechFrames(string fighterId)
@@ -1910,10 +1912,10 @@ public partial class BattleScene : Node2D
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
         if(winnerRoot is {Seat:0} first)_visual1!.ApplyWinnerRoot(p1,first,logicFrame);
         else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0),
-            _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
+            _activeRoster?.DisableAirGuard == true || _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
         if(winnerRoot is {Seat:1} second)_visual2!.ApplyWinnerRoot(p2,second,logicFrame);
         else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1),
-            _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
+            _activeRoster?.DisableAirGuard == true || _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
     }
 }
 

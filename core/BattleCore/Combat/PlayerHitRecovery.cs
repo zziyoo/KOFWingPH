@@ -13,10 +13,14 @@ internal static class PlayerHitRecovery
     // Only the accepted hit enters here. Pauses, pose ticks and restored snapshots
     // all consume the committed velocity, even while AutomaticAirTechTicks == 1.
     internal static FighterState BeginAutomaticAirTech(FighterState recovery, MovementDefinition movement,
-        FixedPoint? hitGravity) => recovery with
+        FixedPoint? hitGravity, int attackDirection = 0) => recovery with
     {
-        VelocityY = movement.AutomaticAirTechRise == FixedPoint.Zero ? recovery.VelocityY
-            : InitialVelocity(movement.AutomaticAirTechRise, hitGravity ?? movement.JumpGravity, hitGravity.HasValue),
+        // A directed automatic air-tech is a new ballistic flight, not the
+        // defender's old jump. Authored positive rise remains authoritative.
+        VelocityX = attackDirection == 0 ? recovery.VelocityX : movement.HorizontalJumpSpeed * attackDirection,
+        VelocityY = movement.AutomaticAirTechRise == FixedPoint.Zero && attackDirection == 0 ? recovery.VelocityY
+            : InitialVelocity(movement.AutomaticAirTechRise == FixedPoint.Zero ? FixedPoint.FromInt(20)
+                : movement.AutomaticAirTechRise, hitGravity ?? movement.JumpGravity, hitGravity.HasValue),
         HitLaunchGravity = hitGravity,
         LaunchReaction = null,
         LandingKnockdownFrames = 0,

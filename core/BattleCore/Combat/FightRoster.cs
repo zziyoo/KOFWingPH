@@ -18,7 +18,8 @@ public sealed class FightRoster
     /// <param name="player2">P2 侧角色配置（镜像对战允许传同一实例）。</param>
     /// <exception cref="ArgumentNullException">任一配置为 null。</exception>
     public FightRoster(FighterDefinition player1, FighterDefinition player2, int? actionBufferFramesOverride = null,
-        bool usePlayerRecoveryRules = false, int? p1AirTechAnimationFrames = null, int? p2AirTechAnimationFrames = null)
+        bool usePlayerRecoveryRules = false, int? p1AirTechAnimationFrames = null, int? p2AirTechAnimationFrames = null,
+        bool useDirectionalCombatRules = false, bool disableAirGuard = false)
     {
         Player1 = player1 ?? throw new ArgumentNullException(nameof(player1));
         Player2 = player2 ?? throw new ArgumentNullException(nameof(player2));
@@ -26,6 +27,8 @@ public sealed class FightRoster
             throw new ArgumentOutOfRangeException(nameof(actionBufferFramesOverride));
         ActionBufferFramesOverride = actionBufferFramesOverride;
         UsePlayerRecoveryRules = usePlayerRecoveryRules;
+        UseDirectionalCombatRules = useDirectionalCombatRules;
+        DisableAirGuard = disableAirGuard;
         if (p1AirTechAnimationFrames < 0)
             throw new ArgumentOutOfRangeException(nameof(p1AirTechAnimationFrames));
         if (p2AirTechAnimationFrames < 0)
@@ -45,6 +48,9 @@ public sealed class FightRoster
 
     /// <summary>Production recovery rules; historical research sessions keep their authored reactions.</summary>
     public bool UsePlayerRecoveryRules { get; }
+    /// <summary>Live directional combat contract. Explicitly off for historical research/frozen replay.</summary>
+    public bool UseDirectionalCombatRules { get; }
+    public bool DisableAirGuard { get; }
 
     /// <summary>Selected character's authored finite roll, frozen when the bout starts.
     /// It controls displacement timing only; a pending air recovery still ends on landing or a valid hit.</summary>

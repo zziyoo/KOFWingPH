@@ -124,7 +124,7 @@ public static class FighterStateMachine
         RecoveryBufferedInput? pendingRecoveryInput = null,
         int? bufferedJumpHorizontal = null,
         int? actionBufferFrames = null,
-        bool horizontalConflict = false)
+        bool horizontalConflict = false, bool useLiveMovementDirection = false)
     {
         ArgumentNullException.ThrowIfNull(recognition);
         ArgumentNullException.ThrowIfNull(definition);
@@ -288,7 +288,9 @@ public static class FighterStateMachine
                     }
                 }
             }
-            int horizontalIntent = bufferedJumpHorizontal ?? (forward == back ? 0 : forward ? 1 : -1);
+            int horizontalIntent = useLiveMovementDirection && !hyper && horizontalConflict ? 0
+                : useLiveMovementDirection && !hyper && forward != back ? (forward ? 1 : -1)
+                : bufferedJumpHorizontal ?? (forward == back ? 0 : forward ? 1 : -1);
             FixedPoint horizontal = horizontalIntent * forwardSign * definition.Movement.HorizontalJumpSpeed;
             if (hyper)
                 horizontal *= definition.Movement.AdvancedMovement!.HyperJumpHorizontalMultiplier;
@@ -500,12 +502,12 @@ public static class FighterStateMachine
                         continue;
                     var manualMove = EligibleGroundMove(definition, result.Match.CommandId, freshPosture, duringRun: false,
                         activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance, out _);
-                    if (manualMove is not null && !ActionBufferOptions.CanQueue(manualMove, actionBufferFrames))
+                    if (manualMove is not null && !DirectionalMovement.CanQueue(definition,manualMove,actionBufferFrames,directional:useLiveMovementDirection))
                         return StartMove(manualMove, recognition.WithStartedMoveInputConsumed(result.Match.RecognizedFrame), result.Match, frame);
                 }
             FighterActionTick? start = TryRecoveryStart(pending, definition, ref recognition, resolvedInput, frame,
                 opponentDistance, opponentBodyDistance, opponentGroundedNonHitstun, activeProjectiles, power,
-                maxModeRemainingFrames, actionBufferFrames);
+                maxModeRemainingFrames, actionBufferFrames,useLiveMovementDirection);
             if (start is { } accepted)
                 return accepted;
         }
@@ -573,12 +575,18 @@ public static class FighterStateMachine
                 ? MoveAllowedStates.Crouching
                 : MoveAllowedStates.Standing;
             bool delayed = definition.UseStandardActionBuffer && recognition.IsDelayedAction(match, frame);
-            MoveDefinition? move = EligibleGroundMove(definition, match.CommandId, required, running || runStopping,
+            string command = useLiveMovementDirection && delayed
+                ? DirectionalMovement.DodgeCommand(definition,match.CommandId,resolvedInput,
+                    DirectionalMovement.CapturedDodgeDirection(definition,match.CommandId,resolvedInput))
+                : match.CommandId;
+            MoveDefinition? move = EligibleGroundMove(definition, command, required, running || runStopping,
                 activeProjectiles, power, maxModeRemainingFrames, opponentDistance, opponentBodyDistance,
                 out bool eligiblePosture);
+            if (command != match.CommandId && move is not null && !DirectionalMovement.IsDodge(definition,move))
+                move = null;
             if (move is not null)
             {
-                if (delayed && !ActionBufferOptions.AllowsLockedInput(move, actionBufferFrames, result, frame) &&
+                if (delayed && !DirectionalMovement.AllowsLockedInput(definition,move,actionBufferFrames,result,frame,useLiveMovementDirection) &&
                     !(running && movementTicks == 0 && !move.ExcludeFromActionBuffer &&
                       IsNativeMotionRunHandoff(definition, recognition, result, frame)))
                 {
@@ -654,7 +662,7 @@ public static class FighterStateMachine
     private static FighterActionTick? TryRecoveryStart(RecoveryBufferedInput pending, FighterDefinition definition,
         ref RecognitionState recognition, RelativeInput input, int frame, FixedPoint centerDistance,
         FixedPoint bodyDistance, bool opponentGroundedNonHitstun, int activeProjectiles, int power, int max,
-        int? actionBufferFrames)
+        int? actionBufferFrames,bool useLiveMovementDirection)
     {
         switch (pending.Kind)
         {
@@ -676,8 +684,13 @@ public static class FighterStateMachine
                 MoveAllowedStates posture = pending.Crouching ? MoveAllowedStates.Crouching : MoveAllowedStates.Standing;
                 bool legalReservation = definition.ReservedGroundCommand(match.CommandId) is not { } reservation ||
                     AllowsReservation(recognition, reservation, result, bodyDistance, opponentGroundedNonHitstun);
-                MoveDefinition? move = legalReservation ? EligibleGroundMove(definition, match.CommandId, posture,
+                string selectedCommand = useLiveMovementDirection
+                    ? DirectionalMovement.DodgeCommand(definition,match.CommandId,input,pending.Horizontal)
+                    : match.CommandId;
+                MoveDefinition? move = legalReservation ? EligibleGroundMove(definition, selectedCommand, posture,
                     duringRun: false, activeProjectiles, power, max, centerDistance, bodyDistance, out _) : null;
+                if (selectedCommand != match.CommandId && move is not null && !DirectionalMovement.IsDodge(definition,move))
+                    move = null;
                 if (move is null && pending.SameThrowButton is { } sameButton)
                 {
                     match = sameButton.Match;
@@ -693,7 +706,7 @@ public static class FighterStateMachine
                         age = current.ActionAge(frame);
                         break;
                     }
-                if (move is null || !ActionBufferOptions.CanQueue(move, actionBufferFrames, age))
+                if (move is null || !DirectionalMovement.CanQueue(definition,move,actionBufferFrames,age,useLiveMovementDirection))
                     return null;
                 if (recognition.CandidatesThisStep.Any(candidate => !candidate.Consumed &&
                     candidate.Match.RecognizedFrame == match.RecognizedFrame))
