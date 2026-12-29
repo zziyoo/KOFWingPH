@@ -1,0 +1,176 @@
+{
+  "forward_plus": {
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "stage": "wing-twin-dragon-tower",
+    "window": "640x360",
+    "images": {
+      "120": "F1C899E036BDFF3A9397EF304CEB80DF61BB89F7977E79B7B59E4FCAB176B794",
+      "128": "18AA47DB2B809D586DC358FE62B2D9945643D555E6A132ED981766D8B790D7BE",
+      "143": "23BEC8357B96A13F89CD2AD11BB69CFE1BED9CBCDFF3BDEBEE55A2858B15A8E0",
+      "151": "7CE9BD6FD2923A141FA3130ED1CE88BB93C247CEF5C0BCF3DAB388BD9BE15E33",
+      "152": "B4005010F485F77EED8ED712AAABCDB3088860A019230A7113B8A793A7B2C890",
+      "153": "0414E86CC747C675CBFB2189F51D6F56E3AF38F1D919DECD11D69A511095894D",
+      "159": "863AC892E6D3E9F37A3F69A76BEE398FF074C3D52B217697D28D846D73CFC94D",
+      "186": "75A16517764A90DD10D40333B1461B060BD4094433AD6C53C90FFA0DF5879519",
+      "253": "585CA8ABFD9D8BE322EC5F4BC6D76EC39FEBEF06339FD2D5F539ED3EC8A13D3C",
+      "254": "B04B4BB66318DFD00014134CB7D027E7DD78DE0CBB6381A970E6A73A81C4074B"
+    },
+    "canvas": {
+      "off": [
+        {
+          "120": 5,
+          "128": 5,
+          "143": 6,
+          "151": 6,
+          "152": 8,
+          "153": 10,
+          "159": 10,
+          "186": 10,
+          "253": 10,
+          "254": 10
+        }
+      ],
+      "on": [
+        {
+          "120": 10,
+          "128": 10,
+          "143": 10,
+          "151": 10,
+          "152": 10,
+          "153": 10,
+          "159": 10,
+          "186": 10,
+          "253": 10,
+          "254": 10
+        }
+      ],
+      "task4": [
+        {
+          "120": 5,
+          "128": 5,
+          "143": 6,
+          "151": 6,
+          "152": 8,
+          "153": 10,
+          "159": 10,
+          "186": 10,
+          "253": 10,
+          "254": 10
+        }
+      ]
+    },
+    "sha256": "B2008A08539DE9816D812A96146289183C11308CDDC5F05CC1FB0C3433A5EC7B",
+    "atlasChecked": true,
+    "on": {
+      "atlasLoads": 0,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 196
+    },
+    "off": {
+      "atlasLoads": 2,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 674
+    },
+    "task4": {
+      "atlasLoads": 2,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 674
+    }
+  },
+  "gl_compatibility": {
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "stage": "wing-twin-dragon-tower",
+    "window": "640x360",
+    "images": {
+      "120": "19293B8C2F167470C44705582DF127F1448BA475D1EA45C13C658F1745B22486",
+      "128": "A47895A5B48B5A4E70AAB032E1F1FD7273CFEA8EDD5B347297E81ACF03FC8152",
+      "143": "D664FCF785BD0579FA5ADABA2B4002012E0532E229E6E6174BF0FA95BD9AD8A9",
+      "151": "7D105F26A4B9D6423AD8F13FCCB6518EAF929A52C9BC987A8DFF615E05B87FD4",
+      "152": "872C7F8EBC8BFED66D4819137949E286DFE2C5C5EBE192A74C64B6582CA6B62F",
+      "153": "4410874922B5E286DE376F22672DC601FE02BF2D199437C9EAA85AFB96BD7A1A",
+      "159": "6B2490E111BB110B6114A60E28221BCA7C89ED0226066EC60467755775D8D312",
+      "186": "2FECE22C51FC56E005552954953BC63A4A3B69D6CA92BAB8C82DE807BA6E99D7",
+      "253": "5213F9505748DCB1D6C242C5D5F38EB3DBC2C3E4CBC3D7B9A82BEE84BEBC0F4A",
+      "254": "741EB9143DBB277875F8941F4CC155EB6D975DD9B899A256CFB7C82BC1DC192E"
+    },
+    "canvas": {
+      "off": [
+        {
+          "120": 0,
+          "128": 0,
+          "143": 0,
+          "151": 0,
+          "152": 0,
+          "153": 0,
+          "159": 0,
+          "186": 0,
+          "253": 0,
+          "254": 0
+        }
+      ],
+      "on": [
+        {
+          "120": 0,
+          "128": 0,
+          "143": 0,
+          "151": 0,
+          "152": 0,
+          "153": 0,
+          "159": 0,
+          "186": 0,
+          "253": 0,
+          "254": 0
+        }
+      ],
+      "task4": [
+        {
+          "120": 0,
+          "128": 0,
+          "143": 0,
+          "151": 0,
+          "152": 0,
+          "153": 0,
+          "159": 0,
+          "186": 0,
+          "253": 0,
+          "254": 0
+        }
+      ]
+    },
+    "sha256": "B2008A08539DE9816D812A96146289183C11308CDDC5F05CC1FB0C3433A5EC7B",
+    "atlasChecked": true,
+    "on": {
+      "atlasLoads": 0,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 197
+    },
+    "off": {
+      "atlasLoads": 2,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 674
+    },
+    "task4": {
+      "atlasLoads": 2,
+      "inFlight": [
+        "[ProjectileAnchorAudit] state=143 id=1 type=TerryPowerWave1020 age=0 left=False root=95.66797,155 visible=93.66797,97.66797,151,155 fallback=False",
+        "[ProjectileAnchorAudit] state=247 id=2 type=TerryPowerWave1020 age=0 left=False root=98.83594,155 visible=96.83594,100.83594,151,155 fallback=False"
+      ],
+      "firstJitMethods": 674
+    }
+  }
+}

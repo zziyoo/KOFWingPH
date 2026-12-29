@@ -22,6 +22,9 @@ public partial class BattleScene
 public partial class FirstMoveProbe : Node
 {
     private readonly List<PresentationFrame> _history = new(320);
+    private readonly Dictionary<int, string> _images = new();
+    private readonly Dictionary<int, ulong> _canvas = new();
+    private bool _inspect;
     private readonly List<Sample> _rows = new(320);
     private readonly record struct Sample(int Frame, double Ms, long Methods, double JitMs,
         bool Projectile, int Hp, int Fire);
@@ -68,9 +71,26 @@ public partial class FirstMoveProbe : Node
         _game = GetNode<GameRoot>("Game");
         ProcessPriority = 100;
         GetTree().ProcessFrame += Begin;
+        _inspect = OS.GetCmdlineUserArgs().Contains("--inspect-draws");
+        if (_inspect) RenderingServer.FramePostDraw += Inspect;
     }
 
-    public override void _ExitTree() => GetTree().ProcessFrame -= Begin;
+    public override void _ExitTree()
+    {
+        GetTree().ProcessFrame -= Begin;
+        if (_inspect) RenderingServer.FramePostDraw -= Inspect;
+    }
+
+    // Separate graphics runs only. Readback and counter queries can force synchronization.
+    private void Inspect()
+    {
+        if (_exit != 0 || _scene == null) return;
+        int f = _scene.CurrentLogicFrame;
+        if (f is not (120 or 128 or 143 or 151 or 152 or 153 or 159 or 186 or 253 or 254)) return;
+        using var image = GetViewport().GetTexture().GetImage();
+        _images[f] = Convert.ToHexString(SHA256.HashData(image.GetData()));
+        _canvas[f] = RenderingServer.GetRenderingInfo(RenderingServer.RenderingInfo.PipelineCompilationsCanvas);
+    }
 
     private void Begin()
     {
@@ -121,6 +141,7 @@ public partial class FirstMoveProbe : Node
             stage = _scene.StageRuntime!.StageId, display = DisplayServer.GetName(),
             method = RenderingServer.GetCurrentRenderingMethod(), adapter = RenderingServer.GetVideoAdapterName(),
             cold = Cold, hot = Hot, entryMs = _entryMs, vsMs = _vsMs, bootMs = _bootMs,
+            images = _images, canvas = _canvas, warmViewAlive = _scene.HasNode("WarmCombatShaders"),
             heap, rss, allocated, drops = _scene.DroppedSteps, commits = _input.Commits,
             bad = _input.Bad, frames = _history.Count, inputs = _scene.FirstMoveBuffer.History.Count, rows = _rows,
             sha256 = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(

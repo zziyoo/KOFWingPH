@@ -54,7 +54,16 @@ def main():
     parser.add_argument("--stage", default="wing-twin-dragon-tower")
     parser.add_argument("--renderer", choices=["headless", "gl_compatibility", "forward_plus"], default="headless")
     parser.add_argument("--ember", action="store_true")
+    parser.add_argument("--inspect-draws", action="store_true",
+                        help="Separate static-stage graphics run. Readbacks invalidate timing.")
+    parser.add_argument("--window", default="1280x720")
+    parser.add_argument("--check-atlas", action="store_true",
+                        help="Diagnostic only. Require a bound projectile and count its page loads.")
     args = parser.parse_args()
+    if args.inspect_draws and (args.renderer == "headless" or args.stage != "wing-twin-dragon-tower"):
+        parser.error("draw comparison requires a renderer and the static tower")
+    if args.repeat < 1:
+        parser.error("repeat must be positive")
     root = args.output.resolve()
     root.mkdir(parents=True)
     methods = {"off": ["--no-first-move-warmup"], "on": [], "task4": ["--no-preload"]}
@@ -65,21 +74,47 @@ def main():
             renderer = ["--headless"] if args.renderer == "headless" else ["--rendering-method", args.renderer]
             cmd = [args.engine, "--path", ".", *renderer, "--audio-driver", "Dummy", "--fixed-fps", "60",
                    "res://tools/FirstMove/FirstMoveProbe.tscn", "--", "--ui-auto-start=pvp",
-                   "--ui-auto-stage="+args.stage, "--ui-initial-window=1280x720", "--ui-rounds=2",
+                   "--ui-auto-stage="+args.stage, "--ui-initial-window="+args.window, "--ui-rounds=2",
                    "--ui-round-time=999", "--power=1000", "--ui-quit-frame=300000",
                    "--report="+str(path), *methods[mode]]
+            if args.inspect_draws:
+                cmd.append("--inspect-draws")
+            if args.check_atlas:
+                cmd.extend(["--sprite-load-audit", "--projectile-box-audit"])
             if args.ember:
                 cmd.append("--combat-visuals=res://tests/CombatVisuals/ember.json")
             with path.with_suffix(".log").open("wb") as log:
                 subprocess.run(cmd, check=True, timeout=180, stdout=log, stderr=subprocess.STDOUT)
+            log_data = path.with_suffix(".log").read_bytes()
+            check(b"ERROR:" not in log_data, path.with_suffix(".log"))
+            if args.check_atlas:
+                spawns = [line for line in log_data.splitlines() if b"[ProjectileAnchorAudit]" in line
+                          and b" age=0 " in line]
+                loads = log_data.count(b"[SpriteLoadAudit] clip=projectile_TerryPowerWave1020 ")
+                check(len(spawns) == 2 and all(b"fallback=False" in line for line in spawns), path)
+                check(loads == 0 if mode == "on" else loads >= 2, (mode, loads))
             d = json.loads(path.read_bytes())
+            check(not d["warmViewAlive"], "scratch viewport survived entry")
+            if args.inspect_draws:
+                check(len(d["images"]) == 10 and len(set(d["images"].values())) > 1, "missing draw")
             check(d["stage"] == args.stage and (d["display"] == "headless" if args.renderer == "headless"
                   else d["display"] != "headless" and d["method"] == args.renderer), path)
             check([r["Frame"] for r in d["rows"] if r["Fire"] == 0] == ([153, 254] if args.ember else []), path)
             print(path, measure(d)["coldMethods"], flush=True)
             groups[mode].append(d)
     report = compare(groups)
-    report.update(repeat=args.repeat, ember=args.ember)
+    report.update(repeat=args.repeat, ember=args.ember, window=args.window, atlasChecked=args.check_atlas)
+    if args.inspect_draws:
+        for group in groups.values():
+            for d in group:
+                check(d["images"] == groups["off"][0]["images"], "changed frame pixels")
+        if args.renderer == "forward_plus" and args.ember:
+            def delta(d):
+                return d["canvas"]["159"] - d["canvas"]["120"]
+            check(max(map(delta, groups["on"])) < min(map(delta, groups["off"])),
+                  "no reduction in first-wave canvas pipeline compilations")
+        report["images"] = groups["off"][0]["images"]
+        report["canvas"] = {key: [run["canvas"] for run in value] for key, value in groups.items()}
     (root / "summary.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
 
 

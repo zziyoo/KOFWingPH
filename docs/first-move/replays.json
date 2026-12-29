@@ -1,0 +1,109 @@
+{
+  "base": "0e436e52a10ce2d37e94601abda56523bc1b4dc8",
+  "sdk": "8.0.428",
+  "runtime": "8.0.34",
+  "l2": "338caaad3128935817ea2b2597fe750ad1aa7d56",
+  "files": {
+    "legacy-off.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+    },
+    "legacy-on.jsonl": {
+      "bytes": 24967078,
+      "sha256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5"
+    },
+    "n2-off.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+    },
+    "n2-on.jsonl": {
+      "bytes": 147776434,
+      "sha256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538"
+    },
+    "n2-off.checkpoints": {
+      "bytes": 129636,
+      "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd"
+    },
+    "n2-on.jsonl.poses": {
+      "bytes": 298556,
+      "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06"
+    },
+    "roster.bin": {
+      "bytes": 11386899,
+      "sha256": "982f706d9bf3b9d25af237c2d30e73ae016d6ee6b2dd1c41e4dcf0b99a6eced0"
+    }
+  },
+  "fixtures": {
+    "TerryDemo.cs": {
+      "bytes": 2459,
+      "sha256": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b"
+    },
+    "BattleCheckpoint.cs": {
+      "bytes": 5434,
+      "sha256": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+    }
+  },
+  "checkpoints_lf": {
+    "bytes": 122434,
+    "sha256": "17e4c04b52091bd3233826325c014b36a6973e0f9d6af329003d327e74d9ae6e"
+  },
+  "n": {
+    "scenes": 9,
+    "frames": 1466,
+    "events": 40
+  },
+  "n2": {
+    "rounds": [
+      {
+        "match": "stage3d-alley default/default R1",
+        "frames": 1150,
+        "events": 57,
+        "tinted": 30,
+        "lag": 6
+      },
+      {
+        "match": "stage3d-alley default/default R2",
+        "frames": 1150,
+        "events": 57,
+        "tinted": 30,
+        "lag": 6
+      },
+      {
+        "match": "stage3d-forest default/default R1",
+        "frames": 1150,
+        "events": 57,
+        "tinted": 30,
+        "lag": 6
+      },
+      {
+        "match": "stage3d-forest default/default R2",
+        "frames": 1150,
+        "events": 57,
+        "tinted": 30,
+        "lag": 6
+      },
+      {
+        "match": "stage3d-forest mode1/mode2 R1",
+        "frames": 1301,
+        "events": 64,
+        "tinted": 0,
+        "lag": 6
+      },
+      {
+        "match": "stage3d-forest mode1/mode2 R2",
+        "frames": 1301,
+        "events": 64,
+        "tinted": 0,
+        "lag": 6
+      }
+    ],
+    "frames": 7202,
+    "events": 356
+  },
+  "k": {
+    "frames": 316087,
+    "rounds": 162,
+    "events": 12138
+  },
+  "total": 324755
+}
