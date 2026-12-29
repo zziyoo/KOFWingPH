@@ -55,3 +55,7 @@ docs/**/*.import
 
 # Q uses the two pinned C test images locally only.
 /tools/R19F/art/
+
+# Local AI exchange files and derived per-seat samples
+*.aix.jsonl
+*.aisamples.jsonl
