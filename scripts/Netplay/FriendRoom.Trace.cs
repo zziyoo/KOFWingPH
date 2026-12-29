@@ -32,6 +32,22 @@ public sealed partial class FriendRoom
     private sealed class TickTrace : IDisposable
     {
         private readonly StreamWriter _file, _wire;
+        // Do not introduce an extra synchronous file write inside a measured callback.
+        // The traces are emitted after the last PostDraw. Position is the logical
+        // FileStream offset after RecordFrame, not a disk flush or a durability claim.
+        private readonly record struct AdvanceSpan(int Round, int Sample, long Prepare, long Begin, long End);
+        private readonly record struct CommitSpan(int Round, int Frame, long Enter, long Record,
+            long Recorded, long Position, long Send, long End);
+        private readonly List<AdvanceSpan> _advances = new(2400);
+        private readonly List<CommitSpan> _commits = new(2400);
+        private readonly string _folder;
+        private CommitSpan _commit;
+        public void Advanced(int round, int sample, long prepare, long begin) =>
+            _advances.Add(new(round, sample, prepare, begin, Stopwatch.GetTimestamp()));
+        public void Recorded(int round, int frame, long start, long record, long position) =>
+            _commit = new(round, frame, start, record, Stopwatch.GetTimestamp(), position, 0, 0);
+        public void BeforeHashSend() => _commit = _commit with { Send = Stopwatch.GetTimestamp() };
+        public void AfterHashSend() => _commits.Add(_commit with { End = Stopwatch.GetTimestamp() });
         private long _seq;
         private int _entryNext, _entryConfirmed, _entryVerified, _polledConfirmed;
         private bool _freed;
@@ -77,6 +93,7 @@ public sealed partial class FriendRoom
 
         public TickTrace(string folder)
         {
+            _folder = folder;
             _wire = new StreamWriter(Path.Combine(folder, "wire.csv"), false,
                 new System.Text.UTF8Encoding(false), 65536);
             _wire.WriteLine("seq,qpc,localUs,dir,channel,round,op,frame,value");
@@ -175,6 +192,20 @@ public sealed partial class FriendRoom
             _pending = false;
         }
 
-        public void Dispose() { Write(); _file.Dispose(); _wire.Dispose(); }
+        public void Dispose()
+        {
+            Write();
+            _file.Dispose();
+            _wire.Dispose();
+            using var advances = new StreamWriter(Path.Combine(_folder, "advances.csv"));
+            advances.WriteLine("round,sample,prepare,begin,end");
+            foreach (var x in _advances)
+                advances.WriteLine(FormattableString.Invariant($"{x.Round},{x.Sample},{x.Prepare},{x.Begin},{x.End}"));
+            using var commits = new StreamWriter(Path.Combine(_folder, "commits.csv"));
+            commits.WriteLine("round,frame,enter,record,recorded,position,send,end");
+            foreach (var x in _commits)
+                commits.WriteLine(FormattableString.Invariant(
+                    $"{x.Round},{x.Frame},{x.Enter},{x.Record},{x.Recorded},{x.Position},{x.Send},{x.End}"));
+        }
     }
 }

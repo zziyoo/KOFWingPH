@@ -115,7 +115,7 @@ public sealed class DuelChannels
     private int _round, _delay, _nextInput, _nextRepair;
     private bool _opened, _sealed;
     private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
-    private long _refreshAt;
+    private long _refreshAt, _oldestRetryAt;
     public int RefreshSent { get; private set; }
 
     public DuelTransport Transport { get; }
@@ -150,7 +150,7 @@ public sealed class DuelChannels
                 _nextInput = _nextRepair = _unacknowledged = _delay;
                 _lastRefresh = _sweep = -1;
                 _copyEnd = _delay + 1;
-                _refreshAt = 0;
+                _refreshAt = _oldestRetryAt = 0;
                 _opened = _sealed = false;
                 _early.Clear();
                 Delivery.Open();
@@ -228,6 +228,16 @@ public sealed class DuelChannels
             SendHistory(_copyEnd);
             _copyEnd += 2;
             _refreshAt = nowMs + 25;
+        }
+        else if (advanced && newest - _unacknowledged >= 2 * DuelPacket.BundleSize &&
+                 nowMs >= _oldestRetryAt && _unacknowledged >= _nextInput - _samples.Length)
+        {
+            // A burst can outlive both interleaved copies. While sampling,
+            // _sweep keeps restarting at newest. Use a vacant refresh slot to
+            // cover the oldest unacknowledged input and its three successors.
+            // Never advance either repair cursor or infer receipt from sending.
+            SendHistory(_unacknowledged + DuelPacket.BundleSize - 1);
+            _oldestRetryAt = nowMs + 1000L * DuelPacket.BundleSize / BattleCoreInfo.LogicFrameRate;
         }
         else
         {

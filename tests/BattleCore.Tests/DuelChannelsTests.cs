@@ -42,6 +42,38 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
             Assert.True(Link.Receive(channel, DuelPacket.Decode(packet.Encode()), p => { Delivered.Add(p); return true; }));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void RefreshCoversOldestHoleAfterInitialBurstDuringProgress(int delay)
+    {
+        const int gap = 769;
+        var sender = new Endpoint(delay: delay);
+        var hits = new List<int>();
+        for (int f = delay; f <= gap + 14; f++)
+        {
+            // As in L6 R6, ack 768 at +6 samples. No later hash reaches the sender.
+            long now = f * 1000L / 60;
+            if (f - 7 >= delay && f - 7 < gap)
+                sender.Receive(Control, new(DuelOp.Hash, 1, f - 7));
+            sender.Sent.Clear();
+            sender.Sample(f, (ushort)(f & 255), now);
+            sender.Link.Repair(now, 130);
+            Assert.InRange(sender.Sent.Count(p => p.Channel == Inputs), 1, 2);
+            foreach (var (channel, packet) in sender.Sent)
+            {
+                int age = packet.Frame - gap;
+                if (channel != Inputs || age is < 0 or >= DuelPacket.BundleSize) continue;
+                Assert.Equal((ushort)(gap & 255), (ushort)(packet.Value >> (16 * age)));
+                hits.Add(f - gap);
+            }
+        }
+        output.WriteLine($"F769 coverage by offset: {string.Join(",", hits)}");
+        Assert.Contains(hits, offset => offset is >= 7 and <= 12);
+        Assert.Equal(0, sender.Link.RepairsSent);
+    }
+
     [Fact]
     public void TransportNegotiatedBeforePlayingAndEachOpcodeHasOneChannel()
     {
@@ -450,7 +482,7 @@ public sealed class DuelChannelsTests(ITestOutputHelper output)
                 var expected = new FrameInput(c.Frame, TerryDemo.Input(c.Frame, 0), TerryDemo.Input(c.Frame, 1));
                 Assert.Equal(expected, c.Input);
                 state = offline.Step(state, expected).State;
-                Assert.Equal(BattleCheckpoint.ComputeHash(state), c.Hash);
+                Assert.Equal(RollbackCheckpoint.ComputeHash(state), c.Hash);
                 if (c.Frame == 196) Assert.NotNull(state.ThrowLock);
                 channels[seat].Send(new(DuelOp.Hash, 1, c.Frame, c.Hash), Now());
             };

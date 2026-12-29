@@ -10,7 +10,7 @@ param(
     [ValidateRange(0,1)][int]$Arena = 0,
     [ValidateSet('none','version','manifest','hash','bounds','leave','duplicate','kill')][string]$Fault = 'none',
     [ValidateSet('reliable','redundant')][string]$Transport = 'redundant',
-    [ValidateSet('clean','loss','jitter','gap')][string]$Network = 'clean',
+    [ValidateSet('clean','loss','jitter','gap','burst')][string]$Network = 'clean',
     [ValidateRange(1,50)][int]$Matches = 1,
     [switch]$Witness,
     [switch]$Cold,
@@ -30,7 +30,8 @@ param(
 $ErrorActionPreference = 'Stop'
 if ($Exported -and ($Build -or $Import)) { throw 'Build and import require the editor.' }
 if ($KeyProbe -and (!$Trace -or $Headless)) { throw 'Key probe requires a traced graphical trial.' }
-if ($Network -eq 'gap' -and $Transport -ne 'redundant') { throw 'Gap fixture requires redundant inputs.' }
+if ($Network -in 'gap','burst' -and $Transport -ne 'redundant') { throw 'Gap and burst fixtures require redundant inputs.' }
+if ($Network -eq 'burst' -and !$Trace) { throw 'Burst requires -Trace to audit actual input recovery.' }
 if ($RequireIdle) { $MeasureLoad = $true }
 if ($MeasureLoad) { . "$PSScriptRoot\rollback_l3_load.ps1" }
 if ($Ffmpeg) {
@@ -154,6 +155,12 @@ try {
     }
     Get-Content "$Evidence\host.log","$Evidence\join.log" | Select-String -SimpleMatch '[LAN]'
     if ($Fault -in 'none','duplicate') {
+        if ($Network -eq 'burst') {
+            $burst = (Get-Content -Raw "$Evidence\shaper.json" | ConvertFrom-Json).burst
+            if (!$burst.start -or !$burst.end -or !$burst.dropped -or !$burst.hashBlocked) {
+                throw 'Burst was not exercised. Check datagrams.csv before comparing recovery.'
+            }
+        }
         foreach ($peer in $peers) { if ($peer.ExitCode -ne 0) { throw "Peer failed with $($peer.ExitCode)" } }
         $a = Get-FileHash "$Evidence\p1\frames.csv"
         $b = Get-FileHash "$Evidence\p2\frames.csv"

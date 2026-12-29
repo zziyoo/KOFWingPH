@@ -34,7 +34,7 @@ def stats(values, budget=False):
     return result
 
 
-def check_frames(raw, matches):
+def check_frames(raw, matches, reference=L2):
     header, *body = raw.decode("utf-8-sig").splitlines()
     require(len(body) == 2300 * matches, "Incomplete reference run")
     for i in range(matches):
@@ -44,7 +44,7 @@ def check_frames(raw, matches):
             require(int(num) == 2*i + 1 + j//1150, "Unexpected round")
             normalized.append(f"{int(num)-2*i},{suffix}")
         data = ("\r\n".join(normalized) + "\r\n").encode("utf-8")
-        require(hashlib.sha256(data).hexdigest() == L2, f"L2 reference differs at match {i+1}")
+        require(hashlib.sha256(data).hexdigest() == reference, f"Reference {reference} differs at match {i+1}")
 
 
 def summarize(folder):

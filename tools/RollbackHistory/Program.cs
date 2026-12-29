@@ -14,6 +14,10 @@ if (args is ["--probe-frame-writes", var sourceFolder, var outputFolder])
     FrameWriteProbe.Run(sourceFolder, outputFolder);
     return;
 }
+// Project the exact L2 script through the new Core offline. Never replace a
+// golden or accept frames from the L7 run under test as the source of truth.
+bool project = args is ["--project-l2", _];
+if (project) args = [args[1]];
 int traceRound = 0, from = 0, to = 0;
 if (args is ["--inspect", var roundArg, var firstArg, var lastArg, var pair])
 {
@@ -34,6 +38,11 @@ foreach (var folder in args)
 {
     string csv = Path.Combine(folder, "p1/frames.csv");
     var digest = Digest(csv);
+    const string l2 = "C8406B04CDF7E3EF6D2EFD5FF81B4726DC34728164CA7BE5A01844B6F9BBD5F3";
+    if (project && digest != l2) throw new InvalidDataException("Expected the original L2 duel.");
+    using var projection = new MemoryStream();
+    using var writer = new StreamWriter(projection) { NewLine = "\r\n" };
+    if (project) writer.WriteLine(File.ReadLines(csv).First());
     if (digest != Digest(Path.Combine(folder, "p2/frames.csv"))) throw new InvalidDataException("Seats differ.");
     using var report = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "p1/report.json")));
     var rounds = report.RootElement.GetProperty("rounds");
@@ -71,7 +80,8 @@ foreach (var folder in args)
         state = step.State;
         string hash = RollbackCheckpoint.ComputeHash(state).ToString("X16");
         string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
-        if (r[4] != hash || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
+        if (project) writer.WriteLine($"{rd},{f},{r[2]},{r[3]},{hash},{emitted}");
+        if ((!project && r[4] != hash) || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
             throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event.");
         if (rd == traceRound && from <= f && f <= to)
         {
@@ -90,7 +100,7 @@ foreach (var folder in args)
         match = match.RecordRoundResult(state.Round.Outcome, state.Round.Reason);
         var record = rounds[round - 1];
         if (record.GetProperty("round").GetInt32() != rd || record.GetProperty("verified").GetInt32() != f+1 ||
-            record.GetProperty("hash").GetString() != hash || record.GetProperty("events").GetInt32() != roundEvents ||
+            (!project && record.GetProperty("hash").GetString() != hash) || record.GetProperty("events").GetInt32() != roundEvents ||
             record.GetProperty("P1Wins").GetInt32() != match.P1Wins || record.GetProperty("P2Wins").GetInt32() != match.P2Wins ||
             record.GetProperty("reason").GetString() != state.Round.Reason.ToString())
             throw new InvalidDataException($"R{rd} seal mismatch.");
@@ -101,5 +111,10 @@ foreach (var folder in args)
         report.RootElement.GetProperty("matches").GetInt32() != matches ||
         report.RootElement.GetProperty("events").GetInt32() != events)
         throw new InvalidDataException("Incomplete trace.");
+    if (project)
+    {
+        writer.Flush();
+        Console.WriteLine("projected=" + Convert.ToHexString(SHA256.HashData(projection.ToArray())));
+    }
     Console.WriteLine($"{Path.GetFileName(folder)} matches={matches} rounds={round} frames={frames} events={events} sha256={digest}");
 }

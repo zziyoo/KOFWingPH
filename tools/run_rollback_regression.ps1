@@ -6,10 +6,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\rollback_l4_env.ps1"
+$project=(Resolve-Path "$PSScriptRoot\..").Path
 . "$PSScriptRoot\rollback_l3_load.ps1"
 if ($Tag -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Invalid tag' }
 $proof = "$root\proof\$Tag"
-$dll = "$root\src\tests\BattleCore.Tests\bin\Release\net8.0\BattleCore.Tests.dll"
+$dll = "$project\tests\BattleCore.Tests\bin\Release\net8.0\BattleCore.Tests.dll"
 if (!(Test-Path -LiteralPath $dll)) { throw 'Build BattleCore.Tests in Release first.' }
 New-Item -ItemType Directory -Path $proof | Out-Null
 if ($Compact) {
@@ -25,7 +26,7 @@ Start-RollbackSampling $proof
 if($RequireIdle -and !(Test-RollbackIdle $proof 'pre')){
     throw 'Busy host before regression'
 }
-$proc=Start-Process -FilePath $dotnet -ArgumentList @('vstest',$dll,"--ResultsDirectory:$proof",'--Logger:trx;LogFileName=release.trx') -WindowStyle Hidden -WorkingDirectory "$root\src" -PassThru -RedirectStandardOutput "$proof\stdout.log" -RedirectStandardError "$proof\stderr.log"
+$proc=Start-Process -FilePath $dotnet -ArgumentList @('vstest',$dll,"--ResultsDirectory:$proof",'--Logger:trx;LogFileName=release.trx') -WindowStyle Hidden -WorkingDirectory "$project" -PassThru -RedirectStandardOutput "$proof\stdout.log" -RedirectStandardError "$proof\stderr.log"
 $own=@{}; $own[$proc.Id]=0L
 $deadline=(Get-Date).AddMinutes(8)
 try{

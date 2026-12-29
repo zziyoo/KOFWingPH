@@ -19,6 +19,9 @@ import xml.etree.ElementTree as ET
 
 from rollback_l3_summary import check_frames, L2, require, rows, stats
 
+# Offline SHA-256 of RollbackHistory --project-l2 with the v2 snapshot encoder.
+# No automatic fallback between checkpoint protocols.
+L7 = "2ede47953e9ba8cb7c5a2d2e159e5b37523cc0dc8722086f40981d1d805f1321"
 BUDGETS = ("updateMs", "postMs", "renderMs", "batchMs")
 WINDOW = "inputWindowEntryMs"
 
@@ -242,18 +245,20 @@ def pair(folder, manual):
     n = sum(frames.values())
     first = read(folder / "p1/report.json")
     if not manual:
-        check_frames(raw, first["matches"])
+        reference = {1: L2, 2: L7}[first.get("snapshotProtocol", 1)]
+        check_frames(raw, first["matches"], reference)
     load = gate(folder)
     shaper = read(folder / "shaper.json") if (folder / "shaper.json").exists() else {}
     result = dict(matches=first["matches"], framesPerSeat=n, eventsPerSeat=len(events), delay=first["Delay"],
                   network=shaper.get("profile", "clean"), sha256=hashlib.sha256(raw).hexdigest(),
-                  reference=None if manual else L2, idle=all(s["passed"] for s in load.values()),
+                  reference=None if manual else reference, idle=all(s["passed"] for s in load.values()),
                   load=load, shaper=shaper, seats={})
     combined = Samples()
     warm = True
     for seat in ("p1", "p2"):
         base = folder / seat
         r = read(base / "report.json")
+        require(r.get("snapshotProtocol", 1) == first.get("snapshotProtocol", 1), "Peer snapshot versions differ")
         profile = r["profile"]
         require(r["trace"] and not r["debugBuild"] and r["transport"] == "Redundant" and r["Window"] == 8
                 and r["Seat"] == int(seat[1]) - 1 and r["matches"] == first["matches"]

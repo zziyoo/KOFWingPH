@@ -25,7 +25,7 @@ Get-FileHash $Candidate,([IO.Path]::ChangeExtension($Candidate,'pck')),"$(Split-
 function Wait-IdleSlot([datetime]$Until) {
     while ((Get-Date) -lt $Until) {
         $free=[IO.DriveInfo]::new('D').AvailableFreeSpace
-        if ($free -lt (1GB+64MB) -or (!$Compact -and $free -lt (3GB+64MB))) {
+        if ($free -lt (3GB+128MB)) {
             throw 'D: space reserve hit. Keep the capture and stop.'
         }
         # A quiet process list only allows starting the real L4 preflight.

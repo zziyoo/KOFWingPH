@@ -11,6 +11,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\rollback_l4_env.ps1"
+$project=(Resolve-Path "$PSScriptRoot\..").Path
 . "$PSScriptRoot\rollback_l3_load.ps1"
 if ($Tag -notmatch '^[a-zA-Z0-9_-]+$') { throw 'Invalid tag' }
 $exe = if ($Candidate) { (Resolve-Path -LiteralPath $Candidate).Path } else { "$root\out\candidate\NewKOF.exe" }
@@ -35,13 +36,13 @@ $game = @('--','--netplay','--net-ip=127.0.0.1',"--net-port=$Port",'--net-trace'
           '--net-transport=redundant','--net-form=0','--net-arena=0')
 $peers = @()
 try {
-    $peers += Start-Process -FilePath $exe -WorkingDirectory "$root\src" -PassThru -WindowStyle Normal -ArgumentList ($engine + "$proof\host.log" + $game + '--net-role=host') -RedirectStandardOutput "$proof\host.out" -RedirectStandardError "$proof\host.err"
+    $peers += Start-Process -FilePath $exe -WorkingDirectory "$project" -PassThru -WindowStyle Normal -ArgumentList ($engine + "$proof\host.log" + $game + '--net-role=host') -RedirectStandardOutput "$proof\host.out" -RedirectStandardError "$proof\host.err"
     $until = (Get-Date).AddSeconds(80)
     while (!(Test-Path "$proof\p1\frames.csv")) {
         if ($peers[0].HasExited -or (Get-Date) -gt $until) { throw "Host failed. See $proof" }
         Start-Sleep -Milliseconds 150
     }
-    $peers += Start-Process -FilePath $exe -WorkingDirectory "$root\src" -PassThru -WindowStyle Hidden -ArgumentList ($engine + "$proof\join.log" + $game + '--net-role=join' + '--net-auto') -RedirectStandardOutput "$proof\join.out" -RedirectStandardError "$proof\join.err"
+    $peers += Start-Process -FilePath $exe -WorkingDirectory "$project" -PassThru -WindowStyle Hidden -ArgumentList ($engine + "$proof\join.log" + $game + '--net-role=join' + '--net-auto') -RedirectStandardOutput "$proof\join.out" -RedirectStandardError "$proof\join.err"
     if ($ObserveWindows) { $sampler = [RollbackWindowSampler]::new($proof, $peers[0].Id, $peers[1].Id) }
     $deadline = (Get-Date).AddMinutes(10)
     while (!$peers[0].HasExited -and !$peers[1].HasExited) {

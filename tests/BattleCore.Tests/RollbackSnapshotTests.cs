@@ -28,9 +28,9 @@ public sealed class RollbackSnapshotTests
             return RollbackCheckpoint.ComputeHash(new BattleState(1,
                 [state.Fighter(0) with { SourceAction = action }, state.Fighter(1)], BattleState.CurrentStateVersion));
         }
-        var first = Hash(new() { ["x"] = 1, ["y"] = -1 });
-        Assert.Equal(first, Hash(new() { ["y"] = -1, ["x"] = 1 }));
-        Assert.NotEqual(first, Hash(new() { ["y"] = 1, ["x"] = 1 }));
+        var first = Hash(new() { ["var(0)"] = 1, ["var(1)"] = -1 });
+        Assert.Equal(first, Hash(new() { ["var(1)"] = -1, ["var(0)"] = 1 }));
+        Assert.NotEqual(first, Hash(new() { ["var(1)"] = 1, ["var(0)"] = 1 }));
         var linked = state with { RootThrow = new RootThrowRound(1500, 1500, 0, null, null) };
         Assert.Throws<NotSupportedException>(() => RollbackCheckpoint.ComputeHash(linked));
         Assert.Throws<ArgumentException>(() => new RollbackSession(new BattleSimulation(), linked, 0));

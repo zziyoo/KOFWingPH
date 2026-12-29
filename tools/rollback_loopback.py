@@ -1,14 +1,15 @@
 """Two-peer impairment fixture for run_rollback_pair.ps1. No Internet or LAN listener."""
+import csv
 import heapq
 import json
 from pathlib import Path
 import select
 import socket
 import sys
-from time import monotonic
+from time import monotonic, perf_counter
 
 port, profile, folder = int(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap")):
+if not (1024 <= port < 65535 and profile in ("loss", "jitter", "gap", "burst")):
     raise ValueError("Invalid loopback fixture")
 host = ("127.0.0.1", port)
 peer = None
@@ -23,17 +24,69 @@ release = 0
 gap_log = []
 
 
+# R1 P2 -> P1. Suppress all four-slot bundles carrying F769 through
+# sample target F775 inclusive. Resume at the first observed end >= F776.
+# Withhold Hash769 and reliable Input769 (including retries) until at
+# least 485 ms from the first target. Other datagrams incur 40 ms per
+# direction. Decisions apply to the entire datagram, including any
+# coalesced commands. Drop wins over hold. No ENet bytes are rewritten.
+# Python 3.11 monotonic() on Windows is coarse. Use QPC for this profile.
+clock = perf_counter if profile == "burst" else monotonic
+burst = dict(start=None, end=None, dropped=0, hashBlocked=0, repairBlocked=0)
+datagrams = {}
+
+
+def schedule_burst(side, seq, data, now):
+    # Identify R1 markers of the local fixed-length NK v2 fixture only.
+    # Keep all matching commands so collateral losses/holds can be audited.
+    markers = []
+    bundles = []
+    for op, label, size in ((9, "B", 17), (6, "H", 17), (5, "I", 11)):
+        header = bytes((78, 75, 2, op, 1))
+        at = data.find(header)
+        while 0 <= at <= len(data) - size:
+            frame = int.from_bytes(data[at + 5:at + 9], "little")
+            markers.append(label + str(frame))
+            if op == 9:
+                bundles.append(frame)
+            at = data.find(header, at + size)
+    due = now + .040
+    action = "delay"
+    if side == 0:
+        covering = any(769 <= frame <= 772 for frame in bundles)
+        ordered = "H769" in markers or "I769" in markers
+        if burst["start"] is None and (covering or ordered):
+            burst["start"] = now
+        if burst["start"] is not None:
+            if burst["end"] is None and any(f >= 776 for f in bundles):
+                burst["end"] = now
+            deadline = burst["start"] + .485
+            if covering and burst["end"] is None:
+                action, due = "drop", None
+                burst["dropped"] += 1
+            elif ordered and due < deadline:
+                action, due = "hold", deadline
+            if action != "delay":
+                burst["hashBlocked"] += int("H769" in markers)
+                burst["repairBlocked"] += int("I769" in markers)
+    datagrams[side, seq] = [len(data), " ".join(markers), action, now, due, None]
+    return due
+
+
 def save():
-    (folder / "shaper.json").write_text(json.dumps(dict(profile=profile, toHost=stats[0], toGuest=stats[1], gap=gap_log)))
+    summary = dict(profile=profile, toHost=stats[0], toGuest=stats[1], gap=gap_log)
+    if profile == "burst":
+        summary["burst"] = burst
+    (folder / "shaper.json").write_text(json.dumps(summary))
 
 
 with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
     udp.bind(("127.0.0.1", port + 1))
     udp.setblocking(False)
     save()
-    check = monotonic()
+    check = clock()
     while True:
-        now = monotonic()
+        now = clock()
         if now >= check:
             save()
             if (folder / "finish").exists():
@@ -42,6 +95,8 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         while flight and flight[0][0] <= now:
             _, side, seq, copy, data = heapq.heappop(flight)
             udp.sendto(data, (host, peer)[side])
+            if profile == "burst":
+                datagrams[side, seq][-1] = clock()
             if not copy and seq < high[side]:
                 stats[side]["reordered"] += 1
             high[side] = max(seq, high[side])
@@ -61,6 +116,13 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         counter = stats[side]
         counter["received"] += 1
         seq = counter["received"]
+        if profile == "burst":
+            due = schedule_burst(side, seq, data, clock())
+            if due is None:
+                counter["dropped"] += 1
+            else:
+                heapq.heappush(flight, (due, side, seq, 0, data))
+            continue
         if profile == "gap":
             now = monotonic()
             due = now + .040
@@ -92,3 +154,12 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
         if profile == "jitter" and key % 29 == 0:
             counter["duplicates"] += 1
             heapq.heappush(flight, (due + 0.095, side, seq, 1, data))
+
+# Write only after capture. Arrival and send are local QPC seconds, not
+# endpoint receive times. Empty send = dropped or still pending at finish.
+if profile == "burst":
+    with (folder / "datagrams.csv").open("x", newline="", encoding="utf-8") as output:
+        writer = csv.writer(output)
+        writer.writerow(["toSeat", "seq", "bytes", "round1Markers", "action", "arrivalS", "dueS", "sentS"])
+        for (side, seq), record in datagrams.items():
+            writer.writerow([1 + side, seq, *record])

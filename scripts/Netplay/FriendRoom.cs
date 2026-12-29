@@ -349,11 +349,14 @@ public sealed partial class FriendRoom : Node
             if (frame % 30 == 0) _keys!.RefreshDevices();
             int target = frame + _local.Delay;
             ProbeKeyboard(frame);
+            long sampleStart = _trace == null ? 0 : Stopwatch.GetTimestamp();
             FrameInput captured = _input.Prepare(frame);
             InputBits bits = Demo && !_keyProbe ? TerryDemo.Input(target, Seat) : captured.Player1;
             ValidateProbeBits(frame, bits);
             SampleFeedback(frame, target, bits);
+            long advanceStart = _trace == null ? 0 : Stopwatch.GetTimestamp();
             if (!_session.TryAdvance(bits)) throw SyncError();
+            _trace?.Advanced(_round, frame, sampleStart, advanceStart);
             _input.Commit(captured);
             _ticks--;
             var outgoing = new DuelPacket(DuelOp.Input, _round, target, (ushort)bits);
@@ -397,7 +400,9 @@ public sealed partial class FriendRoom : Node
             _publishMs.Add(ms);
             _tick?.Published(ms, witnessMs);
             if (_witness) _witnessMs.Add(witnessMs);
+            long recordStart = _trace == null ? 0 : Stopwatch.GetTimestamp();
             RecordFrame(confirmation);
+            _trace?.Recorded(_round, confirmation.Frame, start, recordStart, _frames!.BaseStream.Position);
         }
         foreach (var e in confirmation.Step.Events)
         {
@@ -413,7 +418,9 @@ public sealed partial class FriendRoom : Node
         }
         ulong hash = confirmation.Hash;
         if (Fault == "hash" && confirmation.Frame == 48) hash ^= 1;
+        _trace?.BeforeHashSend();
         _link!.Send(new(DuelOp.Hash, _round, confirmation.Frame, hash));
+        _trace?.AfterHashSend();
     }
 
     private void TrySeal()

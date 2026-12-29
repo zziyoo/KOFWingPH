@@ -259,7 +259,7 @@ public sealed partial class FriendRoom
             items.Count == 0 ? 0 : items[(int)Math.Ceiling(items.Count * q) - 1];
         string report = JsonSerializer.Serialize(new
         {
-            Seat, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
+            Seat, snapshotProtocol = RollbackCheckpoint.ProtocolVersion, _local.Delay, _local.Window, elapsed, confirmed = _confirmed, events = _events.Count,
             debugBuild = OS.IsDebugBuild(), screenshots = !_noShots, trace = _trace != null,
             feedback = FeedbackStats(),
             transport = _transport.ToString(), witness = _witness, matches = _matches,
