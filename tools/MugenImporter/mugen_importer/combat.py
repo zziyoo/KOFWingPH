@@ -19,6 +19,18 @@ from .air import parse_air
 from . import projectile_interactions as interactions
 from .state200 import read_sections, collision_boxes
 
+# Shared by static lowering and the read-only source inventory. Keep the
+# Projectile payload whitelist identical to the recursive HitDef compiler.
+HITDEF_FIELDS = frozenset({
+    'attr', 'damage', 'guardflag', 'hitflag', 'pausetime', 'guard.pausetime',
+    'ground.hittime', 'guard.hittime', 'ground.velocity', 'guard.velocity',
+    'air.velocity', 'getpower', 'givepower', 'fall', 'animtype',
+})
+PROJECTILE_FIELDS = HITDEF_FIELDS | {
+    'projid', 'projanim', 'projremovetime', 'projhits', 'projremove',
+    'velocity', 'offset', 'edgebound',
+}
+
 
 def number(text):
     """Bounded constant arithmetic only; never execute source expressions."""
@@ -401,15 +413,16 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     if not 0 <= at <= total: raise ValueError('controller outside AIR duration')
                     metadata = {'type','persistent','ignorehitpause', *[k for k in row if k.startswith('trigger')]}
                     supported = {
-                        'hitdef': {'attr','damage','guardflag','hitflag','pausetime','guard.pausetime','ground.hittime','guard.hittime','ground.velocity','guard.velocity','air.velocity','getpower','givepower','fall','animtype'},
+                        'hitdef': HITDEF_FIELDS, 'projectile': PROJECTILE_FIELDS,
                         'velset': {'x','y'}, 'veladd': {'x','y'}, 'posadd': {'x','y'},
                         'gravity': set(), 'playsnd': {'value','channel'},
                         'changestate': {'value','ctrl'}, 'explod': {'anim','pos','bindtime','sprpriority','removetime'},
                         'null': set(),
                     }
-                    supported['projectile']=supported['hitdef']|{'projid','projanim','projremovetime','projhits','projremove','velocity','offset','edgebound'}
                     if review is not None:
                         supported['reversaldef'] = {'reversal.attr', 'numhits', 'pausetime'}
+                        if kind == 'projectile':
+                            row = review.projectile_fields(number_, row, integer)
                     if kind not in supported: raise ValueError('unmapped controller: ' + kind)
                     unknown = set(row) - supported[kind] - metadata
                     if unknown: raise ValueError('unmapped controller fields: ' + ','.join(sorted(unknown)))

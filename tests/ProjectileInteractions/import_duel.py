@@ -1,5 +1,6 @@
 """Import both synthetic fighters via the CLI and play their untouched output through Boot."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "tests/fixtures/generic-import/interactions"
@@ -23,6 +25,8 @@ CASES = {
     "rally": [(41, "Reflected", 1, 0), (50, "Reflected", 0, 0), (71, "Hit", 0, 50)],
     "clash": [(34, "Clash", 0, 0)],
     "attack-clash": [(35, "Clash", 0, 0)],
+    "bounds": [],
+    "bounds-mirror": [],
 }
 
 
@@ -44,12 +48,25 @@ def import_fighter(folder, seat, case):
         response["projectileResponse"] = "Destroy"
         response.pop("reflectionDamageMultiplier")
         rules["projectiles"][0]["interaction"]["destructibleByStrikes"] = case == "destroy"
+    inputs = ["--source", SOURCE / "sample.cns", "--air", SOURCE / "sample.air"]
+    if case.startswith("bounds"):
+        script = (SOURCE / "sample.cns").read_text(encoding="utf-8").replace(
+            "edgebound = 40", "projedgebound = 40\nprojstagebound = 40").replace("39,-60", "39,-150")
+        air = (SOURCE / "sample.air").read_text(encoding="utf-8")
+        archive = folder / f"probe-{seat}.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("probe.def", "[Files]\ncmd=source.cmd\nanim=probe.air\n")
+            z.writestr("source.cmd", script)
+            z.writestr("probe.air", air)
+        inputs = ["--archive", archive]
+        rules["projectiles"][0]["edgeBoundSource"] = "matchedFixedBounds"
+        rules["reviewedSourceSha256"] = hashlib.sha256(
+            json.dumps([script, air], separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
     config = folder / f"policy-{seat}.json"
     config.write_text(json.dumps(policy), encoding="utf-8")
     output = folder / f"seat-{seat}"
     subprocess.run([
-        sys.executable, "-m", "mugen_importer.combat", "--source", SOURCE / "sample.cns",
-        "--air", SOURCE / "sample.air", "--policy", config, "--fighter-id", f"WaveProbe{seat}",
+        sys.executable, "-m", "mugen_importer.combat", *inputs, "--policy", config, "--fighter-id", f"WaveProbe{seat}",
         "--visual-id", f"wave-probe-{seat}", "--output", output,
     ], cwd=ROOT / "tools/MugenImporter", check=True, timeout=60,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
@@ -62,19 +79,20 @@ def import_fighter(folder, seat, case):
 def duel(binary, project, folder, case):
     keys = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
             "11:up:J", "11:up:Comma", "11:up:Enter"]
-    actions = [(28, "Slash" if case == "mirror" else "U")]
+    actions = [(28, "Slash" if case.endswith("mirror") else "U")]
     if case.endswith("clash"):
         actions.append((28, "Slash"))
-    else:
+    elif not case.startswith("bounds"):
         actions.append((43, "K" if case == "mirror" else "Period"))
     if case in ("rally", "reset"):
         actions.extend([(53, "K"), (67, "Period")])
     for frame, key in actions:
         keys.extend([f"{frame}:down:{key}", f"{frame + 2}:up:{key}"])
     # Like godot_duel.py, activate capture input but quit before the headless screenshot.
+    stage = ["--duel=121", "--stage-bounds=-160,160"] if case.startswith("bounds") else ["--duel=120"]
     args = [binary, "--headless", "--path", project, "--fixed-fps", "60", "--quit-after", "100",
             "--", "--frozen-default-bindings", "--capture-input-only", "--visual-audit", "--entity-audit",
-            "--power=0", "--power-audit", "--projectile-contact-audit", "--duel=120",
+            "--power=0", "--power-audit", "--projectile-contact-audit", *stage,
             f"--shot={folder / 'unused.png'}", "--shotframes=130",
             *[f"--p{i + 1}-fighter-file={import_fighter(folder, i, case)}" for i in (0, 1)],
             *["--renderkey=" + key for key in keys]]
@@ -95,22 +113,28 @@ def verify(log, case, expected):
     events = [(int(f), kind, int(s), int(d)) for f, kind, s, d in re.findall(
         r"Frame = (\d+), EventId = \d+, Type = Projectile(\w+), SourceFighterId = (\d+), .*?Amount = (\d+)", log)]
     check("events", events, expected)
-    caster = int(case == "mirror")
-    end, outcome, owner, damage = expected[-1]
+    caster = int(case.endswith("mirror"))
+    bounds = case.startswith("bounds")
+    end, outcome, owner, damage = expected[-1] if expected else (0, "Miss", caster, 0)
     clash = outcome == "Clash"
     paid = outcome == "Hit"
     attempts = re.findall(r"Type = MoveStarted, SourceFighterId = (\d), TargetFighterId = \d, MoveId = WaveProbe\dState210,", log)
     windows = ["1", "0", "1"] if case in ("rally", "reset") else [str(1 - caster)]
-    check("response inputs", attempts, [] if clash else windows)
+    check("response inputs", attempts, [] if clash or bounds else windows)
     states = {int(f): rows.split(";") if rows else [] for f, rows in re.findall(
         r"^\[EntityAudit\] .*?state=(\d+) .*?projectiles=(.*)$", log, re.M)}
 
     def wave(age, origin, credit, x, entity_id=1):
         # Raw Q16.16 coordinates. Source identity never flips.
         return (f"{entity_id},{credit},WaveProbe{origin}Projectile9,WaveProbe{origin}State200,"
-                f"{x * 65536},{60 * 65536},{(6 if credit == 0 else -6) * 65536},0,{90 - age}")
+                f"{x * 65536},{(150 if bounds else 60) * 65536},{(6 if credit == 0 else -6) * 65536},0,{90 - age}")
 
-    if clash:
+    if bounds:
+        sign = 1 if caster == 0 else -1
+        check("exact limit", states[71], [wave(46, caster, caster, sign * 200)])
+        check("crossed", states[72], [wave(47, caster, caster, sign * 206)])
+        check("removed", states[73], [])
+    elif clash:
         # At age 9 the centres are ±21. At age 10 they reach ±15 and the forward
         # edge changes from 16 to 36. The 14-unit attack boxes need another tick.
         check("age 9", states[34], [wave(9, 0, 0, -21), wave(9, 1, 1, 21, 2)])

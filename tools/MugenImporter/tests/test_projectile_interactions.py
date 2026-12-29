@@ -283,3 +283,33 @@ class InteractionTests(unittest.TestCase):
         self.review['projectiles'].append(other)
         gaps = self.rejected(source, air, update=True)
         self.assertIn('clip', str(gaps))
+
+    def test_paired_fixed_bounds_are_author_selected_and_do_not_overwrite_edgebound(self):
+        pair = 'projedgebound = 40\nprojstagebound = 40'
+        source = self.source.replace('edgebound = 40', pair)
+        self.rejected(source, update=True)
+        self.shot['edgeBoundSource'] = 'matchedFixedBounds'
+        for margin in [0, 40, 160]:
+            fighter, _, report = self.compile(source.replace(pair, pair.replace('40', str(margin))), update=True)
+            self.assertEqual([], report['gaps'])
+            self.assertEqual({'numerator': margin, 'denominator': 1}, fighter['moves'][0]['projectiles'][0]['edgeBound'])
+            self.assertEqual('matchedFixedBounds', report[KEY]['linked'][0]['edgeBoundSource'])
+        for fields in ['edgebound = 40', pair + '\nedgebound = 40', 'projedgebound = 40',
+                       'projstagebound = 40', pair + '\nprojedgebound = 40', pair.replace('40', '41', 1),
+                       pair.replace('40', '-1'), pair.replace('40', '161'), pair.replace('40', 'var(1)'),
+                       pair.replace('40', '0.5'), pair + '\nprojpriority = 2']:
+            with self.subTest(fields=fields):
+                self.rejected(source.replace(pair, fields), update=True)
+        self.shot['edgeBoundSource'] = 'auto'
+        self.rejected(source, update=True)
+
+    def test_bounds_approval_does_not_extend_to_another_projectile(self):
+        self.shot['edgeBoundSource'] = 'matchedFixedBounds'
+        first = self.source.index('[State 200, wave]')
+        end = self.source.index('[State 200, finish]')
+        both = self.source[:end] + self.source[first:end].replace('projid = 9', 'projid = 10') + self.source[end:]
+        pair = 'projedgebound = 40\nprojstagebound = 40'
+        f, _, r = self.compile(both.replace('edgebound = 40', pair, 1), update=True)
+        self.assertFalse(r['gaps'])
+        self.assertEqual(2, len(f['moves'][0]['projectiles']))
+        self.rejected(both.replace('edgebound = 40', pair), update=True)

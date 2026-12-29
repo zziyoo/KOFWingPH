@@ -4,6 +4,8 @@
 
 ## 如何使用
 
+处理授权原包前可先运行[脱敏源审计](PROJECTILE_AUDIT.md)。其中也说明了逐招可选的 `edgeBoundSource`、固定场地假设及验证边界。
+
 [完整样例](../../tests/fixtures/generic-import/interactions/)含手写的 [CNS](../../tests/fixtures/generic-import/interactions/sample.cns)、[AIR](../../tests/fixtures/generic-import/interactions/sample.air) 和 [policy.json](../../tests/fixtures/generic-import/interactions/policy.json)。在仓库根目录运行以下命令。输出保存在新建的临时目录，不会安装角色。
 
 ```bash

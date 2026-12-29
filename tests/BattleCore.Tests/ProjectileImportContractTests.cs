@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using NewKOF.BattleCore.Authoring;
 using NewKOF.BattleCore.Combat;
@@ -19,12 +22,13 @@ public sealed class ProjectileImportContractTests
     private const int RespondAt = 15;
     private const int Frames = 60;
 
-    private static async Task<FighterDefinition> Import(bool useAttackBox = false, bool unitDamage = false)
+    private static async Task<FighterDefinition> Import(bool useAttackBox = false, bool unitDamage = false,
+        bool fixedBounds = false)
     {
         var temp = Directory.CreateTempSubdirectory("projectile-import-");
         try
         {
-            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage);
+            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage, fixedBounds);
         }
         finally
         {
@@ -32,7 +36,8 @@ public sealed class ProjectileImportContractTests
         }
     }
 
-    private static async Task<FighterDefinition> CompileAndLoad(string directory, bool useAttackBox, bool unitDamage)
+    private static async Task<FighterDefinition> CompileAndLoad(string directory, bool useAttackBox, bool unitDamage,
+        bool fixedBounds)
     {
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
         string fixture = Path.Combine(root, "tests/fixtures/generic-import/interactions");
@@ -42,6 +47,21 @@ public sealed class ProjectileImportContractTests
         var rules = policy["projectileInteractions"]!;
         if (useAttackBox) rules["projectiles"]![0]!["clashBoxSource"] = "attack";
         if (unitDamage) rules["responses"]![0]!.AsObject().Remove("reflectionDamageMultiplier");
+        string source = Path.Combine(fixture, "sample.cns");
+        string air = Path.Combine(fixture, "sample.air");
+        if (fixedBounds)
+        {
+            // Let the shot clear both fighters vertically, so its entire lifetime is observable.
+            string script = File.ReadAllText(source).ReplaceLineEndings("\n")
+                .Replace("edgebound = 40", "projedgebound = 40\nprojstagebound = 40")
+                .Replace("offset = 39,-60", "offset = 39,-150");
+            source = Path.Combine(directory, "shot.cns");
+            File.WriteAllText(source, script);
+            var reviewed = JsonSerializer.SerializeToUtf8Bytes(new[] { script, File.ReadAllText(air).ReplaceLineEndings("\n") },
+                new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            rules["reviewedSourceSha256"] = Convert.ToHexString(SHA256.HashData(reviewed)).ToLowerInvariant();
+            rules["projectiles"]![0]!["edgeBoundSource"] = "matchedFixedBounds";
+        }
         File.WriteAllText(policyPath, policy.ToJsonString());
 
         var start = new ProcessStartInfo("python")
@@ -51,8 +71,8 @@ public sealed class ProjectileImportContractTests
             RedirectStandardError = true,
             ArgumentList =
             {
-                "-B", "-m", "mugen_importer.combat", "--source", Path.Combine(fixture, "sample.cns"),
-                "--air", Path.Combine(fixture, "sample.air"), "--policy", policyPath,
+                "-B", "-m", "mugen_importer.combat", "--source", source,
+                "--air", air, "--policy", policyPath,
                 "--fighter-id", "WaveProbe", "--visual-id", "wave-probe", "--output", output
             }
         };
@@ -74,6 +94,7 @@ public sealed class ProjectileImportContractTests
         var cast = Assert.Single(fighter.Moves, move => move.Projectiles.Count != 0);
         var respond = Assert.Single(fighter.Moves, move => move.Reversals.Count != 0);
         var wave = Assert.Single(cast.Projectiles);
+        Assert.Equal(FixedPoint.FromInt(40), wave.EdgeBound);
         Assert.Equal(200, binding.Clips[binding.ResolveClip("idle", cast.MoveId, "Active")].Action);
         Assert.Equal(210, binding.Clips[binding.ResolveClip("idle", respond.MoveId, "Active")].Action);
         Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
@@ -194,6 +215,33 @@ public sealed class ProjectileImportContractTests
                 Assert.Equal(BattleCheckpoint.Write(expected.State), BattleCheckpoint.Write(actual.State));
                 state = actual.State;
             }
+        }
+    }
+
+    [Fact]
+    public async Task MatchedFixedBoundsRemoveOnlyAfterCrossingOnEitherSeat()
+    {
+        var fighter = await Import(fixedBounds: true);
+        var roster = new FightRoster(fighter, fighter);
+        var stage = new StageDefinition(-160, 160, 0, 30);
+        foreach (int caster in new[] { 0, 1 })
+        {
+            var sim = new BattleSimulation(roster, stage);
+            var state = new BattleState(0, [FighterState.Create(0, 1000, -61, Facing.Right),
+                FighterState.Create(1, 1000, 61, Facing.Left)], BattleState.CurrentStateVersion);
+            int sign = caster == 0 ? 1 : -1;
+            state = sim.Step(state, Input(0, caster)).State;
+            BattleState Advance(BattleState before) => sim.Step(before, FrameInput.Empty(before.Frame)).State;
+            while (state.Frame < 50 && !state.Projectiles.Any(p => p.PositionX == FixedPoint.FromInt(sign * 200)))
+                state = Advance(state);
+            Assert.Equal(FixedPoint.FromInt(sign * 200), Assert.Single(state.Projectiles).PositionX);
+            var restored = BattleCheckpoint.Read(BattleCheckpoint.Write(state));
+            var crossed = Advance(state);
+            Assert.Equal(FixedPoint.FromInt(sign * 206), Assert.Single(crossed.Projectiles).PositionX);
+            var gone = Advance(crossed);
+            Assert.Empty(gone.Projectiles);
+            Assert.Equal(BattleCheckpoint.Write(gone), BattleCheckpoint.Write(Advance(Advance(restored))));
+            Assert.All(gone.Fighters, f => Assert.Equal(1000, f.Health));
         }
     }
 
