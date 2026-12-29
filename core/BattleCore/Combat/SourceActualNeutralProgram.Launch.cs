@@ -142,6 +142,8 @@ public sealed partial class SourceActualNeutralProgram
         if(receiver.HasReversal)pass.TrackReply(d);
         pass.Commit(ref a,ref d);
         var episode=pass.Publish(ref a,ref d);
+        if(episode==null && sequence.CanNeutralRetreat && SourceNeutralMotion.Eligible(d.CompletedLaunch))
+            sequence=sequence with{Neutral=SourceNeutralMotion.Start(d.CompletedLaunch!.Route!)};
         cast=cast with{Chain=chain with{Sequence=sequence with{Launch=episode}}};
         if(episode==null && d.Attack is {} reply)
         {
@@ -203,7 +205,7 @@ public sealed partial class SourceActualNeutralProgram
             var times=lib.Air[f.Animation].Durations;
             return times[^1]<0?-1:f.AirTime-times.Sum();
         }
-        private float Y(SourceActualNeutralFrame f)=>F(Seat(f)==Attacker?Data.Y:Data.Route?.Dash?.Y??Data.Recovery?.PositionY??0);
+        private float Y(SourceActualNeutralFrame f)=>F(Seat(f)==Attacker?Data.Y:ActiveDash?.Y??Data.Recovery?.PositionY??0);
         internal object? Resolve(string kind,string key,JsonElement args,Func<JsonElement,object> eval,
             SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
         {
@@ -213,7 +215,7 @@ public sealed partial class SourceActualNeutralProgram
                 "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
                 "animtime" when f.Animation is 10 or 11 or 12 or 105 or 106 or >=120 and <=151 or >=202 and <=204 or 400 or >=5000=>(float)AnimTime(f),
-                "vel y"=>F(Seat(f)==Attacker?Data.Vy:Data.Route?.Dash?.Vy??Data.Recovery?.VelocityY??0),
+                "vel y"=>F(Seat(f)==Attacker?Data.Vy:ActiveDash?.Vy??Data.Recovery?.VelocityY??0),
                 "pos y"=>Y(f),"p2bodydist y"=>Y(enemy)-Y(f),
                 "life" when Seat(f)==Defender=>(float)(target.SourceLife-PriorDamage(f)-Data.PaidDamage),
                 _=>null
@@ -280,7 +282,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Advance(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,int[] bank)
         {
-            if(Seat(f)==Defender && Data.Route?.Dash!=null)return DashBody(ref f,eval);
+            if(Seat(f)==Defender && ActiveDash!=null)return DashBody(ref f,eval);
             if(Seat(f)==Defender && f.Attack!=null)return false;
             if(Seat(f)==Defender)return Data.Route?.GuardStart>=0?ReceiveGuard(ref f,eval):Receive(ref f);
             if(Data.Crouched && f.State is 10 or 11 or 12)return LowPosture(ref f,eval);

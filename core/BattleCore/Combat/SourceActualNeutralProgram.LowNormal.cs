@@ -241,6 +241,7 @@ public sealed partial class SourceActualNeutralProgram
                         if(step.Reaction.ReturnState!=null){leave=i;break;}
                     }
                     var r=hit.Reaction;
+                    _guardX=x;
                     if(Data.Ground!=null || !done && d.PositionX!=x && Route.Exit?.Walk is not >=0 && Route.Dash==null)
                         throw new ArgumentException("Guard travel drift.");
                     if(leave<0)

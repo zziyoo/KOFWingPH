@@ -46,6 +46,10 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanGuardWalk {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanGuardMotion {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanNeutralRetreat {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -78,6 +82,10 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
+        if(Sequence.CanNeutralRetreat && !Sequence.CanGuardMotion ||
+           (Sequence.Neutral!=null)!=(Sequence.CanNeutralRetreat && SourceNeutralMotion.Eligible(h.Root.CompletedLaunch)))
+            throw new ArgumentException("Unbound neutral retreat history.");
+        if(h.QuietSource)Sequence.Neutral?.CheckInput(h);
         var reversal=approach?.Reversal;
         if(Sequence.CanStandReverse && !Sequence.CanReverse || !Sequence.CanStandReverse && reversal?.LockedDistance!=null ||
            reversal!=null && !Sequence.CanReverse || Sequence.CanReverse && !Sequence.CanChangeGuard)

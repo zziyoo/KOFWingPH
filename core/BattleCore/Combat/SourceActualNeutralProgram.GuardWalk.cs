@@ -34,7 +34,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class RetreatLibrary(JsonElement d)
     {
-        internal bool FullControl;
+        internal bool FullControl,NeutralControl;
         internal readonly int Site=d.GetProperty("site").GetInt32();
         internal readonly float Vx=d.GetProperty("speed")[0].GetSingle(),Vy=d.GetProperty("speed")[1].GetSingle();
         internal readonly uint Gravity=Bits(d.GetProperty("gravity").GetSingle());
@@ -102,10 +102,21 @@ public sealed partial class SourceActualNeutralProgram
         private bool BeginDash(int site,JsonElement effect,ref SourceActualNeutralFrame f)
         {
             int state=effect.GetProperty("value").GetInt32();
-            if(site!=lib.Retreat!.Site || state!=105 || Route.Dash!=null || Route.BackGap==null ||
-               f.State!=(_nested?140:20) || f.VelocityX!=0 || Route.Released<=Route.BackGap.Press)
-                throw new ArgumentException("Wrong source retreat selection.");
-            Route=Route with{Dash=new(Route.Released,frame),Released=-1,Pose=null};
+            if(site!=lib.Retreat!.Site || state!=105 || ActiveDash!=null)
+                throw new ArgumentException("Wrong source retreat site.");
+            if(FreeMotion!=null)
+            {
+                if(f is not {State:20,PreviousState:0,Time:0} || FreeMotion.Clock.Frame!=frame)
+                    throw new ArgumentException("Invalid neutral BB selection.");
+                ActiveDash=new(_lift,frame);
+            }
+            else
+            {
+                if(Route.BackGap==null ||
+                   f.State!=(_nested?140:20) || f.VelocityX!=0 || Route.Released<=Route.BackGap.Press)
+                    throw new ArgumentException("Wrong source retreat selection.");
+                Route=Route with{Dash=new(Route.Released,frame),Released=-1,Pose=null};
+            }
             Transfer(ref f,state);
             f=f with{Animation=state,AirTime=0};
             trace.animWrites++;
@@ -117,7 +128,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             // The two AIR clocks and both controller lists belong to the
             // receiver. A ChangeState immediately starts the next body.
-            if(Route.Dash==null || Seat(f)!=Defender)throw new ArgumentException("Orphan retreat.");
+            if(ActiveDash==null || Seat(f)!=Defender)throw new ArgumentException("Orphan retreat.");
             for(int depth=0;depth<2;depth++)
             {
                 int state=f.State;
@@ -128,7 +139,7 @@ public sealed partial class SourceActualNeutralProgram
                     int site=op.GetProperty("line").GetInt32();
                     var e=op.GetProperty("effect");
                     float Read(string key)=>(float)eval(e.GetProperty(key));
-                    var air=Route.Dash!;
+                    var air=ActiveDash!;
                     switch(op.GetProperty("kind").GetString())
                     {
                         case "playsnd":
@@ -137,10 +148,10 @@ public sealed partial class SourceActualNeutralProgram
                             break;
                         case "velset":
                             f=f with{VelocityX=Bits(Read("x"))};
-                            Route=Route with{Dash=air with{Vy=Bits(Read("y"))}};
+                            ActiveDash=air with{Vy=Bits(Read("y"))};
                             break;
                         case "posset":
-                            Route=Route with{Dash=air with{Y=Bits(Read("y"))}};
+                            ActiveDash=air with{Y=Bits(Read("y"))};
                             break;
                         case "makedust":
                             var pos=e.GetProperty("offset");
@@ -157,7 +168,7 @@ public sealed partial class SourceActualNeutralProgram
                             if(state!=105 || next!=106)throw new ArgumentException("Unlinked retreat transfer.");
                             Transfer(ref f,next);
                             f=f with{Animation=next,AirTime=0};
-                            Route=Route with{Dash=air with{Land=frame}};
+                            ActiveDash=air with{Land=frame};
                             trace.animWrites++;
                             break;
                         default:throw new ArgumentException("Unlinked retreat operation.");
@@ -167,11 +178,11 @@ public sealed partial class SourceActualNeutralProgram
                 if(f.State!=state)continue;
                 if(state==105)
                 {
-                    var air=Route.Dash!;
+                    var air=ActiveDash!;
                     uint dx=f.Facing==1?f.VelocityX:SourceFloat32.Negate(f.VelocityX);
                     f=f with{PositionX=SourceFloat32.Add(f.PositionX,dx)};
-                    Route=Route with{Dash=air with{Y=SourceFloat32.Add(air.Y,air.Vy),
-                        Vy=SourceFloat32.Add(air.Vy,lib.Retreat!.Gravity)}};
+                    ActiveDash=air with{Y=SourceFloat32.Add(air.Y,air.Vy),
+                        Vy=SourceFloat32.Add(air.Vy,lib.Retreat!.Gravity)};
                 }
                 else if(state!=106 || f.VelocityX!=0)throw new ArgumentException("Unlinked landing.");
                 f=f with{Time=f.Time+1,AirTime=f.AirTime+1};

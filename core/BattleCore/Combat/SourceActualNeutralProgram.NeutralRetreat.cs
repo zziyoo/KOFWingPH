@@ -1,0 +1,193 @@
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActualNeutralProgram
+{
+    internal bool HasNeutralRetreat=>_launch?.Retreat?.NeutralControl==true;
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseNeutralRetreatSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat)
+    {
+        var owners=ParseGuardMotionSession(pair,subject,peer,cast,recovery,session,commands,recast,
+            close,release,launch,routes,exit,low,system,retreat);
+        owners.Subject._launch!.Retreat!.NeutralControl=true;
+        return owners;
+    }
+
+    // The guard receipt stays sealed. Only the input clock crosses this
+    // boundary. Neutral ground motion and forward re-entry use the normal host.
+    internal static SourceActualNeutralStep StepNeutralMotion(SourceActualNeutralProgram first,
+        SourceActualNeutralProgram second,SourceActualNeutralPair pair,string[] left,string[] right,
+        ref SourcePublicCast? cast)
+    {
+        var chain=cast!.Chain!;
+        var sequence=chain.Sequence!;
+        var cursor=sequence.Neutral!;
+        var actor=first.HasQuietSource?second:first;
+        var target=first.HasQuietSource?first:second;
+        var a=first.HasQuietSource?pair.P2:pair.P1;
+        var d=first.HasQuietSource?pair.P1:pair.P2;
+        var input=(first.HasQuietSource?left:right).ToHashSet(StringComparer.Ordinal);
+        if((first.HasQuietSource?right:left).Length!=0 || !target.HasNeutralRetreat ||
+           !SourceNeutralMotion.Eligible(d.CompletedLaunch) || pair.Frame>=SourceLaunch.RouteLimit ||
+           a.State!=0 || a.VelocityX!=0 || d.Signals!.InGuardDistance ||
+           input.Count>1 || input.Any(c=>c is not ("holdback" or "holdfwd")) ||
+           d.Power!=PriorPower(d) || a.Power!=PriorPower(a) || d.Variables[22]!=target.SourceLife)
+            throw new ArgumentException("Unproved neutral motion context.");
+
+        var next=cursor;
+        bool bb=false;
+        if(input.Contains("holdfwd"))
+        {
+            if(d.State!=0 || d.VelocityX!=0 || cursor.Clock.Held || cursor.Dash!=null)
+                throw new ArgumentException("Moving or airborne handoff.");
+            next=cursor with{End=pair.Frame};
+        }
+        else next=cursor.Sample(pair.Frame,input.Contains("holdback"),out bb);
+
+        SourceActualNeutralStep result;
+        if(!bb && cursor.Dash==null)
+            result=StepMixedNeutral(first,second,pair,left,right,true,true,true,true,true);
+        else
+        {
+            CheckMixedLedger(first,second,pair);
+            var trace=new ActualRunTrace();
+            var pass=new LaunchPass(actor._launch!,actor,target,d.CompletedLaunch!,pair.Frame,trace);
+            if(bb)
+            {
+                // actionPrepare makes 20 visible to -1 but never runs its
+                // velocity controller before the source can select 105.
+                d=target.Prepare(d,input);
+                input.Add("BB");
+            }
+            pass.UseMotion(next,bb,cursor.LastBack+1);
+            var random=new SourceRandomFrame(pair.Random);
+            int seat=d.CompletedLaunch!.Seat;
+            bool actorFirst=RootPriority(a)==RootPriority(d)?seat==0:RootPriority(a)>RootPriority(d);
+            void Peer()=>a=actor.ActRoot(a,d,[],seat,pair.Frame,null,target.SourceFront,random,trace);
+            if(actorFirst)Peer();
+            d=target.ActRoot(d,a,input,1-seat,pair.Frame,null,actor.SourceFront,random,trace,launch:pass);
+            if(!actorFirst)Peer();
+            next=pass.FreeMotion!;
+            if(next.Dash==null)throw new ArgumentException("No source BB selection.");
+            if(d.State==0)next=next.FinishDash();
+            // No HitDef or push is possible in this isolated, separating
+            // interval. Retreat AIRs are not attack/hurt collision profiles.
+            if(a.Attack!=null || d.Attack!=null || a.State!=0 || d.State is not (105 or 106 or 0) ||
+               (F(d.PositionX)-F(a.PositionX))*a.Facing<actor.SourceFront+target.SourceFront)
+                throw new ArgumentException("Unproved competition during retreat.");
+            result=FinishMixed(first,second,pair,seat==0?a:d,seat==0?d:a,random,trace,false,true,true,true,null);
+        }
+        cast=cast with{Chain=chain with{Sequence=sequence with{Neutral=next}}};
+        return result;
+    }
+
+    private sealed partial class LaunchPass
+    {
+        private uint? _guardX;
+        private int _lift;
+        internal SourceNeutralMotion? FreeMotion {get;private set;}
+        internal void UseMotion(SourceNeutralMotion cursor,bool bb,int lift)
+        {
+            FreeMotion=cursor;
+            _doubleBack=bb;
+            _lift=lift;
+        }
+
+        private SourceGuardDash? ActiveDash
+        {
+            get=>FreeMotion==null?Data.Route?.Dash:FreeMotion.Dash;
+            set
+            {
+                if(FreeMotion!=null)FreeMotion=FreeMotion with{Dash=value};
+                else Route=Route with{Dash=value};
+            }
+        }
+
+        // Restore validation uses only physical edges, the guard's friction
+        // endpoint and source constants. It cannot supply any runtime pose.
+        internal void CheckMotion(SourceNeutralMotion n,SourceActualNeutralFrame a,SourceActualNeutralFrame d)
+        {
+            ValidateReceipts(a,d);
+            if(_guardX is not uint x || Route.BackClock?.Frame!=Route.End ||
+               n.Clock.Frame<Route.End || n.Clock.Frame>=SourceLaunch.RouteLimit)
+                throw new ArgumentException("Invalid neutral origin.");
+            uint vx=0;
+            var walk=target._walk;
+            var m=SourceNeutralMotion.Start(Route);
+            void Move(uint dx)=>x=SourceFloat32.Add(x,d.Facing==1?dx:SourceFloat32.Negate(dx));
+            void Ground(uint velocity)
+            {
+                var step=walk.StandMotion(velocity);
+                Move(step.LocalDisplacementX);
+                vx=step.VelocityAfterX;
+            }
+            int state=0,previous=140,age=1,air=1;
+            if(Route.Exit is {Walk:>=0} start)
+            {
+                for(int t=start.Walk;t<Route.End;t++)Ground(walk.BackBits);
+                Ground(vx);
+                previous=20;
+            }
+            void Pose(int id,int from)
+            {
+                state=id;
+                previous=from;
+                age=air=0;
+            }
+            for(int t=Route.End+1;t<=n.Clock.Frame;t++)
+            {
+                int lift=m.LastBack+1;
+                bool back=n.Held(t);
+                m=m.Sample(t,back,out bool bb);
+                if(bb)
+                {
+                    if(state!=0)throw new ArgumentException("Non-neutral command origin.");
+                    m=m with{Dash=new(lift,t)};
+                    Pose(105,20);
+                }
+                if(m.Dash is {} jump)
+                {
+                    var p=lib.Retreat!;
+                    int impulse=jump.Press+lib.Air[105].Durations[0];
+                    if(t==impulse){vx=Bits(p.Vx);jump=jump with{Vy=Bits(p.Vy)};}
+                    if(state==105 && t>=impulse && F(jump.Vy)>0 && F(jump.Y)>=0)
+                    {
+                        Pose(106,105);
+                        vx=0;
+                        jump=jump with{Land=t,Y=0,Vy=0};
+                    }
+                    if(state==105)
+                    {
+                        Move(vx);
+                        jump=jump with{Y=SourceFloat32.Add(jump.Y,jump.Vy),
+                            Vy=SourceFloat32.Add(jump.Vy,p.Gravity)};
+                    }
+                    m=m with{Dash=jump};
+                    if(state==106 && age==lib.Air[106].Durations.Sum())
+                    {
+                        m=m.FinishDash();
+                        Pose(0,106);
+                    }
+                }
+                else
+                {
+                    if(state!=(back?20:0))Pose(back?20:0,state);
+                    Ground(back?walk.BackBits:age==0?vx:0);
+                }
+                if(state is 0 or 20 && air>=target.Duration(state==0?0:21))
+                    air=walk.LoopStartTick(state==0?0:21)??0;
+                age++;
+                air++;
+            }
+            if(m!=n with{End=-1} || (n.End>=0 ? state!=0 || vx!=0 :
+               d.State!=state || d.PreviousState!=previous || d.Time!=age ||
+               d.Animation!=(state==20?21:state) || d.AirTime!=air || d.PositionX!=x || d.VelocityX!=vx))
+                throw new ArgumentException("Neutral motion history or pose drift.");
+        }
+    }
+}

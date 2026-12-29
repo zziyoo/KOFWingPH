@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -161,7 +161,8 @@ public sealed partial class BattleSimulation
             int window=dir==1?source.ForwardTapWindow:source.BackTapWindow;
             if(last>=0 && frame-last<=window+1 &&
                !(dir==-1 && (lowBack ? source.IsContinuousDownReturn(prior) :
-                    source.ExpiredGuardTap(prior) || source.FreshGuardPress(prior) || source.GuardReturnEdge(prior))))
+                    source.ExpiredGuardTap(prior) || source.FreshGuardPress(prior) || source.GuardReturnEdge(prior) ||
+                    source.HasNeutralRetreat && source.HasQuietSource && prior.PublicRound?.Cast?.Chain?.Sequence?.Neutral is {End:-1})))
                 throw new ArgumentException("Actual double-tap route not linked.");
         }
         string[] command=dir==1?["holdfwd"]:dir==-1?["holdback"]:[];
@@ -190,7 +191,9 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanGuardMotion==true)!=source.HasGuardMotion ||
+        var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
+        if((opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
+           (opening?.Cast?.Chain?.Sequence?.CanGuardMotion==true)!=source.HasGuardMotion ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardWalk==true)!=source.HasGuardWalk ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardRetake==true)!=source.HasGuardRetake ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardStart==true)!=source.HasGuardStart ||
@@ -227,7 +230,8 @@ public sealed partial class BattleSimulation
         // Maintain horizontal history separately from the source guard's Down input.
         var leftKey=down || lower || pressLow?input.Player1&~InputBits.Down:input.Player1;
         var rightKey=down || lower || pressLow?input.Player2&~InputBits.Down:input.Player2;
-        if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right))
+        if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right) &&
+           neutral is not {End:-1})
             throw new ArgumentException("Unlinked retreat after directional recovery.");
         if((opening?.Cast?.Chain?.Sequence?.Release==true)!=source.HasRelease || (opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         if(opening?.Cast is {Chain:not null} repeated)
@@ -249,8 +253,8 @@ public sealed partial class BattleSimulation
         }
         if(!entering && !casting && ongoing==null)
         {
-            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null)source.Validate(a.Root);
-            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null)second.Validate(b.Root);
+            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && neutral?.Dash!=null))source.Validate(a.Root);
+            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && neutral?.Dash!=null))second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
         var leftMotion=source.GuardButton(a)?null:source.ReleaseEdge(a,input.Player1);
@@ -270,6 +274,7 @@ public sealed partial class BattleSimulation
         var cast=opening?.Cast;
         bool launching=ongoing!=null || lower || source.HasLaunch && motion?.Command=="fwd_x";
         var stepped=launching?SourceActualNeutralProgram.StepLaunch(source,second,pair,p1.Commands,p2.Commands,ref cast,motion,down)
+            :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion):source.Step(pair,p1.Commands,p2.Commands);

@@ -82,12 +82,35 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["step-end"]=new(10,611,0,615,623,592),
     };
 
+    internal static Dictionary<string,ContactCase> Neutral {get;}=new()
+    {
+        ["neutral"]=After([(606,608),(616,617)],[616]),
+        ["walk-release"]=After([(611,612),(613,614)],[613]),
+        ["outside"]=After([(605,608),(616,619)],[]),
+        ["fresh"]=After([(616,619),(626,627)],[626],656,45),
+        ["late"]=After([(616,619),(627,630)],[]),
+        ["held"]=After([(616,618),(619,630)],[619]),
+        ["twice"]=After([(606,608),(616,617),(640,641),(642,643)],[616,642]),
+        ["twice-limit"]=After([(611,612),(613,614),(637,639),(647,648)],[613,647]),
+        ["twice-fresh"]=After([(616,617),(618,619),(641,643),(644,645)],[618,644]),
+        ["twice-late"]=After([(606,608),(616,617),(640,641),(651,653)],[616],656,45)
+    };
+
+    private static ContactCase After((int,int)[] backs,int[] jumps,int start=645,int steps=46)
+    {
+        var plan=jumps.Length switch{2=>(675,82,781,827),1=>(start,steps,712,767),_=>(645,15,680,735)};
+        return new(10,593,Start:592){Backs=backs,Jumps=jumps,Plan=plan};
+    }
+    internal (int From,int To)[] Backs {get;init;}=[];
+    internal int[] Jumps {get;init;}=[];
+    internal (int Start,int Steps,int First,int Second) Plan {get;init;}
+
     internal int Again {get;init;}
     internal int Stop {get;init;}=612;
     internal int Action=>Double>0?Double:Again>0?Again:X>0?X:Retake;
 
     internal int Double {get;init;}
-    internal bool Held(int t)=>t>=Start && t<Up || t>=Retake && t<FinalUp || FinalHeld(t);
+    internal bool Held(int t)=>Backs.Any(r=>r.From<=t && t<r.To) || t>=Start && t<Up || t>=Retake && t<FinalUp || FinalHeld(t);
     private bool FinalHeld(int t)=>(Double>0 || Again>0) && t>=Action && t<Stop;
     internal int LastUp=>Double!=0 || Again!=0?Stop:FinalUp>0?FinalUp:Up;
 
@@ -101,6 +124,14 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal FrameInput Keys(int t,int seat)
     {
         var input=new LowCase(0,Math.Max(0,-Steps)).Keys(t,seat);
+        if(Backs.Length>0 && t>=592)
+        {
+            var direction=seat==0?InputBits.Right:InputBits.Left;
+            var k=Held(t)?(seat==0?InputBits.Left:InputBits.Right):
+                t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First?InputBits.LightPunch:0;
+            var other=t==Plan.Second?InputBits.LightPunch:0;
+            return new(t,seat==0?k:other,seat==0?other:k);
+        }
         if(Double!=0 && t>=645)
         {
             var step=t<691?(seat==0?InputBits.Right:InputBits.Left):t==712?InputBits.LightPunch:0;
