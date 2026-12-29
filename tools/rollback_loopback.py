@@ -37,19 +37,20 @@ datagrams = {}
 
 
 def schedule_burst(side, seq, data, now):
-    # Identify R1 markers of the local fixed-length NK v2 fixture only.
+    # Identify R1 markers of the local fixed-length NK v2/v3 fixtures only.
     # Keep all matching commands so collateral losses/holds can be audited.
     markers = []
     bundles = []
-    for op, label, size in ((9, "B", 17), (6, "H", 17), (5, "I", 11)):
-        header = bytes((78, 75, 2, op, 1))
-        at = data.find(header)
-        while 0 <= at <= len(data) - size:
-            frame = int.from_bytes(data[at + 5:at + 9], "little")
-            markers.append(label + str(frame))
-            if op == 9:
-                bundles.append(frame)
-            at = data.find(header, at + size)
+    for version in (2, 3):
+        for op, label, size in ((9, "B", 17), (6, "H", 17), (5, "I", 11)):
+            header = bytes((78, 75, version, op, 1))
+            at = data.find(header)
+            while 0 <= at <= len(data) - size:
+                frame = int.from_bytes(data[at + 5:at + 9], "little")
+                markers.append(label + str(frame))
+                if op == 9:
+                    bundles.append(frame)
+                at = data.find(header, at + size)
     due = now + .040
     action = "delay"
     if side == 0:
@@ -128,7 +129,7 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
             due = now + .040
             if side == 0:
                 for frame in range(553, 558):
-                    if frame not in lost and b"NK\x02\x09\x01" + frame.to_bytes(4, "little") in data:
+                    if frame not in lost and any(bytes((78, 75, v, 9, 1)) + frame.to_bytes(4, "little") in data for v in (2, 3)):
                         if not release:
                             release = now + .640
                         lost.add(frame)
@@ -136,7 +137,7 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
                         counter["dropped"] += 1
                         break
                 else:
-                    if b"NK\x02\x06\x01" + (553).to_bytes(4, "little") in data:
+                    if any(bytes((78, 75, v, 6, 1)) + (553).to_bytes(4, "little") in data for v in (2, 3)):
                         due = max(due, release)
                         gap_log.append([seq, 553, "hold-hash", now, due])
                     heapq.heappush(flight, (due, side, seq, 0, data))
