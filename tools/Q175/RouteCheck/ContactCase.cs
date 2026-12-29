@@ -105,6 +105,17 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal int[] Jumps {get;init;}=[];
     internal (int Start,int Steps,int First,int Second) Plan {get;init;}
 
+    internal static Dictionary<string,ContactCase> Pursuit {get;}=new()
+    {
+        ["early"]=Chase(5,0,1),["held"]=Chase(5,0,11),["opening"]=Chase(0,1,1),
+        ["short"]=Chase(0,2,1),["near"]=Chase(5,2,11),["last"]=Chase(5,3,1),
+        ["late"]=Chase(5,4,11),["land"]=Chase(5,16,1),["recover"]=Chase(5,18,1)
+    };
+    private static ContactCase Chase(int approach,int offset,int hold)=>
+        new(10,593,Start:592){Backs=[(662,663),(665,665+hold)],Jumps=[665],
+            Plan=(725,42,790,850),Approach=approach,PeerPress=665+offset};
+    internal int Approach {get;init;}
+    internal int PeerPress {get;init;}
     internal int Again {get;init;}
     internal int Stop {get;init;}=612;
     internal int Action=>Double>0?Double:Again>0?Again:X>0?X:Retake;
@@ -129,7 +140,8 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
             var direction=seat==0?InputBits.Right:InputBits.Left;
             var k=Held(t)?(seat==0?InputBits.Left:InputBits.Right):
                 t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First?InputBits.LightPunch:0;
-            var other=t==Plan.Second?InputBits.LightPunch:0;
+            var other=t==Plan.Second || t==PeerPress?InputBits.LightPunch:
+                t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
             return new(t,seat==0?k:other,seat==0?other:k);
         }
         if(Double!=0 && t>=645)

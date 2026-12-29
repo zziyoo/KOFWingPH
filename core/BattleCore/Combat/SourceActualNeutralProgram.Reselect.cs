@@ -54,9 +54,20 @@ public sealed partial class SourceActualNeutralProgram
         bool r=keys.Player2==InputBits.LightPunch;
         var latest=sequence.Last!;
         bool near=latest.State==205;
+        bool pursuit=sequence.CanPursue && sequence.Neutral is {End:-1};
+        if(pursuit && (left.HasQuietSource?r:l))
+        {
+            if(count>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
+               (left.HasQuietSource?l:r) || a.Pursuit is {Press:>=0})
+                throw new ArgumentException("Unlinked pursuit selection.");
+            left=left._standard!;
+            right=right._standard!;
+            return;
+        }
+        if(pursuit && a.Pursuit is {Press:>=0})near=false;
         if(l || r)
         {
-            if((l?keys.Player2:keys.Player1)!=0 || count>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
+            if((l?keys.Player2:keys.Player1)!=0 || count+(a.Pursuit is {Press:>=0}?1:0)>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
                !ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease) ||
                a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");
@@ -82,6 +93,14 @@ public sealed partial class SourceActualNeutralProgram
         var b=step.After.P2;
         bool l=a.Attack?.EntryFrame==tick;
         bool r=b.Attack?.EntryFrame==tick;
+        if(a.Pursuit?.Press==tick)
+        {
+            var actor=first.HasQuietSource?b:a;
+            if(actor.Attack?.EntryFrame!=tick || actor.State!=200 || motion==null || motion!=a.Pursuit.Edge ||
+               step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(actor) && q.State==actor.State)!=1)
+                throw new ArgumentException("Unpaid pursuit selection.");
+            return;
+        }
         if(l || r)
         {
             var f=l?a:b;

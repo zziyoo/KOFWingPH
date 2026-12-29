@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -192,7 +192,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
+        if((opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||
+           (opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardMotion==true)!=source.HasGuardMotion ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardWalk==true)!=source.HasGuardWalk ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardRetake==true)!=source.HasGuardRetake ||
@@ -253,8 +254,8 @@ public sealed partial class BattleSimulation
         }
         if(!entering && !casting && ongoing==null)
         {
-            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && neutral?.Dash!=null))source.Validate(a.Root);
-            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && neutral?.Dash!=null))second.Validate(b.Root);
+            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && (neutral?.Dash!=null || a.Root.Pursuit?.Hit?.Pose.State>0)))source.Validate(a.Root);
+            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && (neutral?.Dash!=null || b.Root.Pursuit?.Hit?.Pose.State>0)))second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
         var leftMotion=source.GuardButton(a)?null:source.ReleaseEdge(a,input.Player1);
@@ -274,7 +275,7 @@ public sealed partial class BattleSimulation
         var cast=opening?.Cast;
         bool launching=ongoing!=null || lower || source.HasLaunch && motion?.Command=="fwd_x";
         var stepped=launching?SourceActualNeutralProgram.StepLaunch(source,second,pair,p1.Commands,p2.Commands,ref cast,motion,down)
-            :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast)
+            :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast,motion)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
             : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion):source.Step(pair,p1.Commands,p2.Commands);
@@ -320,6 +321,13 @@ public sealed partial class BattleSimulation
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
                 BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,
                 "source-state-"+owner.AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
+        }
+        if(a.Root.Pursuit?.Hit is {Paid:false} pendingAir && stepped.After.P1.Pursuit?.Hit is {Paid:true})
+        {
+            var owner=pendingAir.Boundary.Attacker==0?source:second;
+            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
+                BattleEventType.Hit,pendingAir.Boundary.Attacker,pendingAir.Boundary.Defender,
+                "source-state-"+owner.AttackStateForSite(pendingAir.Boundary.SourceSite),pendingAir.Damage));
         }
         if(ongoing?.Latest is {Paid:false} strike && cast?.Chain?.Sequence?.Launch?.Latest is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),

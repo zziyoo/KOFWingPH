@@ -42,22 +42,23 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicRound? PublicRound {get;init;}
     private SourceLaunch? Launch=>PublicRound?.Cast?.Chain?.Sequence?.Launch;
+    private SourceAirPose? AirPose=>QuietSource && Root.Pursuit?.Hit?.Pose is {State:>0} air?air:null;
     private SourceGuardDash? Dash=>QuietSource?Launch?.Route?.Dash??
         PublicRound?.Cast?.Chain?.Sequence?.Neutral?.Dash:null;
     // Public projection validates the source position/velocity on both seats.
     // An airborne StateDef can begin on the floor or cross it before its next body.
-    internal bool HasRetreatAir=>Dash is {Land:-1} && Root.State==105 &&
+    internal bool HasRetreatAir=>AirPose is {State:5040} || Dash is {Land:-1} && Root.State==105 &&
         PublicRound?.Cast?.Chain?.Sequence?.CanGuardWalk==true;
     private SourceLiveRecoveryFrame? Fall=>QuietSource && Launch is {ReturnFrame:<0} q?q.Recovery:!QuietSource && PublicRound?.Cast?.Recovery is {ReturnFrame:<0} c?c.Cursor:null;
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
-        PositionY=Dash is {} jump?SourceFloat32.Project(SourceFloat32.Negate(jump.Y)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Y)):Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
-        VelocityY=Dash is {} air?SourceFloat32.Project(SourceFloat32.Negate(air.Vy)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Vy)):Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
+        PositionY=AirPose is {} flight?SourceFloat32.Project(SourceFloat32.Negate(flight.Y)):Dash is {} jump?SourceFloat32.Project(SourceFloat32.Negate(jump.Y)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Y)):Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
+        VelocityY=AirPose is {} impulse?SourceFloat32.Project(SourceFloat32.Negate(impulse.Vy)):Dash is {} air?SourceFloat32.Project(SourceFloat32.Negate(air.Vy)):!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Vy)):Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
-        Health=life-(QuietSource?(Launch??Root.CompletedLaunch)?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
+        Health=life-(QuietSource && Root.Pursuit?.Hit is {Paid:true} strike?strike.Damage:0)-(QuietSource?(Launch??Root.CompletedLaunch)?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
             -(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        AuthoredAirMotion=Dash!=null && Root.State==105 || Launch!=null && Root.State==203,
-        LogicState=Dash!=null && Root.State==105 || Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
+        AuthoredAirMotion=AirPose is {State:5040} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203,
+        LogicState=AirPose is {Hurt:true}?FighterLogicState.AirHitstun:AirPose is {State:5040} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
             5035 when Launch!=null=>FighterLogicState.AirHitstun,
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
@@ -110,10 +111,22 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
             (Root.State==105?jump.Land==-1 && Root.PreviousState==20 && Root.Time==Frame-jump.Press:
              jump.Land>jump.Press && Root.PreviousState==105 && Root.Time==Frame-jump.Land &&
              jump.Y==0 && jump.Vy==0 && Root.VelocityX==0);
+        if(AirPose is {} p)
+        {
+            if(!MixedSession || chain?.Sequence is not {CanPursue:true,Neutral.End:-1} ||
+               Root is not {Hit:null,Attack:null,Block:null,ContactFreeze:0} ||
+               Root.State!=p.State || Root.Time!=p.Time || Root.PreviousState!=p.Previous ||
+               Root.Animation!=p.Animation || Root.AirTime!=p.AirTime || Root.PositionX!=p.X ||
+               Root.VelocityX!=p.Vx || !SourceFloat32.Finite(p.Y) || !SourceFloat32.Finite(p.Vy) ||
+               p.State is not (5020 or 5030 or 5040 or 52) || p.State==5020 && p.Time==0 &&
+               Root.Pursuit!.Hit!.Boundary.Frame!=Frame-1)
+                throw new ArgumentException("Invalid source air response.");
+            retreat=true;
+        }
         int normal=QuietSource && (chain?.Sequence?.Last?.State??chain?.Close?.Selected)==205?205:200;
         int sessionLimit=Root?.CompletedLaunch!=null?SourceLaunch.RouteLimit:PublicRound?.Cast?.Chain==null?600:SourceRecast.FrameLimit(PublicRound.Cast.StartPower);
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
-            MixedSession&&!MixedRecovery||MixedRecovery&&!MixedPayment||MixedPayment&&!MixedContact||MixedContact&&!MixedWhiff||MixedWhiff&&(!MixedNeutral||Root.Attack is {} mixedAttack&&Punch?.LastPressFrame!=mixedAttack.EntryFrame)||MixedNeutral&&((Punch!=null)!=MixedWhiff||ContactGeometry!=MixedContact||ContactSettlement!=MixedPayment||ContactRecovery!=MixedRecovery||ContactSession!=MixedSession||AttackProfile!=0||!MixedWhiff&&Root.Attack!=null||!MixedPayment&&(Root.Hit!=null||Root.ContactFreeze!=0)||!MixedSession&&Root.Session!=null||MixedContact&&!MixedSession&&Root.State==20||!retreat&&Root.State is not(0 or 20)&&!(MixedWhiff&&Root.State==normal)&&!(MixedPayment&&Root.State==5000)&&!(MixedRecovery&&Root.State==5001)||Frame>(MixedSession?sessionLimit:112)||!MixedPayment&&Root.Power!=0)||QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0&&!(ContactSettlement&&Root.Hit is {Paid:false})&&!(ContactRecovery&&Root.Hit is {Clock.Reaction.TerminalRequested:false}))||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry&&!QuietAttack||ContactSettlement&&(!QuietAttack||ContactSession&&AttackProfile!=57&&!MixedSession)||
+            MixedSession&&!MixedRecovery||MixedRecovery&&!MixedPayment||MixedPayment&&!MixedContact||MixedContact&&!MixedWhiff||MixedWhiff&&(!MixedNeutral||Root.Attack is {} mixedAttack&&Punch?.LastPressFrame!=mixedAttack.EntryFrame)||MixedNeutral&&((Punch!=null)!=MixedWhiff||ContactGeometry!=MixedContact||ContactSettlement!=MixedPayment||ContactRecovery!=MixedRecovery||ContactSession!=MixedSession||AttackProfile!=0||!MixedWhiff&&Root.Attack!=null||!MixedPayment&&(Root.Hit!=null||Root.ContactFreeze!=0)||!MixedSession&&Root.Session!=null||MixedContact&&!MixedSession&&Root.State==20||!retreat&&Root.State is not(0 or 20)&&!(MixedWhiff&&Root.State==normal)&&!(MixedPayment&&Root.State==5000)&&!(MixedRecovery&&Root.State==5001)||Frame>(MixedSession?sessionLimit:112)||!MixedPayment&&Root.Power!=0)||QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0&&AirPose==null&&!(ContactSettlement&&Root.Hit is {Paid:false})&&!(ContactRecovery&&Root.Hit is {Clock.Reaction.TerminalRequested:false}))||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry&&!QuietAttack||ContactSettlement&&(!QuietAttack||ContactSession&&AttackProfile!=57&&!MixedSession)||
                 (QuietWalk?(!retreat&&Root.State is not(0 or 20)&&!(QuietAttack&&(Root.State==normal||AttackProfile is 205 or 56 or 57&&Root.State==205))&&!(ContactSettlement&&Root.State==5000)&&!(ContactRecovery&&Root.State==5001)||Frame>(AttackProfile==57||MixedSession?sessionLimit:112)):(Root.State!=0||Frame>30)))||AttackProfile is not(0 or 201 or 205 or 230 or 48 or 49 or 56 or 57)||AttackProfile==57&&(!QuietAttack||!ContactRecovery||!ContactSession)||AttackProfile is 205 or 56&&(!QuietAttack||!ContactRecovery||ContactSession)||AttackProfile!=0&&AttackProfile is not(205 or 56)&&!ContactSession||ContactSession&&!ContactRecovery||!ContactSession&&Root.Session!=null||ContactRecovery&&!ContactSettlement||ContactSettlement&&!ContactGeometry||ContactGeometry&&Punch is null||!retreat&&Root.State is not(0 or 20 or 5000 or 5001)&&Root.State!=(AttackProfile is 201 or 205 or 230?AttackProfile:normal)&&!(AttackProfile is 48 or 49&&Root.State==230)&&!(AttackProfile==49&&Root.State==201)&&!(AttackProfile is 56 or 57&&Root.State==205)||
             (Root.State is 5000 or 5001)!=(Root.Hit is {Clock.Reaction.TerminalRequested:false})||Root.Hit is {Clock.Reaction.TerminalRequested:true}&&(!ContactRecovery||Root.State!=0)||!ContactSettlement&&(Root.Hit!=null||Root.ContactFreeze!=0)||(Root.State==(AttackProfile is 201 or 205 or 230?AttackProfile:normal)||AttackProfile is 48 or 49&&Root.State==230||AttackProfile==49&&Root.State==201)&&Punch is null||
             Punch is {} punch&&(AttackProfile is 48 or 49?(punch.LastPressFrame>=0?punch.LastProfile is not(200 or 230):punch.LastProfile!=0):punch.LastProfile!=0)||

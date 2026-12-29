@@ -48,6 +48,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanGuardMotion {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanNeutralRetreat {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanPursue {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -82,6 +84,9 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
+        if(Sequence.CanPursue && !Sequence.CanNeutralRetreat ||
+           h.Root.Pursuit!=null && (!Sequence.CanPursue || Sequence.Neutral==null))
+            throw new ArgumentException("Unbound aerial attack.");
         if(Sequence.CanNeutralRetreat && !Sequence.CanGuardMotion ||
            (Sequence.Neutral!=null)!=(Sequence.CanNeutralRetreat && SourceNeutralMotion.Eligible(h.Root.CompletedLaunch)))
             throw new ArgumentException("Unbound neutral retreat history.");
@@ -149,10 +154,19 @@ public sealed partial record SourceRecast
             }
             if(matched!=(reversal is {Entry:>=0}))throw new ArgumentException("Missing reversal selection.");
         }
+        bool pursuing=!h.QuietSource && h.Root.Pursuit is {Press:>=0};
+        if(pursuing)
+        {
+            var p=h.Root.Pursuit!;
+            if(p.Press>=h.Frame || p.Edge==null || p.Edge.Forward!=h.LastForwardFrame ||
+               p.Edge.Back!=h.LastBackFrame || count>=Sequence.ButtonLimit)
+                throw new ArgumentException("Lost pursuit input.");
+            lastButton=Math.Max(lastButton,p.Press);
+        }
         if(h.QuietSource && reversal is {Press:>=0})
             lastButton=Math.Max(lastButton,reversal.Press);
         if(Ready>=0 && (h.Punch?.LastPressFrame!=lastButton || h.Punch.Held!=(lastButton==h.Frame-1) ||
-           h.Root.Attack is {} active && !(Sequence.Launch!=null && h.QuietSource && reversal?.Entry==active.EntryFrame) && (Sequence.Last!.Attacker!=seat ||
+           h.Root.Attack is {} active && !(pursuing && active.EntryFrame==h.Root.Pursuit!.Press && h.Root.State==200) && !(Sequence.Launch!=null && h.QuietSource && reversal?.Entry==active.EntryFrame) && (Sequence.Last!.Attacker!=seat ||
                active.EntryFrame!=Sequence.Last.Frame || h.Root.State!=Sequence.Last.State)))
             throw new ArgumentException("Unverified normal input receipt.");
     }

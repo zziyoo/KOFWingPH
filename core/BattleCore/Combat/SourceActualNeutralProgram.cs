@@ -29,6 +29,8 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public SourceExchange? Exchanges {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? CompletedLaunch {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourcePursuit? Pursuit {get;init;}
     private IReadOnlyList<SourceActualHit>? _session;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
@@ -390,6 +392,11 @@ public sealed partial class SourceActualNeutralProgram
                 if(key=="movehit")return (float)signals.MoveHit;
                 if(key=="moveguarded")return (float)signals.MoveGuarded;
                 if(key=="movecountered")return (float)signals.Countered;
+                if(f.Pursuit!=null && !HasQuietSource)
+                {
+                    if(key=="p2movetype" && enemy.State is 5020 or 5030)return "H";
+                    if(key=="p2statetype" && enemy.State is 105 or 5020 or 5030 or 5040)return "A";
+                }
                 if(key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
                 if(key=="movetype" && f.Block?.Impact!=null)return "H";
                 if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
@@ -580,7 +587,7 @@ public sealed partial class SourceActualNeutralProgram
                             if(effect.GetProperty("flag").GetString()!="noshadow")throw new ArgumentException("Unproved quiet flag.");
                             Aux("noshadow");continue;
                         case "varrandom":
-                            if(!HasQuietRecovery||f.State!=5000||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
+                            if(!HasQuietRecovery||!(f.State==5000 || f.State==5020 && launch?.AirHit!=null)||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
                                 throw new ArgumentException("Unproved receiver voice roll.");
                             bank[4]=random.NextRange(0,30);if(HasQuietSession&&launch==null)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};trace.draws++;trace.writes++;continue;
                         case "afterimage":
@@ -631,10 +638,12 @@ public sealed partial class SourceActualNeutralProgram
                             effect.GetProperty("sample").GetInt32()==2 && effect.GetProperty("channel").GetInt32()==-1;
                         bool lowVoice=launch?.Data.Crouched==true && !HasQuietSource && state==-3 &&
                             f.State==400 && f.Time==1 && lastSite is 3109 or 3143;
-                        if(!lowVoice && !landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
+                        bool airVoice=launch?.AirHit!=null && HasQuietRecovery && HasQuietSource &&
+                            f.State==5020 && state==-2 && f.Time==1 && lastSite is 604 or 614 or 624 or 635 or 645;
+                        if(!airVoice && !lowVoice && !landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
-                        if(!landingVoice&&HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
+                        if(!airVoice&&!landingVoice&&HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
                         if(effect.TryGetProperty("randomModulo",out var mod))
                         {
                             if(f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
@@ -737,6 +746,11 @@ public sealed partial class SourceActualNeutralProgram
             if(cast!=null)cast.PublishGuard(ref f,seat);
             if(f.State!=0)return f;
         }
+        if(f.ContactFreeze>0 && pending==null && f.Pursuit?.Hit is {} airHit && seat==airHit.Boundary.Attacker)
+        {
+            if(!airHit.Paid)trace.payments.Add(new("attack",seat,airHit.Gain));
+            return f with{ContactFreeze=f.ContactFreeze-1,Power=PriorPower(f)+(airHit.Paid?0:airHit.Gain)};
+        }
         if(enemy.Block!=null && f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
         if(owned!=null)return owned.Finish(_ownedMotion!,f,input);
         if(f.ContactFreeze>0)
@@ -775,7 +789,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=launch!=null && f.Animation is 5120 or 140 or 12 or 106?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+            int animTime=launch!=null && f.Animation is 5120 or 140 or 12 or 106 or 47?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
                 : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);

@@ -82,7 +82,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
+        (f.Pursuit?.Hit==null?0:1)+(f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast,SourceWalkRelease? motion=null)
@@ -121,10 +121,14 @@ public sealed partial class SourceActualNeutralProgram
     private static SourceContactSignals Signals(SourceActualNeutralFrame f,SourceActualNeutralFrame other,
         SourceActualNeutralProgram self,SourceActualNeutralProgram opponent)
     {
-        var target=other.Hit is {Clock.Reaction.TerminalRequested:false};
-        var incoming=f.Hit is {Clock.Reaction.TerminalRequested:false};
+        var air=f.Pursuit?.Hit;
+        bool liveAir=air?.Pose.Hurt==true;
+        var target=liveAir && air!.Boundary.Attacker==Seat(f) || other.Hit is {Clock.Reaction.TerminalRequested:false};
+        var incoming=liveAir && air!.Boundary.Defender==Seat(f) || f.Hit is {Clock.Reaction.TerminalRequested:false};
         int move=target && (f.State==self.AttackState || f.Hit is {Paid:false,Origin.Mutual:true}) && other.Hit is {} hit
             ?1+Math.Max(0,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze):0;
+        if(liveAir && target && f.State==self.AttackState)
+            move=1+Math.Max(0,f.Time-air!.Boundary.Frame+f.Pursuit!.Press-1);
         // Detection precedes the receiver's ChangeState on the contact tick.
         bool threat=(other.State==opponent.AttackState || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
                     Math.Abs(F(f.PositionX)-F(other.PositionX))<opponent._attackDistance;
@@ -144,6 +148,12 @@ public sealed partial class SourceActualNeutralProgram
             guarded=strike.Damage==0;
             fall=q.FallTime;
         }
+        if(air!=null && air.Boundary.Defender==Seat(f) && air.Boundary.Frame>(latest?.Boundary.Frame??-1))
+        {
+            count=1;
+            guarded=false;
+            fall=0;
+        }
         int blocked=other.Block?.Impact is {} guard && f.State==self.AttackState
             ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
         return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
@@ -156,7 +166,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var a=pair.P1;
         var b=pair.P2;
-        if(first.HasCastSession!=second.HasCastSession || a.CompletedLaunch!=b.CompletedLaunch || a.PrecedingHelper!=b.PrecedingHelper ||
+        if(first.HasCastSession!=second.HasCastSession || a.Pursuit!=b.Pursuit || a.CompletedLaunch!=b.CompletedLaunch || a.PrecedingHelper!=b.PrecedingHelper ||
            first.HasCastSession!=(a.PrecedingHelper!=null))
             throw new ArgumentException("Unowned helper epoch.");
         if(a.PrecedingHelper is not {} epoch)return;

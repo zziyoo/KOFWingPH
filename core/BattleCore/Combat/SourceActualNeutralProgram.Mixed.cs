@@ -238,7 +238,10 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Mixed cumulative payment drift.");
             if(program.HasQuietSession)
             {
-                int voice=f.Hit?.VoiceRoll??LastOrdinaryHit(f)?.VoiceRoll??f.CompletedLaunch?.Route?.Voice??0;
+                var latest=LastOrdinaryHit(f);
+                var reaction=f.Pursuit?.Hit;
+                int voice=f.Hit?.VoiceRoll??(reaction!=null && reaction.Boundary.Frame>(latest?.Boundary.Frame??-1)
+                    ?reaction.Voice:latest?.VoiceRoll??f.CompletedLaunch?.Route?.Voice??0);
                 if(f.Variables[4]!=voice)throw new ArgumentException("Mixed receiver voice bank drift.");
             }
         }

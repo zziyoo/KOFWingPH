@@ -86,7 +86,7 @@ public sealed partial class SourceActualNeutralProgram
         int seat=Seat(attacker.Root);
         var target=seat==0?step.After.P2:step.After.P1;
         var strike=round.Cast?.Chain?.Sequence?.Launch?.Latest;
-        var receipt=round.BlockSparkDuration==0?target.Hit?.Boundary:strike is {Damage:>0}?strike.Boundary:null;
+        var receipt=round.BlockSparkDuration==0?target.Hit?.Boundary??target.Pursuit?.Hit?.Boundary:strike is {Damage:>0}?strike.Boundary:null;
         if(receipt==null || receipt.Attacker!=seat || receipt.Frame+low.MissingAge!=attacker.Frame)return step;
         int site=receipt.SourceSite;
         SourceActualRequest request=new(seat,strike?.State??200,site,"aux")

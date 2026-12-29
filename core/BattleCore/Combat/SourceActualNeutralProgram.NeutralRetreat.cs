@@ -22,7 +22,7 @@ public sealed partial class SourceActualNeutralProgram
     // boundary. Neutral ground motion and forward re-entry use the normal host.
     internal static SourceActualNeutralStep StepNeutralMotion(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralPair pair,string[] left,string[] right,
-        ref SourcePublicCast? cast)
+        ref SourcePublicCast? cast,SourceWalkRelease? motion)
     {
         var chain=cast!.Chain!;
         var sequence=chain.Sequence!;
@@ -32,6 +32,15 @@ public sealed partial class SourceActualNeutralProgram
         var a=first.HasQuietSource?pair.P2:pair.P1;
         var d=first.HasQuietSource?pair.P1:pair.P2;
         var input=(first.HasQuietSource?left:right).ToHashSet(StringComparer.Ordinal);
+        if(target.HasPursuit && ((first.HasQuietSource?right:left).Length!=0 ||
+           d.Pursuit is {Walk:>=0,Stop:<0} || d.Pursuit is {Press:>=0} && !input.Contains("holdfwd")))
+        {
+            var resultP=StepPursuit(first,second,pair,left,right,motion,cursor,out var updated);
+            cast=cast with{Chain=chain with{Sequence=sequence with{Neutral=updated}}};
+            return resultP;
+        }
+        if(d.Pursuit!=null && input.Contains("holdfwd") && (a.State!=0 || d.Pursuit.Press<0 || d.Pursuit.Hit?.Pose.State>0))
+            throw new ArgumentException("Unfinished pursuit.");
         if((first.HasQuietSource?right:left).Length!=0 || !target.HasNeutralRetreat ||
            !SourceNeutralMotion.Eligible(d.CompletedLaunch) || pair.Frame>=SourceLaunch.RouteLimit ||
            a.State!=0 || a.VelocityX!=0 || d.Signals!.InGuardDistance ||
@@ -126,6 +135,9 @@ public sealed partial class SourceActualNeutralProgram
                 Move(step.LocalDisplacementX);
                 vx=step.VelocityAfterX;
             }
+            var chase=d.Pursuit;
+            uint startX=CheckApproach(n,a,chase);
+            SourceAirImpact? expected=null;
             int state=0,previous=140,age=1,air=1;
             if(Route.Exit is {Walk:>=0} start)
             {
@@ -144,6 +156,19 @@ public sealed partial class SourceActualNeutralProgram
                 int lift=m.LastBack+1;
                 bool back=n.Held(t);
                 m=m.Sample(t,back,out bool bb);
+                if(expected is {Pose.State:>0})
+                {
+                    var pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null);
+                    expected=expected with{Pose=pose,Voice=t-expected.Boundary.Frame>=2?chase!.Hit!.Voice:expected.Voice};
+                    state=pose.State;
+                    age=pose.Time;
+                    previous=pose.Previous;
+                    air=pose.AirTime;
+                    vx=pose.Vx;
+                    x=pose.X;
+                    if(state==0)m=m with{Dash=null};
+                    continue;
+                }
                 if(bb)
                 {
                     if(state!=0)throw new ArgumentException("Non-neutral command origin.");
@@ -183,10 +208,35 @@ public sealed partial class SourceActualNeutralProgram
                     air=walk.LoopStartTick(state==0?0:21)??0;
                 age++;
                 air++;
+                if(chase is {Press:>=0} && t>=chase.Press && expected==null)
+                {
+                    var prog=actor._standard!;
+                    int elapsed=t-chase.Press+1;
+                    if(t==chase.Press && m.Dash==null)
+                        throw new ArgumentException("No retreat at strike selection.");
+                    if(m.Dash!=null && elapsed>prog._activationTick && elapsed<=prog.Duration(prog.AttackState))
+                    {
+                        var from=a with{PositionX=startX,State=prog.AttackState,Animation=prog.AttackState,
+                            Time=elapsed,AirTime=elapsed,Attack=new(chase.Press,prog._juggle,prog._priority,
+                            prog._hitSite,true,chase.Press+prog._activationTick)};
+                        var to=d with{State=state,Animation=state,AirTime=air,Time=age,PositionX=x,VelocityX=vx};
+                        expected=lib.AirNormal!.Contact(prog,from,to,m.Dash,t,back);
+                        if(expected!=null)
+                        {
+                            if(chase.Hit==null || !prog.ActualActivationAtContact(from,expected.Boundary))
+                                throw new ArgumentException("Unrecorded or late airborne hit.");
+                            expected=expected with{Voice=Route.Voice};
+                            previous=state;
+                            state=expected.Pose.State;
+                            age=0;
+                        }
+                    }
+                }
             }
-            if(m!=n with{End=-1} || (n.End>=0 ? state!=0 || vx!=0 :
+            int animation=expected is {Pose.State:>0}?expected.Pose.Animation:state==20?21:state;
+            if(expected!=chase?.Hit || m!=n with{End=-1} || (n.End>=0 ? state!=0 || vx!=0 :
                d.State!=state || d.PreviousState!=previous || d.Time!=age ||
-               d.Animation!=(state==20?21:state) || d.AirTime!=air || d.PositionX!=x || d.VelocityX!=vx))
+               d.Animation!=animation || d.AirTime!=air || d.PositionX!=x || d.VelocityX!=vx))
                 throw new ArgumentException("Neutral motion history or pose drift.");
         }
     }
