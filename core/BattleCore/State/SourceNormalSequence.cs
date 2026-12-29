@@ -72,6 +72,10 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanRunBrake {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanPushRecheck {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanGroundSeparation {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceBackRun? Withdrawal {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -106,7 +110,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanPushRecheck && !Sequence.CanRunBrake ||
+        if(Sequence.CanGroundSeparation && !Sequence.CanPushRecheck ||
+           Sequence.CanPushRecheck && !Sequence.CanRunBrake ||
            Sequence.CanRunBrake && !Sequence.CanActiveIntercept ||
            Sequence.CanActiveIntercept && !Sequence.CanThirdScan ||
            h.Root.Pursuit?.Run?.Far is {ActiveTick:not 0} late &&
@@ -201,11 +206,16 @@ public sealed partial record SourceRecast
                 throw new ArgumentException("Invalid aerial reply history.");
             if(h.QuietSource)lastButton=Math.Max(lastButton,aerial.Press);
         }
+        if(Sequence.Withdrawal is {} backRun && (!Sequence.CanGroundSeparation ||
+           Sequence.Neutral is not {End:>=0} ground || h.Root.Pursuit?.Run is not
+               {Far.ActiveTick:>0,Impact:null,Body.Previous:101} ||
+           !Combat.SourceActualNeutralProgram.ValidWithdrawal(backRun,ground.End,h.Frame)))
+            throw new ArgumentException("Invalid post-push direction clock.");
         bool pursuing=!h.QuietSource && h.Root.Pursuit is {Press:>=0};
         if(pursuing)
         {
             var p=h.Root.Pursuit!;
-            if(p.Press>=h.Frame || p.Edge==null || (p.Run is {} run ? !run.ValidHistory(h) :
+            if(p.Press>=h.Frame || p.Edge==null || (p.Run is {} run ? !run.ValidHistory(h,Sequence.Withdrawal) :
                p.Edge.Forward!=h.LastForwardFrame || p.Edge.Back!=h.LastBackFrame) || count>=Sequence.ButtonLimit)
                 throw new ArgumentException("Lost pursuit input.");
             lastButton=Math.Max(lastButton,p.Press);

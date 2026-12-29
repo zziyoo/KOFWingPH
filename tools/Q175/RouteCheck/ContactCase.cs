@@ -131,6 +131,19 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         Catch(n,684,685,685+duration) with{FirstForward=first,FirstLength=length,Plan=(735,7,800,hit?-1:860)};
     private static ContactCase ApproachAfterPunch(int n,int first,int second,int duration,int steps,bool answer)=>
         Catch(n,684,second,second+duration) with{FirstForward=first,Plan=(735,steps,800,answer?860:-1)};
+    private static ContactCase Separate(int first,int length)=>
+        ApproachAfterPunch(0,682,689,11,15,false) with{BackFrom=first,BackLength=length};
+    internal static readonly Dictionary<string,ContactCase> GroundSeparation=new()
+    {
+        ["ff-split"]=Separate(749,20),
+        ["ff-early"]=Separate(748,18),
+        ["ff-late"]=Separate(750,19),
+        ["ff-near"]=Separate(749,9),
+        ["ff-far"]=Separate(749,10),
+        ["ff-edge"]=Separate(749,15),
+        ["ff-outside"]=Separate(749,17),
+        ["ff-limit"]=Separate(749,18),
+    };
     internal static readonly Dictionary<string,ContactCase> PushRecheck=new()
     {
         ["ff-slide"]=ApproachAfterPunch(0,682,690,7,15,false),

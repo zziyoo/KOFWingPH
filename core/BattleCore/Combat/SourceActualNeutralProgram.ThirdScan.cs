@@ -53,6 +53,18 @@ public sealed partial class SourceActualNeutralProgram
         return (flyer,runner);
     }
 
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseGroundSeparationSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
+    {
+        var (flyer,runner)=ParsePushRecheckSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        runner._launch!.Intercept!.GroundSeparation=true;
+        return (flyer,runner);
+    }
+
     // Maximum uninterrupted walk measured in this profile, in physical
     // input samples. It is independent of the two characters' widths.
     private const int ApproachSamples=34;
@@ -108,7 +120,14 @@ public sealed partial class SourceActualNeutralProgram
         for(int t=run.Returned;t<motion.End;t++)air=Next(peer,0,air);
         uint x=landing.X,y=idle.X,v=0;
         var step=_walk.StandMotion(_walk.ForwardBits);
-        int clock=0;
+        var retreat=sequence.Withdrawal;
+        if(retreat!=null && (!recheck || !ValidWithdrawal(retreat,motion.End,end) ||
+           forward-retreat.Press is < -1 or >=ConcurrentSamples || !pending &&
+           (retreat.Release<0 || end-retreat.Release<=SourceWalkRelease.CoastLimit)))
+            throw new ArgumentException("Unresolved ground separation.");
+        int clock=0,peerTime=motion.End-run.Returned;
+        int peerState=0,peerAnim=0;
+        uint peerSpeed=0;
         SourceBodyPush? push=null;
         for(int t=motion.End;t<end;t++)
         {
@@ -117,10 +136,14 @@ public sealed partial class SourceActualNeutralProgram
             int state=walking?20:0;
             // Once both velocities and the previous overlap have cleared,
             // only the two AIR clocks advance.
-            if(!walking && v==0 && push==null)
+            bool backing=retreat!=null && t>=retreat.Press && (retreat.Release<0 || t<retreat.Release);
+            if(retreat?.Press==t && push==null)
+                throw new ArgumentException("Missing preceding body overlap.");
+            if(!walking && v==0 && push==null && !backing && peerState==0)
             {
                 clock=Next(this,state,delay==0?0:clock);
                 air=Next(peer,0,air);
+                peerTime++;
                 continue;
             }
             var stride=step;
@@ -138,10 +161,30 @@ public sealed partial class SourceActualNeutralProgram
             x=SourceFloat32.Add(x,fighter.Facing==1?dx:SourceFloat32.Negate(dx));
             v=stride.VelocityAfterX;
             clock=Next(this,state,clock);
-            air=Next(peer,0,air);
+            if(backing)
+            {
+                if(peerState==0)peerTime=0;
+                var walk=peer._walk.Execute(new(peerTime,peerAnim,air-peer.Duration(peerAnim),peerSpeed,true),true,false);
+                var strideBack=peer._walk.AdvanceStandPhysics(walk,Bits(1));
+                peerState=20;
+                peerAnim=walk.Animation;
+                air=walk.AnimTime+peer.Duration(peerAnim);
+                peerSpeed=strideBack.VelocityAfterX;
+                uint move=strideBack.LocalDisplacementX;
+                y=SourceFloat32.Add(y,opponent.Facing==1?move:SourceFloat32.Negate(move));
+            }
+            else if(peerState==20)
+            {
+                // The authenticated receiver's State 0 explicitly clears X
+                // on PrevStateNo=20. The live action still executes the CNS.
+                peerSpeed=0;
+                peerState=peerAnim=peerTime=air=0;
+            }
+            air=Next(peer,peerAnim,air);
+            peerTime++;
             if(!recheck)continue;
             var a=fighter with{PositionX=x,State=state,Animation=state,AirTime=clock};
-            var b=opponent with{PositionX=y,State=0,Animation=0,AirTime=air};
+            var b=opponent with{PositionX=y,State=peerState,Animation=peerAnim,AirTime=air};
             push=a.Facing==1?ResolvePush(this,peer,ref a,ref b):ResolvePush(peer,this,ref b,ref a);
             x=a.PositionX;
             y=b.PositionX;
@@ -153,8 +196,10 @@ public sealed partial class SourceActualNeutralProgram
             if(fighter.State!=current || fighter.Animation!=current || fighter.AirTime!=clock ||
                live!.LastDirection!=(held?1:0) || fighter.PreviousState!=(held?0:20) ||
                fighter.Time!=(held?end-motion.End:end-forward-1) || fighter.VelocityX!=v ||
-               fighter.PositionX!=x || opponent.PositionX!=y || opponent.VelocityX!=0 ||
-               opponent.State!=0 || opponent.Time!=end-run.Returned || opponent.Animation!=0 || opponent.AirTime!=air || sequence.Push!=push)
+               fighter.PositionX!=x || opponent.PositionX!=y || opponent.VelocityX!=peerSpeed ||
+               opponent.State!=peerState || opponent.Time!=peerTime || opponent.Animation!=peerAnim ||
+               retreat!=null && opponent.PreviousState!=(peerState==20?0:20) ||
+               opponent.AirTime!=air || sequence.Push!=push)
                 throw new ArgumentException("Recovered walk or push drift.");
             return;
         }

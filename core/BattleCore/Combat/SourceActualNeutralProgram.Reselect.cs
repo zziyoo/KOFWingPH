@@ -60,7 +60,8 @@ public sealed partial class SourceActualNeutralProgram
             var key=left.HasQuietSource?keys.Player1:keys.Player2;
             var other=left.HasQuietSource?keys.Player2:keys.Player1;
             var forward=walker.Facing==1?InputBits.Right:InputBits.Left;
-            if(other!=0 || key!=0 && key!=InputBits.LightPunch &&
+            if(other!=(sequence.Withdrawal is {Release:-1}?forward:0) ||
+               key!=0 && key!=InputBits.LightPunch &&
                (key!=forward || walker.State!=20 || keys.Frame-path.End>=ApproachSamples))
                 throw new ArgumentException("Unlinked second approach.");
         }
@@ -136,12 +137,14 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
         var sequence=chain.Sequence with{Last=last,Push=step.BodyPush};
-        // Only the first uninterrupted approach to a recovered, stationary
+        // Only the first uninterrupted approach to a recovered
         // opponent can displace that opponent's origin. Other profiles retain
         // the original no-push contract, even on a release tick.
         if(sequence.CanRunBrake && step.BodyPush!=null && a.Pursuit?.Run?.Far is {ActiveTick:>0} &&
            (!sequence.CanPushRecheck || sequence.Neutral is not {End:>=0} path || last!.Frame>=path.End ||
-            (first.HasQuietSource?b:a) is not {State:0,VelocityX:0}))
+            (first.HasQuietSource?b:a) is not {State:0,VelocityX:0} &&
+            !(sequence.Withdrawal is {Release:-1} &&
+              (first.HasQuietSource?b:a) is {State:20,Animation:21})))
             throw new ArgumentException("Unlinked ground push after pursuit.");
         // Reject an unlinked origin on the button itself, before exposing
         // the selection, its commands or requests to the session.

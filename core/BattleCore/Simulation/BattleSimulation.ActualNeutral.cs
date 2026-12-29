@@ -36,7 +36,8 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasPushRecheck!=second.HasPushRecheck ||
+        if(first.HasGroundSeparation!=second.HasGroundSeparation ||
+           first.HasPushRecheck!=second.HasPushRecheck ||
            first.HasRunBrake!=second.HasRunBrake ||
            first.HasActiveIntercept!=second.HasActiveIntercept || first.HasThirdScan!=second.HasThirdScan || first.HasWalkIntercept!=second.HasWalkIntercept || first.HasRunWhiff!=second.HasRunWhiff || first.HasAirBrake!=second.HasAirBrake || first.HasAirPush!=second.HasAirPush || first.HasAirIntercept!=second.HasAirIntercept || first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
@@ -196,7 +197,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanPushRecheck==true)!=source.HasPushRecheck ||
+        if((opening?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)!=source.HasGroundSeparation ||
+           (opening?.Cast?.Chain?.Sequence?.CanPushRecheck==true)!=source.HasPushRecheck ||
            (opening?.Cast?.Chain?.Sequence?.CanRunBrake==true)!=source.HasRunBrake ||
            (opening?.Cast?.Chain?.Sequence?.CanActiveIntercept==true)!=source.HasActiveIntercept ||
            (opening?.Cast?.Chain?.Sequence?.CanThirdScan==true)!=source.HasThirdScan ||
@@ -246,12 +248,14 @@ public sealed partial class BattleSimulation
         // Maintain horizontal history separately from the source guard's Down input.
         var leftKey=down || lower || pressLow?input.Player1&~InputBits.Down:input.Player1;
         var rightKey=down || lower || pressLow?input.Player2&~InputBits.Down:input.Player2;
-        if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right) &&
-           neutral is not {End:-1})
-            throw new ArgumentException("Unlinked retreat after directional recovery.");
         if((opening?.Cast?.Chain?.Sequence?.Release==true)!=source.HasRelease || (opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         if(opening?.Cast is {Chain:not null} repeated)
             source.ValidateRecast(second,repeated,a,b);
+        if(source.HasGroundSeparation && opening?.Cast is {} previous && neutral is {End:>=0})
+            opening=opening with{Cast=source.SampleWithdrawal(previous,a.Root,b.Root,input)};
+        if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right) &&
+           neutral is not {End:-1} && opening?.Cast?.Chain?.Sequence?.Withdrawal is not {Release:-1})
+            throw new ArgumentException("Unlinked retreat after directional recovery.");
         if(source.HasClose && ongoing==null)SourceActualNeutralProgram.SelectClose(ref source,ref second,opening!.Cast!,a.Root,b.Root,input);
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");

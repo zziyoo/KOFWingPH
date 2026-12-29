@@ -41,12 +41,16 @@ public sealed record SourceReplyRun(int First,int Second=-1,int Back=-1,SourceRu
     internal int Returned=>Impact?.Returned??Far?.Returned??-1;
     internal bool Running=>Second>=0 && Returned<0 && Far?.Walking!=true;
     internal bool RunInterrupted=>Impact!=null && (Release==null || Impact.HitBeforeBrake);
-    internal bool ValidHistory(SourceActualNeutralHostState h)
+    internal bool ValidHistory(SourceActualNeutralHostState h,SourceBackRun? withdrawal)
     {
         if(First<0 || First>=h.Frame || Second>=h.Frame || Back>=h.Frame)return false;
         int last=Release!=null?Release.Frame-1:Second<0?(Far?.FirstHold.Frame??First):Impact==null?h.Frame-1:Impact.Boundary.Frame-(Back>=0?1:0);
-        return h.LastForwardFrame==last && h.LastBackFrame==(Back>=0?Back:h.Root.Pursuit!.Edge!.Back) &&
-            h.LastDirection==(Back==h.Frame-1?-1:last==h.Frame-1?1:0);
+        // A later held interval supersedes only Back. The original FF and
+        // its release must still match the same physical input history.
+        int back=withdrawal==null?(Back>=0?Back:h.Root.Pursuit!.Edge!.Back):
+            (withdrawal.Release<0?h.Frame:withdrawal.Release)-1;
+        return h.LastForwardFrame==last && h.LastBackFrame==back &&
+            h.LastDirection==(back==h.Frame-1?-1:last==h.Frame-1?1:0);
     }
 }
 
