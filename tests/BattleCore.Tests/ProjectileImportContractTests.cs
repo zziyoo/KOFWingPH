@@ -1,0 +1,225 @@
+using System.Diagnostics;
+using System.Text.Json.Nodes;
+using NewKOF.BattleCore.Authoring;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Data;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Presentation;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+using static NewKOF.BattleCore.Input.InputBits;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class ProjectileImportContractTests
+{
+    private const int RespondAt = 15;
+    private const int Frames = 60;
+
+    private static async Task<FighterDefinition> Import(bool useAttackBox = false, bool unitDamage = false)
+    {
+        var temp = Directory.CreateTempSubdirectory("projectile-import-");
+        try
+        {
+            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage);
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    private static async Task<FighterDefinition> CompileAndLoad(string directory, bool useAttackBox, bool unitDamage)
+    {
+        string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+        string fixture = Path.Combine(root, "tests/fixtures/generic-import/interactions");
+        string policyPath = Path.Combine(directory, "policy.json");
+        string output = Path.Combine(directory, "generated");
+        var policy = JsonNode.Parse(File.ReadAllText(Path.Combine(fixture, "policy.json")))!;
+        var rules = policy["projectileInteractions"]!;
+        if (useAttackBox) rules["projectiles"]![0]!["clashBoxSource"] = "attack";
+        if (unitDamage) rules["responses"]![0]!.AsObject().Remove("reflectionDamageMultiplier");
+        File.WriteAllText(policyPath, policy.ToJsonString());
+
+        var start = new ProcessStartInfo("python")
+        {
+            WorkingDirectory = Path.Combine(root, "tools/MugenImporter"),
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            ArgumentList =
+            {
+                "-B", "-m", "mugen_importer.combat", "--source", Path.Combine(fixture, "sample.cns"),
+                "--air", Path.Combine(fixture, "sample.air"), "--policy", policyPath,
+                "--fighter-id", "WaveProbe", "--visual-id", "wave-probe", "--output", output
+            }
+        };
+        using var cli = Process.Start(start)!;
+        var stdout = cli.StandardOutput.ReadToEndAsync();
+        var stderr = cli.StandardError.ReadToEndAsync();
+        await cli.WaitForExitAsync();
+        Assert.True(cli.ExitCode == 0, (await stdout) + (await stderr));
+
+        string Read(string file) => File.ReadAllText(Path.Combine(output, file));
+        var report = JsonNode.Parse(Read("import-report.json"))!;
+        Assert.True(report["gaps"]!.AsArray().Count == 0, report["gaps"]!.ToJsonString());
+        Assert.Empty(report["unroutedStates"]!.AsArray());
+        string json = Read("fighter.json");
+        var fighter = FighterDataLoader.LoadDocument(json, "WaveProbe").Definition;
+        Assert.True(FighterAuthoring.Load(json, "WaveProbe").Ok);
+        var binding = SpriteBinding.Parse(Read("binding.json"), "wave-probe");
+        Assert.Equal(2, fighter.Moves.Count);
+        var cast = Assert.Single(fighter.Moves, move => move.Projectiles.Count != 0);
+        var respond = Assert.Single(fighter.Moves, move => move.Reversals.Count != 0);
+        var wave = Assert.Single(cast.Projectiles);
+        Assert.Equal(200, binding.Clips[binding.ResolveClip("idle", cast.MoveId, "Active")].Action);
+        Assert.Equal(210, binding.Clips[binding.ResolveClip("idle", respond.MoveId, "Active")].Action);
+        Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
+        Assert.Equal((5, 90), (cast.StartupFrames, wave.LifetimeFrames));
+        Assert.Empty(respond.Attacks);
+        var reversal = Assert.Single(respond.Reversals);
+        Assert.Equal((1, 8, ProjectileResponse.Reflect), (reversal.FirstFrame, reversal.LastFrame, reversal.ProjectileResponse));
+        Assert.Equal(unitDamage ? 1m : 1.5m, reversal.ReflectionDamageMultiplier);
+        Assert.Equal(2, wave.Interaction!.MaxReflections);
+        if (!useAttackBox)
+        {
+            var spans = wave.Timeline!.HitSpans;
+            Assert.Equal(2, spans.Count);
+            Assert.Equal((1, 9, 10, 89), (spans[0].FirstFrame, spans[0].LastFrame, spans[1].FirstFrame, spans[1].LastFrame));
+            Assert.All(spans, s => Assert.Equal(new FixedRect(-14, 14, -14, 14), s.LocalHitbox));
+            Assert.Equal(new FixedRect(-8, 16, -8, 8), spans[0].ClashHitbox ?? wave.Interaction.ClashHitbox);
+            Assert.Equal(new FixedRect(-8, 36, -8, 8), spans[1].ClashHitbox ?? wave.Interaction.ClashHitbox);
+        }
+        return fighter;
+    }
+
+    private static FrameInput Input(int frame, int caster)
+    {
+        var cast = frame == 0 ? LightKick : None;
+        var response = frame == RespondAt ? HeavyPunch : None;
+        return caster == 0 ? new(frame, cast, response) : new(frame, response, cast);
+    }
+
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(1, false, false)]
+    [InlineData(0, false, true)]
+    [InlineData(0, true, false)]
+    public async Task ImportedBoxesDetermineWhetherTheResponseCanReachTheWave(int caster, bool useAttackBox, bool unitDamage)
+    {
+        var fighter = await Import(useAttackBox, unitDamage);
+        var roster = new FightRoster(fighter, fighter, usePlayerRecoveryRules: true);
+        var match = new MatchSession(new MatchRules(), (_, _) => roster);
+        match.StartMatch();
+        var initial = BattleCheckpoint.Write(match.CurrentBattleState!);
+        var live = new List<BattleStepResult>();
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            var input = Input(frame, caster);
+            match.RoundInputBuffer.Sample(input.Player1, input.Player2);
+            match.StepExact(1, match.RoundInputBuffer);
+            live.Add(match.CurrentRound!.LastCommittedStep!);
+        }
+        Assert.True(match.IsFrameSyncIntact);
+        int defender = 1 - caster;
+        int owner = useAttackBox ? caster : defender;
+        int damage = useAttackBox || unitDamage ? 40 : 60;
+        var events = live.SelectMany(step => step.Events).ToArray();
+        var hit = Assert.Single(events, e => e.Type == BattleEventType.ProjectileHit);
+        Assert.Equal((owner, 1 - owner, damage), (hit.SourceFighterId, hit.TargetFighterId, hit.Amount));
+        var impact = live[hit.Frame].State;
+        Assert.Equal(0, impact.Fighter(owner).HitstopRemainingFrames);
+        Assert.Equal(3, impact.Fighter(1 - owner).HitstopRemainingFrames);
+        Assert.True(Assert.Single(impact.Projectiles).HasContact);
+        Assert.Empty(live[hit.Frame + 1].State.Projectiles);
+        var final = live[^1].State;
+        Assert.Equal(1000, final.Fighter(owner).Health);
+        Assert.Equal(1000 - damage, final.Fighter(1 - owner).Health);
+        Assert.Equal(useAttackBox ? 50 : 32, final.Fighter(caster).Power);
+        Assert.Equal(useAttackBox ? 12 : 30, final.Fighter(defender).Power);
+        Assert.Empty(final.Projectiles);
+        if (useAttackBox)
+        {
+            // Clsn1 reaches the response area only after the active window closes.
+            Assert.DoesNotContain(events, e => e.Type == BattleEventType.ProjectileReflected);
+            return;
+        }
+
+        var reflect = Assert.Single(events, e => e.Type == BattleEventType.ProjectileReflected);
+        Assert.Equal((defender, caster, 0), (reflect.SourceFighterId, reflect.TargetFighterId, reflect.Amount));
+        var returned = live[reflect.Frame].State;
+        Assert.Equal((20, 0), (returned.Fighter(caster).Power, returned.Fighter(defender).Power));
+        var shot = Assert.Single(returned.Projectiles);
+        Assert.Equal((defender, caster, 1), (shot.OwnerFighterId, shot.DefinitionOwner, shot.ReflectionCount));
+        Assert.Equal(FixedPoint.FromInt(caster == 0 ? -6 : 6), shot.VelocityX);
+        Assert.Equal(defender == 0 ? Facing.Right : Facing.Left, shot.SpawnFacing);
+        Assert.Equal(unitDamage ? (int?)null : 1_500_000, shot.ReflectionDamageUnits);
+        if (!unitDamage)
+            ReplayCorrectedAndRestored(roster, live, returned, caster);
+
+        match.RestartMatch();
+        match.StepExact(returned.Frame, frame => Input(frame, caster));
+        Assert.Equal(BattleCheckpoint.Write(returned), BattleCheckpoint.Write(match.CurrentBattleState!));
+        match.RestartMatch();
+        Assert.Empty(match.RoundInputBuffer.History);
+        Assert.Equal(initial, BattleCheckpoint.Write(match.CurrentBattleState!));
+    }
+
+    private static void ReplayCorrectedAndRestored(FightRoster roster, List<BattleStepResult> live,
+        BattleState returned, int caster)
+    {
+        var before = BattleCheckpoint.Write(live[RespondAt - 1].State);
+        var prediction = BattleCheckpoint.Read(before);
+        var sim = new BattleSimulation(roster);
+        while (prediction.Frame < Frames)
+            prediction = sim.Step(prediction, FrameInput.Empty(prediction.Frame)).State;
+        Assert.Equal((1000, 960), (prediction.Fighter(caster).Health, prediction.Fighter(1 - caster).Health));
+        Assert.Equal((50, 12), (prediction.Fighter(caster).Power, prediction.Fighter(1 - caster).Power));
+
+        foreach (var bytes in new[] { before, BattleCheckpoint.Write(returned), BattleCheckpoint.WriteHistorical(returned) })
+        {
+            var state = BattleCheckpoint.Read(bytes);
+            Assert.Equal(BattleCheckpoint.Write(live[state.Frame - 1].State), BattleCheckpoint.Write(state));
+            var replay = new BattleSimulation(roster);
+            while (state.Frame < Frames)
+            {
+                var expected = live[state.Frame];
+                var actual = replay.Step(state, expected.Input);
+                Assert.Equal(expected.Events, actual.Events);
+                Assert.Equal(expected.EventAnchors, actual.EventAnchors);
+                Assert.Equal(expected.Contacts, actual.Contacts);
+                Assert.Equal(expected.ContactBoxes, actual.ContactBoxes);
+                Assert.Equal(BattleCheckpoint.Write(expected.State), BattleCheckpoint.Write(actual.State));
+                state = actual.State;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ImportedTimelineDetectsCrossingBetweenDisjointEndpoints()
+    {
+        var fighter = await Import();
+        var roster = new FightRoster(fighter, fighter);
+        var match = new MatchSession(new MatchRules(), (_, _) => roster);
+        match.StartMatch();
+        match.StepExact(7, frame => frame == 0 ? new FrameInput(0, LightKick, LightKick) : FrameInput.Empty(frame));
+        var live = match.CurrentBattleState!;
+        Assert.Equal(2, live.Projectiles.Count);
+        // Keep the imported definitions, clocks and identities. Cross from ±17 to ∓15
+        // in one tick so neither endpoint alone has positive-area overlap.
+        var fast = live.Projectiles.Select(p => p with
+        {
+            PositionX = p.OwnerFighterId == 0 ? -17 : 17,
+            VelocityX = p.OwnerFighterId == 0 ? 32 : -32
+        }).ToArray();
+        var state = new BattleState(live.Frame, live.Fighters, BattleState.CurrentStateVersion,
+            projectiles: fast, nextProjectileId: live.NextProjectileId);
+        var step = new BattleSimulation(roster).Step(state, FrameInput.Empty(state.Frame));
+        Assert.Single(step.Events, e => e.Type == BattleEventType.ProjectileClash);
+        Assert.Empty(step.State.Projectiles);
+        Assert.Empty(step.ContactBoxes);
+        Assert.All(step.State.Fighters, f => Assert.Equal((1000, 20), (f.Health, f.Power)));
+    }
+}
