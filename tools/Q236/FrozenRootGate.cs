@@ -10,6 +10,7 @@ public sealed class FrozenRootGate
     private readonly Dictionary<string,Dictionary<int,JsonElement>> rows;
     private readonly Dictionary<string,Frontier> current=new();
     private readonly SourceCrouchRootBankChain program;
+    private readonly RecoveryAbsenceProof? absence;
     private readonly SourceGroundNormalBodyProgram body;
     private int ticks,roots,draws,checks,restores,refuses,mutants,targetMutants;
     public sealed record Handoff(string Route,int Tick,SourceCrouchExchangeAttackFacts Attack,bool[] Known,bool[] FloatKnown,SourceCrouchRootBankChain.QuietCarry Receiver,int FinalSeed,int AttackerPower,int ReceiverPower);
@@ -26,9 +27,9 @@ public sealed class FrozenRootGate
     {var vi=A(oracle,"var");var vf=U(oracle,"fvarBits");for(int i=0;i<60;i++)if(b.Vars[i] is int v)Eq(v,vi[i],id+" var"+i);for(int i=0;i<40;i++)if(b.Floats[i] is float v)Eq(Bits(v),vf[i],id+" float"+i);}
     private SourceCrouchRootBankChain.QuietCarry Body(SourceGroundNormalResult a,bool[] known,int seed,string id,bool[]? floats=null)
     {Eq(a.Seed,seed,id+" no frozen body RNG");Eq(a.RngDraws.Length,0,id+" no frozen positive draw");return new(a.Bank.Vars.Select((v,i)=>known[i]?(int?)v:null).ToArray(),a.Bank.Floats.Select((v,i)=>floats==null||floats[i]?(float?)v:null).ToArray(),[],a.Seed);}
-    public FrozenRootGate(string path,SourceCrouchRootBankChain p,SourceGroundNormalBodyProgram b)
+    public FrozenRootGate(string path,SourceCrouchRootBankChain p,SourceGroundNormalBodyProgram b,RecoveryAbsenceProof? absence=null)
     {
-        program=p;body=b;var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"f0c492bf6dc4d79f15457d9448a9b547479ed20f2dacc6db80d0ad4ec23b21e2","exact frozen projection");
+        this.absence=absence;program=p;body=b;var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"f0c492bf6dc4d79f15457d9448a9b547479ed20f2dacc6db80d0ad4ec23b21e2","exact frozen projection");
         using var d=JsonDocument.Parse(raw);Eq(N(d.RootElement,"rounds"),2,"independent captures");rows=d.RootElement.GetProperty("cases").EnumerateArray().ToDictionary(x=>S(x,"route"),x=>x.GetProperty("ticks").EnumerateArray().ToDictionary(t=>N(t,"tick"),t=>t.Clone()));Eq(rows.Count,24,"actual contact routes");
     }
     public void Begin(string route,DueRootHandoff due,SourceCrouchExchangeStep step)
@@ -58,7 +59,9 @@ public sealed class FrozenRootGate
             Eq(a,B(n,"frozen"),id+" scheduler");Eq(a?ex.Pause:0,N(n,"hitPause"),id+" pause");Eq(a?ex.ContactAge:0,N(n,"contact"),id+" contact latch");Eq(a&&ex.Outcome==1?ex.ContactAge:0,N(n,"hit"),id+" hit latch");Eq(a&&ex.Outcome==2?ex.ContactAge:0,N(n,"blocked"),id+" guard latch");
             float x=a?cursor.AttackX:rx.X,px=a?rx.X:cursor.AttackX;var v=U(n,"xyvvBits");var pv=U(peer,"xyvvBits");Eq(Bits(x),v[0],id+" position");Eq(Bits(px),pv[0],id+" peer position");Eq(v[1],0u,id+" shake y");Eq(pv[1],0u,id+" peer shake y");
             var f=new SourceCrouchRootBankFacts(state,N(n,"prev"),time,anim,a?body.AnimTime(attack.Anim,attack.Air):N(n,"animTime"),type,move,false,face,x,0,BitConverter.UInt32BitsToSingle(v[2]),BitConverter.UInt32BitsToSingle(v[3]),life,power,seed,old.Vars.Select(v=>v??0).ToArray(),old.Floats.Select(v=>v??0).ToArray(),ps,pt,ptype,pm,false,pl,px,0,BitConverter.UInt32BitsToSingle(pv[3]),pre1.GetProperty("names").EnumerateArray().Select(x=>x.GetString()!).ToArray(),old.Vars.Select(v=>v.HasValue).ToArray(),old.Floats.Select(v=>v.HasValue).ToArray());
-            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,ex.Ledger.Active?.Id??throw new Exception("No active source HitDef"),0,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake,a?prev.MeterUpperBound:null);
+            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,ex.Ledger.Active?.Id??throw new Exception("No active source HitDef"),0,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake,a?prev.MeterUpperBound:null);bool recZero=!a&&absence?.Covers(route,ex.Tick,seat)==true;
+            if(recZero){Eq(old.Vars[4],0,id+" proven receiver prior recovery latch");ctx=ctx with{RecoveryHelperZero=true};}
+
             if(a)Eq(f.AnimTime,N(n,"animTime"),id+" authored attack clock");Eq(N(prior,"pendingDamage"),0,id+" contact debt consumed");Eq(Bits(ctx.OwnHitX),Bits(prior.GetProperty("hitX").GetSingle()),id+" carried hit velocity");Eq(N(prior,"shake"),ctx.OwnHitShake,id+" actual pre-shake clock");
             Eq(A(z,"sites1").Contains(95),false,id+" explicit detector no-copy");
             var (r,carry,maybe)=program.ExecuteFrozenContinuation(f,ctx,ex.Pause,true);
@@ -78,7 +81,7 @@ public sealed class FrozenRootGate
             var dd=z.GetProperty("draws").EnumerateArray().ToArray();Eq(r.Draws.Length,dd.Length,id+" draws");for(int i=0;i<dd.Length;i++){Eq(r.Draws[i].Before,dd[i][1].GetInt32(),id+" seed before");Eq(r.Draws[i].After,dd[i][2].GetInt32(),id+" seed after");}draws+=dd.Length;
             var late=A(z,"sites1");Eq(carry.Writes.All(late.Contains),true,id+" definite late sites");Eq(late.All(k=>carry.Writes.Contains(k)||maybe.Contains(k)),true,id+" observed late sites");
             Eq(carry.Seed,N(entry,"rng"),id+" actual body seed");Bank(carry,entry,id+" derived body input");Eq(r.Power,N(entry,"power"),id+" actual positive power");string im=L(Enumerable.Range(0,60).Where(i=>!carry.Vars[i].HasValue));
-            Eq(a?im is "1,36,37" or "36,37":im==(state is 150 or 152?"3,4,36,37":"4,36,37"),true,id+" bounded unresolved integer mask="+im);
+            Eq(a?im is "1,36,37" or "36,37":im==(state is 150 or 152?recZero?"3,36,37":"3,4,36,37":recZero?"36,37":"4,36,37"),true,id+" bounded unresolved integer mask="+im);if(recZero)Eq(carry.Vars[4],0,id+" derived receiver recovery latch");
             string fm=L(Enumerable.Range(0,40).Where(i=>!carry.Floats[i].HasValue));
             Eq(a?fm==(ex.Outcome==1?"13":"10"):fm=="",true,id+" explicit helper40000-dependent float mask="+fm);
             if(a){Eq(attack.Once.Contains(ex.Outcome==1?5:4),true,id+" first-due persistent float writer already consumed");Eq(carry.Floats[15].HasValue,true,id+" opposite frozen guard operand known");}

@@ -11,6 +11,7 @@ public sealed class RecoveryRootGate
     private readonly Dictionary<string,FrozenRootGate.Frontier> current=new();
     private readonly ThawedRootGate thaw;
     private readonly SourceCrouchRootBankChain program;
+    private readonly RecoveryAbsenceProof? absence;
     private readonly SourceGroundNormalBodyProgram body;
     private readonly SourceCrouchAttackClock attackClock;
     private readonly SourceCrouchTripFlight tripProgram;
@@ -27,9 +28,9 @@ public sealed class RecoveryRootGate
     private void Refuse(Action act,string why){try{act();}catch(ArgumentException){refuses++;return;}throw new Exception(why+" unexpectedly admitted");}
     private void Bank(SourceCrouchRootBankChain.QuietCarry b,JsonElement oracle,string id)
     {var vi=A(oracle,"var");var vf=U(oracle,"fvarBits");for(int i=0;i<60;i++)if(b.Vars[i] is int v)Eq(v,vi[i],id+" var"+i);for(int i=0;i<40;i++)if(b.Floats[i] is float v)Eq(Bits(v),vf[i],id+" float"+i);}
-    public RecoveryRootGate(string path,ThawedRootGate f,SourceCrouchRootBankChain p,SourceGroundNormalBodyProgram b,SourceCrouchNormalSelector selector,SourceAuthoredPostureBodyProgram posture,SourceCrouchTripFlight trip)
+    public RecoveryRootGate(string path,ThawedRootGate f,SourceCrouchRootBankChain p,SourceGroundNormalBodyProgram b,SourceCrouchNormalSelector selector,SourceAuthoredPostureBodyProgram posture,SourceCrouchTripFlight trip,RecoveryAbsenceProof? absence=null)
     {
-        thaw=f;program=p;tripProgram=trip;body=b;attackClock=new(selector,b,new SourceAuthoredPostureHost(posture));var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"3e508579d0c7ed78f6b21d5a1656a5b84a7ef45fe0e38a54ca1bced29534adc1","exact thawed projection");
+        this.absence=absence;thaw=f;program=p;tripProgram=trip;body=b;attackClock=new(selector,b,new SourceAuthoredPostureHost(posture));var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"3e508579d0c7ed78f6b21d5a1656a5b84a7ef45fe0e38a54ca1bced29534adc1","exact thawed projection");
         using var d=JsonDocument.Parse(raw);Eq(N(d.RootElement,"rounds"),2,"independent captures");rows=d.RootElement.GetProperty("cases").EnumerateArray().ToDictionary(x=>S(x,"route"),x=>x.GetProperty("ticks").EnumerateArray().Where(t=>S(t.GetProperty("roots").EnumerateArray().Single(z=>N(z,"seat")!=S(x,"route")[0]-'0').GetProperty("pre"),"moveText")=="H").ToDictionary(t=>N(t,"tick"),t=>t.Clone()));Eq(rows.Count,24,"actual thaw routes");
     }
     public FrozenRootGate.Frontier Export(string route,int tick){var c=current[route.Replace(".log.gz","")];if(c.Tick+1!=tick)throw new ArgumentException("Non-contiguous H recovery frontier");return c;}
@@ -56,7 +57,9 @@ public sealed class RecoveryRootGate
             Eq(B(n,"frozen"),false,id+" thawed scheduler");Eq(N(n,"hitPause"),0,id+" pause");Eq(a?ex.ContactAge:0,N(n,"contact"),id+" contact latch");Eq(a&&ex.Outcome==1?ex.ContactAge:0,N(n,"hit"),id+" hit latch");Eq(a&&ex.Outcome==2?ex.ContactAge:0,N(n,"blocked"),id+" guard latch");
             float x=a?cursor.AttackX:rxpos,px=a?rxpos:cursor.AttackX;var v=U(n,"xyvvBits");var pv=U(peer,"xyvvBits");Eq(Bits(x),v[0],id+" position");Eq(Bits(px),pv[0],id+" peer position");Eq(v[1],Bits(a?0:ry),id+" y");Eq(pv[1],Bits(a?ry:0),id+" peer y");Eq(v[2],Bits(a?0:rvx),id+" vx");Eq(v[3],Bits(a?0:rvy),id+" vy");Eq(pv[2],Bits(a?rvx:0),id+" peer vx");Eq(pv[3],Bits(a?rvy:0),id+" peer vy");
             var f=new SourceCrouchRootBankFacts(state,N(n,"prev"),time,anim,a?body.AnimTime(attack.Anim,attack.Air):N(n,"animTime"),type,move,false,face,x,a?0:ry,a?0:rvx,a?0:rvy,life,power,seed,old.Vars.Select(v=>v??0).ToArray(),old.Floats.Select(v=>v??0).ToArray(),ps,pt,ptype,pm,pc,pl,px,a?ry:0,a?rvy:0,pre1.GetProperty("names").EnumerateArray().Select(x=>x.GetString()!).ToArray(),old.Vars.Select(v=>v.HasValue).ToArray(),old.Floats.Select(v=>v.HasValue).ToArray());
-            var ctx=new SourceCrouchDueContactContext(false,0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,prev.PersistentTargetHitId,0,a?0:rx.HitX,a?rx.HitX:0,0,a?prev.MeterUpperBound:null,0,true,a?rht:-1,a&&rx.Ground!=null?rx.Ground.Slide:null,a&&rx.Flight!=null?tripProgram.HitYAcceleration:null);
+            var ctx=new SourceCrouchDueContactContext(false,0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,prev.PersistentTargetHitId,0,a?0:rx.HitX,a?rx.HitX:0,0,a?prev.MeterUpperBound:null,0,true,a?rht:-1,a&&rx.Ground!=null?rx.Ground.Slide:null,a&&rx.Flight!=null?tripProgram.HitYAcceleration:null);bool recZero=!a&&absence?.Covers(route,ex.Tick,seat)==true;
+            if(recZero){Eq(old.Vars[4],0,id+" proven receiver prior recovery latch");ctx=ctx with{RecoveryHelperZero=true};}
+
             if(a)Eq(f.AnimTime,N(n,"animTime"),id+" authored attack clock");if(a)Eq(L(A(prior,"targetIds")),ex.Ledger.ReceiverId.ToString(System.Globalization.CultureInfo.InvariantCulture),id+" persistent root target relation, distinct from HitDef ledger");Eq(N(prior,"pendingDamage"),0,id+" contact debt consumed");Eq(Bits(ctx.OwnHitX),Bits(prior.GetProperty("hitX").GetSingle()),id+" carried hit velocity");Eq(N(prior,"shake"),ctx.OwnHitShake,id+" actual pre-shake clock");Eq(N(prior,"hitTime"),a?-1:rht,id+" actual pre-hit clock");Eq(A(z,"sites1").Contains(95),false,id+" explicit detector no-copy");
             var (r,carry,maybe)=program.ExecutePaidRecovery(f,ctx,a,true);
             Refuse(()=>program.ExecutePaidRecovery(f,ctx,a,false),id+" no detector boundary");
@@ -71,7 +74,7 @@ public sealed class RecoveryRootGate
             var dd=z.GetProperty("draws").EnumerateArray().ToArray();Eq(r.Draws.Length,dd.Length,id+" draws");for(int i=0;i<dd.Length;i++){Eq(r.Draws[i].Before,dd[i][1].GetInt32(),id+" seed before");Eq(r.Draws[i].After,dd[i][2].GetInt32(),id+" seed after");}draws+=dd.Length;
             var late=A(z,"sites1");Eq(carry.Writes.All(late.Contains),true,id+" definite late sites");Eq(late.All(k=>carry.Writes.Contains(k)||maybe.Contains(k)),true,id+" observed late sites");Eq(carry.Seed,N(entry,"rng"),id+" actual body seed");Bank(carry,entry,id+" derived body input");Eq(r.Power,N(entry,"power"),id+" actual positive power");
             string im=L(Enumerable.Range(0,60).Where(i=>!carry.Vars[i].HasValue));
-            Eq(a?im is "1,36,37" or "36,37":(state is 151 or 153?im is "3,4,36,37" or "4,36,37":im=="4,36,37"),true,id+" explicitly bounded integer masks="+im);
+            Eq(a?im is "1,36,37" or "36,37":(state is 151 or 153?recZero?im is "3,36,37" or "36,37":im is "3,4,36,37" or "4,36,37":im==(recZero?"36,37":"4,36,37")),true,id+" explicitly bounded integer masks="+im);if(recZero)Eq(carry.Vars[4],0,id+" derived receiver recovery latch");
             string fm=L(Enumerable.Range(0,40).Where(i=>!carry.Floats[i].HasValue));
             Eq(a?fm==(ex.Outcome==1?"13":"10"):fm=="",true,id+" only helper-dependent float masks="+fm);
             foreach(var (minus,yes,maybeSites,actual) in new[]{(-3,r.Fired3,r.Maybe3,A(z,"sites3")),(-2,r.Fired2,r.Maybe2,A(z,"sites2"))}){Eq(yes.All(k=>!program.DueTraceSite(minus,k)||actual.Contains(k)),true,id+" definite sites additional="+L(yes.Where(k=>program.DueTraceSite(minus,k)).Except(actual)));Eq(actual.All(k=>yes.Contains(k)||maybeSites.Contains(k)),true,id+" missing sites="+L(actual.Except(yes).Except(maybeSites)));}

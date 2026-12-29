@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
     float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
     int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands,bool[]? PriorKnown=null,bool[]? PriorFloatKnown=null);
-public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake,float? MeterUpperBound=null,int? PeerHitShake=null,bool? PeerClearEdges=null,int? PeerHitTime=null,int? PeerSlideTime=null,float? PeerHitYAcceleration=null);
+public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake,float? MeterUpperBound=null,int? PeerHitShake=null,bool? PeerClearEdges=null,int? PeerHitTime=null,int? PeerSlideTime=null,float? PeerHitYAcceleration=null,bool RecoveryHelperZero=false);
 public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
 
 /// <summary>Conservative original quiet crouch negative-stage bank execution.
@@ -156,6 +156,13 @@ public sealed class SourceCrouchRootBankChain
         if(k=="group")return Bool(Group(a,c,v=="&&",conditional));
         if(k=="assign"){Need(Is(a[0],"call","var")||Is(a[0],"call","fvar"),"Unproved assignment target");int slot=int.Parse(S(A(a[0])[0],"value"),CultureInfo.InvariantCulture);return c.Write(S(a[0],"value")=="fvar",slot,E(1),conditional);}
         if(k=="redirect"){
+            // Exact receiver command-helper recovery dependency. The admitted
+            // caller has proven x+a never recognized from initial input,
+            // including helper birth with zero bank and both var(6) writers.
+            if(c.Due?.RecoveryHelperZero==true&&c.Site==36&&Is(a[0],"call","helper")&&Is(A(a[0])[0],"number","99999")&&Is(a[1],"call","var")&&Is(A(a[1])[0],"number","6")){
+                Need(I(c.Bank(false,59)) is -1 or 0&&!c.Facts.Commands.Contains("recovery",StringComparer.Ordinal),"Unproved human recovery absence");
+                return 0;
+            }
             if(c.Due is {TargetCount:1} target&&(Is(a[0],"symbol","target")||Is(a[0],"call","target")&&I(Eval(A(a[0])[0],c,conditional,depth+1))==target.TargetHitId))return Peer(a[1],c);
             if(Is(a[0],"symbol","enemy")||Is(a[0],"symbol","enemynear")||
                 (Is(a[0],"call","enemy")||Is(a[0],"call","enemynear"))&&I(Eval(A(a[0])[0],c,conditional,depth+1))==0)return Peer(a[1],c);

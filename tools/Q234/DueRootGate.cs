@@ -8,6 +8,7 @@ public sealed record DueRootHandoff(SourceCrouchExchangeAttackFacts Attack,bool[
 public sealed class DueRootGate
 {
     private readonly SourceCrouchRootBankChain program;
+    private readonly RecoveryAbsenceProof? absence;
     private readonly Dictionary<string,SourcePrecontactFrontier> frontiers;
     private readonly SourceCrouchReceiverSequence chain;
     private readonly SourceGroundNormalBodyProgram body;
@@ -21,9 +22,9 @@ public sealed class DueRootGate
     private static string L<T>(IEnumerable<T>x)=>string.Join(',',x);
     private void Eq<T>(T a,T b,string why){if(!EqualityComparer<T>.Default.Equals(a,b))throw new Exception($"{why}: expected {b}, got {a}");checks++;}
     private void Refuse(Action action,string reason){try{action();}catch(ArgumentException){rejects++;return;}throw new Exception(reason+" accepted");}
-    public DueRootGate(string path,SourceCrouchRootBankChain p,Dictionary<string,SourcePrecontactFrontier> f,SourceCrouchReceiverShake shake,SourceCrouchReceiverSequence c,SourceGroundNormalBodyProgram b)
+    public DueRootGate(string path,SourceCrouchRootBankChain p,Dictionary<string,SourcePrecontactFrontier> f,SourceCrouchReceiverShake shake,SourceCrouchReceiverSequence c,SourceGroundNormalBodyProgram b,RecoveryAbsenceProof? absence=null)
     {
-        program=p;frontiers=f;chain=c;body=b;
+        this.absence=absence;program=p;frontiers=f;chain=c;body=b;
         var raw=File.ReadAllBytes(path);
         Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"a10a63b72021cddd375b84a687fe298b0fd5f531f11d841d274389c1d8ef0e23","exact two native first-due observations");
         using var d=JsonDocument.Parse(raw);
@@ -69,7 +70,9 @@ public sealed class DueRootGate
             var f=new SourceCrouchRootBankFacts(state,N(n,"prev"),time,anim,a?body.AnimTime(attack.Anim,attack.Air):N(n,"animTime"),type,move,false,face,x,0,BitConverter.UInt32BitsToSingle(v[2]),BitConverter.UInt32BitsToSingle(v[3]),life,power,seed,
                 old.Vars.Select(v=>v??0).ToArray(),old.Floats.Select(v=>v??0).ToArray(),peerState,peerTime,peerType,peerMove,false,peerLife,px,0,BitConverter.UInt32BitsToSingle(pv[3]),expected.GetProperty("names").EnumerateArray().Select(x=>x.GetString()!).ToArray(),old.Vars.Select(v=>v.HasValue).ToArray(),old.Floats.Select(v=>v.HasValue).ToArray());
             if(a)Eq(f.AnimTime,N(n,"animTime"),id+" source-owned attacker animation clock");
-            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&pend.Outcome==1?ex.ContactAge:0,a&&pend.Outcome==2?ex.ContactAge:0,a?1:0,receipt.Hit.Id,a?0:pend.Damage,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake);
+            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&pend.Outcome==1?ex.ContactAge:0,a&&pend.Outcome==2?ex.ContactAge:0,a?1:0,receipt.Hit.Id,a?0:pend.Damage,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake);bool recZero=!a&&absence?.Covers(route,ex.Tick,seat)==true;
+            if(recZero){Eq(old.Vars[4],0,id+" proven receiver prior recovery latch");ctx=ctx with{RecoveryHelperZero=true};}
+
             Eq(ctx.OwnDamage,N(prior,"pendingDamage"),id+" computed pending damage");
             Eq(BitConverter.SingleToUInt32Bits(ctx.OwnHitX),BitConverter.SingleToUInt32Bits(prior.GetProperty("hitX").GetSingle()),id+" computed hit velocity");
             Eq(A(z,"sites1").Contains(95),false,id+" exterior detector no-copy boundary");
@@ -92,7 +95,7 @@ public sealed class DueRootGate
             Eq(actualLate.All(k=>carry.Writes.Contains(k)||maybeLate.Contains(k)),true,id+" actual late writes covered");
             Eq(maybeLate.All(k=>k is 47 or 50 or 54),true,id+" only bounded helper-dependent var3 late guard");
             string mask=L(Enumerable.Range(0,60).Where(i=>!carry.Vars[i].HasValue));
-            Eq(a?mask is "1,36,37" or "36,37":mask==(state is 150 or 152?"3,4,36,37":"4,36,37"),true,id+" explicit unresolved bank mask="+mask);
+            Eq(a?mask is "1,36,37" or "36,37":mask==(state is 150 or 152?recZero?"3,36,37":"3,4,36,37":recZero?"36,37":"4,36,37"),true,id+" explicit unresolved bank mask="+mask);if(recZero)Eq(carry.Vars[4],0,id+" derived receiver recovery latch");
             foreach(var (minus,yes,maybe,actual) in new[]{(-3,r.Fired3,r.Maybe3,A(z,"sites3")),(-2,r.Fired2,r.Maybe2,A(z,"sites2"))}){Eq(yes.All(k=>!program.DueTraceSite(minus,k)||actual.Contains(k)),true,id+" actual definite negative sites extra="+L(yes.Where(k=>program.DueTraceSite(minus,k)).Except(actual))+" expected="+L(actual));Eq(actual.All(k=>yes.Contains(k)||maybe.Contains(k)),true,id+" observed negative sites missing="+L(actual.Except(yes).Except(maybe)));}
             Eq(r.Seed,N(expected,"rng"),id+" computed root seed");
             var es=A(expected,"var");var ef=U(expected,"fvarBits");
