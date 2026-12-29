@@ -7,7 +7,11 @@ public sealed record SourceLaunchPush(int Frame,SourceBodyPush Before,uint Attac
 
 // Times are physical input or StateDef boundaries. Raised (Down up)
 // and Released (Back up) remain separate on the parent receipt.
-public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1);
+public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardGap? Renewed {get;init;}
+}
 
 // An up edge followed by a new press during the same guard impact.
 // Released and Raised retain the final up edges, if any.
@@ -59,6 +63,7 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
         (DownGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
     internal bool BackAt(int frame)=>(Released<0 || frame<Released) &&
         (BackGap is not {} gap || frame<gap.Lift || frame>=gap.Press) &&
+        (Exit?.Renewed is not {} third || frame<third.Lift || frame>=third.Press) &&
         (Dash is not {} dash || frame<dash.Lift || frame>=dash.Press);
 }
 

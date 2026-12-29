@@ -44,6 +44,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanGuardRetake {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanGuardWalk {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanGuardMotion {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -66,7 +68,9 @@ public sealed partial record SourceRecast
            {BackStep:false,GuardStart:-1,GuardSample:{State:0} struck} &&
            (approach.BackAfterHit ? h.LastBackFrame!=struck.Frame+1 : h.LastBackFrame>=launch!.Start))
             throw new ArgumentException("Unbound shake input.");
-        if(Sequence.CanGuardWalk && !Sequence.CanGuardRetake || !Sequence.CanGuardWalk && approach?.Dash!=null ||
+        if(Sequence.CanGuardMotion && !Sequence.CanGuardWalk || approach?.Exit?.Renewed!=null &&
+           (!Sequence.CanGuardMotion || approach.BackClock==null) ||
+           Sequence.CanGuardWalk && !Sequence.CanGuardRetake || !Sequence.CanGuardWalk && approach?.Dash!=null ||
            Sequence.CanGuardRetake && !Sequence.CanGuardStart ||
            !Sequence.CanGuardRetake && approach?.BackClock!=null ||
            Sequence.CanGuardStart && !Sequence.CanContactRelease ||
@@ -128,7 +132,7 @@ public sealed partial record SourceRecast
                 if(n.Frame==reversal?.Entry)
                 {
                     if(n.Attacker==old.Seat || n.Earlier is not {Earlier:null} || n.State!=200 ||
-                       n.AttackerX!=reversal.Origin || n.DefenderX!=old.AttackerX || n.IdleAirTime!=1 || n.Frame>route.End)
+                       n.AttackerX!=reversal.Origin || n.DefenderX!=old.AttackerX || (!Sequence.CanGuardMotion || route.BackClock==null) && n.IdleAirTime!=1 || n.Frame>route.End)
                         throw new ArgumentException("Mismatched reversal entry.");
                     matched=true;
                 }

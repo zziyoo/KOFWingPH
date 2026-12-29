@@ -113,14 +113,14 @@ public sealed partial class SourceActualNeutralProgram
             if(Route.Exit==null)
             {
                 int end=leave+target._standingGuard!.Pose.Duration(140);
-                if(last>leave && Route.BackAt(leave+1) || !done && (last>=end || Route.Pose==null ||
+                if(FirstWalk(leave,last)>=0 || !done && (last>=end || Route.Pose==null ||
                    d.State!=140 || d.PreviousState!=130 || d.Time!=frame-leave || d.Animation!=140 ||
                    d.PositionX!=x || d.AirTime!=d.Time))
                     throw new ArgumentException("Wrong lifted return.");
                 return end;
             }
             var e=Route.Exit;
-            if(!target.HasGuardEdges || e.Start!=leave || e.Held!=-1 || e.Walk!=leave+1 ||
+            if(!target.HasGuardEdges || e.Start!=leave || e.Held!=-1 || e.Walk!=FirstWalk(leave,last) || e.Walk<0 ||
                !Route.BackAt(e.Walk) || last<e.Walk || Route.Pose!=null ||
                done!=(Route.Released>=0) || last-e.Walk+(done?0:1)>MaxRetreat)
                 throw new ArgumentException("Invalid guard walk boundary.");

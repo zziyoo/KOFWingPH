@@ -34,16 +34,15 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class RetreatLibrary(JsonElement d)
     {
+        internal bool FullControl;
         internal readonly int Site=d.GetProperty("site").GetInt32();
         internal readonly float Vx=d.GetProperty("speed")[0].GetSingle(),Vy=d.GetProperty("speed")[1].GetSingle();
         internal readonly uint Gravity=Bits(d.GetProperty("gravity").GetSingle());
     }
 
-    // The ordinary -1 runs before guard release. Only the nested -1 on
-    // recovery and the first controlled action can transfer to a backstep.
-    private static bool ReturnDecision(SourceLaunchRoute route,int tick)=>
-        route.Reversal is {Press:-1} w && (route.Guard is {Hit:-1,Reaction.State:151} ||
-            w.Return==tick-1 && route.Pose is {State:140,Time:1,Control:true});
+    private bool ReturnDecision(SourceLaunchRoute route,int tick)=>
+        route.Reversal is {Press:-1} && (route.Guard is {Hit:-1,Reaction.State:151} ||
+            StandingSlot(route,tick));
 
     internal bool GuardReturnEdge(SourceActualNeutralHostState h)
     {
@@ -54,7 +53,8 @@ public sealed partial class SourceActualNeutralProgram
            clock.Window!=BackTapWindow || route.Released<=route.GuardStart)return false;
         clock.Advance(h.Frame,true,false,out bool complete);
         if(complete)return route.BackGap!=null && ReturnDecision(route,h.Frame);
-        return route.BackGap==null && (route.Guard!=null || ReturnDecision(route,h.Frame));
+        return route.BackGap==null && (route.Guard!=null || ReturnDecision(route,h.Frame)) ||
+            HasGuardMotion && StandingSlot(route,h.Frame);
     }
 
     private sealed partial class LaunchPass
@@ -96,12 +96,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(Route.Released<0)Route=Route with{Released=frame};
                 return true;
             }
-            if(frame!=w.Return+1 || d.Time!=1 || Route.Released>=0 && Route.BackGap!=null)
-                throw new ArgumentException("Unlinked walk after recovery.");
-            if(Route.Released>=0)Route=Route with{BackGap=new(Route.Released,frame),Released=-1};
-            Route=Route with{Exit=new(w.Return,Walk:frame),Pose=null};
-            Transfer(ref d,20);
-            return true;
+            return StartWalk(ref d,w.Return);
         }
 
         private bool BeginDash(int site,JsonElement effect,ref SourceActualNeutralFrame f)
@@ -199,7 +194,7 @@ public sealed partial class SourceActualNeutralProgram
         private int ValidateDash(SourceActualNeutralFrame d,SourceGuardDash dash,int leave,int last,uint x)
         {
             if(Route.BackGap is not {} gap || dash.Lift<=gap.Press || dash.Lift>=dash.Press ||
-               dash.Press<leave || dash.Press>leave+1 || dash.Press>last || Route.Pose!=null ||
+               dash.Press<leave || dash.Press>last || dash.Press!=leave && FirstWalk(leave,last)!=dash.Press || Route.Pose!=null ||
                Route.Released>=0 && (Route.Released<=dash.Press || Route.Released>dash.Press+lib.Air[105].Durations[0]) ||
                Route.Released<0 && last>=dash.Press+lib.Air[105].Durations[0])
                 throw new ArgumentException("Invalid BB edges.");

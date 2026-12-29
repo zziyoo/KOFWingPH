@@ -195,8 +195,9 @@ public sealed partial class SourceActualNeutralProgram
             if(expected!=null && last>strike)expected=expected with{Paid=true};
             if(Data.First!=expected || block && last>=strike && expected==null && !target.HasContactRelease)
                 throw new ArgumentException("Low contact or payment drift.");
-            int release=Data.Press+lib.Air[400].Durations.Sum()+(expected?.Freeze??0);
-            int retired=release+1+lib.Low!.Durations[12];
+            int retired=actor.PeerIdleStart(Data);
+            if(target.HasGuardMotion && Route.BackClock!=null && Route.Reversal is {Entry:>=0} answer)
+                retired=Math.Max(retired,answer.Entry);
             if(target.HasContactRelease && last>=strike && expected==null)
                 CheckMiss(d,from,strike,last,done);
             if(expected is {} payment)
@@ -253,7 +254,7 @@ public sealed partial class SourceActualNeutralProgram
                     else
                     {
                         if(Route.Guard!=null)throw new ArgumentException("Unretired guard.");
-                        if(Route.BackGap?.Press>leave+(target.HasGuardWalk && Route.BackClock!=null?1:0) || Route.DownGap?.Press>leave)
+                        if(Route.BackGap?.Press>leave+(target.HasGuardWalk && Route.BackClock!=null?target.ControlWindow(Route,leave).Duration:0) || Route.DownGap?.Press>leave)
                             throw new ArgumentException("Re-press after guard impact.");
                         if(target.HasStandingReversal && r.State!=151)throw new ArgumentException("Standing impact required.");
                         if(Route.DownAt(leave))

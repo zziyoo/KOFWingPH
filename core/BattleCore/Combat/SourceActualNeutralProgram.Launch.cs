@@ -148,12 +148,19 @@ public sealed partial class SourceActualNeutralProgram
             // The first active element cannot precede the peer's return.
             // Both roots have run once. Resolve ordinary contacts *now*,
             // even when the first active element and that return coincide.
-            if(!receiver.HasReversal || a is not {State:0,PreviousState:12,AirTime:1} ||
+            if(!receiver.HasReversal || a is not {State:0,PreviousState:12} ||
+               a.AirTime!=attacker.ReplyAirTime(q,pair.Frame) ||
                d.CompletedLaunch?.Route?.Reversal?.Entry!=reply.EntryFrame ||
                reply.EntryFrame+receiver.FirstStrike().Tick<pair.Frame)
                 throw new ArgumentException("Unverified reversal handoff.");
-            var choice=new SourceNormalChoice(reply.EntryFrame,1-seat,d.State,d.PositionX,a.PositionX,a.AirTime,sequence.Last);
-            cast=cast with{Chain=chain with{Sequence=sequence with{Launch=null,Last=choice,Push=null}}};
+            // The common publisher owns entries made this action. Only a
+            // selection made before the receiver finished rising needs to
+            // be carried over from the live guard episode.
+            if(reply.EntryFrame<pair.Frame)
+            {
+                var choice=new SourceNormalChoice(reply.EntryFrame,1-seat,d.State,d.PositionX,a.PositionX,a.AirTime,sequence.Last);
+                cast=cast with{Chain=chain with{Sequence=sequence with{Launch=null,Last=choice,Push=null}}};
+            }
             var result=FinishMixed(first,second,pair,seat==0?a:d,seat==0?d:a,random,trace,true,true,true,true,null);
             return PublishSession(first,second,result,ref cast);
         }

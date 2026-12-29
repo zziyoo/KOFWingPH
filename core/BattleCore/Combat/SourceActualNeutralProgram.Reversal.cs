@@ -46,7 +46,7 @@ public sealed partial class SourceActualNeutralProgram
         host.LastBackFrame==(r.Released<0?host.Frame:r.Released)-1 &&
         IsolatedPunch(host.Frame,host.LastForwardFrame,-1) &&
         (r.Guard is {Hit:0 or -1} hit && (HasStandingReversal?hit.Reaction.State==151:hit.Reaction.State==153 && r.Released<0) ||
-         r.Pose is {State:140,Time:1,Control:true} && r.Reversal.Return==host.Frame-1);
+         StandingSlot(r,host.Frame));
 
     private sealed partial class LaunchPass
     {
@@ -82,7 +82,7 @@ public sealed partial class SourceActualNeutralProgram
         }
 
         internal bool CanAnswer(SourceActualNeutralFrame f)=>Seat(f)==Defender && f.State==140 &&
-            Route.Reversal is {Entry:-1} w && w.Press==frame && (_nested || w.Return==frame-1);
+            Route.Reversal is {Entry:-1} w && w.Press==frame && (_nested || target.StandingSlot(Route,frame));
 
         private void PrepareReversal(SourceActualNeutralFrame d,HashSet<string> input)
         {
@@ -109,7 +109,7 @@ public sealed partial class SourceActualNeutralProgram
             if(x)
             {
                 bool fresh=w.Press<0 && input.SetEquals([target.AttackEdge,target.AttackHold]);
-                if(!fresh || !(last || early || w.Return==frame-1 && d.State==140))
+                if(!fresh || !(last || early || target.StandingSlot(Route,frame) && d.State==140))
                     throw new ArgumentException("Outside verified reversal input window.");
                 Route=Route with{Reversal=w with{Press=frame}};
                 return;
@@ -161,7 +161,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(Route.Reversal is not {} w || d.Attack==null)return;
             int start=d.Attack.EntryFrame;
-            if(w.BodyDistance==null || w.Press!=start || start<w.Return || start>w.Return+1 || d.PreviousState!=140 ||
+            if(w.BodyDistance==null || w.Press!=start || start!=w.Return && !target.ControlWindow(Route,w.Return).Includes(start) || d.PreviousState!=140 ||
                d.State!=target.AttackState || d.Time!=frame-start+1 ||
                target.AtDistance(Math.Abs(F(Data.AttackerX)-F(d.PositionX)),actor)!=target)
                 throw new ArgumentException("Unlinked guard answer.");
@@ -203,7 +203,7 @@ public sealed partial class SourceActualNeutralProgram
             bool waiting=w.Press==-1 && last==leave;
             bool early=w.Press==leave-1;
             bool nested=w.Press==leave;
-            bool active=nested || w.Press==leave+1;
+            bool active=nested || target.ControlWindow(Route,leave).Includes(w.Press);
             if(w.Return!=leave || w.GotHit || w.PreviousControl!=(!active || nested && last==leave) ||
                !waiting && (!early && !active || w.Press>last) || w.Entry!=(active?w.Press:-1) ||
                w.DirectReads!=(waiting?0:early || nested?4:2) || w.NestedReads!=(nested?2:0) ||
@@ -215,7 +215,7 @@ public sealed partial class SourceActualNeutralProgram
                 ?target.StandingDistance((F(Data.AttackerX)-F(x))*d.Facing,actor.SourceFront):null))
                 throw new ArgumentException("Invalid guard reply distance.");
             if(!active)return false;
-            if(Route.Pose!=null || w.Entry+target._standard!.FirstStrike().Tick<retired ||
+            if(Route.Pose!=null || FirstWalk(leave,w.Entry)>=0 || w.Entry+target._standard!.FirstStrike().Tick<retired ||
                Route.End<0 && (last>=retired || d.PositionX!=x || d.Attack?.EntryFrame!=w.Entry))
                 throw new ArgumentException("Invalid normal overlap with rise.");
             if(Route.End<0)target.Validate(d);

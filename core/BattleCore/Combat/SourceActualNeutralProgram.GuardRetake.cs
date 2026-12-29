@@ -42,7 +42,7 @@ public sealed partial class SourceActualNeutralProgram
             var next=clock.Advance(frame,_back,button || Route.Reversal?.Press==frame-1,out bool doubleBack);
             if(doubleBack)
             {
-                if(!target.HasGuardWalk || !ReturnDecision(Route,frame) || Route.BackGap==null)
+                if(!target.HasGuardWalk || !target.ReturnDecision(Route,frame) || Route.BackGap==null)
                     throw new ArgumentException("Guard double Back is not linked.");
                 _doubleBack=true;
             }
@@ -66,6 +66,11 @@ public sealed partial class SourceActualNeutralProgram
                 if(Route.BackClock!=null || Route.Dash!=null)throw new ArgumentException("Unexpected guard clock.");
                 return false;
             }
+            if(Route.Exit?.Renewed is {} edge &&
+               (!target.HasGuardMotion || Route.BackGap is not {} prior || Route.Dash!=null ||
+                edge.Lift<=prior.Press || edge.Press<=edge.Lift || edge.Press!=Route.Exit.Walk ||
+                edge.Press>last || Route.Released>=0 && Route.Released<=edge.Press))
+                throw new ArgumentException("Overlapping Back edges.");
             if(Route.Dash is {} dash && (!target.HasGuardWalk || Route.BackGap==null ||
                 Route.Reversal is not {Return:>=0,Press:-1} || dash.Press>last || Route.Guard!=null))
                 throw new ArgumentException("Unbound dash history.");

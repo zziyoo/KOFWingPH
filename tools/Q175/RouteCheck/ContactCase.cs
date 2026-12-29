@@ -67,9 +67,29 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["far"]=new(9,593,611,610,611,592),
     };
 
+    internal static Dictionary<string,ContactCase> Motion {get;}=new()
+    {
+        ["button"]=new(10,593,612,Start:592),
+        ["button-end"]=new(10,593,615,603,605,592),
+        ["miss"]=new(9,593,614,Start:592),
+        ["post"]=new(10,593,0,603,605,592){Double=612,Stop=613},
+        ["limit"]=new(10,593,0,603,605,592){Double=613,Stop=615},
+        ["shift"]=new(10,593,0,604,609,592){Double=614,Stop=615},
+        ["end"]=new(10,593,0,605,608,592){Double=615,Stop=616},
+        ["expired"]=new(10,593,0,603,605,592){Again=614,Stop=617},
+        ["expired-end"]=new(10,593,0,604,606,592){Again=615,Stop=616},
+        ["step"]=new(10,593,0,612,613,592),
+        ["step-end"]=new(10,611,0,615,623,592),
+    };
+
+    internal int Again {get;init;}
+    internal int Stop {get;init;}=612;
+    internal int Action=>Double>0?Double:Again>0?Again:X>0?X:Retake;
+
     internal int Double {get;init;}
-    internal bool Held(int t)=>t>=Start && t<Up || t>=Retake && t<FinalUp || Double!=0 && t>=Double && t<612;
-    internal int LastUp=>Double!=0?612:FinalUp>0?FinalUp:Up;
+    internal bool Held(int t)=>t>=Start && t<Up || t>=Retake && t<FinalUp || FinalHeld(t);
+    private bool FinalHeld(int t)=>(Double>0 || Again>0) && t>=Action && t<Stop;
+    internal int LastUp=>Double!=0 || Again!=0?Stop:FinalUp>0?FinalUp:Up;
 
     internal bool Before=>Up==591;
     internal bool Hit=>Before || Start is 0 or 593;
@@ -89,7 +109,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         }
         var extra=t>=535 && t<535+Steps?(seat==0?InputBits.Right:InputBits.Left):
             t==X && X>0?InputBits.LightPunch:
-            t>=(Before?590:Start) && t<Up || t>=Retake && t<FinalUp || Double!=0 && t>=Double && t<612?
+            t>=(Before?590:Start) && t<Up || t>=Retake && t<FinalUp || FinalHeld(t)?
                 (seat==0?InputBits.Left:InputBits.Right):0;
         return new(t,input.Player1|(seat==0?extra:0),input.Player2|(seat==1?extra:0));
     }

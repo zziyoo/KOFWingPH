@@ -131,6 +131,9 @@ public sealed partial class SourceActualNeutralProgram
                 edge.Command!=owner.ReleaseCommand(edge,entry.Frame)))
                 throw new ArgumentException("Stale movement command.");
             int start=entry.Frame;
+            if(a.CompletedLaunch is {Route: {} receipt} episode && receipt.Reversal?.Entry==start &&
+               entry.IdleAirTime!=receiver.ReplyAirTime(episode,receipt.End))
+                throw new ArgumentException("Wrong receiver idle clock on guard reply.");
             int duration=owner.Duration(entry.State);
             int n=until-start;
             int guardIndex=guards.FindIndex(g=>g.Block.StartFrame==start+1);
