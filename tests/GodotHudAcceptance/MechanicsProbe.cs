@@ -27,12 +27,16 @@ public partial class MechanicsProbe : Node
         {
             _directory = OS.GetCmdlineUserArgs().Single(a => a.StartsWith("--output="))[9..];
             Directory.CreateDirectory(_directory);
-            BuildScene();
+            FightRoster pair = BuildScene();
             foreach (int seat in new[] { 0, 1 })
             {
                 await Play(seat, guard: true);
                 await Play(seat, guard: false);
             }
+            // Keep the 12 original, hash-pinned frames in their existing directory.
+            _directory = Directory.CreateDirectory(Path.Combine(_directory, "live")).FullName;
+            await CheckTrade(pair, 1);
+            await CheckTrade(pair, -1);
             GD.Print("[Mechanics] PASS");
             GetTree().Quit();
         }
@@ -43,7 +47,7 @@ public partial class MechanicsProbe : Node
         }
     }
 
-    private void BuildScene()
+    private FightRoster BuildScene()
     {
         for (int i = 0; i < 2; i++)
             AddChild(new Sprite2D
@@ -75,6 +79,101 @@ public partial class MechanicsProbe : Node
         AddChild(_hud);
         _hud.BindFighters(entries[0], entries[1]);
         _hud.SetTrainingVisible(false);
+        return new FightRoster(entries[0].CatalogEntry.Definition, entries[1].CatalogEntry.Definition,
+            usePlayerRecoveryRules: true);
+    }
+
+    private Label[] Counters() => _hud.GetChildren().OfType<Label>()
+        .Where(l => l.Text == L10n.T("hud.counter") && l.Visible).OrderBy(l => l.Position.X).ToArray();
+
+    // Use the selected fighters' real 5A, including their asymmetric authored HitPause.
+    private async Task CheckTrade(FightRoster pair, int sign)
+    {
+        foreach (var visual in _visuals) visual.Reset();
+        _scope++;
+        var start = new BattleState(0, [
+            FighterState.Create(0, 1000, -20 * sign, sign > 0 ? Facing.Right : Facing.Left) with { Power = 1000 },
+            FighterState.Create(1, 1000, 20 * sign, sign > 0 ? Facing.Left : Facing.Right) with { Power = 1000 }
+        ], BattleState.CurrentStateVersion);
+        var session = new BattleSession(start, simulation: new BattleSimulation(pair));
+        _boxes.Bind(session, pair);
+        PresentationFrame? trade = null;
+        int expires = -1;
+        for (int tick = 0; tick < (trade == null ? 12 : expires + 2); tick++)
+        {
+            var before = session.CurrentState;
+            InputBits punch = tick == 0 ? InputBits.LightPunch : InputBits.None;
+            session.StepExact(1, n => new FrameInput(n, punch, punch));
+            var step = session.LastCommittedStep!;
+            var frame = new PresentationFrame(_scope, tick, before, step.State, step.Events);
+            _hud.UpdateDuel(_match, step.State);
+            _hud.ObserveCounters(frame);
+            _hud.ObserveCounters(frame); // Duplicate delivery must not advance the fade.
+            if (trade is { } previous) _hud.ObserveCounters(previous); // Nor may old hits restart it.
+            var messages = Counters();
+            if (step.Events.Any(e => e.CounterHit))
+            {
+                if (trade != null || step.Events.Count(e => e.CounterPhase == CounterHitPhase.Active) != 2 ||
+                    !step.State.Fighters.All(f => f.HitstopRemainingFrames == 13))
+                    throw new InvalidOperationException("Expected a single simultaneous 5A trade");
+                trade = frame;
+                expires = tick + 13 + 42;
+            }
+            bool visible = tick < expires;
+            if (messages.Length != (visible ? 2 : 0) || visible &&
+                (messages[0].Position.X >= 640 || messages[1].Position.X < 640 ||
+                 messages.Any(l => !Mathf.IsEqualApprox(l.Modulate.A, Math.Min(1f, (expires - tick) / 10f)))))
+                throw new InvalidOperationException($"Unexpected trade labels at tick {tick}, expires {expires}");
+            if (trade == null || trade.Value.LogicFrame == tick)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    FighterState fighter = step.State.Fighter(i);
+                    _anchors[i].Position = new((float)fighter.PositionX.ToDouble(), 0);
+                    _visuals[i].ObserveFrame(frame, i);
+                    _visuals[i].Apply(fighter, step.State.Frame);
+                }
+                if (trade != null) await Capture(sign > 0 ? "trade" : "trade-swapped", step.State);
+            }
+        }
+        if (trade is not { } stale)
+            throw new InvalidOperationException("Missing 5A trade");
+        for (int source = 0; source < 2; source++)
+        {
+            CheckNoCounter(pair, start, stale, source, max: false);
+            CheckNoCounter(pair, start, stale, source, max: true);
+        }
+    }
+
+    // A new round restarts at frame zero. Neither a guard nor a punish after
+    // MAX's flash may light the HUD, even on late delivery of an old trade.
+    private void CheckNoCounter(FightRoster pair, BattleState state, PresentationFrame stale, int source, bool max)
+    {
+        _scope++;
+        var sim = new BattleSimulation(pair);
+        int contacts = 0;
+        const InputBits abc = InputBits.LightPunch | InputBits.LightKick | InputBits.HeavyPunch;
+        InputBits back = state.Fighter(1 - source).Facing == Facing.Left ? InputBits.Right : InputBits.Left;
+        for (int tick = 0; tick < 24; tick++)
+        {
+            InputBits punch = tick == 0 ? InputBits.LightPunch : InputBits.None;
+            InputBits response = max ? (tick == 0 ? abc : InputBits.None) : back;
+            var input = source == 0 ? new FrameInput(tick, punch, response) : new FrameInput(tick, response, punch);
+            var step = sim.Step(state, input);
+            _hud.ObserveCounters(new PresentationFrame(_scope, tick, state, step.State, step.Events));
+            _hud.ObserveCounters(stale);
+            if (Counters().Length != 0) throw new InvalidOperationException($"Ghost counter max={max} tick={tick}");
+            foreach (var hit in step.Events.Where(e => e.Type is BattleEventType.Hit or BattleEventType.Blocked))
+            {
+                if (hit.SourceFighterId != source || hit.Type != (max ? BattleEventType.Hit : BattleEventType.Blocked) ||
+                    max && state.Fighter(1 - source) is not { MoveId: "TerryMaxActivate750", LogicState: FighterLogicState.Active })
+                    throw new InvalidOperationException($"Unexpected 5A contact max={max} tick={tick}");
+                contacts++;
+                GD.Print($"[Mechanics] P{source + 1} {hit.Type} max={max} tick={tick} counters=0");
+            }
+            state = step.State;
+        }
+        if (contacts != 1) throw new InvalidOperationException($"Expected one 5A contact max={max}");
     }
 
     private static FighterDefinition Fighter(bool air) => new("Probe",
@@ -148,8 +247,7 @@ public partial class MechanicsProbe : Node
                 await Capture($"{prefix}-counter", step.State);
             }
             if (contact < 0) continue;
-            Label[] messages = _hud.GetChildren().OfType<Label>()
-                .Where(l => l.Text == L10n.T("hud.counter") && l.Visible).ToArray();
+            Label[] messages = Counters();
             if (tick <= contact + 12 && (messages.Length != 1 || (messages[0].Position.X < 640) != (source == 0)))
                 throw new InvalidOperationException("Missing or misplaced counter prompt");
             if (tick == 57 && messages.Length != 0)

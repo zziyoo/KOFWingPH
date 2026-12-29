@@ -12,6 +12,18 @@ public static class CounterHitRules
     // state for all three phases. Gaps between hitboxes do not split the active phase.
     public static CounterHitPhase Sample(FighterState target, FighterDefinition definition)
     {
+        var phase = MovePhase(target, definition);
+        // A pure MAX activation still has Active ticks after the screen thaws.
+        // Interrupting that animation is not interrupting an attack. Inspect the
+        // whole move, not the current box (multi-hit gaps and projectiles count).
+        if (phase != CounterHitPhase.None && definition.FindMoveByIdOrNull(target.MoveId) is
+            { MaxMode: not null, Attacks.Count: 0, Projectiles.Count: 0, Throws.Count: 0 })
+            return CounterHitPhase.None;
+        return phase;
+    }
+
+    private static CounterHitPhase MovePhase(FighterState target, FighterDefinition definition)
+    {
         if (target.LogicState == FighterLogicState.Startup) return CounterHitPhase.Startup;
         if (target.LogicState == FighterLogicState.Active) return CounterHitPhase.Active;
         if (target.LogicState != FighterLogicState.AirAttack || target.MoveId is not { } id ||
@@ -23,12 +35,13 @@ public static class CounterHitRules
     }
 
     // Legacy static damage, script clocks and native launch permissions retain their
-    // original air opt-in. The script can additionally remember an earlier sample.
+    // original move clock (including MAX) and air opt-in. The script can also
+    // remember an earlier sample. Never feed the live HUD/bonus filter back here.
     internal static bool LegacyAttack(FighterState target, FighterDefinition definition) =>
         target.SourceAction is { } source && source.MoveId == target.MoveId && source.StartedFrame == target.MoveStartedFrame
             ? source.MoveType == "A" && target.IsInMove
             : (target.LogicState != FighterLogicState.AirAttack || definition.DamageRules?.CounterAirAttacks == true) &&
-              Sample(target, definition) != CounterHitPhase.None;
+              MovePhase(target, definition) != CounterHitPhase.None;
 }
 
 /// <summary>Optional additions on live contact, after the original damage expression and before roster scaling.</summary>

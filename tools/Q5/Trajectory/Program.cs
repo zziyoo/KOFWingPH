@@ -53,16 +53,22 @@ static (FighterDefinition Zero, FighterDefinition Raised) Load(string path)
 int exact = 0, prefix = 0, p1 = 0, p2 = 0;
 var rounds = new List<object>();
 var firstDifferences = new List<object>();
-var zero = new Totals();
-var raised = new Totals();
+// Ordered Hit / ProjectileHit streams on 2899adfc, including non-counters.
+// The only live differences are the four verified MAX interruptions per path.
+var zero = new Totals(
+    "7E6C1200A7DB6075CE9F2A2D8FD81543FDE65086E70FED8A33A19E9B4B04F148",
+    "5B1BD85876BF28A065050B75B757762E47F8F50A15D0B4038DD4C63D9C8D4384");
+var raised = new Totals(
+    "7DBD2B7B28C00A0F5645D7BF4E1CC3CB26D68D2D945C4DAD31ABCE3521846466",
+    "BE83D051CF0BD116276F06F311A66F7C8C13803EC123792CAB680814DA40D635");
 foreach (bool playerRules in new[] { false, true })
 foreach (var first in fighters)
 foreach (var second in fighters)
 {
     string label = $"{first.Zero.FighterId}/{second.Zero.FighterId}/playerRules={playerRules}";
     if (tape.ReadString() != label) throw new InvalidDataException(label);
-    var original = new Duel(first.Zero, second.Zero, playerRules, zero);
-    var lifted = new Duel(first.Raised, second.Raised, playerRules, raised);
+    var original = new Duel(first.Zero, second.Zero, playerRules, zero, label);
+    var lifted = new Duel(first.Raised, second.Raised, playerRules, raised, label);
     int? firstTech = null, firstDifference = null, firstAiDifference = null;
     var differences = new List<object>();
     while (!original.Finished || !lifted.Finished)
@@ -130,13 +136,20 @@ if (tape.BaseStream.Position != tape.BaseStream.Length) throw new InvalidDataExc
 var summary = new { baselineSha256, fighters = fighters.Length, rounds = rounds.Count, exact,
     automaticRise = firstDifferences.Count, mismatchedP1 = p1, mismatchedP2 = p2,
     verifiedDefaultPrefixFrames = prefix, verifiedO2PathFrames = zero.Frames, defaultFrames = raised.Frames,
-    defaultCounterEvents = raised.Counters };
+    defaultCounterEvents = raised.HistoricalCounters };
 if (!JsonNode.DeepEquals(expected["summary"], JsonSerializer.SerializeToNode(summary)) ||
     !JsonNode.DeepEquals(expected["firstDifferences"], JsonSerializer.SerializeToNode(firstDifferences)))
     throw new InvalidDataException($"P trajectory differs: {JsonSerializer.Serialize(new { summary, firstDifferences })}");
+// Q6 pins every byte of the Q5 file, including P's definition of Active. Keep
+// both inventories visible and independently check the live one on both paths.
+var live = new { zeroRise = zero.LiveReport(), explicitRise = raised.LiveReport() };
+var options = new JsonSerializerOptions { WriteIndented = true };
 using var output = File.Open(args[^1], FileMode.CreateNew, FileAccess.Write);
+using var current = File.Open(args[^1] + ".live.json", FileMode.CreateNew, FileAccess.Write);
+JsonSerializer.Serialize(current, live, options);
 JsonSerializer.Serialize(output, new { pEvidenceSha256Lf = pSha, summary, firstDifferences,
-    zeroRise = zero.Report(0), explicitRise = raised.Report(20), rounds }, new JsonSerializerOptions { WriteIndented = true });
+    zeroRise = zero.HistoricalReport(0), explicitRise = raised.HistoricalReport(20), rounds }, options);
+Console.WriteLine($"Live counters and MAX interruptions: {args[^1]}.live.json");
 Console.WriteLine(JsonSerializer.Serialize(summary));
 
 sealed class Duel
@@ -144,14 +157,16 @@ sealed class Duel
     private readonly BattleSimulation simulation;
     private readonly AiInputSource ai;
     private readonly Totals totals;
+    private readonly string label;
     public JsonSerializerOptions Options { get; }
     public BattleState State { get; private set; }
     public bool Finished => State.Round.IsFinished;
     public byte[] Hash { get; private set; } = [];
 
-    public Duel(FighterDefinition a, FighterDefinition b, bool playerRules, Totals totals)
+    public Duel(FighterDefinition a, FighterDefinition b, bool playerRules, Totals totals, string label)
     {
         this.totals = totals;
+        this.label = label;
         var pair = new FightRoster(a, b, usePlayerRecoveryRules: playerRules);
         Options = ReplayV29.ForRoster(pair);
         simulation = new BattleSimulation(pair, playRoundEndOutro: playerRules);
@@ -170,36 +185,81 @@ sealed class Duel
         var input = ai.Prepare(State.Frame);
         var step = simulation.Step(State, input);
         ai.Commit(input);
+        totals.Record(label, State, step);
         State = step.State;
         Hash = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(step, Options));
-        totals.Record(step);
         return step;
     }
 }
 
-sealed class Totals
+sealed class Totals(string expectedHistory, string expectedLive)
 {
     public int Frames { get; private set; }
-    public SortedDictionary<string, int> Counters { get; } = new(StringComparer.Ordinal);
+    public SortedDictionary<string, int> HistoricalCounters { get; } = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, int> live = new(StringComparer.Ordinal);
+    private readonly List<object> interruptedMax = new();
+    private readonly StringBuilder historicalHits = new(), liveHits = new();
     private readonly SortedDictionary<string, int> events = new(StringComparer.Ordinal);
 
-    public void Record(BattleStepResult step)
+    public void Record(string label, BattleState before, BattleStepResult step)
     {
         Frames++;
         foreach (var e in step.Events)
         {
             string kind = e.Type.ToString();
             events[kind] = events.GetValueOrDefault(kind) + 1;
-            if (!e.CounterHit) continue;
-            if (e.Type is not (BattleEventType.Hit or BattleEventType.ProjectileHit) ||
-                e.CounterPhase is not (CounterHitPhase.Startup or CounterHitPhase.Active) ||
+            if (e.Type is not (BattleEventType.Hit or BattleEventType.ProjectileHit))
+            {
+                if (e.CounterHit) throw new InvalidDataException($"Counter on {kind} {label} F{e.Frame}.");
+                continue;
+            }
+            if (e.CounterPhase is not (CounterHitPhase.None or CounterHitPhase.Startup or CounterHitPhase.Active) ||
                 e.SourceFighterId is not (0 or 1) || e.TargetFighterId != 1 - e.SourceFighterId)
-                throw new InvalidDataException($"Invalid counter metadata at F{step.FrameBefore}.");
-            string key = $"{kind}.{e.CounterPhase}.P{1 + e.SourceFighterId}";
-            Counters[key] = Counters.GetValueOrDefault(key) + 1;
+                throw new InvalidDataException($"Invalid counter metadata {label} F{e.Frame}.");
+
+            var target = before.Fighter(e.TargetFighterId);
+            var oldPhase = e.CounterPhase;
+            // In the frozen roster an unarmed MAX is vulnerable after the flash.
+            // Only the historical witness counts hits strictly inside its Active
+            // phase. Check the actual pre-contact pose, never adjust a simulation
+            // event or infer missing hits by subtracting the expected totals.
+            if (e.Type == BattleEventType.Hit && target is
+                { MoveId: "TerryMaxActivate750", LogicState: FighterLogicState.Active,
+                  PhaseRemainingFrames: > 1, HitstopRemainingFrames: 0 })
+            {
+                if (e.CounterHit)
+                    throw new InvalidDataException($"Counter on MAX activation {label} F{e.Frame}.");
+                interruptedMax.Add(new { label, e.Frame, e.EventId, e.SourceFighterId, e.MoveId, e.Amount,
+                    previousMoveTick = target.MoveElapsedFrames });
+                oldPhase = CounterHitPhase.Active;
+            }
+            // Include identity and victim pose so even a same-seat, same-phase
+            // swap between two contacts cannot hide behind the aggregate totals.
+            string row = FormattableString.Invariant(
+                $"{label}|{e.Frame}|{e.EventId}|{e.SourceFighterId}|{kind}|{e.Amount}|{e.MoveId}|{target.MoveId}|{target.LogicState}|{target.MoveElapsedFrames}|");
+            liveHits.Append(row).Append(e.CounterPhase).Append('\n');
+            historicalHits.Append(row).Append(oldPhase).Append('\n');
+            Count(live, e.CounterPhase);
+            Count(HistoricalCounters, oldPhase);
+
+            void Count(SortedDictionary<string, int> counts, CounterHitPhase phase)
+            {
+                if (phase == CounterHitPhase.None) return;
+                string key = $"{kind}.{phase}.P{1 + e.SourceFighterId}";
+                counts[key] = counts.GetValueOrDefault(key) + 1;
+            }
         }
     }
 
-    public object Report(int rise) => new { rise, frames = Frames, events = events.Values.Sum(),
-        eventsByType = events, counters = Counters.Values.Sum(), counterEvents = Counters };
+    public object LiveReport()
+    {
+        static string Digest(StringBuilder rows) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rows.ToString())));
+        string historicalSha256 = Digest(historicalHits), liveSha256 = Digest(liveHits);
+        if (historicalSha256 != expectedHistory || liveSha256 != expectedLive || interruptedMax.Count != 4)
+            throw new InvalidDataException($"Unexpected hit stream: {historicalSha256}/{liveSha256}, MAX: {JsonSerializer.Serialize(interruptedMax)}");
+        return new { counters = live.Values.Sum(), counterEvents = live, historicalSha256, liveSha256, interruptedMax };
+    }
+
+    public object HistoricalReport(int rise) => new { rise, frames = Frames, events = events.Values.Sum(),
+        eventsByType = events, counters = HistoricalCounters.Values.Sum(), counterEvents = HistoricalCounters };
 }
