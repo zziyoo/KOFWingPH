@@ -147,7 +147,8 @@ public sealed partial class BattleSimulation
             var fighter = state.Fighter(seat);
             var definition = _roster.Fighter(seat);
             int? cap = _roster.ActionBufferFramesFor(seat);
-            fighters[seat] = fighter with { Recognition = fighter.RecognitionState.Advance(input.ForPlayer(seat),
+            fighters[seat] = fighter with { Recognition = fighter.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs,
+                input.ForPlayer(seat),
                 fighter.Facing, state.Frame, seat, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority, globalPaused: true,
                 actionBufferFrames: cap, actionInputLocked: true, airActionInputLocked: true,
@@ -680,7 +681,7 @@ public sealed partial class BattleSimulation
                 int? actionFrames = _roster.ActionBufferFramesFor(seat);
                 InputBits bits = input.ForPlayer(seat);
                 RelativeInput resolved = DirectionResolver.Resolve(bits, fighter.Facing);
-                RecognitionState recognition = fighter.RecognitionState.Advance(bits, fighter.Facing,
+                RecognitionState recognition = fighter.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs, bits, fighter.Facing,
                     state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
                     inHitPause: fighter.HitstopRemainingFrames > 0, globalPaused: true,
                     inMaxActivationPause: IsMaxActivationScreenFrozen(_roster, state),
@@ -749,7 +750,7 @@ public sealed partial class BattleSimulation
             if (superFrozen || fighter.SequenceReaction is { Landing:<0 } || SequenceGuard(state,i,bits))
             {
                 RelativeInput pausedInput = DirectionResolver.Resolve(bits, fighter.Facing);
-                RecognitionState pausedRecognition = fighter.RecognitionState.Advance(
+                RecognitionState pausedRecognition = fighter.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs,
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
                     useCommandPriority: definition.UseCommandPriority, inHitPause: superFrozen, globalPaused: superFrozen,
                     inSuperPause: superFrozen, keepMaxActivationInputs: true,
@@ -816,7 +817,7 @@ public sealed partial class BattleSimulation
             if (fighter.HitstopRemainingFrames > 0 || state.PendingThrow is not null)
             {
                 RelativeInput frozenInput = DirectionResolver.Resolve(bits, fighter.Facing);
-                RecognitionState frozenRecognition = fighter.RecognitionState.Advance(
+                RecognitionState frozenRecognition = fighter.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs,
                     bits, fighter.Facing, state.Frame, i, definition.Commands,
                     useCommandPriority: definition.UseCommandPriority, inHitPause: fighter.HitstopRemainingFrames > 0,
                     keepMaxActivationInputs: true, actionBufferFrames: actionFrames,
@@ -890,7 +891,7 @@ public sealed partial class BattleSimulation
             }
 
             // 1) 指令识别（D55）：纯函数推进，朝向取「帧开始状态」（D46）。
-            RecognitionState recognition = fighter.RecognitionState.Advance(
+            RecognitionState recognition = fighter.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs,
                 bits, fighter.Facing, state.Frame, i, definition.Commands,
                 useCommandPriority: definition.UseCommandPriority,
                 keepMaxActivationInputs: StillActionLocked(fighter), actionBufferFrames: actionFrames,
@@ -923,7 +924,9 @@ public sealed partial class BattleSimulation
                 FighterState reaction = ScriptedLaunchLanding.Advance(fighter, techPressed, airPressed,
                     resolved.Forward ? (int)fighter.Facing : resolved.Back ? -(int)fighter.Facing : 0,
                     includeDescendingTransitions: _roster.UsePlayerRecoveryRules);
-                if (reaction.LaunchReaction is { Phase: LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech } techTrigger &&
+                // Historical CMD results expired on their own clock after a successful tech.
+                if (!_roster.FrozenReplayInputs &&
+                    reaction.LaunchReaction is { Phase: LaunchReactionPhase.AirTech or LaunchReactionPhase.Tech } techTrigger &&
                     fighter.LaunchReaction?.Phase != techTrigger.Phase)
                     recognition = recognition.WithTechInputConsumed(
                         techTrigger.Phase == LaunchReactionPhase.AirTech ? airTech!.Buttons : groundButtons);
@@ -2604,7 +2607,7 @@ public sealed partial class BattleSimulation
             RelativeInput resolved = DirectionResolver.Resolve(bits, before.Facing);
             // Sample actual directions and button edges while the world is held. In particular,
             // don't retain the other preview's consumed input on the activation frame.
-            RecognitionState recognition = before.RecognitionState.Advance(bits,
+            RecognitionState recognition = before.RecognitionState.AdvanceForRoster(_roster.FrozenReplayInputs, bits,
                 before.Facing, state.Frame, seat, definition.Commands, useCommandPriority: definition.UseCommandPriority,
                 inHitPause: before.HitstopRemainingFrames > 0, globalPaused: true, inMaxActivationPause: true,
                 actionBufferFrames: actionFrames, actionInputLocked: actionFrames.HasValue, airActionInputLocked: actionFrames.HasValue,
@@ -3650,6 +3653,12 @@ public sealed partial class BattleSimulation
     {
         IReadOnlyList<ProjectileState> incoming = before.Projectiles;
         int nextProjectileId = before.NextProjectileId;
+        // A reflection helper can expire or spawn a return even with empty
+        // projectile storage and two inactive roots. Preserve the full main
+        // lifecycle for those rosters, including the previous-frame sensor.
+        if (!_hasReflection && incoming.Count == 0 && fighters[0].LogicState != FighterLogicState.Active &&
+            fighters[1].LogicState != FighterLogicState.Active)
+            return new ProjectileStep(Array.Empty<ProjectileState>(), new(), nextProjectileId);
         var events = new List<ProjectileEvent>(4);
         var alive = new List<ProjectileState>(incoming.Count);
         var definitions = new List<ProjectileDefinition>(incoming.Count);

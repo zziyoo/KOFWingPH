@@ -239,7 +239,12 @@ def verify_regular(engine, project, folder, source, observed):
         assert all(flow[2100][key] == result[key] for key in RESULT)
         assert steps(log) == (inputs if enable else [])
         assert not checkpoints(log) and not list(home.rglob("*.nkmr"))
-    case = folder / "regular"
+    replay_copy(engine, project, folder / "regular", source, observed)
+    return {"disabledFiles": 0, "unsavedFiles": 0, "regularReplayed": len(inputs) * 2}
+
+
+def replay_copy(engine, project, case, source, observed):
+    inputs, _, result = observed
     directory = profile(case) / "match_replays"
     directory.mkdir(parents=True)
     (directory.parent / "settings.json").write_text('{"language":"en"}', encoding="utf8")
@@ -248,7 +253,23 @@ def verify_regular(engine, project, folder, source, observed):
     log, flow = launch(engine, case, "play", replay(), regular=project)
     verify_play(log, flow, (inputs, [], result))
     assert list(directory.iterdir()) == [copy] and copy.read_bytes() == source.read_bytes()
-    return {"disabledFiles": 0, "unsavedFiles": 0, "regularReplayed": len(inputs) * 2}
+    return {"commits": len(inputs), "regularReplayed": len(inputs) * 2,
+            "wins": [result["wins1"], result["wins2"]]}
+
+
+def replay_fixture(engine, project, out, original):
+    """Read only a previously verified synthetic run from this tool, never a player profile."""
+    summary = {}
+    for name in ("first", "swapped", "mirror"):
+        case = original / name
+        source, = (profile(case) / "match_replays").glob("*.nkmr")
+        log = (case / "record/engine.log").read_text(encoding="utf-8-sig")
+        flow = {row["render"]: row for row in (json.loads(line[12:]) for line in log.splitlines()
+                                               if line.startswith("[FlowAudit] "))}
+        observed = verify_record(log, flow, source.read_bytes(), name == "swapped", name == "mirror")
+        summary[name] = replay_copy(engine, project, out / name, source, observed)
+        print(name, summary[name], flush=True)
+    (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf8")
 
 
 def exercise(engine, folder, swapped=False, mirror=False, old=None, regular=None):
@@ -283,6 +304,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--old-project", type=Path, help="Built b988f8d project to check v3 rejection")
     parser.add_argument("--regular-project", type=Path, help="Separate normal build to verify opt-in and playback")
+    parser.add_argument("--replay-fixture", type=Path, help="Replay the three synthetic recordings from an earlier run")
     args = parser.parse_args()
     if sys.platform not in ("linux", "win32") or not __debug__:
         parser.error("Use standard assertions with a Linux or Windows profile.")
@@ -291,6 +313,10 @@ def main():
     summary = {}
     old = args.old_project.resolve() if args.old_project else None
     regular = args.regular_project.resolve() if args.regular_project else None
+    if args.replay_fixture:
+        if old or not regular:
+            parser.error("Use --replay-fixture with --regular-project only.")
+        return replay_fixture(args.godot.resolve(), regular, out, args.replay_fixture.resolve())
     for name in ("first", "swapped", "mirror"):
         summary[name] = exercise(args.godot.resolve(), out / name, name == "swapped", name == "mirror",
                                  old, regular if name == "first" else None)
