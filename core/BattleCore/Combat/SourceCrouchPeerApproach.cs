@@ -21,22 +21,26 @@ public sealed class SourceCrouchPeerApproach
     private readonly Dictionary<int,JsonElement> _states;
     private readonly Dictionary<int,int[]> _air;
     private readonly float _back,_forward,_stand,_crouch,_guardDist;
-    private SourceCrouchPeerApproach(Dictionary<int,JsonElement> states,Dictionary<int,int[]> air,float back,float forward,float stand,float crouch,float distance)=>(_states,_air,_back,_forward,_stand,_crouch,_guardDist)=(states,air,back,forward,stand,crouch,distance);
+    public const string OpeningFingerprint="238dc57a6be4c74cc4ea43ceff32213c442a652af4646644762c40a64bca41da";
+    private readonly bool _opening;
+    private SourceCrouchPeerApproach(Dictionary<int,JsonElement> states,Dictionary<int,int[]> air,float back,float forward,float stand,float crouch,float distance,bool opening)=>(_states,_air,_back,_forward,_stand,_crouch,_guardDist,_opening)=(states,air,back,forward,stand,crouch,distance,opening);
     private static void Need(bool yes,string why){if(!yes)throw new ArgumentException(why);}
     private static int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
     private static string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
-    public static SourceCrouchPeerApproach Parse(byte[] data)
+    public static SourceCrouchPeerApproach Parse(byte[] data)=>ParseCore(data,false);
+    internal static SourceCrouchPeerApproach ParseOpening(byte[] data)=>ParseCore(data,true);
+    private static SourceCrouchPeerApproach ParseCore(byte[] data,bool opening)
     {
-        Need(Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()==Fingerprint,"Unreviewed approach source program");
+        Need(Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()==(opening?OpeningFingerprint:Fingerprint),"Unreviewed approach source program");
         using var doc=JsonDocument.Parse(data);var d=doc.RootElement;
         Need(N(d,"format")==1&&d.GetProperty("sourceOnly").GetBoolean()&&!d.GetProperty("dependencyClosed").GetBoolean()&&!d.GetProperty("finalLinked").GetBoolean(),"Foreign approach product");
-        var states=d.GetProperty("states").EnumerateArray().ToDictionary(x=>N(x,"state"),x=>x.Clone());Need(states.Keys.Order().SequenceEqual(new[]{0,10,20,120,130,131}),"Foreign approach body authority");
+        var states=d.GetProperty("states").EnumerateArray().ToDictionary(x=>N(x,"state"),x=>x.Clone());Need(states.Keys.Order().SequenceEqual(opening?new[]{0,10,11,20}:new[]{0,10,20,120,130,131}),"Foreign approach body authority");
         var air=d.GetProperty("actions").EnumerateObject().ToDictionary(x=>int.Parse(x.Name),x=>x.Value.EnumerateArray().Select(v=>v.GetInt32()).ToArray());
-        Need(air.Keys.Order().SequenceEqual(new[]{0,10,11,21,120,121,130,131})&&air.Values.All(x=>x.Length>0&&x.All(v=>v>0)),"Foreign approach AIR authority");
-        var c=d.GetProperty("constants");return new(states,air,c.GetProperty("walk.back").GetSingle(),c.GetProperty("walk.fwd").GetSingle(),c.GetProperty("stand.friction").GetSingle(),c.GetProperty("crouch.friction").GetSingle(),c.GetProperty("attack.dist").GetSingle());
+        Need(air.Keys.Order().SequenceEqual(opening?new[]{0,10,11,20,21}:new[]{0,10,11,21,120,121,130,131})&&air.Values.All(x=>x.Length>0&&x.All(v=>v>0)),"Foreign approach AIR authority");
+        var c=d.GetProperty("constants");return new(states,air,c.GetProperty("walk.back").GetSingle(),c.GetProperty("walk.fwd").GetSingle(),c.GetProperty("stand.friction").GetSingle(),c.GetProperty("crouch.friction").GetSingle(),c.GetProperty("attack.dist").GetSingle(),opening);
     }
     private int Duration(int anim)=>_air.TryGetValue(anim,out var a)?a.Sum():throw new ArgumentException("Foreign approach animation");
-    private static bool Loops(int n)=>n is 0 or 21;
+    private static bool Loops(int n)=>n is 0 or 20 or 21;
     private int Draw(int anim,int air)
     {
         int duration=Duration(anim);Need(air>=0&&air<=duration,"Unproved approach display clock");
@@ -49,7 +53,7 @@ public sealed class SourceCrouchPeerApproach
         Need(_states.ContainsKey(c.State)&&c.Time>=0&&c.Air>=0&&c.Air<=Duration(c.Anim)&&c.Draw>=0&&c.Draw<_air[c.Anim].Length&&
             c.Control&&c.Facing is -1 or 1&&c.Type is "S" or "C"&&c.Physics==c.Type&&float.IsFinite(c.X)&&c.Y==0&&c.Vy==0&&
             float.IsFinite(c.Vx)&&MathF.Abs(c.Vx)<=_forward&&
-            (c.State switch{0=>c.Type=="S"&&c.Anim==0,10=>c.Type=="C"&&c.Anim==10,20=>c.Type=="S"&&c.Anim==21,
+            (c.State switch{0=>c.Type=="S"&&c.Anim==0,10=>c.Type=="C"&&c.Anim==10,11=>_opening&&c.Type=="C"&&c.Anim==11,20=>c.Type=="S"&&(c.Anim==21||_opening&&c.Anim==20),
                 120=>c.Anim==(c.Type=="C"?121:120),130=>c.Type=="S"&&c.Anim==130,131=>c.Type=="C"&&c.Anim==131,_=>false}),
             "Unproved approach cursor");
     }
@@ -58,6 +62,11 @@ public sealed class SourceCrouchPeerApproach
         Validate(c);
         Need(c.State is 0 or 10 or 20&&c.Facing==-attackerFacing&&!c.InGuardDist&&c.Time>0&&
             (c.State==0?c.Anim==0&&c.Vx==0&&!c.Guard:c.State==10?c.Anim==10&&c.Vx==0&&c.Guard:c.Anim==21&&c.Vx<0&&c.Guard),"Unproved approach admission");
+    }
+    internal void ValidateOpeningInitial(SourceCrouchPeerCursor c)
+    {
+        Validate(c);
+        Need(_opening&&c.State==0&&c.Time>0&&c.Anim==0&&c.Vx==0&&!c.Guard&&!c.InGuardDist,"Unproved leading neutral admission");
     }
     public bool GuardDistance(string attackerMove,int attackerFacing,float attackerX,SourceCrouchPeerCursor peer)
     {
@@ -70,19 +79,30 @@ public sealed class SourceCrouchPeerApproach
     }
     public SourceCrouchPeerStep Step(SourceCrouchPeerCursor c,SourceCrouchPeerFacts f)
     {
-        Validate(c);bool down=f.Down>0,back=f.Back>0;
-        Need(f.Forward<=0&&f.Up<=0&&f.Var59 is -1 or 0&&f.RoundState==2&&back==c.Guard&&
-            (c.Type=="C")==down&&(down?back:true),"Unproved quiet human command route");
-        bool guardState=c.State is 120 or 130 or 131;
-        // Native prepare starts guard before the walk/crouch rules. Held back
-        // before proximity sets the native guard flag without State 120.
-        if(c.Guard&&c.InGuardDist&&!guardState&&back)c=c with{State=120,Time=0};
-        else if(c.State==20)Need(back&&!c.InGuardDist,"Foreign walk prepare phase");
-        else if(c.State==0)Need(!back&&!down,"Foreign neutral prepare phase");
+        Validate(c);bool down=f.Down>0,back=f.Back>0,forward=f.Forward>0;
+        Need(f.Up<=0&&f.Var59 is -1 or 0&&f.RoundState==2,"Unproved quiet human command route");
+        if(_opening){
+            // Native prepare: no attack proximity in this leading domain.
+            // Crouch takes priority over walk; release of both directions
+            // performs the special brake transfer to state 0.
+            Need(!c.InGuardDist&&!(forward&&back)&&!(c.Type=="C"&&!down),"Foreign leading command");
+            if(c.Type=="S"&&down)c=c with{State=10,Time=0,Vx=0};
+            else if(c.Type=="S"&&forward!=back&&c.State!=20)c=c with{State=20,Time=0};
+            if(c.State==20&&!back&&!forward)c=c with{State=0,Time=0};
+        }else{
+            Need(!forward&&back==c.Guard&&(c.Type=="C")==down&&(down?back:true),"Unproved quiet human command route");
+            bool guardState=c.State is 120 or 130 or 131;
+            // Native prepare starts guard before the walk/crouch rules. Held back
+            // before proximity sets the native guard flag without State 120.
+            if(c.Guard&&c.InGuardDist&&!guardState&&back)c=c with{State=120,Time=0};
+            else if(c.State==20)Need(back&&!c.InGuardDist,"Foreign walk prepare phase");
+            else if(c.State==0)Need(!back&&!down,"Foreign neutral prepare phase");
+        }
         var bodies=new List<SourceCrouchPeerBody>();
         for(int depth=0;depth<2;depth++){
             var table=_states[c.State];var h=table.GetProperty("header");
-            if(c.Time==0){string t=S(h,"type"),p=S(h,"physics");c=c with{Type=t=="U"?c.Type:t,Physics=p=="U"?c.Physics:p};}
+            if(c.Time==0){string t=S(h,"type"),p=S(h,"physics");c=c with{Type=t=="U"?c.Type:t,Physics=p=="U"?c.Physics:p};
+                if(_opening&&h.TryGetProperty("anim",out var anim)){int n=int.Parse(anim.GetString()!,CultureInfo.InvariantCulture);Need(_air.ContainsKey(n),"Foreign leading header AIR");c=c with{Anim=n,Air=0,Draw=0};}}
             var before=c;var sites=new List<int>();int? next=null;
             static double Num(object v)=>v is int i?i:v is float f?f:v is double d?d:throw new ArgumentException("Foreign numeric operand");
             static bool Truth(object v)=>Num(v)!=0;
@@ -118,7 +138,8 @@ public sealed class SourceCrouchPeerApproach
                     case "velset":{
                         var e=row.GetProperty("effect");c=c with{Vx=e.TryGetProperty("x",out var vx)?(float)Num(Eval(vx)):c.Vx,Vy=e.TryGetProperty("y",out var vy)?(float)Num(Eval(vy)):c.Vy};break;}
                     case "statetypeset":c=c with{Type=p.TryGetValue("statetype",out var t)?t:c.Type,Physics=p.TryGetValue("physics",out var ph)?ph:c.Physics};break;
-                    case "changestate":next=checked((int)Num(Eval(row.GetProperty("effect"))));Need(c.State==120&&next is 130 or 131,"Unproved approach state transfer");break;
+                    case "changestate":next=checked((int)Num(Eval(row.GetProperty("effect"))));Need(_opening?c.State==10&&next==11:c.State==120&&next is 130 or 131,"Unproved approach state transfer");break;
+                    case "afterimage":Need(_opening&&c.State==0&&p.TryGetValue("time",out var at)&&at=="1","Unproved leading AfterImage request");break;
                     default:throw new ArgumentException("Unproved reached approach controller");
                 }
                 if(next.HasValue)break;
