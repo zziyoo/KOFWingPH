@@ -34,6 +34,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanChangeGuard {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanReverse {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanStandReverse {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -51,7 +53,8 @@ public sealed partial record SourceRecast
             throw new ArgumentException("Missing standing sequence.");
         int seat=h.Root.Facing==1?0:1;
         var reversal=(Sequence.Launch??h.Root.CompletedLaunch)?.Route?.Reversal;
-        if(reversal!=null && !Sequence.CanReverse || Sequence.CanReverse && !Sequence.CanChangeGuard)
+        if(Sequence.CanStandReverse && !Sequence.CanReverse || !Sequence.CanStandReverse && reversal?.LockedDistance!=null ||
+           reversal!=null && !Sequence.CanReverse || Sequence.CanReverse && !Sequence.CanChangeGuard)
             throw new ArgumentException("Unbound reversal history.");
         int previous=h.Frame,count=0;
         int lastButton=-1,forward=h.LastForwardFrame,back=h.LastBackFrame;

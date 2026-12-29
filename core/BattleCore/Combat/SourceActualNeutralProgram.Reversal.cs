@@ -22,7 +22,22 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
-    // An uninterrupted diagonal is not the cardinal B used by back_x.
+    internal bool HasStandingReversal=>_launch?.Low?.StandingReversal==true;
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseStandingReversalSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system)
+    {
+        var (a,b)=ParseGuardReversalSession(pair,subject,peer,cast,recovery,session,commands,recast,
+            close,release,launch,routes,exit,low,system);
+        a._launch!.Low!.StandingReversal=true;
+        return (a,b);
+    }
+
+    // A single continuous Back (optionally preceded by DB) cannot
+    // complete the directional punch commands. No isolated Down or
+    // renewed Back is accepted and the prior Forward has expired.
     // No horizontal walk/brake receipt may be synthesized for this edge.
     internal bool GuardButton(SourceActualNeutralHostState host)=>
         HasReversal && HasQuietSource && host.Root.Attack==null &&
@@ -30,7 +45,7 @@ public sealed partial class SourceActualNeutralProgram
             {Reversal:{Press:-1},DownGap:null,BackGap:null} r &&
         host.LastBackFrame==(r.Released<0?host.Frame:r.Released)-1 &&
         IsolatedPunch(host.Frame,host.LastForwardFrame,-1) &&
-        (r.Guard is {Reaction.State:153,Hit:0 or -1} && r.Released<0 ||
+        (r.Guard is {Hit:0 or -1} hit && (HasStandingReversal?hit.Reaction.State==151:hit.Reaction.State==153 && r.Released<0) ||
          r.Pose is {State:140,Time:1,Control:true} && r.Reversal.Return==host.Frame-1);
 
     private sealed partial class LaunchPass
@@ -50,8 +65,20 @@ public sealed partial class SourceActualNeutralProgram
         internal int Distance(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy)
         {
             int distance=target.StandingDistance((F(enemy.PositionX)-F(f.PositionX))*f.Facing,actor.SourceFront);
-            Route=Route with{Reversal=Route.Reversal! with{BodyDistance=distance}};
+            var w=Route.Reversal!;
+            Route=Route with{Reversal=LockedRead(f)?w with{LockedDistance=distance}:w with{BodyDistance=distance}};
             return distance;
+        }
+
+        // StateType S reaches the range test even when Ctrl is false.
+        // The regular -1 read must not authorize the later ChangeState.
+        internal bool LockedRead(SourceActualNeutralFrame f)=>target.HasStandingReversal &&
+            Seat(f)==Defender && f.State==151 && Route.Reversal?.Press==frame && !_nested;
+
+        private void CheckLockedDistance(uint x,int facing)
+        {
+            if(Route.Reversal!.LockedDistance!=target.StandingDistance((F(Data.AttackerX)-F(x))*facing,actor.SourceFront))
+                throw new ArgumentException("Incorrect pre-slide distance.");
         }
 
         internal bool CanAnswer(SourceActualNeutralFrame f)=>Seat(f)==Defender && f.State==140 &&
@@ -61,13 +88,24 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(Route.Reversal is not {} w)
             {
-                if(frame==Data.Press+1 && !(_back && _down))
-                    throw new ArgumentException("Expected low guard.");
+                if(frame==Data.Press+1 && !(_back && (_down || target.HasStandingReversal)))
+                    throw new ArgumentException("Expected guard.");
                 return;
             }
             bool x=input.Contains(target.AttackEdge);
-            bool last=Route.Guard is {Reaction.State:153,Hit:-1};
-            bool early=Route.Guard is {Reaction.State:153,Hit:0};
+            int slide=target.HasStandingReversal?151:153;
+            bool last=Route.Guard is {Hit:-1} g && g.Reaction.State==slide;
+            bool early=Route.Guard is {Hit:0} h && h.Reaction.State==slide;
+            if(target.HasStandingReversal)
+            {
+                // Down must be up when the shake clock expires. Back
+                // may end independently up to and including the X edge.
+                if(_down && (!Route.Low || Route.Raised>=0 || !_back || Route.Guard is not {Shake:>0}) ||
+                   _back && (Route.Released>=0 || w.Return>=0 || w.Press>=0) ||
+                   !x && w.Return>=0 && w.Press<0)
+                    throw new ArgumentException("Unverified standing guard edge.");
+                if(!x)return;
+            }
             if(x)
             {
                 bool fresh=w.Press<0 && input.SetEquals([target.AttackEdge,target.AttackHold]);
@@ -124,15 +162,24 @@ public sealed partial class SourceActualNeutralProgram
                 PreviousControl=w.Return==frame,GotHit=false}};
         }
 
+        private bool StandingKeys(SourceGuardReversal w,bool locked,bool afterShake)=>
+            (Route.Low ? Route.Raised>=0 || !afterShake && Route.Released<0 : Route.Raised==-1) &&
+            (Route.Released<0 || Route.Raised<=Route.Released) &&
+            (w.Press<0 || Route.Released>=0 && Route.Released<=w.Press) &&
+            (w.LockedDistance!=null)==locked;
+
         private void ValidateStun(SourceGuardClockFrame hit,int last,int strike)
         {
             if(!target.HasReversal)return;
             var w=Route.Reversal;
             if(w==null || w.Origin!=null || w.BodyDistance!=null || w.Return!=-1 || w.Entry!=-1 || w.NestedReads!=0 ||
                w.PreviousControl!=(last==strike || hit.Reaction.Control) || w.GotHit!=(last!=strike) ||
-               (w.Press<0 ? w.Press!=-1 || w.DirectReads!=0 || Route.Released!=-1 :
-                  w.Press!=last || Route.Released!=last || hit.Hit!=-1 || w.DirectReads!=4) ||
-               Route.Raised!=Route.Released || Route.DownGap!=null || Route.BackGap!=null)
+               (w.Press<0 ? w.Press!=-1 || w.DirectReads!=0 :
+                  w.Press!=last || hit.Hit!=-1 || w.DirectReads!=4) ||
+               (target.HasStandingReversal
+                   ? !StandingKeys(w,w.Press>=0,hit.Reaction.State==151) || hit.Reaction.State==153
+                   : Route.Raised!=Route.Released || Route.Released!=w.Press || w.LockedDistance!=null) ||
+               Route.DownGap!=null || Route.BackGap!=null)
                 throw new ArgumentException("Invalid reversal flags in blockstun.");
         }
 
@@ -147,7 +194,8 @@ public sealed partial class SourceActualNeutralProgram
             if(w.Return!=leave || w.GotHit || w.PreviousControl!=(!active || nested && last==leave) ||
                !waiting && (!early && !active || w.Press>last) || w.Entry!=(active?w.Press:-1) ||
                w.DirectReads!=(waiting?0:early || nested?4:2) || w.NestedReads!=(nested?2:0) ||
-               Route.Raised!=Route.Released || Route.Released!=(early?w.Press:leave) ||
+               (target.HasStandingReversal ? !StandingKeys(w,early || nested,true)
+                   : Route.Raised!=Route.Released || Route.Released!=(early?w.Press:leave) || w.LockedDistance!=null) ||
                Route.DownGap!=null || Route.BackGap!=null || Route.Exit!=null)
                 throw new ArgumentException("Invalid +1 command receipt.");
             if(w.Origin!=(active?x:null) || w.BodyDistance!=(active

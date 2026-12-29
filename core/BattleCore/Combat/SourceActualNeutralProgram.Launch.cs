@@ -201,7 +201,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")return key switch
             {
-                "p2bodydist x" when target.HasReversal && CanAnswer(f)=>(float)Distance(f,enemy),
+                "p2bodydist x" when target.HasReversal && (CanAnswer(f) || LockedRead(f))=>(float)Distance(f,enemy),
                 "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
                 "animtime" when f.Animation is 10 or 11 or 12 or >=120 and <=151 or >=202 and <=204 or 400 or >=5000=>(float)AnimTime(f),
@@ -432,7 +432,7 @@ public sealed partial class SourceActualNeutralProgram
                 var pause=e.GetProperty("pause");
                 if(block)
                 {
-                    var guard=lib.Routes!.Impacts[a.State].Enter(Data.Crouched,d.Facing);
+                    var guard=lib.Routes!.Impacts[a.State].Enter(Data.Crouched && Route.Low,d.Facing);
                     return new(b,a.State,0,(int)(raw*power[0].GetSingle())/2,(int)(raw*power[1].GetSingle())/2,
                         pause[0].GetInt32()-1,guard.Shake,guard.Hit,a.PositionX,y,d.PositionX,d.AirTime);
                 }
@@ -677,17 +677,20 @@ public sealed partial class SourceActualNeutralProgram
 
         private void Contact(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame d,SourceLaunchStrike pay,bool guard)
         {
+            // Impact posture belongs to the receiver, independently of
+            // the attacking StateDef and the subsequent guard slide.
+            bool lowBlock=d.State==131;
             if(Data.Route is {} route)
             {
-                if((Data.Crouched ? d.State is not (0 or 131) || Data.First!=null ||
-                        guard && (!_down || lib.Routes!.Rows[a.State].GetProperty("mask").GetString()!="MA")
+                if((Data.Crouched ? d.State is not (0 or 131) && !(target.HasStandingReversal && d.State==130) || Data.First!=null ||
+                        guard && (_down!=lowBlock || route.Low!=lowBlock || lib.Routes!.Rows[a.State].GetProperty("mask").GetString()!="MA")
                     : d.State is not (0 or 130 or 151 or 5001)) || route.GuardStart>=0 && !guard ||
                    guard && (!_back || lib.Routes!.Rows[a.State].GetProperty("mask").GetString() is not ("HA" or "MA")) ||
                    a.State==202 && Data.First!=null || a.State==203 && Data.Second!=null)
                     throw new ArgumentException("Unverified directional impact.");
                 Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
                     Reversal=guard && target.HasReversal?new():null,
-                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(Data.Crouched,d.Facing):null}};
+                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing):null}};
             }
             if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)
                 throw new ArgumentException("Unlinked lethal launch.");
@@ -704,7 +707,7 @@ public sealed partial class SourceActualNeutralProgram
             trace.requests.Add(new(Attacker,a.State,site,"aux"){Aux=new("launch-spark",site,spark,
                 offset[0].GetInt32(),offset[1].GetInt32(),lib.Air[spark].Durations.Sum())});
             a=a with{ContactFreeze=pay.Freeze};
-            d=d with{State=guard?(Data.Crouched?152:150):5000,PreviousState=d.State,Time=0,VelocityX=0};
+            d=d with{State=guard?(lowBlock?152:150):5000,PreviousState=d.State,Time=0,VelocityX=0};
         }
     }
 }

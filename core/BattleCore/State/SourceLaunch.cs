@@ -17,7 +17,11 @@ public sealed record SourceGuardGap(int Lift,int Press);
 // The counts distinguish the initial and nested evaluations of the same edge.
 public sealed record SourceGuardReversal(bool PreviousControl=true,bool GotHit=false,
     int Press=-1,int Return=-1,int Entry=-1,int DirectReads=0,int NestedReads=0,
-    int? BodyDistance=null,uint? Origin=null);
+    int? BodyDistance=null,uint? Origin=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? LockedDistance {get;init;}
+}
 
 public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool Low=false,
     int Raised=-1,int Released=-1,SourceCommonGuardFrame? Pose=null,SourceGuardClockFrame? Guard=null,
@@ -33,7 +37,7 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardReversal? Reversal {get;init;}
 
-    internal bool DownAt(int frame)=>(Raised<0 || frame<Raised) &&
+    internal bool DownAt(int frame)=>Low && (Raised<0 || frame<Raised) &&
         (DownGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
     internal bool BackAt(int frame)=>(Released<0 || frame<Released) &&
         (BackGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
@@ -100,7 +104,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
            !sequence.CanChangeGuard && (Route?.BackGap!=null || Route?.DownGap!=null) ||
            Crouched!=sequence.CanLow || Route?.Exit!=null && !sequence.CanExit ||
            sequence.CanExit && !attacker && Route is {GuardStart:>=0} low &&
-              (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low) ||
+              (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low && !sequence.CanStandReverse) ||
            sequence.CanRoute!=(Route!=null) || Route is {End:>=0} || f.CompletedLaunch!=null ||
            !sequence.CanLaunch || sequence.Last is not {State:205,Earlier:null} last ||
            Seat!=1-last.Attacker || Start<=last.Frame || Start>=frame || Start>=SourceRecast.FrameLimit(1000) ||

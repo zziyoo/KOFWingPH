@@ -46,19 +46,19 @@ public sealed partial class SourceActualNeutralProgram
                     return (-1,new(up,frame));
                 }
                 var (released,back)=Sample(_back,Route.Released,Route.BackGap);
-                var (raised,down)=Sample(_down,Route.Raised,Route.DownGap);
+                var (raised,down)=Route.Low?Sample(_down,Route.Raised,Route.DownGap):(-1,null);
                 Route=Route with{Released=released,Raised=raised,BackGap=back,DownGap=down};
                 return;
             }
-            // Pre-contact 120 still requires both keys. A standing 140
+            // Pre-contact 120 keeps its initial guard chord. A standing 140
             // reached with Back held may walk on the following action.
             if(d.State!=140)
             {
-                if(d.State!=120 || !_down || !_back)
+                if(d.State!=120 || _down!=Route.Low || !_back)
                     throw new ArgumentException("Guard must hold through contact.");
                 return;
             }
-            if(_down || d.Animation!=140 || Route.Raised<0 || d.Signals!.InGuardDistance)
+            if(_down || d.Animation!=140 || Route.Low && Route.Raised<0 || d.Signals!.InGuardDistance)
                 throw new ArgumentException("Unlinked direction during standing guard end.");
             if(!_back)
             {

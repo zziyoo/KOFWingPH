@@ -95,7 +95,7 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 if(Data.Crouched)
                 {
-                    if(_back!=down || _back && Route.Released>=0)
+                    if(!target.HasStandingReversal && _back!=down || _back && Route.Released>=0)
                         throw new ArgumentException("Unsupported crouch chord.");
                     if(Route.GuardStart>=0)
                     {
