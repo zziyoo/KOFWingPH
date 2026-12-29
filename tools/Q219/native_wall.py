@@ -21,25 +21,132 @@ PARTIAL={'brake':(177,174,6),'near':(179,172,6),'far':(178,173,6),
 EXCLUDED={'free':(176,175,6),'early':(180,171,6)}
 
 
-def capture(build,out,partial=False):
+# Source walk durations, withdrawal lengths, later physical X samples.
+LATE={'free':(176,175,6,(888,)), 'repeat':(176,175,6,(888,913)),
+      'slide':(175,174,0,(888,914)), 'reach':(177,172,7,(888,914)),
+      'edge':(176,172,9,(888,914)), 'delay':(175,172,0,(888,915)),
+      'cut':(174,172,6,(888,914)), 'expire':(173,172,7,(888,915)),
+      'away':(175,173,13,(888,914)), 'miss':(176,175,14,(888,)),
+      'chain':(175,174,0,(820,850,880,913)), 'series':(174,173,6,(840,876,913))}
+EARLY={'locked':(176,175,6,(888,903)), 'recovering':(176,175,6,(888,911))}
+
+
+def capture(build,out,partial=False,late=False):
     require(build.is_dir() and not out.exists(),'new private destination required')
     out.mkdir(mode=0o700)
     for item in ('Opening.test','chars','data','q74-headless.ini'):
         (out/item).symlink_to(build/item)
     defs=[str(next((out/'chars'/x).rglob('*.def'))) for x in ('subject','peer')]
-    matrix=PARTIAL|EXCLUDED if partial else CASES
+    matrix=LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
     for name,plan in matrix.items():
-        if partial:
+        if late:
+            length,other,away,buttons=plan
+            button=buttons[0]
+        elif partial:
             length,other,away=plan
             button=888
         else:
             length,away,button=plan
             other=length
         keys=[walk(602,length),walk(602,other,1,'B'),punch(button)]
+        if late:
+            keys.extend(punch(t) for t in buttons[1:])
         if away:
             keys.append(walk(602+length+8,away,key='B'))
         for seat in (0,1):
-            play(out,defs,name,seat,rest=keys,compressed=partial)
+            play(out,defs,name,seat,rest=keys,compressed=partial or late)
+
+
+def check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction):
+    owner,peer=56+seat,57-seat
+    expected=[]
+    idle_start=peer_end
+    ready=0
+    near=hits=misses=0
+    damage=power=received=0
+    for t in range(buttons[0],940):
+        require(events['STEP',t][0].split()[:2]==['128' if t in buttons else '0','0'],'late input')
+    for button in buttons:
+        if button<=ready:
+            require(name in EARLY and root(button-1,1)[0]=='5001','unexpected interrupted return')
+            if name=='locked':
+                require(root(button-1,0)[0]=='205' and ('CHOICE',button) not in events,'active X')
+                continue
+            require(name=='recovering' and root(button,1)[0]=='5001','early X')
+        distance=int(f32(z-x)-sum(fronts))
+        selected=205 if distance<threshold else 200
+        near+=int(selected==205)
+        state=5001 if button<=ready else 0
+        require(x==pos(button,0) and z==pos(button,1) and
+                f'{owner}/{state}/1/{root(button,0)[5]}/{root(button,1)[5]}/{fronts[0]}/{fronts[1]}/{distance}'
+                in events['RANGE',button] and events['CHOICE',button]==[f'{owner}/{selected}/{16+power}'] and
+                root(button,0)[:5]==[str(selected),'0','1',str(selected),'false'],'late selection')
+        attack=actions[0][selected]
+        idle=actions[1][0]
+        duration=sum(attack['durations'])
+        for age in range(duration):
+            t=button+age
+            i=cell(attack,age)
+            require(int(root(t,0)[12])==i+1,'attack AIR')
+            if t<idle_start:
+                require(not attack['attack'][i],'unproved active box on recovering target')
+                continue
+            j=cell(idle,t-idle_start)
+            require(int(root(t,1)[12])==j+1,'receiver AIR')
+            box=overlap(attack['attack'][i],idle['hurt'][j],x,0,z)
+            if box:
+                require(root(t,1)[:3]==['5000','0','0'] and
+                        events['AIR',t]==[f'{owner}/{peer}/{bits(box[0])}/{bits(box[1])}'],'late overlap')
+                break
+            require(('AIR',t) not in events,'phantom touch')
+        else:
+            misses+=1
+            ready=button+duration
+            require(all(pos(t,0)==x and pos(t,1)==z for t in range(button,940)),'whiff displacement')
+            continue
+        profile=profiles[selected]
+        hit=t
+        hits+=1
+        loss=profile['loss']
+        gain,taken=(int(f32(loss*f32(mul))) for mul in (.7,.6))
+        expected.extend([(t,f'touch/{owner}/{peer}/3/1'),(t+1,f'attack/{owner}/{gain}'),
+                         (t+1,f'damage/{peer}/{loss}'),(t+1,f'receive/{peer}/{taken}')])
+        pause=profile['attackerPause']
+        launch=t+profile['shakeTime']+1
+        ready=launch+profile['authoredHit']+1
+        idle_start=ready
+        velocity=0
+        offset=f32(profile['guardVelocity']*f32(1.3))
+        for t in range(hit,ready+1):
+            if t==hit+1:
+                damage+=loss
+                power+=gain
+                received+=taken
+            # checkCornerPush uses pre-action position and velocity. The
+            # first velocity from 5001 is installed later in this slot.
+            if t>=hit+pause and abs(offset)>=1:
+                if f32(z+velocity)>=600:
+                    x=f32(x+min(0,f32(offset+f32(600-z))))
+                offset=f32(offset*f32(.7))
+            if launch<=t<launch+profile['slideTime']:
+                if t==launch:
+                    velocity=-profile['guardVelocity']
+                z=min(600,f32(z+velocity))
+                velocity=f32(velocity*friction)
+            else:
+                velocity=0
+            require((pos(t,0),pos(t,1))==(x,z) and root(t,1)[6]==bits(-velocity if velocity else 0),
+                    'slide clock '+str((name,seat,t)))
+            require(root(t,1)[0]==('5000' if t<launch else '5001' if t<ready else '0') and
+                    root(t,0)[7:10]==['1000',str(16+power),str(max(0,pause-1-(t-hit)))] and
+                    root(t,1)[7:10]==[str(927-damage),str(163+received),'0'],'recovery or payment')
+        require(z==600 and root(ready,1)[:5]==['0','5001','1','0','true'] and
+                (name=='recovering' or root(ready,0)[0:5:4]==['0','true']),'late recovery')
+    require([(t,row) for t in range(590,940) for row in events.get(('ORDER',t),[])]==expected,
+            'late payment order')
+    require(all(root(t,role)[0:5:4]==['0','true'] for role in (0,1) for t in range(ready,940)) and
+            root(939,1)[7:9]==[str(927-damage),str(163+received)],'final control')
+    return near,hits,misses
 
 
 def verify(args):
@@ -73,12 +180,24 @@ def verify(args):
               (json.loads(f.read_bytes())['roots'][0]['attack'] for f in (args.close,args.session))}
     count=pushes=near=hits=recovered=0
     shared=limited=pinned=0
-    matrix=PARTIAL|EXCLUDED if args.partial else CASES
+    misses=0
+    if args.late:
+        for state,profile in profiles.items():
+            body,=[s for s in ir['states'] if s['number']==state]
+            site=body['controllers'][profile['controllerIndex']]
+            fields=dict(site['entries'])
+            require(site['type']=='hitdef' and site['line']==profile['attackerLine'] and
+                    float(fields['ground.velocity'].split(',')[0])==profile['guardVelocity'],'wrong hit source')
+            profile.update(loss=int(fields['damage'].split(',')[0]),authoredHit=int(fields['ground.hittime']))
+    matrix=LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
     digest=sha256()
     for seat in (0,1):
         frozen=control_rows(*args.prior,'wall',seat)[0]
         for name,plan in matrix.items():
-            if args.partial:
+            if args.late:
+                length,other,away,buttons=plan
+                button=buttons[0]
+            elif args.partial:
                 length,other,away=plan
                 button=888
             else:
@@ -149,16 +268,24 @@ def verify(args):
                 require(pos(t,0)==x and pos(t,1)==z and root(t,0)[6]==bits(advance*drag) and
                         root(t,1)[6]==bits(back*friction if withdrawing else 0),'displacement '+str((name,t)))
             shoves=[k for tag,k in events if tag=='PUSH']
-            if args.partial:
+            if args.partial or args.late:
                 require(shoves and shoves==list(range(shoves[0],end+1)) and shoves[0]>=peer_end,
                         'not a continuous ground push')
-                if name=='free':
+                if args.late or name=='free':
                     require(not split and z<600,'expected unconstrained stop')
                 else:
                     require(len(split)==1 and split[0] in (end-1,end) and z==600,'partial stop')
             else:
                 require(shoves==list(range(778,end+1)) and z==600,'wrong push interval')
             pushes+=len(shoves)
+            if args.late:
+                n,h,m=check_late(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,
+                                 profiles,friction)
+                near+=n
+                hits+=h
+                misses+=m
+                recovered+=1
+                continue
             distance=int(f32(z-x)-sum(fronts))
             selected=205 if distance<threshold else 200
             near+=int(selected==205)
@@ -204,6 +331,13 @@ def verify(args):
             require(ready==(None if name=='pin' else button+(24 if expect else 8)) and
                     root(939,0)[7:9]==['1000','32' if expect else '16'] and
                     root(939,1)[7:9]==(['904','176'] if expect else ['927','163']),'recovery')
+    if args.late:
+        require((count,pushes,hits,misses,recovered)==(386758,50,50,6,28) and shared==pushes and
+                digest.hexdigest()=='f446ddfa1c20af035ec4f67571caae924874cbdd550b989f119a4b237b23765f',
+                'late wall evidence drift '+str((count,pushes,hits,misses,recovered)))
+        print('rows',count,'pushes',pushes,'near',near,'hits',hits,'misses',misses,
+              'recovered',recovered,'SHA256',digest.hexdigest())
+        return
     if args.partial:
         require((count,pushes,near,hits,recovered)==(275946,80,12,18,20) and
                 (shared,limited,pinned)==(58,18,4) and
@@ -225,12 +359,14 @@ if __name__=='__main__':
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--prior',type=Path,nargs=2,required=True,help='existing private Q215 observations')
     parser.add_argument('--source',type=Path,nargs=2,help='independent private Q193 builds')
-    parser.add_argument('--partial',action='store_true',help='early release, compressed private traces')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--late',action='store_true',help='mid-hit wall and further standing X')
+    mode.add_argument('--partial',action='store_true',help='early release, compressed private traces')
     args=parser.parse_args()
     if args.source:
         for build,out in zip(args.source,(args.out,args.repeat)):
             require(not any(out.resolve().is_relative_to(p.resolve()) for p in
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination required')
-            capture(build.resolve(),out.resolve(),args.partial)
+            capture(build.resolve(),out.resolve(),args.partial,args.late)
     verify(args)

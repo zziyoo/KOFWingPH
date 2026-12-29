@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
+        if(first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
            first.HasGroundSeparation!=second.HasGroundSeparation ||
            first.HasPushRecheck!=second.HasPushRecheck ||
            first.HasRunBrake!=second.HasRunBrake ||
@@ -151,7 +151,7 @@ public sealed partial class BattleSimulation
             // A certified walk already excluded every other button and
             // the full horizontal window before the first direction.
             int repeatWindow=motion!=null && prior.Root.State==20?source.AfterPunchWindow:source.QuietFrames;
-            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=repeatWindow)
+            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=repeatWindow && !source.IsWallRepeat(prior))
                 throw new ArgumentException("Unproved repeated quiet attack.");
             string hold=source.HasNormalSet&&!source.HasQuietAttack?"hold_"+edge:source.AttackHold;
             string[] cmd=punch.Held?[hold]:[edge,hold];
@@ -203,7 +203,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanPartialWall==true)!=source.HasPartialWall ||
+        if((opening?.Cast?.Chain?.Sequence?.CanLateWall==true)!=source.HasLateWall ||
+           (opening?.Cast?.Chain?.Sequence?.CanPartialWall==true)!=source.HasPartialWall ||
            (opening?.Cast?.Chain?.Sequence?.CanWallWalk==true)!=source.HasWallWalk ||
            (opening?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)!=source.HasGroundSeparation ||
            (opening?.Cast?.Chain?.Sequence?.CanPushRecheck==true)!=source.HasPushRecheck ||

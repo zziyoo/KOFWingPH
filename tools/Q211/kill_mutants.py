@@ -28,7 +28,7 @@ def replace(file,old,new):
     file.write_text(source.replace(old,new))
 
 
-def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687):
+def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687,*,wall_cases=False):
     if len(args)!=22 or args[14]!=option:
         raise ValueError('expected RouteCheck '+option+' arguments')
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
@@ -37,6 +37,12 @@ def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687)
     cli=Path('tools/Q175/RouteCheck')
     with TemporaryDirectory(prefix='active-intercept-') as private:
         temp=Path(private)
+        program=cli/('WallCases.cs' if wall_cases else 'Program.cs')
+        cases='matrix.Keys' if wall_cases else 'cases'
+        def target(module):
+            return core/'Combat'/('SourceActualNeutralProgram.'+module+'.cs')
+        writable={program,*(target(edit[3]) for edit in edits)}
+        lean=['-p:DebugType=None','-p:UseAppHost=false','-p:ProduceReferenceAssembly=false'] if wall_cases else []
         # Only source and project files. Original archives, traces and linked
         # products remain in their existing private directories.
         for folder in (core,cli):
@@ -44,15 +50,19 @@ def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687)
                 rel=f.relative_to(root)
                 if f.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(rel.parts):
                     (temp/rel).parent.mkdir(parents=True,exist_ok=True)
-                    shutil.copyfile(f,temp/rel)
+                    # Only immutable compilation inputs may be shared. Both
+                    # files rewritten in a mutation are always private copies.
+                    if wall_cases and rel not in writable and f.suffix=='.cs':
+                        (temp/rel).symlink_to(f)
+                    else:
+                        shutil.copyfile(f,temp/rel)
         for label,case,t,module,old,new in edits:
-            path=core/'Combat'/('SourceActualNeutralProgram.'+module+'.cs')
-            program=cli/'Program.cs'
+            path=target(module)
             replace(temp/path,old,new)
-            replace(temp/program,'foreach(var name in cases)',
-                    f'foreach(var name in cases.OrderByDescending(n=>n=="{case}"))')
+            replace(temp/program,f'foreach(var name in {cases})',
+                    f'foreach(var name in {cases}.OrderByDescending(n=>n=="{case}"))')
             run(['dotnet','build',str(temp/cli),'-c','Release','-p:RunAnalyzers=false',
-                 '-p:NuGetAudit=false','--verbosity','quiet'],check=True)
+                 '-p:NuGetAudit=false',*lean,'--verbosity','quiet'],check=True)
             test=run(['dotnet',str(temp/cli/'bin/Release/net8.0/RouteCheck.dll'),*args],
                      stdout=PIPE,stderr=STDOUT,text=True,timeout=600)
             prefix=f'InvalidDataException: {case} seat0 t{t}\n'

@@ -9,7 +9,8 @@ public sealed partial class SourceActualNeutralProgram
 {
     internal bool HasWallWalk {get;private set;}
     internal bool HasPartialWall {get;private set;}
-    private float _cornerOffset;
+    internal bool HasLateWall {get;private set;}
+    private float _cornerOffset,_slideRoom;
     // Verified early release envelope, in source walk samples.
     private const int PeerStrides=4,MaxSolo=7;
     // Fixed mixed-session screen, already checked at construction and entry.
@@ -62,15 +63,31 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseLateWallSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
+    {
+        var (a,b)=ParsePartialWallSession(pair,subject,peer,cast,recovery,session,commands,recast,close,
+            release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        a.HasLateWall=b.HasLateWall=a._closeVariant!.HasLateWall=b._closeVariant!.HasLateWall=true;
+        // Only the first two authored standing slide steps are covered.
+        foreach(var profile in new[]{a,a._closeVariant})
+            profile._slideRoom=-profile._hitVelocity*(1+F(b._stand));
+        return (a,b);
+    }
+
     private static bool WithinWithdrawal(uint position,int facing,uint stride)
     {
         float room=Screen+facing*F(position);
         return room>0 && room<=PeerStrides*Math.Abs(F(stride));
     }
 
-    private static void RequireWallStop(uint peer,SourceBodyPush? push)
+    private void RequireWallStop(uint peer,SourceBodyPush? push)
     {
-        if(push==null || Math.Abs(F(peer))!=Screen)
+        float room=Screen-Math.Abs(F(peer));
+        if(push==null || room<0 || room>Math.Max(_standard!._slideRoom,_closeVariant!._slideRoom))
             throw new ArgumentException("Unconfirmed constrained stop.");
     }
 
@@ -94,23 +111,60 @@ public sealed partial class SourceActualNeutralProgram
         return new(a.PositionX,b.PositionX,Bits(overlap));
     }
 
-    private bool Pinned(SourceActualHit hit)=>HasWallWalk && HasQuietSource &&
-        hit.Origin is {Interrupted:false,Mutual:false} o &&
-        F(o.ReceiverX)==(hit.Boundary.Attacker==0?Screen:-Screen);
+    private bool WallHit(SourceActualHit hit)
+    {
+        if(!HasWallWalk || !HasQuietSource || hit.Origin is not {Interrupted:false,Mutual:false} o)
+            return false;
+        float room=Screen-(hit.Boundary.Attacker==0?1:-1)*F(o.ReceiverX);
+        return room>=0 && room<=_slideRoom;
+    }
 
-    private uint RecoilX(SourceActualHit hit,int age)
+    // checkCornerPush sees the target before its movement slot. The offset
+    // ages even on unconfined frames. Only travel still available to the
+    // target can be deducted, never the portion lost to screen clamping.
+    private uint RecoilStep(uint x,uint y,uint localVelocity,int facing,int elapsed)
+    {
+        if(elapsed<0)return x;
+        float dx=_cornerOffset;
+        for(int i=0;i<elapsed && Math.Abs(dx)>=1;i++)dx*=.7f;
+        float next=F(y)+facing*F(localVelocity);
+        if(Math.Abs(dx)<1 || Math.Abs(next)<Screen)return x;
+        float travel=Math.Abs(Math.Clamp(next,-Screen,Screen)-F(y));
+        if(travel>=Math.Abs(dx))return x;
+        return Bits(F(x)-facing*(dx-Math.Sign(dx)*travel));
+    }
+
+    // Replay the same two independent clocks from the authenticated impact.
+    // A checkpoint cannot substitute either current coordinate for the origin.
+    private uint RecoilX(SourceActualHit hit,SourceActualNeutralProgram receiver,out uint y)
     {
         var origin=hit.Origin!;
-        float x=F(origin.AttackerX);
-        if(!Pinned(hit))return origin.AttackerX;
-        float dx=hit.Boundary.Attacker==0?_cornerOffset:-_cornerOffset;
-        for(int i=origin.InitialFreeze;i<age && Math.Abs(dx)>=1;i++)
+        uint x=origin.AttackerX;
+        y=origin.ReceiverX;
+        if(!WallHit(hit))return x;
+        int facing=hit.Boundary.Attacker==0?-1:1;
+        var bound=BindActualHit(facing,receiver);
+        var cursor=bound.Enter(false);
+        for(int i=0;i<hit.Clock.ActiveTicks;i++)
         {
-            x+=dx;
-            dx*=.7f;
+            x=RecoilStep(x,y,cursor.Reaction.VelocityX,facing,i-origin.InitialFreeze);
+            var step=bound.Step(cursor,false);
+            var dx=step.Reaction.LocalDisplacementX;
+            y=ScreenX(SourceFloat32.Add(y,facing==1?dx:SourceFloat32.Negate(dx)));
+            cursor=step.After;
         }
-        return Bits(x);
+        return x;
     }
+
+    // SampleWall has checked recovery and both sticks have remained neutral
+    // since the last physical X. The authenticated horizontal alphabet
+    // has no multi-X command except 19-edge AI strings (limit here is 5).
+    // ReleaseCommand still checks the complete directional window.
+    internal bool IsWallRepeat(SourceActualNeutralHostState host)=>HasLateWall && HasQuietSource &&
+        host.PublicRound?.Cast?.Chain?.Sequence is
+            {CanLateWall:true,Wall.PeerStop:not null,Last:{Earlier:not null} last} &&
+        host.Punch is {Held:false} punch && punch.LastPressFrame==last.Frame &&
+        host.LastForwardFrame<last.Frame && host.LastBackFrame<last.Frame;
 
     internal SourcePublicCast SampleWall(SourceActualNeutralProgram second,SourcePublicCast cast,
         SourceActualNeutralHostState left,SourceActualNeutralHostState right,FrameInput input)
@@ -146,7 +200,15 @@ public sealed partial class SourceActualNeutralProgram
             bool idle=k==0 && other==0;
             if(s.Last!.Earlier!=null)
             {
-                if(!idle)throw new ArgumentException("No new move after the screen attack.");
+                if(idle)return cast;
+                var paid=b.Root.Hit??b.Root.Session?.LastOrDefault();
+                if(!s.CanLateWall || wall.PeerStop==null || k!=InputBits.LightPunch || other!=0 ||
+                   b.Root.Session is not {Count:>0} history ||
+                   Math.Abs(F((history.Count>1?history[1]:paid)?.Origin?.ReceiverX??Bits(Screen)))>=Screen ||
+                   a.Root is not {State:0,VelocityX:0} || b.Root is not {State:0,VelocityX:0} ||
+                   paid is not {Paid:true,Clock.Reaction.TerminalRequested:true} ||
+                   paid.Boundary.Frame<s.Last.Frame)
+                    throw new ArgumentException("No recovered wall attack to continue.");
                 return cast;
             }
             if(wall.Start<0)
@@ -186,6 +248,12 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Incomplete wall release.");
                 if(k==back && wall.Back<0)wall=wall with{Back=frame};
                 else if(k!=InputBits.LightPunch)throw new ArgumentException("Unlinked edge.");
+                else
+                {
+                    var profile=owner.AtDistance((F(b.Root.PositionX)-F(a.Root.PositionX))*a.Root.Facing,peer);
+                    if(Screen-F(b.Root.PositionX)*a.Root.Facing>profile._slideRoom)
+                        throw new ArgumentException("Unverified wall approach for this strike.");
+                }
             }
         }
         return cast with{Chain=chain with{Sequence=s with{Wall=wall}}};
@@ -199,6 +267,14 @@ public sealed partial class SourceActualNeutralProgram
         var f=a.Root;
         var d=b.Root;
         var selected=sequence.Last!;
+        var later=new Stack<SourceNormalChoice>();
+        while(selected.Earlier?.Earlier!=null)
+        {
+            if(!HasLateWall || w.PeerStop==null || later.Count>=sequence.ButtonLimit-2)
+                throw new ArgumentException("Unlinked further wall selection.");
+            later.Push(selected);
+            selected=selected.Earlier;
+        }
         bool selectedAgain=selected.Earlier!=null;
         var initial=selected.Earlier??selected;
         int end=selectedAgain?selected.Frame:now;
@@ -309,7 +385,7 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(t==w.Stop && w.PeerStop!=null)RequireWallStop(y,push);
         }
-        if(sequence.Push!=push || d.PositionX!=y)
+        if(sequence.Push!=push || !selectedAgain && d.PositionX!=y)
             throw new ArgumentException("Invalid constrained displacement.");
         if(!selectedAgain)
         {
@@ -320,12 +396,41 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Screen motion or AIR drift.");
             return;
         }
-        if(selected.AttackerX!=x || selected.DefenderX!=y || selected.IdleAirTime!=Next(peer,0,clockB) ||
-           selected.Motion!.Time!=ageA || selected.Motion.VelocityX!=vx)
-            throw new ArgumentException("Unverified wall selection.");
-        var current=d.Hit??d.Session!.Last();
-        var profile=AtDistance((F(y)-F(x))*f.Facing,peer);
-        uint expected=current.Boundary.Frame<end?x:profile.RecoilX(current,current.Clock.ActiveTicks);
-        if(f.PositionX!=expected)throw new ArgumentException("Wall recoil origin drift.");
+        if(later.Count>0 && Math.Abs(F(y))>=Screen)
+            throw new ArgumentException("Continuation requires a mid-hit wall arrival.");
+        int idleB=Next(peer,0,clockB);
+        int receipt=1;
+        while(true)
+        {
+            if(selected.Attacker!=Seat(f) || selected.AttackerX!=x || selected.DefenderX!=y ||
+               selected.IdleAirTime!=idleB || selected.Motion?.Time!=ageA || selected.Motion.VelocityX!=vx)
+                throw new ArgumentException("Unverified wall selection.");
+            var profile=AtDistance((F(y)-F(x))*f.Facing,peer);
+            var receiver=profile.HasQuietNear?peer._closeVariant!:peer._standard!;
+            if(Screen-F(y)*f.Facing>profile._slideRoom)
+                throw new ArgumentException("Unproved slide room for this attack.");
+            var hit=receipt<d.Session.Count?d.Session[receipt]:d.Hit;
+            if(hit==null)
+            {
+                if(later.Count!=0)throw new ArgumentException("Unpaid wall continuation.");
+                break;
+            }
+            if(hit.Origin is not {} h || h.AttackerX!=x || h.ReceiverX!=y ||
+               hit.Boundary.Frame<selected.Frame || !profile.WallHit(hit))
+                throw new ArgumentException("Unverified wall impact.");
+            x=profile.RecoilX(hit,receiver,out y);
+            receipt++;
+            if(!later.TryPop(out var next))break;
+            int returned=hit.Boundary.Frame+1+hit.Clock.ActiveTicks;
+            if(!hit.Paid || !hit.Clock.Reaction.TerminalRequested || next.Frame<=returned ||
+               next.Frame-selected.Frame<=1 || Math.Abs(F(y))!=Screen)
+                throw new ArgumentException("Unrecovered wall continuation.");
+            idleB=IdleClock(peer,next.Frame-returned+1);
+            ageA=next.Frame-selected.Frame-profile.Duration(selected.State)-h.InitialFreeze;
+            vx=0;
+            selected=next;
+        }
+        if(f.PositionX!=x || d.PositionX!=y || receipt!=d.Session.Count+(d.Hit==null?0:1))
+            throw new ArgumentException("Wall recoil origin drift.");
     }
 }

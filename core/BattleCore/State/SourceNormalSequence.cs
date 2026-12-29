@@ -86,6 +86,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanWallWalk {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanPartialWall {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanLateWall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWallWalk? Wall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -124,7 +126,7 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanPartialWall && !Sequence.CanWallWalk ||
+        if(Sequence.CanLateWall && !Sequence.CanPartialWall || Sequence.CanPartialWall && !Sequence.CanWallWalk ||
            Sequence.CanWallWalk && !Sequence.CanGroundSeparation ||
            Sequence.CanGroundSeparation && !Sequence.CanPushRecheck ||
            Sequence.CanPushRecheck && !Sequence.CanRunBrake ||
@@ -190,7 +192,8 @@ public sealed partial record SourceRecast
                     wall.Stop>=0 && stopped>=wall.Stop) ||
                !Sequence.CanWallWalk || Sequence.Neutral!=null || Sequence.Withdrawal!=null || launch!=null ||
                Ready<0 || wall.Chord<=Ready || wall.Chord>=h.Frame || Sequence.Last==null ||
-               Sequence.Last.Earlier?.Earlier!=null || !h.QuietSource && lastButton!=-1)
+               Sequence.Last.Earlier?.Earlier!=null && (!Sequence.CanLateWall || wall.PeerStop==null) ||
+               !h.QuietSource && lastButton!=-1)
                 throw new ArgumentException("Unbound screen walk receipt.");
             if(!h.QuietSource)lastButton=wall.Chord;
         }

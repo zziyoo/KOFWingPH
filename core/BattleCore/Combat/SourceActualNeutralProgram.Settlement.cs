@@ -135,7 +135,7 @@ public sealed partial class SourceActualNeutralProgram
             expected=tick.After;
             if(pos is uint x)pos=SourceFloat32.Add(x,f.Facing==1?tick.Reaction.LocalDisplacementX:SourceFloat32.Negate(tick.Reaction.LocalDisplacementX));
         }
-        if(Pinned(h) && pos is uint raw)pos=ScreenX(raw);
+        if(WallHit(h) && pos is uint raw)pos=ScreenX(raw);
         bool terminal=h.Clock.Reaction.TerminalRequested;
         if(terminal)
         {

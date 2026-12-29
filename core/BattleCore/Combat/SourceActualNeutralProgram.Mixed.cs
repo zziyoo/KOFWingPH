@@ -42,7 +42,13 @@ public sealed partial class SourceActualNeutralProgram
                 pair=pair with{P1=pair.P1 with{Hit=null,Session=ledger},P2=pair.P2 with{Hit=null,Session=ledger}};
             }
         }
-        if(payment&&(pair.P1.Hit!=null||pair.P2.Hit!=null))return PayMixedContact(first,second,pair,x,y,recovery,session);
+        if(payment && (pair.P1.Hit??pair.P2.Hit) is {} pending)
+        {
+            var striker=pending.Boundary.Attacker==0?first:second;
+            if(striker.WallHit(pending) && Math.Abs(F(pending.Origin!.ReceiverX))<Screen && wall?.PeerStop==null)
+                throw new ArgumentException("Late wall hit without withdrawal history.");
+            return PayMixedContact(first,second,pair,x,y,recovery,session);
+        }
         void Check(SourceActualNeutralProgram p,SourceActualNeutralFrame f,HashSet<string> cmd)
         {
             if(wall!=null && !p.HasQuietSource && (pair.Frame==wall.Chord || f.State is 10 or 12))
@@ -88,7 +94,7 @@ public sealed partial class SourceActualNeutralProgram
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace,wallSlot:wall!=null && !second.HasQuietSource);
         var push=first.HasReselect?ResolvePush(first,second,ref a,ref b,wall):null;
         if(wall?.PeerStop!=null && wall.Stop==pair.Frame)
-            RequireWallStop(first.HasQuietSource?b.PositionX:a.PositionX,push);
+            (first.HasQuietSource?first:second).RequireWallStop(first.HasQuietSource?b.PositionX:a.PositionX,push);
         // A prior symmetric push can leave rounded edges exactly equal
         // while the centre difference remains two ULPs below their sum.
         bool touching=TouchingFronts(first,second,a,b);
@@ -164,7 +170,7 @@ public sealed partial class SourceActualNeutralProgram
             int n=hit.Clock.ActiveTicks,elapsed=Math.Min(n,owner._pause-1),contactTick=owner._attackDurations.Take(c.AttackElement-1).Sum();
             int bodyTime=contactTick+1+n-elapsed;bool done=bodyTime>owner.Duration(owner.AttackState);
             if(pair.Frame!=c.Frame+1+n||attacker.ContactFreeze!=owner._pause-1-elapsed||
-                attacker.Power!=PriorPower(attacker)+(hit.Paid?owner._attackPower:0)||attacker.PositionX!=owner.RecoilX(hit,n)||attacker.VelocityX!=0||
+                attacker.Power!=PriorPower(attacker)+(hit.Paid?owner._attackPower:0)||attacker.PositionX!=owner.RecoilX(hit,receiver,out _)||attacker.VelocityX!=0||
                 attacker.State!=(done?0:owner.AttackState)||attacker.Time!=(done?bodyTime-owner.Duration(owner.AttackState):bodyTime)||
                 (!done&&(attacker.Attack?.EntryFrame!=c.Frame-contactTick||attacker.Attack.ActivatedFrame!=c.Frame-contactTick+owner._activationTick||attacker.AirTime!=bodyTime))||
                 (done&&attacker.PreviousState!=owner.AttackState))
@@ -192,9 +198,10 @@ public sealed partial class SourceActualNeutralProgram
         if(reverse)b=RunSecond();
         a=first.ActRoot(a,b,x,0,pair.Frame,hit,second.SourceFront,random,trace,c.Defender==0?owner:null);
         if(!reverse)b=RunSecond();
-        if(owner.Pinned(hit))
+        if(owner.WallHit(hit))
         {
-            var moved=owner.RecoilX(hit,hit.Clock.ActiveTicks+1);
+            var moved=owner.RecoilStep(attacker.PositionX,defender.PositionX,defender.VelocityX,
+                defender.Facing,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze);
             if(c.Attacker==0)a=a with{PositionX=moved};
             else b=b with{PositionX=moved};
         }
@@ -299,7 +306,7 @@ public sealed partial class SourceActualNeutralProgram
         if(terminal)
         {
             owner.Validate(a);ValidateMixedReceiver(owner,receiver,d);
-            if(d.Hit!=hit||a.Hit!=null||a.State!=0||a.PreviousState!=owner.AttackState||a.VelocityX!=0||a.PositionX!=owner.RecoilX(hit,hit.Clock.ActiveTicks)||a.ContactFreeze!=0||
+            if(d.Hit!=hit||a.Hit!=null||a.State!=0||a.PreviousState!=owner.AttackState||a.VelocityX!=0||a.PositionX!=owner.RecoilX(hit,receiver,out _)||a.ContactFreeze!=0||
                 pair.Frame!=c.Frame+2+hit.Clock.ActiveTicks||a.Time!=tick+1+hit.Clock.ActiveTicks-(owner._pause-1)+1-owner.Duration(owner.AttackState))
                 throw new ArgumentException("Mixed terminal retirement clock drift.");
         }

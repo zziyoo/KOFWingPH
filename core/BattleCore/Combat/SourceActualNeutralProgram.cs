@@ -816,7 +816,7 @@ public sealed partial class SourceActualNeutralProgram
             if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
             return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
                 Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
-                PositionX=foreignAttacker?.Pinned(hit)==true?ScreenX(SourceFloat32.Add(f.PositionX,worldDx)):SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
+                PositionX=foreignAttacker?.WallHit(hit)==true?ScreenX(SourceFloat32.Add(f.PositionX,worldDx)):SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
         }
         void ApplyQuietStand()
         {

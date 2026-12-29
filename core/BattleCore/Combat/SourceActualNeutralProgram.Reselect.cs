@@ -89,7 +89,9 @@ public sealed partial class SourceActualNeutralProgram
         {
             if((l?keys.Player2:keys.Player1)!=0 || count+(a.Pursuit is {Press:>=0}?1:0)+(a.Pursuit?.Hit?.Reply==null?0:1)>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
                !ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease) ||
-               a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
+               (a.Hit!=null || b.Hit!=null) && !(sequence is {CanLateWall:true,Wall.PeerStop:not null} &&
+                    (l?b:a).Hit is {Paid:true,Clock.Reaction.TerminalRequested:true} && (l?a:b).Hit==null) ||
+               a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");
             var actor=l?left:right;
             near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left,TouchingFronts(left,right,a,b)).HasQuietNear;
