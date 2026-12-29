@@ -122,7 +122,7 @@ internal static class Trials
                 visited = w.Visits.Sum(row => row.Count(n => n > 0)) });
             epsilon -= 10;
         }
-        return (w, new { sha256 = Wire.Hash(PolicyFile.Encode(w)), teachers, curve });
+        return (w, new { sha256 = Wire.Hash(PolicyFile.Encode(w)), teachers, phaseFrames = fit.Frames, phaseAttacks = fit.Attacks, curve });
     }
 
     public static object Study(Tables baseline, Weights w, bool development)

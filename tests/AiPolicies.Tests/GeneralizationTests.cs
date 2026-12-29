@@ -25,14 +25,16 @@ public sealed class GeneralizationTests
     public void TemporalInputRespectsReleaseRecoveryAndNewRounds()
     {
         var rows = ModelWith(InputBits.LightKick).Masks;
-        var first = Temporal.Predict(rows, View(), 0, 0);
+        var opening = Temporal.Predict(rows, View(), 0, 0);
+        Assert.Equal(InputBits.None, opening.Bits);
+        var first = Temporal.Predict(rows, View(1), opening.Age, opening.Unlock);
         Assert.Equal(InputBits.LightKick, first.Bits);
-        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(11), first.Age, first.Unlock).Bits);
-        Assert.Equal(InputBits.LightKick, Temporal.Predict(rows, View(12), 4, first.Unlock).Bits);
-        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(12, busy: true), 5, 0).Bits);
-        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(12, own: 1), 5, 0).Bits);
-        Assert.Equal(first, Temporal.Predict(rows, View(), 13, 301));
-        Assert.Equal(InputBits.None, Temporal.Predict(ModelWith(InputBits.HeavyPunch).Masks, View(), 0, 0).Bits);
+        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(11), 3, first.Unlock).Bits);
+        Assert.Equal(InputBits.LightKick, Temporal.Predict(rows, View(13), 1, first.Unlock).Bits);
+        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(13, busy: true), 1, 0).Bits);
+        Assert.Equal(InputBits.None, Temporal.Predict(rows, View(13, own: 1), 1, 0).Bits);
+        Assert.Equal(opening, Temporal.Predict(rows, View(), 3, 301));
+        Assert.Equal(InputBits.None, Temporal.Predict(ModelWith(InputBits.HeavyPunch).Masks, View(1), 1, 0).Bits);
     }
 
     [Fact]

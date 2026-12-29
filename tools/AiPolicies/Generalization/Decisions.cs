@@ -32,12 +32,17 @@ internal sealed class SequenceFit
 {
     private readonly Votes[] _buckets = [new(), new(), new(), new()];
 
+    public int[] Frames { get; } = new int[5];
+    public int[] Attacks { get; } = new int[5];
+
     public void Observe(IEnumerable<ImitationExample> samples)
     {
         int age = 0;
         foreach (var row in samples)
         {
             age = Temporal.Advance(row.Observation, age);
+            Frames[age]++;
+            if ((row.Action & DirectionResolver.AttackButtons) != 0) Attacks[age]++;
             _buckets[Temporal.Bucket(age)].Add(row);
         }
     }
@@ -48,9 +53,12 @@ internal sealed class SequenceFit
 internal static class Temporal
 {
     public static int Advance(Observation o, int age) =>
-        !Availability.Ready(o) ? 0 : o.Frame == 0 ? 1 : Math.Min(age + 1, 13);
+        !Availability.Ready(o) ? 0 : o.Frame == 0 ? 1 : age % 4 + 1;
 
-    public static int Bucket(int age) => age switch { 0 => 0, <= 4 => 1, <= 12 => 2, _ => 3 };
+    // Four-frame cadence since the last non-actionable state. Both odd phases
+    // share a no-attack row, even phases have separate learned votes.
+    public static int Bucket(int age) => age switch { 0 => 0, 1 or 3 => 1, 2 => 2, 4 => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(age)) };
 
     // Only prior predictions affect the refractory period. No teacher forcing.
     public static (InputBits Bits, int Age, int Unlock) Predict(InputBits[][] masks, Observation o, int age, int unlock)
@@ -59,7 +67,7 @@ internal static class Temporal
         age = Advance(o, age);
         var proposal = Features.Orient(masks[Bucket(age)][Features.Key(o)], o.Self.Facing);
         var attack = proposal & DirectionResolver.AttackButtons;
-        bool canPress = age > 0 && o.Frame >= unlock && attack switch
+        bool canPress = age is 2 or 4 && o.Frame >= unlock && attack switch
         {
             InputBits.LightKick => o.Self.Projectiles == 0,
             InputBits.HeavyKick => Availability.CanThrow(o),

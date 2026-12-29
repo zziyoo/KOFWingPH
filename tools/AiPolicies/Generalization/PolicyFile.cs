@@ -8,8 +8,11 @@ internal static class PolicyFile
 {
     private const string Reference = "8080CDC55950C1C4BB248423A560C1E07A179390E3C41E7566389C11C8804D13";
     private const int Limit = 1024 * 1024;
-    private static readonly string Context = Wire.Hash(Wire.Json(new[] { 5, 15 }.Select(
-        seconds => Setup.Create(new("Kai", "Rei", seconds), null).Header).ToArray()));
+    private static readonly string Context = Wire.Hash(Wire.Json(new
+    {
+        timing = "ready-mod4",
+        rules = new[] { 5, 15 }.Select(seconds => Setup.Create(new("Kai", "Rei", seconds), null).Header).ToArray()
+    }));
 
     private sealed record Body(string Format, int Version, string Context, Weights Weights);
     private sealed record Document(Body Body, string Sha256);
