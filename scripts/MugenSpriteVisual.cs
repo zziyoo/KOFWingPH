@@ -28,6 +28,9 @@ internal sealed class MugenSpriteVisual
     private readonly record struct AssetIdentity(string? Sff, string? Act, SourceBirthPalette? Selected);
     private readonly AssetIdentity _assetIdentity;
     private readonly Dictionary<int, Texture2D> _textures = new();
+    // Companions can borrow successfully bound pages. Their own failures, palette
+    // lookups, material and disposal must stay independent from the fighter.
+    private IReadOnlyDictionary<int, Texture2D>? _boundPages;
     private readonly HashSet<int> _missingPages = new();
     private readonly Func<string, Texture2D?> _loadTexture;
     private Rect2? _visibleLocalRect;
@@ -280,6 +283,7 @@ internal sealed class MugenSpriteVisual
         _palette = independent ? new PaletteSlot() : source._palette;
         _effect = true;
         _loadTexture = source._loadTexture;
+        _boundPages = source._boundPages;
         _clips = source._clips;
         (_sprite, _originalMaterial) = CreateSprite(root, additive);
     }
@@ -614,7 +618,7 @@ internal sealed class MugenSpriteVisual
 
     // Keep only pages referenced by the bound AIR actions resident during a bout.
     // Managed matches call this while binding the round, before their first tick.
-    // Companions then reuse Godot's resource cache instead of decoding on first hit.
+    // Avoid another Exists/Load round trip on projectile and end-clip creation.
     public void PreloadBoundTextures()
     {
         long perfPreload = PerfProbe.Begin();
@@ -633,11 +637,13 @@ internal sealed class MugenSpriteVisual
                 loaded++;
             }
         }
+        if (Game.ResourceWarmup.FirstMoveEnabled) _boundPages = _textures;
         PerfProbe.End("sprite-atlas-preload", perfPreload, $"dir={_directory} pages={total} hit={loaded}");
     }
 
     private bool TryGetTexture(int page, string clip, out Texture2D texture)
     {
+        if (_effect && _boundPages != null && _boundPages.TryGetValue(page, out texture!)) return true;
         if (_textures.TryGetValue(page, out texture!)) return true;
         texture = null!;
         if (page < 0 || page > 10000) return Missing($"invalid atlas page {page}");

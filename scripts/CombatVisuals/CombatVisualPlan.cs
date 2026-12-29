@@ -9,6 +9,8 @@ internal sealed class CombatVisualPlan
 {
     private readonly Dictionary<(string, string, BattleEventType), PaletteRule> _rules = new();
     private readonly Dictionary<(string, string), ClipBlend> _blends = new();
+    internal IEnumerable<PaletteRule> Rules => _rules.Values;
+    internal IEnumerable<ClipBlend> Blends => _blends.Values;
     internal Direction Direction { get; private init; } = new();
 
     internal PaletteRule? Find(string fighter, BattleEvent e) => e.MoveId is null ? null :
