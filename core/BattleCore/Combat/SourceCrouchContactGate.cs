@@ -54,6 +54,20 @@ public sealed class SourceCrouchContactGate
         Validate(c);
         Require(f.Tick==c.NextTick&&f.AttackerId==c.AttackerId&&f.ReceiverId==c.ReceiverId&&
             body.State is 400 or 410 or 430 or 440&&!body.ReturnRequested,"Unproved contact step identity/clock");
+        return Advance(c,body,geometry,f);
+    }
+    /// <summary>Advance the already consumed attack ledger without supplying
+    /// a future receiver geometry or vitality observation. A second collision
+    /// is outside the supported single-contact epoch.</summary>
+    public SourceCrouchContactStep StepConsumed(SourceCrouchContactCursor c,SourceGroundNormalResult body)
+    {
+        Validate(c);
+        Require(c.Consumed&&body.State is 400 or 410 or 430 or 440&&!body.ReturnRequested,"Unproved consumed contact advance");
+        return Advance(c,body,null,null);
+    }
+    private static SourceCrouchContactStep Advance(SourceCrouchContactCursor c,SourceGroundNormalResult body,
+        SourceCrouchGeometryResult? geometry,SourceCrouchContactFacts? f)
+    {
         var paid=c.Pending==null?null:Pay(c.Pending);
         var active=c.Active;int? target=c.ActiveTarget;
         foreach(var h in body.Hits)
@@ -72,7 +86,7 @@ public sealed class SourceCrouchContactGate
         int[] Before()=>target.HasValue?[target.Value]:[];
         var before=Before();
         SourceCrouchPending? pending=null;
-        if(active!=null&&!c.Consumed&&!f.Frozen&&geometry.Overlap&&body.Move=="A")
+        if(active!=null&&!c.Consumed&&f!=null&&geometry!=null&&!f.Frozen&&geometry.Overlap&&body.Move=="A")
         {
             Require(!f.AutoGuard&&!f.Unguardable&&!f.TargetGettingHit&&f.TargetMove=="I"&&
                 f.TargetType is "S" or "C"&&f.Kill&&f.GuardKill&&
@@ -98,7 +112,7 @@ public sealed class SourceCrouchContactGate
                 f.AttackerLife,f.AttackerPower,f.ReceiverLife,f.ReceiverPower,f.AttackerMax,f.ReceiverMax);
             target=f.ReceiverId;
         }
-        var next=new SourceCrouchContactCursor(checked(f.Tick+1),c.AttackerId,c.ReceiverId,active,c.Consumed||pending!=null,
+        var next=new SourceCrouchContactCursor(checked(c.NextTick+1),c.AttackerId,c.ReceiverId,active,c.Consumed||pending!=null,
             target,pending,c.Paid||paid!=null);
         Validate(next);
         return new(next,active,before,Before(),pending,paid);
