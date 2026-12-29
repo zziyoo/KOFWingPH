@@ -2,6 +2,7 @@
 param(
     [string]$Tag = "regression-$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
     [switch]$Compact,
+    [switch]$MatrixOnly,
     [switch]$RequireIdle
 )
 $ErrorActionPreference = 'Stop'
@@ -26,7 +27,11 @@ Start-RollbackSampling $proof
 if($RequireIdle -and !(Test-RollbackIdle $proof 'pre')){
     throw 'Busy host before regression'
 }
-$proc=Start-Process -FilePath $dotnet -ArgumentList @('vstest',$dll,"--ResultsDirectory:$proof",'--Logger:trx;LogFileName=release.trx') -WindowStyle Hidden -WorkingDirectory "$project" -PassThru -RedirectStandardOutput "$proof\stdout.log" -RedirectStandardError "$proof\stderr.log"
+$testArgs=@('vstest',$dll,"--ResultsDirectory:$proof",'--Logger:trx;LogFileName=release.trx')
+# Keep the network timing gate independent of external importer subprocesses.
+# The complete main suite runs separately, with its private inputs.
+if ($MatrixOnly) { $testArgs += '--TestCaseFilter:FullyQualifiedName~RollbackMatrixTests' }
+$proc=Start-Process -FilePath $dotnet -ArgumentList $testArgs -WindowStyle Hidden -WorkingDirectory "$project" -PassThru -RedirectStandardOutput "$proof\stdout.log" -RedirectStandardError "$proof\stderr.log"
 $own=@{}; $own[$proc.Id]=0L
 $deadline=(Get-Date).AddMinutes(8)
 try{

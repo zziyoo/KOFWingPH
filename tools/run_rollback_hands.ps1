@@ -6,6 +6,7 @@ param(
     [string]$Tag = "hands-$(Get-Date -Format yyyyMMdd-HHmmss-fff)",
     [string]$Candidate,
     [switch]$Compact,
+    [switch]$DeviceAudio,
     [switch]$ObserveWindows,
     [switch]$RequireIdle
 )
@@ -34,9 +35,12 @@ $engine = @('--audio-driver','Dummy','--max-fps','60','--resolution','1280x720',
 $game = @('--','--netplay','--net-ip=127.0.0.1',"--net-port=$Port",'--net-trace',
           '--net-no-shots',"--net-proof=$proof","--net-delay=$Delay",'--net-window=8',
           '--net-transport=redundant','--net-form=0','--net-arena=0')
+# Only P1 uses the default output device when explicitly requested.
+$hostEngine = if ($DeviceAudio) { @('--verbose') + $engine[2..($engine.Length-1)] } else { $engine }
+"p1DefaultDevice=$($DeviceAudio.IsPresent) p2Dummy=True" | Set-Content "$proof\audio.txt"
 $peers = @()
 try {
-    $peers += Start-Process -FilePath $exe -WorkingDirectory "$project" -PassThru -WindowStyle Normal -ArgumentList ($engine + "$proof\host.log" + $game + '--net-role=host') -RedirectStandardOutput "$proof\host.out" -RedirectStandardError "$proof\host.err"
+    $peers += Start-Process -FilePath $exe -WorkingDirectory "$project" -PassThru -WindowStyle Normal -ArgumentList ($hostEngine + "$proof\host.log" + $game + '--net-role=host') -RedirectStandardOutput "$proof\host.out" -RedirectStandardError "$proof\host.err"
     $until = (Get-Date).AddSeconds(80)
     while (!(Test-Path "$proof\p1\frames.csv")) {
         if ($peers[0].HasExited -or (Get-Date) -gt $until) { throw "Host failed. See $proof" }

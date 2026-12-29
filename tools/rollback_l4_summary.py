@@ -41,6 +41,8 @@ def gate(folder, phase="pair"):
         values = stats(load)
         passed = (len(load) >= 8 and not foreign and math.fsum(load) <= 15 * len(load)
                   and values["p95"] <= 20)
+        if (folder / 'intentional-load').is_file():
+            passed = False
         result[name] = dict(values, foreign=foreign, passed=passed)
     return result
 
