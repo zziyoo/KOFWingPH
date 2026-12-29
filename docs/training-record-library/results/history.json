@@ -1,0 +1,287 @@
+{
+  "trainingMenu": {
+    "settings": [
+      "Stance",
+      "Guard",
+      "AiDifficulty",
+      "AiTactic",
+      "HealthRegen",
+      "PowerRegen",
+      "PowerP1",
+      "PowerP2",
+      "InfinitePower",
+      "RestorePower",
+      "ResetPower",
+      "Scenario",
+      "ResetPosition",
+      "Data",
+      "Hitboxes",
+      "GuardThreat",
+      "Record",
+      "PlayOnce",
+      "PlayLoop",
+      "RecordDirection",
+      "ClearRecording",
+      "Back"
+    ],
+    "scrollOffsets": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "recordedFrames": 85,
+    "powerAfterRegen": [
+      553,
+      1053
+    ],
+    "checkpoints": {
+      "top": 450,
+      "wrap": 480,
+      "dummy": 540,
+      "recovery": 570,
+      "meters": 600,
+      "pause": 630,
+      "regenLive": 690,
+      "infinite": 780,
+      "infiniteLive": 840,
+      "reset": 930,
+      "resetLive": 990,
+      "restore": 1080,
+      "restoreLive": 1140,
+      "scenario": 1230,
+      "throwLive": 1290,
+      "position": 1380,
+      "positionLive": 1440,
+      "data": 1530,
+      "boxes": 1560,
+      "both": 1590,
+      "guardOnly": 1620,
+      "record": 1650,
+      "recordLive": 1740,
+      "stop": 1860,
+      "once": 1890,
+      "onceLive": 2070,
+      "world": 2190,
+      "loop": 2220,
+      "loopLive": 2400,
+      "stopLoop": 2520,
+      "relative": 2550,
+      "clear": 2580,
+      "empty": 2610,
+      "back": 2640,
+      "returned": 2670,
+      "resumed": 2730
+    },
+    "shutdownDiagnostics": []
+  },
+  "slots": {
+    "checkpoints": {
+      "tools": 450,
+      "wrap": 480,
+      "slot2": 510,
+      "delay": 540,
+      "world": 570,
+      "record": 600,
+      "settings": 630,
+      "capturing": 720,
+      "recorded": 780,
+      "preview": 810,
+      "once": 840,
+      "holdDelay": 870,
+      "delayFrozen": 960,
+      "releaseDelay": 1050,
+      "progress": 1080,
+      "finished": 1230,
+      "loop": 1320,
+      "looping": 1590,
+      "holdLoop": 1680,
+      "loopFrozen": 1770,
+      "releaseLoop": 1860,
+      "continued": 1950,
+      "stop": 2040,
+      "emptySlot": 2100,
+      "newClip": 2190,
+      "newStop": 2250,
+      "overwrite": 2280,
+      "shorter": 2310,
+      "replaced": 2370,
+      "clear": 2430,
+      "emptyPlay": 2460,
+      "preserved": 2520,
+      "restart": 2580,
+      "switch": 2640,
+      "reselect": 2670,
+      "resumed": 2700
+    },
+    "slot1Frames": [
+      55,
+      20,
+      0
+    ],
+    "slot2Frames": 85,
+    "completedLoops": 3,
+    "resumedFrames": 74,
+    "sideSwap": {
+      "capture": [
+        {
+          "f": "90",
+          "p1pos": "-46",
+          "p2pos": "-16",
+          "p2facing": "Left",
+          "p2bits": "Left"
+        },
+        {
+          "f": "120",
+          "p1pos": "-94",
+          "p2pos": "-64",
+          "p2facing": "Left",
+          "p2bits": "Left"
+        }
+      ],
+      "Relative": [
+        {
+          "f": "330",
+          "p1pos": "10",
+          "p2pos": "-30",
+          "p2facing": "Right",
+          "p2bits": "Right"
+        },
+        {
+          "f": "360",
+          "p1pos": "52",
+          "p2pos": "22",
+          "p2facing": "Right",
+          "p2bits": "Right"
+        }
+      ],
+      "World": [
+        {
+          "f": "450",
+          "p1pos": "92",
+          "p2pos": "30",
+          "p2facing": "Right",
+          "p2bits": "Left"
+        },
+        {
+          "f": "480",
+          "p1pos": "92",
+          "p2pos": "-64",
+          "p2facing": "Right",
+          "p2bits": "Left"
+        },
+        {
+          "f": "510",
+          "p1pos": "92",
+          "p2pos": "-159",
+          "p2facing": "Right",
+          "p2bits": "Left"
+        }
+      ]
+    },
+    "shutdownDiagnostics": []
+  },
+  "replay": {
+    "matchedTask5LogSteps": {
+      "mode2": 815,
+      "default": 815,
+      "rb2": 815
+    },
+    "snapshotPairs": 1575,
+    "matchedTask5Rows": 525,
+    "matrixSha256": "5d3f9e7bc9d4421d672bf930808522bbc3bf21988408c913cdddc8b05508c0e4"
+  },
+  "frameStep": {
+    "cancel": {
+      "snapshotPairs": 185,
+      "manualSteps": 130,
+      "events": [
+        "MoveStarted",
+        "AttackActive",
+        "Hit",
+        "HitstunStarted",
+        "MoveStarted",
+        "ProjectileHit"
+      ],
+      "lastHash": "6FEBE61C2AB4E43B933448740D0C4B8AC9282B026CB268766E0576D6295C9E2A",
+      "matches": {
+        "frame": 185,
+        "manualStep": 185,
+        "input": 185,
+        "reference": 185,
+        "events": 185,
+        "preTask5Hash": 0
+      }
+    },
+    "guard": {
+      "snapshotPairs": 185,
+      "manualSteps": 130,
+      "events": [
+        "MoveStarted",
+        "AttackActive",
+        "Blocked",
+        "BlockstunStarted"
+      ],
+      "lastHash": "EF0319203187BAE0F8249A17B4D44E019EA1A8B662C1FE07614C8A6883CB63FF",
+      "matches": {
+        "frame": 185,
+        "manualStep": 185,
+        "input": 185,
+        "reference": 185,
+        "events": 185,
+        "preTask5Hash": 0
+      }
+    },
+    "super": {
+      "snapshotPairs": 185,
+      "manualSteps": 130,
+      "events": [
+        "MoveStarted",
+        "ProjectileHit"
+      ],
+      "lastHash": "6A10AC9D5929E8EF82E41D0A36C29CA1D52F806BBFB4DC43C28CF5CE4D0D2145",
+      "matches": {
+        "frame": 185,
+        "manualStep": 185,
+        "input": 185,
+        "reference": 185,
+        "events": 185,
+        "preTask5Hash": 0
+      }
+    },
+    "multi": {
+      "snapshotPairs": 185,
+      "manualSteps": 130,
+      "events": [
+        "MoveStarted",
+        "AttackActive",
+        "Hit",
+        "HitstunStarted",
+        "Hit",
+        "HitstunStarted",
+        "Hit",
+        "HitstunStarted",
+        "Hit",
+        "HitstunStarted",
+        "Hit",
+        "HitstunStarted",
+        "Hit",
+        "HitstunStarted"
+      ],
+      "lastHash": "3BD71348C9B22599B846591DB8EA5DEB93692B4E9CA86D41AE138B659F68814A",
+      "matches": {
+        "frame": 185,
+        "manualStep": 185,
+        "input": 185,
+        "reference": 185,
+        "events": 185,
+        "preTask5Hash": 0
+      }
+    }
+  }
+}

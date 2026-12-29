@@ -245,6 +245,7 @@ internal sealed partial class PaletteEditor : Control
                     string slots = DiskPath("user://palettes") + Path.DirectorySeparatorChar;
                     if (ProjectSettings.LocalizePath(target.Replace('\\', '/')).StartsWith("res://", comparison) ||
                         target.StartsWith(slots, comparison) ||
+                        target.StartsWith(DiskPath(TrainingRecordingLibrary.UserDirectory) + Path.DirectorySeparatorChar, comparison) ||
                         target.Equals(DiskPath(GameSettings.Path), comparison) ||
                         target.Equals(DiskPath(InputBindings.Path), comparison))
                         throw new InvalidDataException("Protected game data.");

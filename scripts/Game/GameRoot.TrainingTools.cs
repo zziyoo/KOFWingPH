@@ -44,6 +44,9 @@ public sealed partial class GameRoot
     private void DetachTrainingTools()
     {
         CloseLessonSession();
+        _recordingLibrary = null;
+        _recordingName = null;
+        _recordingNames = [];
         _trainingTools = false;
         _frameMeter?.QueueFree();
         _frameMeter = null;
@@ -92,10 +95,12 @@ public sealed partial class GameRoot
         if (LessonsOpen && HandleLessonShortcut(key)) return true;
         if (_trainingMenu)
         {
-            if (key.Keycode is not (Key.Tab or Key.F4)) return false;
+            if (key.Keycode is not (Key.Tab or Key.F4 or Key.F11)) return false;
             if (key.Pressed && !key.Echo)
             {
-                if (key.Keycode == Key.F4) EnterLessonMenu();
+                if (key.Keycode == Key.F11) ToggleRecordingLibrary();
+                else if (_recordingLibrary is not null) return true;
+                else if (key.Keycode == Key.F4) EnterLessonMenu();
                 else SwitchPracticePage();
             }
             return true;
@@ -124,14 +129,15 @@ public sealed partial class GameRoot
 
     private void PracticeTabs(Panel panel)
     {
-        void Tab(int x, string key, Action action)
+        void Tab(int x, int width, string key, Action action)
         {
-            var tab = MoveRect(panel, x, 16, 170, 38, "23304a");
-            MoveCell(tab, L10n.T(key), 0, 0, 170, 38, 17, GameUi.Text);
+            var tab = MoveRect(panel, x, 16, width, 38, "23304a");
+            MoveCell(tab, L10n.T(key), 0, 0, width, 38, 17, GameUi.Text);
             OnMoveClick(tab, action);
         }
-        Tab(310, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
-        Tab(491, "practice.lessons", EnterLessonMenu);
+        Tab(302, 146, _trainingTools ? "practice.basic" : "practice.more", SwitchPracticePage);
+        Tab(456, 116, "practice.lessons", EnterLessonMenu);
+        Tab(580, 120, "library.tab", ToggleRecordingLibrary);
     }
 
     private string PracticeValue(PracticeTool tool, TrainingRecordings clips)

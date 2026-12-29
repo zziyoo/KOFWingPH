@@ -2047,6 +2047,11 @@ public sealed partial class GameRoot
     private void BuildTrainingMenu()
     {
         _backdrop.Dimmed = true;
+        if (_recordingLibrary is not null)
+        {
+            BuildRecordingLibrary();
+            return;
+        }
         if (_trainingTools)
         {
             BuildTrainingTools();
