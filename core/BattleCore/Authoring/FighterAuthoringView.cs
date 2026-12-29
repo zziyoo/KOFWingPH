@@ -15,7 +15,7 @@ public sealed record AuthoringDiagnostic(bool IsValid, string? SourceName, strin
 public sealed record AuthoringLoadResult(bool Ok, FighterAuthoringView? View, AuthoringDiagnostic? Diagnostic);
 
 /// <summary>
-/// Entry point for editors and tools. It reuses schemaVersion 2 and
+/// Entry point for editors and tools. It reuses the fighter schema and
 /// <see cref="FighterDataLoader"/>; the view is a derived read-only projection, never an input format.
 /// </summary>
 public static class FighterAuthoring
@@ -26,7 +26,7 @@ public static class FighterAuthoring
         {
             FighterDataResult loaded = FighterDataLoader.LoadDocument(json, sourceName);
             return new AuthoringLoadResult(true,
-                FighterAuthoringView.FromDefinition(loaded.Definition, loaded.DisplayName), null);
+                FighterAuthoringView.FromDefinition(loaded.Definition, loaded.DisplayName, Math.Max(2, loaded.SchemaVersion)), null);
         }
         catch (FighterDataException ex)
         {
@@ -89,11 +89,11 @@ public sealed record FighterAuthoringView(
     public AuthoringCommand? FindCommand(string commandId) =>
         Commands.FirstOrDefault(command => string.Equals(command.CommandId, commandId, StringComparison.Ordinal));
 
-    internal static FighterAuthoringView FromDefinition(FighterDefinition definition, string? displayName)
+    internal static FighterAuthoringView FromDefinition(FighterDefinition definition, string? displayName, int schema = 2)
     {
         CommandDefinition[] commands = definition.Commands.ToArray();
         AuthoringCommand[] authoringCommands = commands.Select(ToCommand).ToArray();
-        AuthoringMove[] moves = definition.Moves.Select(ToMove).ToArray();
+        AuthoringMove[] moves = definition.Moves.Select(move => ToMove(move, schema)).ToArray();
         AuthoringAiMove[] aiMoves = moves.Select(move => new AuthoringAiMove(
             move.MoveId, move.CommandId, move.AllowedFrom, move.StartupFrames, move.ActiveFrames,
             move.RecoveryFrames, move.TotalFrames, move.IsSuper, move.Resource.PowerCost,
@@ -104,8 +104,8 @@ public sealed record FighterAuthoringView(
             move.Motion.MaximumStartBodyDistance, move.Motion.PlayerPushOffFromFrame,
             move.IsFollowUp, move.HasContactTransition)).ToArray();
         return new FighterAuthoringView(
-            FighterDataLoader.SupportedSchemaVersion,
-            "Derived read-only view of FighterDefinition. Not an input format; validate and save schemaVersion 2 JSON.",
+            schema,
+            $"Derived read-only view of FighterDefinition. Not an input format; validate and save schemaVersion {schema} JSON.",
             definition.FighterId, displayName,
             definition.UseCommandPriority, definition.UseStandardActionBuffer,
             definition.ContinueGroundGuardWhileHeld, definition.RetainProjectileGuard,
@@ -157,7 +157,7 @@ public sealed record FighterAuthoringView(
                 policy.HelperHeldDecay, policy.HelperReleasedDecay, policy.HelperRunsDuringGlobalPause)
             : null, command.KeyboardWing426);
 
-    private static AuthoringMove ToMove(MoveDefinition move) => new(
+    private static AuthoringMove ToMove(MoveDefinition move, int schema) => new(
         move.MoveId, move.CommandId, AllowedNames(move.AllowedFrom),
         move.StartupFrames, move.ActiveFrames, move.RecoveryFrames, move.TotalFrames,
         IsSuper(move), move.SuperTier.ToString(), move.MaxMode is not null, move.IsFollowUp,
@@ -208,7 +208,8 @@ public sealed record FighterAuthoringView(
             capture.FirstHitTick, capture.AirOffsetX.ToDouble(), capture.AirOffsetY.ToDouble(),
             capture.GroundOffsetX.ToDouble(), capture.GroundTicks, capture.AttackerClip, capture.TargetClip,
             capture.TargetGroundClip) : null,
-        move.SourceProgram is {} program ? JsonDocument.Parse(program.ToJson()).RootElement.Clone() : null);
+        move.SourceProgram is {} program ? JsonDocument.Parse(program.ToJson()).RootElement.Clone() : null,
+        schema < 3 || move.Attacks.Count == 0 ? null : move.Attacks[0].ContactSegment > 0 ? "HitOnly" : "HitOrBlock");
 
     private static AuthoringAttack ToAttack(AttackDefinition attack, int index) => new(
         index, attack.FirstActiveFrame, attack.LastActiveFrame, attack.Height.ToString(),
@@ -226,7 +227,8 @@ public sealed record FighterAuthoringView(
         attack.CounterHitBonus is { } bonus ? new AuthoringCounterHitBonus(
             bonus.ExtraDamage, bonus.ExtraHitstunFrames, bonus.ExtraHitstopFrames,
             bonus.Launch?.VelocityX.ToDouble(), bonus.Launch?.VelocityY.ToDouble(),
-            bonus.Launch?.KnockdownFrames, bonus.Launch?.WakeupFrames) : null);
+            bonus.Launch?.KnockdownFrames, bonus.Launch?.WakeupFrames) : null,
+        attack.ContactSegment);
 
     private static AuthoringLaunchReaction? ToLaunchReaction(LaunchReactionProfile? profile) => profile is null ? null : new(
         profile.ImpactFrames, profile.BounceHorizontalRetention.ToDouble(), profile.BounceVerticalVelocity.ToDouble(),
@@ -388,7 +390,8 @@ public sealed record AuthoringAttack(
     int GivePowerHit, int GivePowerGuard, AuthoringLaunchReaction? LaunchReaction = null,
     bool UniversalFollowUp = false, bool ForceKnockdown = false, double MaxModeImpactSpeedBonus = 0,
     double? GroundLaunchSpeedY = null, int? HitPriority = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringCounterHitBonus? CounterHitBonus = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuthoringCounterHitBonus? CounterHitBonus = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int ContactSegment = 0);
 
 public sealed record AuthoringCounterHitBonus(int ExtraDamage, int ExtraHitstunFrames, int ExtraHitstopFrames,
     double? VelocityX, double? VelocityY, int? KnockdownFrames, int? WakeupFrames);
@@ -450,7 +453,8 @@ public sealed record AuthoringMove(
     AuthoringContactTransition? ContactTransition, AuthoringThrow[] Throws,
     AuthoringProjectile[] Projectiles, string[] MaxModeCommandIds, string? DisplayName = null,
     int? ActionBufferFrames = null, AuthoringInputFollowUp? InputFollowUp = null,
-    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null, JsonElement? SourceProgram = null);
+    int? ControlReturnsAt = null, AuthoringStrikeCapture? StrikeCapture = null, JsonElement? SourceProgram = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ContactLock = null);
 
 public sealed record AuthoringAiMove(
     string MoveId, string CommandId, string[] AllowedFrom,

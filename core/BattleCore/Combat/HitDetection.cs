@@ -141,6 +141,12 @@ public static class FighterBoxes
             return false;
 
         IReadOnlyList<ActiveHitbox> secondBoxes = GetActiveHitboxesWithIndex(second, secondDefinition);
+        return HitboxesOverlap(firstBoxes, secondBoxes);
+    }
+
+    internal static bool HitboxesOverlap(IReadOnlyList<ActiveHitbox> firstBoxes,
+        IReadOnlyList<ActiveHitbox> secondBoxes)
+    {
         if (secondBoxes.Count == 0)
             return false;
 

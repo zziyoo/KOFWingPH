@@ -308,7 +308,20 @@ public MoveDefinition(
         // 显式哨兵（默认值）；显式给出的其他越界范围构造期失败，不进入模拟。
         var attackCopy = (attacks ?? Array.Empty<AttackDefinition>()).ToArray();
         if (attackCopy.Any(attack => attack.ContactGroup != 0) && attackCopy.Any(attack => attack.ContactGroup == 0))
-            throw new ArgumentException("招式的判定框必须统一使用显式接触组或整招一次结算。", nameof(attacks));
+            throw new ArgumentException("同一招式不能混用 0 和正数 contactGroup。", nameof(attacks));
+        if (attackCopy.Any(attack => attack.ContactSegment != 0))
+        {
+            if (sourceProgram is not null || throws is { Count: > 0 } || projectiles is { Count: > 0 })
+                throw new ArgumentException("contactSegment 仅适用于不含源程序、投技或飞行道具的本体近身攻击。", nameof(attacks));
+            if (attackCopy.Any(attack => attack.ContactSegment == 0))
+                throw new ArgumentException("同一招式不能混用 0 和正数 contactSegment。", nameof(attacks));
+            foreach (var segment in attackCopy.GroupBy(attack => attack.ContactSegment))
+            {
+                int group = segment.First().ContactGroup;
+                if (segment.Any(attack => attack.ContactGroup != group))
+                    throw new ArgumentException($"同一招式的 contactSegment {segment.Key} 必须使用相同的 contactGroup。", nameof(attacks));
+            }
+        }
         foreach (AttackDefinition attack in attackCopy)
         {
             if (attack.LastActiveFrame != int.MaxValue && attack.LastActiveFrame >= activeFrames)

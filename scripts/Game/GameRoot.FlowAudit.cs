@@ -73,6 +73,8 @@ public sealed partial class GameRoot
             meterCount = _frameMeter?.History.Count, meterFrame = _frameMeter?.History.Latest.Frame,
             meterPhase = _frameMeter?.History.Latest.P1.Phase.ToString(),
             meterMarks = _frameMeter?.History.Latest.P1.Marks.ToString(),
+            meterStrike = _frameMeter?.History.Latest.P1.Strike.Status.ToString(),
+            meterP2Strike = _frameMeter?.History.Latest.P2.Strike.Status.ToString(),
             meterAdv = _frameMeter?.History.AdvantageP1,
             meterStrips = _meterStrips, meterInspect = _frameMeter?.InspectedFrame,
             meterP2Phase = _frameMeter?.History.Latest.P2.Phase.ToString(),

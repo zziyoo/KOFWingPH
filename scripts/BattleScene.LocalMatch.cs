@@ -22,6 +22,7 @@ public partial class BattleScene
     internal bool IsMatchPlayback => _playback is not null;
     internal bool CheckingMatch { get; private set; }
     internal bool LocalMatchError { get; private set; }
+    internal bool ReplayConfigMismatch { get; private set; }
     internal int PlaybackSpeed { get; private set; } = 1;
     internal int ReplayPosition => _timeline?.Total ?? 0;
     internal int ReplayLength { get; private set; }
@@ -67,6 +68,7 @@ public partial class BattleScene
         }
         if (_playback.Header != header)
         {
+            ReplayConfigMismatch = true;
             LocalMatchError = true;
             return;
         }

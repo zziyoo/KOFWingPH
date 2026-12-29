@@ -2661,19 +2661,37 @@ public partial class BattleScene
             $"vx={victim.PositionX.RawValue} vy={victim.PositionY.RawValue}");
     }
 
-    private static void PrintMoveAudit(in PresentationFrame frame, FightRoster roster)
+    internal static void PrintMoveAudit(in PresentationFrame frame, FightRoster roster)
     {
         for (int i = 0; i < 2; i++)
         {
             FighterState state = frame.StateAfter.Fighter(i);
             FighterDefinition definition = roster.Fighter(i);
-            string boxes = string.Join(";", FighterBoxes.GetActiveHitboxes(state, definition).Select(Box));
+            var active = FighterBoxes.GetActiveHitboxesWithIndex(state, definition);
+            string boxes = string.Join(";", active.Select(b => Box(b.Box)));
             GD.Print($"[MoveAudit] logic={frame.LogicFrame} fighter={i} id={definition.FighterId} " +
                 $"state={state.LogicState} move={state.MoveId ?? "-"} elapsed={state.MoveElapsedFrames} " +
                 $"phase={state.PhaseRemainingFrames} stop={state.HitstopRemainingFrames} stun={state.StunRemainingFrames} " +
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            // Preserve the frozen geometry log above. Each post-commit box has its
+            // own receiver and reason, even when several boxes share a segment.
+            if (active.Count > 0 && definition.FindMoveById(state.MoveId!) is { } move)
+            {
+                var target = frame.StateAfter.Fighter(1 - i);
+                bool same = target.LastHitAttackStartFrame == state.MoveStartedFrame;
+                foreach (var box in active)
+                {
+                    var strike = StrikeObservation.ForBox(state, target, move.Attacks[box.AttackIndex]);
+                    GD.Print($"[StrikeAudit] logic={frame.LogicFrame} fighter={i} target={1 - i} " +
+                        $"move={state.MoveId} started={state.MoveStartedFrame} box={box.AttackIndex} " +
+                        $"mode={(strike.Segment > 0 ? "HitOnly" : "HitOrBlock")} group={strike.Group} " +
+                        $"segment={strike.Segment} status={strike.Status} " +
+                        $"groups={(same ? target.LastHitContactGroups : 0)} " +
+                        $"segments={(same ? target.SettledContactSegments : null)?.ToString() ?? "-"}");
+                }
+            }
             if(state.SourceAction is {} source)
                 GD.Print($"[SourceProgramAudit] logic={frame.LogicFrame} fighter={i} move={source.MoveId ?? "-"} " +
                     $"tick={state.MoveElapsedFrames} movetype={source.MoveType} active={source.ActiveHitDef} " +

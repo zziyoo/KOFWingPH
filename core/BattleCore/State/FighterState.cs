@@ -111,6 +111,11 @@ public readonly record struct FighterState(
         ReflectionHelper != null || PendingReturn != null || Var9Latch;
     internal int LastReceivedHitDefId => SequenceReaction?.HitId ?? 0;
 
+    /// <summary>Opt-in strike segments settled on this target during LastHitAttackStartFrame.
+    /// LastHitContactGroups then tracks hits only. Bit 31 denotes the whole-move group.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public uint? SettledContactSegments { get; init; }
+
     public SourceActionState? SourceAction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceLiteralState? SourceLiteral {get;init;}

@@ -65,10 +65,14 @@ public sealed class SourceObjectCombatPhase
             if(box.MinX>=box.MaxX || box.MinY>=box.MaxY)
                 throw new ArgumentException("Source object requires explicit positive-area hurtboxes.");
         foreach(var attack in attacks)
+        {
+            if (attack is { ContactSegment: not 0 })
+                throw new ArgumentException("Object attacks do not support contactSegment.", nameof(attacks));
             if(attack is null || attack.DynamicDamage is not null || attack.DynamicGuardDamage is not null ||
                 attack.RetainedHitDef is not null || attack.DamageAfterPriorContact.HasValue ||
                 attack.HitPriority.HasValue || attack.CounterHitBonus is not null)
                 throw new ArgumentException("Object attacks currently require bounded static HitDef damage and native outcome data.");
+        }
         SourceHitDefController=sourceHitDefController;SourceNotHitBy=sourceNotHitBy;
         FirstTick=firstTick;SourceState=sourceState;Animation=animation;
         Hurtboxes=Array.AsReadOnly(hurtboxes.ToArray());Attacks=Array.AsReadOnly(attacks.ToArray());

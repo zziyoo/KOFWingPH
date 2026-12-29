@@ -33,7 +33,7 @@ internal static class ReplayV29
             "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
             "SourceCommandClock", "SourceEntryLife", "SourceLocalPaletteFx", "SourceNeutral",
             "PendingNativeRoundAir", "PendingNativeRoundContext", "LastHitContactEpoch",
-            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet"],
+            "SourceVelocityX", "SourceVelocityY", "SourceVelocitySet", "SettledContactSegments"],
         [typeof(RecognitionState)] = ["_stepCommandGate"],
         [typeof(RoundOutroState)] = [
             "WinnerTick", "WinnerBranch", "SelectorRound", "KnockoutWaitSourceId", "SourceExit"],

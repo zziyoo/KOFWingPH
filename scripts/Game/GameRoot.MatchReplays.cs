@@ -216,7 +216,7 @@ public sealed partial class GameRoot
     {
         if (battle.LocalMatchError)
         {
-            OpenMatchReplays("replays.invalid");
+            OpenMatchReplays(battle.ReplayConfigMismatch ? "replays.configMismatch" : "replays.invalid");
             return;
         }
         if (battle.CheckingMatch)

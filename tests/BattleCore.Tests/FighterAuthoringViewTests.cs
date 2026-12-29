@@ -59,7 +59,7 @@ public sealed class FighterAuthoringViewTests
             Assert.Null(loaded.Diagnostic);
             FighterAuthoringView view = loaded.View!;
 
-            Assert.Equal(FighterDataLoader.SupportedSchemaVersion, view.SchemaVersion);
+            Assert.Equal(3, FighterDataLoader.SupportedSchemaVersion);
             Assert.Equal(2, view.SchemaVersion);
             Assert.NotEmpty(view.Commands);
             Assert.NotEmpty(view.Moves);
