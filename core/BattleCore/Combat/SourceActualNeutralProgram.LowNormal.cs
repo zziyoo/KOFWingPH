@@ -31,7 +31,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LowLibrary
     {
-        internal bool GuardEdges,Reversal,StandingReversal,ContactRelease;
+        internal bool GuardEdges,Reversal,StandingReversal,ContactRelease,GuardStart;
         internal readonly int Site,Priority,MissingAge,MissingGroup,MissingIndex;
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
@@ -148,6 +148,17 @@ public sealed partial class SourceActualNeutralProgram
                 _=>(0,12,age-length-1-low.Durations[12])
             };
             int armed=state==400 && age>=ActivationAge(400) && Data.First==null?SourceAmount(400):0;
+            // The guard/hit body changes AIR before ending shake. Its direct
+            // predecessor must still be the actual collision pose throughout.
+            if(target.HasGuardStart && Data.First!=null && Route.GuardSample is {} entry &&
+               d.PreviousState!=(d.State switch
+               {
+                   150 or 5000=>entry.State,
+                   151=>150,
+                   5001=>5000,
+                   _=>d.PreviousState
+               }))
+                throw new ArgumentException("Lost impact predecessor.");
             if(a.State!=state || a.PreviousState!=prev || a.Animation!=state || a.Time!=time || a.AirTime!=time ||
                a.PositionX!=Data.AttackerX || a.VelocityX!=0 || Route.ActiveDamage!=armed ||
                Route.Pose is {} p && (p.State!=d.State || p.Animation!=d.Animation || p.Time!=d.Time ||
@@ -173,7 +184,7 @@ public sealed partial class SourceActualNeutralProgram
                Data.Motion is not {VelocityX:0,Command:null,Time:>0} || !actor.LowRange((F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
                Data.Second!=null || Data.Recovery!=null || Route.Push!=null || Data.EntryGain!=0 ||
                Data.IdleAirTime<1 || Data.IdleAirTime>target.Duration(0) ||
-               (target.HasStandingReversal ? !block && Route.Low : block!=Route.Low) || block && (Route.GuardStart!=Data.Press+1 || Route.GuardStart>last) ||
+               (target.HasStandingReversal ? !block && Route.Low : block!=Route.Low) || block && (!AdmitsGuardStart(Route.GuardStart) || Route.GuardStart>last) ||
                !block && (Route.Pose!=null || Route.Guard!=null || Route.Exit!=null))
                 throw new ArgumentException("Invalid crouch history.");
             int air=block?1:(Data.IdleAirTime+strike-Data.Start)%target.Duration(0)+1;
@@ -213,7 +224,7 @@ public sealed partial class SourceActualNeutralProgram
                 else
                 {
                     var body=lib.Routes!.Impacts[400];
-                    var hit=body.Enter(Route.Low,d.Facing,FromGuardEnd);
+                    var hit=body.Enter(Route.Low,d.Facing,GuardOrigin);
                     int leave=-1;
                     for(int i=strike+1;i<=last;i++)
                     {
@@ -221,7 +232,7 @@ public sealed partial class SourceActualNeutralProgram
                         // guard slide. The nested -1 sees the return pose.
                         if(target.HasStandingReversal && Route.Reversal?.Press==i && hit.Reaction.State==151)
                             CheckLockedDistance(x,d.Facing);
-                        var step=body.Step(hit,false,Route.DownAt(i),FromGuardEnd);
+                        var step=body.Step(hit,false,Route.DownAt(i),GuardOrigin);
                         hit=step.After;
                         MoveBy(step.Reaction.LocalDisplacementX);
                         if(step.Reaction.ReturnState!=null){leave=i;break;}

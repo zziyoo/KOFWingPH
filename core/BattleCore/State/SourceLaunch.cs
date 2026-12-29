@@ -36,6 +36,8 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
     public SourceGuardExit? Exit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BackStep {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool BackAfterHit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardSample? GuardSample {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -108,7 +110,11 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
         if(Route!=null)CheckSeal();
         bool answering=!attacker && Route?.Reversal is {Entry:>=0};
         bool stepping=Route?.BackStep==true && !attacker;
-        if(stepping && (host.LastBackFrame!=Press || frame<=Press || Route!.GuardStart>=0) ||
+        bool delayed=Route?.BackAfterHit==true && !attacker;
+        bool backHeld=delayed && frame==host.LastBackFrame+1 || stepping && frame==Press+1 ||
+            !attacker && Route is {GuardStart:>=0,Released:<0};
+        if(delayed && (First is not {Damage:>0} hit || host.LastBackFrame!=hit.Boundary.Frame+1 || frame<=host.LastBackFrame) ||
+           stepping && (host.LastBackFrame!=Press || frame<=Press || Route!.GuardStart>=0) ||
            (Route?.Reversal!=null)!=(sequence.CanReverse && First is {Damage:0}) ||
            answering && (f.State!=200 || f.PreviousState!=140 || f.Time!=frame-Route!.Reversal!.Entry ||
                f.AirTime!=f.Time || f.Animation!=f.State || f.Attack?.EntryFrame!=Route.Reversal.Entry) ||
@@ -122,7 +128,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
            (Crouched ? Motion is not {Command:null,VelocityX:0,Time:>0} || Second!=null || EntryGain!=0 ||
                Y!=0 || Vy!=0 || Width!=0 || Route?.Push!=null || ReturnFrame!=-1
                : Motion is not {Command:"fwd_x"} || Motion.Forward!=Start-1 || Motion.Time is not (3 or 5)) ||
-           attacker!=(Seat==fighter.Id) || host.LastDirection!=(stepping && frame==Press+1 || !attacker && Route is {GuardStart:>=0,Released:<0}?-1:0) || host.Punch is not {LastProfile:0} ||
+           attacker!=(Seat==fighter.Id) || host.LastDirection!=(backHeld?-1:0) || host.Punch is not {LastProfile:0} ||
            f.Variables is not {Count:60} || f.Signals==null || f.Time<0 || f.AirTime<0 ||
            f.Owned!=null || f.Session is not [{Paid:true}] || (f.Attack!=null)!=answering || f.Hit!=null ||
            f.Exchanges!=null || f.Block!=null || f.Time>frame ||

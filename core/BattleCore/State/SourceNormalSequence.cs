@@ -38,6 +38,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanStandReverse {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanContactRelease {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanGuardStart {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -54,8 +56,15 @@ public sealed partial record SourceRecast
         if(Close==null || (Ready<0)!=(Sequence.Last==null) || Sequence.Push!=null && Ready<0)
             throw new ArgumentException("Missing standing sequence.");
         int seat=h.Root.Facing==1?0:1;
-        var approach=(Sequence.Launch??h.Root.CompletedLaunch)?.Route;
-        if(Sequence.CanContactRelease && !Sequence.CanStandReverse ||
+        var launch=Sequence.Launch??h.Root.CompletedLaunch;
+        var approach=launch?.Route;
+        if(Sequence.CanGuardStart && h.QuietSource && approach is
+           {BackStep:false,GuardStart:-1,GuardSample:{State:0} struck} &&
+           (approach.BackAfterHit ? h.LastBackFrame!=struck.Frame+1 : h.LastBackFrame>=launch!.Start))
+            throw new ArgumentException("Unbound shake input.");
+        if(Sequence.CanGuardStart && !Sequence.CanContactRelease ||
+           !Sequence.CanGuardStart && (approach?.GuardSample?.State==120 || approach?.BackAfterHit==true) ||
+           Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
         var reversal=approach?.Reversal;

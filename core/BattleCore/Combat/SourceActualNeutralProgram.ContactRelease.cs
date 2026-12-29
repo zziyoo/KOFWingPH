@@ -18,15 +18,48 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
+    internal bool HasGuardStart=>_launch?.Low?.GuardStart==true;
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseGuardStartSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system)
+    {
+        var (a,b)=ParseContactReleaseSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system);
+        a._launch!.Low!.GuardStart=true;
+        return (a,b);
+    }
+
+    // A single cardinal Back on guard entry, released at impact, gives an
+    // exact first command step. Input.go expires it only AFTER evaluating
+    // the last eligible second press. Do not infer this from a held input.
+    private bool ExpiredGuardTap(SourceLaunchRoute route,int lift,int press)=>
+        HasGuardStart && route is {Low:false,BackStep:false,GuardSample:{State:140} s} &&
+        route.GuardStart==lift-1 && s.Frame==lift && press-route.GuardStart==BackTapWindow+1;
+    internal bool ExpiredGuardTap(SourceActualNeutralHostState prior)=>
+        HasQuietSource && prior.LastDirection==0 &&
+        prior.PublicRound?.Cast?.Chain?.Sequence?.Launch is
+            {Crouched:true,Route:{Guard:not null,BackGap:null} r} &&
+        prior.LastBackFrame==r.GuardStart && ExpiredGuardTap(r,r.Released,prior.Frame);
+
     private sealed partial class LaunchPass
     {
-        private bool FromGuardEnd=>target.HasContactRelease && Route.GuardSample?.State==140;
+        private int GuardOrigin=>Route.GuardSample?.State switch
+        {
+            120 when target.HasGuardStart=>120,
+            140 when target.HasContactRelease=>140,
+            _=>130
+        };
 
-        // Only one return to cardinal Back, outside even the conservative
-        // double-tap margin. The original up edge remains in BackGap.
+        private bool AdmitsGuardStart(int tick)=>tick==Data.Press+1 ||
+            target.HasGuardStart && tick==Data.Press+ActivationAge(400)-1;
+
+        private bool RetakeOutsideWindow(int lift,int press)=>press-lift>target.BackTapWindow ||
+            target.ExpiredGuardTap(Route,lift,press);
         private bool CanRetake()=>target.HasContactRelease && Route.BackGap==null &&
             Route.GuardSample is {State:140} first && Route.Released==first.Frame &&
-            frame-Route.Released>target.BackTapWindow && Route.Guard!=null;
+            RetakeOutsideWindow(Route.Released,frame) && Route.Guard!=null;
 
         private bool ContactInput(ref SourceActualNeutralFrame d,HashSet<string> input)
         {
@@ -38,9 +71,26 @@ public sealed partial class SourceActualNeutralProgram
                 d=target.Prepare(d,input);
                 return true;
             }
+            if(target.HasGuardStart && !Route.BackStep && Route.GuardStart<0)
+            {
+                if(Data.First is {Damage:>0} hit)
+                {
+                    // A late one-tick Back reaches the command reader during
+                    // shake. It cannot retroactively qualify the collision.
+                    if(input.Count==0)return true;
+                    if(!_back || frame!=hit.Boundary.Frame+1 || d.State!=5000 || d.Time!=0)
+                        throw new ArgumentException("Unverified direction during hit.");
+                    Route=Route with{BackAfterHit=true};
+                    return true;
+                }
+                if(!_back && input.Count==0)return true;
+                if(!_back)throw new ArgumentException("Unproved button before guard.");
+            }
             if(Route.BackStep || Route.GuardSample!=null && Data.First==null)
             {
                 if(input.Count!=0)throw new ArgumentException("Unverified input before recovery.");
+                if(GuardOrigin==120 && Route.Released<0)
+                    ChangeGuardKeys(ref d);
                 if(d.State==20)d=target.Prepare(d,input);
                 return true;
             }
@@ -50,10 +100,13 @@ public sealed partial class SourceActualNeutralProgram
         // In the admitted grounded, unpaused, manual input scope, actionRun
         // clears SCF_guard on release. Char.update sets it again for a guard
         // StateDef, including 140. Collision still needs AIR overlap and MA.
-        private static SourceGuardSample ObserveGuard(SourceActualNeutralFrame d,bool back,int tick)
+        private SourceGuardSample ObserveGuard(SourceActualNeutralFrame d,bool back,int tick)
         {
-            bool guarding=d.State is 130 or 140;
-            if(!guarding && (d.State!=0 || back))throw new ArgumentException("Unproved standing impact pose.");
+            bool guarding=d.State is 130 or 140 ||
+                target.HasGuardStart && d.State==120 && d.Animation==120 && d.PreviousState==0 &&
+                Route.GuardStart==tick && back;
+            if(!guarding && (d.State!=0 || back || Route.GuardSample==null && d.PreviousState!=20))
+                throw new ArgumentException("Unproved standing impact pose.");
             return new(tick,d.State,d.PreviousState,d.Animation,d.AirTime,back,back,back || guarding);
         }
 
@@ -65,16 +118,27 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(Route.Low || Route.Raised!=-1 || Route.Exit!=null || Route.DownGap!=null ||
                Route.BackStep && (last<Data.Press || Route.GuardStart>=0 || Route.Released!=-1 || Route.BackGap!=null) ||
-               !Route.BackStep && (Route.GuardStart>=0)!=(last>Data.Press) ||
+               Route.GuardStart< -1 || !Route.BackStep && !target.HasGuardStart && (Route.GuardStart>=0)!=(last>Data.Press) ||
+               Route.BackAfterHit && (!target.HasGuardStart || Route.BackStep || Route.GuardStart>=0 ||
+                   last<=strike || Data.First is not {Damage:>0}) ||
                (Route.GuardSample!=null)!=(last>=strike) || strike!=Data.Press+2)
                 throw new ArgumentException("Unverified guard approach.");
-            if(last<Data.Press || !Route.BackStep && last==Data.Press)
+            bool idle=!Route.BackStep && Route.GuardStart<0;
+            if(last<Data.Press || idle && last<strike)
             {
-                if(d.State!=0 || d.Animation!=0 || d.PositionX!=Data.ReceiverX || d.VelocityX!=0 || Route.Pose!=null)
+                if(d.State!=0 || d.Animation!=0 || d.PositionX!=Data.ReceiverX || d.VelocityX!=0 || Route.Pose!=null ||
+                   target.HasGuardStart && d.AirTime!=(Data.IdleAirTime+last-Data.Start)%target.Duration(0)+1)
                     throw new ArgumentException("Guard approach origin drift.");
                 return to;
             }
-            if(Route.BackStep)
+            if(idle)
+            {
+                if(!target.HasGuardStart || Data.First is not {Damage:>0} || Route.GuardSample is not {Previous:20} idleSample)
+                    throw new ArgumentException("Unproved idle approach.");
+                // The unguarded sample is limited to contact after walking.
+                to=to with{State=0,PreviousState=idleSample.Previous};
+            }
+            else if(Route.BackStep)
             {
                 var walk=target._walk;
                 var w=walk.Execute(new(0,0,Data.IdleAirTime%target.Duration(0)+1-target.Duration(0),0,true),true,false);
@@ -113,12 +177,13 @@ public sealed partial class SourceActualNeutralProgram
                         throw new ArgumentException("Unverified standing guard start.");
                     return to;
                 }
-                var body=pose.Step(start.After,Route.BackAt(strike),false,true);
+                bool entering=Route.GuardStart==strike;
+                var body=entering?start:pose.Step(start.After,Route.BackAt(strike),false,true);
                 var p=body.After;
-                to=to with{State=p.State,PreviousState=body.SecondTransfer!=null?body.FirstTransfer!.Value:start.After.State,
+                to=to with{State=p.State,PreviousState=entering?0:body.SecondTransfer!=null?body.FirstTransfer!.Value:start.After.State,
                     Animation=p.Animation,AirTime=p.ControlTick};
             }
-            if(last>=strike && (Route.GuardSample!=ObserveGuard(to,!Route.BackStep && Route.BackAt(strike),strike)
+            if(last>=strike && (Route.GuardSample!=ObserveGuard(to,Route.GuardStart>=0 && Route.BackAt(strike),strike)
                || !done && last==strike && Data.First!=null && (d.PreviousState!=to.State ||
                    d.Animation!=to.Animation || d.AirTime!=to.AirTime)))
                 throw new ArgumentException("Guard flag or contact animation drift.");
@@ -127,9 +192,11 @@ public sealed partial class SourceActualNeutralProgram
 
         private void CheckMiss(SourceActualNeutralFrame d,SourceActualNeutralFrame attacking,int strike,int last,bool done)
         {
+            bool entering=GuardOrigin==120;
+            int lift=entering?strike+1:strike;
             if(last>Data.Press+lib.Air[400].Durations.Sum()+1+lib.Low!.Durations[12] ||
-               Route.BackStep || Route.Released!=strike || Route.BackGap!=null || Route.Guard!=null ||
-               Route.GuardSample is not {State:140} || Data.Ground!=null)
+               Route.BackStep || Route.Released!=(last<lift?-1:lift) || Route.BackGap!=null || Route.Guard!=null ||
+               GuardOrigin==130 || Data.Ground!=null)
                 throw new ArgumentException("Unverified missed low attack.");
             var pose=target._standingGuard!.Pose;
             var start=pose.Step(pose.Enter(false,true),true,false,true);
@@ -137,7 +204,7 @@ public sealed partial class SourceActualNeutralProgram
             int idle=0;
             for(int i=strike;i<=last;i++)
             {
-                if(cursor is {} prior)
+                if(i>=lift && cursor is {} prior)
                 {
                     var step=pose.Step(prior,false,false,true);
                     cursor=step.ReturnState==null?step.After:null;
@@ -149,7 +216,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(Strike(attacking with{AirTime=age},victim,i,SourceAmount(400),0,cursor!=null)!=null)
                     throw new ArgumentException("Missing active contact.");
             }
-            if(Route.Pose!=cursor || !done && (d.State!=(cursor?.State??0) || d.PreviousState!=(cursor!=null?130:140) ||
+            if(Route.Pose!=cursor || !done && (d.State!=(cursor?.State??0) || d.PreviousState!=(last<lift?0:cursor!=null?130:140) ||
                d.Time!=(cursor?.Time??idle) || d.Animation!=(cursor?.Animation??0) || d.AirTime!=(cursor?.ControlTick??idle) ||
                d.PositionX!=Data.ReceiverX || d.VelocityX!=0))
                 throw new ArgumentException("Missed guard exit drift.");

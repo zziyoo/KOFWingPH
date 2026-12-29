@@ -679,7 +679,7 @@ public sealed partial class SourceActualNeutralProgram
                         throw new ArgumentException("Unproved later active contact.");
                     Contact(ref a,ref d,pay,guard);
                 }
-                else if(target.HasContactRelease && !FromGuardEnd)
+                else if(target.HasContactRelease && GuardOrigin==130)
                     throw new ArgumentException("Unproved missed approach.");
             }
             var signals=SignalsAt(a,d,frame);
@@ -695,9 +695,12 @@ public sealed partial class SourceActualNeutralProgram
             bool released=target.HasContactRelease && d.State==140 && Route.GuardSample is
                 {State:140,Previous:130,Back:false,ActionGuard:false,UpdatedGuard:true} sample &&
                 sample.Frame==frame && Route.Released==frame;
+            bool entering=target.HasGuardStart && d.State==120 && Route.GuardSample is
+                {State:120,Previous:0,Animation:120,AirTime:1,Back:true,ActionGuard:true,UpdatedGuard:true} start &&
+                start.Frame==frame && Route.GuardStart==frame;
             if(Data.Route is {} route)
             {
-                if((Data.Crouched ? d.State is not (0 or 131) && !(target.HasStandingReversal && d.State==130) && !released || Data.First!=null ||
+                if((Data.Crouched ? d.State is not (0 or 131) && !(target.HasStandingReversal && d.State==130) && !released && !entering || Data.First!=null ||
                         guard && (_down!=lowBlock || route.Low!=lowBlock || lib.Routes!.Rows[a.State].GetProperty("mask").GetString()!="MA")
                     : d.State is not (0 or 130 or 151 or 5001)) || route.GuardStart>=0 && !guard ||
                    guard && (!_back && !released || lib.Routes!.Rows[a.State].GetProperty("mask").GetString() is not ("HA" or "MA")) ||
@@ -705,7 +708,7 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Unverified directional impact.");
                 Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
                     Reversal=guard && target.HasReversal?new():null,
-                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing,released):null}};
+                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing,GuardOrigin):null}};
             }
             if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)
                 throw new ArgumentException("Unlinked lethal launch.");

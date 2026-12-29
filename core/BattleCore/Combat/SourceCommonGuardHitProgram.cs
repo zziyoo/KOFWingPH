@@ -122,7 +122,7 @@ public sealed class SourceCommonGuardHitProgram
     {
         ValidateContact(contact);return new(crouching?152:150,0,crouching?"C":"S","N",crouching?131:130,0,false,0,contact);
     }
-    internal void Validate(SourceCommonGuardHitFrame f,bool guardEnd=false)
+    internal void Validate(SourceCommonGuardHitFrame f,int origin=130)
     {
         ValidateContact(f.Contact);
         if(f.State is <150 or >153||f.Time is <0 or >600||f.Posture is not("S" or "C")||
@@ -133,7 +133,8 @@ public sealed class SourceCommonGuardHitProgram
         if(shake&&f.Time==0)
         {
             if(f.Physics!="N"||f.Posture!=(f.State==150?"S":"C")||f.Control||f.VelocityX!=0||f.ControlTick!=0||
-                f.Animation!=(f.State==150?(guardEnd?140:130):131))throw new ArgumentException("Unproved guard hit entry.");
+                origin is not (120 or 130 or 140) || f.State==152 && origin!=130 ||
+                f.Animation!=(f.State==150?origin:131))throw new ArgumentException("Unproved guard hit entry.");
             return;
         }
         if(f.Time<1||f.Animation!=anim||f.ControlTick!=(shake?1:Math.Min(f.Time,_air[anim]))||
@@ -143,12 +144,12 @@ public sealed class SourceCommonGuardHitProgram
             throw new ArgumentException("Unproved guard hit trajectory.");
     }
     public SourceCommonGuardHitStep Step(SourceCommonGuardHitFrame input,SourceCommonGuardHitObservation observation,uint originScale)
-        =>Step(input,observation,originScale,false);
+        =>Step(input,observation,originScale,130);
 
     internal SourceCommonGuardHitStep Step(SourceCommonGuardHitFrame input,SourceCommonGuardHitObservation observation,
-        uint originScale,bool guardEnd)
+        uint originScale,int origin)
     {
-        Validate(input,guardEnd);
+        Validate(input,origin);
         if(originScale!=Bits(1)||observation.HitOver&&!observation.HitShakeOver||
             input.State%2==1&&!observation.HitShakeOver)throw new ArgumentException("Unproved guard hit clock/scale.");
         // No admitted controller has ignoreHitPause. External pause does

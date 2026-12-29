@@ -1,7 +1,7 @@
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.State;
 
-internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int FinalUp=0)
+internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int FinalUp=0,int Start=591)
 {
     internal static Dictionary<string,ContactCase> All {get;}=new()
     {
@@ -14,7 +14,27 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["renew-far"]=new(9,592,610,608,610),["whiff"]=new(-9,592)
     };
 
+    internal static Dictionary<string,ContactCase> Starts {get;}=new()
+    {
+        ["prior"]=new(10,593,610,0,0,591),
+        ["impact"]=new(10,593,610,0,0,592),
+        ["impact-early"]=new(10,593,609,0,0,592),
+        ["impact-late"]=new(10,593,611,0,0,592),
+        ["impact-hold"]=new(10,610,610,0,0,592),
+        ["impact-nine"]=new(9,593,610,0,0,592),
+        ["impact-far"]=new(0,593,610,0,0,592),
+        ["after"]=new(10,594,0,0,0,593),
+        ["none"]=new(10,0,0,0,0,0),
+        ["miss"]=new(-9,593,0,0,0,592),
+        ["edge"]=new(10,592,610,602,610,591),
+        ["edge-late"]=new(10,592,611,602,611,591),
+        ["edge-nine"]=new(9,592,610,602,610,591),
+        ["safe"]=new(10,592,610,603,610,591)
+    };
+
     internal bool Before=>Up==591;
+    internal bool Hit=>Before || Start is 0 or 593;
+    internal int ParentBoundary=>Start!=591?591:Retake==602?602:-1;
     internal bool Miss=>Steps<0;
     internal int OldBoundary=>Miss?589:Before?590:Up==592?592:-1;
     internal ReversalCase? Reply=>X==0?null:new(Steps,X,591,Retake==0?Up:FinalUp);
@@ -24,7 +44,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         var input=new LowCase(0,Math.Max(0,-Steps)).Keys(t,seat);
         var extra=t>=535 && t<535+Steps?(seat==0?InputBits.Right:InputBits.Left):
             t==X && X>0?InputBits.LightPunch:
-            t>=(Before?590:591) && t<Up || t>=Retake && t<FinalUp?
+            t>=(Before?590:Start) && t<Up || t>=Retake && t<FinalUp?
                 (seat==0?InputBits.Left:InputBits.Right):0;
         return new(t,input.Player1|(seat==0?extra:0),input.Player2|(seat==1?extra:0));
     }

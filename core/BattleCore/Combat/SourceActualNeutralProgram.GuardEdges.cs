@@ -96,7 +96,7 @@ public sealed partial class SourceActualNeutralProgram
             if(standing)
             {
                 if(Route.DownGap!=null || Route.Raised!=-1 || Route.BackGap is {} repeated &&
-                   (repeated.Lift!=strike || repeated.Press-repeated.Lift<=target.BackTapWindow))
+                   (repeated.Lift!=strike || !RetakeOutsideWindow(repeated.Lift,repeated.Press)))
                     throw new ArgumentException("Unproved standing re-press.");
                 return;
             }

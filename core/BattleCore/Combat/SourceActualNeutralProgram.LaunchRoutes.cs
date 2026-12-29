@@ -116,7 +116,7 @@ public sealed partial class SourceActualNeutralProgram
             if(_back && Route.GuardStart<0)
             {
                 if(d.State!=0 || d.VelocityX!=0 || !d.Signals!.InGuardDistance || Data.Latest!=null ||
-                   frame!=Data.Press+1)
+                   !AdmitsGuardStart(frame))
                     throw new ArgumentException("Unproved late guard entry.");
                 Route=Route with{GuardStart=frame,Low=down};
                 _enter=true;
@@ -182,7 +182,7 @@ public sealed partial class SourceActualNeutralProgram
             bool threat=f.Signals!.InGuardDistance;
             if(Route.Guard is {} hit)
             {
-                var step=lib.Routes!.Impacts[Data.Latest!.State].Step(hit,false,_down,FromGuardEnd);
+                var step=lib.Routes!.Impacts[Data.Latest!.State].Step(hit,false,_down,GuardOrigin);
                 if(step.Reaction.Feedback is {} cue)
                     trace.requests.Add(new(Defender,f.State,0,"aux"){Aux=new("forcefeedback",0,cue.Duration,0,0,0)});
                 var r=step.After.Reaction;

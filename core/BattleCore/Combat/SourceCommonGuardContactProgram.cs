@@ -83,20 +83,20 @@ public sealed class SourceCommonGuardContactProgram
     }
     public SourceGuardClockFrame Enter(bool crouching,int receiverFacing)
         =>new(_model.Enter(crouching,Contact(receiverFacing)),0,_shake,_hit,_fingerprint);
-    // A verified 140 keeps its outgoing animation at collision. The
+    // A verified standing guard keeps its outgoing animation at collision. The
     // incoming 150 controllers own the next ChangeAnim, not this receipt.
-    internal SourceGuardClockFrame Enter(bool crouching,int facing,bool guardEnd)
+    internal SourceGuardClockFrame Enter(bool crouching,int facing,int origin)
     {
         var start=Enter(crouching,facing);
-        if(!guardEnd)return start;
-        if(crouching)throw new ArgumentException("Wrong guard-end posture.");
-        return start with{Reaction=start.Reaction with{Animation=140}};
+        if(origin==130)return start;
+        if(crouching || origin is not (120 or 140))throw new ArgumentException("Wrong standing guard origin.");
+        return start with{Reaction=start.Reaction with{Animation=origin}};
     }
 
     public SourceGuardClockStep Step(SourceGuardClockFrame input,bool paused,bool down)
-        =>Step(input,paused,down,false);
+        =>Step(input,paused,down,130);
 
-    internal SourceGuardClockStep Step(SourceGuardClockFrame input,bool paused,bool down,bool guardEnd)
+    internal SourceGuardClockStep Step(SourceGuardClockFrame input,bool paused,bool down,int origin)
     {
         int n=input.ActiveTicks;
         if(n<0||n>1201)throw new ArgumentException("Unproved guard contact phase.");
@@ -110,7 +110,7 @@ public sealed class SourceCommonGuardContactProgram
             (input.Reaction.State%2==0?input.Reaction.Time!=n||n>_shake:
                 input.Reaction.Time!=n-_shake||n<=_shake))
             throw new ArgumentException("Unproved guard contact clock cursor.");
-        var step=_model.Step(input.Reaction,new(paused,input.Shake<=0,input.Hit<0,down),Bits(1),guardEnd);
+        var step=_model.Step(input.Reaction,new(paused,input.Shake<=0,input.Hit<0,down),Bits(1),origin);
         if(paused)return new(input,step);
         // Once the selected guard body asks to leave H, the next state's
         // execution and counter reset belong to a future live host.
