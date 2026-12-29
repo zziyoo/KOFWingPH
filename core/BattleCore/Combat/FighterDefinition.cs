@@ -567,7 +567,7 @@ public sealed class FighterDefinition
         value is >= 0.10m and <= 10m &&
         value * MultiplierScale == decimal.Truncate(value * MultiplierScale);
 
-    private static int MultiplierUnits(decimal value, string name)
+    internal static int MultiplierUnits(decimal value, string name)
     {
         if (!IsValidDamageMultiplier(value))
             throw new ArgumentOutOfRangeException(name, value, MultiplierRangeError);

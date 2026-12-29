@@ -111,7 +111,7 @@ public sealed class ProjectileDefinition
             if (speedX <= FixedPoint.Zero || speedY != FixedPoint.Zero || maxAlive != 1 ||
                 timeline?.GuardThreatFrames is not null ||
                 interaction is not { Reflectable: false, DestructibleByStrikes: false,
-                    ClashesWithProjectiles: false, Priority: 0, ClashHits: 1, FreezeDuringSuperPause: true } ||
+                    ClashesWithProjectiles: false, Priority: 0, ClashHits: 1, FreezeDuringSuperPause: true, ClashHitbox: null } ||
                 timeline is not { RemoveAfterFirstContact: true, ContactOnSpawnFrame: false,
                     ProjectileClash: false, RequestPauseOnHit: false, HitSpans.Count: 1,
                     RespectsAirFollowupRestriction: false } ||

@@ -112,11 +112,20 @@ public sealed class DynamicDamageRules
     internal int ApplyThrowPayload(long raw, DynamicDamageRules? defenderRules) =>
         raw == 0 ? 0 : RoundAppliedDamage(raw, DamageRatio.One, defenderRules, defenderInHitReaction: true);
 
-    internal int ComputeEntity(DynamicAttackDamage attack, DamageScriptState owner,
-        DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null)
+    internal static int SampleEntity(DynamicAttackDamage attack, DamageScriptState owner)
     {
         int basis = owner.CounterAge > 0 ? attack.CounterBase : attack.NormalBase;
-        Int128 raw = (Int128)(basis - (attack.UseVariance ? owner.Variance : 0)) * BaseScale.Numerator * AttackMultiplier.Numerator
+        return basis - (attack.UseVariance ? owner.Variance : 0);
+    }
+
+    internal int ComputeEntity(DynamicAttackDamage attack, DamageScriptState owner,
+        DynamicDamageRules? defenderRules, bool defenderInHitReaction, DamageRatio? sourceHitDefense = null) =>
+        ApplyEntitySample(SampleEntity(attack, owner), defenderRules, defenderInHitReaction, sourceHitDefense);
+
+    internal int ApplyEntitySample(int sample, DynamicDamageRules? defenderRules, bool defenderInHitReaction,
+        DamageRatio? sourceHitDefense)
+    {
+        Int128 raw = (Int128)sample * BaseScale.Numerator * AttackMultiplier.Numerator
             / ((Int128)BaseScale.Denominator * AttackMultiplier.Denominator);
         if (raw <= 0)
             return 0;
