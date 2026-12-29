@@ -25,6 +25,8 @@
     <Compile Include="..\..\scripts\Game\TrainingRecordingLibrary.cs" Link="Presentation\TrainingRecordingLibrary.cs" />
     <Compile Include="..\..\scripts\Game\TrainingMeterHistory.cs" Link="Presentation\TrainingMeterHistory.cs" />
     <Compile Include="..\..\scripts\Game\TrainingStripLayout.cs" Link="Presentation\TrainingStripLayout.cs" />
+    <Compile Include="../../scripts/Game/LocalMatchFile.cs" Link="Presentation/LocalMatchFile.cs" />
+    <Compile Include="../../scripts/Game/LocalMatchTimeline.cs" Link="Presentation/LocalMatchTimeline.cs" />
   </ItemGroup>
 
   <ItemGroup>
