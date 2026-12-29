@@ -14,8 +14,17 @@ public sealed partial class SourceActualNeutralProgram
         SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null)
     {
         RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
-        if(pair.Frame<0||pair.Frame>=(session?(first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
-            F(pair.P2.PositionX)-F(pair.P1.PositionX)<(contact?first.MixedGap(pair.P1):240))throw new ArgumentException("Unproved mixed neutral frame or separation.");
+        // A same-action body push is recomputed from both pre-push
+        // positions by SelectNext. Two rounded half-shifts can leave
+        // a two-ULP residual in the difference of centre positions.
+        float Gap(SourceActualNeutralFrame left,bool pushed)
+        {
+            float gap=contact?first.MixedGap(left):240;
+            return pushed && first.HasRoutes && left.CompletedLaunch!=null
+                ?MathF.BitDecrement(MathF.BitDecrement(gap)):gap;
+        }
+        if(pair.Frame<0||pair.Frame>=(session?(pair.P1.CompletedLaunch!=null?SourceLaunch.RouteLimit:first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
+            F(pair.P2.PositionX)-F(pair.P1.PositionX)<Gap(pair.P1,true))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
         if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||
             (!first.HasReselect || pair.P1.Attack!=null || pair.P2.Attack!=null) &&
@@ -64,11 +73,14 @@ public sealed partial class SourceActualNeutralProgram
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;
-        if(F(b.PositionX)-F(a.PositionX)<(contact?first.MixedGap(a):240))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
+        if(F(b.PositionX)-F(a.PositionX)<Gap(a,push!=null))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
         if(first.HasContinuous && a.Attack!=null && b.Attack!=null &&
             !IsStartupCounter(first,second,a,b,pair.Frame))
             return ResolveCompetition(first,second,pair,a,b,random,trace);
-        var collision=contact?FindMixedContact(first,second,a,b,pair.Frame):null;
+        // A resolved neutral push has no active HitDef on either root.
+        bool walkingPush=first.HasRoutes && a.CompletedLaunch!=null && push!=null &&
+            a.Attack==null && b.Attack==null;
+        var collision=contact && !walkingPush?FindMixedContact(first,second,a,b,pair.Frame):null;
         if(a.Attack!=null && b.Attack!=null && collision==null)
             throw new ArgumentException("Unresolved simultaneous attacks.");
         if(collision is {} boundary)
@@ -166,11 +178,23 @@ public sealed partial class SourceActualNeutralProgram
     {
         var a=pair.P1;var b=pair.P2;var ledger=a.Session??[];
         CheckEpoch(first,second,pair);
+        if(pair.P1.CompletedLaunch is {} done)
+        {
+            var striker=done.Seat==0?first:second;
+            var receiver=done.Seat==0?second:first;
+            if(!striker.HasRoutes || !receiver.HasRoutes || done.EntryGain!=striker._launch!.Gain)
+                throw new ArgumentException("Directional ledger owner drift.");
+            new LaunchPass(striker._launch,striker,receiver,done,pair.Frame,new ActualRunTrace())
+                .ValidateReceipts(done.Seat==0?pair.P1:pair.P2,done.Seat==0?pair.P2:pair.P1);
+        }
         if(ContactCount(a)>first.MixedLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
             throw new ArgumentException("Mixed shared ledger drift.");
         int end=a.PrecedingHelper?.ReturnFrame??-1;
         foreach(var h in ledger)
         {
+            if(a.CompletedLaunch is {} archived && h.Boundary.Frame+1+h.Clock.ActiveTicks>=archived.Start &&
+               h.Boundary.Frame<=archived.Route!.End)
+                throw new ArgumentException("Overlapping normal and directional payments.");
             if(h.Boundary.Frame<=end||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
             ValidateMixedCompleted(first,second,pair,h,false);end=h.Boundary.Frame+1+h.Clock.ActiveTicks;
         }
@@ -204,7 +228,7 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Mixed cumulative payment drift.");
             if(program.HasQuietSession)
             {
-                int voice=f.Hit?.VoiceRoll??LastOrdinaryHit(f)?.VoiceRoll??0;
+                int voice=f.Hit?.VoiceRoll??LastOrdinaryHit(f)?.VoiceRoll??f.CompletedLaunch?.Route?.Voice??0;
                 if(f.Variables[4]!=voice)throw new ArgumentException("Mixed receiver voice bank drift.");
             }
         }

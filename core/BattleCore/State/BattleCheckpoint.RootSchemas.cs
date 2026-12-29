@@ -122,6 +122,8 @@ public static partial class BattleCheckpoint
         if (ownedDuel) return "Q69/C/ActualMixedOwnedBattle";
         if (ownedBattle) return "Q69/C/ActualOwnedBattle";
         if (ownedRoot) return actualMixedNeutral?"Q66/C/ActualOwnedMixed":"Q66/C/ActualOwnedRoot";
+        if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanRoute==true))
+            return "Q175/C/Routes";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanLaunch==true))
             return "Q174/C/Launch";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.Release==true))

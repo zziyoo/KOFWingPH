@@ -27,6 +27,8 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public SourceStandingBlock? Block {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceExchange? Exchanges {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceLaunch? CompletedLaunch {get;init;}
     private IReadOnlyList<SourceActualHit>? _session;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
@@ -617,10 +619,15 @@ public sealed partial class SourceActualNeutralProgram
                         }
                         throw new ArgumentException(HasQuietContact||HasRelease?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                     case "playsnd":
-                        if(!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
+                        // The receiver's own -2 landing voice uses the shared
+                        // random trigger already evaluated above, before 5100.
+                        bool landingVoice=launch?.Data.Route!=null && HasQuietRecovery && state==-2 &&
+                            lastSite==655 && f.State==5100 && f.Time==1 && effect.GetProperty("group").GetInt32()==5000 &&
+                            effect.GetProperty("sample").GetInt32()==2 && effect.GetProperty("channel").GetInt32()==-1;
+                        if(!landingVoice && (!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1)))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
                         if(HasQuietAttack&&effect.TryGetProperty("randomModulo",out _))throw new ArgumentException("Unproved quiet sound randomness.");
-                        if(HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
+                        if(!landingVoice&&HasQuietAttack&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1&&effect.GetProperty("channel").GetInt32()==-1&&(effect.GetProperty("group").GetInt32()==5000&&sample is >=0 and <=3||effect.GetProperty("group").GetInt32()==0&&sample==99))&&(state!=AttackState||sample!=0||((effect.GetProperty("group").GetInt32(),effect.GetProperty("channel").GetInt32()) is not((10,4) or (0,-1)))||effect.TryGetProperty("randomModulo",out _)))throw new ArgumentException("Unproved quiet own sound request.");
                         if(effect.TryGetProperty("randomModulo",out var mod))
                         {
                             if(f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||mod.GetInt32()!=2)throw new ArgumentException("Unproved receiver voice.");
@@ -756,7 +763,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=launch!=null && f.Animation==5120?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+            int animTime=launch!=null && f.Animation is 5120 or 140?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
                 : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);
@@ -779,6 +786,7 @@ public sealed partial class SourceActualNeutralProgram
             if(w.Animation!=f.Animation)trace.animWrites++;
             f=f with{Animation=w.Animation,AirTime=w.AnimTime+_walk.Duration(w.Animation),VelocityX=w.VelocityX};
         }
+        if(launch!=null && launch.LateGuard(ref f))return f;
         if(prelude?.Round is {} pass&&pass.LateGuard(f,input))return pass.StartLateGuard(f,input);
         var motion=f.State==body.AttackState?new SourceCommonStandPhysics(0,0):_walk.AdvanceStandPhysics(new(f.Time,f.Animation,f.AirTime-body.Duration(f.Animation),f.VelocityX,true),Bits(1));
         int clock=f.AirTime>=body.Duration(f.Animation)?(f.Animation==body.AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;

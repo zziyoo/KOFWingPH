@@ -24,6 +24,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool Release {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanLaunch {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanRoute {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -66,13 +68,26 @@ public sealed partial record SourceRecast
             }
             previous=entry.Frame;
         }
-        if(Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
+        if(Sequence.CanRoute && !Sequence.CanLaunch || Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
             throw new ArgumentException("Unbound directional follow-up.");
         if(Sequence.Launch is {} q && !h.QuietSource)
         {
             if(lastButton!=-1 || q.Motion.Forward!=h.LastForwardFrame || q.Motion.Back!=h.LastBackFrame)
                 throw new ArgumentException("Missing launch direction.");
             lastButton=q.Start;
+        }
+        if(h.Root.CompletedLaunch is {} old)
+        {
+            if(!Sequence.CanRoute || Sequence.Launch!=null || old.Route is not {End:>=0} route ||
+                old.Start>=route.End || route.End>=h.Frame || old.Seat!=(h.QuietSource?1-seat:seat) ||
+                old.Latest is {Paid:false} || old.Recovery is {ThrowImmune:>0} or {AllImmune:>0} ||
+                route.ActiveDamage!=0 || route.Guard!=null || route.Pose!=null)
+                throw new ArgumentException("Invalid completed directional attack.");
+            old.CheckSeal();
+            if(!h.QuietSource && lastButton<0)lastButton=old.Start;
+            for(var n=Sequence.Last;n!=null;n=n.Earlier)
+                if(n.Earlier==null?n.State!=205 || n.Frame>=old.Start:n.Frame<=route.End)
+                    throw new ArgumentException("Overlapping attack history.");
         }
         if(Ready>=0 && (h.Punch?.LastPressFrame!=lastButton || h.Punch.Held!=(lastButton==h.Frame-1) ||
            h.Root.Attack is {} active && (Sequence.Last!.Attacker!=seat ||

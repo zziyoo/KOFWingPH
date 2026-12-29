@@ -30,6 +30,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LaunchLibrary
     {
+        internal RouteLibrary? Routes;
         internal readonly JsonElement Owner,Victim;
         internal readonly SourceOwnedKnockout Fall;
         internal readonly Dictionary<int,ContactAir> Air=[];
@@ -74,7 +75,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     internal static SourceActualNeutralStep StepLaunch(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
-        SourceActualNeutralPair pair,string[] left,string[] right,ref SourcePublicCast? cast,SourceWalkRelease? motion)
+        SourceActualNeutralPair pair,string[] left,string[] right,ref SourcePublicCast? cast,SourceWalkRelease? motion,bool down)
     {
         var chain=cast!.Chain!;
         var sequence=chain.Sequence!;
@@ -96,14 +97,15 @@ public sealed partial class SourceActualNeutralProgram
                a.State!=20 || d.State!=0 || d.VelocityX!=0 || a.Variables[5]!=0 ||
                sequence.Last is not {State:205,Earlier:null} || a.Session is not [{Paid:true}] ||
                chain.Earlier!=null || cast.Contact is not {Paid:true,Guarded:false} ||
-               a.Power!=PriorPower(a) || d.Power!=PriorPower(d) || !LaunchRange(motion,gap) ||
+               a.Power!=PriorPower(a) || d.Power!=PriorPower(d) || a.CompletedLaunch!=null || !LaunchRange(motion,gap,lib.Routes!=null) ||
                !input.SetEquals([attacker.AttackEdge,attacker.AttackHold,motion.Command]) ||
                (seat==0?right:left).Length!=0 || ContactCount(a)+2>attacker.MixedLimit)
                 throw new ArgumentException("Unproved directional launch entry.");
             q=new(pair.Frame,seat,motion,a.PositionX,d.PositionX,d.AirTime,a.Power,d.Power,lib.Gain);
+            if(lib.Routes!=null)q=q with{Route=new()};
             a=attacker.Prepare(a,input);
         }
-        else if(input.Count!=0 || left.Length+right.Length!=0 || motion!=null ||
+        else if(input.Count!=0 || q.Route==null && left.Length+right.Length!=0 || motion!=null ||
                 q.Seat!=seat || q.Motion.Command!=attacker.ReleaseCommand(q.Motion,q.Start) ||
                 q.AttackerPower!=PriorPower(a) || q.ReceiverPower!=PriorPower(d) ||
                 q.EntryGain!=lib.Gain || !a.Session!.SequenceEqual(d.Session!))
@@ -114,40 +116,45 @@ public sealed partial class SourceActualNeutralProgram
             CheckSelections(first,second,pair.P1,pair.P2,sequence.Last!,q.Start);
             pass.Validate(a,d);
         }
+        var defence=new HashSet<string>(seat==0?right:left,StringComparer.Ordinal);
+        if(down)defence.Add("holddown");
+        pass.PrepareGuard(ref d,defence,down);
         // Attack before hit, idle before hit, otherwise stable slot order.
         bool attackerFirst=seat==0 || a.State!=0 || LaunchPass.Hurt(d);
         void Strike()=>a=attacker.ActRoot(a,d,input,seat,pair.Frame,null,receiver.SourceFront,random,trace,launch:pass);
         if(attackerFirst)Strike();
-        d=receiver.ActRoot(d,a,[],1-seat,pair.Frame,null,attacker.SourceFront,random,trace,launch:pass);
+        d=receiver.ActRoot(d,a,defence,1-seat,pair.Frame,null,attacker.SourceFront,random,trace,launch:pass);
         if(!attackerFirst)Strike();
         pass.Commit(ref a,ref d);
-        cast=cast with{Chain=chain with{Sequence=sequence with{Launch=pass.Data}}};
+        var episode=pass.Publish(ref a,ref d);
+        cast=cast with{Chain=chain with{Sequence=sequence with{Launch=episode}}};
         return new(new(seat==0?a:d,seat==0?d:a,random.State,pair.Frame+1),trace.sites,trace.reads,
             trace.writes,trace.draws,trace.transfers,trace.animWrites)
             {Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
     }
 
-    // Two measured, disjoint centre distances. Treat each as an envelope,
-    // never as a position to write back or a substitute for AIR collision.
-    private static bool LaunchRange(SourceWalkRelease m,float gap)=>m.Time switch
+    // The wider three-step envelope requires independent active-box tests.
+    private static bool LaunchRange(SourceWalkRelease m,float gap,bool routes)=>m.Time switch
     {
+        3 when routes=>gap is >=63.5239f and <=140.3241f,
+        _ when routes=>false,
         3=>gap is >=63.5239f and <=63.5240f,
         5=>gap is >=57.9239f and <=57.9240f,
         _=>false
     };
 
-    private sealed class LaunchPass(LaunchLibrary lib,SourceActualNeutralProgram actor,
+    private sealed partial class LaunchPass(LaunchLibrary lib,SourceActualNeutralProgram actor,
         SourceActualNeutralProgram target,SourceLaunch entry,int frame,ActualRunTrace trace)
     {
         internal SourceLaunch Data=entry;
         private int _raw;
         private int Attacker=>Data.Seat;
         private int Defender=>1-Data.Seat;
-        internal static bool Hurt(SourceActualNeutralFrame f)=>f.State is >=5000 and <5120;
+        internal static bool Hurt(SourceActualNeutralFrame f)=>f.State is 150 or 151 or >=5000 and <5120;
         private static string Move(SourceActualNeutralFrame f)=>Hurt(f)?"H":f.State is 202 or 203 or 204?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
-            203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
+            120 when f.Animation==121=>"C",10 or 131=>"C",203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
             5000 when Data.Second!=null && f.Time>0=>"A",_=>"S"
         };
         internal int AnimTime(SourceActualNeutralFrame f)
@@ -161,9 +168,9 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")return key switch
             {
-                "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State==0?1f:0f,
+                "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 12 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
-                "animtime" when f.Animation is >=202 and <=204 or >=5000=>(float)AnimTime(f),
+                "animtime" when f.Animation is 10 or 12 or >=120 and <=151 or >=202 and <=204 or >=5000=>(float)AnimTime(f),
                 "vel y"=>F(Seat(f)==Attacker?Data.Vy:Data.Recovery?.VelocityY??0),
                 "pos y"=>Y(f),"p2bodydist y"=>Y(enemy)-Y(f),
                 "life" when Seat(f)==Defender=>(float)(target.SourceLife-PriorDamage(f)-Data.PaidDamage),
@@ -195,6 +202,7 @@ public sealed partial class SourceActualNeutralProgram
         private void Change(ref SourceActualNeutralFrame f,int state)
         {
             trace.transfers++;
+            if(Data.Route is {} route)Data=Data with{Route=route with{ActiveDamage=0}};
             f=f with{State=state,PreviousState=f.State,Time=0};
             if(state==0)return;
             var s=lib.States[state];
@@ -207,7 +215,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Advance(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,int[] bank)
         {
-            if(Seat(f)==Defender)return Receive(ref f);
+            if(Seat(f)==Defender)return Data.Route?.GuardStart>=0?ReceiveGuard(ref f,eval):Receive(ref f);
             if(f.State==0)
             {
                 if(frame==Data.Start)throw new ArgumentException("Directional normal not selected.");
@@ -275,7 +283,7 @@ public sealed partial class SourceActualNeutralProgram
 
         private bool Receive(ref SourceActualNeutralFrame f)
         {
-            if(Data.First==null)return false;
+            if(Data.Latest==null)return false;
             if(Data.Second==null)
             {
                 var step=lib.Ground(target,f.Facing).Step(Data.Ground!.Value,false);
@@ -333,7 +341,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Outside launch AIR.");
         }
 
-        private SourceLaunchStrike Strike(SourceActualNeutralFrame a,SourceActualNeutralFrame d,int tick,int raw,uint y)
+        private SourceLaunchStrike? Strike(SourceActualNeutralFrame a,SourceActualNeutralFrame d,int tick,int raw,uint y,bool block=false)
         {
             var c=lib.Hits[a.State];
             var e=c.GetProperty("effect");
@@ -354,17 +362,23 @@ public sealed partial class SourceActualNeutralProgram
                 if(w<0 || h<0)continue;
                 var b=new SourceActualContactBoundary(tick,Attacker,Defender,site,i+1,j+1,m,n,w,h,actor.Owner,digest)
                     {ReceiverOwner=target.Owner};
-                // Both hits precede the first floor impact. No fall multiplier
-                // is active until landing, and neither hit is a guard or KO.
+                // Both hits precede the first floor impact.
                 var power=lib.Owner.GetProperty("power");
                 float attack=lib.Owner.GetProperty("attack").GetSingle()/100f;
                 float defence=lib.Victim.GetProperty("defence").GetSingle()/100f;
                 int damage=(int)MathF.Round(raw*attack/defence,MidpointRounding.AwayFromZero);
                 var pause=e.GetProperty("pause");
+                if(block)
+                {
+                    var guard=lib.Routes!.Impacts[a.State].Enter(false,d.Facing);
+                    return new(b,a.State,0,(int)(raw*power[0].GetSingle())/2,(int)(raw*power[1].GetSingle())/2,
+                        pause[0].GetInt32()-1,guard.Shake,guard.Hit,a.PositionX,y,d.PositionX,d.AirTime);
+                }
                 return new(b,a.State,damage,(int)(raw*power[0].GetSingle()),(int)(raw*power[1].GetSingle()),
                     pause[0].GetInt32()-1,pause[1].GetInt32(),e.GetProperty("hit").GetInt32(),
                     a.PositionX,y,d.PositionX,d.AirTime);
             }
+            if(Data.Route!=null)return null;
             throw new ArgumentException("Directional attack outside verified overlap.");
         }
 
@@ -374,8 +388,9 @@ public sealed partial class SourceActualNeutralProgram
             bool linked=Hurt(d);
             int move=last?.State==a.State?1+Math.Max(0,tick-last.Boundary.Frame-last.Freeze):0;
             bool threat=Move(a)=="A" && Math.Abs(F(a.PositionX)-F(d.PositionX))<actor._attackDistance;
-            return (new(move,0,false,linked?Defender:-1,-1,1,0,false,0),
-                new(0,0,threat,-1,linked?Attacker:-1,Data.Second!=null?2:last!=null?1:0,0,false,Data.FallTime));
+            bool guard=last is {Damage:0};
+            return (new(guard?0:move,0,false,linked?Defender:-1,-1,1,guard?move:0,false,0),
+                new(0,0,threat,-1,linked?Attacker:-1,Data.DamageHits,0,guard,Data.FallTime));
         }
 
         private int ActivationAge(int state)
@@ -395,7 +410,18 @@ public sealed partial class SourceActualNeutralProgram
             int duration=lib.Air[202].Durations.Sum();
             int airStart=Data.Start+duration+Freeze(202);
             int two=airStart+ActivationAge(203)-1;
-            if(!LaunchRange(Data.Motion,(F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
+            if(Data.Route!=null)
+            {
+                int first=Data.First?.Boundary.Frame??tick+1;
+                airStart=Data.Start+duration+(Data.First!=null?Freeze(202):0);
+                int second=Data.Second?.Boundary.Frame??tick+1;
+                if(Data.First!=null && (first<one || first>=Data.Start+duration) ||
+                   Data.Second!=null && second<airStart+ActivationAge(203)-1)
+                    throw new ArgumentException("Contact outside active state.");
+                one=first;
+                two=second;
+            }
+            if(!LaunchRange(Data.Motion,(F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing,Data.Route!=null) ||
                Data.IdleAirTime<1 || Data.IdleAirTime>target.Duration(0) ||
                Data.First?.Boundary.Frame!=(tick>=one?(int?)one:null) ||
                Data.Second?.Boundary.Frame!=(tick>=two?(int?)two:null))
@@ -425,6 +451,7 @@ public sealed partial class SourceActualNeutralProgram
                     {
                         state=204;
                         previous=203;
+                        VerifyPush(a,airStart+i-1,state,1,ref x,0);
                         age-=i-1;
                         vx=y=vy=0;
                         if(age>lib.Air[state].Durations.Sum())
@@ -437,12 +464,13 @@ public sealed partial class SourceActualNeutralProgram
                     }
                     x+=a.Facing*vx;
                     y+=vy;
-                    if(i==ActivationAge(203) && Data.Second is {} h &&
+                    VerifyPush(a,airStart+i-1,state,i,ref x,y);
+                    if(i==two-airStart+1 && Data.Second is {} h &&
                        (Bits(x)!=h.AttackerX || Bits(y)!=h.AttackerY))
                         throw new ArgumentException("Wrong airborne contact origin.");
                 }
             }
-            bool confirmed=tick>one+Freeze(202) && (state!=0 || age==1);
+            bool confirmed=Data.First is {Damage:>0} && tick>one+Freeze(202) && (state!=0 || age==1);
             if(a.State!=state || a.PreviousState!=previous || a.Time!=age || a.PositionX!=Bits(x) ||
                a.VelocityX!=Bits(vx) || Data.Y!=Bits(y) || Data.Vy!=Bits(vy) ||
                a.Variables[5]!=(confirmed?1:0))
@@ -456,18 +484,73 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.DefenceScale!=(Data.Recovery?.FallCount==1?lib.Fall.FallDefense:Bits(1)) ||
                a.Signals!=s.A || d.Signals!=s.D || a.State is 202 or 203 or 204 &&
                (a.Animation!=a.State || a.Time!=a.AirTime) ||
+               Data.Route==null && (
                Data.First==null && (a.State!=202 || d.State!=0 || d.PositionX!=Data.ReceiverX) ||
                Data.Second==null && Data.First!=null && d.State is not (5000 or 5001) ||
                Data.Second!=null && Data.Recovery==null && d.State!=5000 ||
-               Data.ReturnFrame<0 && Data.Recovery!=null && d.State==0)
+               Data.ReturnFrame<0 && Data.Recovery!=null && d.State==0))
                 throw new ArgumentException("Unproved launch signal or phase.");
-            if(Data.First==null)return;
+            if(Data.Route!=null)ValidateRoute(a,d);
+            ValidateReceipts(a,d);
+        }
+
+        private int SourceAmount(int state)
+        {
+            // Independent check of the two pinned literal branches. Live
+            // activation always executes the original expression in ActRoot.
+            var expr=lib.Hits[state].GetProperty("effect").GetProperty("damage");
+            if(state==203)expr=expr.GetProperty("args")[Data.First is {Damage:>0}?1:2];
+            return int.Parse(expr.GetProperty("value").GetString()!);
+        }
+
+        internal void ValidateReceipts(SourceActualNeutralFrame a,SourceActualNeutralFrame d)
+        {
+            void Check(SourceLaunchStrike h,uint origin,int animation,int airTime)
+            {
+                int tick=h.Boundary.Frame;
+                int age=tick-Data.Start+1;
+                if(h.State==203)age-=lib.Air[202].Durations.Sum()+(Data.First?.Freeze??0);
+                if(age<ActivationAge(h.State))throw new ArgumentException("Unarmed directional contact.");
+                var from=a with{State=h.State,Animation=h.State,AirTime=age,PositionX=h.AttackerX};
+                var to=d with{PositionX=origin,Animation=animation,AirTime=airTime};
+                bool blocked=Data.Route?.GuardStart>=0;
+                if(Strike(from,to,tick,SourceAmount(h.State),h.AttackerY,blocked)!=(h with{Paid=false}))
+                    throw new ArgumentException("Stale launch payment or geometry.");
+            }
+            uint x=Data.ReceiverX;
+            int Idle(SourceLaunchStrike h)=>(Data.IdleAirTime+h.Boundary.Frame-Data.Start)%target.Duration(0)+1;
+            if(Data.First is not {} first)
+            {
+                if(Data.Second is not {} single)return;
+                if(single.Damage==0)Check(single,Route.Push?.ReceiverAfter??x,130,1);
+                else Check(single,x,0,Idle(single));
+                return;
+            }
+            if(first.AttackerX!=Data.AttackerX || first.AttackerY!=0)
+                throw new ArgumentException("Moved standing attack.");
+            if(first.Damage==0)
+            {
+                Check(first,x,130,1);
+                if(Data.Second is not {} blocked)return;
+                var guard=lib.Routes!.Impacts[202];
+                var cursor=guard.Enter(false,d.Facing);
+                for(int i=first.Boundary.Frame;i<blocked.Boundary.Frame;i++)
+                {
+                    var step=guard.Step(cursor,false,false);
+                    if(step.Reaction.ReturnState!=null)throw new ArgumentException("Expired block chain.");
+                    var dx=step.Reaction.LocalDisplacementX;
+                    x=SourceFloat32.Add(x,d.Facing==1?dx:SourceFloat32.Negate(dx));
+                    cursor=step.After;
+                }
+                Check(blocked,x,cursor.Reaction.Animation,cursor.Reaction.ControlTick);
+                return;
+            }
+            Check(first,x,0,Idle(first));
             var bound=lib.Ground(target,d.Facing);
             var ground=bound.Enter(false);
-            var x=Data.ReceiverX;
-            if(Data.Ground!.Value.ActiveTicks>lib.Air[202].Durations.Sum()+Data.First.InitialShake)
+            if(Data.Ground is not {} cutoff || cutoff.ActiveTicks>lib.Air[202].Durations.Sum()+first.InitialShake)
                 throw new ArgumentException("Ground reaction expired.");
-            while(ground.ActiveTicks<Data.Ground.Value.ActiveTicks)
+            while(ground.ActiveTicks<cutoff.ActiveTicks)
             {
                 var next=bound.Step(ground,false);
                 if(next.Reaction.ReturnState!=null)throw new ArgumentException("Unlinked ground return.");
@@ -475,25 +558,8 @@ public sealed partial class SourceActualNeutralProgram
                 x=SourceFloat32.Add(x,d.Facing==1?dx:SourceFloat32.Negate(dx));
                 ground=next.After;
             }
-            if(ground!=Data.Ground || Data.Second==null && x!=d.PositionX)
+            if(ground!=cutoff || Data.Second==null && x!=d.PositionX)
                 throw new ArgumentException("Stale ground motion.");
-            void Check(SourceLaunchStrike h,uint origin,int animation,int airTime)
-            {
-                var hit=lib.Hits[h.State];
-                int age=ActivationAge(h.State);
-                var from=a with{State=h.State,Animation=h.State,AirTime=age,PositionX=h.AttackerX};
-                var to=d with{PositionX=origin,Animation=animation,AirTime=airTime};
-                var expr=hit.GetProperty("effect").GetProperty("damage");
-                // Only the hit-confirmed branch is admitted. The live action
-                // above evaluates the original condition against the bank.
-                var confirmed=h.State==202?expr:expr.GetProperty("args")[1];
-                int raw=int.Parse(confirmed.GetProperty("value").GetString()!);
-                if(Strike(from,to,h.Boundary.Frame,raw,h.AttackerY)!=(h with{Paid=false}))
-                    throw new ArgumentException("Stale launch payment or geometry.");
-            }
-            if(Data.First.AttackerX!=Data.AttackerX || Data.First.AttackerY!=0)
-                throw new ArgumentException("Moved standing attack.");
-            Check(Data.First,Data.ReceiverX,0,(Data.IdleAirTime+Data.First.Boundary.Frame-Data.Start)%target.Duration(0)+1);
             if(Data.Second is {} last)
             {
                 Check(last,x,ground.Reaction.Animation,ground.Reaction.ControlTick);
@@ -507,47 +573,68 @@ public sealed partial class SourceActualNeutralProgram
             int front=a.State==203?lib.Owner.GetProperty("airFront").GetInt32():actor.SourceFront;
             int width=Posture(d)=="A"?lib.Fall.ReceiverAirFront:target.SourceFront;
             if(Math.Abs(F(a.PositionX)-F(d.PositionX))<front+width+Data.Width)
-                throw new ArgumentException("Unlinked directional push.");
+                PushGuard(ref a,ref d);
             if(Data.Latest is {Paid:false} h)
             {
                 if(h.Boundary.Frame!=frame-1)throw new ArgumentException("Late launch settlement.");
                 a=a with{Power=a.Power+h.AttackPower};
                 d=d with{Power=d.Power+h.ReceivePower};
                 trace.payments.Add(new("attack",Attacker,h.AttackPower));
-                trace.payments.Add(new("damage",Defender,h.Damage));
+                if(h.Damage>0)trace.payments.Add(new("damage",Defender,h.Damage));
                 trace.payments.Add(new("receive",Defender,h.ReceivePower));
                 Data=h.State==202?Data with{First=h with{Paid=true}}:Data with{Second=h with{Paid=true}};
             }
-            if(Data.Latest is {} prior && frame-prior.Boundary.Frame==lib.MissingAge)
+            if(Data.Latest is {Damage:>0} prior && frame-prior.Boundary.Frame==lib.MissingAge)
                 trace.requests.Add(new(Attacker,prior.State,prior.Boundary.SourceSite,"aux")
                     {Aux=new("missing-sprite",prior.Boundary.SourceSite,7005,10,0,0)});
+            if(Data.Route is {} route)
+            {
+                if(_raw>0)Data=Data with{Route=route with{ActiveDamage=_raw}};
+                else _raw=route.ActiveDamage;
+            }
             if(_raw>0)
             {
-                if(a.State==202 ? Data.First!=null || d.State!=0 :
+                if(Data.Route==null && (a.State==202 ? Data.First!=null || d.State!=0 :
                     a.State!=203 || Data.First is not {Paid:true} || Data.Second!=null ||
-                    d.State!=5001 || a.Variables[5]!=1)
+                    d.State!=5001 || a.Variables[5]!=1))
                     throw new ArgumentException("Unproved launch victim.");
                 if(Data.DefenceScale!=Bits(1))throw new ArgumentException("Attack during fall defence.");
-                var pay=Strike(a,d,frame,_raw,Data.Y);
-                if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)
-                    throw new ArgumentException("Unlinked lethal launch.");
-                Data=Data with{Shake=pay.InitialShake,Hit=pay.InitialHit};
-                Data=a.State==202?Data with{First=pay,Ground=lib.Ground(target,d.Facing).Enter(false)}
-                    :Data with{Second=pay};
-                trace.payments.Add(new("touch",Attacker,1,Defender,lib.Owner.GetProperty("priority").GetInt32()));
-                var e=lib.Hits[a.State].GetProperty("effect");
-                int site=pay.Boundary.SourceSite;
-                Sound(a.State,site,e,-1);
-                int spark=e.GetProperty("spark").GetInt32();
-                var offset=e.GetProperty("offset");
-                trace.requests.Add(new(Attacker,a.State,site,"aux"){Aux=new("launch-spark",site,spark,
-                    offset[0].GetInt32(),offset[1].GetInt32(),lib.Air[spark].Durations.Sum())});
-                a=a with{ContactFreeze=pay.Freeze};
-                d=d with{State=5000,PreviousState=d.State,Time=0,VelocityX=0};
+                bool guard=d.State is 130 or 151;
+                if(Strike(a,d,frame,_raw,Data.Y,guard) is {} pay)
+                    Contact(ref a,ref d,pay,guard);
             }
             var signals=SignalsAt(a,d,frame);
             a=a with{Signals=signals.A};
             d=d with{Signals=signals.D};
+        }
+
+        private void Contact(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame d,SourceLaunchStrike pay,bool guard)
+        {
+            if(Data.Route is {} route)
+            {
+                if(d.State is not (0 or 130 or 151 or 5001) || route.GuardStart>=0 && !guard ||
+                   guard && (!_back || lib.Routes!.Rows[a.State].GetProperty("mask").GetString() is not ("HA" or "MA")) ||
+                   a.State==202 && Data.First!=null || a.State==203 && Data.Second!=null)
+                    throw new ArgumentException("Unverified directional impact.");
+                Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
+                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(false,d.Facing):null}};
+            }
+            if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)
+                throw new ArgumentException("Unlinked lethal launch.");
+            Data=Data with{Shake=pay.InitialShake,Hit=pay.InitialHit};
+            Data=a.State==202?Data with{First=pay,Ground=guard?null:lib.Ground(target,d.Facing).Enter(false)}
+                :Data with{Second=pay};
+            trace.payments.Add(new("touch",Attacker,guard?2:1,Defender,lib.Owner.GetProperty("priority").GetInt32()));
+            var e=lib.Hits[a.State].GetProperty("effect");
+            int site=pay.Boundary.SourceSite;
+            var effect=guard?lib.Routes!.Rows[a.State]:e;
+            Sound(a.State,site,effect,-1);
+            int spark=effect.GetProperty("spark").GetInt32();
+            var offset=e.GetProperty("offset");
+            trace.requests.Add(new(Attacker,a.State,site,"aux"){Aux=new("launch-spark",site,spark,
+                offset[0].GetInt32(),offset[1].GetInt32(),lib.Air[spark].Durations.Sum())});
+            a=a with{ContactFreeze=pay.Freeze};
+            d=d with{State=guard?150:5000,PreviousState=d.State,Time=0,VelocityX=0};
         }
     }
 }

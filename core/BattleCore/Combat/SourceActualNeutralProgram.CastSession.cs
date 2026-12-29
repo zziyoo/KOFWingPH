@@ -82,7 +82,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
+        (f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast,SourceWalkRelease? motion=null)
@@ -136,11 +136,19 @@ public sealed partial class SourceActualNeutralProgram
         // A new contact replaces the live fall clock, including a zero-chip
         // block. The prior paid receipt remains in the chronological ledger.
         int fall=launched && !struck && !guarded?epoch.FallTime:0;
+        int count=launched || struck?1:0;
+        if(f.CompletedLaunch is {} q && q.Seat!=Seat(f) && q.Latest is {} strike &&
+           strike.Boundary.Frame>(latest?.Boundary.Frame??-1))
+        {
+            count=q.DamageHits;
+            guarded=strike.Damage==0;
+            fall=q.FallTime;
+        }
         int blocked=other.Block?.Impact is {} guard && f.State==self.AttackState
             ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
         return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
             target || other.Block?.Impact!=null?Seat(other):-1,
-            incoming || f.Block?.Impact!=null?Seat(other):-1,launched || struck?1:0,blocked,guarded,fall);
+            incoming || f.Block?.Impact!=null?Seat(other):-1,count,blocked,guarded,fall);
     }
 
     private static void CheckEpoch(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
@@ -148,7 +156,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var a=pair.P1;
         var b=pair.P2;
-        if(first.HasCastSession!=second.HasCastSession || a.PrecedingHelper!=b.PrecedingHelper ||
+        if(first.HasCastSession!=second.HasCastSession || a.CompletedLaunch!=b.CompletedLaunch || a.PrecedingHelper!=b.PrecedingHelper ||
            first.HasCastSession!=(a.PrecedingHelper!=null))
             throw new ArgumentException("Unowned helper epoch.");
         if(a.PrecedingHelper is not {} epoch)return;
