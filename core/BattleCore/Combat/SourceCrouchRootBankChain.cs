@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
     float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
     int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands,bool[]? PriorKnown=null,bool[]? PriorFloatKnown=null);
-public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake,float? MeterUpperBound=null,int? PeerHitShake=null,bool? PeerClearEdges=null,int? PeerHitTime=null);
+public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake,float? MeterUpperBound=null,int? PeerHitShake=null,bool? PeerClearEdges=null,int? PeerHitTime=null,int? PeerSlideTime=null,float? PeerHitYAcceleration=null);
 public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
 
 /// <summary>Conservative original quiet crouch negative-stage bank execution.
@@ -117,6 +117,8 @@ public sealed class SourceCrouchRootBankChain
         if(c.Due is {} due&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","xvel"))return due.PeerHitX;
         if(c.Due?.PeerHitShake is int shake&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hitshaketime"))return shake;
         if(c.Due?.PeerHitTime is int ht&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hittime"))return ht;
+        if(c.Due?.PeerSlideTime is int slide&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","slidetime"))return slide;
+        if(c.Due?.PeerHitYAcceleration is float acc&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","yaccel"))return acc;
         return Unknown(e);
     }
     private object? Eval(JsonElement e,Context c,bool conditional=false,int depth=0)
@@ -390,6 +392,28 @@ public sealed class SourceCrouchRootBankChain
                 Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerLife==_life&&f.Time is >=11 and <=13&&d.PeerHitShake==0&&d.PeerHitTime==-1&&
                 d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&d.OwnHitShake is >=0 and <=2&&d.OwnHitShake+f.Time is 11 or 13),
             "Unproved paid thawed shake root admission");
+        return RunContactStages(f,d);
+    }
+    /// <summary>Paid, unpaused H recovery before the receiver resumes its
+    /// ordinary root. The peer attack may have already handed off to crouch
+    /// on this tick; its real authored return is an input to the second root.
+    /// Ground/guard/flight local trajectory is supplied by the receiver host.</summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecutePaidRecovery(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool attacker,bool detectorNoCopy)
+    {
+        static bool Attack(int state,string type,string move,bool ctrl)=>(state is 400 or 410 or 430 or 440)&&type=="C"&&(move is "A" or "I")&&!ctrl;
+        static bool Receive(int state,string type,string move,bool ctrl)=>move=="H"&&!ctrl&&(state switch{151 or 5001=>type=="S",153=>type=="C",5071=>type=="A",_=>false});
+        Need(detectorNoCopy&&d.PeerClearEdges==true&&d.PeerHitTime.HasValue&&d.PeerHitShake==0&&d.OwnHitShake==0&&!d.Frozen&&d.Pause==0&&d.OwnDamage==0&&
+            f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
+            f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&
+            new[]{f.X,f.Y,f.Vx,f.Vy,f.PeerX,f.PeerY,f.PeerVy,d.OwnHitX,d.PeerHitX}.All(float.IsFinite)&&
+            f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&
+            (attacker?Attack(f.State,f.Type,f.Move,f.Ctrl)&&Receive(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Life==_life&&f.Y==0&&f.Vy==0&&
+                d.MeterUpperBound is float mb&&float.IsFinite(mb)&&mb>=0&&mb<10400&&d.ContactAge>0&&
+                (d.HitAge==d.ContactAge&&d.GuardAge==0||d.GuardAge==d.ContactAge&&d.HitAge==0)&&d.TargetCount==1&&d.TargetHitId is 10 or 20&&
+                d.OwnHitX==0&&d.PeerHitTime>=-1&&(f.PeerState!=5001||d.PeerSlideTime is >=0)&&(f.PeerState!=5071||d.PeerHitYAcceleration is float ya&&float.IsFinite(ya)&&ya>0):
+                Receive(f.State,f.Type,f.Move,f.Ctrl)&&(Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)||f.PeerState==11&&f.PeerType=="C"&&f.PeerMove=="I"&&f.PeerCtrl)&&
+                f.PeerLife==_life&&f.PeerY==0&&f.PeerVy==0&&d.PeerHitTime==-1&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0),
+            "Unproved paid H recovery root admission");
         return RunContactStages(f,d);
     }
     private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d)

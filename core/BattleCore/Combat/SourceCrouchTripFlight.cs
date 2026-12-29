@@ -17,6 +17,7 @@ public sealed class SourceCrouchTripFlight
     private readonly JsonElement[] _rows,_velocity;
     private readonly int _airHitTime;
     private readonly float _yaccel;
+    public float HitYAcceleration=>_yaccel;
     private SourceCrouchTripFlight(JsonElement[] rows,JsonElement[] velocity,int airHitTime,float yaccel)=>(_rows,_velocity,_airHitTime,_yaccel)=(rows,velocity,airHitTime,yaccel);
     private static void Need(bool ok,string why){if(!ok)throw new ArgumentException(why);}
     private static string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;

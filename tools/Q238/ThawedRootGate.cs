@@ -31,6 +31,7 @@ public sealed class ThawedRootGate
         frozen=f;program=p;body=b;attackClock=new(selector,b,new SourceAuthoredPostureHost(posture));var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"d25a86f5d81c4a0587d076aa42bbefc4ce202f80d8b51e0cb5edd4a89e387464","exact thawed projection");
         using var d=JsonDocument.Parse(raw);Eq(N(d.RootElement,"rounds"),2,"independent captures");rows=d.RootElement.GetProperty("cases").EnumerateArray().ToDictionary(x=>S(x,"route"),x=>x.GetProperty("ticks").EnumerateArray().ToDictionary(t=>N(t,"tick"),t=>t.Clone()));Eq(rows.Count,24,"actual thaw routes");
     }
+    public FrozenRootGate.Frontier Export(string route,int tick){var c=current[route.Replace(".log.gz","")];if(c.Tick+1!=tick)throw new ArgumentException("Non-contiguous thaw frontier");return c;}
     public bool Applies(string route,int tick)=>rows.TryGetValue(route.Replace(".log.gz",""),out var r)&&r.ContainsKey(tick);
     public Handoff Step(string route,SourceCrouchApproachExchangeCursor cursor)
     {
