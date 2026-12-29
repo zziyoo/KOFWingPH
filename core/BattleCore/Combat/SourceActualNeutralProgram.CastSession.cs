@@ -16,6 +16,8 @@ public sealed record SourceHelperEpoch(SourceCastReceipt Payment,int PaidFrame,i
     public int Born {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Frozen {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int OwnerPower {get;init;}
 }
 
 /// <summary>Root-only contact flags at the end of globalTick. Target lifetime

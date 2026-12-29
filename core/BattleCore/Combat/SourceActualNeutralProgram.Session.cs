@@ -9,6 +9,7 @@ public sealed partial class SourceActualNeutralProgram
     private const int SessionLimit=4;
     private static int Seat(SourceActualNeutralFrame f)=>f.Facing==1?0:1;
     private static int PriorPower(SourceActualNeutralFrame f)=>Math.Min(3000,
+        (f.PrecedingHelper is {} epoch && epoch.Payment.Boundary.Attacker==Seat(f)?epoch.OwnerPower:0)+
         (f.Exchanges?.Power(Seat(f))??0)+
         (f.PrecedingHelper?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==Seat(f)?earlier.GivePower:0)+
         (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.GivePower:0)+

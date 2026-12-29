@@ -285,7 +285,11 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unexpected prior helper receipt.");
         if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
         f.Owned?.Validate(f);
-        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && !(HasRecast && f.Power==1000 && f.PrecedingHelper==null) && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
+        // The paid cast can leave less than one stock. Its exact balance
+        // is checked by the shared settlement ledger, including late gains.
+        int carried=HasRecast?f.PrecedingHelper?.OwnerPower??0:0;
+        bool between=HasRecast && f.Power==CastPower-1000 && f.PrecedingHelper==null;
+        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && !between && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)+carried):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
             (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):

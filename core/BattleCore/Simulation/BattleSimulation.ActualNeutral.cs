@@ -204,6 +204,11 @@ public sealed partial class BattleSimulation
             stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
+        if(cast?.Chain is {Attempt:not null} retry && retry.Ready==state.Frame)
+        {
+            nextA=retry.PublishInput(nextA);
+            nextB=retry.PublishInput(nextB);
+        }
         if(opening!=null)
         {
             if(mixed && !entering)

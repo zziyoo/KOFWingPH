@@ -40,7 +40,8 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
         bool subject=h.QuietSource;
         var hit=Contact;
         bool launched=Recovery?.Cursor!=null;
-        if(Continuous && !ContinueSession || ContinueSession && (StartPower!=(Chain==null?1000:2000) || Recovery==null) ||
+        bool validStock=Chain==null?StartPower==1000:SourceRecast.SupportsStock(StartPower);
+        if(Continuous && !ContinueSession || ContinueSession && (!validStock || Recovery==null) ||
            h.PublicRound?.Birth?.Slot!=1 || Chain==null && StartPower is not(0 or 1000) || Chain!=null && !Continuous ||
            FirstForward < -1 || Turn < -1 || Press < -1 || FirstForward>=h.Frame || Turn>=h.Frame || Press>=h.Frame ||
            Turn>=0 && (FirstForward<0 || Turn-FirstForward is not(13 or 15)) ||
@@ -63,7 +64,7 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
         if(AfterRise)
         {
             var epoch=r.PrecedingHelper;
-            if(hit is not {Paid:true} || epoch is not {Earlier:null,ActorId:0,Born:0,Frozen:0} || epoch.Payment!=hit ||
+            if(hit is not {Paid:true} || epoch is not {Earlier:null,ActorId:0,Born:0,Frozen:0,OwnerPower:0} || epoch.Payment!=hit ||
                epoch.PaidFrame!=hit.Boundary.Frame+1 || epoch.RetiredFrame!=Recovery!.RetiredFrame ||
                epoch.ReturnFrame!=Recovery.ReturnFrame || epoch.RetiredFrame<=epoch.PaidFrame ||
                epoch.FallTime!=Recovery.FallTime || epoch.FallTime<=hit.Shake || Recovery.Cursor==null ||

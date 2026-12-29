@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Q138/SessionCheck/LegacyPlan.cs" />
+    <Compile Include="../../Q168/ContinuousCheck/Continuous.cs" />
+    <Compile Include="../../Q169/Recast.cs" />
+    <ProjectReference Include="../../../core/BattleCore/BattleCore.csproj" />
+  </ItemGroup>
+</Project>

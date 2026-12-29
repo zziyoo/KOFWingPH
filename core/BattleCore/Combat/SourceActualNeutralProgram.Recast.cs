@@ -115,6 +115,8 @@ public sealed partial class SourceActualNeutralProgram
                 recovery=recovery with{Cursor=cursor with{ThrowImmune=Math.Max(0,cursor.ThrowImmune-1),
                     AllImmune=Math.Max(0,cursor.AllImmune-1)}};
                 Data=Data with{Recovery=recovery};
+                if(Data.StartPower<2000 && (key==back || chain.Attempt!=null))
+                    return SampleRetry(key,other,a,b);
                 if(key==back)
                 {
                     if(other!=0 || chain.Forward!=tick-1 || b.State!=0 || a.State!=20 || a.Time!=1 ||
@@ -191,6 +193,11 @@ public sealed partial class SourceActualNeutralProgram
             }
             bool threat=a.State==2010 && InRange(a.PositionX) || Data.Helper is {} h && InRange(h.X);
             Data=Data with{Chain=Data.Chain! with{InGuardDistance=threat}};
+            if(Data.Chain.Attempt is {Press:>=0})
+            {
+                CommitRetry(a,b);
+                return;
+            }
             if(Data.Chain is not {Earlier:not null} chain || Data.Helper!=null ||
                Data.Recovery is not {RetiredFrame:>=0} recovery || Data.Effects!=null ||
                a.State!=0 || b.State!=0 || Data.Pause!=0 || Data.Tint!=0 || Data.Protected!=0)return;

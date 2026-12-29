@@ -65,39 +65,41 @@ public sealed partial class SourceActualNeutralProgram
         private void Aux(int state,int line,string kind,int a=0,int b=0,int c=0,int d=0)=>
             trace.requests.Add(new(seat,state,line,"aux"){Aux=new(kind,line,a,b,c,d)});
 
-        internal HashSet<string> Sample(InputBits key,int facing)
+        internal HashSet<string> Sample(InputBits key,int facing)=>Sample(key,facing,ref Data);
+
+        private HashSet<string> Sample(InputBits key,int facing,ref SourcePublicCast cursor)
         {
             var forward=facing>0?InputBits.Right:InputBits.Left;
             var back=facing>0?InputBits.Left:InputBits.Right;
-            if(Data.FirstForward<0)
+            if(cursor.FirstForward<0)
             {
                 if(key==0)return [];
-                if(key==forward){Data=Data with{FirstForward=tick};return ["holdfwd"];}
+                if(key==forward){cursor=cursor with{FirstForward=tick};return ["holdfwd"];}
             }
-            else if(Data.Turn<0)
+            else if(cursor.Turn<0)
             {
-                int age=tick-Data.FirstForward;
+                int age=tick-cursor.FirstForward;
                 if(key==back && age<15)return ["holdback"];
-                if(key==forward && age>body.Tap+1 && age is 13 or 15 && (Data.StartPower!=0 || age==13))
+                if(key==forward && age>body.Tap+1 && age is 13 or 15 && (cursor.StartPower!=0 || age==13))
                 {
-                    Data=Data with{Turn=tick};
+                    cursor=cursor with{Turn=tick};
                     return ["holdfwd"];
                 }
             }
-            else if(Data.Press<0)
+            else if(cursor.Press<0)
             {
-                if(key==InputBits.LightPunch && tick==Data.Turn+1 && tick-Data.FirstForward<=body.Window)
+                if(key==InputBits.LightPunch && tick==cursor.Turn+1 && tick-cursor.FirstForward<=body.Window)
                 {
-                    Data=Data with{Press=tick};
+                    cursor=cursor with{Press=tick};
                     return [body.Command,"x","holdx"];
                 }
             }
             else if(key==0)
             {
-                Data=Data with{Released=true};
+                cursor=cursor with{Released=true};
                 return [];
             }
-            else if(!Data.Released && key==InputBits.LightPunch && tick-Data.Press<38 && Data.StartPower!=0)
+            else if(!cursor.Released && key==InputBits.LightPunch && tick-cursor.Press<38 && cursor.StartPower!=0)
                 return ["holdx"];
             throw new ArgumentException("Outside the observed release, tap and button domain.");
         }
@@ -393,7 +395,7 @@ public sealed partial class SourceActualNeutralProgram
         var b=seat==0?pair.P2:pair.P1;
         int tick=pair.Frame;
         var peerKey=seat==0?input.Player2:input.Player1;
-        if(data==null || tick>=(HasRecast?SourceRecast.Limit:600) || data.Recovery==null && peerKey!=0)
+        if(data==null || tick>=(HasRecast?SourceRecast.FrameLimit(CastPower):600) || data.Recovery==null && peerKey!=0)
             throw new ArgumentException("Unexpected input or cast lifetime.");
         var rng=new SourceRandomFrame(pair.Random);
         var trace=new ActualRunTrace();

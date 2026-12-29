@@ -6,11 +6,14 @@ namespace NewKOF.BattleCore.State;
 /// <summary>Lifetime of a reusable object slot in a single, two-root world.
 /// The actor ID advances on allocation, independently of the declared Helper ID.
 /// The previous receipt survives both reuse and a miss by the next activation.</summary>
-public sealed record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? Earlier=null,
+public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? Earlier=null,
     int Forward=-1,int PeerForward=-1,int Ready=-1,int GuardReturn=-1,
     SourceLiveRecoveryFrame? PreviousCursor=null,bool InGuardDistance=false,int Frozen=0)
 {
-    internal const int Limit=920;
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCommandRetry? Attempt {get;init;}
+    internal static bool SupportsStock(int initialPower)=>initialPower is 1000 or 1999 or 2000;
+    internal static int FrameLimit(int? initialPower)=>initialPower==2000?920:700;
     internal int Serial=>Earlier==null?1:2;
 
     internal SourceHelperEpoch Ledger(SourcePublicCast cast)
@@ -19,7 +22,7 @@ public sealed record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? E
         var recovery=cast.Recovery!;
         return new(hit,hit.Boundary.Frame+1,recovery.RetiredFrame,
             hit.Guarded?GuardReturn:recovery.ReturnFrame,recovery.FallTime)
-            {Earlier=Earlier,ActorId=LastId,Born=Born,Frozen=Frozen};
+            {Earlier=Earlier,ActorId=LastId,Born=Born,Frozen=Frozen,OwnerPower=Attempt?.Meter??0};
     }
 
     internal void Validate(SourcePublicCast cast,SourceActualNeutralHostState h,FighterState fighter)
@@ -29,7 +32,7 @@ public sealed record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? E
         var hit=cast.Contact;
         bool subject=h.QuietSource;
         int owner=subject?fighter.Id:1-fighter.Id;
-        if(h.Frame>Limit || cast.StartPower!=2000 || !cast.Continuous || !cast.ContinueSession ||
+        if(h.Frame>FrameLimit(cast.StartPower) || !cast.Continuous || !cast.ContinueSession ||
            Frozen<0 || Frozen>h.Frame || Frozen!=0 && hit is not {Guarded:false,Paid:true} ||
            Born < -1 || Born>=h.Frame || Ready < -1 || Ready>=h.Frame || GuardReturn < -1 ||
            GuardReturn>=h.Frame || LastId!=57+Serial-(Born<0?1:0) ||
@@ -61,7 +64,7 @@ public sealed record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? E
             throw new ArgumentException("Invalid previous recovery.");
         if(Earlier is {} prior)
         {
-            if(prior.Earlier!=null || prior.ActorId!=58 || prior.Born<0 || prior.Frozen<=0 ||
+            if(prior.Earlier!=null || prior.OwnerPower!=0 || prior.ActorId!=58 || prior.Born<0 || prior.Frozen<=0 ||
                prior.Payment is not {Paid:true,Guarded:false,HitTime:-1} ||
                prior.PaidFrame!=prior.Payment.Boundary.Frame+1 || prior.PaidFrame>=prior.RetiredFrame ||
                prior.ReturnFrame<=prior.RetiredFrame || prior.FallTime<=prior.Payment.Shake ||
@@ -94,16 +97,18 @@ public sealed record SourceRecast(int LastId=57,int Born=-1,SourceHelperEpoch? E
                 throw new ArgumentException("Wrong helper reaction clock.");
             r.Validate(cast,h);
         }
+        ValidateRetry(cast,h);
         if(Ready>=0)
         {
-            if(Earlier==null || r.RetiredFrame<0 || Ready<=r.RetiredFrame ||
+            if(Earlier==null && Attempt==null || r.RetiredFrame<0 || Ready<=r.RetiredFrame ||
                cast.Helper!=null || cast.Effects!=null || !cast.Released || cast.Pause!=0 ||
                cast.MoveTime!=0 || cast.Tint!=0 || cast.Flash!=0 ||
-               hit is {Guarded:false} && Ready!=r.ReturnFrame ||
+               Attempt==null && hit is {Guarded:false} && Ready!=r.ReturnFrame ||
                hit is {Guarded:true} && (GuardReturn<0 || Ready<=GuardReturn) ||
                root.PrecedingHelper!=Ledger(cast) || root.Signals==null ||
                root.Session?.Any(x=>x.Boundary.Frame<=Ready || !x.Paid)==true ||
-               root.Hit?.Boundary.Frame<=Ready || root.Attack?.EntryFrame<=Ready)
+               root.Hit?.Boundary.Frame<=Ready || root.Attack?.EntryFrame<Ready ||
+               root.Attack?.EntryFrame==Ready && (Attempt==null || !subject))
                 throw new ArgumentException("Incomplete return to ordinary combat.");
             return;
         }
