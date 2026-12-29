@@ -5,11 +5,14 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-if(args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD NATIVE");
-var p=args.Take(12).Select(File.ReadAllBytes).ToArray();
+bool exits=args.Length==14;
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT] NATIVE");
+var p=args.SkipLast(1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=routes?SourceActualNeutralProgram.ParseLaunchRoutes(
+    var (a,b)=exits && routes?SourceActualNeutralProgram.ParseCrouchExitSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12])
+        :routes || exits?SourceActualNeutralProgram.ParseLaunchRoutes(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11])
         :SourceActualNeutralProgram.ParseLaunchSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10]);
@@ -18,6 +21,8 @@ BattleSimulation Load(int seat,bool routes)
 
 static FrameInput Keys(string name,int t,int seat)
 {
+    if(CrouchCase.Cases.TryGetValue(name,out var release))
+        return t<591?Keys("near",t,seat):release.Keys(t,seat);
     var (steps,kyo,peer)=name switch
     {
         "both"=>(0,33,31),"second"=>(13,35,33),"late"=>(28,42,40),
@@ -49,7 +54,7 @@ static FrameInput Keys(string name,int t,int seat)
     return new(t,seat==0?k:d,seat==0?d:k);
 }
 
-string[] cases=["near","raise","second","late","stand","cover","low","outside","both"];
+string[] cases=exits?CrouchCase.Cases.Keys.ToArray():["near","raise","second","late","stand","cover","low","outside","both"];
 string label="";
 int steps=0,refusals=0,hits=0,missing=0;
 long draws=0;
@@ -105,6 +110,13 @@ for(int i=0;i<2;i++)
     Track(200,normal);
     if(i==0)
     {
+        if(exits)
+        {
+            using var routes=JsonDocument.Parse(p[11]);
+            using var exit=JsonDocument.Parse(p[12]);
+            Tracks(routes.RootElement.GetProperty("posture"));
+            Track(11,exit.RootElement.GetProperty("animation"));
+        }
         using var source=JsonDocument.Parse(File.ReadAllBytes(args[8]));
         Track(205,source.RootElement.GetProperty("normalSet").GetProperty("profiles")[1].GetProperty("normalAttack"));
     }
@@ -120,7 +132,7 @@ static int Elem(int[] times,int age)
 static string Bool(bool x)=>x?"true":"false";
 static int Code(InputBits x)=>x switch
 {
-    InputBits.Right=>8,InputBits.Left=>4,InputBits.LightPunch=>128,
+    InputBits.Right=>8,InputBits.Left=>4,InputBits.LightPunch=>128,InputBits.Down=>2,
     InputBits.Down|InputBits.Left=>6,InputBits.Down|InputBits.Right=>10,_=>0
 };
 
@@ -130,7 +142,16 @@ Reject(()=>BattleSimulation.ForActualMixedSession(oldSubject,newPeer,new(-600,60
 p[11][^2]^=1;
 Reject(()=>Load(0,true));
 p[11][^2]^=1;
-int blocks=0,pushes=0;
+if(exits)
+{
+    var (fresh,_)=SourceActualNeutralProgram.ParseCrouchExitSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12]);
+    Reject(()=>BattleSimulation.ForActualMixedSession(fresh,newPeer,new(-600,600,0,34)));
+    p[12][^2]^=1;
+    Reject(()=>Load(0,true));
+    p[12][^2]^=1;
+}
+int blocks=0,pushes=0,phaseChecks=0;
 const int press=590;
 foreach(var name in cases)
 for(int seat=0;seat<2;seat++)
@@ -138,7 +159,7 @@ try
 {
     var prior=Load(seat,false);
     var s=prior.CreatePublicOpeningStart(-60,60,1);
-    int red=name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
+    int red=exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
     for(int t=0;t<red;t++)s=prior.Step(s,Keys(name,t,seat)).State;
     Reject(()=>prior.Step(s,Keys(name,red,seat)));
     Console.WriteLine($"RED {name} seat{seat} prior rejects at t{red}");
@@ -147,7 +168,7 @@ try
     var frozen=Load(seat,true);
     Reject(()=>sim.CreatePublicOpeningStart(-60,60,2));
     Reject(()=>prior.Step(s,FrameInput.Empty(0)));
-    var records=File.ReadLines(Path.Combine(args[12],$"{name}-{seat}.log"))
+    var records=File.ReadLines(Path.Combine(args[^1],$"{name}-{seat}.log"))
         .Where(x=>x.Length!=0).Select(x=>x.Split(' ')).ToLookup(x=>x[0]);
     string[][] Rows(string key)=>records[key].OrderBy(r=>int.Parse(r[1])).ToArray();
     ILookup<int,string> Events(string key)=>records[key].ToLookup(r=>int.Parse(r[1]),r=>r[2]);
@@ -157,6 +178,7 @@ try
     var lift=Rows("LIFT");
     var order=Events("ORDER");
     var push=Events("PUSH");
+    var exitMotion=Events("EXIT");
     var pre=Events("PRE");
     var body=Events("RUN");
     var late=Events("POST");
@@ -173,6 +195,7 @@ try
         var input=Keys(name,t,seat);
         Check(int.Parse(row[1])==t && int.Parse(row[2])==Code(seat==0?input.Player1:input.Player2) &&
             int.Parse(row[3])==Code(seat==1?input.Player1:input.Player2),"physical input");
+        var priorRoot=s.Fighter(seat).SourceActualNeutralHost!.Root;
         var before=BattleCheckpoint.Write(s);
         if(t==press-1)
         {
@@ -215,6 +238,29 @@ try
                 Corrupt(q=>Reseal(q with{Second=q.Second! with{AttackerX=q.Second.AttackerX^1}}));
             }
         }
+        if(exits && t is 591 or 635 or 641 or 642 or 646 or 756)
+        {
+            FrameInput Receiver(InputBits k)=>new(t,seat==0?k:0,seat==0?0:k);
+            var back=seat==0?InputBits.Left:InputBits.Right;
+            var forward=seat==0?InputBits.Right:InputBits.Left;
+            if(t is 591 or 635)
+            {
+                foreach(var bad in new[]{InputBits.Down,back,InputBits.None})
+                    Reject(()=>sim.Step(s,Receiver(bad)));
+            }
+            var host=s.Fighter(seat).SourceActualNeutralHost!;
+            if(host.PublicRound!.Cast!.Chain!.Sequence!.Launch?.Route?.Exit!=null)
+            {
+                Reject(()=>sim.Step(s,Receiver(InputBits.LightPunch)));
+                Reject(()=>sim.Step(s,Receiver(InputBits.Down|forward)));
+                if(t==756 && name=="long")Reject(()=>sim.Step(s,Receiver(back)));
+                if(t==646 && name is "back-up" or "down-up" or "together")
+                    Reject(()=>sim.Step(s,Receiver(back|InputBits.Down)));
+                Reject(()=>sim.Step(Alter(s,f=>f.Facing==host.Root.Facing?f with{AirTime=f.AirTime+1}:f),input));
+                Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                    Sequence=c.Chain!.Sequence! with{Launch=CrouchCase.MoveStart(c.Chain.Sequence.Launch!)}}}),input));
+            }
+        }
         if(t==800)
         {
             Reject(()=>sim.Step(Alter(s,f=>f with{CompletedLaunch=null}),input));
@@ -248,7 +294,13 @@ try
             Check(push[t].SequenceEqual([expected]),"body displacement "+expected);
             pushes++;
         }
-        if(current?.Route is {Low:true} guard && (guard.GuardStart==t || guard.Raised==t))
+        if(exits && q?.Route?.Exit!=null && (current!=null || q.Route.End==t))
+        {
+            var root=s.Fighter(seat).SourceActualNeutralHost!.Root;
+            CrouchCase.CheckPhase(t,seat,priorRoot,root,air[0][root.Animation],pre[t],body[t],late[t],exitMotion[t]);
+            phaseChecks++;
+        }
+        if(current?.Route is {Low:true} guard && (guard.GuardStart==t || !exits && guard.Raised==t))
         {
             int from=t==guard.GuardStart?0:131;
             int state=from==0?10:12;
@@ -276,7 +328,7 @@ try
             var clock=h.PublicRound!;
             var parts=row[8+role].Split(':');
             var times=air[role][root.State==191?191:root.Animation];
-            var view=$"{root.State}/{root.PreviousState}/{root.Time}/{root.Animation}/{Bool(clock.Countdown==0 && root.State is 0 or 20 or 120 or 130 or 131 or 140)}/{root.PositionX:x8}/{root.VelocityX:x8}/{f.Health}/{root.Power}/{f.HitstopRemainingFrames}/{root.Facing}/{Elem(times,root.AirTime)}/{Elem(times,root.AirTime-1)}";
+            var view=$"{root.State}/{root.PreviousState}/{root.Time}/{root.Animation}/{Bool(clock.Countdown==0 && root.State is 0 or 11 or 12 or 20 or 120 or 130 or 131 or 140)}/{root.PositionX:x8}/{root.VelocityX:x8}/{f.Health}/{root.Power}/{f.HitstopRemainingFrames}/{root.Facing}/{Elem(times,root.AirTime)}/{Elem(times,root.AirTime-1)}";
             Check(view==parts[0],$"role {role} {view} native {parts[0]}");
             Check(parts[1]==string.Concat(root.Variables.Select((v,j)=>v==0?"":$"{j}={v},")),"variable bank");
             var effects=parts[2].Split(',',StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -295,7 +347,7 @@ try
             int move=root.State is 150 or 151 or >=5000 and <5120?65536:root.State is 200 or 205 or 202 or 203 or 204?131072:32768;
             int posture=root.State switch
             {
-                120 when root.Animation==121=>2,131=>2,203 or 5030 or 5035 or 5050=>4,>=5100=>8,
+                120 when root.Animation==121=>2,140 when root.Animation==141=>2,11 or 131=>2,203 or 5030 or 5035 or 5050=>4,>=5100=>8,
                 5000 when current?.Second!=null && root.Time>0=>4,_=>1
             };
             var last=q.Second??q.First;
@@ -367,14 +419,29 @@ try
     }
     Reject(()=>sim.Step(s,FrameInput.Empty(940)));
     var final=s.Fighter(seat).SourceActualNeutralHost!.Root.CompletedLaunch!;
+    if(exits)
+    {
+        var proofCase=CrouchCase.Cases[name];
+        var r=final.Route!;
+        Check(r.Exit is {} e && r.Raised==proofCase.DownUp && r.Released==proofCase.BackUp &&
+            (e.Held>=0)==(name!="early-both") && (e.Walk>=0)==(name is "down-up" or "long") &&
+            r.End<proofCase.Punch && (name is not ("back-up" or "during") || r.End+1==proofCase.Punch),
+            "unverified crouch handoff or standing input");
+    }
     Check(paid==4+(name switch{"both"=>2,"late" or "second"=>1,_=>0}) &&
         blocked==(name switch{"stand"=>2,"cover" or "raise"=>1,_=>0}) &&
         (final.First!=null)==(name is "both" or "stand") &&
-        (final.Second==null)==(name is "low" or "outside" or "near") &&
+        (final.Second==null)==(exits || name is "low" or "outside" or "near") &&
         s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0),"standing return");
     hits+=paid;blocks+=blocked;draws+=rng.State.Draws;
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(exits)
+{
+    Check(steps==13160 && hits==56 && pushes==168 && blocks==0 && missing==0,"exit totals");
+    Console.WriteLine($"Q176 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks}");
+    return;
+}
 Check(missing==8 && steps==16920 && hits==80 && blocks==8 && pushes==32,"route totals");
 Console.WriteLine($"Q175 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals}");

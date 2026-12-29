@@ -184,8 +184,9 @@ public sealed partial class SourceActualNeutralProgram
             var receiver=done.Seat==0?second:first;
             if(!striker.HasRoutes || !receiver.HasRoutes || done.EntryGain!=striker._launch!.Gain)
                 throw new ArgumentException("Directional ledger owner drift.");
-            new LaunchPass(striker._launch,striker,receiver,done,pair.Frame,new ActualRunTrace())
-                .ValidateReceipts(done.Seat==0?pair.P1:pair.P2,done.Seat==0?pair.P2:pair.P1);
+            var pass=new LaunchPass(striker._launch,striker,receiver,done,pair.Frame,new ActualRunTrace());
+            pass.ValidateExitHistory();
+            pass.ValidateReceipts(done.Seat==0?pair.P1:pair.P2,done.Seat==0?pair.P2:pair.P1);
         }
         if(ContactCount(a)>first.MixedLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
             throw new ArgumentException("Mixed shared ledger drift.");

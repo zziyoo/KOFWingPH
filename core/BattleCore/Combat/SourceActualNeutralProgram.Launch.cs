@@ -154,11 +154,13 @@ public sealed partial class SourceActualNeutralProgram
         private static string Move(SourceActualNeutralFrame f)=>Hurt(f)?"H":f.State is 202 or 203 or 204?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
-            120 when f.Animation==121=>"C",10 or 131=>"C",203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
+            120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
             5000 when Data.Second!=null && f.Time>0=>"A",_=>"S"
         };
         internal int AnimTime(SourceActualNeutralFrame f)
         {
+            // A held element has no loop but native curtime advances.
+            if(target.HasCrouchExit && f.Animation is 11 or 131)return f.Time+1;
             var times=lib.Air[f.Animation].Durations;
             return times[^1]<0?-1:f.AirTime-times.Sum();
         }
@@ -168,9 +170,9 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")return key switch
             {
-                "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 12 or 120 or 130 or 131 or 140?1f:0f,
+                "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
-                "animtime" when f.Animation is 10 or 12 or >=120 and <=151 or >=202 and <=204 or >=5000=>(float)AnimTime(f),
+                "animtime" when f.Animation is 10 or 11 or 12 or >=120 and <=151 or >=202 and <=204 or >=5000=>(float)AnimTime(f),
                 "vel y"=>F(Seat(f)==Attacker?Data.Vy:Data.Recovery?.VelocityY??0),
                 "pos y"=>Y(f),"p2bodydist y"=>Y(enemy)-Y(f),
                 "life" when Seat(f)==Defender=>(float)(target.SourceLife-PriorDamage(f)-Data.PaidDamage),

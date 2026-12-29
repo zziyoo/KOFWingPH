@@ -763,7 +763,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=launch!=null && f.Animation is 5120 or 140?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+            int animTime=launch!=null && f.Animation is 5120 or 140 or 12?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
                 : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);
@@ -780,7 +780,9 @@ public sealed partial class SourceActualNeutralProgram
         {
             bool fromGuard=HasRelease && f.Block?.WalkForward==true;
             int prior=fromGuard?Duration(f.Animation):prelude?.Round?.PriorWalkAir(f)??0;
-            var w=prior!=0?_walk.EnterFromGuard(new(f.Time,f.Animation,f.AirTime-prior,f.VelocityX,true),prior,fromGuard):
+            var w=launch!=null && HasCrouchExit && f.Animation==12
+                ?_walk.EnterFromRise(new(f.Time,f.Animation,launch.AnimTime(f),f.VelocityX,true),input.Contains("holdback"))
+                :prior!=0?_walk.EnterFromGuard(new(f.Time,f.Animation,f.AirTime-prior,f.VelocityX,true),prior,fromGuard):
                 _walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
                 input.Contains("holdback"),input.Contains("holdfwd"));
             if(w.Animation!=f.Animation)trace.animWrites++;

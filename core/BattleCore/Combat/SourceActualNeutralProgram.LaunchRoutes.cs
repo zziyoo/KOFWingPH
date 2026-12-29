@@ -73,9 +73,19 @@ public sealed partial class SourceActualNeutralProgram
 
         internal void PrepareGuard(ref SourceActualNeutralFrame d,HashSet<string> input,bool down)
         {
-            if(Data.Route==null)return;
+            if(Data.Route==null || frame==Data.Start)return;
             _back=input.Contains("holdback");
             _down=down;
+            if(target.HasCrouchExit)
+            {
+                if(Route.Exit!=null)
+                {
+                    PrepareExit(ref d,input);
+                    return;
+                }
+                if(!_back || !down || Data.Latest!=null)
+                    throw new ArgumentException("Held guard must outlast the attack.");
+            }
             bool lower=false,raise=false;
             if(_back && Route.GuardStart<0)
             {
@@ -124,6 +134,8 @@ public sealed partial class SourceActualNeutralProgram
 
         private bool ReceiveGuard(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval)
         {
+            if(Route.Exit!=null && f.State is 11 or 12)return PostureBody(ref f,eval);
+            if(Route.Exit!=null && f.State==20)return false;
             if(f.State is 10 or 12)
             {
                 f=f with{Animation=f.State,AirTime=0};
@@ -159,7 +171,25 @@ public sealed partial class SourceActualNeutralProgram
                 Route=Route with{Guard=null};
                 return SetPose(ref f,pose.FromHitReturn(r,exit,_back,_down,threat),exit);
             }
-            return SetPose(ref f,pose.Step(Route.Pose!.Value,_back,_down,threat),f.State);
+            var next=pose.Step(Route.Pose!.Value,_back,_down,threat);
+            if(target.HasCrouchExit && next.ReturnState==11)
+            {
+                // char.go runs the new positive body before posUpdate. The
+                // negative states already ran for 140 and must not run twice.
+                if(Route.Exit is not {} exit || !_down || f.State!=140 ||
+                   next.After.Posture!="C" || next.After.Physics!="C")
+                    throw new ArgumentException("Unproved crouch handoff.");
+                Route=Route with{Pose=null,Exit=exit with{Held=frame}};
+                Transfer(ref f,next.ReturnState.Value);
+                return PostureBody(ref f,eval);
+            }
+            if(target.HasCrouchExit && f.State==131 && next.After.State==140)
+            {
+                if(threat || !_back || !_down || next.After.Posture!="C")
+                    throw new ArgumentException("Unverified guard end.");
+                Route=Route with{Exit=new(frame)};
+            }
+            return SetPose(ref f,next,f.State);
         }
 
         private bool SetPose(ref SourceActualNeutralFrame f,SourceCommonGuardStep step,int previous)
@@ -182,6 +212,7 @@ public sealed partial class SourceActualNeutralProgram
         private void ValidateRoute(SourceActualNeutralFrame a,SourceActualNeutralFrame d)
         {
             Data.CheckSeal();
+            if(target.HasCrouchExit)ValidateExit(a,d);
             uint origin=Route.Push?.ReceiverAfter??Data.ReceiverX;
             int expected=0;
             if(a.State is 202 or 203 && a.Time>=ActivationAge(a.State) &&
@@ -192,7 +223,7 @@ public sealed partial class SourceActualNeutralProgram
                    p.ControlTick!=d.AirTime || d.VelocityX!=0) ||
                Route.Push is {} moved && (!Route.Low || moved.Frame>=frame ||
                    Data.Latest!=null && moved.Frame>=Data.Latest.Boundary.Frame) ||
-               Data.Latest==null && (d.PositionX!=origin || d.VelocityX!=0) ||
+               Data.Latest==null && Route.Exit?.Walk is not >=0 && (d.PositionX!=origin || d.VelocityX!=0) ||
                Data.Second is {Damage:>0} && Data.Recovery==null && d.State!=5000 ||
                Data.ReturnFrame<0 && Data.Recovery!=null && d.State==0)
                 throw new ArgumentException("Unproved directional route cursor.");
@@ -257,7 +288,7 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Route==null)return Data;
             if(a.State!=0 || d.State!=0 || a.Variables[5]!=0 ||
                Data.Recovery is {ThrowImmune:>0} or {AllImmune:>0})return Data.Seal();
-            if(Data.Latest is {Paid:false} || Route.ActiveDamage!=0 || Route.Guard!=null || Route.Pose!=null ||
+            if(target.HasCrouchExit && Route.Exit==null || Data.Latest is {Paid:false} || Route.ActiveDamage!=0 || Route.Guard!=null || Route.Pose!=null ||
                Route.GuardStart>=0 && Route.Released<0 || Data.Second is {Damage:>0} && Data.ReturnFrame<0)
                 throw new ArgumentException("Premature attack retirement.");
             Route=Route with{End=frame,Voice=d.Variables[4]};

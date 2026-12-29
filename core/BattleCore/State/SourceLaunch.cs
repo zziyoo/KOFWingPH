@@ -5,9 +5,17 @@ namespace NewKOF.BattleCore.State;
 public sealed record SourceLaunchPush(int Frame,SourceBodyPush Before,uint AttackerAfter,uint ReceiverAfter,
     int ReceiverAnimation,int ReceiverClock,int Width,SourceLaunchPush? Previous);
 
+// Times are physical input or StateDef boundaries. Raised (Down up)
+// and Released (Back up) remain separate on the parent receipt.
+public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1);
+
 public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool Low=false,
     int Raised=-1,int Released=-1,SourceCommonGuardFrame? Pose=null,SourceGuardClockFrame? Guard=null,
-    SourceLaunchPush? Push=null,int Voice=0,int End=-1,string? Seal=null);
+    SourceLaunchPush? Push=null,int Voice=0,int End=-1,string? Seal=null)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardExit? Exit {get;init;}
+}
 
 // The second hit interrupts a live reaction. Keep the first receipt and
 // its final ground cursor, never publish it as a completed standing hit.
@@ -60,7 +68,10 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
         int elapsed=Latest?.Boundary==null?0:frame-1-Latest.Boundary.Frame;
         int Gain(SourceLaunchStrike h)=>attacker?h.AttackPower:h.ReceivePower;
         if(Route!=null)CheckSeal();
-        if(sequence.CanRoute!=(Route!=null) || Route is {End:>=0} || f.CompletedLaunch!=null ||
+        if(Route?.Exit!=null && !sequence.CanExit ||
+           sequence.CanExit && !attacker && Route is {GuardStart:>=0} low &&
+              (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low) ||
+           sequence.CanRoute!=(Route!=null) || Route is {End:>=0} || f.CompletedLaunch!=null ||
            !sequence.CanLaunch || sequence.Last is not {State:205,Earlier:null} last ||
            Seat!=1-last.Attacker || Start<=last.Frame || Start>=frame || Start>=SourceRecast.FrameLimit(1000) ||
            Motion is not {Command:"fwd_x"} || Motion.Forward!=Start-1 || Motion.Time is not (3 or 5) ||
@@ -76,6 +87,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
            Ground is {} g && g.ActiveTicks!=(Second?.Boundary.Frame??frame-1)-First!.Boundary.Frame ||
            f.Power!=(attacker?AttackerPower+EntryGain:ReceiverPower)+Paid(First,Gain)+Paid(Second,Gain) ||
            (attacker?f.State is not (202 or 203 or 204 or 0):
+             !(Route?.Exit!=null && f.State is 11 or 12 or 20) &&
              !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
            (Recovery!=null)!=(Second is {Damage:>0} && elapsed>Second.InitialShake) ||
            Second==null && FallTime!=0 || Recovery is {} r && (r.ActiveTicks!=(ReturnFrame<0?frame-1:ReturnFrame)-

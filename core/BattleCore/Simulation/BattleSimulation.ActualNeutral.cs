@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -187,7 +187,8 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanRoute==true)!=source.HasRoutes ||
+        if((opening?.Cast?.Chain?.Sequence?.CanExit==true)!=source.HasCrouchExit ||
+           (opening?.Cast?.Chain?.Sequence?.CanRoute==true)!=source.HasRoutes ||
            (opening?.Cast?.Chain?.Sequence?.CanLaunch==true)!=source.HasLaunch)
             throw new ArgumentException("Directional session owner mismatch.");
         bool down=false;
@@ -196,13 +197,13 @@ public sealed partial class BattleSimulation
             var attack=ongoing.Seat==0?input.Player1:input.Player2;
             var defence=ongoing.Seat==0?input.Player2:input.Player1;
             var back=ongoing.Seat==0?InputBits.Right:InputBits.Left;
-            down=defence==(back|InputBits.Down);
+            down=defence==(back|InputBits.Down) || ongoing.Route?.Exit!=null && defence==InputBits.Down;
             if(attack!=0 || (ongoing.Route==null
                 ? defence!=0 || input.Frame>=SourceLaunch.Limit
                 : defence!=0 && defence!=back && !down || input.Frame>=SourceLaunch.RouteLimit))
                 throw new ArgumentException("Outside verified directional recovery.");
         }
-        // Only the proved guard chord owns the vertical component. Keep
+        // Down alone is owned only while leaving the held guard. Keep
         // the horizontal edge history and pass Down to the source guard.
         var leftKey=down?input.Player1&~InputBits.Down:input.Player1;
         var rightKey=down?input.Player2&~InputBits.Down:input.Player2;
