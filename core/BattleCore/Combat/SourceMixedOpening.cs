@@ -113,7 +113,7 @@ internal sealed class SourceMixedOpening
         foreach(var r in requests)
         {
             if(r.Seat!=seat || r.Aux is not {} cue)continue;
-            if(cue.Kind=="guard-spark")
+            if(cue.Kind=="guard-spark" || cue.Kind=="launch-spark" && before.Cast?.Chain?.Sequence?.Launch!=null)
             {
                 if(age!=0 || !before.Cast!.AfterRise)throw new ArgumentException("Unexpected block spark.");
                 duration=cue.D;

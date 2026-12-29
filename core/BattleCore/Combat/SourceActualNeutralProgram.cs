@@ -371,7 +371,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null,LaunchPass? launch=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
@@ -392,6 +392,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(key=="movetype" && f.Block?.Impact!=null)return "H";
                 if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
             }
+            if(launch!=null && launch.Resolve(kind!,key!,a,Eval,f,enemy) is {} result)return result;
             if(cast!=null && cast.Resolve(kind!,key!,a,f,enemy) is {} castValue)return castValue;
             if(entry!=null && kind=="symbol")
             {
@@ -459,7 +460,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(HasQuietSource&&key=="projhittime"){_=Num(E(0));return -1f;}
                 if(HasQuietSource&&key=="fvar"&&Num(E(0))==1)return 0f;
                 if(HasQuietSource&&key=="const"&&a[0].GetProperty("value").GetString()=="data.life")return (float)SourceLife;
-                if(HasQuietSource&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
+                if((HasQuietSource||launch!=null)&&key=="ifelse"){var first=E(0);var yes=E(1);var no=E(2);return Bool(first)?yes:no;}
                 if(key=="abs")return MathF.Abs(Num(E(0)));
                 throw new ArgumentException($"Reached unsupported source call {key} at {lastSite}.");
             }
@@ -521,6 +522,7 @@ public sealed partial class SourceActualNeutralProgram
                     trace.requests.Add(new(seat,state,lastSite,"aux"){Aux=new("nobardisplay",lastSite,1,0,0,0)});
                     continue;
                 }
+                if(state==-1 && launch!=null && launch.Begin(lastSite,effect,ref f))return;
                 if(state==-1 && cast!=null && cast.Begin(lastSite,effect,ref f,Eval))return;
                 if(state==-1&&battle?.BeginCapture(lastSite,ref f)==true)return;
                 if(state==-1&&prelude?.Round?.BeginSpecial(lastSite,ref f,trace.requests)==true)return;
@@ -573,9 +575,9 @@ public sealed partial class SourceActualNeutralProgram
                         case "varrandom":
                             if(!HasQuietRecovery||f.State!=5000||f.Time!=1||effect.GetProperty("slot").GetInt32()!=4||effect.GetProperty("min").GetInt32()!=0||effect.GetProperty("max").GetInt32()!=30)
                                 throw new ArgumentException("Unproved receiver voice roll.");
-                            bank[4]=random.NextRange(0,30);if(HasQuietSession)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};trace.draws++;trace.writes++;continue;
+                            bank[4]=random.NextRange(0,30);if(HasQuietSession&&launch==null)f=f with{Hit=f.Hit! with{VoiceRoll=bank[4]}};trace.draws++;trace.writes++;continue;
                         case "afterimage":
-                            if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001)&&!(HasCastSession&&f.Block?.Impact!=null))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
+                            if(!HasQuietSettlement||(f.State!=5000&&!(HasQuietRecovery&&f.State==5001)&&!(HasCastSession&&f.Block?.Impact!=null)&&!(launch!=null&&LaunchPass.Hurt(f)))||effect.GetProperty("time").GetInt32()!=1)throw new ArgumentException("Unproved afterimage request.");
                             Aux("afterimage",1);continue;
                         case "attackmulset":
                             if(effect.GetProperty("value").GetInt32()!=1)throw new ArgumentException("Unproved quiet multiplier.");
@@ -642,6 +644,7 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if(launch!=null && launch.Advance(ref f,Eval,bank))return f;
         if(cast!=null && (f.State is 2000 or 2010 or 5000 || cast.IsFalling(f)))
         {
             cast.Execute(this,ref f,seat,Eval,All);
@@ -753,7 +756,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         void ApplyQuietStand()
         {
-            int animTime=cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
+            int animTime=launch!=null && f.Animation==5120?launch.AnimTime(f):cast!=null && f.Animation==2010 ? f.AirTime-cast.Duration(f.Animation)
                 : entry!=null && f.Time==0 && f.PreviousState!=0
                 ? f.AirTime-entry.Body.Duration(f.PreviousState)
                 : HasQuietRecovery&&f.Animation>=5000?_hitBody!.SourceAnimTime(f.Animation,f.AirTime):f.AirTime-body.Duration(f.Animation);

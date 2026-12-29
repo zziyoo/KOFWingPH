@@ -86,6 +86,10 @@ def _constants(ir, engine):
     require(not any(k.startswith('ground.gethit.ko.') for k in section('velocity'))
             and not any(k.startswith(('air.gethit.', 'down.')) for k in section('movement')),
             'overridden native KO defaults')
+    return movement_defaults(engine)
+
+
+def movement_defaults(engine):
     lines = (engine/'src/char.go').read_text().splitlines()
     def read(n, pattern):
         m = re.fullmatch(pattern, lines[n-1].strip())
@@ -108,12 +112,14 @@ def _constants(ir, engine):
                 fallY=read(845, r'fall_yvelocity:\s+([-.0-9]+) / originLs,')[0])
 
 
-def _program(common, library):
+def _program(common, library, *, living_only=False):
     # Only the pinned public functions and effective headers can be lowered
     # into this typed fatal path. An authored override invalidates the program.
     lines = common.text.splitlines()
     bodies = []
     for number in BODIES:
+        if living_only and number == 5150:
+            continue
         require(number in library['selected'], 'shadowed KO body')
         start = library['declarations'][str(number)]
         header = lines[start-1]

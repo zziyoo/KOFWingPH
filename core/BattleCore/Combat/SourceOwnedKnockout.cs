@@ -212,7 +212,8 @@ internal sealed partial class SourceOwnedKnockout
         var args=node.GetProperty("args");
         if(kind=="call"&&op=="gethitvar")return args[0].GetProperty("value").GetString() switch
         {
-            "groundtype" or "fall"=>_=>1,
+            "groundtype"=>m=>m.Program._reverseFall?2:1,
+            "fall"=>_=>1,
             "animtype"=>_=>FallAnimType,
             "fall.yvel"=>m=>Float(m.Program.FallY),
             "yvel"=>m=>Float(m.Program.LaunchY),

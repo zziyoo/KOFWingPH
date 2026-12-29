@@ -41,20 +41,23 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     public SourceOwnedRound? OwnedRound {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourcePublicRound? PublicRound {get;init;}
-    private SourceLiveRecoveryFrame? Fall=>!QuietSource && PublicRound?.Cast?.Recovery is {ReturnFrame:<0} c?c.Cursor:null;
+    private SourceLaunch? Launch=>PublicRound?.Cast?.Chain?.Sequence?.Launch;
+    private SourceLiveRecoveryFrame? Fall=>QuietSource && Launch is {ReturnFrame:<0} q?q.Recovery:!QuietSource && PublicRound?.Cast?.Recovery is {ReturnFrame:<0} c?c.Cursor:null;
     internal FighterState Project(int id,int life)=>OwnedRound is {} r?r.Project(this,id,life):FighterState.Create(id,life,0,Root.Facing==1?Facing.Right:Facing.Left) with
     {
-        PositionY=Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
-        VelocityY=Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
+        PositionY=!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Y)):Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
+        VelocityY=!QuietSource && Launch!=null?SourceFloat32.Project(SourceFloat32.Negate(Launch.Vy)):Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
-        Health=life-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
+        Health=life-(QuietSource?Launch?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
             -(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        LogicState=Root.Block?.Impact!=null?FighterLogicState.Blockstun:Fall!=null?Root.State switch
+        AuthoredAirMotion=Launch!=null && Root.State==203,
+        LogicState=Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
+            5035 when Launch!=null=>FighterLogicState.AirHitstun,
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
             _=>FighterLogicState.Knockdown
-        }:Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
-        StunRemainingFrames=Root.Block?.Impact is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Fall!=null && Root.State>=5100?Math.Max(1,Fall.DownTime):Root.Hit==null && Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
+        }:Launch!=null && Root.State==5001 || Root.State==5000 && PublicRound?.Cast!=null || Root.Hit is {Clock.Reaction.TerminalRequested:false}?FighterLogicState.Hitstun:FighterLogicState.Standing,
+        StunRemainingFrames=Launch is {} active && Root.State is 5000 or 5001?2+active.Shake+Math.Max(0,active.Hit):Root.Block?.Impact is {} guard?2+guard.Shake+Math.Max(0,guard.Hit):Fall!=null && Root.State>=5100?Math.Max(1,Fall.DownTime):Root.Hit==null && Root.State==5000 && PublicRound?.Cast?.Contact is {} receipt?Math.Max(1,receipt.Shake-Root.Time):Root.Hit is {Clock.Reaction.TerminalRequested:false} hit?2+hit.Clock.Shake+Math.Max(0,hit.Clock.Hit):0
     };
     internal void ValidateProjection(FighterState fighter)
     {
@@ -69,6 +72,11 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
         if(PublicRound!=null)
         {
             PublicRound.Validate(this,fighter);
+            if(Launch is {} launch)
+            {
+                launch.Validate(this,fighter);
+                return;
+            }
             if(PublicRound.Countdown>0 || PublicRound.Cast is {AfterRise:false})return;
             if(Root?.Block is {ReturnFrame:<0} guard)
             {

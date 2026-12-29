@@ -76,6 +76,8 @@ internal sealed partial class SourceOwnedKnockout
     }
 
     private readonly bool _publicFall;
+    private bool _reverseFall;
+    internal static SourceOwnedKnockout LaunchReceiver(JsonElement d)=>new(d,true,true){_reverseFall=true};
     private SourceOwnedKnockout(JsonElement d,bool peer=false,bool publicFall=false)
     {
         var release=d.GetProperty("release");
@@ -111,10 +113,10 @@ internal sealed partial class SourceOwnedKnockout
     private Runner LiveEntry(SourceActualNeutralFrame f,int initialSpeed=0)
     {
         var release=_release??throw new ArgumentException("Missing living receiver program.");
-        if(f.Owner!=(_publicFall?SourceMixedOpening.SecondRoot:release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
+        if(f.Owner!=(_reverseFall?SourceMixedOpening.FirstRoot:_publicFall?SourceMixedOpening.SecondRoot:release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
            f.State!=release.State||f.PreviousState!=release.Previous||f.Time!=0||f.Animation!=release.Animation||
            f.AirTime!=release.AirTime||f.VelocityX!=release.VelocityX||f.Facing is not (-1 or 1)||
-           (f.Owned==null)!=release.Peer||f.Session!=null||f.ContactFreeze!=0||f.Hit!=null||f.Attack!=null||
+           (f.Owned==null)!=release.Peer||!_reverseFall && f.Session!=null||f.ContactFreeze!=0||f.Hit!=null||f.Attack!=null||
            f.Variables.Count!=60||(release.Peer?f.Variables[20]!=0:f.Variables[59]!=0||f.Variables[30]!=0))
             throw new ArgumentException("Unproved SelfState recovery entry.");
         SourceFloat32.Bound(f.PositionX,Bits(_publicFall?600:160));

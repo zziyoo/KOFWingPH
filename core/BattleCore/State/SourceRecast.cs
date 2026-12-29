@@ -32,7 +32,7 @@ public sealed partial record SourceRecast(int LastId=57,int Born=-1,SourceHelper
         var hit=cast.Contact;
         bool subject=h.QuietSource;
         int owner=subject?fighter.Id:1-fighter.Id;
-        if(h.Frame>FrameLimit(cast.StartPower) || !cast.Continuous || !cast.ContinueSession ||
+        if(h.Frame>(Sequence?.Launch==null?FrameLimit(cast.StartPower):SourceLaunch.Limit) || !cast.Continuous || !cast.ContinueSession ||
            Frozen<0 || Frozen>h.Frame || Frozen!=0 && hit is not {Guarded:false,Paid:true} ||
            Born < -1 || Born>=h.Frame || Ready < -1 || Ready>=h.Frame || GuardReturn < -1 ||
            GuardReturn>=h.Frame || LastId!=57+Serial-(Born<0?1:0) ||

@@ -400,7 +400,8 @@ public readonly record struct FighterState(
         // bounce clock. A launch can begin stationary and cross the floor
         // before the CNS landing transfer. Its binary32 Y remains authoritative.
         var sourceFall=SourceActualNeutralHost?.OwnedRound?.Match?.Lethal;
-        bool publicFall=SourceActualNeutralHost is {QuietSource:false,PublicRound.Cast.Recovery:{Cursor:not null,ReturnFrame:<0}};
+        bool publicFall=SourceActualNeutralHost is {QuietSource:false,PublicRound.Cast.Recovery:{Cursor:not null,ReturnFrame:<0}} ||
+            SourceActualNeutralHost is {QuietSource:true,PublicRound.Cast.Chain.Sequence.Launch:{Recovery:not null,ReturnFrame:<0}};
         if (LogicState is FighterLogicState.Airborne or FighterLogicState.AirHitstun
             or FighterLogicState.AirBlockstun or FighterLogicState.AirAttack)
         {

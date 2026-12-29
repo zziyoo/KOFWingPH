@@ -67,12 +67,12 @@ def _literal(raw):
     return format(struct.unpack('<f', struct.pack('<I', raw))[0], '.9f')
 
 
-def _bodies(common, library, constants):
+def _bodies(common, library, constants, *, living_only=False):
     # Specialize the pinned ZSS for a living initial fall with nonzero
     # fall.yvel, sysVar(0)=0 and base (last digit zero) landing animations.
     # Keep dynamic predicates, persistence and effects in the shared IR.
     lines = common.text.splitlines()
-    impact = _program(common, library)['impact']
+    impact = _program(common, library, living_only=living_only)['impact']
     bodies = []
     def match(n, pattern):
         m = re.fullmatch(pattern, lines[n-1].partition('#')[0].strip())

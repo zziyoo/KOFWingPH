@@ -22,6 +22,10 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     internal const int ReleaseContacts=6;
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool Release {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanLaunch {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
 }
 
@@ -61,6 +65,14 @@ public sealed partial record SourceRecast
                 if(lastButton<0)lastButton=entry.Frame;
             }
             previous=entry.Frame;
+        }
+        if(Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
+            throw new ArgumentException("Unbound directional follow-up.");
+        if(Sequence.Launch is {} q && !h.QuietSource)
+        {
+            if(lastButton!=-1 || q.Motion.Forward!=h.LastForwardFrame || q.Motion.Back!=h.LastBackFrame)
+                throw new ArgumentException("Missing launch direction.");
+            lastButton=q.Start;
         }
         if(Ready>=0 && (h.Punch?.LastPressFrame!=lastButton || h.Punch.Held!=(lastButton==h.Frame-1) ||
            h.Root.Attack is {} active && (Sequence.Last!.Attacker!=seat ||
