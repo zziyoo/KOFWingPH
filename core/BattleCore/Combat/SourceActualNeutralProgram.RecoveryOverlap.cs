@@ -75,7 +75,7 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(command.Count!=0 || motion!=null || a.PreviousState!=0 ||
                 sequence.Last?.RecoveringFrom!=hit.Boundary.Frame ||
-                a.Attack.EntryFrame+a.Time!=now || a.Time>actor.FirstStrike().Tick)
+                a.Attack.EntryFrame+a.Time!=now || !actor.AllowsOverlapAge(a.Time))
             throw new ArgumentException("Overlapping attack clock drift.");
 
         var trace=new ActualRunTrace();
@@ -92,10 +92,22 @@ public sealed partial class SourceActualNeutralProgram
         var updated=d.Hit!;
         if(!updated.Clock.Reaction.TerminalRequested)
         {
-            if(actor.HasInterruptReaction && sequence.CanInterruptReaction && a.Time==actor.FirstStrike().Tick+1)
-                return InterruptReaction(first,second,pair,a,d,random,trace);
-            if(d.State!=5001 || a.Time>actor.FirstStrike().Tick)
+            if(d.State!=5001 || !actor.AllowsOverlapAge(a.Time-1))
                 throw new ArgumentException("Active box before verified return.");
+            if(a.Time>actor.FirstStrike().Tick)
+            {
+                if(!actor.HasInterruptReaction || !sequence.CanInterruptReaction)
+                    throw new ArgumentException("Unlinked active reaction.");
+                // A new HitDef owns no receipt until the two displayed AIRs intersect.
+                // A miss leaves the old reaction live for the next action slot.
+                if(!actor.CanMissReaction || !sequence.CanReactionWhiff ||
+                   ReactionContact(actor,receiver,a,d,now))
+                {
+                    if(a.Time!=actor.FirstStrike().Tick+1)
+                        throw new ArgumentException("Unproved delayed reaction hit.");
+                    return InterruptReaction(first,second,pair,a,d,random,trace);
+                }
+            }
             return new(new(left?a:d,left?d:a,random.State,now+1),trace.sites,trace.reads,trace.writes,
                 trace.draws,trace.transfers,trace.animWrites)
                 {Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};

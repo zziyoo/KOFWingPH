@@ -53,14 +53,37 @@ INTERRUPT={
     'outside':(176,175,6,(820,837,854,871))
 }
 
-def capture(build,out,partial=False,late=False,overlapping=False,interrupt=False):
+WHIFF={
+    'outside':INTERRUPT['outside'],
+    'four-hit':(175,174,1,(820,837,854,871)),
+    'four-end':(175,174,1,(820,837,854,875)),
+    'edge-hit':(176,172,7,(820,837,854)),
+    'edge-miss':(175,172,7,(820,837,854)),
+    'end-hit':(176,172,7,(820,837,858)),
+    'end-miss':(175,172,7,(820,837,858)),
+    **{'phase'+str(offset):(175,174,2,(820,837,854,871+offset)) for offset in range(5)}
+}
+
+def cases(partial,late,overlapping,interrupt,whiff):
+    if whiff:
+        return WHIFF
+    if interrupt:
+        return INTERRUPT
+    if overlapping:
+        return OVERLAP|BOUNDARY
+    if late:
+        return LATE|EARLY
+    return PARTIAL|EXCLUDED if partial else CASES
+
+
+def capture(build,out,partial=False,late=False,overlapping=False,interrupt=False,whiff=False):
     require(build.is_dir() and not out.exists(),'new private destination required')
     out.mkdir(mode=0o700)
     for item in ('Opening.test','chars','data','q74-headless.ini'):
         (out/item).symlink_to(build/item)
     defs=[str(next((out/'chars'/x).rglob('*.def'))) for x in ('subject','peer')]
-    matrix=INTERRUPT if interrupt else OVERLAP|BOUNDARY if overlapping else LATE|EARLY if late else PARTIAL|EXCLUDED if partial else CASES
-    late=late or overlapping or interrupt
+    matrix=cases(partial,late,overlapping,interrupt,whiff)
+    late=late or overlapping or interrupt or whiff
     for name,plan in matrix.items():
         if late:
             length,other,away,buttons=plan
@@ -264,7 +287,39 @@ def check_slots(rows,buttons,events,root):
                 're-hit slot order or feedback')
 
 
-def direct_hits(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction):
+def check_whiff(owner,peer,button,launch,ready,hits,events,root,pos,x,z,actions,attack,state):
+    # Reconstruct the remaining attack from its AIR, including the part
+    # against idle hurt boxes if 5001 returns during the active window.
+    end=button+sum(attack['durations'])
+    require(launch<button<ready<end and hits>0,'unknown recovery interval')
+    for k in range(button,end):
+        i=cell(attack,k-button)
+        if k<ready:
+            age=k-launch
+            split=sum(actions[1][5000]['durations'])
+            anim=5000 if age<split else 5005
+            tick=age if anim==5000 else age-split
+            j=int(tick>=actions[1][anim]['durations'][0])
+            body=f'{peer}/5001/5000/{age}/{anim}/false'
+        else:
+            anim=0
+            j=cell(actions[1][anim],k-ready)
+            body=f'{peer}/0/5001/{k-ready}/0/true'
+        require(events['POST',k]==[f'{owner}/{state}/0/{k-button}/{state}/false',body] and
+                (pos(k,0),pos(k,1))==(x,z) and root(k,0)[12]==str(i+1) and root(k,1)[12]==str(j+1) and
+                not overlap(attack['attack'][i],actions[1][anim]['hurt'][j],x,0,z) and
+                not any((tag,k) in events for tag in ('AIR','ORDER')),'unverified trailing element')
+        a,b=[row.split('/') for row in events['LEDGER',k][0].split()]
+        require(a[:4]==['0']*4 and a[6:8]==(['1',str(peer)] if k<ready else ['0','-1']) and
+                b[8:10]==(['1',str(owner)] if k<ready else ['0','-1']) and
+                b[10:12]==['0',str(hits)],'wrong target retirement or damage')
+    require(root(ready,1)[:3]==['0','5001','1'] and root(end,0)[:3]==['0',str(state),'1'],
+            'independent returns')
+    return end
+
+
+def direct_hits(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction,
+                whiff=False):
     owner,peer=56+seat,57-seat
     expected=[]
     near=hits=damage=power=received=0
@@ -307,6 +362,11 @@ def direct_hits(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,th
         j=cell(target,tick) if anim==0 else 0 if tick<target['durations'][0] else 1
         box=overlap(attack['attack'][index],target['hurt'][j],x,0,z)
         if not box:
+            if whiff:
+                require(button==buttons[-1] and hits>0,'unexpected earlier miss')
+                ready=check_whiff(owner,peer,button,launch,ready,hits,events,root,pos,x,z,actions,attack,state)
+                misses+=1
+                continue
             require(name=='outside' and button==buttons[-1] and
                     all(('AIR',k) not in events for k in range(button,940)) and
                     root(ready,1)[:3]==['0','5001','1'] and
@@ -410,7 +470,7 @@ def verify(args):
             profile.update(loss=int(fields['damage'].split(',')[0]),authoredHit=int(fields['ground.hittime']))
     if args.interrupt:
         actions[1].update(reaction_air(args,packages))
-    matrix=INTERRUPT if args.interrupt else OVERLAP|BOUNDARY if args.overlap else LATE|EARLY if args.late else PARTIAL|EXCLUDED if args.partial else CASES
+    matrix=cases(args.partial,args.late,args.overlap,args.interrupt,args.reaction_whiff)
     digest=sha256()
     for seat in (0,1):
         frozen=control_rows(*args.prior,'wall',seat)[0]
@@ -503,7 +563,7 @@ def verify(args):
                 inputs=(name,buttons,seat,events,root,pos,x,z,peer_end,actions,fronts,threshold,profiles,friction)
                 if args.interrupt:
                     check_slots(rows,buttons,events,root)
-                    n,h,m=direct_hits(*inputs)
+                    n,h,m=direct_hits(*inputs,whiff=args.reaction_whiff)
                 else:
                     n,h,m=check_late(*inputs,args.overlap)
                 near+=n
@@ -556,6 +616,13 @@ def verify(args):
             require(ready==(None if name=='pin' else button+(24 if expect else 8)) and
                     root(939,0)[7:9]==['1000','32' if expect else '16'] and
                     root(939,1)[7:9]==(['904','176'] if expect else ['927','163']),'recovery')
+    if args.reaction_whiff:
+        require((count,pushes,hits,misses,recovered)==(332088,44,72,16,24) and shared==pushes and
+                digest.hexdigest()=='2d13d270dfddbcfbaa775fe8232027fe9e405ded5c97d338aae769cca4eb9cc5',
+                'recovery miss evidence drift')
+        print('rows',count,'pushes',pushes,'near',near,'hits',hits,'misses',misses,
+              'recovered',recovered,'SHA256',digest.hexdigest())
+        return
     if args.interrupt:
         require((count,pushes,hits,misses,recovered)==(414528,42,64,2,30) and shared==pushes and
                 digest.hexdigest()=='dca09d849d8ba3d285d61fb4302a6387bd0424731faf9718c2c2480fcdf1f941',
@@ -599,15 +666,18 @@ if __name__=='__main__':
     parser.add_argument('--prior',type=Path,nargs=2,required=True,help='existing private Q215 observations')
     parser.add_argument('--source',type=Path,nargs=2,help='independent private Q193 builds')
     mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--reaction-whiff',action='store_true',help='recovery continues across a missed active window')
     mode.add_argument('--interrupt',action='store_true',help='active Clsn1 during grounded hitstun')
     mode.add_argument('--overlap',action='store_true',help='startup across the prior recovery')
     mode.add_argument('--late',action='store_true',help='mid-hit wall and further standing X')
     mode.add_argument('--partial',action='store_true',help='early release, compressed private traces')
     args=parser.parse_args()
+    if args.reaction_whiff:
+        args.interrupt=True
     if args.source:
         for build,out in zip(args.source,(args.out,args.repeat)):
             require(not any(out.resolve().is_relative_to(p.resolve()) for p in
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination required')
-            capture(build.resolve(),out.resolve(),args.partial,args.late,args.overlap,args.interrupt)
+            capture(build.resolve(),out.resolve(),args.partial,args.late,args.overlap,args.interrupt,args.reaction_whiff)
     verify(args)

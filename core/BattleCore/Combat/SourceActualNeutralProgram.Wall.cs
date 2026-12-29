@@ -431,7 +431,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 var nextProfile=AtDistance((F(y)-F(x))*f.Facing,peer);
                 if(!HasRecoveryOverlap || priorImpact!=hit.Boundary.Frame ||
-                   next.Frame>returned || returned-next.Frame>nextProfile.FirstStrike().Tick ||
+                   next.Frame>returned || !nextProfile.AllowsOverlapAge(returned-next.Frame) ||
                    cut && returned!=next.Frame+nextProfile.FirstStrike().Tick ||
                    !cut && !hit.Clock.Reaction.TerminalRequested && (returned!=now || d.Hit!=hit ||
                         f.Attack?.EntryFrame!=next.Frame || f.Time!=now-next.Frame))

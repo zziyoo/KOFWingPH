@@ -96,6 +96,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanRecoveryOverlap {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanInterruptReaction {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanReactionWhiff {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceWallWalk? Wall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -134,7 +136,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanInterruptReaction && !Sequence.CanRecoveryOverlap ||
+        if(Sequence.CanReactionWhiff && !Sequence.CanInterruptReaction ||
+           Sequence.CanInterruptReaction && !Sequence.CanRecoveryOverlap ||
            Sequence.CanRecoveryOverlap && !Sequence.CanLateWall ||
            Sequence.CanLateWall && !Sequence.CanPartialWall || Sequence.CanPartialWall && !Sequence.CanWallWalk ||
            Sequence.CanWallWalk && !Sequence.CanGroundSeparation ||

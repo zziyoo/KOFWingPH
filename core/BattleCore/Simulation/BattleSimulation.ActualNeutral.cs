@@ -36,7 +36,8 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasInterruptReaction!=second.HasInterruptReaction || first.HasRecoveryOverlap!=second.HasRecoveryOverlap || first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
+        if(first.HasReactionWhiff!=second.HasReactionWhiff ||
+           first.HasInterruptReaction!=second.HasInterruptReaction || first.HasRecoveryOverlap!=second.HasRecoveryOverlap || first.HasLateWall!=second.HasLateWall || first.HasPartialWall!=second.HasPartialWall || first.HasWallWalk!=second.HasWallWalk ||
            first.HasGroundSeparation!=second.HasGroundSeparation ||
            first.HasPushRecheck!=second.HasPushRecheck ||
            first.HasRunBrake!=second.HasRunBrake ||
@@ -203,7 +204,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanInterruptReaction==true)!=source.HasInterruptReaction ||
+        if((opening?.Cast?.Chain?.Sequence?.CanReactionWhiff==true)!=source.HasReactionWhiff ||
+           (opening?.Cast?.Chain?.Sequence?.CanInterruptReaction==true)!=source.HasInterruptReaction ||
            (opening?.Cast?.Chain?.Sequence?.CanRecoveryOverlap==true)!=source.HasRecoveryOverlap ||
            (opening?.Cast?.Chain?.Sequence?.CanLateWall==true)!=source.HasLateWall ||
            (opening?.Cast?.Chain?.Sequence?.CanPartialWall==true)!=source.HasPartialWall ||

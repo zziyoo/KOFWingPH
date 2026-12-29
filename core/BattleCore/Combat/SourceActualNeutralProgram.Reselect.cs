@@ -249,8 +249,10 @@ public sealed partial class SourceActualNeutralProgram
                         if(idleStart!=start+owner.FirstStrike().Tick)throw new ArgumentException("Late re-hit.");
                         defender=InterruptedPose(receiver,defender,previous,idleStart);
                     }
-                    if(idleStart<start || idleStart>start+owner.FirstStrike().Tick)
+                    if(idleStart<start || !owner.AllowsOverlapAge(idleStart-start))
                         throw new ArgumentException("Invalid overlapping attack interval.");
+                    if(!cut && idleStart>start+owner.FirstStrike().Tick)
+                        VerifyMissedReaction(left,right,owner,receiver,attacker,defender,prior,start,idleStart);
                     clock=1;
                 }
                 bool struck=false;

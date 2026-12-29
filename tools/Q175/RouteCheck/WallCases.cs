@@ -77,6 +77,22 @@ internal static class WallCases
         ["outside"]=new(176,6,820,175,[837,854,871])
     };
 
+    private static readonly Dictionary<string,Route> WhiffCases=new()
+    {
+        ["outside"]=InterruptCases["outside"],
+        ["four-hit"]=new(175,1,820,174,[837,854,871]),
+        ["four-end"]=new(175,1,820,174,[837,854,875]),
+        ["edge-hit"]=new(176,7,820,172,[837,854]),
+        ["edge-miss"]=new(175,7,820,172,[837,854]),
+        ["end-hit"]=new(176,7,820,172,[837,858]),
+        ["end-miss"]=new(175,7,820,172,[837,858]),
+        ["phase0"]=new(175,2,820,174,[837,854,871]),
+        ["phase1"]=new(175,2,820,174,[837,854,872]),
+        ["phase2"]=new(175,2,820,174,[837,854,873]),
+        ["phase3"]=new(175,2,820,174,[837,854,874]),
+        ["phase4"]=new(175,2,820,174,[837,854,875])
+    };
+
     private static IEnumerable<string> Lines(string path)
     {
         if(File.Exists(path))return File.ReadLines(path);
@@ -88,12 +104,12 @@ internal static class WallCases
     internal static void Run(string folder,Func<int,bool,BattleSimulation> load,
         Func<string,int,int,FrameInput> opening,Dictionary<int,int[]>[] air,Func<int[],int,int> elem,
         Func<InputBits,int> code,Func<BattleState,Func<SourceActualNeutralFrame,SourceActualNeutralFrame>,
-        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap,bool interrupt)
+        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall,bool lateWall,bool overlap,bool interrupt,bool whiff)
     {
         int steps=0,negatives=0,pushes=0,hits=0,misses=0,paid=0;
         long draws=0;
         int shared=0,limited=0,pinned=0,excluded=0,prefix=0;
-        var matrix=interrupt?InterruptCases:overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
+        var matrix=whiff?WhiffCases:interrupt?InterruptCases:overlap?OverlapCases:lateWall?LateCases:partialWall?SplitCases:Cases;
         foreach(var name in matrix.Keys)
         for(int seat=0;seat<2;seat++)
         {
@@ -102,7 +118,7 @@ internal static class WallCases
             var back=seat==0?InputBits.Left:InputBits.Right;
             int stop=602+route.Hold,leave=stop+8;
             int peerStop=602+(route.PeerHold??route.Hold);
-            int? refused=interrupt?name switch
+            int? refused=whiff?null:interrupt?name switch
                 {
                     "locked" or "unlock"=>route.Later![0],
                     "outside"=>route.Later![^1]+2,
@@ -134,9 +150,29 @@ internal static class WallCases
             {
                 var old=load(seat,false);
                 var start=old.CreatePublicOpeningStart(-60,60,1);
-                for(;tick<(overlap?route.Later![0]:lateWall?stop:partialWall?peerStop:590);tick++)start=old.Step(start,Keys(tick)).State;
-                Reject(()=>old.Step(start,Keys(tick)));
-                Console.WriteLine($"RED {name} seat{seat} prior rejects at t{tick}");
+                int edge=whiff?route.Later![^1]+2:overlap?route.Later![0]:lateWall?stop:partialWall?peerStop:590;
+                for(;tick<edge;tick++)start=old.Step(start,Keys(tick)).State;
+                bool control=whiff && name is "four-hit" or "four-end" or "edge-hit" or "end-hit";
+                if(control)
+                {
+                    var prior=old.Step(start,Keys(tick));
+                    Check(prior.SourceContactWrites!.Single().Kind=="touch","lost earlier direct impact");
+                    Console.WriteLine($"CONTROL {name} seat{seat} prior touches at t{tick}");
+                }
+                else
+                {
+                    if(whiff)
+                    {
+                        try
+                        {
+                            old.Step(start,Keys(tick));
+                            throw new InvalidDataException("Prior published a miss during recovery");
+                        }
+                        catch(ArgumentException e) when(e.Message=="Unproved active miss during recovery."){negatives++;}
+                    }
+                    else Reject(()=>old.Step(start,Keys(tick)));
+                    Console.WriteLine($"RED {name} seat{seat} prior rejects at t{tick}");
+                }
                 var sim=load(seat,true);
                 var frozen=load(seat,true);
                 var s=sim.CreatePublicOpeningStart(-60,60,1);
@@ -162,6 +198,18 @@ internal static class WallCases
                         void Invalid(SourceNormalSequence changed)=>Reject(()=>sim.Step(alter(s,f=>f,
                             c=>c with{Chain=c.Chain! with{Sequence=changed}}),keys));
                         FrameInput Input(InputBits k,InputBits p=0)=>new(t,seat==0?k:p,seat==0?p:k);
+                        if(whiff && !control && t>=edge && t<=edge+4)
+                        {
+                            Invalid(seq with{CanReactionWhiff=false});
+                            if(s.Fighter(1-seat).SourceActualNeutralHost!.Root.Hit is {Paid:true} prior)
+                            {
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{AirTime=f.AirTime+1},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f.Hit==null?f:f with{Hit=prior with{Paid=false}},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f with{Session=f.Session!.Append(prior).ToArray()},null),keys));
+                                Reject(()=>sim.Step(alter(s,f=>f.Attack==null?f:f with{Attack=f.Attack with{HitDefActive=false}},null),keys));
+                                Reject(()=>sim.Step(s,Input(InputBits.LightPunch)));
+                            }
+                        }
                         if(interrupt)
                         {
                             var incoming=s.Fighter(1-seat).SourceActualNeutralHost!.Root.Hit;
@@ -268,12 +316,12 @@ internal static class WallCases
                     if(lateWall && t==route.Button+3 && log[("AIR",t-1)].Any())
                     {
                         var text=System.Text.Encoding.UTF8.GetString(before);
-                        var schema=interrupt?"Q227/C/InterruptReaction":overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
+                        var schema=whiff?"Q229/C/ReactionWhiff":interrupt?"Q227/C/InterruptReaction":overlap?"Q225/C/RecoveryOverlap":"Q223/C/LateWall";
                         Check(text.Contains(schema),"missing checkpoint schema");
                         try
                         {
                             BattleCheckpoint.Read(System.Text.Encoding.UTF8.GetBytes(
-                                text.Replace(schema,interrupt?"Q225/C/RecoveryOverlap":overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
+                                text.Replace(schema,whiff?"Q227/C/InterruptReaction":interrupt?"Q225/C/RecoveryOverlap":overlap?"Q223/C/LateWall":"Q221/C/PartialWall")));
                             throw new InvalidDataException("wrong checkpoint schema accepted");
                         }
                         catch(System.Text.Json.JsonException){negatives++;}
@@ -361,7 +409,7 @@ internal static class WallCases
                             if(defender.State==5001)
                                 Check(defender.Hit?.Boundary==pending.Boundary && defender.Hit.Paid &&
                                     defender.Hit.Clock.ActiveTicks==pending.Clock.ActiveTicks+1,"old reaction lost");
-                            else if(interrupt)
+                            else if(interrupt && defender.State==5000)
                             {
                                 var last=defender.Session!.Last();
                                 var pose=last.Clock.Reaction;
@@ -380,6 +428,18 @@ internal static class WallCases
                             else Check(defender.Session!.Last() is {Paid:true,Clock.Reaction.TerminalRequested:true} done &&
                                 done.Boundary==pending.Boundary && done.Clock.ActiveTicks==pending.Clock.ActiveTicks,
                                 "missing actual return");
+                        }
+                        if(whiff && !control && t>=edge)
+                        {
+                            Check(!result.SourceContactWrites!.Any() && !log[("AIR",t)].Any() &&
+                                striker.Session!.Where(h=>h.Boundary.Frame>=route.Button)
+                                    .Concat(defender.Hit is {} liveHit?[liveHit]:[])
+                                    .Select(h=>h.Boundary.Frame).SequenceEqual(route.Later!.Prepend(route.Button)
+                                        .SkipLast(1).Select(button=>button+2)) &&
+                                defender.Signals!.ReceivedHits==route.Later.Length &&
+                                (striker.Attack==null || striker.Attack is {HitDefActive:true} &&
+                                    striker.Attack.EntryFrame==route.Later[^1] && striker.Signals!.MoveHit==0),
+                                "miss consumed a receipt or lost its HitDef");
                         }
                         if(striker.Attack!=null)
                             Check(striker.Signals!.MoveHit==int.Parse(first[1]) &&
@@ -447,6 +507,14 @@ internal static class WallCases
                 Console.WriteLine($"{name} seat={seat} steps={s.Frame} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
             }
             catch(Exception e){throw new InvalidDataException($"{name} seat{seat} t{tick}",e);}
+        }
+        if(whiff)
+        {
+            if(steps!=22560 || hits!=72 || misses!=16 || excluded!=0 || prefix!=0 ||
+               limited!=0 || shared!=44 || pinned!=0 || pushes!=44 || paid!=120)
+                throw new InvalidDataException($"Coverage {steps}/{hits}/{misses}/{prefix}/{pushes}/{paid}");
+            Console.WriteLine($"Q229 steps={steps} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} draws={draws} negatives={negatives}");
+            return;
         }
         if(interrupt)
         {
