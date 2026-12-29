@@ -188,6 +188,10 @@ public sealed class SourceCrouchRootBankChain
     {
         var rows=minus==-3?_three:_two;
         var row=rows.Single(r=>N(r,"site")==site);
+        // Frozen sweep's conditional Null controller mutates var(13) in its
+        // trigger expression but emits no separate native controller event.
+        // The actual bank value and every reported event remain compared.
+        if(minus==-2&&site==47&&S(row,"kind")=="null")return false;
         var all=row.GetProperty("all").EnumerateArray().ToArray();
         var gs=row.GetProperty("groups").EnumerateArray().ToArray();
         return !(all.Length==0&&gs.Length==1&&gs[0].EnumerateArray().FirstOrDefault() is var first&&first.ValueKind==JsonValueKind.Object&&Is(first,"number","1"));
@@ -327,6 +331,28 @@ public sealed class SourceCrouchRootBankChain
                 Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Time==0&&
                 d.Pause==0&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&d.OwnHitShake is 11 or 13),
             "Unproved first-due dual-root admission");
+        return RunContactStages(f,d);
+    }
+    /// <summary>Already-paid continuation during the strictly bounded ten-tick
+    /// frozen attacker interval and the matching authored receiver shake.
+    /// No new collision, foreign receiver phase, or motion is admitted.</summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecuteFrozenContinuation(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,int jointPause,bool detectorNoCopy)
+    {
+        static bool Attack(int state,string type,string move,bool ctrl)=>(state is 400 or 410 or 430 or 440)&&type=="C"&&move=="A"&&!ctrl;
+        static bool Receive(int state,string type,string move,bool ctrl)=>move=="H"&&!ctrl&&(state switch{150 or 5000=>type=="S",152=>type=="C",5070=>type=="A",_=>false});
+        Need(detectorNoCopy&&jointPause is >=1 and <=10&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
+            f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&
+            f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&
+            float.IsFinite(d.OwnHitX)&&float.IsFinite(d.PeerHitX)&&d.OwnDamage==0&&
+            (d.Frozen?Attack(f.State,f.Type,f.Move,f.Ctrl)&&Receive(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Life==_life&&f.PeerTime==11-jointPause&&
+                d.Pause==jointPause&&d.ContactAge==1&&d.HitAge+d.GuardAge==1&&d.HitAge is 0 or 1&&d.GuardAge is 0 or 1&&d.TargetCount==1&&d.OwnHitX==0&&d.OwnHitShake==0:
+                Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerLife==_life&&f.Time==11-jointPause&&
+                d.Pause==0&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&
+                d.OwnHitShake is >=1 and <=12&&(d.OwnHitShake+f.Time is 11 or 13)),"Unproved paid frozen dual-root continuation");
+        return RunContactStages(f,d);
+    }
+    private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d)
+    {
         var c=new Context(f){Due=d};var(a,b)=Run(_three,c);var(e,g)=Run(_two,c);
         var receipt=new SourceCrouchRootBankReceipt(c.Vars.ToArray(),c.Floats.ToArray(),c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,e,g);
         c.Late=true;var sites=new List<int>();var maybeSites=new List<int>();
