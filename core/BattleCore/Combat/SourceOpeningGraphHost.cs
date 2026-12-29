@@ -70,6 +70,7 @@ public sealed class SourceOpeningGraphHost
         Need((normal?.NearLightLinked==true)==(contact?.NearLightLinked==true)&&(!(normal?.NearLightLinked==true)||continuation),"Unproved near-light source body/geometry binding.");
         Need((normal?.KickLightLinked==true)==(contact?.KickLightLinked==true)&&(normal?.KickLightLinked==true)==(recovery?.LowLinked==true),"Unproved kick-light low receiver binding.");
         Need((normal?.FarKickLinked==true)==(contact?.FarKickLinked==true),"Unproved far kick source geometry binding.");
+        Need((normal?.NearHeavyPunchFirstLinked==true)==(contact?.NearHeavyPunchFirstLinked==true),"Unproved near heavy punch geometry binding.");
         Need((normal?.FarHeavyKickLinked==true)==(contact?.FarHeavyKickLinked==true),"Unproved far heavy kick geometry binding.");
         Need((normal?.NearHeavyKickLinked==true)==(contact?.NearHeavyKickLinked==true),"Unproved near heavy kick geometry binding.");
         Need((normal?.HeavyLinked==true)==(contact?.HeavyLinked==true)&&(normal?.HeavyLinked==true)==(recovery?.HardLinked==true),"Unproved hard-normal geometry/receiver binding.");
@@ -101,8 +102,12 @@ public sealed class SourceOpeningGraphHost
         Need(g.RecoveryProgram==null||recovery&&thaw,"Foreign recovery marker.");
         bool continuation=g.ContinuationProgram==ContinuationFingerprint;
         Need(g.ContinuationProgram==null||continuation&&recovery,"Foreign continuous source marker.");
-        bool heavy=SourceOpeningNormalProgram.HeavyMarker(g.GroundBodyProgram);bool nearHeavyKick=SourceOpeningNormalProgram.NearHeavyKickMarker(g.GroundBodyProgram);bool farHeavyKick=g.GroundBodyProgram==SourceOpeningNormalProgram.FarHeavyKickFingerprint;bool farKick=SourceOpeningNormalProgram.FarKickMarker(g.GroundBodyProgram);bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);
-        bool Light(int state)=>SourceOpeningNormalProgram.IsLightState(state,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick);
+        bool heavy=SourceOpeningNormalProgram.HeavyMarker(g.GroundBodyProgram);bool nearHeavyKick=SourceOpeningNormalProgram.NearHeavyKickMarker(g.GroundBodyProgram);bool farHeavyKick=SourceOpeningNormalProgram.FarHeavyKickMarker(g.GroundBodyProgram);bool nearHeavyPunchFirst=g.GroundBodyProgram==SourceOpeningNormalProgram.NearHeavyPunchFirstFingerprint;bool farKick=SourceOpeningNormalProgram.FarKickMarker(g.GroundBodyProgram);bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);
+        bool Light(int state)=>SourceOpeningNormalProgram.IsLightState(state,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick,nearHeavyPunchFirst);
+        if(c.Roots is {Length:2}&&c.Roots.Any(r=>r?.State==215)){
+            var punch=c.Roots.Single(r=>r?.State==215);
+            Need(nearHeavyPunchFirst&&g.ContinuationAux==null&&punch.Air<=6&&punch.Time==punch.Air&&g.Roots is {Length:2}&&g.Roots.All(r=>r?.Motion!=null)&&g.Roots[1].Motion!.X-g.Roots[0].Motion!.X==41.984375f&&(punch.Air<4?hit==null:hit is {Geometry.AttackAnim:215}&&hit.AttackerSeat==punch.Seat),"Unproved near-heavy-punch first epoch cursor.");
+        }
         bool bodyLinked=g.GroundBodyProgram==SourceGroundNormalBodyProgram.Fingerprint||near;
         Need(g.GroundBodyProgram==null||bodyLinked&&continuation&&c.Roots is {Length:2},"Foreign general body marker.");
         for(int i=0;i<2;i++){
@@ -115,10 +120,12 @@ public sealed class SourceOpeningGraphHost
         }
         if(g.ContinuationAux is {} archive)Need(archive.FirstTerminal?.GroundBodyProgram==g.GroundBodyProgram&&(archive.SecondAnchor==null||archive.SecondAnchor.GroundBodyProgram==g.GroundBodyProgram)&&(archive.SecondTerminal==null||archive.SecondTerminal.GroundBodyProgram==g.GroundBodyProgram),"Foreign source body history.");
         if(g.RecoveryAux is {} rec)Need(rec.Anchor?.GroundBodyProgram==g.GroundBodyProgram,"Foreign source body recovery history.");
-        if(g.ContinuationAux!=null){Need(continuation,"Foreign continuous history.");ValidateContinuation(g,frame);return;}
+        if(g.ContinuationAux!=null){Need(g.Contact is not {Geometry.AttackAnim:215}&&continuation,"Foreign continuous history.");ValidateContinuation(g,frame);return;}
 
         Need(g.ThawProgram==null||thaw&&freeze,"Foreign source thaw marker.");
-        int age=paid?frame-hit!.Tick-1:0;bool recovered=recovery&&age>13;
+        int age=paid?frame-hit!.Tick-1:0;
+        Need(hit is not {Geometry.AttackAnim:215}||nearHeavyPunchFirst&&age<=13&&g.ContinuationAux==null&&hit.ReceiverHitVelX==0,"Unproved near-heavy-punch first epoch ledger.");
+        bool recovered=recovery&&age>13;
         Need((g.RecoveryAux!=null)==recovered,"Unproved recovery auxiliary boundary.");
         Need((g.FreezeProgram==null||freeze&&payment)&&(!paid||age>=1&&age<=(recovery?(farKick?SourceOpeningNormalProgram.TerminalAge(hit!):24):thaw?13:freeze?11:1)),"Unproved source pause age or marker.");
         Need((g.PaymentProgram==null||payment&&contactLane)&&(!paid||payment),"Foreign source payment lane.");
@@ -168,7 +175,7 @@ public sealed class SourceOpeningGraphHost
                 Need(contactLane?distance>(near?35:46)&&(distance<(recovered?160:79)||farHeavyKick&&c.Roots.Any(r=>r.State==240)&&!recovered&&distance==80):distance>79&&distance<230,"Unproved checkpoint collision/whiff geometry.");}
             foreach(var root in c.Roots){var h=g.Roots[root.Seat].Normal!.HitDef;
                 Need((h!=null)==(Light(root.State)&&root.Air>=SourceOpeningNormalProgram.Startup(root.State)+1),"Unproved checkpoint HitDef lifetime.");
-                if(h!=null)Need(h.Attr==65&&h.HitFlag==23&&h.GuardFlag==3&&h.Damage>=0&&h.GetPower>=0&&h.GivePower>=0&&h.GuardDamage==0&&h.Pause is {Length:2}&&h.GuardPause is {Length:2}&&(h.GroundType==1||(kick&&root.State==235||farKick&&root.State==230)&&h.GroundType==2)&&h.Slide==(root.State is 210 or 245 or 240?17:9)&&h.HitTime==h.Slide&&h.GroundVel is {Length:3}&&h.GroundVel.All(float.IsFinite)&&h.AirVel is {Length:3}&&h.AirVel.All(float.IsFinite)&&h.Id==10,"Foreign checkpoint source HitDef.");
+                if(h!=null)Need(h.Attr==65&&h.HitFlag==23&&h.GuardFlag==3&&h.Damage>=0&&h.GetPower>=0&&h.GivePower>=0&&h.GuardDamage==0&&h.Pause is {Length:2}&&h.GuardPause is {Length:2}&&(h.GroundType==1||(kick&&root.State==235||farKick&&root.State==230)&&h.GroundType==2)&&h.Slide==(root.State is 210 or 215 or 245 or 240?17:9)&&h.HitTime==h.Slide&&h.GroundVel is {Length:3}&&h.GroundVel.All(float.IsFinite)&&h.AirVel is {Length:3}&&h.AirVel.All(float.IsFinite)&&h.Id==10,"Foreign checkpoint source HitDef.");
             }
         }
         if(hit!=null){
@@ -185,7 +192,7 @@ public sealed class SourceOpeningGraphHost
     }
     private static void ValidateContinuation(SourceOpeningGraphState g,int frame)
     {
-        bool heavy=SourceOpeningNormalProgram.HeavyMarker(g.GroundBodyProgram);bool nearHeavyKick=SourceOpeningNormalProgram.NearHeavyKickMarker(g.GroundBodyProgram);bool farHeavyKick=g.GroundBodyProgram==SourceOpeningNormalProgram.FarHeavyKickFingerprint;bool farKick=SourceOpeningNormalProgram.FarKickMarker(g.GroundBodyProgram);bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);bool Light(int s)=>SourceOpeningNormalProgram.IsLightState(s,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick);
+        bool heavy=SourceOpeningNormalProgram.HeavyMarker(g.GroundBodyProgram);bool nearHeavyKick=SourceOpeningNormalProgram.NearHeavyKickMarker(g.GroundBodyProgram);bool farHeavyKick=SourceOpeningNormalProgram.FarHeavyKickMarker(g.GroundBodyProgram);bool nearHeavyPunchFirst=g.GroundBodyProgram==SourceOpeningNormalProgram.NearHeavyPunchFirstFingerprint;bool farKick=SourceOpeningNormalProgram.FarKickMarker(g.GroundBodyProgram);bool kick=SourceOpeningNormalProgram.KickMarker(g.GroundBodyProgram);bool near=SourceOpeningNormalProgram.NearMarker(g.GroundBodyProgram);bool Light(int s)=>SourceOpeningNormalProgram.IsLightState(s,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick,nearHeavyPunchFirst);
         var history=g.ContinuationAux!;var first=history.FirstTerminal;
         Need(first!=null&&first.ContinuationAux==null&&first.ContinuationProgram==ContinuationFingerprint&&first.Contact is {Paid:true,Targets:{Length:0}}&&first.RecoveryAux!=null,"Unproved first completed source contact archive.");
         int start=first.Session.Persistent!.Tick;
@@ -287,6 +294,7 @@ public sealed class SourceOpeningGraphHost
         Need(before.ThawProgram==(_thaw?ThawFingerprint:null),"Foreign source thaw marker.");
         Need(before.FreezeProgram==(_freeze?FreezeFingerprint:null),"Foreign source freeze marker.");
         Need(before.PaymentProgram==(_payment?PaymentFingerprint:null),"Foreign linked source payment marker.");
+        Need(!cursor.Roots.Any(r=>r.State==215&&r.Air>=6)&&!(before.Contact is {Paid:true,Geometry.AttackAnim:215,ReceiverHitShake:0}),"Near heavy punch second HitDef/MoveHitReset epoch is not yet linked.");
         bool tail=before.Contact is {Paid:true,Targets:{Length:0},HitCount:1}&&_normal?.FarKickLinked==true&&before.Contact.Geometry.AttackAnim is 230 or 210 or 245 or 240;
         Need(tail||before.Contact==null||_continuation&&(before.ContinuationAux==null||before.ContinuationAux.SecondTerminal==null)&&before.Contact.Paid&&before.Contact.Targets.Length==0||_payment&&(!before.Contact.Paid||_freeze&&(before.Contact.AttackerHitPause>0||_thaw&&before.Contact.ReceiverHitShake>0||_recovery!=null&&before.Contact.Targets.Length==1)),"Unlinked next source hitpause/payment step after pending contact.");
         var history=before.ContinuationAux;
@@ -318,7 +326,7 @@ public sealed class SourceOpeningGraphHost
                 bool Allowed(InputBits b)=>b is InputBits.None or InputBits.Left or InputBits.Right||Attack(b);
                 Need(Allowed(input.Player1)&&Allowed(input.Player2)&&(input.Player1==InputBits.None||input.Player2==InputBits.None),"Only one grounded normal input is proved.");
                 if(!continuing&&before.Roots.Any(x=>x.Normal!.Entries>0)||continuing&&before.Roots.Sum(x=>x.Normal!.Entries)>=2)Need(input.Player1==InputBits.None&&input.Player2==InputBits.None,"Only one actual whiff is proved.");
-                if(Attack(input.Player1)||Attack(input.Player2)){int seat=Attack(input.Player1)?0:1;bool farHeavyInput=_normal.FarHeavyKickLinked&&(seat==0?input.Player1:input.Player2)==InputBits.HeavyKick&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)>BodyWidth+48;Need(!farHeavyInput||!continuing&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)==80,"Unproved far heavy kick entry distance.");Need(cursor.Roots[seat].State==0&&cursor.Roots[seat].Ctrl&&cursor.Roots[1-seat].State==0,"Unproved normal initial control.");if(_contact==null)_normal.RequireWhiff(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));else if(continuing)_contact.RequireContinuationRange(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));else _contact.RequireApproach(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X),_normal.FarHeavyKickLinked&&(seat==0?input.Player1:input.Player2)==InputBits.HeavyKick);}
+                if(Attack(input.Player1)||Attack(input.Player2)){int seat=Attack(input.Player1)?0:1;bool nearHeavyPunchInput=_normal.NearHeavyPunchFirstLinked&&(seat==0?input.Player1:input.Player2)==InputBits.HeavyPunch&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)<=BodyWidth+34;Need(!nearHeavyPunchInput||!continuing&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)==41.984375f,"Unproved near heavy punch first-contact range.");bool farHeavyInput=_normal.FarHeavyKickLinked&&(seat==0?input.Player1:input.Player2)==InputBits.HeavyKick&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)>BodyWidth+48;Need(!farHeavyInput||!continuing&&Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X)==80,"Unproved far heavy kick entry distance.");Need(cursor.Roots[seat].State==0&&cursor.Roots[seat].Ctrl&&cursor.Roots[1-seat].State==0,"Unproved normal initial control.");if(_contact==null)_normal.RequireWhiff(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));else if(continuing)_contact.RequireContinuationRange(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X));else _contact.RequireApproach(Math.Abs(before.Roots[0].Motion!.X-before.Roots[1].Motion!.X),_normal.FarHeavyKickLinked&&(seat==0?input.Player1:input.Player2)==InputBits.HeavyKick);}
             }
         }
         if(before.ControlFrame is int at)Need(input.Frame-at<(continuing?106:_normal?.NearHeavyKickLinked==true?57:_normal?.HeavyLinked==true?50:_normal?.NearLightLinked==true?48:_recovery!=null?35:_normal!=null?30:12),"Unproved longer post-control route.");
@@ -423,7 +431,7 @@ public sealed class SourceOpeningGraphHost
                 if(a.Source==30000)s.DetectorBody(a.Id,phase);
                 else{
                     Need(_body.OwnsBody(a.Source),"Unlinked source helper body.");
-                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,HitOver(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment,_recovery!=null,_normal?.NearLightLinked==true,_normal?.KickLightLinked==true,_normal?.FarKickLinked==true,_normal?.HeavyLinked==true,_normal?.NearHeavyKickLinked==true,_normal?.FarHeavyKickLinked==true)));
+                    bodies.Add(s.RunBody(a.Id,new(phase,r.Palette,c.State,"S",Move(seat),true,HitOver(seat),r.Life,1000,X(seat),p.State,p.Time,Move(other),pr.Life,X(other),[],r.Power,null,"Terry Bogard","ikaruga",_walk!=null,_normal!=null,_payment,_recovery!=null,_normal?.NearLightLinked==true,_normal?.KickLightLinked==true,_normal?.FarKickLinked==true,_normal?.HeavyLinked==true,_normal?.NearHeavyKickLinked==true,_normal?.FarHeavyKickLinked==true,_normal?.NearHeavyPunchFirstLinked==true)));
                 }
             }
         });

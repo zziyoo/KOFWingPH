@@ -635,14 +635,14 @@ static class NativeRootCheck
         bool continuation=Environment.GetEnvironmentVariable("Q166_HOST")=="1";
         bool groundBody=Environment.GetEnvironmentVariable("Q169_GROUND_BODY") is not null;
         bool nearBody=Environment.GetEnvironmentVariable("Q170_NEAR") == "1";
-        string? lowPath=Environment.GetEnvironmentVariable("Q171_LOW_RECEIVER");bool kickBody=lowPath!=null;bool farKick=Environment.GetEnvironmentVariable("Q172_FAR_KICK")=="1";string? hardPath=Environment.GetEnvironmentVariable("Q173_HARD_RECEIVER");bool heavy=hardPath!=null;bool nearHeavyKick=Environment.GetEnvironmentVariable("Q174_NEAR_HEAVY_KICK")=="1";bool farHeavyKick=Environment.GetEnvironmentVariable("Q175_FAR_HEAVY_KICK")=="1";
+        string? lowPath=Environment.GetEnvironmentVariable("Q171_LOW_RECEIVER");bool kickBody=lowPath!=null;bool farKick=Environment.GetEnvironmentVariable("Q172_FAR_KICK")=="1";string? hardPath=Environment.GetEnvironmentVariable("Q173_HARD_RECEIVER");bool heavy=hardPath!=null;bool nearHeavyKick=Environment.GetEnvironmentVariable("Q174_NEAR_HEAVY_KICK")=="1";bool farHeavyKick=Environment.GetEnvironmentVariable("Q175_FAR_HEAVY_KICK")=="1";bool nearHeavyPunchFirst=Environment.GetEnvironmentVariable("Q176_NEAR_HEAVY_PUNCH_FIRST")=="1";
         var recoveryProgram=recovery?SourceOpeningRecoveryProgram.Parse(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT")!),SourceOpeningRecoveryProgram.Fingerprint).WithEffects(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_EFFECT_PRODUCT")!)):null;
         var recoveryForOld=recoveryProgram;
         if(kickBody)recoveryProgram=recoveryProgram!.WithLowReceiver(File.ReadAllBytes(lowPath!));
         if(heavy)recoveryProgram=recoveryProgram!.WithHardReceiver(File.ReadAllBytes(hardPath!));
         var openingForOld=opening;var normalForOld=normal;var contactForOld=contact;
-        if(groundBody)normal=(normal??throw new InvalidOperationException("Missing native normal product.")).WithGroundBody(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),nearBody,kickBody,farKick,heavy,nearHeavyKick,farHeavyKick);
-        if(nearBody)contact=contact!.WithNearLight(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),kickBody,farKick,heavy,nearHeavyKick,farHeavyKick);
+        if(groundBody)normal=(normal??throw new InvalidOperationException("Missing native normal product.")).WithGroundBody(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),nearBody,kickBody,farKick,heavy,nearHeavyKick,farHeavyKick,nearHeavyPunchFirst);
+        if(nearBody)contact=contact!.WithNearLight(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),kickBody,farKick,heavy,nearHeavyKick,farHeavyKick,nearHeavyPunchFirst);
         if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw,recovery,continuation);
         var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw,recoveryProgram,continuation);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
@@ -658,12 +658,12 @@ static class NativeRootCheck
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
             var routeParts=Path.GetFileNameWithoutExtension(path).Split('-');bool narrowNearRoute=nearBody&&(routeParts[1]=="x"||routeParts[1]=="a"||routeParts[1]=="y"||routeParts[1]=="b");int seat=int.Parse(routeParts[narrowNearRoute?0:1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
-            var ticks=Read(path,true);
+            var ticks=Read(path,true);bool punchPrefix=nearHeavyPunchFirst&&path.EndsWith("-y-near.log",StringComparison.Ordinal);
             var initial=ticks[0].R.Values.Where(x=>S(x,"stage")=="pre2").OrderBy(x=>N(x,"seat")).ToArray();
             var state=sim.CreateSourceOpeningGraphStart(seed,N(initial[0],"pal"),N(initial[1],"pal"));int n=0;
             var battle=new NewKOF.BattleCore.Simulation.BattleSession(state,simulation:sim);
-            if(groundBody)Check(JsonSerializer.SerializeToElement(state.SourceOpeningGraph).TryGetProperty("GroundBodyProgram",out var marker)&&marker.GetString()==(farHeavyKick?SourceOpeningNormalProgram.FarHeavyKickFingerprint:nearHeavyKick?SourceOpeningNormalProgram.NearHeavyKickFingerprint:heavy?SourceOpeningNormalProgram.HeavyFingerprint:farKick?SourceOpeningNormalProgram.FarKickFingerprint:kickBody?SourceOpeningNormalProgram.KickLightFingerprint:nearBody?SourceOpeningNormalProgram.NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint),"Q169 requires the linked actual general body host, not the legacy State 200 interpreter.");
-            for(int t=0;t<ticks.Length;t++){
+            if(groundBody)Check(JsonSerializer.SerializeToElement(state.SourceOpeningGraph).TryGetProperty("GroundBodyProgram",out var marker)&&marker.GetString()==(nearHeavyPunchFirst?SourceOpeningNormalProgram.NearHeavyPunchFirstFingerprint:farHeavyKick?SourceOpeningNormalProgram.FarHeavyKickFingerprint:nearHeavyKick?SourceOpeningNormalProgram.NearHeavyKickFingerprint:heavy?SourceOpeningNormalProgram.HeavyFingerprint:farKick?SourceOpeningNormalProgram.FarKickFingerprint:kickBody?SourceOpeningNormalProgram.KickLightFingerprint:nearBody?SourceOpeningNormalProgram.NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint),"Q169 requires the linked actual general body host, not the legacy State 200 interpreter.");
+            for(int t=0;t<(punchPrefix?340:ticks.Length);t++){
                 var tick=ticks[t];var pre=tick.Stages["pre"];var finish=tick.Stages["finish"];var end=tick.Stages["tick"];
                 var inp=pre.GetProperty("input");var a=InputAdapter.Sample(inp[0].GetInt32(),seat==0?1:-1);var b=InputAdapter.Sample(inp[1].GetInt32(),seat==0?-1:1);
                 var input=new NewKOF.BattleCore.Input.FrameInput(t,seat==0?a.Held:b.Held,seat==0?b.Held:a.Held);
@@ -678,6 +678,7 @@ static class NativeRootCheck
                     }
                     if(t==0){
                         if(nearBody){
+                            if(nearHeavyPunchFirst)RejectBody(graph with{GroundBodyProgram=SourceOpeningNormalProgram.FarHeavyKickFingerprint});
                             if(farHeavyKick)RejectBody(graph with{GroundBodyProgram=SourceOpeningNormalProgram.NearHeavyKickFingerprint});
                             if(nearHeavyKick)RejectBody(graph with{GroundBodyProgram=SourceOpeningNormalProgram.HeavyFingerprint});
                             if(heavy)RejectBody(graph with{GroundBodyProgram=SourceOpeningNormalProgram.FarKickFingerprint});
@@ -799,7 +800,7 @@ static class NativeRootCheck
                     if(pass.Normal is {} nr){
                         if(groundBody){
                             Check(nr.State.BodyOnce!=null,"Q169 source persistence missing from actual normal state");
-                            bodyPassesObserved++;if(nr.Fired.Contains(priorCursor.State==240?9:priorCursor.State==210?6:5)){bodyOnceWrites++;Check(nr.State.BodyOnce!.SequenceEqual(new[]{priorCursor.State==240?9:priorCursor.State==210?6:5}),"Q169 paid write not persisted");}
+                            bodyPassesObserved++;if(nr.Fired.Contains(priorCursor.State==215?10:priorCursor.State==240?9:priorCursor.State==210?6:5)){bodyOnceWrites++;Check(nr.State.BodyOnce!.SequenceEqual(new[]{priorCursor.State==215?10:priorCursor.State==240?9:priorCursor.State==210?6:5}),"Q169 paid write not persisted");}
                         }
                         if(farHeavyKick&&nr.Before.State==240){
                             float expected=nr.Before.Air==28?32*(ss==0?1:-1):0;Check(nr.PositionDelta==expected,note+" authentic far-heavy source position delta");
@@ -811,7 +812,7 @@ static class NativeRootCheck
                         for(int j=0;j<hd.Length;j++){var h=nr.HitDefs[j];var q=hd[j];Check(h.Attr==N(q,"attr")&&h.HitFlag==N(q,"hitflag")&&h.GuardFlag==N(q,"guardflag")&&h.Damage==N(q,"damage")&&h.GuardDamage==N(q,"guardDamage")&&h.GetPower==N(q,"getpower")&&h.GivePower==N(q,"givepower")&&h.Pause.SequenceEqual(V(q,"pause"))&&h.GuardPause.SequenceEqual(V(q,"guardPause"))&&h.GroundType==N(q,"type")&&h.Slide==N(q,"slide")&&h.HitTime==N(q,"hitTime")&&h.GroundVel.SequenceEqual(FV(q,"groundVel"))&&h.AirVel.SequenceEqual(FV(q,"airVel"))&&h.Id==N(q,"hitid")&&N(q,"v28")==1,note+" actual evaluated HitDef payload "+JsonSerializer.Serialize(h)+" "+q);normalHitDefs++;}
                         Check(nr.Draws.Select(x=>(ss,id,x.Before,x.After)).SequenceEqual(tick.PosDraws.Where(x=>x.Seat==ss&&x.Actor==id)),note+" actual positive RNG");
                         Check(nr.Sounds.Select(x=>(nr.Before.State,"sound",x.Group,x.Sample)).SequenceEqual(tick.PosEvents.Where(x=>x.Seat==ss&&x.Actor==id).Select(x=>(x.State,x.Kind,x.Value,x.Extra))),note+" actual logical sound requests");
-                        normalPasses++;normalDraws+=nr.Draws.Length;normalSounds+=nr.Sounds.Length;if(priorCursor.State!=200&&(!nearBody||priorCursor.State!=205)&&(!kickBody||priorCursor.State!=235)&&(!farKick||priorCursor.State!=230)&&(!heavy||priorCursor.State!=210)&&(!nearHeavyKick||priorCursor.State!=245)&&(!farHeavyKick||priorCursor.State!=240))normalEntries++;if(nr.Returned)normalReturns++;
+                        normalPasses++;normalDraws+=nr.Draws.Length;normalSounds+=nr.Sounds.Length;if(priorCursor.State!=200&&(!nearBody||priorCursor.State!=205)&&(!kickBody||priorCursor.State!=235)&&(!farKick||priorCursor.State!=230)&&(!heavy||priorCursor.State!=210)&&(!nearHeavyKick||priorCursor.State!=245)&&(!farHeavyKick||priorCursor.State!=240)&&(!nearHeavyPunchFirst||priorCursor.State!=215))normalEntries++;if(nr.Returned)normalReturns++;
                     }
                     if(g.Contact is {Paid:true} pc&&pc.ReceiverSeat==ss&&(!recovery||(!nearBody&&(t<332||continuation&&t is >=362 and <375))||nearBody&&t-pc.Tick is >=1 and <=13)){var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");Check(N(p0,"state")==5000&&N(p0,"anim")== ((pc.ReceiverGroundType==2?5010:5000)+pc.ReceiverAnimType)&&N(p0,"time")==priorCursor.Time&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" source receiver body and unchanged bank");}
                     if(pass.Recovery is {} rr){
@@ -953,8 +954,21 @@ static class NativeRootCheck
                     break;
                 }
             }
+            if(punchPrefix){
+                var g=state.SourceOpeningGraph!;var hit=g.Contact!;Check(state.Frame==340&&hit.Geometry.AttackAnim==215&&hit.Paid&&hit.ReceiverHitShake==0&&hit.MoveContact==3&&g.Roots[hit.AttackerSeat].Normal!.BodyOnce!.SequenceEqual(new[]{10})&&g.Roots[hit.ReceiverSeat].Life==(seat==0?946:939),"First epoch terminal, before unlinked source reset");
+                var cp=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
+                var forgedCursor=g.Session.Persistent!.Roots.Select(r=>r.Seat==hit.AttackerSeat?r with{Air=r.Air+1,Time=r.Time+1}:r).ToArray();
+                foreach(var bad in new[]{g with{Contact=null},g with{Contact=hit with{ReceiverHitVelX=1}},g with{Roots=g.Roots.Select(r=>r.Seat==hit.AttackerSeat?r with{Motion=r.Motion! with{X=r.Motion.X+1}}:r).ToArray()},g with{Session=g.Session with{Persistent=g.Session.Persistent with{Roots=forgedCursor}}}}){
+                    try{NewKOF.BattleCore.State.BattleCheckpoint.Write(state with{SourceOpeningGraph=bad});throw new Exception("Unproved first epoch checkpoint accepted");}
+                    catch(ArgumentException){contactRejects++;refused++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Invalid first epoch changed terminal checkpoint");}
+                }
+                foreach(var st in new[]{state,NewKOF.BattleCore.State.BattleCheckpoint.Read(cp)}){
+                    try{sim.Step(st,NewKOF.BattleCore.Input.FrameInput.Empty(st.Frame));throw new Exception("Unlinked second epoch accepted");}
+                    catch(ArgumentException e) when(e.Message.Contains("second HitDef/MoveHitReset")){refused++;contactRejects++;Check(cp.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(st)),"Second epoch refusal mutated state");}
+                }
+            }
             if(win!=null){
-                Check(state.SourceOpeningGraph!.ControlFrame==308&&(continuation?(state.Frame==(narrowNearRoute?ticks.Length:414)&&state.SourceOpeningGraph.Contact==null&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)&&(state.SourceOpeningGraph.ContinuationAux?.SecondTerminal!=null)==path.Contains("reverse-contact")):contact!=null?state.Frame==(recovery?343:thaw?332:freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
+                Check(state.SourceOpeningGraph!.ControlFrame==308&&(punchPrefix?state.Frame==340:continuation?(state.Frame==(narrowNearRoute?ticks.Length:414)&&state.SourceOpeningGraph.Contact==null&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)&&(state.SourceOpeningGraph.ContinuationAux?.SecondTerminal!=null)==path.Contains("reverse-contact")):contact!=null?state.Frame==(recovery?343:thaw?332:freeze?330:payment?320:319)&&state.SourceOpeningGraph.Contact!=null:state.Frame==(normal==null?320:338)&&state.SourceOpeningGraph.Session.Persistent!.Roots.All(c=>c.Ctrl&&c.State==0)),"Actual first-control host boundary");
                 int shared=seed,globalDraws=0;bool started=false;
                 foreach(var line in File.ReadLines(path)){
                     if(line.StartsWith("Q154INITIAL "))started=true;

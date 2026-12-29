@@ -136,11 +136,11 @@ public sealed class SourceOrderedActorQueue
         Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id),"Duplicate source negative phase.");
         var r=_program.RunNegative(this,a,hitpause,earlyTransfer);_negativeVisited.Add(id);return r;
     }
-    internal SourceOrderedNegativeResult NegativeSelectedLight(int id,int state,bool near,bool kick=false,bool farKick=false,bool heavy=false,bool nearHeavyKick=false,bool farHeavyKick=false)
+    internal SourceOrderedNegativeResult NegativeSelectedLight(int id,int state,bool near,bool kick=false,bool farKick=false,bool heavy=false,bool nearHeavyKick=false,bool farHeavyKick=false,bool nearHeavyPunchFirst=false)
     {
         var a=Current(id);
-        Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id)&&SourceOpeningNormalProgram.IsLightState(state,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick),"Unproved source-selected normal phase.");
-        var result=_program.RunNegative(this,a,false,state,nearLight:near,kickLight:kick,farKick:farKick,heavy:heavy,nearHeavyKick:nearHeavyKick,farHeavyKick:farHeavyKick);_negativeVisited.Add(id);return result;
+        Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id)&&SourceOpeningNormalProgram.IsLightState(state,near,kick,farKick,heavy,nearHeavyKick,farHeavyKick,nearHeavyPunchFirst),"Unproved source-selected normal phase.");
+        var result=_program.RunNegative(this,a,false,state,nearLight:near,kickLight:kick,farKick:farKick,heavy:heavy,nearHeavyKick:nearHeavyKick,farHeavyKick:farHeavyKick,nearHeavyPunchFirst:nearHeavyPunchFirst);_negativeVisited.Add(id);return result;
     }
     internal SourceOrderedNegativeResult NegativeOrdered(int id,Action<SourceOrderedActor?> between,bool hitpause=false)
     {
