@@ -182,7 +182,8 @@ public sealed record FighterAuthoringView(
             span.Frames, span.Boxes.Select(ToBox).ToArray())).ToArray(),
         move.Reversals.Select(reversal => new AuthoringReversal(reversal.FirstFrame, reversal.LastFrame,
             reversal.Boxes.Select(ToBox).ToArray(), reversal.SourceHitstop, reversal.TargetHitstop,
-            reversal.ProjectileResponse.ToString())).ToArray(),
+            reversal.ProjectileResponse.ToString())
+            { ReflectionDamageMultiplier = reversal.ReflectionDamageUnits.HasValue ? reversal.ReflectionDamageMultiplier : null }).ToArray(),
         move.Attacks.Select((attack, index) => ToAttack(attack, index)).ToArray(),
         move.ContactResetTicks.ToArray(),
         move.Cancels.Select(cancel => new AuthoringCancel(cancel.TargetMoveId, cancel.WindowFirstFrame,
@@ -361,7 +362,10 @@ public sealed record AuthoringHurtboxSpan(int Frames, AuthoringBox[] Boxes);
 
 public sealed record AuthoringReversal(
     int FirstFrame, int LastFrame, AuthoringBox[] Boxes, int SourceHitstop, int TargetHitstop,
-    string ProjectileResponse = "LegacyReversal");
+    string ProjectileResponse = "LegacyReversal")
+{
+    public decimal? ReflectionDamageMultiplier { get; init; }
+}
 
 public sealed record AuthoringAirTech(string[] Buttons, int MinimumReactionFrames, double MinimumHeight,
     int DurationFrames, int ProtectionFrames, double HorizontalSpeed, double UpwardSpeed, double Gravity, bool DescendingOnly);
