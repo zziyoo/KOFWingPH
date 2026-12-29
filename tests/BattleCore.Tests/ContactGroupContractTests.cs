@@ -5,6 +5,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using Xunit;
@@ -41,7 +42,7 @@ public sealed class ContactGroupContractTests
         return doc;
     }
 
-    internal static MatchSession Start(JsonNode doc, int halfDistance = 20)
+    internal static MatchSession Start(JsonNode doc, int halfDistance = 20, Action<PresentationFrame>? framePresented = null)
     {
         string json = doc.ToJsonString();
         var view = FighterAuthoring.Load(json);
@@ -54,7 +55,7 @@ public sealed class ContactGroupContractTests
             _ => new BattleState(0, [
                 FighterState.Create(0, 1000, -halfDistance, Facing.Right),
                 FighterState.Create(1, 1000, halfDistance, Facing.Left)
-            ], BattleState.CurrentStateVersion));
+            ], BattleState.CurrentStateVersion), framePresented: framePresented);
         match.SelectFighters(fighter.FighterId, fighter.FighterId);
         match.StartMatch();
         return match;
