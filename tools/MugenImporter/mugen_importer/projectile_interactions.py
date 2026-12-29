@@ -219,12 +219,13 @@ class ProjectileReview:
                                 windows=[[w['firstFrame'], w['lastFrame']] for w in windows]))
         return windows
 
-    def projectile(self, file, state, section, row, pid, action, flat, attacks, shot, rectangle):
+    def projectile(self, file, state, section, row, pid, at, action, flat, attacks, shot, rectangle):
         entry = self.shots.pop((state, pid), None)
         if entry is None:
             return  # Unselected shots retain the old collision contract.
         require(action['action'] == entry['projAnim'], 'projAnim differs from reviewed AIR action')
-        self.check_controller(row)
+        # launch_tick checked all original trigger entries against the owner.
+        # The action here belongs to the entity and has a different clock.
         self.validate_action(action)
         require(re.fullmatch(r'[SCA]\s*,\s*[NSH]P', row['attr'], re.I), 'unsupported projectile attr')
         edge = shot['edgeBound']
@@ -263,6 +264,8 @@ class ProjectileReview:
         shot['timeline']['hitSpans'] = spans
         self.linked.append(dict(file=file, line=section.line, state=state, controller='Projectile',
                                 projId=pid, action=action['action'], clashBoxSource=entry['clashBoxSource'],
+                                spawnTick=at, airFrames=sum(f['time'] for f in action['frames']),
+                                lifetimeFrames=shot['lifetimeFrames'],
                                 ages=[[s['firstFrame'], s['lastFrame']] for s in spans]))
         if 'edgeBoundSource' in entry:
             self.linked[-1].update(edgeBoundSource=entry['edgeBoundSource'], edgeBound=edge['numerator'])

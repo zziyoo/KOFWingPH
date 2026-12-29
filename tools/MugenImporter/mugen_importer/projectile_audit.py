@@ -16,6 +16,7 @@ from .combat import PROJECTILE_FIELDS, archive_inputs, compile_character, decode
 from .expressions import ExpressionError, _attr_masks
 from .object_states import dead_in_helper
 from .projectile_interactions import FIXED_BOUND_FIELDS, KEY, ProjectileReview, fixed_margin, read_policy
+from .projectile_timing import clock_terms, finite_prefix, launch_tick
 from .source_ir import build_ir, select_archive_positive_states
 from .source_text import source_lines
 from .state200 import collision_boxes
@@ -129,7 +130,33 @@ def projectile_flags(row, actions, lines, cache):
     lifetime = literal(row, 'projremovetime')
     if lifetime is None or not 2 <= lifetime <= 1200 or lifetime != sum(f['time'] for f in action['frames']):
         flags.add('lifetimeMismatch')
+    if finite_prefix(unique(row, 'projremovetime'), action):
+        flags.add('finiteLifetimePrefix')
     return flags | cache[action_id]
+
+
+def clock_flag(row, state, actions):
+    owners = actions.get(literal(state, 'anim'), ())
+    try:
+        if len(owners) != 1:
+            clock_terms(row['entries'])
+            return 'unresolvedOwnerClock'
+        launch_tick(row['entries'], owners[0])
+    except ValueError:
+        return 'unsupportedTrigger'
+    return 'exactOwnerTick'
+
+
+def trigger_dependencies(condition):
+    """Fixed public categories, including inputs in short-circuited branches."""
+    categories = {'numprojid': 'triggerProjectileCount', 'numproj': 'triggerProjectileCount',
+                  'var': 'triggerVariable', 'fvar': 'triggerVariable', 'gethitvar': 'triggerHitContext'}
+    nodes = [condition] if condition else []
+    while nodes:
+        node = nodes.pop()
+        if node['kind'] in ('call', 'symbol') and node['value'] in categories:
+            yield categories[node['value']]
+        nodes.extend(node['args'])
 
 
 def local_target(row, key):
@@ -234,7 +261,7 @@ def inventory(sources, air, missing, dependencies):
                 flags.add('globalOwner')
             if any(n > 1 for n in Counter(k for k, _ in ctrl['entries'] if not k.startswith('trigger')).values()):
                 flags.add('duplicateFields')
-            if kind in ('projectile', 'reversaldef'):
+            if kind == 'reversaldef':
                 triggers = [(k, v) for k, v in ctrl['entries'] if k.startswith('trigger')]
                 try:
                     if len(triggers) != 1:
@@ -243,6 +270,8 @@ def inventory(sources, air, missing, dependencies):
                 except ValueError:
                     flags.add('unsupportedTrigger')
             if kind == 'projectile':
+                flags.add(clock_flag(ctrl, state, actions))
+                flags.update(trigger_dependencies(ctrl['condition']))
                 flags.update(projectile_flags(ctrl, actions, lines, cache))
             elif kind == 'helper':
                 flags.update(helpers[local_target(ctrl, 'stateno')])

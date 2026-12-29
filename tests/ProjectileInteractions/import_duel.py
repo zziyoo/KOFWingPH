@@ -27,7 +27,28 @@ CASES = {
     "attack-clash": [(35, "Clash", 0, 0)],
     "bounds": [],
     "bounds-mirror": [],
+    "timing": [],
+    "timing-mirror": [],
+    "return-last": [(41, "Reflected", 1, 0), (59, "Hit", 1, 60)],
+    "return-last-mirror": [(41, "Reflected", 0, 0), (59, "Hit", 0, 60)],
+    "return-expired": [(41, "Reflected", 1, 0)],
+    "return-expired-mirror": [(41, "Reflected", 0, 0)],
 }
+HIGH_CASES = {"bounds", "bounds-mirror", "timing", "timing-mirror"}
+RETURN_TTL = {"return-last": 36, "return-last-mirror": 36, "return-expired": 35, "return-expired-mirror": 35}
+
+
+def timed_pair(script, rules):
+    # Element 3 starts at tick 6. Both alternatives for ID 9 select tick 7.
+    start = script.index("[State 200, wave]")
+    end = script.index("[State 200, finish]")
+    controller = script[start:end].replace("projremovetime = 90", "projremovetime = 12")
+    original = "trigger1 = animelem = 2"
+    first = controller.replace(original, "triggerall = time = 7\ntrigger1 = AnimElem = 3, = 1\n"
+                                         "trigger2 = AnimElemTime(3) = 1")
+    second = controller.replace("projid = 9", "projid = 10").replace(original, "trigger1 = AnimElem = 3, 4")
+    rules["projectiles"].append({**rules["projectiles"][0], "projId": 10})
+    return script[:start] + first + second + script[end:]
 
 
 def import_fighter(folder, seat, case):
@@ -49,30 +70,42 @@ def import_fighter(folder, seat, case):
         response.pop("reflectionDamageMultiplier")
         rules["projectiles"][0]["interaction"]["destructibleByStrikes"] = case == "destroy"
     inputs = ["--source", SOURCE / "sample.cns", "--air", SOURCE / "sample.air"]
-    if case.startswith("bounds"):
-        script = (SOURCE / "sample.cns").read_text(encoding="utf-8").replace(
-            "edgebound = 40", "projedgebound = 40\nprojstagebound = 40").replace("39,-60", "39,-150")
+    if case in HIGH_CASES or case in RETURN_TTL:
+        script = (SOURCE / "sample.cns").read_text(encoding="utf-8")
         air = (SOURCE / "sample.air").read_text(encoding="utf-8")
+        if case in RETURN_TTL:
+            # The first trigger belongs to the projectile. Keep the response unchanged.
+            script = script.replace("trigger1 = animelem = 2", "trigger1 = Time = 5 && AnimElem = 2, = 0", 1)
+            script = script.replace("projremovetime = 90", f"projremovetime = {RETURN_TTL[case]}")
+        else:
+            script = script.replace("edgebound = 40", "projedgebound = 40\nprojstagebound = 40")
+            script = script.replace("39,-60", "39,-150")
+            rules["projectiles"][0]["edgeBoundSource"] = "matchedFixedBounds"
+            if case.startswith("timing"):
+                script = timed_pair(script, rules)
         archive = folder / f"probe-{seat}.zip"
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr("probe.def", "[Files]\ncmd=source.cmd\nanim=probe.air\n")
             z.writestr("source.cmd", script)
             z.writestr("probe.air", air)
         inputs = ["--archive", archive]
-        rules["projectiles"][0]["edgeBoundSource"] = "matchedFixedBounds"
         rules["reviewedSourceSha256"] = hashlib.sha256(
             json.dumps([script, air], separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
     config = folder / f"policy-{seat}.json"
     config.write_text(json.dumps(policy), encoding="utf-8")
     output = folder / f"seat-{seat}"
-    subprocess.run([
+    result = subprocess.run([
         sys.executable, "-m", "mugen_importer.combat", *inputs, "--policy", config, "--fighter-id", f"WaveProbe{seat}",
         "--visual-id", f"wave-probe-{seat}", "--output", output,
-    ], cwd=ROOT / "tools/MugenImporter", check=True, timeout=60,
+    ], cwd=ROOT / "tools/MugenImporter", timeout=60,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     report = json.loads((output / "import-report.json").read_text(encoding="utf-8"))
-    if report["gaps"] or len(report["projectileInteractions"]["linked"]) != 2:
+    if report["gaps"]:
         raise RuntimeError(f"{case} seat {seat} import gaps: {report['gaps']}")
+    result.check_returncode()
+    linked = report["projectileInteractions"]["linked"]
+    if len(linked) != len(rules["projectiles"]) + len(rules["responses"]):
+        raise RuntimeError(f"{case} seat {seat} incomplete links: {linked}")
     return output / "fighter.json"
 
 
@@ -82,14 +115,14 @@ def duel(binary, project, folder, case):
     actions = [(28, "Slash" if case.endswith("mirror") else "U")]
     if case.endswith("clash"):
         actions.append((28, "Slash"))
-    elif not case.startswith("bounds"):
-        actions.append((43, "K" if case == "mirror" else "Period"))
+    elif case not in HIGH_CASES:
+        actions.append((43, "K" if case.endswith("mirror") else "Period"))
     if case in ("rally", "reset"):
         actions.extend([(53, "K"), (67, "Period")])
     for frame, key in actions:
         keys.extend([f"{frame}:down:{key}", f"{frame + 2}:up:{key}"])
     # Like godot_duel.py, activate capture input but quit before the headless screenshot.
-    stage = ["--duel=121", "--stage-bounds=-160,160"] if case.startswith("bounds") else ["--duel=120"]
+    stage = ["--duel=121", "--stage-bounds=-160,160"] if case in HIGH_CASES else ["--duel=120"]
     args = [binary, "--headless", "--path", project, "--fixed-fps", "60", "--quit-after", "100",
             "--", "--frozen-default-bindings", "--capture-input-only", "--visual-audit", "--entity-audit",
             "--power=0", "--power-audit", "--projectile-contact-audit", *stage,
@@ -114,7 +147,8 @@ def verify(log, case, expected):
         r"Frame = (\d+), EventId = \d+, Type = Projectile(\w+), SourceFighterId = (\d+), .*?Amount = (\d+)", log)]
     check("events", events, expected)
     caster = int(case.endswith("mirror"))
-    bounds = case.startswith("bounds")
+    bounds = case in HIGH_CASES
+    timing = case.startswith("timing")
     end, outcome, owner, damage = expected[-1] if expected else (0, "Miss", caster, 0)
     clash = outcome == "Clash"
     paid = outcome == "Hit"
@@ -124,12 +158,27 @@ def verify(log, case, expected):
     states = {int(f): rows.split(";") if rows else [] for f, rows in re.findall(
         r"^\[EntityAudit\] .*?state=(\d+) .*?projectiles=(.*)$", log, re.M)}
 
-    def wave(age, origin, credit, x, entity_id=1):
+    def wave(age, origin, credit, x, entity_id=1, proj_id=9):
         # Raw Q16.16 coordinates. Source identity never flips.
-        return (f"{entity_id},{credit},WaveProbe{origin}Projectile9,WaveProbe{origin}State200,"
-                f"{x * 65536},{(150 if bounds else 60) * 65536},{(6 if credit == 0 else -6) * 65536},0,{90 - age}")
+        lifetime = 12 if timing else RETURN_TTL.get(case, 90)
+        return (f"{entity_id},{credit},WaveProbe{origin}Projectile{proj_id},WaveProbe{origin}State200,"
+                f"{x * 65536},{(150 if bounds else 60) * 65536},{(6 if credit == 0 else -6) * 65536},0,{lifetime - age}")
 
-    if bounds:
+    if timing:
+        casts = re.findall(r"Frame = (\d+), EventId = \d+, Type = MoveStarted, SourceFighterId = (\d), "
+                           r"TargetFighterId = \d, MoveId = WaveProbe\dState200,", log)
+        check("single cast", casts, [("19", str(caster))])
+        # F19 + 7 and F19 + 10 commit at states 27 and 30. The first displacement
+        # already counts at age zero, so each wave starts at ±(121 - 39 - 6).
+        sign = 1 if caster == 0 else -1
+        for state in range(19, 91):
+            live = []
+            for birth, entity, projectile in ((27, 1, 9), (30, 2, 10)):
+                age = state - birth
+                if 0 <= age < 12:
+                    live.append(wave(age, caster, caster, sign * (-76 + 6 * age), entity, projectile))
+            check(f"state {state}", states[state], live)
+    elif bounds:
         sign = 1 if caster == 0 else -1
         check("exact limit", states[71], [wave(46, caster, caster, sign * 200)])
         check("crossed", states[72], [wave(47, caster, caster, sign * 206)])
@@ -150,10 +199,16 @@ def verify(log, case, expected):
         check("first window", states[42], [wave(17, caster, expected[0][2], 27 * sign)])
         if case in ("rally", "reset"):
             check("second window", states[51], [wave(26, 0, 0, -27)])
-        # The State 210 recovery pose is narrower than the default standing hurtbox.
-        contact_x = 99 if owner == 0 and case != "mirror" else 81
-        check("contact", states[end + 1], [wave(end - 24, caster, owner, contact_x if owner == 0 else -contact_x)])
-        check("post-contact removal", states[end + 2], [])
+        if case in RETURN_TTL:
+            # Reflection changes credit at age 17, never the original expiry.
+            check("before return", states[59], [wave(34, caster, owner, -75 * sign)])
+            check("return", states[60], [wave(35, caster, owner, -81 * sign)] if paid else [])
+            check("return removed", states[61], [])
+        else:
+            # The State 210 recovery pose is narrower than the default standing hurtbox.
+            contact_x = 99 if owner == 0 and case != "mirror" else 81
+            check("contact", states[end + 1], [wave(end - 24, caster, owner, contact_x if owner == 0 else -contact_x)])
+            check("post-contact removal", states[end + 2], [])
     contacts = [tuple(map(int, row)) for row in re.findall(
         r"^\[ProjectileContactAudit\] logic=(\d+) owner=(\d+) .*?id=(\d+) .*?age=(\d+) .*?damage=(\d+)", log, re.M)]
     check("paid contacts", contacts, [(end, owner, 1, end - 24, damage)] if paid else [])

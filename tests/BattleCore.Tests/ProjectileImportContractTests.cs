@@ -23,12 +23,12 @@ public sealed class ProjectileImportContractTests
     private const int Frames = 60;
 
     private static async Task<FighterDefinition> Import(bool useAttackBox = false, bool unitDamage = false,
-        bool fixedBounds = false)
+        bool fixedBounds = false, bool timedPair = false)
     {
         var temp = Directory.CreateTempSubdirectory("projectile-import-");
         try
         {
-            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage, fixedBounds);
+            return await CompileAndLoad(temp.FullName, useAttackBox, unitDamage, fixedBounds, timedPair);
         }
         finally
         {
@@ -37,7 +37,7 @@ public sealed class ProjectileImportContractTests
     }
 
     private static async Task<FighterDefinition> CompileAndLoad(string directory, bool useAttackBox, bool unitDamage,
-        bool fixedBounds)
+        bool fixedBounds, bool timedPair)
     {
         string root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
         string fixture = Path.Combine(root, "tests/fixtures/generic-import/interactions");
@@ -49,18 +49,36 @@ public sealed class ProjectileImportContractTests
         if (unitDamage) rules["responses"]![0]!.AsObject().Remove("reflectionDamageMultiplier");
         string source = Path.Combine(fixture, "sample.cns");
         string air = Path.Combine(fixture, "sample.air");
-        if (fixedBounds)
+        if (fixedBounds || timedPair)
         {
             // Let the shot clear both fighters vertically, so its entire lifetime is observable.
             string script = File.ReadAllText(source).ReplaceLineEndings("\n")
-                .Replace("edgebound = 40", "projedgebound = 40\nprojstagebound = 40")
                 .Replace("offset = 39,-60", "offset = 39,-150");
+            if (fixedBounds)
+            {
+                script = script.Replace("edgebound = 40", "projedgebound = 40\nprojstagebound = 40");
+                rules["projectiles"]![0]!["edgeBoundSource"] = "matchedFixedBounds";
+            }
+            if (timedPair)
+            {
+                int startWave = script.IndexOf("[State 200, wave]", StringComparison.Ordinal);
+                int finish = script.IndexOf("[State 200, finish]", StringComparison.Ordinal);
+                string wave = script[startWave..finish].Replace("projremovetime = 90", "projremovetime = 12");
+                const string trigger = "trigger1 = animelem = 2";
+                string first = wave.Replace(trigger,
+                    "triggerall = time = 7\ntrigger1 = AnimElem = 3, = 1\ntrigger2 = AnimElemTime(3) = 1");
+                string second = wave.Replace(trigger, "trigger1 = AnimElem = 3, 4").Replace("projid = 9", "projid = 10");
+                script = script[..startWave] + first + second + script[finish..];
+                var selected = rules["projectiles"]!.AsArray();
+                var copy = selected[0]!.DeepClone();
+                copy["projId"] = 10;
+                selected.Add(copy);
+            }
             source = Path.Combine(directory, "shot.cns");
             File.WriteAllText(source, script);
             var reviewed = JsonSerializer.SerializeToUtf8Bytes(new[] { script, File.ReadAllText(air).ReplaceLineEndings("\n") },
                 new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
             rules["reviewedSourceSha256"] = Convert.ToHexString(SHA256.HashData(reviewed)).ToLowerInvariant();
-            rules["projectiles"]![0]!["edgeBoundSource"] = "matchedFixedBounds";
         }
         File.WriteAllText(policyPath, policy.ToJsonString());
 
@@ -93,22 +111,24 @@ public sealed class ProjectileImportContractTests
         Assert.Equal(2, fighter.Moves.Count);
         var cast = Assert.Single(fighter.Moves, move => move.Projectiles.Count != 0);
         var respond = Assert.Single(fighter.Moves, move => move.Reversals.Count != 0);
-        var wave = Assert.Single(cast.Projectiles);
-        Assert.Equal(FixedPoint.FromInt(40), wave.EdgeBound);
         Assert.Equal(200, binding.Clips[binding.ResolveClip("idle", cast.MoveId, "Active")].Action);
         Assert.Equal(210, binding.Clips[binding.ResolveClip("idle", respond.MoveId, "Active")].Action);
-        Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
-        Assert.Equal((5, 90), (cast.StartupFrames, wave.LifetimeFrames));
+        Assert.Equal(timedPair ? (7, 4, 6) : (5, 1, 11), (cast.StartupFrames, cast.ActiveFrames, cast.RecoveryFrames));
+        Assert.Equal(timedPair ? new[] { 0, 3 } : new[] { 0 }, cast.Projectiles.Select(p => p.SpawnAtActiveFrame));
         Assert.Empty(respond.Attacks);
         var reversal = Assert.Single(respond.Reversals);
         Assert.Equal((1, 8, ProjectileResponse.Reflect), (reversal.FirstFrame, reversal.LastFrame, reversal.ProjectileResponse));
         Assert.Equal(unitDamage ? 1m : 1.5m, reversal.ReflectionDamageMultiplier);
-        Assert.Equal(2, wave.Interaction!.MaxReflections);
-        if (!useAttackBox)
+        foreach (var wave in cast.Projectiles)
         {
+            Assert.Equal(FixedPoint.FromInt(40), wave.EdgeBound);
+            Assert.Equal(300, binding.Clips["projectile_" + wave.ProjectileTypeId].Action);
+            Assert.Equal(timedPair ? 12 : 90, wave.LifetimeFrames);
+            Assert.Equal(2, wave.Interaction!.MaxReflections);
+            if (useAttackBox) continue;
             var spans = wave.Timeline!.HitSpans;
             Assert.Equal(2, spans.Count);
-            Assert.Equal((1, 9, 10, 89), (spans[0].FirstFrame, spans[0].LastFrame, spans[1].FirstFrame, spans[1].LastFrame));
+            Assert.Equal((1, 9, 10, timedPair ? 11 : 89), (spans[0].FirstFrame, spans[0].LastFrame, spans[1].FirstFrame, spans[1].LastFrame));
             Assert.All(spans, s => Assert.Equal(new FixedRect(-14, 14, -14, 14), s.LocalHitbox));
             Assert.Equal(new FixedRect(-8, 16, -8, 8), spans[0].ClashHitbox ?? wave.Interaction.ClashHitbox);
             Assert.Equal(new FixedRect(-8, 36, -8, 8), spans[1].ClashHitbox ?? wave.Interaction.ClashHitbox);
@@ -199,21 +219,90 @@ public sealed class ProjectileImportContractTests
         Assert.Equal((1000, 960), (prediction.Fighter(caster).Health, prediction.Fighter(1 - caster).Health));
         Assert.Equal((50, 12), (prediction.Fighter(caster).Power, prediction.Fighter(1 - caster).Power));
 
-        foreach (var bytes in new[] { before, BattleCheckpoint.Write(returned), BattleCheckpoint.WriteHistorical(returned) })
+        ReplaySuffix(roster, live, before);
+        ReplaySuffix(roster, live, BattleCheckpoint.Write(returned));
+        ReplaySuffix(roster, live, BattleCheckpoint.WriteHistorical(returned));
+    }
+
+    private static void ReplaySuffix(FightRoster roster, IReadOnlyList<BattleStepResult> live, byte[] bytes)
+    {
+        var state = BattleCheckpoint.Read(bytes);
+        Assert.Equal(BattleCheckpoint.Write(live[state.Frame - 1].State), BattleCheckpoint.Write(state));
+        var replay = new BattleSimulation(roster);
+        while (state.Frame < live.Count)
         {
-            var state = BattleCheckpoint.Read(bytes);
-            Assert.Equal(BattleCheckpoint.Write(live[state.Frame - 1].State), BattleCheckpoint.Write(state));
-            var replay = new BattleSimulation(roster);
-            while (state.Frame < Frames)
+            var expected = live[state.Frame];
+            var actual = replay.Step(state, expected.Input);
+            Assert.Equal(expected.Events, actual.Events);
+            Assert.Equal(expected.EventAnchors, actual.EventAnchors);
+            Assert.Equal(expected.Contacts, actual.Contacts);
+            Assert.Equal(expected.ContactBoxes, actual.ContactBoxes);
+            Assert.Equal(BattleCheckpoint.Write(expected.State), BattleCheckpoint.Write(actual.State));
+            state = actual.State;
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task TimedPairFiresOncePerControllerAndExpiresOnEntityTicks(int caster)
+    {
+        var fighter = await Import(timedPair: true);
+        var roster = new FightRoster(fighter, fighter);
+        int direction = caster == 0 ? 1 : -1;
+        foreach (var (freeze, ownerOnly) in new[] { (0, false), (2, false), (2, true) })
+        {
+            var sim = new BattleSimulation(roster);
+            var state = new BattleState(0, [FighterState.Create(0, 1000, -48, Facing.Right),
+                FighterState.Create(1, 1000, 48, Facing.Left)], BattleState.CurrentStateVersion);
+            var live = new List<BattleStepResult>();
+            for (int frame = 0; frame <= 22 + freeze; frame++)
             {
-                var expected = live[state.Frame];
-                var actual = replay.Step(state, expected.Input);
-                Assert.Equal(expected.Events, actual.Events);
-                Assert.Equal(expected.EventAnchors, actual.EventAnchors);
-                Assert.Equal(expected.Contacts, actual.Contacts);
-                Assert.Equal(expected.ContactBoxes, actual.ContactBoxes);
-                Assert.Equal(BattleCheckpoint.Write(expected.State), BattleCheckpoint.Write(actual.State));
-                state = actual.State;
+                // Pause immediately after the first launch, while its slot is still active.
+                if (ownerOnly && frame == 8)
+                {
+                    var fighters = state.Fighters.ToArray();
+                    fighters[caster] = fighters[caster] with { HitstopRemainingFrames = freeze };
+                    state = new BattleState(frame, fighters, state.StateVersion, state.Round, state.Projectiles,
+                        state.NextProjectileId);
+                }
+                else if (freeze > 0 && frame == 8)
+                    state = new BattleState(frame, state.Fighters, state.StateVersion, state.Round, state.Projectiles,
+                        state.NextProjectileId, superPause: new SuperPauseState(1 - caster, freeze, 0));
+                var step = sim.Step(state, frame == 0 ? Input(0, caster) : FrameInput.Empty(frame));
+                live.Add(step);
+                state = step.State;
+                int tick = frame - Math.Clamp(frame - 7, 0, freeze);
+                int emitted = tick < 7 ? 0 : tick < 10 ? 1 : 2;
+                Assert.Equal(1 + emitted, state.NextProjectileId);
+                Assert.Equal(tick < 17 ? (1 << emitted) - 1 : 0, state.Fighter(caster).ProjectileSpawnMask);
+                Assert.Equal((20, 0), (state.Fighter(caster).Power, state.Fighter(1 - caster).Power));
+                Assert.All(state.Fighters, f => Assert.Equal(1000, f.Health));
+                Assert.Empty(step.ContactBoxes);
+                int alive = 0;
+                foreach (var (id, birth) in new[] { (1, 7), (2, 10) })
+                {
+                    // An existing projectile advances through its caster's personal
+                    // hitstop. The second launch still waits for the move clock.
+                    int age = (ownerOnly && id == 1 ? frame : tick) - birth;
+                    if (age is < 0 or >= 12) continue;
+                    alive++;
+                    var shot = Assert.Single(state.Projectiles, p => p.ProjectileId == id);
+                    Assert.Equal(("WaveProbeProjectile" + (8 + id), caster, 12 - age),
+                        (shot.TypeId, shot.OwnerFighterId, shot.RemainingLifetime));
+                    Assert.Equal(FixedPoint.FromInt(direction * (-3 + 6 * age)), shot.PositionX);
+                    Assert.Equal(FixedPoint.FromInt(150), shot.PositionY);
+                    Assert.False(shot.HasContact);
+                }
+                Assert.Equal(alive, state.Projectiles.Count);
+            }
+
+            // Replay from the first flight (inside SuperPause in the frozen case)
+            // and each wave's last living tick with both checkpoint encodings.
+            foreach (int frame in new[] { 8, ownerOnly ? 18 : 18 + freeze, 21 + freeze })
+            {
+                ReplaySuffix(roster, live, BattleCheckpoint.Write(live[frame].State));
+                ReplaySuffix(roster, live, BattleCheckpoint.WriteHistorical(live[frame].State));
             }
         }
     }

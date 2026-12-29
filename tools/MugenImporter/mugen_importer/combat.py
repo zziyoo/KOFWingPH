@@ -17,6 +17,7 @@ import zipfile
 
 from .air import parse_air
 from . import projectile_interactions as interactions
+from .projectile_timing import finite_prefix, launch_tick
 from .state200 import read_sections, collision_boxes
 
 # Shared by static lowering and the read-only source inventory. Keep the
@@ -392,6 +393,7 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
             boxes = {n: collision_boxes(action, n, normalize_edges=True) for n in (1, 2)}
             durations = [f['time'] for f in action['frames']]
             attack_rows, steps, sounds, effects, transitions, projectile_rows = [], [], [], [], [], []
+            shared_cues = []
             response_rows = []
             velocity = [Fraction(0), Fraction(0)]
             gravity = Fraction(0)
@@ -404,7 +406,22 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                 try:
                     row = fields(controller)
                     kind = row['type'].lower()
-                    at = tick(controller, action, total)
+                    selected = (review is not None and kind == 'projectile' and
+                                (number_, integer(row['projid'])) in review.shots)
+                    # Repeated trigger keys are conjunctive. Keep the original
+                    # entries and resolve the firing clock before computing Active.
+                    if selected:
+                        at = launch_tick(controller.entries, action)
+                    else:
+                        try:
+                            at = tick(controller, action, total)
+                        except ValueError:
+                            if review is None or number_ not in review.states or kind not in ('playsnd', 'explod'):
+                                raise
+                            # A cue can precede its shot in the source. Check
+                            # their common instant after reading the whole body.
+                            at = launch_tick(controller.entries, action)
+                            shared_cues.append((at, controller))
                     constant_trigger=any(k.startswith('trigger') and v.strip()=='1' for k,v in controller.entries)
                     if constant_trigger and kind!='null' and row.get('persistent','1')!='0':
                         raise ValueError('repeated per-tick controller requires a repeated schedule; not converted to a one-shot')
@@ -428,7 +445,7 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     if unknown: raise ValueError('unmapped controller fields: ' + ','.join(sorted(unknown)))
                     if kind == 'hitdef': attack_rows.append((at,row,controller))
                     elif kind == 'reversaldef': response_rows.append((at,row,controller))
-                    elif kind == 'projectile':projectile_rows.append((at,row,controller,supported['hitdef']))
+                    elif kind == 'projectile':projectile_rows.append((at,row,controller,selected))
                     elif kind in ('velset','veladd'):
                         if at in velocity_events: raise ValueError('multiple velocity controllers in one tick need ordering translation')
                         velocity_events[at] = (kind, {key: number(row[key]) for key in ('x','y') if key in row})
@@ -467,6 +484,11 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
             windows = []
             if review is not None and number_ in review.states:
                 review.validate_owner(head, action, transitions, total)
+            if review is not None and len(projectile_rows) > 31:
+                raise ValueError('projectile spawn mask supports at most 31 slots in a move')
+            for cue_tick, cue in shared_cues:
+                if not any(selected and at == cue_tick for at, _, _, selected in projectile_rows):
+                    gap(file, cue, 'controller', str(cue.entries), 'cue needs a reviewed projectile on the same tick')
             if response_rows:
                 if len(response_rows) != 1 or projectile_rows or attack_rows:
                     raise ValueError('reviewed ReversalDef needs a dedicated state without competing HitDefs')
@@ -550,16 +572,18 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                     move['attacks'].append(a)
                 if attr=='NA': move['actionBufferFrames']=11
                 elif attr=='SA': move['actionBufferFrames']=5
-            for at,row,controller,hit_fields in projectile_rows:
+            for at,row,controller,selected in projectile_rows:
                 try:
                     anim=integer(row['projanim']);pid=integer(row['projid']);lifetime=integer(row['projremovetime'])
                     if row.get('projhits','1')!='1' or row.get('projremove','1')!='1':raise ValueError('multi-contact projectile requires contact-reset translation')
                     projectile_action=actions[anim]
-                    if any(f['time']<=0 for f in projectile_action['frames']) or lifetime!=sum(f['time'] for f in projectile_action['frames']):
+                    prefix = selected and finite_prefix(row['projremovetime'], projectile_action)
+                    if not prefix and (any(f['time']<=0 for f in projectile_action['frames']) or
+                                       lifetime!=sum(f['time'] for f in projectile_action['frames'])):
                         raise ValueError('projectile lifetime/AIR loop requires extended entity timeline translation')
                     maximum=policy.get('projectileMaxAlive')
                     if type(maximum) is not int:raise ValueError('explicit shared projectileMaxAlive policy required; no inferred concurrency cap')
-                    hit_values={k:v for k,v in row.items() if k in hit_fields}
+                    hit_values={k:v for k,v in row.items() if k in HITDEF_FIELDS}
                     attr=hit_values.get('attr','').split(',')[-1].strip().upper()
                     if attr not in ('NP','SP','HP'):raise ValueError('projectile attr requires NP/SP/HP')
                     hit_values['attr']=hit_values['attr'].rsplit(',',1)[0]+', '+attr[0]+'A'
@@ -605,7 +629,9 @@ value=0
                     # The entity's header uses the legacy symmetric field; the
                     # timeline spans below carry actual hit/guard defender pauses.
                     hit['hitstopFrames']=hit.pop('hitstopByOutcome')['hit']['defenderFrames']
-                    flat_projectile=[i for i,f in enumerate(projectile_action['frames']) for _ in range(f['time'])]
+                    # The complete AIR and payload were checked above. Expiry
+                    # cuts the entity age domain only, never the source clip.
+                    flat_projectile=[i for i,f in enumerate(projectile_action['frames']) for _ in range(f['time'])][:lifetime]
                     local_boxes=collision_boxes(projectile_action,1,normalize_edges=True)
                     # Core uses the first span for native spawn-tick contact and
                     # starts explicit entity ages at 1. Preserve that contract;
@@ -631,7 +657,7 @@ value=0
                         previous = binding['clips'].get('projectile_' + type_id)
                         if previous is not None and previous.get('action') != anim:
                             raise ValueError('projectile clip would overwrite another AIR action for the same projid')
-                        review.projectile(file, number_, controller, row, pid, projectile_action,
+                        review.projectile(file, number_, controller, row, pid, at, projectile_action,
                                           flat_projectile, local_boxes, shot, rectangle)
                     move['projectiles'].append(shot)
                     binding['clips']['projectile_'+type_id]={'action':anim,'loop':False,'offsetX':0,'offsetY':0}
