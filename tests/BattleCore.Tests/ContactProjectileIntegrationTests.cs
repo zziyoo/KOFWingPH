@@ -9,6 +9,7 @@ using NewKOF.BattleCore.Match;
 using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
+using NewKOF.BattleCore.Training;
 using NewKOF.Game;
 using NewKOF.O2;
 using Xunit;
@@ -17,7 +18,7 @@ using static NewKOF.BattleCore.Tests.ContactGroupContractTests;
 
 namespace NewKOF.BattleCore.Tests;
 
-public sealed class ContactProjectileIntegrationTests
+public sealed partial class ContactProjectileIntegrationTests
 {
     // Two public fighters with the same strike windows. Append separate cast and
     // reflect moves to both, without changing either fighter on disk.
@@ -50,6 +51,7 @@ public sealed class ContactProjectileIntegrationTests
         public readonly BattleStepResult[] Steps = new BattleStepResult[40];
         public readonly List<MeterFrame> Frames = new();
         private readonly FightRoster _roster;
+        private readonly MatchSession _match;
         private readonly int _seat;
 
         public Duel(JsonNode doc, int seat, bool block = false, bool hold = false, bool reflect = false,
@@ -72,6 +74,7 @@ public sealed class ContactProjectileIntegrationTests
                 });
             match.SelectFighters(_roster.Fighter(0).FighterId, _roster.Fighter(1).FighterId);
             match.StartMatch();
+            _match = match;
             var forward = seat == 0 ? Right : Left;
             for (int i = 0; i < Steps.Length; i++)
             {
@@ -109,6 +112,46 @@ public sealed class ContactProjectileIntegrationTests
         public MeterCell Cell(int i) => Frames[i].Side(_seat);
         public MeterCell Other(int i) => Frames[i].Side(1 - _seat);
 
+        public void Playback()
+        {
+            // Encode committed inputs with the facing at each step's start.
+            var p1 = new DummyRecorder();
+            var p2 = new DummyRecorder();
+            p1.StartRecording(0);
+            p2.StartRecording(0);
+            _match.RestartMatch();
+            var before = _match.CurrentBattleState!;
+            foreach (var step in Steps)
+            {
+                p1.Record(step.Input.Player1, before.Fighter(0).Facing);
+                p2.Record(step.Input.Player2, before.Fighter(1).Facing);
+                before = step.State;
+            }
+            Assert.True(p1.StartPlayback(loop: false));
+            Assert.True(p2.StartPlayback(loop: false));
+            for (int f = 0; f < Steps.Length; f++)
+            {
+                before = _match.CurrentBattleState!;
+                Assert.True(p1.TryNext(before.Fighter(0).Facing, out var left));
+                Assert.True(p2.TryNext(before.Fighter(1).Facing, out var right));
+                _match.RoundInputBuffer.Sample(left, right);
+                Assert.Equal(1, _match.Advance(FixedStepScheduler.FixedStepSeconds));
+                SameStep(Steps[f], _match.CurrentRound!.LastCommittedStep!);
+                Assert.Equal(Frames[f], Frames[Steps.Length + f]);
+            }
+            Assert.False(p1.Playing || p2.Playing);
+            Assert.True(_match.IsFrameSyncIntact);
+        }
+
+        private static void SameStep(BattleStepResult original, BattleStepResult replay)
+        {
+            Assert.Equal(original.Input, replay.Input);
+            Assert.Equal(original.Events, replay.Events);
+            Assert.Equal(original.EventAnchors, replay.EventAnchors);
+            Assert.Equal(original.ContactBoxes, replay.ContactBoxes);
+            Assert.Equal(BattleCheckpoint.Write(original.State), BattleCheckpoint.Write(replay.State));
+        }
+
         public void Replay(params int[] cuts)
         {
             foreach (int cut in cuts) ReplayFrom(cut, new TrainingMeterHistory());
@@ -121,7 +164,8 @@ public sealed class ContactProjectileIntegrationTests
             for (int f = cut + 1; f <= lastPredicted; f++)
             {
                 var step = prediction.Steps[f];
-                meter.Observe(new PresentationFrame(1, f, prediction.Steps[f - 1].State, step.State, step.Events), _roster);
+                meter.Observe(new PresentationFrame(1, f, prediction.Steps[f - 1].State, step.State, step.Events,
+                    step.EventAnchors), _roster);
             }
             Assert.Equal(prediction.Cell(cut + 1).Strike, meter.FromEnd(lastPredicted - cut - 1).Side(_seat).Strike);
             ReplayFrom(cut, meter);
@@ -139,11 +183,9 @@ public sealed class ContactProjectileIntegrationTests
             foreach (var original in Steps.Skip(cut + 1))
             {
                 var replay = simulation.Step(before, original.Input);
-                Assert.Equal(original.Events, replay.Events);
-                Assert.Equal(original.EventAnchors, replay.EventAnchors);
-                Assert.Equal(original.ContactBoxes, replay.ContactBoxes);
-                Assert.Equal(BattleCheckpoint.Write(original.State), BattleCheckpoint.Write(replay.State));
-                meter.Observe(new PresentationFrame(1, before.Frame, before, replay.State, replay.Events), _roster);
+                SameStep(original, replay);
+                meter.Observe(new PresentationFrame(1, before.Frame, before, replay.State, replay.Events,
+                    replay.EventAnchors), _roster);
                 for (int side = 0; side < 2; side++)
                 {
                     var old = Frames[before.Frame].Side(side);

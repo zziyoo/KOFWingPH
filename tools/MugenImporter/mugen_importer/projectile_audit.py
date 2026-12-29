@@ -15,7 +15,7 @@ import zipfile
 from .combat import PROJECTILE_FIELDS, archive_inputs, compile_character, decode
 from .expressions import ExpressionError, _attr_masks
 from .object_states import dead_in_helper
-from .projectile_interactions import FIXED_BOUND_FIELDS, KEY, ProjectileReview, fixed_margin, read_policy
+from .projectile_interactions import FIXED_BOUND_FIELDS, KEY, ProjectileReview, fixed_margin, priority_kind, read_policy
 from .projectile_timing import clock_terms, counted_launch, finite_prefix, launch_tick
 from .source_ir import build_ir, select_archive_positive_states
 from .source_text import source_lines
@@ -100,6 +100,9 @@ def projectile_flags(row, actions, lines, cache):
         flags.add('otherUnsupportedFields')
     if 'projpriority' in fields:
         flags.add('sourcePriority')
+        flags.add(priority_kind([v for k, v in row['entries'] if k == 'projpriority']))
+        if extras - FIXED_BOUND_FIELDS - {'projpriority'}:
+            flags.add('unsupportedBeyondPriorityAndBounds')
     if 'p2stateno' in fields:
         flags.add('targetTransfer')
     if 'edgebound' not in fields:
@@ -132,6 +135,9 @@ def projectile_flags(row, actions, lines, cache):
         flags.add('lifetimeMismatch')
     if finite_prefix(unique(row, 'projremovetime'), action):
         flags.add('finiteLifetimePrefix')
+    if ('priorityLiteral' in flags and 'multiContact' not in flags and
+            literal(row, 'projid') and 'pairedClsn2NeedsReview' in cache[action_id]):
+        flags.add('priorityPairNeedsReview')
     return flags | cache[action_id]
 
 

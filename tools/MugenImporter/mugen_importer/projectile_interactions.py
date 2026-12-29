@@ -66,8 +66,21 @@ def fixed_margin(row):
     return int(values[0])
 
 
+def priority_kind(values):
+    """Only unsigned literals fit the reviewed, single-contact points contract."""
+    if len(values) != 1:
+        return 'priorityDuplicate' if values else 'priorityMissing'
+    value, = values
+    if not re.fullmatch('[0-9]+', value):
+        return 'priorityExpression'
+    if len(value) > 10 or not 1 <= int(value) <= 64:
+        return 'priorityOutOfRange'
+    return 'priorityLiteral'
+
+
 def validate_shot(entry):
-    keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'), ('edgeBoundSource', 'countSource'))
+    keys(entry, ('state', 'projId', 'projAnim', 'clashBoxSource', 'interaction'),
+         ('edgeBoundSource', 'countSource', 'prioritySource'))
     if 'countSource' in entry:
         require(entry['countSource'] == 'ownerAtFrameStart', 'unsupported countSource')
         bounded(entry, 'projId', 1)
@@ -80,6 +93,13 @@ def validate_shot(entry):
     keys(profile, switches, ('freezeDuringSuperPause', 'clashHits', 'priority', 'maxReflections'))
     for flag in (*switches, 'freezeDuringSuperPause'):
         require(type(profile.get(flag, False)) is bool, f'{flag} must be a boolean')
+    if 'prioritySource' in entry:
+        require(entry['prioritySource'] == 'ikemenSingleHit', 'unsupported prioritySource')
+        bounded(entry, 'projId', 1)
+        require(entry['clashBoxSource'] == 'airClsn2' and profile['clashesWithProjectiles'],
+                'source priority requires paired Clsn2 and projectile clashes')
+        require('priority' not in profile and profile.get('clashHits', 1) == 1,
+                'source priority is incompatible with authored priority or multiple clash hits')
     if 'maxReflections' in profile:
         require(profile['reflectable'], 'maxReflections requires reflectable')
         bounded(profile, 'maxReflections', 1, 1200)
@@ -146,7 +166,11 @@ class ProjectileReview:
                 mapping[selector] = entry
         require(self.shots or self.responses, 'empty interaction review')
         self.states = set(self.responses) | {state for state, _ in self.shots}
-        self.track_ids = any('countSource' in entry for entry in self.shots.values())
+        self.uses_priority = any('prioritySource' in e for e in self.shots.values())
+        if self.uses_priority:
+            require(all('prioritySource' in e or not e['interaction']['clashesWithProjectiles']
+                        for e in self.shots.values()), 'mixed projectile priority rules')
+        self.track_ids = self.uses_priority or any('countSource' in entry for entry in self.shots.values())
         self.fixed_states = {state for (state, _), entry in self.shots.items() if 'edgeBoundSource' in entry}
         self.linked = receipt['linked']
         self.air = source_lines(air)
@@ -235,6 +259,10 @@ class ProjectileReview:
         edge = shot['edgeBound']
         require(0 <= edge['numerator'] <= 160 * edge['denominator'], 'edgebound outside 0..160')
         profile = shot['interaction'] = deepcopy(entry['interaction'])
+        if 'prioritySource' in entry:
+            kind = priority_kind([row['projpriority']] if 'projpriority' in row else [])
+            require(kind == 'priorityLiteral', f'{kind}: expected a literal projpriority in 1..64')
+            shot['sourcePriorityPoints'] = int(row['projpriority'])
         separate = entry['clashBoxSource'] == 'airClsn2'
         if separate:
             boxes = collision_boxes(action, 2, normalize_edges=True)
@@ -243,8 +271,8 @@ class ProjectileReview:
                         f'expected one Clsn2 per active Clsn1 and none in gaps at AIR element {index+1}')
                 require(all(abs(v) <= 8192 for b in group for v in b), f'Clsn2 exceeds bounds at AIR element {index+1}')
             require(boxes[flat[0]] == boxes[flat[1]], 'distinct spawn/age-one Clsn2 requires a spawn-span mechanism')
-            # The explicit profile also enables swept tests. Each live span
-            # carries its own exact box, including returns to Clsn2Default.
+            # Each span carries its own box, including returns to Clsn2Default.
+            # Source priority samples endpoints. Fixed priority also tests sweeps.
             profile['clashHitbox'] = rectangle(boxes[flat[0]][0])
 
         spans = []
@@ -275,8 +303,17 @@ class ProjectileReview:
             self.linked[-1].update(edgeBoundSource=entry['edgeBoundSource'], edgeBound=edge['numerator'])
         if 'countSource' in entry:
             self.linked[-1].update(countSource=entry['countSource'], spawnWhenEmpty=shot['spawnWhenEmpty'])
+        if 'prioritySource' in entry:
+            self.linked[-1].update(prioritySource=entry['prioritySource'],
+                                   sourcePriorityPoints=shot['sourcePriorityPoints'])
 
     def finish(self, fighter, binding, report):
+        for move in fighter['moves']:
+            rows = move.get('projectiles', ())
+            if (any('spawnWhenEmpty' in p for p in rows) and
+                    any('sourcePriorityPoints' in p for p in rows) and
+                    any('sourcePriorityPoints' not in p for p in rows)):
+                issue(report, 'counted projectile controllers require a single birth phase per move')
         for selector in [*self.shots, *self.responses]:
             issue(report, f'no compiled source for projectile interaction selector {selector}')
         if report['unroutedStates']:

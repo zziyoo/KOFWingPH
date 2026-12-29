@@ -415,6 +415,12 @@ public MoveDefinition(
                     $"招式 {moveId} 内投掷物类型 ID 重复：{definition.ProjectileTypeId}。", nameof(projectiles));
         }
 
+        // A count gate observes earlier controllers in source order. Splitting
+        // that list across both sides of the trade pass would change its input.
+        if (projectileCopy.Any(p => p.SpawnWhenEmpty.HasValue) &&
+            projectileCopy.Any(p => p.SourcePriorityPoints.HasValue) &&
+            projectileCopy.Any(p => !p.SourcePriorityPoints.HasValue))
+            throw new ArgumentException("Counted projectile controllers require a single birth phase per move.", nameof(projectiles));
         if (projectileCopy.Any(p => p.ReflectionHelper is not null) &&
             (projectileCopy.Length != 1 || Reversals.Count != 0 || compressProjectileFormation))
             throw new ArgumentException("Reflection helpers require a dedicated spawn slot and no reversal controllers.", nameof(projectiles));

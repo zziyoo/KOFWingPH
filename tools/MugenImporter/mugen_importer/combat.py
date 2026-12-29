@@ -424,6 +424,8 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                         selector = review.shots.get((number_, pid))
                         if review.track_ids and (not re.fullmatch('[0-9]{1,10}', row['projid']) or
                                                  not 1 <= pid <= 2147483647):
+                            if review.uses_priority:
+                                raise ValueError('source priority needs positive literal IDs for every Projectile')
                             raise ValueError('counted fighters need positive literal IDs for every Projectile')
                     # Repeated trigger keys are conjunctive. Keep the original
                     # entries and resolve the firing clock before computing Active.
@@ -459,6 +461,8 @@ def compile_character(sources, air_text, policy, fighter_id, visual_id, *, sourc
                         supported['reversaldef'] = {'reversal.attr', 'numhits', 'pausetime'}
                         if kind == 'projectile':
                             row = review.projectile_fields(number_, row, integer)
+                            if selector is not None and 'prioritySource' in selector:
+                                supported['projectile'] = PROJECTILE_FIELDS | {'projpriority'}
                     if kind not in supported: raise ValueError('unmapped controller: ' + kind)
                     unknown = set(row) - supported[kind] - metadata
                     if unknown: raise ValueError('unmapped controller fields: ' + ','.join(sorted(unknown)))

@@ -2,6 +2,8 @@
 
 本次用公开示例和合成动作复现跨系统结算。角色和名单保持原样。运行时改动全部来自两个已验证的父版本，后续增量只有测试、可选探针和本文。
 
+本文的合并核对和统计对应 `68bb1f4`。继续接入源优先点后的帧表修复、录放与迟到输入测试见[单击优先点联合验收](r17/PROJECTILE_PRIORITY_CONTACT.md)。
+
 ## 合并范围
 
 | 对象 | 提交 |
@@ -23,10 +25,11 @@
 在本候选提交运行以下命令，可核对两父及纯合并树之上的 9 个验收文件。最后一项检查要求正式代码和游戏数据与纯合并树完全一致。
 
 ```sh
-git show -s --format='%P' HEAD
-merged=$(git merge-tree --write-tree HEAD^1 HEAD^2)
-git diff --name-only "$merged" HEAD
-git diff --exit-code "$merged" HEAD -- core scripts data scenes
+candidate=68bb1f4501afeac3fe59abea9a4a6279f105f9c5
+git show -s --format='%P' "$candidate"
+merged=$(git merge-tree --write-tree "$candidate^1" "$candidate^2")
+git diff --name-only "$merged" "$candidate"
+git diff --exit-code "$merged" "$candidate" -- core scripts data scenes
 ```
 
 ## 可复现的场景

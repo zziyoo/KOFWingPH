@@ -885,6 +885,7 @@ public static partial class FighterDataLoader
                 helper.SensorTimeline is null ? null : BuildArray(helper.SensorTimeline, source,
                     path + ".reflectionHelper.sensorTimeline", BuildMoveHurtboxSpan)) : null,
             sourceProjectileId: dto.SourceProjectileId,
+            sourcePriorityPoints: dto.SourcePriorityPoints,
             spawnWhenEmpty: dto.SpawnWhenEmpty is { } rule
                 ? Enum.IsDefined(typeof(ProjectileSpawnGate), rule)
                     ? ParseEnum<ProjectileSpawnGate>(rule, source, path + ".spawnWhenEmpty")
