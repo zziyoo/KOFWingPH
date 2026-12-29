@@ -63,6 +63,7 @@ public sealed class TrainingTerryMeterTests(ITestOutputHelper output)
                 transitioned = true;
                 Assert.Equal(MeterPhase.Startup, cell.Phase);
                 Assert.Equal(0, actor.MoveElapsedFrames);
+                Assert.Equal(1, cell.Run);
             }
             state = result.State;
         }

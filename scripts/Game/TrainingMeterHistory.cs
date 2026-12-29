@@ -75,7 +75,7 @@ internal sealed class TrainingMeterHistory
         var marks = MeterMark.None;
         // Hitstop and SuperPause requests take effect on the following step. MAX
         // instead freezes the other player on the cut-in's own commit.
-        bool world = before.ScriptedPause.IsActive || before.SuperPause.Frozen(seat) ||
+        bool world = before.PendingThrow is not null || before.ScriptedPause.IsActive || before.SuperPause.Frozen(seat) ||
             (BattleSimulation.IsMaxActivationScreenFrozen(roster, after) &&
              !BattleSimulation.IsMaxActivationFreezeTick(definition, actor.MoveId, actor.MoveElapsedFrames));
         bool frozen = world || old.HitstopRemainingFrames > 0;
@@ -92,7 +92,10 @@ internal sealed class TrainingMeterHistory
         // A new entity id provides evidence that a shot was actually emitted.
         bool emitted = after.NextProjectileId > before.NextProjectileId &&
             after.Projectiles.Any(p => p.ProjectileId >= before.NextProjectileId && p.DefinitionOwner == seat);
-        bool active = !frozen && (emitted || LiveAttack(actor, after.Fighter(1 - seat), definition, move));
+        // A techable grab consumes the box immediately. Its hit or escape comes later.
+        bool grabbed = after.PendingThrow is { } pending && pending.Thrower == seat &&
+            pending.StartedFrame == frame.LogicFrame;
+        bool active = !frozen && (emitted || grabbed || LiveAttack(actor, after.Fighter(1 - seat), definition, move));
         if (LiveShot(after, roster, seat)) marks |= MeterMark.Projectile;
         foreach (var e in frame.Events)
         {
@@ -126,7 +129,9 @@ internal sealed class TrainingMeterHistory
             _ => MeterPhase.Movement
         };
         const MeterMark pauses = MeterMark.HitPause | MeterMark.WorldPause;
-        bool continuing = previous.Phase == phase && (previous.Marks & pauses) == (marks & pauses);
+        // A startup cancel can enter another startup, including a fresh instance of the same move.
+        bool continuing = (!actor.IsInMove || sameMove) && previous.Phase == phase &&
+            (previous.Marks & pauses) == (marks & pauses);
         return new MeterCell(phase, marks, continuing ? previous.Run + 1 : 1);
     }
 
@@ -221,7 +226,10 @@ internal sealed class TrainingMeterHistory
             var now = frame.StateAfter.Fighter(seat);
             ref int? ready = ref (seat == 0 ? ref _readyP1 : ref _readyP2);
             if (ready.HasValue) continue;
-            if (cell.Phase == MeterPhase.Ready) ready = current.Frame;
+            // Held Up can spend the first free tick on a jump, skipping the idle state entirely.
+            if (cell.Phase == MeterPhase.Ready ||
+                now.LogicState == FighterLogicState.PreJump && old.LogicState != FighterLogicState.PreJump)
+                ready = current.Frame;
             else if (now.IsInMove && now.MoveStartedFrame == current.Frame)
             {
                 if (old.IsInMove && (old.LogicState != FighterLogicState.Recovery ||

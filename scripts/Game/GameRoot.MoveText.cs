@@ -86,15 +86,20 @@ public sealed partial class GameRoot
         var move = row.Move;
         string Windows(string key, IReadOnlyList<MoveFrameWindow> spans) =>
             L10n.T(key) + " " + (spans.Count == 0 ? "—" : "F" + string.Join(", F", spans));
-        var cancels = new List<string>
+        // The summary column already says "—" when every condition is empty.
+        // For a conditional window keep the other gates explicit, including whiff.
+        if (row.CancelWindows.Count > 0)
         {
-            Windows("move.cancelWhiff", row.CancelWhiffWindows),
-            Windows("move.cancelHit", row.CancelHitWindows),
-            Windows("move.cancelBlock", row.CancelBlockWindows)
-        };
-        if (row.CancelReversalWindows.Count > 0)
-            cancels.Add(Windows("move.cancelReversal", row.CancelReversalWindows));
-        yield return (L10n.T("move.detail.cancel"), string.Join("   ·   ", cancels));
+            var cancels = new List<string>
+            {
+                Windows("move.cancelWhiff", row.CancelWhiffWindows),
+                Windows("move.cancelHit", row.CancelHitWindows),
+                Windows("move.cancelBlock", row.CancelBlockWindows)
+            };
+            if (row.CancelReversalWindows.Count > 0)
+                cancels.Add(Windows("move.cancelReversal", row.CancelReversalWindows));
+            yield return (L10n.T("move.detail.cancel"), string.Join("   ·   ", cancels));
+        }
 
         string conditions = string.Join("   ·   ", MoveConditions(row, fighter));
         if (conditions.Length > 0) yield return (L10n.T("move.detail.start"), conditions);
