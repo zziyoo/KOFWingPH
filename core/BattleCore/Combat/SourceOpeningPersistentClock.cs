@@ -87,8 +87,8 @@ public sealed class SourceOpeningPersistentClock
     {
         Need(_round!=null&&_roots.TryGetValue(id,out var current)&&!_bodies.ContainsKey(id),"Unproved or duplicate owned source result.");
         var c=_roots[id];
-        Need(animTime==AnimTime(anim,air)&&time>=0&&(state is 0 or 190 or 191 or 192 or 193||_walk!=null&&state==20&&ctrl||_normal!=null&&state==200&&!ctrl||_payment!=null&&state==5000&&!ctrl||_recovery!=null&&state==5001&&!ctrl)&&(ctrl==c.Ctrl||_normal!=null&&(state==200||c.State==200&&state==0)||_recovery!=null&&c.State==5001&&state==0),"Unproved source body clock result.");
-        if(frozen){Need(_payment!=null&&state==200&&c==new SourceOpeningOwnedCursor(id,c.Seat,state,time,anim,air,animTime,ctrl),"Unproved frozen root");_frozen.Add(id);}
+        Need(animTime==AnimTime(anim,air)&&time>=0&&(state is 0 or 190 or 191 or 192 or 193||_walk!=null&&state==20&&ctrl||_normal?.OwnsState(state)==true&&!ctrl||_payment!=null&&state==5000&&!ctrl||_recovery!=null&&state==5001&&!ctrl)&&(ctrl==c.Ctrl||_normal!=null&&(_normal.OwnsState(state)||_normal.OwnsState(c.State)&&state==0)||_recovery!=null&&c.State==5001&&state==0),"Unproved source body clock result.");
+        if(frozen){Need(_payment!=null&&_normal?.OwnsState(state)==true&&c==new SourceOpeningOwnedCursor(id,c.Seat,state,time,anim,air,animTime,ctrl),"Unproved frozen root");_frozen.Add(id);}
         _bodies.Add(id,new(id,c.Seat,state,time,anim,air,animTime,ctrl));
         _nextOwnedIntro|=intro;
     }
@@ -113,11 +113,11 @@ public sealed class SourceOpeningPersistentClock
         Need(snap.InitialSeed==_initialSeed&&(_initialSeed==null?snap.Seed==null:snap.Seed is >0 and <int.MaxValue)&& (snap.Tick!=0||snap.Seed==_initialSeed),"Unproved shared seed checkpoint.");
         foreach(var c in snap.Roots){
             var actor=queue.Actors.SingleOrDefault(x=>x.Id==c.Id);
-            Need(actor!=null&&actor.Slot==0&&actor.Seat==c.Seat&&queue.SourceSeats.Contains(c.Seat)&&(c.State is 5900 or 190 or 191 or 192 or 193 or 0||_walk!=null&&c.State==20||_normal!=null&&c.State==200||_payment!=null&&c.State==5000||_recovery!=null&&c.State==5001)&&c.Time>=0&&c.Time<=snap.Tick&&c.Air>=0&&c.Air<=snap.Tick&&c.AnimTime==AnimTime(c.Anim,c.Air)&&(!c.Ctrl||(c.State==0||_walk!=null&&c.State==20)&&snap.Intro==0),"Unproved owned root cursor checkpoint.");
+            Need(actor!=null&&actor.Slot==0&&actor.Seat==c.Seat&&queue.SourceSeats.Contains(c.Seat)&&(c.State is 5900 or 190 or 191 or 192 or 193 or 0||_walk!=null&&c.State==20||_normal?.OwnsState(c.State)==true||_payment!=null&&c.State==5000||_recovery!=null&&c.State==5001)&&c.Time>=0&&c.Time<=snap.Tick&&c.Air>=0&&c.Air<=snap.Tick&&c.AnimTime==AnimTime(c.Anim,c.Air)&&(!c.Ctrl||(c.State==0||_walk!=null&&c.State==20)&&snap.Intro==0),"Unproved owned root cursor checkpoint.");
             if(snap.Tick==0)Need(c.State==5900&&c.Time==0&&c.Anim==0&&c.Air==0&&!c.Ctrl&&snap.Intro==_initialIntro&&!snap.OwnedIntro,"Invalid initial root clock.");
             else {
-                Need((c.Time>0||_payment!=null&&c.State==5000)&&c.Air>0&&c.Ctrl==(snap.Intro==0&&c.State!=200&&c.State!=5000&&c.State!=5001)&&c.State!=5900,"Unproved committed source clock.");
-                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200=>_normal!=null&&c.Anim==200&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_thaw?13:_freeze?11:1)&&c.Anim==5000&&c.Air==1),5001=>_recovery!=null&&!c.Ctrl&&c.Time is >=1 and <=10&&(c.Time<=5?c.Anim==5000&&c.Air==c.Time:c.Anim==5005&&c.Air==c.Time-5),_=>false},"Unproved committed source state/AIR identity.");
+                Need((c.Time>0||_payment!=null&&c.State==5000)&&c.Air>0&&c.Ctrl==(snap.Intro==0&&_normal?.OwnsState(c.State)!=true&&c.State!=5000&&c.State!=5001)&&c.State!=5900,"Unproved committed source clock.");
+                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200 or 205=>_normal?.OwnsState(c.State)==true&&c.Anim==c.State&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_thaw?13:_freeze?11:1)&&c.Anim==5000&&c.Air==1),5001=>_recovery!=null&&!c.Ctrl&&c.Time is >=1 and <=10&&(c.Time<=5?c.Anim==5000&&c.Air==c.Time:c.Anim==5005&&c.Air==c.Time-5),_=>false},"Unproved committed source state/AIR identity.");
                 _=AdvanceAir(c.Anim,c.Air); // finite AIR cursor range check, no mutation
             }
         }

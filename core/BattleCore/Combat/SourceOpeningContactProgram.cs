@@ -42,6 +42,23 @@ public sealed class SourceOpeningContactProgram
         Need(rows.Length==7&&rows.Select(x=>x.GetProperty("site").GetInt32()).SequenceEqual(Enumerable.Range(0,7))&&air.SequenceEqual(new[]{1,4}),"Unproved receiver source clock.");
         return new(actions,con.GetProperty("attack").GetInt32(),con.GetProperty("defence").GetInt32(),con.GetProperty("airjuggle").GetInt32(),rows,air);
     }
+    public SourceOpeningContactProgram WithNearLight(byte[] bytes)
+    {
+        Need(!NearLightLinked&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==SourceGroundNormalBodyProgram.Fingerprint,"Unreviewed near light geometry product.");
+        using var doc=JsonDocument.Parse(bytes);var raw=doc.RootElement.GetProperty("actions").GetProperty("205");
+        var times=raw.GetProperty("times").EnumerateArray().Select(v=>v.GetInt32()).ToArray();
+        Need(times.SequenceEqual(_actions[200].Select(f=>f.Time)),"Unproved near light AIR timing.");
+        var lines=raw.GetProperty("geometry").EnumerateArray().ToArray();
+        SourceOpeningContactBox[] Boxes(int f,string kind)=>lines.Where(x=>x.GetProperty("before_frame").GetInt32()==f&&x.GetProperty("source").GetString()!.StartsWith(kind+"[",StringComparison.OrdinalIgnoreCase)).Select(x=>{
+            var v=x.GetProperty("source").GetString()!.Split('=')[1].Split(',').Select(t=>float.Parse(t.Trim(),System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            Need(v.Length==4&&v.All(float.IsFinite)&&v[0]<v[2]&&v[1]<v[3],"Unproved near light AIR rectangle.");
+            return new SourceOpeningContactBox(v[0],v[1],v[2],v[3]);
+        }).ToArray();
+        var actions=new Dictionary<int,Frame[]>(_actions);
+        actions.Add(205,times.Select((time,i)=>new Frame(time,Boxes(i,"Clsn1"),Boxes(i,"Clsn2"))).ToArray());
+        Need(actions[205].Select(f=>f.Attack.Length).SequenceEqual(new[]{0,1,0})&&actions[205].All(f=>f.Hurt.Length==2),"Unproved near light geometry shape.");
+        return new(actions,_attack,_defence,_juggle,_receiverRows,_receiverAir);
+    }
     internal Dictionary<int,int> ReceiverElements(int air)=>Enumerable.Range(1,_receiverAir.Length).ToDictionary(i=>i,i=>air-_receiverAir.Take(i-1).Sum());
     internal int ReceiverAnimTime(int air){Need(air>=0&&air<=_receiverAir.Sum(),"Unproved receiver AIR");return air-_receiverAir.Sum();}
     internal SourceOpeningOwnedCursor RunReceiver(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningContactPending h,int facing,int peerFacing,bool thaw=false)
@@ -78,14 +95,15 @@ public sealed class SourceOpeningContactProgram
         Need(anim==5000&&fired.SequenceEqual(transfer?new[]{3,5}:new[]{c.Time==0?0:3}),"Unproved source receiver selection.");
         return c with{State=transfer?5001:c.State,Time=transfer?0:c.Time,Anim=anim,Air=0,AnimTime=ReceiverAnimTime(0)};
     }
-    public void RequireContinuationRange(float distance)=>Need(float.IsFinite(distance)&&distance>46&&distance<230&&distance!=79,"Unproved continuous normal distance.");
-    public void RequireApproach(float distance)=>Need(float.IsFinite(distance)&&distance>46&&distance<79,"Unproved contact-capable far normal distance.");
+    internal bool NearLightLinked=>_actions.ContainsKey(205);
+    public void RequireContinuationRange(float distance)=>Need(float.IsFinite(distance)&&distance>(NearLightLinked?35:46)&&distance<230&&distance!=79,"Unproved continuous normal distance.");
+    public void RequireApproach(float distance)=>Need(float.IsFinite(distance)&&distance>(NearLightLinked?35:46)&&distance<79,"Unproved contact-capable far normal distance.");
     private (Frame Frame,int Index) Find(int anim,int air){Need(_actions.TryGetValue(anim,out var ar)&&air>=0,"Unproved contact AIR position.");int at=0;for(int i=0;i<ar!.Length;i++){at+=ar[i].Time;if(air<at||i==ar.Length-1&&air==at)return(ar[i],i);}throw new ArgumentException("Unproved contact animation elapsed time.");}
     private static SourceOpeningContactBox World(SourceOpeningContactBox b,float x,int facing)=>facing==1?b with{Left=x+b.Left,Right=x+b.Right}:b with{Left=x-b.Right,Right=x-b.Left};
     private static bool Intersects(SourceOpeningContactBox a,SourceOpeningContactBox b)=>a.Left<b.Right&&a.Right>b.Left&&a.Top<b.Bottom&&a.Bottom>b.Top;
     internal SourceOpeningContactPending? Detect(int tick,SourceOpeningOwnedCursor[] during,SourceOpeningGraphRoot[] roots,SourceOrderedQueueSnapshot queue,bool continuation=false)
     {
-        var attack=during.SingleOrDefault(c=>c.State==200);if(attack==null)return null;
+        var attack=during.SingleOrDefault(c=>SourceOpeningNormalProgram.IsLightState(c.State,NearLightLinked));if(attack==null)return null;
         int a=attack.Seat,d=1-a;var defend=during[d];var hit=roots[a].Normal!.HitDef;
         float ax=roots[a].Motion!.X,dx=roots[d].Motion!.X;if(continuation)RequireContinuationRange(Math.Abs(dx-ax));else RequireApproach(Math.Abs(dx-ax));
         Need(defend.State==0&&defend.Ctrl&&(continuation?roots[a].Life>0&&roots[d].Life>0:roots[a].Life==1000&&roots[d].Life==1000&&roots[a].Power==0&&roots[d].Power==0)&&roots[a].Motion!.Vx==0&&roots[d].Motion!.Vx==0,"Unproved standing unguarded contact domain.");
@@ -112,9 +130,9 @@ public sealed class SourceOpeningContactProgram
     {
         Need(p!=null&&p.Tick==frame-1&&p.AttackerSeat is 0 or 1&&p.ReceiverSeat==1-p.AttackerSeat&&!p.Paid&&p.GetHitPending&&p.ReceiverState==5000&&p.HitId==10&&p.HitCount==1&&p.MoveContact==1,"Foreign source pending-contact frontier.");
         var cursor=g.Session.Persistent!.Roots;var a=cursor[p.AttackerSeat];var d=cursor[p.ReceiverSeat];var queue=g.Session.Session.Queue;
-        Need(a.Id==p.AttackerId&&d.Id==p.ReceiverId&&a.State==200&&!a.Ctrl&&d.State==5000&&!d.Ctrl&&d.Time==0&&g.Roots[p.ReceiverSeat].PreviousState==0&&queue.Actors.Single(x=>x.Id==a.Id).Move==SourceOrderedActorQueue.Attack&&queue.Actors.Single(x=>x.Id==d.Id).Move==SourceOrderedActorQueue.Hurt,"Unproved native committed contact roots.");
+        Need(a.Id==p.AttackerId&&d.Id==p.ReceiverId&&SourceOpeningNormalProgram.IsLightState(a.State,g.GroundBodyProgram==SourceOpeningNormalProgram.NearLightFingerprint)&&!a.Ctrl&&d.State==5000&&!d.Ctrl&&d.Time==0&&g.Roots[p.ReceiverSeat].PreviousState==0&&queue.Actors.Single(x=>x.Id==a.Id).Move==SourceOrderedActorQueue.Attack&&queue.Actors.Single(x=>x.Id==d.Id).Move==SourceOrderedActorQueue.Hurt,"Unproved native committed contact roots.");
         var h=g.Roots[p.AttackerSeat].Normal!.HitDef!;Need(h!=null&&p.HitDef!=null&&p.HitDef.Attr==h.Attr&&p.HitDef.HitFlag==h.HitFlag&&p.HitDef.GuardFlag==h.GuardFlag&&p.HitDef.Damage==h.Damage&&p.HitDef.GuardDamage==h.GuardDamage&&p.HitDef.GetPower==h.GetPower&&p.HitDef.GivePower==h.GivePower&&p.HitDef.Pause!=null&&p.HitDef.Pause.SequenceEqual(h.Pause)&&p.HitDef.GuardPause!=null&&p.HitDef.GuardPause.SequenceEqual(h.GuardPause)&&p.HitDef.GroundType==h.GroundType&&p.HitDef.Slide==h.Slide&&p.HitDef.HitTime==h.HitTime&&p.HitDef.GroundVel!=null&&p.HitDef.GroundVel.SequenceEqual(h.GroundVel)&&p.HitDef.AirVel!=null&&p.HitDef.AirVel.SequenceEqual(h.AirVel)&&p.HitDef.Id==h.Id&&p.PendingDamage>0&&p.PendingDamage<g.Roots[p.ReceiverSeat].Life&&p.PendingAttackerPower==h.GetPower&&p.PendingReceiverPower==h.GivePower&&p.AttackerHitPause==h.Pause[0]&&p.HitPauseBeforeTick==h.Pause[0]+1&&p.ReceiverHitPause==0&&p.ReceiverHitShake==h.Pause[1]&&p.ReceiverHitTime==h.HitTime+1&&p.ReceiverSlide==h.Slide&&p.ReceiverGroundType==h.GroundType&&p.ReceiverAnimType==0&&p.ReceiverHitVelX==h.GroundVel[0]*(p.AttackerSeat==0?-1:1)&&p.ReceiverHitVelY==h.GroundVel[1]&&p.TargetJuggle==30&&p.Targets!=null&&p.Targets.SequenceEqual(new[]{d.Id})&&p.HitDefTargets!=null&&p.HitDefTargets.SequenceEqual(new[]{d.Id})&&p.TargetedBy is {Length:1}&&p.TargetedBy[0]!=null&&p.TargetedBy[0].SequenceEqual(new[]{a.Id,30}),"Unproved source contact ledger.");
-        Need(p.Geometry!=null&&p.Geometry.AttackAnim==200&&p.Geometry.AttackAnim==a.Anim&&p.Geometry.AttackAir==3&&p.Geometry.AttackAir==a.Air-1&&p.Geometry.AttackFrame==1&&p.Geometry.ReceiverAnim is 0 or 1&&p.Geometry.ReceiverAnim==d.Anim&&p.Geometry.ReceiverAir==d.Air-1&&p.Geometry.ReceiverFrame==Math.Min(7,p.Geometry.ReceiverAir/(p.Geometry.ReceiverAnim==0?6:5))&&p.Geometry.AttackLocal!=null&&p.Geometry.ReceiverLocal!=null&&p.Geometry.AttackLocal.SequenceEqual(new[]{new SourceOpeningContactBox(4,-88,59,-73)})&&p.Geometry.ReceiverLocal.SequenceEqual(new[]{new SourceOpeningContactBox(-20,-88,19,-1),new SourceOpeningContactBox(-8,-104,15,-81)})&&p.Geometry.AttackWorld!=null&&p.Geometry.ReceiverWorld!=null&&p.Geometry.AttackWorld.SequenceEqual(p.Geometry.AttackLocal.Select(x=>World(x,g.Roots[p.AttackerSeat].Motion!.X,p.AttackerSeat==0?1:-1)))&&p.Geometry.ReceiverWorld.SequenceEqual(p.Geometry.ReceiverLocal.Select(x=>World(x,g.Roots[p.ReceiverSeat].Motion!.X,p.ReceiverSeat==0?1:-1)))&&p.Geometry.AttackWorld.Any(x=>p.Geometry.ReceiverWorld.Any(y=>Intersects(x,y)))&&float.IsFinite(p.AttackMultiplier)&&p.AttackMultiplier>0&&float.IsFinite(p.FinalDefense)&&p.FinalDefense>0,"Unproved terminal contact geometry.");
+        Need(p.Geometry!=null&&SourceOpeningNormalProgram.IsLightState(p.Geometry.AttackAnim,g.GroundBodyProgram==SourceOpeningNormalProgram.NearLightFingerprint)&&p.Geometry.AttackAnim==a.Anim&&a.Anim==a.State&&p.Geometry.AttackAir==3&&p.Geometry.AttackAir==a.Air-1&&p.Geometry.AttackFrame==1&&p.Geometry.ReceiverAnim is 0 or 1&&p.Geometry.ReceiverAnim==d.Anim&&p.Geometry.ReceiverAir==d.Air-1&&p.Geometry.ReceiverFrame==Math.Min(7,p.Geometry.ReceiverAir/(p.Geometry.ReceiverAnim==0?6:5))&&p.Geometry.AttackLocal!=null&&p.Geometry.ReceiverLocal!=null&&p.Geometry.AttackLocal.SequenceEqual(new[]{p.Geometry.AttackAnim==205?new SourceOpeningContactBox(3,-91,49,-67):new SourceOpeningContactBox(4,-88,59,-73)})&&p.Geometry.ReceiverLocal.SequenceEqual(new[]{new SourceOpeningContactBox(-20,-88,19,-1),new SourceOpeningContactBox(-8,-104,15,-81)})&&p.Geometry.AttackWorld!=null&&p.Geometry.ReceiverWorld!=null&&p.Geometry.AttackWorld.SequenceEqual(p.Geometry.AttackLocal.Select(x=>World(x,g.Roots[p.AttackerSeat].Motion!.X,p.AttackerSeat==0?1:-1)))&&p.Geometry.ReceiverWorld.SequenceEqual(p.Geometry.ReceiverLocal.Select(x=>World(x,g.Roots[p.ReceiverSeat].Motion!.X,p.ReceiverSeat==0?1:-1)))&&p.Geometry.AttackWorld.Any(x=>p.Geometry.ReceiverWorld.Any(y=>Intersects(x,y)))&&float.IsFinite(p.AttackMultiplier)&&p.AttackMultiplier>0&&float.IsFinite(p.FinalDefense)&&p.FinalDefense>0,"Unproved terminal contact geometry.");
         int expected=checked((int)Math.Round(Math.Clamp(h.Damage*((double)p.AttackMultiplier/p.FinalDefense),1,g.Roots[p.ReceiverSeat].Life),MidpointRounding.AwayFromZero));Need(p.PendingDamage==expected&&p.AttackMultiplier==g.Roots[p.AttackerSeat].AttackMul[0]&&p.FinalDefense==(g.Roots[p.ReceiverSeat].DefenseDelay?1f:g.Roots[p.ReceiverSeat].Defense),"Unproved pending damage arithmetic or delayed defense.");
     }
 }

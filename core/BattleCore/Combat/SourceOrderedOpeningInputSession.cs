@@ -60,6 +60,8 @@ public sealed class SourceOrderedOpeningInputSession
     internal IReadOnlyDictionary<int,int> OwnedElements(SourceOpeningOwnedCursor c)=>_persistent!.Elements(c);
     internal bool WalkLinked=>_persistent?.Walk!=null;
     internal bool NormalLinked=>_persistent?.Normal!=null;
+    internal bool NearNormalLinked=>_persistent?.Normal?.NearLightLinked==true;
+    internal bool OwnsNormal(int state)=>_persistent?.Normal?.OwnsState(state)==true;
     private bool Shared=>_persistent?.Shared==true;
     private int Seed(int observed)=>_persistent?.RequireSeed(observed)??observed;
     private SourceOpeningOwnedCursor Peer(int seat)=>_persistent!.Peer(seat);
@@ -172,7 +174,7 @@ public sealed class SourceOrderedOpeningInputSession
     internal (SourceOpeningNormalReceipt Normal,SourceOpeningStandingReceipt? Standing) RunNormal(int id,SourceOpeningNormalState state,string peerMove,float distance,
         Func<SourceOpeningBank,SourceOpeningOwnedCursor,int,SourceOpeningStandingFacts> standFacts,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false,int moveContact=0,int facing=1)
     {
-        Need(_executing&&NormalLinked&&(!alreadyPaid||FreezeLinked&&(hitpause||ThawLinked))&&_negative1.TryGetValue(id,out var prior)&&prior.State==200&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
+        Need(_executing&&NormalLinked&&(!alreadyPaid||FreezeLinked&&(hitpause||ThawLinked))&&_negative1.TryGetValue(id,out var prior)&&OwnsNormal(prior.State)&&_negative1Consumed.Add(id),"Unproved owned normal source boundary.");
         var a=Queue.Current(id);var c=_persistent!.Current(id);var configs=Queue.LiveHelpers(a.Seat,40000);Need(configs.Length==1,"Unproved normal config authority.");
         int config0=BodyState(configs[0].Id).Vars[0];string move=a.Move==SourceOrderedActorQueue.Attack?"A":"I";
         var n=_persistent.Normal!.Run(c,_negative1[id],state,config0,peerMove,distance,move,contact,hitpause,alreadyPaid,moveContact,RecoveryLinked,ContinuationLinked,facing);
@@ -222,7 +224,7 @@ public sealed class SourceOrderedOpeningInputSession
         }
         Need(Shared||facts.PeerAuthor=="TightRiam"&&facts.PeerMarker78441==null,"Unproved external peer -3 domain.");
         if(Shared){var peer=Peer(facts.Seat);Need(facts.PeerAuthor=="ikaruga"&&facts.PeerState==peer.State&&facts.P2State==peer.State,"Observed -3 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),PeerState=peer.State,P2State=peer.State};}
-        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked,RecoveryLinked);
+        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked,RecoveryLinked,NearNormalLinked);
         _persistent?.CommitSeed(result.Seed);
         var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
         _negative3.Add(id,internalResult);

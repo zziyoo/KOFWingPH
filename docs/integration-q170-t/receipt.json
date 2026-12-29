@@ -1,0 +1,165 @@
+{
+  "parent": "1795b715a6690f546c8c929fa99a8eda083e7350",
+  "states": [
+    200,
+    205
+  ],
+  "completePackageClosure": 0,
+  "nearNative": {
+    "body": {
+      "bodyPassesObserved": 48,
+      "bodyOnceWrites": 2,
+      "bodyRefusals": 57
+    },
+    "host": {
+      "frames": 826,
+      "draws": 4902,
+      "actors": 10334,
+      "rootPasses": 1652,
+      "bodyPasses": 7028,
+      "standPasses": 324,
+      "winPasses": 424,
+      "hudPasses": 0,
+      "grants": 4,
+      "resets": 4,
+      "walkPasses": 24,
+      "walkEntries": 2,
+      "walkReturns": 2,
+      "normalPasses": 48,
+      "normalEntries": 2,
+      "normalReturns": 2,
+      "normalHitDefs": 2,
+      "normalGuard": 36,
+      "normalSounds": 3,
+      "normalDraws": 2,
+      "contactEntries": 2,
+      "contactRejects": 862,
+      "nativeNextPayments": 2,
+      "refused": 882,
+      "receipts": [
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "515C610FCAA90570EB0A57A0CDDA7BB5E7867A1350090D480F2A95D585B89EF0"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "8472C5650FE3E98E0B9D9793843518783987EEDF4F333D168F4814C0BC76E517"
+        }
+      ]
+    },
+    "selection": {
+      "site": 66,
+      "threshold": 16,
+      "nativeBodyX": 11.984375,
+      "nativeSelectionTick": 323,
+      "nativeContactTick": 326
+    },
+    "nearContacts": [
+      {
+        "seat": 0,
+        "rawHitDefDamage": 28,
+        "lifePaid": 22,
+        "attackerPower": 46,
+        "receiverPower": 15
+      },
+      {
+        "seat": 1,
+        "rawHitDefDamage": 38,
+        "lifePaid": 30,
+        "attackerPower": 46,
+        "receiverPower": 15
+      }
+    ]
+  },
+  "farNative": {
+    "body": {
+      "bodyPassesObserved": 85,
+      "bodyOnceWrites": 3,
+      "bodyRefusals": 76
+    },
+    "host": {
+      "frames": 828,
+      "draws": 4884,
+      "actors": 10363,
+      "rootPasses": 1656,
+      "bodyPasses": 7048,
+      "standPasses": 414,
+      "winPasses": 428,
+      "hudPasses": 0,
+      "grants": 4,
+      "resets": 4,
+      "walkPasses": 20,
+      "walkEntries": 3,
+      "walkReturns": 3,
+      "normalPasses": 85,
+      "normalEntries": 4,
+      "normalReturns": 4,
+      "normalHitDefs": 7,
+      "normalGuard": 61,
+      "normalSounds": 5,
+      "normalDraws": 4,
+      "contactEntries": 3,
+      "contactRejects": 1307,
+      "nativeNextPayments": 3,
+      "refused": 1327,
+      "receipts": [
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "0721299DEBBBD5BA070A72400C90FCC4371F55DBE54D7347364A799623FBAD76"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "F194E4F557E30EBC2861AA925AA161CD352B65D22C1217C38D61DAB03C36522D"
+        }
+      ]
+    }
+  },
+  "legacyQ166SubsetExact": true,
+  "legacyQ167Isolated": [
+    {
+      "scenes": 18,
+      "states": [
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245
+      ],
+      "count": 664,
+      "hitCount": 20,
+      "returns": 18,
+      "sounds": 27,
+      "replays": 664,
+      "bankComparisons": 66400
+    },
+    {
+      "syntheticAlternateAnimations": 2,
+      "refused": 10
+    },
+    {
+      "syntheticWhiffStates": 8,
+      "whiffBodies": 192,
+      "whiffHitDefs": 43
+    }
+  ],
+  "legacyQ169ByteIdentical": true,
+  "legacyQ167ByteIdentical": true,
+  "core": {
+    "total": 7076,
+    "passed": 6935,
+    "historicalFailures": 115,
+    "skipped": 26,
+    "testNameOutcomeMultisetEqualsQ169": true
+  }
+}

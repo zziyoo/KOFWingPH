@@ -21,12 +21,16 @@ public sealed class SourceOpeningNormalProgram
     private readonly JsonElement[] _rows;private readonly JsonElement _payload;private readonly int[] _times;private readonly float _reach;
     public int GuardDist{get;}
     private SourceGroundNormalBodyProgram? _groundBody;
-    internal string? GroundBodyFingerprint=>_groundBody==null?null:SourceGroundNormalBodyProgram.Fingerprint;
-    public SourceOpeningNormalProgram WithGroundBody(byte[] product)
+    public const string NearLightFingerprint=SourceGroundNormalBodyProgram.Fingerprint+":near-light-v1";
+    internal bool NearLightLinked{get;private init;}
+    internal string? GroundBodyFingerprint=>_groundBody==null?null:NearLightLinked?NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint;
+    internal bool OwnsState(int n)=>n==200||NearLightLinked&&n==205;
+    internal static bool IsLightState(int n,bool near)=>n==200||near&&n==205;
+    public SourceOpeningNormalProgram WithGroundBody(byte[] product,bool nearLight=false)
     {
         Need(_groundBody==null,"Source normal body already linked.");
         // Preserve the independently pinned original geometry, AIR and collision host.
-        return new(_rows,_payload,_times,_reach,GuardDist){_groundBody=SourceGroundNormalBodyProgram.Parse(product,SourceGroundNormalBodyProgram.Fingerprint)};
+        return new(_rows,_payload,_times,_reach,GuardDist){_groundBody=SourceGroundNormalBodyProgram.Parse(product,SourceGroundNormalBodyProgram.Fingerprint),NearLightLinked=nearLight};
     }
     private SourceOpeningNormalProgram(JsonElement[] rows,JsonElement payload,int[] times,float reach,int guard){_rows=rows;_payload=payload;_times=times;_reach=reach;GuardDist=guard;}
     static void Need(bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
@@ -55,7 +59,7 @@ public sealed class SourceOpeningNormalProgram
         Need(p["sparkno"]=="s6000+ifelse(var(40),3,0)"&&var40==0,"Unproved source spark selector");
         return 6000+(var40!=0?3:0);
     }
-    public bool OwnsAir(int anim)=>anim==200;
+    public bool OwnsAir(int anim)=>OwnsState(anim);
     public int Count=>_times.Length;
     public int ElemTime(int air,int n){Need(air is >=0 and <=12&&n>=1&&n<=Count,"Unproved normal AIR.");return air-_times.Take(n-1).Sum();}
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
@@ -63,16 +67,16 @@ public sealed class SourceOpeningNormalProgram
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
     internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false,int moveContact=0,bool recovery=false,bool continuation=false,int facing=1)
     {
-        Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||(hitpause||alreadyPaid)&&peerMove=="H")&&state.Entries>=0&&state.Entries<=(continuation?2:1)&&state.Draws==state.Entries,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else if(recovery&&alreadyPaid)Need(float.IsFinite(distance)&&distance>46&&distance<160,"Unproved recovery separation.");else if(continuation)contact.RequireContinuationRange(distance);else contact.RequireApproach(distance);
-        bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries<(continuation?2:1):c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries>=1,"Unproved actual normal entry/clock.");
-        var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
+        Need(OwnsState(n.State)&&n.Bank.Vars[59]==-1&&(peerMove=="I"||(hitpause||alreadyPaid)&&peerMove=="H")&&state.Entries>=0&&state.Entries<=(continuation?2:1)&&state.Draws==state.Entries,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else if(recovery&&alreadyPaid)Need(float.IsFinite(distance)&&distance>(NearLightLinked?35:46)&&distance<160,"Unproved recovery separation.");else if(continuation)contact.RequireContinuationRange(distance);else contact.RequireApproach(distance);
+        bool entry=!OwnsState(c.State);Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries<(continuation?2:1):c.State==n.State&&!c.Ctrl&&n.Time==c.Time&&state.Entries>=1,"Unproved actual normal entry/clock.");
+        var before=entry?c with{State=n.State,Time=0,Anim=n.State,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
         Need((state.BodyOnce!=null)==(_groundBody!=null),"Foreign source body persistence binding.");
         if(entry){state=state with{Entries=state.Entries+1,HitDef=null,BodyOnce=_groundBody==null?null:[]};move="A";}
         if(_groundBody!=null){
             // Q169 links the generic source body into the already differential-
             // verified State 200 scheduler, without widening selection, collision
             // or receiver eligibility to the seven not-yet-linked bodies.
-            Need(continuation&&facing is -1 or 1&&before.State==200&&before.Anim==200,"Unlinked general normal host domain.");
+            Need(continuation&&facing is -1 or 1&&OwnsState(before.State)&&before.Anim==before.State,"Unlinked general normal host domain.");
             var r=_groundBody.Run(new(before.State,before.Time,before.Anim,before.Air,move,facing,n.Seed,n.Bank,config0,2,peerMove,hitpause,moveContact,moveContact,0,0,state.BodyOnce!));
             Need(r.Anim==before.Anim&&r.Air==before.Air&&r.PositionDelta==0&&r.Contact==moveContact&&r.Hit==moveContact&&r.Guarded==0&&r.Reversed==0&&r.RngDraws.Length==(entry?1:0),"Unproved source 200 body successor.");
             var hitDefs=r.Hits.Select(h=>h.Definition).ToArray();

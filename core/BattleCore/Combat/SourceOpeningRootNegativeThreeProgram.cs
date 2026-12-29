@@ -35,10 +35,10 @@ public sealed class SourceOpeningRootNegativeThreeProgram
         return new(rows);
     }
     public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f)=>Run(f,false);
-    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false,bool thaw=false,bool recovery=false)
+    public SourceOpeningNegativeThreeReceipt Run(SourceOpeningNegativeThreeFacts f,bool walk,bool normal=false,bool payment=false,bool thaw=false,bool recovery=false,bool nearNormal=false)
     {
         ArgumentNullException.ThrowIfNull(f);
-        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&f.State==200||payment&&f.State==5000||recovery&&f.State==5001)
+        Need(f.Id>0&&f.Seat is 0 or 1&&f.Owner==f.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||walk&&f.State==20||normal&&SourceOpeningNormalProgram.IsLightState(f.State,nearNormal)||payment&&f.State==5000||recovery&&f.State==5001)
             &&f.Time>=0&&f.Phase is >=0 and <=2&&f.Alive&&(!f.Hitpause||payment)&&f.Type=="S"&&(f.Move=="I"||normal&&f.Move=="A"||payment&&f.Move=="H")&&f.Y==0
             &&f.NumEnemy==1&&(payment?f.NumTarget==f.Target10&&f.Target10 is 0 or 1:f.NumTarget==0&&f.Target10==0)&&(StringComparer.OrdinalIgnoreCase.Equals(f.PeerAuthor,"TightRiam")||f.PeerAuthor=="ikaruga")
             &&f.Seed>0&&f.Seed<int.MaxValue&&f.Bank.Vars.Length==60&&f.Bank.Floats.Length==40&&f.Bank.Floats.All(float.IsFinite)
