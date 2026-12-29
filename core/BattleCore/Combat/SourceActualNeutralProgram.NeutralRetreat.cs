@@ -195,7 +195,7 @@ public sealed partial class SourceActualNeutralProgram
                             expected=lib.Reply.Advance(expected,d.Facing,lib.AirNormal!,null);
                     }
                     else expected=expected with{Pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null)};
-                    if(proof?.Running==true)proof=intercept!.CheckContact(proof,expected,t,a.Facing,null);
+                    if(proof?.Running==true)proof=intercept!.CheckContact(proof,ref expected,t,a.Facing,null);
                     var pose=expected.Pose;
                     expected=expected with{Pose=pose,Voice=t-expected.Boundary.Frame>=2?chase!.Hit!.Voice:expected.Voice};
                     state=pose.State;

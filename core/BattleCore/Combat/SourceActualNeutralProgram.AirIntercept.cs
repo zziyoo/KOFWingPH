@@ -28,6 +28,8 @@ public sealed record SourceReplyImpact(SourceActualContactBoundary Boundary,int 
 public sealed record SourceReplyRun(int First,int Second=-1,int Back=-1,SourceRunPose? Body=null,
     SourceReplyImpact? Impact=null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceAirPush? Push {get;init;}
     internal bool Running=>Second>=0 && Impact is not {Returned:>=0};
     internal bool ValidHistory(SourceActualNeutralHostState h)
     {
@@ -60,6 +62,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class InterceptLibrary
     {
+        internal AirGroundBodies? Bodies;
         internal readonly int Site,Window,Release;
         private readonly int _site,_priority,_damage,_pause,_shake,_slide,_time,_gain,_give;
         private readonly uint _speed;
@@ -136,7 +139,7 @@ public sealed partial class SourceActualNeutralProgram
                 bool complete=false;
                 for(int i=before.First+1;i<=frame;i++)clock=clock.Advance(i,i==frame && forward,false,out complete);
                 int elapsed=frame-before.First;
-                if(elapsed>6 || back || forward && (!complete || elapsed<3 || hit.Reply==null && !ReplyWindow(p)))
+                if(elapsed>6 || back || forward && (!complete || elapsed<(Bodies==null?3:2) || hit.Reply==null && !ReplyWindow(p)))
                     throw new ArgumentException("Unproved double forward.");
                 return forward?before with{Second=frame}:before;
             }
@@ -215,7 +218,7 @@ public sealed partial class SourceActualNeutralProgram
                 Vx=motion.VelocityAfterX,Time=p.Time+1,AirTime=p.AirTime+1}};
         }
 
-        internal SourceReplyRun CheckContact(SourceReplyRun run,SourceAirImpact hit,int frame,int facing,ActualRunTrace? trace)
+        internal SourceReplyRun CheckContact(SourceReplyRun run,ref SourceAirImpact hit,int frame,int facing,ActualRunTrace? trace)
         {
             if(!run.Running || run.Impact!=null)return run;
             if(hit.Pose.State!=600 || hit.Reply is not {Active:true} r || r.Attack!.HitDefSite!=_site)
@@ -226,8 +229,13 @@ public sealed partial class SourceActualNeutralProgram
             var hurt=_air[p.Animation];
             int ai=Element(attack,r.Age-1),hi=Element(hurt,p.AirTime-1);
             int seat=facing==1?1:0;
-            float x=F(r.X),z=F(p.X);
-            if((x-z)*facing<_runner.SourceFront+_fighter.SourceFront)
+            if(Bodies!=null)
+            {
+                run=Bodies.Resolve(run,ref hit,frame,facing,attack,ai,hurt,hi);
+                p=run.Body!;
+            }
+            float x=F(hit.Pose.X),z=F(p.X);
+            if((x-z)*facing<(Bodies?.Fronts??_runner.SourceFront+_fighter.SourceFront))
                 throw new ArgumentException("Unlinked intercept body push.");
             for(int i=0;i<attack.Attack[ai].Length;i++)
             for(int j=0;j<hurt.Hurt[hi].Length;j++)

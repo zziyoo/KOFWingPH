@@ -135,7 +135,14 @@ public sealed partial class SourceActualNeutralProgram
         if(reply && p.Hit?.Reply?.Press!=tick)throw new ArgumentException("Aerial reply declined.");
         if(sprint!=null)
         {
-            var run=actor._launch!.Intercept!.CheckContact(sprint.Data,p.Hit!,tick,a.Facing,trace);
+            var flight=p.Hit!;
+            var run=actor._launch!.Intercept!.CheckContact(sprint.Data,ref flight,tick,a.Facing,trace);
+            if(run.Push is {} push && push.Frame==tick)
+            {
+                // Run.Push owns this displacement. Sequence.Push replays ground walking only.
+                a=a with{PositionX=run.Body!.X};
+                d=d with{PositionX=flight.Pose.X};
+            }
             if(run.Impact is {Age:0} strike)
             {
                 if(PriorDamage(a)+strike.Damage>=actor.SourceLife || ContactCount(a)>=actor.MixedLimit)
@@ -148,12 +155,15 @@ public sealed partial class SourceActualNeutralProgram
                 d=d with{Power=PriorPower(d)+paid.Gain};
                 a=a with{Power=PriorPower(a)+paid.Give};
             }
-            p=p with{Run=run};
+            p=p with{Run=run,Hit=flight};
         }
         else if(p.Hit?.Reply is {Active:true})actor._launch!.Reply!.RequireMiss(program,a,d,p.Hit);
         if(moving && d.State==0)
             next=p.Hit==null?next.FinishDash():next with{Dash=null};
-        if((F(d.PositionX)-F(a.PositionX))*a.Facing<actor.SourceFront+target.SourceFront)
+        a=a with{Pursuit=p};
+        d=d with{Pursuit=p};
+        int front=InterceptGap(actor,target,a,d)??actor.SourceFront+target.SourceFront;
+        if((F(d.PositionX)-F(a.PositionX))*a.Facing<front)
             throw new ArgumentException("Unlinked pursuit push.");
         if(p.Hit==null && a.Attack is {HitDefActive:true})
         {

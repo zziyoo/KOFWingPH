@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool intercepts=args.Length==22 && args[14]=="--air-intercept";
+bool airPush=args.Length==22 && args[14]=="--air-push";
+bool intercepts=airPush || args.Length==22 && args[14]=="--air-intercept";
 bool airReplies=intercepts || args.Length==21 && args[14]=="--air-reply";
 bool closePursuit=airReplies || args.Length==20 && args[14]=="--close-pursuit";
 bool pursuit=closePursuit || args.Length==19 && args[14]=="--retreat-contact";
@@ -14,7 +15,7 @@ bool fullControl=neutral || args.Length==18 && args[14]=="--guard-motion";
 bool walks=fullControl || args.Length==18 && args[14]=="--guard-walk";
 bool retake=walks || args.Length==17 && args[14]=="--guard-retake";
 bool guardStart=retake || args.Length==17 && args[14]=="--guard-start";
-var contacts=intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
+var contacts=airPush?ContactCase.AirPush:intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
 bool contactRelease=guardStart || args.Length==17 && args[14]=="--contact-release";
 bool standing=contactRelease || args.Length==17 && args[14]=="--standing";
 var replies=standing?ReversalCase.Standing:ReversalCase.All;
@@ -32,7 +33,9 @@ var interceptSource=intercepts?File.ReadAllBytes(args[19]):[];
 var p=args.SkipLast(intercepts?8:airReplies?7:closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=intercepts && routes?SourceActualNeutralProgram.ParseAirInterceptSession(
+    var (a,b)=airPush && routes?SourceActualNeutralProgram.ParseAirPushSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
+        :airPush || intercepts && routes?SourceActualNeutralProgram.ParseAirInterceptSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
         :intercepts || airReplies && routes?SourceActualNeutralProgram.ParseAirReplySession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource)
@@ -316,6 +319,13 @@ if(walks)
                         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
                         system,retreat,airContact,choices,replySource,interceptSource);
                     Reject(()=>BattleSimulation.ForActualMixedSession(airborne,runner,new(-600,600,0,34)));
+                    if(airPush)
+                    {
+                        var (flyer,_)=SourceActualNeutralProgram.ParseAirPushSession(
+                            p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
+                            system,retreat,airContact,choices,replySource,interceptSource);
+                        Reject(()=>BattleSimulation.ForActualMixedSession(flyer,runner,new(-600,600,0,34)));
+                    }
                     interceptSource[^2]^=1;
                     Reject(()=>Load(0,true));
                     interceptSource[^2]^=1;
@@ -373,8 +383,20 @@ try
     bool walkOut=closePursuit && name is "carry" or "resume";
     bool airHit=closePursuit?name is not ("outside" or "ground" or "landed") &&
         !(seat==1 && name is "split" or "delay"):pursuit && name is "early" or "held" or "opening" or "near" or "last";
-    int red=intercepts?682:airReplies?contactCase!.AirButton:closePursuit?621:pursuit?(contactCase!.Approach>0?616:contactCase.PeerPress):neutral?contactCase!.Backs.First(r=>r.From>615 || r.From==613).From:fullControl?contactCase!.Action:walks?(contactCase!.Double>0?contactCase.Double:contactCase.Retake>0?contactCase.Retake:611):retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
-    if(red>=0)
+    int red=airPush?name switch
+    {
+        "edge" or "mid" or "push" or "cross"=>684,
+        "double" or "shift" or "brake"=>694,
+        "nearer" or "skirt" or "late"=>695,
+        "small"=>696,
+        _=>-2
+    }:intercepts?682:airReplies?contactCase!.AirButton:closePursuit?621:pursuit?(contactCase!.Approach>0?616:contactCase.PeerPress):neutral?contactCase!.Backs.First(r=>r.From>615 || r.From==613).From:fullControl?contactCase!.Action:walks?(contactCase!.Double>0?contactCase.Double:contactCase.Retake>0?contactCase.Retake:611):retake?(contactCase!.Retake>0?contactCase.Retake:-1):guardStart?contactCase!.ParentBoundary:contactCase!=null?contactCase.OldBoundary:reply!=null?reply.PriorRejection:changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
+    if(red==-2)
+    {
+        for(int t=0;t<940;t++)s=prior.Step(s,Keys(name,t,seat)).State;
+        Console.WriteLine($"BASE {name} seat{seat} prior accepted");
+    }
+    else if(red>=0)
     {
         for(int t=0;t<red;t++)s=prior.Step(s,Keys(name,t,seat)).State;
         Reject(()=>prior.Step(s,Keys(name,red,seat)));
@@ -468,6 +490,19 @@ try
                         Reject(()=>sim.Step(s,Edge(InputBits.LightPunch|back)));
                         Reject(()=>sim.Step(s,Edge(InputBits.LightKick)));
                     }
+                    if(airPush && name=="push")
+                    {
+                        if(t==683)Reject(()=>sim.Step(s,Edge(InputBits.LightPunch)));
+                        if(t==683)Reject(()=>sim.Step(s,Edge(0,back)));
+                        if(t==684)Reject(()=>sim.Step(s,Edge(0,back)));
+                        if(t==693)
+                        {
+                            Reject(()=>sim.Step(s,Edge(0,seat==0?InputBits.Right:InputBits.Left)));
+                            Reject(()=>sim.Step(s,Edge(0,0)));
+                        }
+                    }
+                    if(airPush && name=="double" && t==694)
+                        Reject(()=>sim.Step(s,Edge(0,seat==0?InputBits.Right:InputBits.Left)));
                     if(intercepts && name=="catch")
                     {
                         if(t==616)
@@ -538,6 +573,20 @@ try
                     if(intercepts && attack.Run is {} sprint)
                     {
                         void Replace(SourceReplyRun? value)=>Change(attack with{Run=value});
+                        if(airPush && sprint.Push is {} shove && (t==shove.Frame+1 || t==735 || t==800))
+                        {
+                            void Distort(SourceAirPush? value)=>Replace(sprint with{Push=value});
+                            Distort(null);
+                            Distort(shove with{Frame=shove.Frame+1});
+                            Distort(shove with{GroundHurt=shove.GroundHurt+1});
+                            Distort(shove with{AirElement=shove.AirElement+1});
+                            Distort(shove with{Before=shove.Before with{Left=shove.Before.Left^1u}});
+                            Distort(shove with{Before=shove.Before with{Right=shove.Before.Right^1u}});
+                            Distort(shove with{Before=shove.Before with{Overlap=shove.Before.Overlap^1u}});
+                            if(shove.Previous!=null)Distort(shove with{Previous=null});
+                            Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                                Sequence=c.Chain!.Sequence! with{CanAirPush=false}}}),input));
+                        }
                         if(t==sprint.First+1 || t==sprint.Second+1)
                         {
                             Replace(null);
@@ -1321,7 +1370,16 @@ try
             if(t==(fullControl?640:636))
                 Check(host.Root.State==0 && peer.Root.State==0 && peer.Root.Hit==null,"both recovered");
         }
-        if(current?.Route?.Push is {} moved && moved.Frame==t)
+        if(airPush && s.Fighter(seat).SourceActualNeutralHost!.Root.Pursuit?.Run is
+            {Push:{} bump,Body:{} runner} closing && bump.Frame==t)
+        {
+            var hit=s.Fighter(seat).SourceActualNeutralHost!.Root.Pursuit!.Hit!;
+            CheckPush(bump.Before);
+            Check(hit.Pose.State==600 && hit.Reply!.X==(seat==0?bump.Before.Left:bump.Before.Right) &&
+                hit.Pose.X!=hit.Reply.X && closing.Impact is null or {Age:0,Blocked:false} &&
+                runner.State is 100 or 5000 && data.Chain.Sequence.Push==null,"air push publication");
+        }
+        else if(current?.Route?.Push is {} moved && moved.Frame==t)
             CheckPush(moved.Before);
         else if(data.Chain.Sequence.Push is {} slid && q!=null)CheckPush(slid);
         else Check(!push[t].Any(),"unpublished body displacement");
@@ -1607,6 +1665,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(airPush)
+{
+    Check(steps==26320 && hits==136 && blocks==32 && keyChecks==7280 && pushes==22,"aerial body totals");
+    Console.WriteLine($"Q201 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks} taps={tapChecks}");
+    return;
+}
 if(intercepts)
 {
     Check(steps==15040 && hits==74 && blocks==22 && keyChecks==4160,"air intercept totals");

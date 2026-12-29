@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasAirIntercept!=second.HasAirIntercept || first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasAirPush!=second.HasAirPush || first.HasAirIntercept!=second.HasAirIntercept || first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -113,7 +113,7 @@ public sealed partial class BattleSimulation
             minimum=Math.Max(68.209915f,source.SourceFront+second.SourceFront+1);
         if(source.HasClose && cast?.Recovery is {ReturnFrame:>=0})
         {
-            minimum=source.SourceFront+second.SourceFront;
+            minimum=SourceActualNeutralProgram.InterceptGap(source,second,a,b)??source.SourceFront+second.SourceFront;
             if(cast.Chain?.Sequence?.Launch is {Route.Push:not null} push &&
                (push.Seat==0?a:b).State==203)
                 minimum=push.Seat==0?source.LaunchAirFront+second.SourceFront:second.LaunchAirFront+source.SourceFront;
@@ -194,7 +194,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanIntercept==true)!=source.HasAirIntercept ||
+        if((opening?.Cast?.Chain?.Sequence?.CanAirPush==true)!=source.HasAirPush ||
+           (opening?.Cast?.Chain?.Sequence?.CanIntercept==true)!=source.HasAirIntercept ||
            (opening?.Cast?.Chain?.Sequence?.CanReplyInAir==true)!=source.HasAirReply ||
            (opening?.Cast?.Chain?.Sequence?.CanChoosePursuit==true)!=source.HasPursuitChoices ||
            (opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||

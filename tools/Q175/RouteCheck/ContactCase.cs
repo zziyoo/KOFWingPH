@@ -125,6 +125,17 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal bool Brake {get;init;}
     internal static ContactCase Catch(int n,int press,int run,int end,bool guard=false)=>
         Chase(n,0,1) with{AirButton=press,Plan=(735,7,800,-1),RunAt=run,RunUntil=end,Brake=guard};
+    internal static readonly Dictionary<string,ContactCase> AirPush=new()
+    {
+        ["nearer"]=Catch(10,684,685,696),["push"]=Catch(12,684,684,696),
+        ["skirt"]=Catch(11,684,685,696),["single"]=Catch(12,684,686,696),
+        ["double"]=Catch(12,684,685,696),["edge"]=Catch(9,684,684,696),
+        ["cross"]=Catch(11,684,684,696),["mid"]=Catch(10,684,684,696),
+        ["shift"]=Catch(12,685,685,697),["small"]=Catch(12,686,686,697),
+        ["late"]=Catch(11,685,685,697),["grazing"]=Catch(10,686,686,697),
+        ["brake"]=Catch(12,684,685,695,true),["block"]=Catch(12,685,686,696,true)
+    };
+
     internal static readonly Dictionary<string,ContactCase> Intercepts=new()
     {
         ["catch"]=Catch(9,684,685,696),
