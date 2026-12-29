@@ -119,7 +119,7 @@ public sealed class SourceOpeningRecoveryProgram
             }
             if(returned)break;
         }
-        Need(draws.Count==(cursor.Time==0?1:0)&&!(returned&&!defenseReset),"Unproved recovery return or random.");
+        Need(draws.Count==(cursor.Time==0&&hit.ReceiverHitVelX*facing<0?1:0)&&!(returned&&!defenseReset),"Unproved recovery return or random.");
         // Native posUpdate at unit origin scale: position first, then
         // standing friction, then zero small local velocity.
         float x=motion.X+vx*facing;vx*=_friction;if(Math.Abs(vx)<_cutoff)vx=0;

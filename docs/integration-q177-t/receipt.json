@@ -1,0 +1,821 @@
+{
+  "stage": "Q177-T",
+  "parent": "a3b86ce06240d37ec61c78f0bf9a348be7c05611",
+  "parentTree": "c86d898e59044bf2824556c82370f6e167eee091",
+  "scope": "authored State 215 full dual-hit chain, first paid target retained, source MoveHitReset reopens second HitDef, independent second recovery and sender/receiver return; next independent move refused",
+  "sourceFacts": {
+    "selectionSite": 68,
+    "input": "y",
+    "witnessedCenterDistance": 41.984375,
+    "bodyDistance": 11.984375,
+    "firstHitDefSite": 5,
+    "firstPaidWriteSite": 10,
+    "secondResetSite": 4,
+    "secondHitDefSite": 6,
+    "secondPaidWriteSite": 11,
+    "airTimes": [
+      3,
+      3,
+      7,
+      7,
+      8
+    ],
+    "entryTick": 323,
+    "firstContactTick": 326,
+    "firstPaymentTick": 327,
+    "firstGroundHitVelocity": 0,
+    "firstRawDamageBySeat": [
+      67,
+      76
+    ],
+    "firstPaidDamageBySeat": [
+      54,
+      61
+    ],
+    "secondContactTick": 340,
+    "secondPaymentTick": 341,
+    "secondRawDamageBySeat": [
+      38,
+      38
+    ],
+    "secondPaidDamageBySeat": [
+      29,
+      29
+    ],
+    "secondGroundHitVelocityBySeat": [
+      10.5,
+      -10.5
+    ],
+    "getPower": 93,
+    "givePower": 15,
+    "attackerPause": 11,
+    "receiverShake": 13,
+    "receiverReturnTick": 372,
+    "attackerReturnTick": 373,
+    "terminalFrame": 374,
+    "finalReceiverLifeBySeat": [
+      917,
+      910
+    ],
+    "reserveAgeContinuous": true,
+    "dualSparkAgesAt340": [
+      14,
+      0
+    ],
+    "dualSparkAgesAt341": [
+      15,
+      1
+    ],
+    "firstRecoveryDustRngDraws": 0
+  },
+  "originalCaptureSha256": {
+    "0-y-near": "478e827325730e0f0bb0673bfb7ec0e7b7cbc1155718d957984ffbc6577cd366",
+    "1-y-near": "25ca32ca4dc51879b8d71877a3c6c5ecb2709ad468464fd8afb9880ea3109c55"
+  },
+  "compiledBodySha256": "beaf648ee3bb96da6f1eb31b70bce9bc003a0055619ec79b15e26c1f98cf043e",
+  "originalHardReceiverGeometrySha256": "887dbbafa4b99ac3c532009b1c38f68c0a624a1781f2df57bb4e4ac500a81d8d",
+  "oldFirstEpochRemainsBounded": true,
+  "twoEpoch": {
+    "frames": 748,
+    "draws": 4368,
+    "actors": 9242,
+    "rootPasses": 1496,
+    "bodyPasses": 6248,
+    "standPasses": 70,
+    "winPasses": 268,
+    "hudPasses": 0,
+    "grants": 4,
+    "resets": 4,
+    "walkPasses": 24,
+    "walkEntries": 2,
+    "walkReturns": 2,
+    "normalPasses": 102,
+    "normalEntries": 2,
+    "normalReturns": 2,
+    "normalHitDefs": 4,
+    "normalGuard": 70,
+    "normalSounds": 3,
+    "normalDraws": 2,
+    "contactEntries": 4,
+    "contactRejects": 1268,
+    "nativeNextPayments": 4,
+    "refused": 1290,
+    "receipts": [
+      {
+        "path": "0-y-near.log",
+        "n": 374,
+        "draws": 2184,
+        "checkpoint": "DFA94A4074CD2984C2EC756431EC74501024C9C93497B26D3343C4816DD30B59"
+      },
+      {
+        "path": "1-y-near.log",
+        "n": 374,
+        "draws": 2184,
+        "checkpoint": "11F978011648D3C9FF021D884762EB26253DDA9B8331266F37363662528DF297"
+      }
+    ]
+  },
+  "twoEpochBody": {
+    "bodyPassesObserved": 102,
+    "bodyOnceWrites": 4,
+    "bodyRefusals": 59
+  },
+  "newMarkerPriorTwelve": {
+    "frames": 4958,
+    "draws": 29394,
+    "actors": 62033,
+    "rootPasses": 9916,
+    "bodyPasses": 42188,
+    "standPasses": 1942,
+    "winPasses": 2548,
+    "hudPasses": 0,
+    "grants": 24,
+    "resets": 24,
+    "walkPasses": 108,
+    "walkEntries": 13,
+    "walkReturns": 13,
+    "normalPasses": 417,
+    "normalEntries": 14,
+    "normalReturns": 14,
+    "normalHitDefs": 17,
+    "normalGuard": 263,
+    "normalSounds": 20,
+    "normalDraws": 14,
+    "contactEntries": 13,
+    "contactRejects": 6275,
+    "nativeNextPayments": 13,
+    "refused": 6407,
+    "receipts": [
+      {
+        "path": "0-a-far.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "98891755120980D1C103813156BBD55ECD8909737A49349908C02E94098E5D9F"
+      },
+      {
+        "path": "0-a-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "C0A9085079D5E1E86522CFC1130F46D853F46767FB25F823A1173807D6B52768"
+      },
+      {
+        "path": "0-b-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "4311E50C80E426FEB321D64C85990475596785A45F98F35A1982C61A92C531A8"
+      },
+      {
+        "path": "0-x-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "87C056FACC3221A135176BAFDF0C99698323296413D21C0FB19139446DD12827"
+      },
+      {
+        "path": "0-y-far.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "D1951FDA56BCF7BFCCAA21B3C8206E5839DE0F80F77FE8F544923C1821AF6AE8"
+      },
+      {
+        "path": "1-0-idle-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "7AB778979F6E4D6ABEEADFA2A7E664537233DA180B804E701007697C4DCAB449"
+      },
+      {
+        "path": "1-1-start-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "AF2E4EFA6706653B211CFA85BA58C126BA83AE7C1F80755FADC34BA261F7005A"
+      },
+      {
+        "path": "1-a-far.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "897ED4228A40602790B41A1E0CD3D867B4E3172DEA54006FF3CB67CB9AE4167D"
+      },
+      {
+        "path": "1-a-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "5319B2290BC141ED7777728C49A452AFC5D1CD8D5045D96231ED38C1E0086C31"
+      },
+      {
+        "path": "1-b-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "CA870281D3DE55AE301E57821C5616BC28D95ECCD3FA4C2553F182539BDB8CA5"
+      },
+      {
+        "path": "1-x-near.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "CE6848737D560E75540E5F34FDB0116CF4D775550753A108BB51817EAAC15881"
+      },
+      {
+        "path": "1-y-far.log",
+        "n": 413,
+        "draws": 2451,
+        "checkpoint": "5690CEB106101780E03102EC6B01AE6DAD7FBC34587A90D590AFF285855C7740"
+      }
+    ]
+  },
+  "legacy": {
+    "169": {
+      "frames": 4968,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "6A216B5FE9D385E4B0FF17A71568B931A60267307813829EF6E1B1A5C9A1C467"
+        },
+        {
+          "path": "1-0-idle-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "8000C14CCE641902698AC828920FBC5507CF7804FB32E531A9D743D450C2CA85"
+        },
+        {
+          "path": "1-1-start-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "DA74AC57649D60DD4FDB69F798543A601E32C8B5D67810604CBAC2FBAD159FA0"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "B8CF8B5A2DD5263565C34F7E50BDAE19DB410409B5C321EB4EDD7743FB2818E5"
+        },
+        {
+          "path": "12-1-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "C0ECF8CE5FF76E2DBE6D135912DD5506709C566F47DF27EB5A441C07D73CF599"
+        },
+        {
+          "path": "12-1-idle-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "11A42C77EC16D38EF427B46F48D92C13382E1B2CC47F4E3E245AF289E3D29627"
+        },
+        {
+          "path": "4-0-start-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "09B4784B9FD07933D433127CBAECA94E5C12581856AC653FDBC27960C817CD85"
+        },
+        {
+          "path": "4-0-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "EBF5472EA33A229C6E17D85BCC440EBB86497FB59647380F0312461D2F84CC41"
+        },
+        {
+          "path": "4-1-grant-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "029D5B9675ACB6F426B541FA34EE0DDFDA6A9403E973C7C3390EA1C6A41332ED"
+        },
+        {
+          "path": "4-1-grant-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "1476C1BBCBECA2EEEDFE69D8F60591E29E9C8FEBF249ADEBD319161BDFC0C1D7"
+        },
+        {
+          "path": "7-0-grant-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "0FC1F33D99741A477C810F8128F3CD115F66014F008AF37A6BCA286674872DC9"
+        },
+        {
+          "path": "7-0-grant-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "9A3824CCE2445B994CA313EAA77C2D17748C53690597EEB824CEB19267A5D9DE"
+        }
+      ]
+    },
+    "170": {
+      "frames": 1654,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "515C610FCAA90570EB0A57A0CDDA7BB5E7867A1350090D480F2A95D585B89EF0"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "0721299DEBBBD5BA070A72400C90FCC4371F55DBE54D7347364A799623FBAD76"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "F194E4F557E30EBC2861AA925AA161CD352B65D22C1217C38D61DAB03C36522D"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "8472C5650FE3E98E0B9D9793843518783987EEDF4F333D168F4814C0BC76E517"
+        }
+      ]
+    },
+    "171": {
+      "frames": 2480,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "A701C70F930CC36648F957D0FAC546F6AFC6A8483A6E484944A98E7A40E02D2E"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "5525CC84FC61D8CAF5EBE2F1B54184D19D44C8A9904B96F3CFF2AAEA53B2846C"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "EA3F030E94DF561DD3610CCB07AA802650189C4C32D38B148B265340A92FB421"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "BFE0E72F393BF16E73A6B93DCE1CF28276D2AEF1BF649BAC865D6F49ACF1D4EA"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "D2D7BAAEDC8F0E37F9A8149BB3A4A2BA386947F5AD1144A668D85CD8994F4577"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "88DA286120408AFBDF7B086C6EA08F0C81CEFB46ACE54CCAB24235DA0D9EE93D"
+        }
+      ]
+    },
+    "172": {
+      "frames": 3306,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "460AD058D60E7CA1FEF249E84AE164B90E98EAC5E512D50CCE7E0783726E74D6"
+        },
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "9947FB78AD635C2CE61AF733F355A5E458F66B632AC1D82BA118CB2A4DE5FC39"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "F422E39C7B90413F186C0394E866A948253EB57C2C16DC98535543CD6B1E838E"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "B035D7FCAA4D3576AA1710B9D2EFB0CC5EB09CD4D91EC1B75EE3FAF59E5D9D77"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "104DE9D397855D3F94ECE897C26CFC08FEA3BDF8337574336FB947E4A821F0D9"
+        },
+        {
+          "path": "1-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "CB21C8AD74D94C3BCA7EAF4E28E646BEF2B42ADBB220CC7E6B0AD46394A2A085"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "E0752090D7BB8D23722A5274A793827E74FDA79ED433E9E9646F7C68C60B4C8E"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "C07A8E8C5EE48CB8FC70386AAA35114883E8B8A13D4C9633D01C81E77C07AF25"
+        }
+      ]
+    },
+    "173": {
+      "frames": 4132,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "F7C51AA1CCC57D4A1F3F743323C7F86CEEDCB9262C0E82E9B163DC92EC7A54F2"
+        },
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "8CC39F92944CF858198083ED4936A5A9980D5AB1A73C9D16008FE51687F48EC7"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "8DD28DB6A82C414F357DC3BC396E8172625D1DDEABF8B3C1826CC97D7A8F50FD"
+        },
+        {
+          "path": "0-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "9813F0509295ADB83AF8901A9BCD13B9BC6CF6C1E2C95396DF687B1FF446AFED"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "62AF98B7B620994BABF4FC064E233392B383E10B17910F7EF06B75A3F3B3E00F"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "E170B77B62A8D0A4D1A1952A6EB058232E9F4712EB2FE0ACC2331BCCCD0393AC"
+        },
+        {
+          "path": "1-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "4AEBE28F2D0B6A7207A25766C86ADF290834F580F8871EFD9477C4BACEB71F11"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "D254EBCBD53E4192719B3B2E59C94840C36A5E55C5736A210BF717990E08B6BE"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "7F1DB73A2E454EA8E0ECAF785A23BCB4B4783B3F45C056C5E5CF9AC5A55F9FA7"
+        },
+        {
+          "path": "1-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "42051B892DAE113FEDBBDCB99851B598434520F928FB1504E5A214B533A12BCF"
+        }
+      ]
+    },
+    "174": {
+      "frames": 4958,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "454378882B950C77BFF94C1E104F9D7507B87CD354097CF7A2A41D9783CF32D7"
+        },
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "7AAF9F0BCD41A6C883B40CB0BAC975BCA70B991001214D7ED400A9A696AE74C4"
+        },
+        {
+          "path": "0-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "43634B934F0E3448210F4C094AB07041F46613031F44D4CA6124151DF65C0AC7"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "D4A1FAB9F5F552A9A5E9AD348A9EDA62C2B65BCFEE644734E96D7786935CD77F"
+        },
+        {
+          "path": "0-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "5740D9DD32011BF287E309679CCE95E726EE77710E12454390F71E10EEBCD910"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "EBC6B398FFE7E43819E91240A9B79EA4D26C2B7200A1863EB6B873B89618DF71"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "D0DF54B72A40996E366FF7AAA96828C59214E917ADC6A7DB594DAD3126F82A72"
+        },
+        {
+          "path": "1-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "9E7EC5CE7CEA3D8BBF3303018D24E301AD41CDAD6948F46682AAAC97C530B621"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "405A7B65894E41F7313F8565FDAEB03547FEA2BF361FC419358C02A8A1C8FBDC"
+        },
+        {
+          "path": "1-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "AF3D83AC201CEFCDC0B3D83796427531ADA87FAED3EAD5F10C3F613D8E23689F"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "63146631DACFE1F1855FCDE1E2AB5F0F86B264B347604E645CC008815402A42B"
+        },
+        {
+          "path": "1-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "703F9B8D490F7108961319A98D6DF10B64DB1A335E96E51CD50E79852B93D749"
+        }
+      ]
+    },
+    "175": {
+      "frames": 4958,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "2D4056E0AE9F6BABDD89D4E2286EF856D99A387EDCD543EAF8256E569AFEFCF4"
+        },
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "006C9278AF347B5E10A84F0D3CD34AE2B4B726A749FC0F4A3B38106838F73870"
+        },
+        {
+          "path": "0-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "C28C7697535C833AAA053E3A6828333DF1207C5A0014AE19EC40FC254358D081"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "F2B3669FA8A99D5D526D85BF561CE64DEA8380E3E706EB2A4F82B5CB77AB5152"
+        },
+        {
+          "path": "0-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "668E47155F7F56A22AE5191972ED04FE551D673CE5880E4587BB31BDE3409437"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "D6501CD14ED7546302365EEA1C1AF67EE29F649290055F347E7EDA0B96C11512"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "373E1C1428934B9D8C1D3267EAC5EFC8FA20E19308C7C5E5DC897FE2A068937C"
+        },
+        {
+          "path": "1-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "E0E632291BD99CC399EF005449E187A81E801E61430BFC4C511A760E5C1B35E5"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "F854690ECAE20ED275F2378A9A57C2E4A7EEBCEE786AAAF3243226C1868735EF"
+        },
+        {
+          "path": "1-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "C019EF19B218B9BF492883804A7E718291E5E809B4A62852EECFCA6DE8A6C485"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "1A1490A0E88CDCAFF15A9D27CBF0FD5D124DF96A5F0B371DEE2C19CE015519A3"
+        },
+        {
+          "path": "1-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "9669B1A3092894806D978B620047E83E39CC4DDB6E67E54A4EE7652026ED3976"
+        }
+      ]
+    },
+    "176": {
+      "frames": 4958,
+      "completeAggregateIdentical": true,
+      "receipts": [
+        {
+          "path": "0-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "0B231D3EA8FC9DF18F128CE4889247B70C8E5493542E2F6DEE056C0637DF6D9F"
+        },
+        {
+          "path": "0-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "7B38D41ABD855A15C41A6CCAD82E09F92E8E53D67C71998BBAE78674914E2BEA"
+        },
+        {
+          "path": "0-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "23C2B1F57C674A2F745D5FFD41642032AB5016364CB45B55E6F66187B2E97EE3"
+        },
+        {
+          "path": "0-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "024CF78D44B37732A7BEC437FD6CE41468DFDF3280356B86C376F2CF77774760"
+        },
+        {
+          "path": "0-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "2FFF4F0654C2FD7EFC6856B42F5A46CF286031330343FDCEC8122DB1CE6120C5"
+        },
+        {
+          "path": "1-0-idle-reverse-contact.log",
+          "n": 414,
+          "draws": 2426,
+          "checkpoint": "FBAB39B83BF6DC42E68A9B0FDDAC28066E34DE0DB587F8F0D2CA19CABC67C36C"
+        },
+        {
+          "path": "1-1-start-whiff.log",
+          "n": 414,
+          "draws": 2458,
+          "checkpoint": "D528D9F2F92F5DBD85B6F2179BDE61CB569EB0C059925AA62FD75EA87D75CE5C"
+        },
+        {
+          "path": "1-a-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "521B2256FCC7F0881AE38531455E5A348440682A24A3C77E452E401454F8812F"
+        },
+        {
+          "path": "1-a-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "C79198DFCCD6A96AA9271ECF35CBD05536965C25F33B45C4146C5D0D9F9067BF"
+        },
+        {
+          "path": "1-b-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "6228ABCEB09B308141F08F86416EFBD6C45AC42EE6D20A9236CE2D391DC53BBF"
+        },
+        {
+          "path": "1-x-near.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "9CD0284A9D07807C628F4AF8CF49FEBEBBF1B708BA82B0D2ECABADDA71D52A63"
+        },
+        {
+          "path": "1-y-far.log",
+          "n": 413,
+          "draws": 2451,
+          "checkpoint": "1D813E6715408758152AEE5EB9F03E8D80B1E76CAE5AE7B26573D17636F966EC"
+        }
+      ]
+    }
+  },
+  "legacy176Prefix": {
+    "frames": 680,
+    "draws": 4024,
+    "actors": 8290,
+    "rootPasses": 1360,
+    "bodyPasses": 5568,
+    "standPasses": 64,
+    "winPasses": 132,
+    "hudPasses": 0,
+    "grants": 4,
+    "resets": 4,
+    "walkPasses": 24,
+    "walkEntries": 2,
+    "walkReturns": 2,
+    "normalPasses": 34,
+    "normalEntries": 2,
+    "normalReturns": 0,
+    "normalHitDefs": 2,
+    "normalGuard": 34,
+    "normalSounds": 3,
+    "normalDraws": 2,
+    "contactEntries": 2,
+    "contactRejects": 196,
+    "nativeNextPayments": 2,
+    "refused": 218,
+    "receipts": [
+      {
+        "path": "0-y-near.log",
+        "n": 340,
+        "draws": 2012,
+        "checkpoint": "CCAE2A5D5B862E74D1E5E4C1475653B0EF4D0E4737DC57E7B0972D358D66FB19"
+      },
+      {
+        "path": "1-y-near.log",
+        "n": 340,
+        "draws": 2012,
+        "checkpoint": "C01745F1B44BDD30AE12529446AF8DFB978F4D51C39434B814A1E1E3AC0E67C1"
+      }
+    ]
+  },
+  "q167": [
+    {
+      "scenes": 18,
+      "states": [
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245
+      ],
+      "count": 664,
+      "hitCount": 20,
+      "returns": 18,
+      "sounds": 27,
+      "replays": 664,
+      "bankComparisons": 66400
+    },
+    {
+      "syntheticAlternateAnimations": 2,
+      "refused": 10
+    },
+    {
+      "syntheticWhiffStates": 8,
+      "whiffBodies": 192,
+      "whiffHitDefs": 43
+    }
+  ],
+  "core": {
+    "parent": {
+      "total": 7076,
+      "passed": 6950,
+      "failed": 100,
+      "skipped": 26
+    },
+    "candidate": {
+      "total": 7076,
+      "passed": 6950,
+      "failed": 100,
+      "skipped": 26
+    },
+    "nameOutcomeMultisetIdentical": true,
+    "candidateTrxSha256": "ea7e35abba6f596c8e7156ee38b68a3ec444cbc21d677227d03b3ab493a1486b"
+  },
+  "fiveOriginalPackages": 5,
+  "finalLinkCount": 0,
+  "fullState215LinkedWithinBoundedRoute": true,
+  "formalRosterChanged": false,
+  "nativeOriginalFullMatch": false,
+  "godotRendered": false
+}
