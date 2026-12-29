@@ -111,6 +111,17 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["short"]=Chase(0,2,1),["near"]=Chase(5,2,11),["last"]=Chase(5,3,1),
         ["late"]=Chase(5,4,11),["land"]=Chase(5,16,1),["recover"]=Chase(5,18,1)
     };
+    internal static Dictionary<string,ContactCase> AirReplies {get;}=new()
+    {
+        ["near"]=ReplyX(12,684,22),["far"]=ReplyX(5,684,30),["order"]=ReplyX(8,684,26),
+        ["first"]=ReplyX(10,684,24),["shift"]=ReplyX(11,686,29,2),["next"]=ReplyX(10,685,25),
+        ["later"]=ReplyX(10,695,30),["sound"]=ReplyX(10,698,30),["short"]=ReplyX(10,699,30),
+        ["cross"]=ReplyX(10,702,30),["past"]=ReplyX(10,703,31)
+    };
+    private static ContactCase ReplyX(int approach,int press,int steps,int delay=0)=>
+        Chase(approach,delay,1) with{AirButton=press,Plan=(735,steps,800,860)};
+    internal int AirButton {get;init;}=-1;
+
     internal static Dictionary<string,ContactCase> ClosePursuit {get;}=new()
     {
         ["order"]=Chase(8,0,1),["limit"]=Chase(9,0,11),["close"]=Chase(10,0,1),
@@ -150,7 +161,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         {
             var direction=seat==0?InputBits.Right:InputBits.Left;
             var k=Held(t)?(seat==0?InputBits.Left:InputBits.Right):
-                Advancing(t) || t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First?InputBits.LightPunch:0;
+                Advancing(t) || t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First || t==AirButton?InputBits.LightPunch:0;
             var other=t==Plan.Second || t==PeerPress?InputBits.LightPunch:
                 t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
             return new(t,seat==0?k:other,seat==0?other:k);

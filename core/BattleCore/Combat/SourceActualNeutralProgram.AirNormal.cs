@@ -19,6 +19,8 @@ public sealed record SourcePursuit(int Walk,int Stop=-1,int Press=-1,SourceWalkR
 public sealed record SourceAirImpact(SourceActualContactBoundary Boundary,int Damage,int Gain,int Give,
     SourceGuardDash Interrupted,SourceAirPose Pose,int Voice)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceAirReply? Reply {get;init;}
     public bool Paid=>Pose.State!=5020 || Pose.Time!=0;
     internal int Power(int seat)=>Paid?(seat==Boundary.Attacker?Gain:Give):0;
 }
@@ -120,7 +122,7 @@ public sealed partial class SourceActualNeutralProgram
             return null;
         }
 
-        internal SourceAirPose Step(SourceAirPose pre,int facing,ActualRunTrace? trace)
+        internal SourceAirPose Step(SourceAirPose pre,int facing,ActualRunTrace? trace,bool stopOnControl=false)
         {
             var p=pre;
             int seat=facing==1?0:1;
@@ -151,6 +153,7 @@ public sealed partial class SourceActualNeutralProgram
             if(p.State==5040)
             {
                 if(p.Hit<0)p=p with{Control=true};
+                if(stopOnControl && p.Time==0 && p.Control)return p;
                 if(p.Time>0)p=p with{Vy=SourceFloat32.Add(p.Vy,_gravity)};
                 if(F(p.Vy)>0 && F(p.Y)>=0)Enter(52,47);
             }
@@ -178,7 +181,9 @@ public sealed partial class SourceActualNeutralProgram
                 // No pause, z or camera shift in this session. On entry the
                 // change from the previous pre-physics map is the last air
                 // displacement. Later actions already have zero velocity.
-                if(p.Time==0 && p.Y==0 && Math.Abs(F(pre.Vx))>=1)
+                // With automatic ST_A landing, +1 has already run before
+                // PosSet. Its first dust check occurs one action later.
+                if(p.Previous==600?p.Time==1:p.Time==0 && p.Y==0 && Math.Abs(F(pre.Vx))>=1)
                     trace?.requests.Add(new(seat,p.State,50,"aux"){Aux=new("makedust",50,0,0,3,0)});
             }
             return p with{X=SourceFloat32.Add(p.X,facing==1?p.Vx:SourceFloat32.Negate(p.Vx)),

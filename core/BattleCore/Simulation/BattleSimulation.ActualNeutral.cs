@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -133,7 +133,7 @@ public sealed partial class BattleSimulation
         int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
-            if(!source.HasNormalAttack||prior.Punch is not {} punch||motion==null&&!source.GuardButton(prior)&&(!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20)||!punch.Held&&source.IsAttackState(prior.Root.State))
+            if(!source.HasNormalAttack||prior.Punch is not {} punch||motion==null&&!source.AirButton(prior)&&!source.GuardButton(prior)&&(!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20)||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
             if(source.HasNormalSet&&!source.HasQuietAttack&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
                 (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
@@ -193,7 +193,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanChoosePursuit==true)!=source.HasPursuitChoices ||
+        if((opening?.Cast?.Chain?.Sequence?.CanReplyInAir==true)!=source.HasAirReply ||
+           (opening?.Cast?.Chain?.Sequence?.CanChoosePursuit==true)!=source.HasPursuitChoices ||
            (opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||
            (opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
            (opening?.Cast?.Chain?.Sequence?.CanGuardMotion==true)!=source.HasGuardMotion ||

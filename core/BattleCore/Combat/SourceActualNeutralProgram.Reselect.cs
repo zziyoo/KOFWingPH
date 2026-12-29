@@ -55,6 +55,14 @@ public sealed partial class SourceActualNeutralProgram
         var latest=sequence.Last!;
         bool near=latest.State==205;
         bool pursuit=sequence.CanPursue && sequence.Neutral is {End:-1};
+        if(pursuit && sequence.CanReplyInAir && (left.HasQuietSource?l:r) && ReplyWindow(a.Pursuit))
+        {
+            if(l && r || count+1>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit)
+                throw new ArgumentException("Competing aerial reply.");
+            left=left._standard!;
+            right=right._standard!;
+            return;
+        }
         if(pursuit && (left.HasQuietSource?r:l))
         {
             if(count>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
@@ -67,7 +75,7 @@ public sealed partial class SourceActualNeutralProgram
         if(pursuit && a.Pursuit is {Press:>=0})near=false;
         if(l || r)
         {
-            if((l?keys.Player2:keys.Player1)!=0 || count+(a.Pursuit is {Press:>=0}?1:0)>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
+            if((l?keys.Player2:keys.Player1)!=0 || count+(a.Pursuit is {Press:>=0}?1:0)+(a.Pursuit?.Hit?.Reply==null?0:1)>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
                !ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease) ||
                a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");

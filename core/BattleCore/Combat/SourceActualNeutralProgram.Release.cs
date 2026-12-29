@@ -58,6 +58,7 @@ public sealed partial class SourceActualNeutralProgram
     // -1. No stand physics has run on this tick when ChangeState sees X.
     internal SourceWalkRelease? ReleaseEdge(SourceActualNeutralHostState host,InputBits key)
     {
+        if(AirButton(host))return null;
         if(!HasRelease || key!=InputBits.LightPunch || host.PublicRound?.Cast?.AfterRise!=true)return null;
         var f=host.Root;
         int forward=host.LastForwardFrame,back=host.LastBackFrame;

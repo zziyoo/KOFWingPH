@@ -52,6 +52,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanPursue {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanChoosePursuit {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanReplyInAir {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -86,7 +88,7 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanChoosePursuit && !Sequence.CanPursue ||
+        if(Sequence.CanReplyInAir && !Sequence.CanChoosePursuit || Sequence.CanChoosePursuit && !Sequence.CanPursue ||
            h.Root.Pursuit is {} chase && ((chase.Choice!=null)!=(Sequence.CanChoosePursuit && chase.Press>=0) ||
                chase.Drive!=null && (!Sequence.CanChoosePursuit || chase.Hit==null)) ||
            Sequence.CanPursue && !Sequence.CanNeutralRetreat ||
@@ -158,6 +160,14 @@ public sealed partial record SourceRecast
                     throw new ArgumentException("Overlapping attack history.");
             }
             if(matched!=(reversal is {Entry:>=0}))throw new ArgumentException("Missing reversal selection.");
+        }
+        if(h.Root.Pursuit?.Hit?.Reply is {} aerial)
+        {
+            if(!Sequence.CanReplyInAir || h.Root.Pursuit.Drive!=null || aerial.Press>=h.Frame ||
+               aerial.Press<=h.Root.Pursuit.Hit.Boundary.Frame || count+2>Sequence.ButtonLimit ||
+               h.QuietSource && aerial.Active!=(h.Root.State==600))
+                throw new ArgumentException("Invalid aerial reply history.");
+            if(h.QuietSource)lastButton=Math.Max(lastButton,aerial.Press);
         }
         bool pursuing=!h.QuietSource && h.Root.Pursuit is {Press:>=0};
         if(pursuing)

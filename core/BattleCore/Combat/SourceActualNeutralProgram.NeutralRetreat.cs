@@ -164,7 +164,23 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Premature recovery input.");
                 if(expected is {Pose.State:>0})
                 {
-                    var pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null);
+                    var reply=chase!.Hit!.Reply;
+                    if(reply?.Press==t || expected.Pose.State==600)
+                    {
+                        if(lib.Reply==null || chase.Drive!=null || reply==null)
+                            throw new ArgumentException("Unbound aerial action.");
+                        if(reply.Press==t)
+                        {
+                            if(!ReplyWindow(chase with{Hit=expected}))
+                                throw new ArgumentException("Wrong aerial command clock.");
+                            if(expected.Pose.State==5030)
+                                expected=expected with{Pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null,true)};
+                            expected=lib.Reply.Select(expected,t,Seat(d),null);
+                        }
+                        expected=lib.Reply.Advance(expected,d.Facing,lib.AirNormal!,null);
+                    }
+                    else expected=expected with{Pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null)};
+                    var pose=expected.Pose;
                     expected=expected with{Pose=pose,Voice=t-expected.Boundary.Frame>=2?chase!.Hit!.Voice:expected.Voice};
                     state=pose.State;
                     age=pose.Time;

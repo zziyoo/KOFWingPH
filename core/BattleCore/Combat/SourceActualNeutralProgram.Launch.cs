@@ -35,6 +35,7 @@ public sealed partial class SourceActualNeutralProgram
         internal RetreatLibrary? Retreat;
         internal AirNormalLibrary? AirNormal;
         internal PursuitLibrary? Choices;
+        internal AirReplyLibrary? Reply;
         internal readonly JsonElement Owner,Victim;
         internal readonly SourceOwnedKnockout Fall;
         internal readonly Dictionary<int,ContactAir> Air=[];
@@ -191,11 +192,11 @@ public sealed partial class SourceActualNeutralProgram
         private int Attacker=>Data.Seat;
         private int Defender=>1-Data.Seat;
         internal static bool Hurt(SourceActualNeutralFrame f)=>f.State is 150 or 151 or 152 or 153 or >=5000 and <5120;
-        private static string Move(SourceActualNeutralFrame f)=>f.State==5040?"I":Hurt(f)?"H":f.Attack!=null || f.State is 202 or 203 or 204 or 400?"A":"I";
+        private static string Move(SourceActualNeutralFrame f)=>f.State==5040?"I":Hurt(f)?"H":f.Attack!=null || f.State is 202 or 203 or 204 or 400 or 600?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
             151 or 152 or 153 when Data.Crouched=>Route.Guard!.Value.Reaction.Posture,400=>"C",
-            120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",105 or 203 or 5020 or 5030 or 5035 or 5040 or 5050=>"A",>=5100=>"L",
+            120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",105 or 203 or 600 or 5020 or 5030 or 5035 or 5040 or 5050=>"A",>=5100=>"L",
             5000 when Data.Second!=null && f.Time>0=>"A",_=>"S"
         };
         internal int AnimTime(SourceActualNeutralFrame f)
@@ -244,6 +245,13 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Begin(int site,JsonElement effect,ref SourceActualNeutralFrame f)
         {
+            if(ReplyEdge && Seat(f)==Defender)
+            {
+                if(lib.Reply==null || AirHit==null || site!=lib.Reply.Site || effect.GetProperty("value").GetInt32()!=600)
+                    throw new ArgumentException("Unexpected airborne command.");
+                AirHit=lib.Reply.Select(AirHit,frame,Defender,trace);
+                return true;
+            }
             if(_doubleBack && Seat(f)==Defender)return BeginDash(site,effect,ref f);
             if(Data.Crouched)
             {

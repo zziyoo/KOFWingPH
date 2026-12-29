@@ -127,6 +127,15 @@ public sealed partial class SourceActualNeutralProgram
         internal bool Reenter(ref SourceActualNeutralFrame f,Action<int> run)
         {
             if(Seat(f)!=Defender || Data.Route?.Reversal is not {} w)return false;
+            if(ReplyEdge && AirHit?.Pose is {State:5040,Time:0,Control:true})
+            {
+                // The first controlled action reaches system +1 before
+                // physics. The queued ChangeState must run its body here.
+                run(-1);
+                if(AirHit.Reply==null)throw new ArgumentException("No nested aerial transfer.");
+                Fly(ref f);
+                return false;
+            }
             if(lib.Choices!=null && AirHit?.Pose is {State:5040,Time:1,Control:true})
             {
                 // +1 rechecks -1 on the first controlled aerial action.

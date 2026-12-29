@@ -395,7 +395,8 @@ public sealed partial class SourceActualNeutralProgram
                 if(f.Pursuit!=null && !HasQuietSource)
                 {
                     if(key=="p2movetype" && enemy.State is 5020 or 5030)return "H";
-                    if(key=="p2statetype" && enemy.State is 105 or 5020 or 5030 or 5040)return "A";
+                    if(key=="p2movetype" && enemy.State==600)return "A";
+                    if(key=="p2statetype" && enemy.State is 105 or 600 or 5020 or 5030 or 5040)return "A";
                 }
                 if(key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
                 if(key=="movetype" && f.Block?.Impact!=null)return "H";

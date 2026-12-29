@@ -57,8 +57,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
         Health=life-(QuietSource && Root.Pursuit?.Hit is {Paid:true} strike?strike.Damage:0)-(QuietSource?(Launch??Root.CompletedLaunch)?.PaidDamage??0:0)-(PublicRound?.Cast?.Chain?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==id?earlier.Damage:0)
             -(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
-        AuthoredAirMotion=AirPose is {State:5040} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203,
-        LogicState=AirPose is {Hurt:true}?FighterLogicState.AirHitstun:AirPose is {State:5040} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
+        AuthoredAirMotion=AirPose is {State:5040 or 600} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203,
+        LogicState=AirPose is {Hurt:true}?FighterLogicState.AirHitstun:AirPose is {State:5040 or 600} || Dash!=null && Root.State==105 || Launch!=null && Root.State==203?FighterLogicState.Airborne:Root.Block?.Impact!=null || Launch!=null && Root.State is 150 or 151 or 152 or 153?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
             5035 when Launch!=null=>FighterLogicState.AirHitstun,
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
@@ -118,7 +118,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
                Root.State!=p.State || Root.Time!=p.Time || Root.PreviousState!=p.Previous ||
                Root.Animation!=p.Animation || Root.AirTime!=p.AirTime || Root.PositionX!=p.X ||
                Root.VelocityX!=p.Vx || !SourceFloat32.Finite(p.Y) || !SourceFloat32.Finite(p.Vy) ||
-               p.State is not (5020 or 5030 or 5040 or 52) || p.State==5020 && p.Time==0 &&
+               p.State==600 && Root.Pursuit?.Hit?.Reply?.Active!=true ||
+               p.State is not (5020 or 5030 or 5040 or 600 or 52) || p.State==5020 && p.Time==0 &&
                Root.Pursuit!.Hit!.Boundary.Frame!=Frame-1)
                 throw new ArgumentException("Invalid source air response.");
             retreat=true;

@@ -21,8 +21,11 @@ public sealed partial class SourceActualNeutralProgram
         var input=(first.HasQuietSource?left:right).ToHashSet(StringComparer.Ordinal);
         var keys=(first.HasQuietSource?right:left).ToHashSet(StringComparer.Ordinal);
         int tick=pair.Frame,seat=Seat(a);
+        bool reply=target.HasAirReply && ReplyWindow(d.Pursuit) &&
+            input.SetEquals([target.AttackEdge,target.AttackHold]);
         if(!SourceNeutralMotion.Eligible(d.CompletedLaunch) || tick>=SourceLaunch.RouteLimit ||
-           d.Pursuit!=a.Pursuit || input.Count>1 || input.Any(c=>c is not ("holdback" or "holdfwd")) ||
+           d.Pursuit!=a.Pursuit || !reply && (input.Count>1 || input.Any(c=>c is not ("holdback" or "holdfwd"))) ||
+           d.Pursuit?.Hit?.Reply!=null && d.Pursuit.LivePose!=null && input.Count!=0 ||
            a.Power!=PriorPower(a) || d.Power!=PriorPower(d))
             throw new ArgumentException("Invalid pursuit origins.");
         bool back=input.Contains("holdback");
@@ -80,6 +83,7 @@ public sealed partial class SourceActualNeutralProgram
         var trace=new ActualRunTrace();
         var random=new SourceRandomFrame(pair.Random);
         var pass=new LaunchPass(actor._launch!,actor,target,d.CompletedLaunch!,tick,trace);
+        pass.ReplyEdge=reply;
         pass.UseMotion(next,bb,cursor.LastBack+1);
         pass.AirHit=p.LivePose!=null?p.Hit:null;
         bool moving=!walk && (bb || cursor.Dash!=null);
@@ -110,6 +114,8 @@ public sealed partial class SourceActualNeutralProgram
         next=pass.FreeMotion!;
         if(moving && next.Dash==null)throw new ArgumentException("Missing source retreat.");
         if(pass.AirHit!=null)p=p with{Hit=pass.AirHit};
+        if(reply && p.Hit?.Reply?.Press!=tick)throw new ArgumentException("Aerial reply declined.");
+        if(p.Hit?.Reply is {Active:true})actor._launch!.Reply!.RequireMiss(program,a,d,p.Hit);
         if(moving && d.State==0)
             next=p.Hit==null?next.FinishDash():next with{Dash=null};
         if((F(d.PositionX)-F(a.PositionX))*a.Facing<actor.SourceFront+target.SourceFront)
@@ -203,7 +209,12 @@ public sealed partial class SourceActualNeutralProgram
                 trace.payments.Add(new("receive",Defender,hit.Give));
                 f=f with{Power=PriorPower(f)+hit.Give};
             }
-            var pose=lib.AirNormal!.Step(hit.Pose,f.Facing,trace);
+            if(hit.Pose.State==600)
+            {
+                Fly(ref f);
+                return true;
+            }
+            var pose=lib.AirNormal!.Step(hit.Pose,f.Facing,trace,ReplyEdge);
             AirHit=hit with{Pose=pose,Voice=bank[4]};
             if(pose.State==0)
             {
