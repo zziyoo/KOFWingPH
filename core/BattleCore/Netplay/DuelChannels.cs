@@ -112,6 +112,9 @@ public sealed class DuelChannels
     // at most eight further sampled inputs. Keep the last three even after acknowledgment.
     private readonly Sample[] _samples = new Sample[RollbackSession.History + RollbackSession.MaxInputDelay];
     private readonly SortedDictionary<int, DuelPacket> _early = new();
+    private DuelVerification? _verification;
+    public int VerifiedHashFrame => _verification?.VerifiedFrame ?? -1;
+    public int ReliableHashFrame => _verification?.ReliableFrame ?? -1;
     private int _round, _delay, _nextInput, _nextRepair;
     private bool _opened, _sealed;
     private int _unacknowledged, _lastRefresh, _sweep, _copyEnd;
@@ -135,6 +138,16 @@ public sealed class DuelChannels
         _send = send;
     }
 
+    /// <summary>Bind a live room to its confirmation clock when emitting Open.</summary>
+    public void OpenRound(DuelPacket opening, RollbackSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (opening.Op != DuelOp.Open || session.NextFrame != 0 || session.InputDelay != _delay)
+            throw new InvalidOperationException("Expected a fresh round with the negotiated delay.");
+        Send(opening, 0);
+        _verification = new DuelVerification(_round, session, _send);
+    }
+
     public void Send(DuelPacket message, long nowMs)
     {
         switch (message.Op)
@@ -146,6 +159,7 @@ public sealed class DuelChannels
             case DuelOp.Open:
                 if (message.Round != _round + 1 || message.Round > DuelPacket.MaxRound)
                     throw new InvalidOperationException("Round numbers must increase without reuse.");
+                _verification = null;
                 _round = message.Round;
                 _nextInput = _nextRepair = _unacknowledged = _delay;
                 _lastRefresh = _sweep = -1;
@@ -155,6 +169,12 @@ public sealed class DuelChannels
                 _early.Clear();
                 Delivery.Open();
                 break;
+            case DuelOp.Hash:
+                _verification?.Sent(message);
+                break;
+            case DuelOp.HashCopy:
+            case DuelOp.HashRequest:
+                throw new InvalidOperationException("Only the transport may request or copy hashes.");
             case DuelOp.Seal:
                 _sealed = true;
                 break;
@@ -256,6 +276,13 @@ public sealed class DuelChannels
     public void Repair(long nowMs, double rttMs)
     {
         if (Transport != DuelTransport.Redundant || !_opened || _sealed) return;
+        if (_verification != null)
+        {
+            // A contiguous *matched* digest proves receipt of the input just
+            // like its original. Never ACK a request or an unchecked copy.
+            Acknowledge(_verification.VerifiedFrame);
+            _verification.Flush(nowMs);
+        }
         Refresh(nowMs);
         // A peer cannot confirm frame f until its own delayed timeline reaches f.
         double timeout = Math.Clamp(2 * rttMs + 40, 110, 500)
@@ -270,8 +297,28 @@ public sealed class DuelChannels
         }
     }
 
+    private void Acknowledge(int frame)
+    {
+        if (frame >= _nextInput) return;
+        _nextRepair = Math.Max(_nextRepair, frame + 1);
+        _unacknowledged = Math.Max(_unacknowledged, frame + 1);
+    }
+
     public bool Receive(int channel, DuelPacket message, Func<DuelPacket, bool> deliver)
     {
+        if (message.Op is DuelOp.HashRequest or DuelOp.HashCopy)
+        {
+            if (Transport != DuelTransport.Redundant || channel != Inputs)
+                throw new InvalidDataException("Unexpected verification channel.");
+            if (message.Round < _round || message.Round == _round && _sealed) return true;
+            if (message.Round != _round || message.Frame < 0 ||
+                message.Frame > _nextInput - _delay + RollbackSession.MaxLead)
+                throw new InvalidDataException("Invalid verification round or frame.");
+            if (!_opened) return true;
+            if (_verification == null) throw new InvalidDataException("No active verification stream.");
+            return _verification.Receive(message, deliver);
+        }
+
         if (message.Op == DuelOp.InputBundle)
         {
             if (Transport != DuelTransport.Redundant || channel != Inputs)
@@ -314,14 +361,11 @@ public sealed class DuelChannels
             return true;
         }
 
+        if (message.Op == DuelOp.Hash) _verification?.Original(message);
         if (Transport == DuelTransport.Redundant)
         {
             if (message.Op == DuelOp.Input) RepairsReceived++;
-            if (message.Op == DuelOp.Hash && message.Round == _round && message.Frame < _nextInput)
-            {
-                _nextRepair = Math.Max(_nextRepair, message.Frame + 1);
-                _unacknowledged = Math.Max(_unacknowledged, message.Frame + 1);
-            }
+            if (message.Op == DuelOp.Hash && message.Round == _round) Acknowledge(message.Frame);
         }
         if (message.Round == _round)
         {

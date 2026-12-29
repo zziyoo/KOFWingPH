@@ -19,18 +19,20 @@ public sealed class DuelPacketTests
         yield return new(DuelOp.Seal, 5, Digest: Digest);
         yield return new(DuelOp.Leave);
         yield return new(DuelOp.InputBundle, 250, 0x030201, 0x0100_0080_0040_0008);
+        yield return new(DuelOp.HashRequest, 4, 2);
+        yield return new(DuelOp.HashCopy, 4, 2, 0x0123456789ABCDEF);
     }
 
     [Fact]
-    public void WireTwoUsesExactLittleEndianVectorsAndCopiesDigests()
+    public void WireThreeUsesExactLittleEndianVectorsAndCopiesDigests()
     {
         string hex = Convert.ToHexString(Digest);
         string[] expected =
         [
-            "4E4B0201002210D2BE0002010818171E0200", "4E4B020200" + hex,
-            "4E4B020300", "4E4B020401" + hex, "4E4B02050501020300FF01",
-            "4E4B02060540420F001032547698BADCFE", "4E4B020705" + hex, "4E4B020800",
-            "4E4B0209FA010203000800400080000001"
+            "4E4B0301002210D2BE0002010818171E0200", "4E4B030200" + hex,
+            "4E4B030300", "4E4B030401" + hex, "4E4B03050501020300FF01",
+            "4E4B03060540420F001032547698BADCFE", "4E4B030705" + hex, "4E4B030800",
+            "4E4B0309FA010203000800400080000001", "4E4B030A0402000000", "4E4B030B0402000000EFCDAB8967452301"
         ];
         Assert.Equal(Enum.GetValues<DuelOp>(), Examples().Select(p => p.Op));
         foreach (var packet in Examples())
@@ -69,6 +71,7 @@ public sealed class DuelPacketTests
     public void RejectsBadMagicUnknownTypesAndEveryIncompatibleVersionField()
     {
         Reject(Convert.FromHexString("4E4B0201002210D2BE0002010818171D0100")); // L6
+        Reject(Convert.FromHexString("4E4B0201002210D2BE0002010818171E0200")); // L7
         byte[] hello = DuelPacket.Hello(0, 0, 0, 0, 1).Encode();
         // Magic, wire, all four game build bytes, Core, BattleState and checkpoint.
         foreach (int offset in new[] { 0, 1, 2, 5, 6, 7, 8, 14, 15, 16 })
@@ -115,6 +118,8 @@ public sealed class DuelPacketTests
     [Theory]
     [InlineData(DuelOp.Input)]
     [InlineData(DuelOp.Hash)]
+    [InlineData(DuelOp.HashRequest)]
+    [InlineData(DuelOp.HashCopy)]
     [InlineData(DuelOp.InputBundle)]
     public void FrameBoundsDoNotWrap(DuelOp op)
     {

@@ -143,10 +143,12 @@ public sealed partial class FriendRoom : Node
             if (_phase == Phase.Failed) return;
             // The scheduled start can fall inside Poll. Include the first advance
             // even in that case, without tracing the entire ready countdown.
-            if (_trace != null && _tick == null && _phase == Phase.Playing && Now >= _startAt)
+            // Use one clock read for tracing and simulation so F0 cannot escape the trace.
+            bool canPlay = _phase == Phase.Playing && Now >= _startAt;
+            if (_trace != null && _tick == null && canPlay)
                 BeginTick(updateStart, crossingStart: true);
             _tick?.Polled();
-            if (_phase == Phase.Playing) UpdateFight(delta);
+            if (canPlay) UpdateFight(delta);
             if (_link == null) return;
             _tick?.BeforeFlush();
             _link.Flush();
@@ -311,7 +313,7 @@ public sealed partial class FriendRoom : Node
         }
         _hud.UpdateDuel(Match, _scene.CurrentBattleState);
         _scene.CenterNetworkCamera();
-        _link!.Send(new(DuelOp.Open, _round, Digest: Barrier()));
+        _link!.OpenRound(new(DuelOp.Open, _round, Digest: Barrier()), _session);
         ShowNetwork("等待对方");
     }
 
@@ -330,7 +332,6 @@ public sealed partial class FriendRoom : Node
 
     private void UpdateFight(double delta)
     {
-        if (Now < _startAt) return;
         if (_captureHeld)
         {
             _captureHeld = false;
@@ -426,7 +427,8 @@ public sealed partial class FriendRoom : Node
     private void TrySeal()
     {
         if (_phase != Phase.Playing || !_session.ConfirmedState.Round.IsFinished ||
-            _session.ConfirmedFrame != _session.VerifiedFrame) return;
+            _session.ConfirmedFrame != _session.VerifiedFrame ||
+            _link!.ReliableHashFrame != _session.ConfirmedFrame) return;
         TrackWait(false);
         _phase = Phase.Sealing;
         _deadline = Now + 8;

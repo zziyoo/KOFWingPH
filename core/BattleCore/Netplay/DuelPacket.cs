@@ -5,7 +5,7 @@ using NewKOF.BattleCore.State;
 namespace NewKOF.BattleCore.Netplay;
 
 public enum DuelTransport : byte { Reliable, Redundant }
-public enum DuelOp : byte { Hello = 1, Manifest, Ready, Open, Input, Hash, Seal, Leave, InputBundle }
+public enum DuelOp : byte { Hello = 1, Manifest, Ready, Open, Input, Hash, Seal, Leave, InputBundle, HashRequest, HashCopy }
 
 /// <summary>Fixed lengths, little endian, no object deserialization. Round is a connection-wide
 /// counter, even across rematches. Only the host proposes an arena.</summary>
@@ -13,7 +13,7 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
     byte[]? Digest = null, DuelTransport Transport = DuelTransport.Reliable)
 {
     public const int GameBuild = unchecked((int)0xBED21022);
-    public const byte WireVersion = 2;
+    public const byte WireVersion = 3;
     public const int MaxBytes = 37;
     public const int MaxRound = 250;
     public const int BundleSize = 4;
@@ -40,7 +40,8 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
     private static int Length(DuelOp op) => op switch
     {
         DuelOp.Hello => 18,
-        DuelOp.Hash or DuelOp.InputBundle => 17,
+        DuelOp.Hash or DuelOp.InputBundle or DuelOp.HashCopy => 17,
+        DuelOp.HashRequest => 9,
         DuelOp.Input => 11,
         DuelOp.Manifest or DuelOp.Open or DuelOp.Seal => MaxBytes,
         DuelOp.Ready or DuelOp.Leave => 5,
@@ -66,7 +67,7 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
             BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(5), Frame);
             if (Op == DuelOp.Input)
                 BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(9), checked((ushort)Value));
-            else
+            else if (Op != DuelOp.HashRequest)
                 BinaryPrimitives.WriteUInt64LittleEndian(packet.AsSpan(9), Value);
             if (Op == DuelOp.Hello) packet[17] = (byte)Transport;
         }
@@ -80,12 +81,16 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
         if (data[2] != WireVersion) throw new InvalidDataException("Incompatible wire version.");
         var op = (DuelOp)data[3];
         int round = data[4];
-        bool inRound = op is DuelOp.Open or DuelOp.Input or DuelOp.InputBundle or DuelOp.Hash or DuelOp.Seal;
+        bool inRound = op is DuelOp.Open or DuelOp.Input or DuelOp.InputBundle or DuelOp.Hash or
+            DuelOp.HashRequest or DuelOp.HashCopy or DuelOp.Seal;
         if (data.Length != Length(op) || (inRound ? round is < 1 or > MaxRound : round != 0))
             throw new InvalidDataException("Invalid message size, type or round.");
         if (data.Length == 5) return new(op);
         if (data.Length == MaxBytes) return new(op, round, Digest: data[5..].ToArray());
         int frame = BinaryPrimitives.ReadInt32LittleEndian(data[5..]);
+        if (op != DuelOp.Hello && (frame is < 0 or > RollbackSession.MaxFrame))
+            throw new InvalidDataException("Invalid frame.");
+        if (op == DuelOp.HashRequest) return new(op, round, frame);
         ulong value = op == DuelOp.Input ? BinaryPrimitives.ReadUInt16LittleEndian(data[9..])
             : BinaryPrimitives.ReadUInt64LittleEndian(data[9..]);
         var message = new DuelPacket(op, round, frame, value);
@@ -102,8 +107,6 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
             if (!Enum.IsDefined(transport)) throw new InvalidDataException("Invalid transport mode.");
             return message with { Transport = transport };
         }
-        if (frame is < 0 or > RollbackSession.MaxFrame)
-            throw new InvalidDataException("Invalid frame or input mask.");
         if (op is DuelOp.Input or DuelOp.InputBundle)
         {
             int count = op == DuelOp.InputBundle ? BundleSize : 1;

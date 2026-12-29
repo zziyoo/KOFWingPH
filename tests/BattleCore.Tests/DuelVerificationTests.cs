@@ -1,0 +1,270 @@
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Netplay;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+using Xunit;
+using Xunit.Abstractions;
+using static NewKOF.BattleCore.Netplay.DuelChannels;
+
+namespace NewKOF.BattleCore.Tests;
+
+public sealed class DuelVerificationTests(ITestOutputHelper output)
+{
+    private static DuelPacket Open(int round = 1) => new(DuelOp.Open, round, Digest: new byte[32]);
+
+    [Theory]
+    [InlineData(0, false, 1, false)]
+    [InlineData(2, false, 1, false)]
+    [InlineData(2, true, 4, false)]
+    [InlineData(4, true, 5, false)]
+    [InlineData(8, false, 2, false)]
+    [InlineData(2, false, 1, true)]
+    public void HeldReliableSuffix(int delay, bool both, int transit, bool loseCopies)
+    {
+        const int frames = 312, release = 139;
+        int tick = 0, seq = 0, requests = 0, copies = 0;
+        var stalls = new int[2];
+        var wire = new PriorityQueue<(int To, int Channel, DuelPacket Packet), (int Due, int Order)>();
+        var hashes = new[] { new List<ulong>(), new List<ulong>() };
+        var sessions = new RollbackSession[2];
+        var channels = new DuelChannels[2];
+        long Now() => tick * 1000L / 60;
+        void Queue(int from, int channel, DuelPacket packet)
+        {
+            if (packet.Op is DuelOp.Hello or DuelOp.Open) return;
+            int due = tick + transit;
+            // Block the ordered suffix starting at F2, including repairs.
+            if (channel == Control && (both || from == 0) && packet.Frame >= 2)
+                due = Math.Max(due, release);
+            if (packet.Op == DuelOp.HashRequest && ++requests == 1) return;
+            if (packet.Op == DuelOp.HashCopy)
+            {
+                if (++copies == 1 || loseCopies) return;
+                if (copies % 3 == 0) due += 2;
+                if (copies % 5 == 0) wire.Enqueue((1-from, channel, packet), (due+3, seq++));
+            }
+            wire.Enqueue((1-from, channel, DuelPacket.Decode(packet.Encode())), (due, seq++));
+        }
+        for (int seat = 0; seat < 2; seat++)
+        {
+            int i = seat;
+            var link = channels[i] = new DuelChannels(DuelTransport.Redundant, (c, p) => Queue(i, c, p));
+            var session = sessions[i] = new RollbackSession(new BattleSimulation(), BattleState.CreateDefault(),
+                i, delay, 8, requirePeerHashes: true);
+            link.Send(DuelPacket.Hello(i, 0, 0, delay, 8, DuelTransport.Redundant), 0);
+            link.OpenRound(Open(), session);
+            link.Receive(Control, Open(), _ => true);
+            session.Confirmed += c =>
+            {
+                Assert.Equal(hashes[i].Count, c.Frame);
+                hashes[i].Add(c.Hash);
+                link.Send(new(DuelOp.Hash, 1, c.Frame, c.Hash), Now());
+            };
+        }
+        for (; tick < frames + 100; tick++)
+        {
+            if (tick == release)
+            {
+                Assert.Equal(1, channels[1].ReliableHashFrame);
+                if (loseCopies)
+                {
+                    Assert.Equal(1, sessions[1].VerifiedFrame);
+                    Assert.Equal(130, sessions[1].NextFrame);
+                    Assert.False(sessions[1].CanAdvance);
+                }
+            }
+            while (wire.TryPeek(out var item, out var due) && due.Due <= tick)
+            {
+                wire.Dequeue();
+                var s = sessions[item.To];
+                Assert.True(channels[item.To].Receive(item.Channel, item.Packet, p => p.Op switch
+                {
+                    DuelOp.Hash => s.ReceiveHash(p.Frame, p.Value),
+                    DuelOp.Input => s.ReceiveInput(p.Frame, (InputBits)p.Value),
+                    _ => throw new InvalidOperationException()
+                }), s.Error);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                var s = sessions[i];
+                Assert.InRange(s.NextFrame - (s.VerifiedFrame + 1), 0, 128);
+                if (s.NextFrame < frames)
+                {
+                    int target = s.NextFrame + delay;
+                    var bits = TerryDemo.Input(target, i);
+                    if (s.TryAdvance(bits))
+                        channels[i].Send(new(DuelOp.Input, 1, target, (ushort)bits), Now());
+                    else if (s.NextFrame - (s.VerifiedFrame+1) == 128) stalls[i]++;
+                }
+                channels[i].Repair(Now(), 90);
+            }
+        }
+        Assert.All(sessions, s => Assert.Equal(frames - 1, s.VerifiedFrame));
+        Assert.All(channels, c => Assert.Equal(frames - 1, c.ReliableHashFrame));
+        Assert.Equal(hashes[0], hashes[1]);
+        output.WriteLine($"waits={stalls[0]}/{stalls[1]} copies={copies} requests={requests}");
+        if (loseCopies) Assert.True(stalls[1] > 0);
+        else Assert.Equal(0, stalls.Sum());
+    }
+
+    // One real confirmation stream with manually scheduled peer receipts.
+    private sealed class Peer
+    {
+        public readonly RollbackSession Session = new(new BattleSimulation(), BattleState.CreateDefault(), 0,
+            inputDelay: 0, requirePeerHashes: true);
+        public readonly DuelChannels Link;
+        public readonly List<DuelPacket> Sent = [];
+        public readonly List<ulong> Hashes = [];
+
+        public Peer(DuelTransport transport = DuelTransport.Redundant)
+        {
+            Link = new DuelChannels(transport, (channel, p) =>
+            {
+                if (p.Op is DuelOp.HashRequest or DuelOp.HashCopy) Assert.Equal(Inputs, channel);
+                Sent.Add(p);
+            });
+            Link.Send(DuelPacket.Hello(0, 0, 0, 0, 8, transport), 0);
+            Link.OpenRound(Open(), Session);
+            Link.Receive(Control, Open(), _ => true);
+            Session.Confirmed += c =>
+            {
+                Hashes.Add(c.Hash);
+                Link.Send(new(DuelOp.Hash, 1, c.Frame, c.Hash), c.Frame * 17);
+            };
+        }
+
+        public void Advance(int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                int f = Session.NextFrame;
+                Assert.True(Session.ReceiveInput(f, 0));
+                Assert.True(Session.TryAdvance(0));
+                Link.Send(new(DuelOp.Input, 1, f), f * 17);
+                Link.Repair(f * 17, 30);
+            }
+        }
+
+        public bool Receive(int channel, DuelPacket packet) => Link.Receive(channel, packet,
+            h => h.Op == DuelOp.Hash && Session.ReceiveHash(h.Frame, h.Value));
+        public bool Copy(int frame) => Receive(Inputs, new(DuelOp.HashCopy, 1, frame, Hashes[frame]));
+        public bool Original(int frame) => Receive(Control, new(DuelOp.Hash, 1, frame, Hashes[frame]));
+    }
+
+    [Fact]
+    public void PendingCopyCannotBeReplacedOrHideAnExpiredOriginalMismatch()
+    {
+        var p = new Peer();
+        p.Advance(16);
+        for (int f = 15; f >= 0; f--) Assert.True(p.Copy(f));
+        Assert.Equal(15, p.Session.VerifiedFrame);
+        Assert.Equal(-1, p.Link.ReliableHashFrame);
+        Assert.True(p.Copy(0));
+        p.Advance(128);
+        Assert.False(p.Session.CanAdvance);
+        Assert.Equal(144, p.Hashes.Count);
+        // F0 is now beyond the session's receipt history. The transport
+        // must still reject a disagreement with the exact copy it consumed.
+        Assert.Throws<InvalidDataException>(() =>
+            p.Receive(Control, new(DuelOp.Hash, 1, 0, p.Hashes[0] ^ 1)));
+        Assert.Equal(-1, p.Link.ReliableHashFrame);
+    }
+
+    [Fact]
+    public void UnorderedCopiesNeverVerifyAcrossAHoleOrPublishTwice()
+    {
+        var p = new Peer();
+        p.Advance(15);
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashRequest);
+        p.Advance(1);
+        Assert.Single(p.Sent, x => x.Op == DuelOp.HashRequest);
+        for (int f = 15; f > 0; f--) Assert.True(p.Copy(f));
+        Assert.Equal(-1, p.Session.VerifiedFrame);
+        Assert.True(p.Original(0));
+        Assert.Equal(15, p.Session.VerifiedFrame);
+        for (int f = 1; f < 16; f++) Assert.True(p.Original(f));
+        Assert.Equal(15, p.Link.ReliableHashFrame);
+        Assert.True(p.Copy(1));
+        Assert.Equal(16, p.Hashes.Count);
+    }
+
+    [Fact]
+    public void NoAliasOrOverwritingWhenReliableChannelRemainsBlocked()
+    {
+        var p = new Peer();
+        for (int block = 0; block < 8; block++)
+        {
+            p.Advance(16);
+            for (int f = 0; f < 16; f++) Assert.True(p.Copy(block * 16 + f));
+        }
+        p.Advance(128);
+        Assert.Equal(127, p.Session.VerifiedFrame);
+        Assert.False(p.Session.CanAdvance);
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashRequest && x.Frame >= 128);
+        Assert.Throws<InvalidDataException>(() => p.Copy(128));
+        for (int f = 0; f < 256; f++) Assert.True(p.Original(f));
+        Assert.Equal(255, p.Session.VerifiedFrame);
+        Assert.Equal(255, p.Link.ReliableHashFrame);
+        Assert.True(p.Session.CanAdvance);
+    }
+
+    [Fact]
+    public void ConflictsAndDiscontinuitiesFailClosed()
+    {
+        var p = new Peer();
+        p.Advance(16);
+        Assert.Throws<InvalidDataException>(() => p.Original(1));
+        Assert.True(p.Copy(1));
+        Assert.Throws<InvalidDataException>(() =>
+            p.Receive(Inputs, new(DuelOp.HashCopy, 1, 1, p.Hashes[1] ^ 1)));
+        Assert.False(p.Receive(Inputs, new(DuelOp.HashCopy, 1, 0, p.Hashes[0] ^ 1)));
+        Assert.Contains("Desync", p.Session.Error);
+        Assert.False(p.Session.CanAdvance);
+    }
+
+    [Fact]
+    public void RequestsAreRateLimitedAndCanNeverReadAWrappedHash()
+    {
+        var p = new Peer();
+        p.Advance(128);
+        for (int n = 0; n < 100; n++)
+            Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, 0)));
+        Assert.True(p.Original(0));
+        p.Advance(1); // Slot 0 now contains F128, before the pending reply was flushed.
+        Assert.DoesNotContain(p.Sent, x => x.Op == DuelOp.HashCopy);
+        Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, 1)));
+        p.Link.Repair(2300, 30);
+        for (int n = 0; n < 100; n++)
+        {
+            Assert.True(p.Receive(Inputs, new(DuelOp.HashRequest, 1, 1)));
+            p.Link.Repair(2301, 30);
+        }
+        var copies = p.Sent.Where(x => x.Op == DuelOp.HashCopy).ToArray();
+        Assert.Equal(Enumerable.Range(1, 16), copies.Select(x => x.Frame));
+        Assert.All(copies, x => Assert.Equal(p.Hashes[x.Frame], x.Value));
+        Assert.Equal(0, p.Session.VerifiedFrame);
+    }
+
+    [Theory]
+    [InlineData(DuelOp.HashRequest)]
+    [InlineData(DuelOp.HashCopy)]
+    public void CopiesCannotCrossChannelsOrRounds(DuelOp op)
+    {
+        var p = new Peer();
+        var packet = new DuelPacket(op, 1, 0);
+        Assert.Throws<InvalidOperationException>(() => p.Link.Send(packet, 0));
+        Assert.Throws<InvalidDataException>(() => p.Receive(Control, packet));
+        Assert.Throws<InvalidDataException>(() => p.Receive(Inputs, packet with { Round = 2 }));
+        Assert.Throws<InvalidDataException>(() => p.Receive(Inputs, packet with { Frame = 65 }));
+        Assert.Throws<InvalidDataException>(() => new Peer(DuelTransport.Reliable).Receive(Inputs, packet));
+        if (op == DuelOp.HashCopy) Assert.Throws<InvalidDataException>(() => p.Receive(Inputs, packet));
+        p.Link.Send(new(DuelOp.Seal, 1, Digest: new byte[32]), 0);
+        Assert.True(p.Receive(Inputs, packet));
+        p.Link.OpenRound(Open(2), p.Session);
+        Assert.True(p.Receive(Inputs, packet));
+        Assert.True(p.Receive(Inputs, packet with { Round = 2 })); // Overtook Open.
+        Assert.True(p.Link.Receive(Control, Open(2), _ => true));
+        Assert.Equal(-1, p.Session.VerifiedFrame);
+        Assert.Equal(-1, p.Link.ReliableHashFrame);
+    }
+}
