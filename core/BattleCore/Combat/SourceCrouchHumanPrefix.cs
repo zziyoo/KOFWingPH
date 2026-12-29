@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceCrouchPrefixCursor(SourceCrouchCommandCursor Commands,int SafeSamples,int Last0,int Last1,int Seen0,int Seen1,int Face0,int Face1,int BoundStart,int BoundSamples,bool UnboundInputSeen);
-public sealed record SourceCrouchPrefixRootFacts(int State,string Type,bool Control,int Round,int[] Bank,int Power,int Life,int RootId,bool HelperPresent);
+public sealed record SourceCrouchPrefixRootFacts(int State,string Type,bool Control,int Round,int[] Bank,int Power,int Life,int RootId,bool HelperPresent,bool[]? Known=null);
 public sealed record SourceCrouchPrefixReceipt(int Site,int Destination,int Visited,int[] HelperLow);
 
 /// <summary>Authentic first controlled crouch decision, including the prior
@@ -131,7 +131,7 @@ public sealed class SourceCrouchHumanPrefix
     public SourceCrouchPrefixReceipt Evaluate(SourceCrouchPrefixCursor c,int seat,SourceCrouchPrefixRootFacts f)
     {
         Validate(c);Need(c.Commands.Tick>0&&c.SafeSamples>=c.Commands.Tick-1&&c.Commands.LastFace0==c.Face0&&c.Commands.LastFace1==c.Face1,"No proved prior command-helper zero invariant");
-        Need(f.State==11&&f.Type=="C"&&f.Control&&f.Round==2&&f.Bank.Length==60&&f.Bank[59] is -1 or 0&&f.RootId>0&&f.RootId!=69899&&f.HelperPresent,"Unproved controlled crouch boundary");
+        Need(f.State==11&&f.Type=="C"&&f.Control&&f.Round==2&&f.Bank.Length==60&&(f.Known==null||f.Known.Length==60&&f.Known[59])&&f.Bank[59] is -1 or 0&&f.RootId>0&&f.RootId!=69899&&f.HelperPresent,"Unproved controlled crouch boundary");
         var names=Active(c,seat).ToHashSet(StringComparer.Ordinal);
         static int I(object n)=>n is int x?x:throw new ArgumentException("Unproved integer expression");
         static bool T(object n)=>n is int x&&x!=0;
@@ -142,7 +142,7 @@ public sealed class SourceCrouchHumanPrefix
             if(k=="number")return int.Parse(v,CultureInfo.InvariantCulture);
             if(k=="string")return v;
             if(k=="symbol")return v switch{"ishelper"=>0,"roundstate"=>f.Round,"stateno"=>f.State,"statetype"=>f.Type,"ctrl"=>Bool(f.Control),"power"=>f.Power,"life"=>f.Life,_=>throw new ArgumentException("Unproved prefix symbol "+v)};
-            if(k=="call"&&v=="var"){int slot=I(E(0));Need(slot is >=0 and <60,"Foreign root slot");return f.Bank[slot];}
+            if(k=="call"&&v=="var"){int slot=I(E(0));Need(slot is >=0 and <60,"Foreign root slot");Need(f.Known==null||f.Known[slot],"Unproved root bank slot "+slot);return f.Bank[slot];}
             if(k=="redirect")
             {
                 var who=a[0];var q=a[1];Need(Is(who,"call","helper")&&Is(q,"call","var"),"Unproved helper redirect");
@@ -179,6 +179,7 @@ public sealed class SourceCrouchHumanPrefix
         var facts=boundary with{State=root.State,Type=root.Type,Control=root.Control};
         var receipt=Evaluate(c,seat,facts);
         Need(receipt.Site is >=74 and <=77,"Original ordered prefix did not select a crouch normal");
+        Need(facts.Known==null||facts.Known[2],"Unproved root command latch");
         var result=_clock.EnterExchange(c.Commands,motion,seat,attackerId,receiverId,new(facts.Round,facts.Bank[59],facts.Bank[2],true,receipt.HelperLow),opening,host);
         Need(result.Exchange.Attack?.State==receipt.Destination,"Physical selector disagrees with original ordered prefix");
         return result;

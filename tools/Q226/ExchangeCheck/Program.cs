@@ -1,0 +1,116 @@
+using NewKOF.BattleCore.Combat;
+using System.Security.Cryptography;
+using System.Text.Json;
+var selector=SourceCrouchNormalSelector.Parse(File.ReadAllBytes(args[0]),SourceCrouchNormalSelector.Fingerprint);
+var body=SourceGroundNormalBodyProgram.ParseCrouch(File.ReadAllBytes(args[1]),SourceGroundNormalBodyProgram.CrouchFingerprint);
+var posture=SourceAuthoredPostureBodyProgram.Parse(File.ReadAllBytes(args[2]));
+var geometry=SourceCrouchGeometry.Parse(File.ReadAllBytes(args[3]),SourceCrouchGeometry.Fingerprint);
+var receiver=SourceCrouchReceiverShake.Parse(File.ReadAllBytes(args[4]),SourceCrouchReceiverShake.Fingerprint);
+var chain=SourceCrouchReceiverSequence.Parse(File.ReadAllBytes(args[6]),receiver,SourceCrouchGroundRecovery.Parse(File.ReadAllBytes(args[7])),SourceCrouchGuardRecovery.Parse(File.ReadAllBytes(args[8])),SourceCrouchTripFlight.Parse(File.ReadAllBytes(args[9])),SourceCrouchTripBounce.Parse(File.ReadAllBytes(args[10])),SourceCrouchTripDown.Parse(File.ReadAllBytes(args[11])),SourceCrouchGuardRelease.Parse(File.ReadAllBytes(args[12])));
+var oracle=new ExchangeOracle(args.Skip(13).Take(7).ToArray());
+var approachOracle=new ApproachOracle(args[21],args[22]);
+var approach=SourceCrouchPeerApproach.Parse(File.ReadAllBytes(args[20]));
+var exchange=new SourceCrouchExchangeHost(new SourceCrouchAttackClock(selector,body,new SourceAuthoredPostureHost(posture)),geometry,new SourceCrouchContactGate(),chain);
+var host=new SourceCrouchApproachExchangeHost(exchange,approach);
+var opening=SourceCrouchOpeningMotionHost.Parse(File.ReadAllBytes(args[23]));
+var leadingOracle=new OpeningOracle(args[24]);
+string Hash(byte[] a)=>Convert.ToHexString(SHA256.HashData(a)).ToLowerInvariant();
+var db=File.ReadAllBytes(args[25]);var cb=File.ReadAllBytes(args[26]);var ob=File.ReadAllBytes(args[27]);var pb=File.ReadAllBytes(args[28]);
+var detector=SourceOrderedDetectorProgram.Parse(db,Hash(db),cb);
+var bodies=SourceOrderedOpeningBodyProgram.Parse(ob,Hash(ob),detector);
+var commandHost=new SourceCrouchCommandOpening(SourceOpeningPhysicalCommandClock.Parse(pb,Hash(pb),detector,bodies));
+var prefixHost=SourceCrouchHumanPrefix.Parse(File.ReadAllBytes(args[30]),ob,pb,commandHost);
+var bankProgram=SourceCrouchRootBankChain.Parse(File.ReadAllBytes(args[30]),File.ReadAllBytes(args[32]),File.ReadAllBytes(args[33]));
+var bankOracle=new BankOracle(args[34],bankProgram);
+var prefixOracle=new PrefixOracle(args[29],args[31],prefixHost,bankOracle);
+int refusals=0;
+int checks=0,epochs=0,ticks=0,attacks=0,frozen=0,payments=0,contacts=0,returns=0,shared=0,restores=0;
+void Eq<T>(T a,T b,string why){if(!EqualityComparer<T>.Default.Equals(a,b))throw new Exception($"{why}: expected {b}, got {a}");checks++;}
+void Refuse(Action action,string id){try{action();}catch(ArgumentException){refusals++;return;}throw new Exception(id+" unexpectedly admitted");}
+int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
+bool B(JsonElement e,string k)=>e.GetProperty(k).GetBoolean();
+int[] Ints(JsonElement e,string k)=>e.GetProperty(k).EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+uint[] Uints(JsonElement e,string k)=>e.GetProperty(k).EnumerateArray().Select(x=>x.GetUInt32()).ToArray();
+string L<T>(IEnumerable<T>x)=>string.Join(',',x);
+byte[] bytes=File.ReadAllBytes(args[5]);Eq(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),"c517ae8f342ae1136c8e80fa6a16bc05dfc5c62884802411ae8fa91c69daad2f","exact native exchange projection");
+using var doc=JsonDocument.Parse(bytes);
+foreach(var epoch in doc.RootElement.GetProperty("epochs").EnumerateArray())
+{
+    oracle.Register(epoch);
+    var e=epoch.GetProperty("entry");var frames=epoch.GetProperty("frames").EnumerateArray().ToDictionary(x=>N(x.GetProperty("native"),"tick"));
+    var first=frames.Values.First().GetProperty("contact");int start=N(first,"tick"),face=N(e,"facing");string route=S(e,"route");
+    var commands=prefixOracle.Begin(route);
+    var lead=leadingOracle.Run(route,opening,N(e,"seat"),m=>commands=prefixOracle.Step(route,commands,m.Tick,m.Seat0.Facing,m.Seat1.Facing,m));
+    Eq(lead.Tick,start,route+" opening handoff");var strike=N(e,"seat")==0?lead.Seat0:lead.Seat1;Eq(strike.Facing,face,route+" computed attacker facing");
+    commands=prefixOracle.Step(route,commands,lead.Tick,lead.Seat0.Facing,lead.Seat1.Facing,lead);
+    prefixOracle.Complete(route,commands);
+    var f=prefixOracle.SelectedFacts(route,N(e,"seat"));
+    var initialBank=bankOracle.Selected(route,N(e,"seat"));
+    Eq(initialBank.Receipt.Vars.Count(x=>x.HasValue),58,route+" known root slots");
+    Eq(initialBank.Receipt.Floats.Count(x=>x.HasValue),40,route+" known float slots");
+    Eq(L(prefixHost.Active(commands,N(e,"seat")).Order(StringComparer.Ordinal)),L(e.GetProperty("commands").EnumerateArray().Select(x=>x.GetString()!).Distinct().Order(StringComparer.Ordinal)),route+" native selector name oracle");
+    Refuse(()=>prefixHost.EnterExchange(commands with{Commands=commands.Commands with{Tick=commands.Commands.Tick-1}},lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host),route+" stale prefix handoff");
+    Refuse(()=>prefixHost.EnterExchange(commands with{Commands=commands.Commands with{LastFace0=-commands.Commands.LastFace0}},lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host),route+" wrong physical facing");
+    Refuse(()=>prefixHost.EnterExchange(commands with{Commands=commands.Commands with{Seat0=commands.Commands.Seat1}},lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host),route+" wrong owner clock");
+    Refuse(()=>prefixHost.EnterExchange(commands with{SafeSamples=0},lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host),route+" expired zero invariant");
+    Refuse(()=>prefixHost.EnterExchange(commands,lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f with{HelperPresent=false},opening,host),route+" missing helper");
+    Refuse(()=>prefixHost.EnterExchange(commands with{UnboundInputSeen=true},lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host),route+" unbound nonneutral motion prefix");
+    var cur=prefixHost.EnterExchange(commands,lead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host);
+    var restoredLead=JsonSerializer.Deserialize<SourceCrouchOpeningCursor>(JsonSerializer.Serialize(lead))!;
+    var restoredCommands=JsonSerializer.Deserialize<SourceCrouchPrefixCursor>(JsonSerializer.Serialize(commands))!;
+    Eq(JsonSerializer.Serialize(prefixHost.EnterExchange(restoredCommands,restoredLead,N(e,"seat"),N(first,"attackerId"),N(first,"receiverId"),f,opening,host)),JsonSerializer.Serialize(cur),route+" restored prefix+opening-to-exchange custody");
+
+    SourceCrouchPeerFacts? priorPeer=null;SourceCrouchApproachEconomy? priorEconomy=null;JsonElement initial=default;
+    for(int tick=start;cur!=null&&tick<start+200;tick++)
+    {
+        string id=$"{route}:{tick}";var ex=cur.Exchange;Eq(ex.Tick,tick,id+" host tick");bool hasAttack=frames.TryGetValue(tick,out var fr);bool hasReceive=oracle.HasReceiver(route,tick);
+        Eq(ex.Attack!=null,hasAttack,id+" owned attack");SourceCrouchExchangeAttackFacts? af=null;
+        JsonElement n=default,c=default,geo=default;
+        if(hasAttack){
+            n=fr.GetProperty("native");c=fr.GetProperty("contact");geo=fr.GetProperty("geometry");var a=ex.Attack!;
+            Eq(a.State,N(n,"state"),id+" state");Eq(a.Time,N(n,"time"),id+" time");Eq(a.Anim,N(n,"anim"),id+" anim");Eq(a.Air,N(n,"air"),id+" air");Eq(a.Move,S(n,"move"),id+" move");Eq(a.Facing,N(n,"facing"),id+" facing");Eq(L(a.Once),L(Ints(n,"once")),id+" persistence");
+            var nv=Ints(n,"vars");var nf=Uints(n,"fvarBits");int seed=N(n,"seed");
+            if(tick==start){
+                // Only unresolved slots 36/37 are exterior observations at the
+                // positive attack boundary; selector rejected unknown reads.
+                Eq(initialBank.Receipt.Seed,seed,id+" derived root RNG supplied to first positive frame");
+                Eq(L(initialBank.Vars),L(nv),id+" root bank supplied to first positive frame");
+                Eq(L(initialBank.Floats.Select(BitConverter.SingleToUInt32Bits)),L(nf),id+" root float bank supplied to first positive frame");
+                af=new(initialBank.Receipt.Seed,new SourceOpeningBank(initialBank.Vars,initialBank.Floats),0,N(n,"roundState"));
+            }else af=new(seed,new SourceOpeningBank(nv,nf.Select(BitConverter.UInt32BitsToSingle).ToArray()),0,N(n,"roundState"));
+        }
+        var frame=approachOracle.Frame(route,tick);
+        Eq(cur.Peer!=null,frame.HasValue,id+" owned precontact peer");
+        var pf=frame.HasValue?approachOracle.Facts(frame.Value):null;var eco=frame.HasValue?approachOracle.Economy(frame.Value):null;
+        var rf=oracle.Facts(route,tick,face);var input=new SourceCrouchApproachExchangeFacts(af,pf,eco,rf);
+        if(ex.Ledger.Pending!=null){
+            Refuse(()=>host.Step(cur,input with{Peer=priorPeer,Economy=priorEconomy}),id+" reject post-contact approach facts");
+            Refuse(()=>host.Step(cur,input with{Receiver=null}),id+" reject missing due receiver");
+        }
+        var linked=host.Step(cur,input);var step=linked.Exchange;
+        if(frame.HasValue){approachOracle.Observe(route,tick,frame.Value,cur.Peer!,linked);priorPeer=pf;priorEconomy=eco;}
+        if(linked.Offer!=null&&fr.TryGetProperty("receiver",out var rec)){initial=rec.GetProperty("initial");
+            Eq(linked.Offer.PeerAnim,N(rec,"previousAnim"),id+" computed preceding animation");
+            Eq(linked.Offer.PeerPhysics,S(rec,"previousPhysics"),id+" computed preceding physics");}
+        var restored=JsonSerializer.Deserialize<SourceCrouchApproachExchangeCursor>(JsonSerializer.Serialize(cur))!;var linkedReplay=host.Step(restored,input);var replay=linkedReplay.Exchange;
+        Eq(JsonSerializer.Serialize(linked),JsonSerializer.Serialize(linkedReplay),id+" whole approach/exchange restore");restores++;
+        if(hasAttack){
+            attacks++;var a=step.Attack??throw new Exception(id+" missing attack");
+            var ext=step.AttackExternal!;Eq(ext.Hitpause,B(n,"hitpause"),id+" contact-owned freeze");Eq(ext.Contact,N(n,"contact"),id+" derived age");Eq(ext.Hit,N(n,"hit"),id+" derived hit");Eq(ext.Guarded,N(n,"guarded"),id+" derived guard");Eq(ext.Reversed,N(n,"reversed"),id+" derived reversed");Eq(ext.PeerMove,S(n,"peerMove"),id+" receiver-owned prior move");
+            if(ext.Hitpause)frozen++;
+            Eq(a.Body.State,N(n,"expectedState"),id+" ordered destination");Eq(a.Body.Seed,N(n,"expectedSeed"),id+" rng");Eq(L(a.Body.Fired),L(Ints(n,"direct")),id+" sites");Eq(L(a.Body.Once),L(Ints(n,"expectedOnce")),id+" once");Eq(a.Body.Move,S(n,"expectedMove"),id+" move result");Eq(L(a.Body.Bank.Vars),L(Ints(n,"expectedVars")),id+" vars");Eq(L(a.Body.Bank.Floats.Select(BitConverter.SingleToUInt32Bits)),L(Uints(n,"expectedFvarBits")),id+" floats");Eq(L(a.Body.RngDraws.Select(x=>$"{x.Before}:{x.After}")),L(n.GetProperty("draws").EnumerateArray().Select(x=>$"{x[0].GetInt32()}:{x[1].GetInt32()}")),id+" RNG draw");Eq(L(a.Body.RngDraws.Select(x=>$"{x.Before}:{x.After}")),L(replay.Attack!.Body.RngDraws.Select(x=>$"{x.Before}:{x.After}")),id+" restored RNG requests");
+            var hs=n.GetProperty("hits").EnumerateArray().ToArray();Eq(a.Body.Hits.Length,hs.Length,id+" HitDef count");for(int j=0;j<hs.Length;j++){Eq(a.Body.Hits[j].Site,N(hs[j],"site"),id+" HitDef belongs");Eq(L(a.Body.Hits[j].AttrStages),L(Ints(hs[j],"attrs")),id+" attrs");}
+            var end=fr.GetProperty("end");if(a.Attack!=null){Eq(a.Attack.State,N(end,"state"),id+" committed state");Eq(a.Attack.Time,N(end,"time"),id+" committed time");Eq(a.Attack.Anim,N(end,"anim"),id+" committed anim");Eq(a.Attack.Air,N(end,"air"),id+" committed AIR");Eq(a.Attack.Move,S(end,"moveText"),id+" committed move");}
+            else {var p=a.Posture?.Frame??throw new Exception(id+" no real return");Eq(p.State,N(end,"state"),id+" standing posture handoff");Eq(p.Time,N(end,"time"),id+" return clock");Eq(p.Animation,N(end,"anim"),id+" return animation");Eq(p.Control,B(end,"ctrl"),id+" return control");returns++;}
+            if(c.ValueKind!=JsonValueKind.Null){var r=step.Contact??throw new Exception(id+" missing contact ledger");Eq(r.ActiveBefore?.Attr??0,N(c,"attr"),id+" ledger attr");Eq(L(r.BeforeTargets),L(Ints(c,"beforeLedger")),id+" before target");Eq(L(r.AfterTargets),L(Ints(c,"afterLedger")),id+" after target");var pending=c.GetProperty("pending");Eq(r.Pending!=null,pending.ValueKind!=JsonValueKind.Null,id+" actual contact receipt");if(r.Pending!=null){contacts++;Eq(r.Pending.Outcome,N(c,"nativeResult"),id+" outcome");Eq(r.Pending.AttackerPause,N(pending,"attackerPause"),id+" pause receipt");Eq(r.Pending.Damage,N(pending,"damage"),id+" damage");Eq(r.Pending.GetPower,N(pending,"getPower"),id+" getpower");Eq(r.Pending.GivePower,N(pending,"givePower"),id+" givepower");}var paid=c.GetProperty("payment");Eq(r.Paid!=null,paid.ValueKind!=JsonValueKind.Null,id+" actual paid receipt");if(r.Paid!=null){payments++;Eq(L(new[]{r.Paid.AttackerLife,r.Paid.AttackerPower,r.Paid.ReceiverLife,r.Paid.ReceiverPower}),L(paid.EnumerateArray().Select(x=>x.GetInt32())),id+" paid once");
+                var rb=step.ReceiverBefore??throw new Exception(id+" payment did not seed receiver");var sh=rb.Shake??throw new Exception(id+" missing admission");
+                Eq(rb.Life,r.Paid.ReceiverLife,id+" receiver life linked");Eq(sh.State,N(initial,"state"),id+" receiver initial state");Eq(sh.Time,N(initial,"time"),id+" receiver initial time");Eq(sh.Anim,N(initial,"anim"),id+" receiver initial anim");Eq(sh.Facing,N(initial,"face"),id+" receiver facing");Eq(sh.Shake,N(initial,"shake"),id+" receiver initial freeze");Eq(sh.HitTime,N(initial,"hitTime"),id+" receiver initial hit clock");Eq(sh.GroundType,N(initial,"hitType"),id+" receiver hit type");Eq(sh.ReactionAnim,N(initial,"hitAnim"),id+" receiver hit anim");Eq(sh.Fall,B(initial,"fall"),id+" receiver fall");Eq(sh.Type,S(initial,"typeText"),id+" receiver initial posture");Eq(sh.Physics,S(initial,"physicsText"),id+" receiver initial physics");Eq(sh.Move,S(initial,"moveText"),id+" receiver initial move");Eq(sh.Control,B(initial,"ctrl"),id+" receiver initial control");}}
+            else Eq(step.Contact,null,id+" no collision after real return");
+        }else Eq(step.Attack,null,id+" no synthesized attack after return");
+        Eq(step.Receiver!=null,hasReceive,id+" receiver custody");if(hasReceive){oracle.Observe(route,tick,step.ReceiverBefore!,step.Receiver!);if(hasAttack)shared++;}
+        ticks++;cur=linked.Next;
+    }
+    Eq(cur,null,route+" both actors handed off");epochs++;
+}
+prefixOracle.Finish();bankOracle.Finish();leadingOracle.Finish();approachOracle.Finish();oracle.Finish();Eq(epochs,32,"epochs");Eq(attacks,1048,"source attack ticks including return");Eq(frozen,264,"frozen ticks");Eq(contacts,24,"real contacts");Eq(payments,24,"real payments");Eq(returns,32,"real attack returns");Eq(restores,ticks,"whole cursor every tick");Eq(ticks,1290,"unique joint chronological ticks");Eq(shared,666,"simultaneous owned actor ticks");Eq(refusals,240,"unsupported clock/approach facts and missing receiver refused");
+Console.WriteLine($"Q226-T EXCHANGE PASS: {epochs} exchanges; {ticks} host ticks/{restores} restores; {attacks} attacker, 908 receiver, {shared} concurrent; {contacts} real contacts and {payments} payments; {checks} checks, {refusals} refuses.");

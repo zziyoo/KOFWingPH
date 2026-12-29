@@ -1,0 +1,189 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
+    float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
+    int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands);
+public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
+
+/// <summary>Conservative original quiet crouch negative-stage bank execution.
+/// Unobserved configuration/helper/effect queries remain unknown. Source writers,
+/// mutable guards and RNG draws are evaluated in order; unsupported effects are
+/// rejected if they could hide a write or draw. Not a whole scheduler.</summary>
+public sealed class SourceCrouchRootBankChain
+{
+    private const string Root2Pin="e90ccaa2e1e3672a757b90efddb78544a00834da477cddacecd723abf0f3f83e";
+    private const string MetaPin="fdeb4806ed60adf7f6cb35fe31468cf137efd77a9ac0c02128dfe6006bb55b45";
+    private readonly JsonElement[] _three,_two;
+    private readonly string _name,_author;
+    private readonly int _life,_power,_attack;
+    private readonly float _yaccel;
+    private static string H(byte[] b)=>Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+    private static void Need(bool v,string m)=>SourceOrderedActorQueue.Require(v,m);
+    private static string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
+    private static int N(JsonElement e,string k)=>e.GetProperty(k).GetInt32();
+    private static JsonElement[] A(JsonElement e)=>e.GetProperty("args").EnumerateArray().ToArray();
+    private static bool Is(JsonElement e,string k,string v)=>S(e,"kind")==k&&S(e,"value")==v;
+    private static int? I(object? v)=>v switch{int i=>i,float f when float.IsFinite(f)=>checked((int)f),_=>null};
+    private static float? F(object? v)=>v switch{int i=>i,float f when float.IsFinite(f)=>f,_=>null};
+    private static bool? T(object? v)=>v switch{int i=>i!=0,float f=>f!=0,string=>false,_=>null};
+    private static int B(bool b)=>b?1:0;
+    private static object? Bool(bool? b)=>b.HasValue?B(b.Value):null;
+    private SourceCrouchRootBankChain(JsonElement[] a,JsonElement[] b,JsonElement m)
+    {_three=a;_two=b;_name=S(m,"name");_author=S(m,"author");_life=N(m,"life");_power=N(m,"power");_attack=N(m,"attack");_yaccel=m.GetProperty("yaccel").GetSingle();}
+    public static SourceCrouchRootBankChain Parse(byte[] root,byte[] root2,byte[] meta)
+    {
+        Need(H(root)==SourceOpeningRootPositiveProgram.Fingerprint&&H(root2)==Root2Pin&&H(meta)==MetaPin,"Unreviewed root-bank authority");
+        using var a=JsonDocument.Parse(root);using var b=JsonDocument.Parse(root2);using var m=JsonDocument.Parse(meta);
+        var x=a.RootElement.GetProperty("negative").EnumerateArray().Single(x=>N(x,"state")==-3).GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
+        var y=b.RootElement.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
+        Need(x.Length==15&&y.Length==193&&x.Select(r=>N(r,"site")).SequenceEqual(Enumerable.Range(0,15))&&y.Select(r=>N(r,"site")).SequenceEqual(Enumerable.Range(0,193)),"Changed authored negative order");
+        return new(x,y,m.RootElement);
+    }
+    private static bool Equal(object? a,object? b)
+    {
+        if(a==null||b==null)return a==null&&b==null;
+        if(a is float||b is float)return F(a).HasValue&&F(b).HasValue&&BitConverter.SingleToUInt32Bits(F(a)!.Value)==BitConverter.SingleToUInt32Bits(F(b)!.Value);
+        return a.Equals(b);
+    }
+    private sealed class Context
+    {
+        public readonly SourceCrouchRootBankFacts Facts;
+        public readonly int?[] Vars;public readonly float?[] Floats;public int Seed,Site;
+        public int? Power,Life;
+        public readonly List<SourceOpeningRootDraw> Draws=[];
+        public readonly HashSet<string> Commands;
+        public Context(SourceCrouchRootBankFacts f){Facts=f;Vars=f.PriorVars.Select(v=>(int?)v).ToArray();Floats=f.PriorFloats.Select(v=>(float?)v).ToArray();Seed=f.Seed;Power=f.Power;Life=f.Life;Commands=f.Commands.ToHashSet(StringComparer.Ordinal);}
+        public int Draw(int lo,int hi,bool uncertain)
+        {
+            Need(!uncertain&&Seed>0&&Seed<int.MaxValue&&lo>=0&&lo<=hi&&hi<=1000,"Unproved conditional RNG draw");
+            int prior=Seed,w=Seed/127773;Seed=checked((Seed-w*127773)*16807-w*2836);if(Seed<=0)Seed+=int.MaxValue-(Seed==0?1:0);
+            int value=lo+Seed/(int.MaxValue/(hi-lo+1)+1);Draws.Add(new(Site,prior,Seed,lo,hi,value));return value;
+        }
+        public object? Bank(bool floating,int slot){Need(slot>=0&&slot<(floating?40:60),"Foreign root bank slot");return floating?(object?)Floats[slot]:Vars[slot];}
+        public object? Write(bool floating,int slot,object? value,bool uncertain)
+        {
+            object? old=Bank(floating,slot);if(uncertain&&!Equal(old,value))value=null;
+            if(floating){Floats[slot]=F(value);return Floats[slot];}
+            Vars[slot]=I(value);return Vars[slot];
+        }
+    }
+    private static object? Compare(string op,object? a,object? b)
+    {
+        if(a==null||b==null)return null;
+        int c;
+        if(a is string sa&&b is string sb)c=StringComparer.OrdinalIgnoreCase.Compare(sa,sb);
+        else if(F(a).HasValue&&F(b).HasValue)c=(a is float||b is float)?F(a)!.Value.CompareTo(F(b)!.Value):I(a)!.Value.CompareTo(I(b)!.Value);
+        else return null;
+        return B(op switch{"="=>c==0,"!="=>c!=0,">"=>c>0,"<"=>c<0,">="=>c>=0,"<="=>c<=0,_=>throw new ArgumentException("Unknown comparison")});
+    }
+    private static object? MathOp(string op,object? a,object? b)
+    {
+        if(!F(a).HasValue||!F(b).HasValue)return null;
+        if(a is float||b is float){float x=F(a)!.Value,y=F(b)!.Value;return (op is "/" or "%")&&y==0?null:op switch{"+"=>x+y,"-"=>x-y,"*"=>x*y,"/"=>x/y,"%"=>x%y,_=>null};}
+        int i=I(a)!.Value,j=I(b)!.Value;return (op is "/" or "%")&&j==0?null:op switch{"+"=>(object)checked(i+j),"-"=>checked(i-j),"*"=>checked(i*j),"/"=>i/j,"%"=>i%j,_=>null};
+    }
+    private static bool? And(bool? a,bool? b)=>a==false||b==false?false:a==true&&b==true?true:null;
+    private static bool? Or(bool? a,bool? b)=>a==true||b==true?true:a==false&&b==false?false:null;
+    private bool? Group(IEnumerable<JsonElement> es,Context c,bool and,bool conditional=false)
+    {
+        bool? result=and;foreach(var e in es){
+            if(and&&result==false||!and&&result==true)break;
+            var v=T(Eval(e,c,conditional||result==null));result=and?And(result,v):Or(result,v);
+        }return result;
+    }
+    private static bool Silent(JsonElement e)=>!Is(e,"symbol","random")&&S(e,"kind")!="assign"&&A(e).All(Silent);
+    private static object? Unknown(JsonElement e){Need(Silent(e),"Unsupported subtree can mutate bank or RNG");return null;}
+    private object? Peer(JsonElement e,Context c)
+    {
+        var f=c.Facts;string k=S(e,"kind"),v=S(e,"value");
+        if(k=="symbol")return v switch{"name"=>_name,"authorname"=>_author,"stateno"=>f.PeerState,"time" or "statetime"=>f.PeerTime,"statetype"=>f.PeerType,"movetype"=>f.PeerMove,"ctrl"=>B(f.PeerCtrl),"life"=>f.PeerLife,"pos x"=>f.PeerX,"pos y"=>f.PeerY,"vel y"=>f.PeerVy,"numproj"=>0,"teammode"=>"single",_=>Unknown(e)};
+        if(k=="call"&&v=="const"&&Is(A(e)[0],"symbol","movement.yaccel"))return _yaccel;
+        return Unknown(e);
+    }
+    private object? Eval(JsonElement e,Context c,bool conditional=false,int depth=0)
+    {
+        Need(depth<100,"Root source depth");string k=S(e,"kind"),v=S(e,"value");var a=A(e);var f=c.Facts;
+        object? E(int i,bool u=false)=>Eval(a[i],c,conditional||u,depth+1);
+        if(k=="number")return v.Contains('.')?(object)float.Parse(v,CultureInfo.InvariantCulture):int.Parse(v,CultureInfo.InvariantCulture);
+        if(k=="string")return v;
+        if(k=="symbol")return v switch{"alive"=>1,"ishelper"=>0,"numenemy"=>1,"numpartner"=>0,"numproj"=>0,"numtarget"=>0,"roundstate"=>2,"roundno"=>1,"roundsexisted"=>0,
+            "stateno"=>f.State,"prevstateno"=>f.Previous,"p2stateno"=>f.PeerState,"statetype"=>f.Type,"movetype"=>f.Move,"p2statetype"=>f.PeerType,"p2movetype"=>f.PeerMove,
+            "time"=>f.Time,"anim"=>f.Anim,"animtime"=>f.AnimTime,"ctrl"=>B(f.Ctrl),"life"=>c.Life,"lifemax"=>_life,"power"=>c.Power,"powermax"=>_power,
+            "p2name"=>_name,"p4name"=>"","teammode"=>"single","single"=>"single","simul"=>"simul","turns"=>"turns","pos x"=>f.X,"pos y"=>f.Y,"vel x"=>f.Vx,"vel y"=>f.Vy,"facing"=>f.Face,
+            "movecontact" or "movehit" or "moveguarded" or "movereversed" or "hitpausetime" or "projcontact" or "projhit" or "projguarded" or "matchover" or "winko" or "lose"=>0,
+            "random"=>c.Draw(0,999,conditional),_=>Unknown(e)};
+        if(k=="binary"){
+            if(Is(a[0],"symbol","command")&&S(a[1],"kind")=="string"&&v is "=" or "!=")return B(c.Commands.Contains(S(a[1],"value"))==(v=="="));
+            var l=E(0);if(v=="&&"){var t=T(l);return t==false?0:Bool(And(t,T(E(1,t==null))));}
+            if(v=="||"){var t=T(l);return t==true?1:Bool(Or(t,T(E(1,t==null))));}
+            var r=E(1);return v is "=" or "!=" or "<" or ">" or "<=" or ">="?Compare(v,l,r):MathOp(v,l,r);
+        }
+        if(k=="unary"){var n=E(0);return v switch{"!"=>Bool(T(n).HasValue?!T(n)!.Value:null),"+"=>n,"-"=>n is float fl?(object)-fl:I(n).HasValue?-I(n)!.Value:null,_=>Unknown(e)};}
+        if(k=="interval"){var n=E(0);var lo=E(1);var hi=E(2);var inside=And(T(Compare(v[^2]=='['?">=":">",n,lo)),T(Compare(v[^1]==']'?"<=":"<",n,hi)));return Bool(v.StartsWith("=")?inside:inside.HasValue?!inside.Value:null);}
+        if(k=="group")return Bool(Group(a,c,v=="&&",conditional));
+        if(k=="assign"){Need(Is(a[0],"call","var")||Is(a[0],"call","fvar"),"Unproved assignment target");int slot=int.Parse(S(A(a[0])[0],"value"),CultureInfo.InvariantCulture);return c.Write(S(a[0],"value")=="fvar",slot,E(1),conditional);}
+        if(k=="redirect"){
+            if(Is(a[0],"symbol","enemy")||Is(a[0],"symbol","enemynear")||
+                (Is(a[0],"call","enemy")||Is(a[0],"call","enemynear"))&&I(Eval(A(a[0])[0],c,conditional,depth+1))==0)return Peer(a[1],c);
+            return Unknown(e);
+        }
+        if(k=="call"){
+            if(v is "var" or "fvar"){int? i=I(E(0));return i.HasValue?c.Bank(v=="fvar",i.Value):null;}
+            if(v=="ifelse"||v=="cond"){bool? t=T(E(0));if(t.HasValue)return E(t.Value?1:2);var x=E(1,true);var y=E(2,true);return Equal(x,y)?x:null;}
+            if(v=="const"&&Is(a[0],"symbol","data.attack"))return _attack;
+            if(v=="gethitvar"&&S(a[0],"value")=="damage")return 0;
+            if(v=="numtarget"||v=="ishelper"){Need(Silent(e),"Unproved effect in count operand");return 0;}
+            if(v is "projhittime" or "projguardedtime"){Need(Silent(e),"Unproved effect in projectile operand");return -1;}
+            if(v=="floor"||v=="ceil"){var n=F(E(0));return n.HasValue?checked((int)(v=="floor"?MathF.Floor(n.Value):MathF.Ceiling(n.Value))):null;}
+            if(v=="abs"){var n=E(0);return n is float fl?(object)MathF.Abs(fl):I(n).HasValue?Math.Abs(I(n)!.Value):null;}
+            return Unknown(e);
+        }
+        return Unknown(e);
+    }
+    private bool? Guard(JsonElement row,Context c)
+    {
+        var all=Group(row.GetProperty("all").EnumerateArray(),c,true);if(all==false)return false;
+        bool? groups=false;foreach(var g in row.GetProperty("groups").EnumerateArray()){
+            if(groups==true)break;groups=Or(groups,Group(g.EnumerateArray(),c,true,all==null||groups==null));}
+        return And(all,groups);
+    }
+    private void Apply(JsonElement row,Context c,bool uncertain)
+    {
+        string kind=S(row,"kind");var ps=row.GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
+        if(kind is "varset" or "varadd"){
+            bool floating;int slot;object? value;
+            if(row.TryGetProperty("effect",out var e)&&e.ValueKind==JsonValueKind.Object){floating=e.GetProperty("float").GetBoolean();slot=N(e,"slot");value=Eval(e.GetProperty("value"),c,uncertain);}
+            else{var q=ps.Single(p=>p.Key.StartsWith("var(",StringComparison.Ordinal));floating=false;slot=int.Parse(q.Key[4..^1],CultureInfo.InvariantCulture);value=int.Parse(q.Value,CultureInfo.InvariantCulture);}
+            if(kind=="varadd")value=MathOp("+",c.Bank(floating,slot),value);c.Write(floating,slot,value,uncertain);return;
+        }
+        if(kind=="varrandom"){
+            var e=row.GetProperty("effect");int value=c.Draw(N(e,"lo"),N(e,"hi"),uncertain);c.Write(false,N(e,"slot"),value,false);return;
+        }
+        if(kind is "powerset" or "lifeset"){
+            var v=I(Eval(row.GetProperty("effect").GetProperty("value"),c,uncertain));if(kind=="powerset")c.Power=uncertain&&c.Power!=v?null:v;else c.Life=uncertain&&c.Life!=v?null:v;return;
+        }
+        Need(ps.Values.All(v=>!v.Contains(":=",StringComparison.Ordinal)&&!System.Text.RegularExpressions.Regex.IsMatch(v,@"\brandom\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase)),"Unrepresented mutable controller parameter");
+        if(kind=="poweradd"){c.Power=null;return;}
+        if(kind=="lifeadd"){c.Life=null;return;}
+        Need(kind is not("changestate" or "selfstate" or "targetstate" or "pause" or "posadd"),"Unproved state/position-changing source controller "+kind);
+        if(row.TryGetProperty("effect",out var ef)&&ef.ValueKind==JsonValueKind.Object){
+            foreach(var prop in ef.EnumerateObject())if(prop.Name is "value" or "id")Eval(prop.Value,c,uncertain);else if(prop.Name=="values")foreach(var e in prop.Value.EnumerateArray())Eval(e,c,uncertain);
+        }
+    }
+    private (int[],int[]) Run(JsonElement[] rows,Context c)
+    {
+        var fired=new List<int>();var maybe=new List<int>();
+        foreach(var row in rows){c.Site=N(row,"site");try{var g=Guard(row,c);if(g==false)continue;if(g==true)fired.Add(c.Site);else maybe.Add(c.Site);Apply(row,c,g==null);}catch(ArgumentException ex){throw new ArgumentException($"Source root negative site {c.Site}: {ex.Message}",ex);}}
+        return(fired.ToArray(),maybe.ToArray());
+    }
+    public SourceCrouchRootBankReceipt Execute(SourceCrouchRootBankFacts f)
+    {
+        Need(f.State==11&&f.Type=="C"&&f.Move=="I"&&f.Ctrl&&f.Y==0&&f.Vy==0&&f.PeerMove=="I"&&f.PeerType is "S" or "C"&&f.PeerY==0&&f.PeerVy==0&&f.PeerLife==_life&&f.Life==_life&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&f.Seed>0&&f.Seed<int.MaxValue,"Unproved quiet crouch bank boundary");
+        var c=new Context(f);var(a,b)=Run(_three,c);var(d,e)=Run(_two,c);
+        return new(c.Vars,c.Floats,c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,d,e);
+    }
+}
