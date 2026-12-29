@@ -14,7 +14,12 @@ public sealed partial class SourceActualNeutralProgram
     private static SourceActualNeutralStep StepStandingGuard(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralPair pair,HashSet<string> x,HashSet<string> y)
     {
-        CheckEpoch(first,second,pair);
+        if(first.HasContinuous)
+        {
+            CheckMixedLedger(first,second,pair);
+            if(ContactCount(pair.P1)>=SessionLimit)throw new ArgumentException("No remaining guard slot.");
+        }
+        else CheckEpoch(first,second,pair);
         var roots=new[]{pair.P1,pair.P2};
         var inputs=new[]{x,y};
         var programs=new[]{first,second};
@@ -27,7 +32,7 @@ public sealed partial class SourceActualNeutralProgram
         int frame=pair.Frame;
         bool back=inputs[d].Contains("holdback");
         if(inputs[a].Count!=0 || inputs[d].Count!=(back?1:0) || striker.Block!=null ||
-           roots.Any(f=>f.Session!=null || f.Hit!=null) || to.Attack!=null)
+           roots.Any(f=>!first.HasContinuous && f.Session!=null || f.Hit!=null) || to.Attack!=null)
             throw new ArgumentException("Unproved guard competition.");
         var receipt=to.Block;
         if(receipt==null)
@@ -68,6 +73,7 @@ public sealed partial class SourceActualNeutralProgram
             striker=striker with{ContactFreeze=attacker._pause-1};
             to=to with{State=150,PreviousState=to.State,Time=0,
                 Block=to.Block! with{Contact=boundary,Pose=null,Impact=impact}};
+            if(first.HasContinuous)trace.payments.Add(new("touch",a,2,d,attacker._strikePriority));
             trace.requests.Add(new(a,200,boundary.SourceSite,"sound",effect.Group,effect.Sample,-1));
             trace.requests.Add(new(a,200,boundary.SourceSite,"aux"){
                 Aux=new("guard-spark",boundary.SourceSite,effect.Spark,effect.X,effect.Y,effect.Duration)});
@@ -75,12 +81,17 @@ public sealed partial class SourceActualNeutralProgram
         else if(receipt.Contact is {} c && receipt.PaidFrame<0)
         {
             if(c.Frame!=frame-1)throw new ArgumentException("Stale guard payment.");
+            if(first.HasContinuous)
+            {
+                trace.payments.Add(new("attack",a,attacker._attackPower/2));
+                trace.payments.Add(new("receive",d,attacker._receivePower/2));
+            }
             striker=striker with{Power=striker.Power+attacker._attackPower/2};
             to=to with{Power=to.Power+attacker._receivePower/2,Block=to.Block! with{PaidFrame=frame}};
         }
         roots[a]=striker;roots[d]=to;
         return new(new(roots[0],roots[1],random.State,frame+1),trace.sites,trace.reads,trace.writes,
-            trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly()};
+            trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
     }
 
     private void ValidateBlock(SourceActualNeutralFrame f,SourceStandingBlock g,int frame,
@@ -171,6 +182,7 @@ public sealed partial class SourceActualNeutralProgram
                 VelocityX=r.VelocityX,State=r.State,Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,
                 PreviousState=f.State==r.State?f.PreviousState:f.State};
             if(step.Reaction.ReturnState is not {} exit)return f with{Block=g with{Impact=step.After}};
+            if(HasContinuous && (back || threat))throw new ArgumentException("Unproved held guard return.");
             prior=exit;
             pose=program.Pose.FromHitReturn(r,exit,back,false,threat);
             g=g with{Impact=null};

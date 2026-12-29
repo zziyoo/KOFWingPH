@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Q168/ContinuousCheck/Continuous.cs" />
     <ProjectReference Include="../../../core/BattleCore/BattleCore.csproj" />
   </ItemGroup>
 </Project>

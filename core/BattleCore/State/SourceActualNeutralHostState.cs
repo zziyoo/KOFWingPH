@@ -47,7 +47,7 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
         PositionY=Fall is {} fall?SourceFloat32.Project(SourceFloat32.Negate(fall.PositionY)):FixedPoint.Zero,
         VelocityY=Fall is {} motion?SourceFloat32.Project(SourceFloat32.Negate(motion.VelocityY)):FixedPoint.Zero,
         PositionX=SourceFloat32.Project(Root.PositionX),Power=Root.Power,LogicStateTicks=Root.Time,SourceActualNeutralHost=this,
-        Health=life-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
+        Health=life-(Root.Exchanges?.Damage(id)??0)-(PublicRound?.Cast?.Contact is {Paid:true} paid && paid.Boundary.Defender==id?paid.Damage:0)-(Root.Session??[]).Where(h=>h.Boundary.Defender==id).Sum(h=>h.Damage)-(Root.Hit is {Paid:true} h?h.Damage:0),HitstopRemainingFrames=Root.ContactFreeze,
         LogicState=Root.Block?.Impact!=null?FighterLogicState.Blockstun:Fall!=null?Root.State switch
         {
             5030 or 5050=>FighterLogicState.AirHitstun,5120=>FighterLogicState.Wakeup,
@@ -57,6 +57,9 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
     };
     internal void ValidateProjection(FighterState fighter)
     {
+        if((Root?.Exchanges!=null || Root?.Hit?.Origin?.Mutual==true) &&
+           PublicRound?.Cast is not {Continuous:true,AfterRise:true})
+            throw new ArgumentException("Unexpected linked exchange.");
         if(Root?.Block!=null && PublicRound?.Cast?.AfterRise!=true)
             throw new ArgumentException("Guard without an admitted helper session.");
         if((PublicRound?.Cast?.AfterRise==true)!=(Root?.PrecedingHelper!=null) ||
@@ -69,9 +72,9 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
             if(Root?.Block is {ReturnFrame:<0} guard)
             {
                 if(Root.State is not(120 or 130 or 140 or 150 or 151) || Root.Hit!=null ||
-                   Root.Attack!=null || Root.ContactFreeze!=0 || Root.Session!=null ||
+                   Root.Attack!=null || Root.ContactFreeze!=0 || Root.Session!=null && PublicRound.Cast?.Continuous!=true ||
                    (guard.Impact!=null)!=(Root.State is 150 or 151) || (guard.Pose==null)!=(guard.Impact!=null) ||
-                   Root.Variables is not {Count:60} || Root.Variables.Where((v,i)=>v!=(QuietSource&&i==22?1000:0)).Any() ||
+                   Root.Variables is not {Count:60} || Root.Variables.Where((v,i)=>!(PublicRound.Cast?.Continuous==true && QuietSource && i==4 && v is >=0 and <=30) && v!=(QuietSource&&i==22?1000:0)).Any() ||
                    Root.Time<0 || Root.Time>Frame || !SourceFloat32.Finite(Root.PositionX) ||
                    !SourceFloat32.Finite(Root.VelocityX) || fighter!=Project(fighter.Id,fighter.MaxHealth))
                     throw new ArgumentException("Unproved public guard projection.");

@@ -70,7 +70,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:1);
+        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:1)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast)
@@ -94,6 +94,7 @@ public sealed partial class SourceActualNeutralProgram
             cast=cast with{Recovery=recovery with{Cursor=last with{
                 ThrowImmune=Math.Max(0,last.ThrowImmune-1),AllImmune=Math.Max(0,last.AllImmune-1)}}};
         }
+        if(first.HasContinuous)RetireExchange(first,second,ref a,ref b,pair.Frame);
         var left=Signals(a,b,first,second);
         var right=Signals(b,a,second,first);
         return step with{After=pair with{P1=a with{Signals=left},P2=b with{Signals=right}}};
@@ -104,22 +105,24 @@ public sealed partial class SourceActualNeutralProgram
     {
         var target=other.Hit is {Clock.Reaction.TerminalRequested:false};
         var incoming=f.Hit is {Clock.Reaction.TerminalRequested:false};
-        int move=target && f.State==200 && other.Hit is {} hit
+        int move=target && (f.State==200 || f.Hit is {Paid:false,Origin.Mutual:true}) && other.Hit is {} hit
             ?1+Math.Max(0,hit.Clock.ActiveTicks-hit.Origin!.InitialFreeze):0;
         // Detection precedes the receiver's ChangeState on the contact tick.
         bool threat=(other.State==200 || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
                     Math.Abs(F(f.PositionX)-F(other.PositionX))<opponent._attackDistance;
         var epoch=f.PrecedingHelper!;
         bool launched=epoch.Payment.Boundary.Defender==Seat(f);
-        bool struck=f.Hit!=null || (f.Session??[]).Any(h=>h.Boundary.Defender==Seat(f));
+        var latest=f.Hit??LastOrdinaryHit(f);
+        bool struck=latest!=null;
+        bool guarded=f.Block?.Contact!=null || (f.Exchanges?.LastGuard(Seat(f))??-1)>(latest?.Boundary.Frame??-1);
         // A new contact replaces the live fall clock, including a zero-chip
         // block. The prior paid receipt remains in the chronological ledger.
-        int fall=launched && !struck && f.Block?.Contact==null?epoch.FallTime:0;
+        int fall=launched && !struck && !guarded?epoch.FallTime:0;
         int blocked=other.Block?.Impact is {} guard && f.State==200
             ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
         return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
             target || other.Block?.Impact!=null?Seat(other):-1,
-            incoming || f.Block?.Impact!=null?Seat(other):-1,launched || struck?1:0,blocked,f.Block?.Contact!=null,fall);
+            incoming || f.Block?.Impact!=null?Seat(other):-1,launched || struck?1:0,blocked,guarded,fall);
     }
 
     private static void CheckEpoch(SourceActualNeutralProgram first,SourceActualNeutralProgram second,

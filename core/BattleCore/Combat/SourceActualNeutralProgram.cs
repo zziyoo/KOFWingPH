@@ -25,6 +25,8 @@ public sealed record SourceActualNeutralFrame(string Owner,int State,int Previou
     public SourceContactSignals? Signals {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceStandingBlock? Block {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceExchange? Exchanges {get;init;}
     private IReadOnlyList<SourceActualHit>? _session;
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<SourceActualHit>? Session {get=>_session;init=>_session=value is null?null:Array.AsReadOnly(value.ToArray());}
@@ -33,8 +35,14 @@ public sealed record SourceActualAttackFrame(int EntryFrame,int Juggle,int Sprit
 public sealed record SourceActualRequest(int Seat,int State,int Site,string Kind,int Group=0,int Sample=0,int Channel=0)
 { public NewKOF.BattleCore.Simulation.ActualSourceAuxCue? Aux {get;init;} }
 public sealed record SourceActualNeutralPair(SourceActualNeutralFrame P1,SourceActualNeutralFrame P2,SourceRandomState Random,int Frame);
+/// <summary>Observed publication order. Never consulted by the simulation.</summary>
+public readonly record struct SourceContactWrite(string Kind,int Seat,int Value,int Target=-1,
+    int Priority=0,bool Helper=false);
+
 public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int EvaluatedSites,int TriggerReads,int VariableWrites,int RandomReads,int StateChanges,int AnimationWrites)
 {
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<SourceContactWrite> ContactWrites {get;init;}=[];
     public IReadOnlyList<SourceActualRequest> Requests {get;init;}=[];
 }
 public sealed partial class SourceActualNeutralProgram
@@ -268,7 +276,7 @@ public sealed partial class SourceActualNeutralProgram
     internal void Validate(SourceActualNeutralFrame f)=>ForRoot(f).ValidateSingle(f);
     private void ValidateSingle(SourceActualNeutralFrame f)
     {
-        if(!HasCastSession && (f.PrecedingHelper!=null || f.Signals!=null || f.Block!=null))
+        if(!HasContinuous && (f.Exchanges!=null || f.Hit?.Origin?.Mutual==true) || !HasCastSession && (f.PrecedingHelper!=null || f.Signals!=null || f.Block!=null))
             throw new ArgumentException("Unexpected prior helper receipt.");
         if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
         f.Owned?.Validate(f);
@@ -347,6 +355,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         internal int sites,reads,writes,draws,animWrites,transfers;
         internal List<SourceOwnedSchedule>? owned;
+        internal readonly List<SourceContactWrite> payments=[];
         internal readonly List<SourceActualRequest> requests=[];
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
@@ -696,10 +705,19 @@ public sealed partial class SourceActualNeutralProgram
         if(enemy.Block!=null && f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
         if(owned!=null)return owned.Finish(_ownedMotion!,f,input);
         if(f.ContactFreeze>0)
+        {
+            if(HasContinuous && pending is {Paid:false})trace.payments.Add(new("attack",seat,pending.AttackPower));
             return f with{ContactFreeze=f.ContactFreeze-1,Power=Math.Min(3000,PriorPower(f)+pending!.AttackPower)};
+        }
         if(f.Hit is {} hit)
         {
             var step=(foreignAttacker==null?BindActualHit(f.Facing):foreignAttacker.BindActualHit(f.Facing,this)).Step(hit.Clock,false);
+            if(HasContinuous && !hit.Paid)
+            {
+                trace.payments.Add(new("damage",seat,hit.Damage));
+                trace.payments.Add(new("receive",seat,hit.ReceivePower));
+                if(hit.Origin?.Mutual==true)trace.payments.Add(new("attack",seat,_attackPower));
+            }
             if(HasCastSession && step.Reaction.Feedback is {} feedback)
                 trace.requests.Add(new(seat,feedback.State,0,"aux"){Aux=new("forcefeedback",0,feedback.Duration,0,0,0)});
             if(!HasContactRecovery&&(step.After.ActiveTicks!=1||step.After.Reaction.State!=5000||step.Reaction.LocalDisplacementX!=0||step.After.Reaction.VelocityX!=0))
@@ -710,7 +728,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(!HasContactRecovery||r.VelocityX!=0||step.Reaction.LocalDisplacementX!=0)
                     throw new ArgumentException("Unproved actual terminal motion.");
-                f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
+                f=f with{State=0,PreviousState=f.State,Time=0,VelocityX=0,Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
                 if(HasQuietRecovery)ApplyQuietStand();else Run(0);
                 if(f.Animation!=0||f.AirTime!=0||f.VelocityX!=0)throw new ArgumentException("Unproved actual owned state 0 return.");
                 return f with{Time=1,AirTime=1};
@@ -718,7 +736,7 @@ public sealed partial class SourceActualNeutralProgram
             if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
             return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
                 Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
-                PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower),Hit=hit with{Clock=step.After,Paid=true}};
+                PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
         }
         void ApplyQuietStand()
         {

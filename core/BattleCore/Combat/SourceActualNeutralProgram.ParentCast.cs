@@ -192,6 +192,11 @@ public sealed partial class SourceActualNeutralProgram
                 {
                     f=f with{Power=f.Power+hit.GivePower};
                     Data=Data with{Contact=hit with{Paid=true}};
+                    if(Data.Continuous)
+                    {
+                        trace.payments.Add(new("damage",player,hit.Damage));
+                        trace.payments.Add(new("receive",player,hit.GivePower));
+                    }
                 }
                 // char.go decrements hit time on the action that exhausts shake.
                 if(Data.Recovery is {} recovery)Data=Data with{Recovery=recovery with{FallTime=f.Time+1}};
@@ -330,6 +335,8 @@ public sealed partial class SourceActualNeutralProgram
                 int hitTime=Int(hit,vel[1]!=0?"air.hittime":"ground.hittime")+1;
                 Data=Data with{Contact=new(boundary,damage,(int)(damage*body.Rate),shake,vel[0],vel[1],hitTime),
                     Effects=new(spark,-1,1,true,Data.Effects)};
+                if(Data.Continuous)trace.payments.Add(new("touch",seat,1,1-seat,
+                    int.Parse(Field(hit,"priority").Split(',')[0],CultureInfo.InvariantCulture),true));
                 var sound=Pair(hit,"hitsound");
                 trace.requests.Add(new(seat,h.State,h.HitSite,"sound",sound[0],sound[1],-1));
                 var pos=Pair(hit,"sparkxy");
@@ -390,6 +397,6 @@ public sealed partial class SourceActualNeutralProgram
         }
         data=pass.Data;
         return new(new(seat==0?a:b,seat==0?b:a,rng.State,tick+1),trace.sites,trace.reads,trace.writes,
-            trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly()};
+            trace.draws,trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
     }
 }

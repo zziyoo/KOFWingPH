@@ -36,13 +36,13 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
+        if(first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
         if((first.HasPublicEntry || second.HasPublicEntry) &&
             (!session || first.PublicBirth==null || second.PublicBirth==null ||
              stage.MinX!=FixedPoint.FromInt(-600) || stage.MaxX!=FixedPoint.FromInt(600)))
             throw new ArgumentException("Incompatible public opening programs.");
         SourceActualNeutralProgram.RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
-        if(stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(contact?69:240)||
+        if(stage.MaximumFighterSeparation is not null||stage.MinimumFighterSeparation>FixedPoint.FromInt(contact?(first.HasContinuous?67:69):240)||
             SourceFloat32.Project(SourceFloat32.FromFixed(stage.MinX))!=stage.MinX||SourceFloat32.Project(SourceFloat32.FromFixed(stage.MaxX))!=stage.MaxX)
             throw new ArgumentException("Unproved mixed neutral stage.");
         FighterDefinition Carrier(SourceActualNeutralProgram p,string id)=>new(id,[],[],groundBodyWidths:new GroundBodyWidths(p.SourceFront,p.SourceBack));
@@ -104,7 +104,7 @@ public sealed partial class BattleSimulation
         }
         // Conservative source-body margin; actual stage/camera/pushing are
         // not yet linked. Reject rather than clamp either native position.
-        if(x<min+margin||y>max-margin2||y-x<(_actualNeutralSecond!=null?(_mixedContact?69:240):source.MinimumActualGap))throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
+        if(x<min+margin||y>max-margin2||y-x<(_actualNeutralSecond!=null?(_mixedContact?source.MixedGap(a):240):source.MinimumActualGap))throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
         SourceActualNeutralHostState prior,InputBits raw,int frame)
@@ -115,8 +115,7 @@ public sealed partial class BattleSimulation
         int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
-            if(!source.HasNormalAttack||prior.Punch is not {} punch||prior.LastForwardFrame>=0&&frame-prior.LastForwardFrame<=source.QuietFrames||
-                prior.LastBackFrame>=0&&frame-prior.LastBackFrame<=source.QuietFrames||prior.Root.State==20||!punch.Held&&source.IsAttackState(prior.Root.State))
+            if(!source.HasNormalAttack||prior.Punch is not {} punch||!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
             if(source.HasNormalSet&&!source.HasQuietAttack&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
                 (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
@@ -128,7 +127,7 @@ public sealed partial class BattleSimulation
             return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)
                 {LastProfile=source.HasNormalSet&&!source.HasQuietAttack?profile:0}});
         }
-        if(source.HasQuietAttack&&raw!=InputBits.None&&prior.Punch is {LastPressFrame:>=0} past&&(past.Held||frame-past.LastPressFrame<=source.QuietFrames))throw new ArgumentException("Unproved mixed quiet command history.");
+        if(source.HasQuietAttack&&raw!=InputBits.None&&prior.Punch is {LastPressFrame:>=0} past&&(past.Held||frame-past.LastPressFrame<=source.AfterPunchWindow))throw new ArgumentException("Unproved mixed quiet command history.");
         if(raw is not(InputBits.None or InputBits.Left or InputBits.Right))throw new ArgumentException("Unproved actual directional input.");
         int dir=raw==InputBits.None?0:(raw==InputBits.Right?1:-1)*prior.Root.Facing;
         // No vertical or button edge has ever been sampled in this domain.
@@ -165,7 +164,7 @@ public sealed partial class BattleSimulation
         if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
-        if((opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
+        if((opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         bool entering=opening is {Countdown:>0};
         if(entering && (input.Player1!=0||input.Player2!=0))throw new ArgumentException("Unproved pre-control input.");
         bool casting=!entering && opening?.Cast is {AfterRise:false};
@@ -220,8 +219,18 @@ public sealed partial class BattleSimulation
             req.Kind switch{"start"=>BattleEventType.MoveStarted,"hitdef"=>BattleEventType.AttackActive,"sound"=>BattleEventType.SourceActualSoundRequested,"aux"=>BattleEventType.SourceActualAuxRequested,
                 _=>throw new ArgumentException("Unproved actual source event.")},req.Seat,req.Seat,"source-state-"+req.State,0)
             {ActualSound=req.Kind=="sound"?new ActualSourceSoundCue(req.Group,req.Sample,req.Channel,req.Site):null,ActualAux=req.Aux}).ToList();
-        if((a.Root.Hit??b.Root.Hit) is {Paid:false} pending&&(nextA.Root.Hit??nextB.Root.Hit) is {Paid:true})
-            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,"source-state-"+(pending.Boundary.Attacker==0?source:second).AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
+        // Damage is committed by each receiving root. Mutual hit reactions
+        // have equal action priority and settle in actor ID order.
+        void Paid(SourceActualHit? pending,SourceActualHit? after)
+        {
+            if(pending is not {Paid:false} || after is not {Paid:true})return;
+            var owner=pending.Boundary.Attacker==0?source:second;
+            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
+                BattleEventType.Hit,pending.Boundary.Attacker,pending.Boundary.Defender,
+                "source-state-"+owner.AttackStateForSite(pending.Boundary.SourceSite),pending.Damage));
+        }
+        Paid(a.Root.Hit,nextA.Root.Hit);
+        Paid(b.Root.Hit,nextB.Root.Hit);
         if(a.PublicRound?.Cast?.Contact is {Paid:false} && cast?.Contact is {Paid:true} settled)
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
                 BattleEventType.Hit,settled.Boundary.Attacker,settled.Boundary.Defender,"source-state-"+cast.Helper!.State,settled.Damage));
@@ -229,6 +238,7 @@ public sealed partial class BattleSimulation
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
                 BattleEventType.Blocked,guard.Attacker,guard.Defender,"source-state-200",0));
         if(events.Count>BattleEvent.MaxEventsPerFrame)throw new ArgumentException("Actual source event capacity.");
-        return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate,PublicOpeningRequests=opening!=null?stepped.Requests:null};
+        return new(state.Frame,next.Frame,input,next,events:events){OwnedSchedule=certificate,
+            SourceContactWrites=source.HasContinuous?stepped.ContactWrites:null,PublicOpeningRequests=opening!=null?stepped.Requests:null};
     }
 }
