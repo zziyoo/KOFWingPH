@@ -32,6 +32,7 @@ public sealed class RecoveryRootGate
         thaw=f;program=p;tripProgram=trip;body=b;attackClock=new(selector,b,new SourceAuthoredPostureHost(posture));var raw=File.ReadAllBytes(path);Eq(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),"3e508579d0c7ed78f6b21d5a1656a5b84a7ef45fe0e38a54ca1bced29534adc1","exact thawed projection");
         using var d=JsonDocument.Parse(raw);Eq(N(d.RootElement,"rounds"),2,"independent captures");rows=d.RootElement.GetProperty("cases").EnumerateArray().ToDictionary(x=>S(x,"route"),x=>x.GetProperty("ticks").EnumerateArray().Where(t=>S(t.GetProperty("roots").EnumerateArray().Single(z=>N(z,"seat")!=S(x,"route")[0]-'0').GetProperty("pre"),"moveText")=="H").ToDictionary(t=>N(t,"tick"),t=>t.Clone()));Eq(rows.Count,24,"actual thaw routes");
     }
+    public FrozenRootGate.Frontier Export(string route,int tick){var c=current[route.Replace(".log.gz","")];if(c.Tick+1!=tick)throw new ArgumentException("Non-contiguous H recovery frontier");return c;}
     public bool Applies(string route,int tick)=>rows.TryGetValue(route.Replace(".log.gz",""),out var r)&&r.ContainsKey(tick);
     public Handoff Step(string route,SourceCrouchApproachExchangeCursor cursor)
     {

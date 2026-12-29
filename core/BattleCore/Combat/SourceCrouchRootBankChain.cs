@@ -416,6 +416,23 @@ public sealed class SourceCrouchRootBankChain
             "Unproved paid H recovery root admission");
         return RunContactStages(f,d);
     }
+    /// <summary>Paid return after the receiver no longer owns a hurt root.
+    /// Both actors are idle by MoveType, but the attacking body may still be
+    /// uncontrollable. No target identity, freeze, damage debt or later source
+    /// selection is admitted. Caller supplies the actual ordered peer body.</summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecutePaidIdle(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool attacker,bool detectorNoCopy)
+    {
+        static bool Attack(int state,string type,bool ctrl)=>state is 400 or 410 or 430 or 440&&type=="C"&&!ctrl;
+        static bool Receive(int state,string type,bool ctrl)=>ctrl&&(state is 0 or 20?type=="S":state is 11 or 140&&type=="C");
+        Need(detectorNoCopy&&d.PeerClearEdges==true&&d.PeerHitTime==-1&&d.PeerHitShake==0&&d.OwnHitShake==0&&!d.Frozen&&d.Pause==0&&d.OwnDamage==0&&d.TargetCount==0&&d.TargetHitId==0&&
+            f.Move=="I"&&f.PeerMove=="I"&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&
+            f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&new[]{f.X,f.Vx,f.PeerX,d.OwnHitX,d.PeerHitX}.All(float.IsFinite)&&f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&
+            (attacker?Attack(f.State,f.Type,f.Ctrl)&&Receive(f.PeerState,f.PeerType,f.PeerCtrl)&&f.Life==_life&&f.Vx==0&&d.OwnHitX==0&&d.ContactAge>0&&
+                (d.HitAge==d.ContactAge&&d.GuardAge==0||d.GuardAge==d.ContactAge&&d.HitAge==0)&&d.MeterUpperBound is float mb&&float.IsFinite(mb)&&mb>=0&&mb<10400:
+                Receive(f.State,f.Type,f.Ctrl)&&(Attack(f.PeerState,f.PeerType,f.PeerCtrl)||f.PeerState==11&&f.PeerType=="C"&&f.PeerCtrl)&&f.PeerLife==_life&&
+                d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.PeerHitX==0),"Unproved paid idle root admission");
+        return RunContactStages(f,d);
+    }
     private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d)
     {
         var c=new Context(f){Due=d};var(a,b)=Run(_three,c);var(e,g)=Run(_two,c);

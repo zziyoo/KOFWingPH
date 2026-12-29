@@ -29,6 +29,8 @@ public sealed class SourceCrouchPeerApproach
     private static string S(JsonElement e,string k)=>e.GetProperty(k).GetString()!;
     public static SourceCrouchPeerApproach Parse(byte[] data)=>ParseCore(data,false);
     internal static SourceCrouchPeerApproach ParseOpening(byte[] data)=>ParseCore(data,true);
+    public static SourceCrouchPeerApproach ParsePaidReturn(byte[] data)=>ParseCore(data,true);
+    public int ReturnAnimTime(SourceCrouchPeerCursor c){Need(_opening,"Unproved returned peer program");return c.Air-Duration(c.Anim);}
     private static SourceCrouchPeerApproach ParseCore(byte[] data,bool opening)
     {
         Need(Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant()==(opening?OpeningFingerprint:Fingerprint),"Unreviewed approach source program");
@@ -77,9 +79,21 @@ public sealed class SourceCrouchPeerApproach
         float dist=(peer.X-attackerX)*attackerFacing;
         return attackerMove=="A"&&dist>0&&dist<_guardDist;
     }
-    public SourceCrouchPeerStep Step(SourceCrouchPeerCursor c,SourceCrouchPeerFacts f)
+    public SourceCrouchPeerStep Step(SourceCrouchPeerCursor c,SourceCrouchPeerFacts f)=>Advance(c,f,false);
+    /// <summary>A real receiver return at time zero can retain the previous
+    /// animation until its own authored body executes. This admits only the
+    /// witnessed grounded H return and the actual guard-release destinations.</summary>
+    public SourceCrouchPeerStep StepPaidReturn(SourceCrouchPeerCursor c,int previous,SourceCrouchPeerFacts f)
     {
-        Validate(c);bool down=f.Down>0,back=f.Back>0,forward=f.Forward>0;
+        Need(_opening&&c.Time==0&&c.Control&&c.Facing is -1 or 1&&float.IsFinite(c.X)&&c.Vx==0&&c.Vy==0&&c.Y==0&&!c.InGuardDist&&f.Up<=0&&f.Forward<=0&&
+            (c.State==0&&previous==5001&&c.Anim is 5002 or 5007 or 5010 or 5015&&c.Type=="S"&&f.Down<=0&&f.Back<=0||
+             c.State==20&&previous==140&&c.Anim==140&&c.Type=="S"&&f.Down<=0&&f.Back>0||
+             c.State==11&&previous==140&&c.Anim==141&&c.Type=="C"&&f.Down>0&&f.Back>0),"Unproved paid peer prepared return");
+        return Advance(c,f,true);
+    }
+    private SourceCrouchPeerStep Advance(SourceCrouchPeerCursor c,SourceCrouchPeerFacts f,bool preparedReturn)
+    {
+        if(!preparedReturn)Validate(c);bool down=f.Down>0,back=f.Back>0,forward=f.Forward>0;
         Need(f.Up<=0&&f.Var59 is -1 or 0&&f.RoundState==2,"Unproved quiet human command route");
         if(_opening){
             // Native prepare: no attack proximity in this leading domain.
