@@ -14,7 +14,7 @@ public sealed partial class SourceActualNeutralProgram
         SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
-        if(pair.Frame<0||pair.Frame>=(session?600:112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
+        if(pair.Frame<0||pair.Frame>=(session?(first.HasRecast?SourceRecast.Limit:600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
             F(pair.P2.PositionX)-F(pair.P1.PositionX)<(contact?first.MixedGap(pair.P1):240))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
         if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||

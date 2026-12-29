@@ -5,8 +5,17 @@ namespace NewKOF.BattleCore.State;
 
 public sealed record SourceCastEffect(int Animation,int Id,int Age,bool SuperMove,SourceCastEffect? Next);
 public sealed record SourceParentHelper(int Id,int State,int Time,uint X,int BindWrites=0,int HitSite=0,int Override=0);
+public sealed record SourceCastOrigin(uint HelperX,uint ReceiverX,int HurtAir);
 public sealed record SourceCastReceipt(SourceActualContactBoundary Boundary,int Damage,int GivePower,int Shake,
-    float VelocityX,float VelocityY,int HitTime,bool Paid=false);
+    float VelocityX,float VelocityY,int HitTime,bool Paid=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ActorId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Guarded {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceCastOrigin? Origin {get;init;}
+}
 
 /// <summary>One input recognizer, parent-owned object slot and pending settlement, shared
 /// by the two linked first-round owners. All clocks count source actions unless paused.</summary>
@@ -21,7 +30,9 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
     public bool ContinueSession {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Continuous {get;init;}
-    internal bool AfterRise=>ContinueSession && Recovery is {ReturnFrame:>=0};
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceRecast? Chain {get;init;}
+    internal bool AfterRise=>ContinueSession && (Chain==null?Recovery is {ReturnFrame:>=0}:Chain.Ready>=0);
 
     internal void Check(SourceActualNeutralHostState h,FighterState fighter)
     {
@@ -29,8 +40,8 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
         bool subject=h.QuietSource;
         var hit=Contact;
         bool launched=Recovery?.Cursor!=null;
-        if(Continuous && !ContinueSession || ContinueSession && (StartPower!=1000 || Recovery==null) ||
-           h.PublicRound?.Birth?.Slot!=1 || StartPower is not(0 or 1000) ||
+        if(Continuous && !ContinueSession || ContinueSession && (StartPower!=(Chain==null?1000:2000) || Recovery==null) ||
+           h.PublicRound?.Birth?.Slot!=1 || Chain==null && StartPower is not(0 or 1000) || Chain!=null && !Continuous ||
            FirstForward < -1 || Turn < -1 || Press < -1 || FirstForward>=h.Frame || Turn>=h.Frame || Press>=h.Frame ||
            Turn>=0 && (FirstForward<0 || Turn-FirstForward is not(13 or 15)) ||
            Press>=0 && (Turn<0 || Press!=Turn+1) || Released && Press<0 ||
@@ -38,20 +49,21 @@ public sealed record SourcePublicCast(int StartPower,int FirstForward=-1,int Tur
            Tint is <0 or >27 || Buffer is not(0 or -33 or 32 or -2 or 1) ||
            Helper is {} o && (o.State!=2020 || o.Id!=2000 || o.Time is <1 or >34 ||
               o.HitSite!=257 || o.Override!=2025 || !SourceFloat32.Finite(o.X) || o.BindWrites!=Math.Min(o.Time,21)) ||
-           hit!=null && (Helper==null && (!launched || Recovery!.RetiredFrame<0) || hit.Boundary.Frame>=h.Frame || hit.Boundary.Attacker!=(subject?fighter.Id:1-fighter.Id) ||
+           Chain==null && hit!=null && (hit.Guarded || hit.ActorId!=0 || hit.Origin!=null || Helper==null && (!launched || Recovery!.RetiredFrame<0) || hit.Boundary.Frame>=h.Frame || hit.Boundary.Attacker!=(subject?fighter.Id:1-fighter.Id) ||
               hit.Boundary.Defender!=1-hit.Boundary.Attacker || hit.Damage!=250 || hit.GivePower!=150 ||
               hit.Shake!=10 || hit.VelocityX!=-5 || hit.VelocityY!=-5.5f || (launched?hit.HitTime!=Math.Max(-1,12-Recovery!.Cursor!.ActiveTicks):hit.HitTime is not(12 or 13)) ||
               hit.Boundary.SourceOwner!=SourceMixedOpening.FirstRoot || hit.Boundary.ReceiverOwner!=SourceMixedOpening.SecondRoot ||
               hit.Boundary.SourceSite!=(Helper?.HitSite??257) || hit.Boundary.OverlapX<0 || hit.Boundary.OverlapY<0 ||
               hit.Paid!=(h.Frame>hit.Boundary.Frame+1)) ||
-           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new(),ContinueSession=ContinueSession,Continuous=Continuous})
+           h.PublicRound.Countdown>0 && this!=new SourcePublicCast(StartPower){Recovery=Recovery==null?null:new(),ContinueSession=ContinueSession,Continuous=Continuous,Chain=Chain==null?null:new()})
             throw new ArgumentException("Invalid parent command, helper or target clock.");
         if(h.PublicRound.Countdown>0)return;
+        if(Chain!=null){Chain.Validate(this,h,fighter);return;}
         Recovery?.Validate(this,h);
         if(AfterRise)
         {
             var epoch=r.PrecedingHelper;
-            if(hit is not {Paid:true} || epoch==null || epoch.Payment!=hit ||
+            if(hit is not {Paid:true} || epoch is not {Earlier:null,ActorId:0,Born:0,Frozen:0} || epoch.Payment!=hit ||
                epoch.PaidFrame!=hit.Boundary.Frame+1 || epoch.RetiredFrame!=Recovery!.RetiredFrame ||
                epoch.ReturnFrame!=Recovery.ReturnFrame || epoch.RetiredFrame<=epoch.PaidFrame ||
                epoch.FallTime!=Recovery.FallTime || epoch.FallTime<=hit.Shake || Recovery.Cursor==null ||

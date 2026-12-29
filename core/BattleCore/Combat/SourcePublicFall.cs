@@ -112,7 +112,7 @@ public sealed partial class SourceActualNeutralProgram
                 requests.Add(new(player,5000,508,"aux"){Aux=new("forcefeedback",508,15,140,0,0)});
                 f=f with{State=5030,PreviousState=f.State,Time=0,AirTime=0};
             }
-            var cursor=program.AdvanceLive(ref f,prior.Cursor,player,requests);
+            var cursor=program.AdvanceLive(ref f,prior.Cursor,player,requests,Data.Chain?.PreviousCursor?.GroundSpeed??0);
             Data=Data with{
                 Contact=hit with{HitTime=Math.Max(-1,hit.HitTime-1)},
                 Recovery=prior with{Cursor=cursor,ReturnFrame=f.State==0?frame:-1,

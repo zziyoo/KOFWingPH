@@ -164,16 +164,16 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private SourceActualNeutralFrame AdvanceBlock(SourceActualNeutralFrame f,bool back,int frame,
-        int seat,ActualRunTrace trace)
+        int seat,ActualRunTrace trace,SourceCommonGuardContactProgram? impact=null,bool? objectThreat=null)
     {
         var g=f.Block!;
         var program=_standingGuard!;
         SourceCommonGuardStep pose;
         int prior=f.State;
-        bool threat=f.Signals!.InGuardDistance;
+        bool threat=objectThreat??f.Signals!.InGuardDistance;
         if(g.Impact is {} hit)
         {
-            var step=program.Impact.Step(hit,false,false);
+            var step=(impact??program.Impact).Step(hit,false,false);
             if(step.Reaction.Feedback is {} feedback)
                 trace.requests.Add(new(seat,f.State,0,"aux"){Aux=new("forcefeedback",0,feedback.Duration,0,0,0)});
             var r=step.After.Reaction;
@@ -182,7 +182,7 @@ public sealed partial class SourceActualNeutralProgram
                 VelocityX=r.VelocityX,State=r.State,Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,
                 PreviousState=f.State==r.State?f.PreviousState:f.State};
             if(step.Reaction.ReturnState is not {} exit)return f with{Block=g with{Impact=step.After}};
-            if(HasContinuous && (back || threat))throw new ArgumentException("Unproved held guard return.");
+            if(HasContinuous && (back || impact==null && threat))throw new ArgumentException("Unproved held guard return.");
             prior=exit;
             pose=program.Pose.FromHitReturn(r,exit,back,false,threat);
             g=g with{Impact=null};

@@ -6,7 +6,17 @@ namespace NewKOF.BattleCore.Combat;
 
 /// <summary>Retired object payment before the first ordinary attack. The receipt
 /// reserves one slot in the mixed ledger without creating a live target.</summary>
-public sealed record SourceHelperEpoch(SourceCastReceipt Payment,int PaidFrame,int RetiredFrame,int ReturnFrame,int FallTime);
+public sealed record SourceHelperEpoch(SourceCastReceipt Payment,int PaidFrame,int RetiredFrame,int ReturnFrame,int FallTime)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceHelperEpoch? Earlier {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ActorId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Born {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int Frozen {get;init;}
+}
 
 /// <summary>Root-only contact flags at the end of globalTick. Target lifetime
 /// extends beyond MoveHit, up to the receiver's exit from MoveType H.</summary>
@@ -70,16 +80,22 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:1)+(f.Exchanges?.Count??0);
+        (f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast)
     {
-        if(cast is not {ContinueSession:true,Recovery:{ReturnFrame:>=0} recovery})return step;
+        if(cast is not {AfterRise:true,Recovery:{} recovery})return step;
         var pair=step.After;
         var a=pair.P1;
         var b=pair.P2;
-        if(recovery.ReturnFrame==pair.Frame-1)
+        if(cast.Chain is {} chain && chain.Ready==pair.Frame-1)
+        {
+            var epoch=chain.Ledger(cast);
+            a=a with{PrecedingHelper=epoch};
+            b=b with{PrecedingHelper=epoch};
+        }
+        else if(cast.Chain==null && recovery.ReturnFrame==pair.Frame-1)
         {
             if(cast.Contact is not {Paid:true} hit || cast.Helper!=null || recovery.RetiredFrame<0 ||
                 a.State!=0 || b.State!=0 || a.PrecedingHelper!=null || b.PrecedingHelper!=null)
@@ -88,9 +104,8 @@ public sealed partial class SourceActualNeutralProgram
             a=a with{PrecedingHelper=epoch};
             b=b with{PrecedingHelper=epoch};
         }
-        else
+        else if(recovery.Cursor is {} last)
         {
-            var last=recovery.Cursor!;
             cast=cast with{Recovery=recovery with{Cursor=last with{
                 ThrowImmune=Math.Max(0,last.ThrowImmune-1),AllImmune=Math.Max(0,last.AllImmune-1)}}};
         }
@@ -114,7 +129,7 @@ public sealed partial class SourceActualNeutralProgram
         bool launched=epoch.Payment.Boundary.Defender==Seat(f);
         var latest=f.Hit??LastOrdinaryHit(f);
         bool struck=latest!=null;
-        bool guarded=f.Block?.Contact!=null || (f.Exchanges?.LastGuard(Seat(f))??-1)>(latest?.Boundary.Frame??-1);
+        bool guarded=launched && !struck && epoch.Payment.Guarded || f.Block?.Contact!=null || (f.Exchanges?.LastGuard(Seat(f))??-1)>(latest?.Boundary.Frame??-1);
         // A new contact replaces the live fall clock, including a zero-chip
         // block. The prior paid receipt remains in the chronological ledger.
         int fall=launched && !struck && !guarded?epoch.FallTime:0;

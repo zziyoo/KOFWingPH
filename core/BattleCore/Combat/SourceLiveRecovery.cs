@@ -108,7 +108,7 @@ internal sealed partial class SourceOwnedKnockout
             throw new ArgumentException("Unsupported release velocity.");
     }
 
-    private Runner LiveEntry(SourceActualNeutralFrame f)
+    private Runner LiveEntry(SourceActualNeutralFrame f,int initialSpeed=0)
     {
         var release=_release??throw new ArgumentException("Missing living receiver program.");
         if(f.Owner!=(_publicFall?SourceMixedOpening.SecondRoot:release.Peer?SourceActualNeutralProgram.ForeignReceiverOwner:SourceActualNeutralProgram.BattleDigest)||
@@ -118,17 +118,17 @@ internal sealed partial class SourceOwnedKnockout
            f.Variables.Count!=60||(release.Peer?f.Variables[20]!=0:f.Variables[59]!=0||f.Variables[30]!=0))
             throw new ArgumentException("Unproved SelfState recovery entry.");
         SourceFloat32.Bound(f.PositionX,Bits(_publicFall?600:160));
-        return new Runner(this,f);
+        return new Runner(this,f){Speed=initialSpeed};
     }
 
-    private Runner ReplayLive(SourceActualNeutralFrame f,SourceLiveRecoveryFrame cursor)
+    private Runner ReplayLive(SourceActualNeutralFrame f,SourceLiveRecoveryFrame cursor,int initialSpeed=0)
     {
         ArgumentNullException.ThrowIfNull(cursor);
         var release=_release??throw new ArgumentException("Missing living receiver program.");
         if(cursor.ActiveTicks<1||cursor.Facing!=f.Facing)
             throw new ArgumentException("Invalid live receiver clock.");
         var m=LiveEntry(f with{State=release.State,PreviousState=release.Previous,Time=0,
-            Animation=release.Animation,AirTime=release.AirTime,PositionX=cursor.OriginX,VelocityX=release.VelocityX});
+            Animation=release.Animation,AirTime=release.AirTime,PositionX=cursor.OriginX,VelocityX=release.VelocityX},initialSpeed);
         while(m.Age<cursor.ActiveTicks&&m.State!=0)m.Advance(0,null);
         if(m.State==0||m.LiveCursor!=cursor||m.Apply(f)!=f)
             throw new ArgumentException("Unreachable live receiver snapshot.");
@@ -139,11 +139,11 @@ internal sealed partial class SourceOwnedKnockout
         ReplayLive(f,cursor);
 
     internal SourceLiveRecoveryFrame AdvanceLive(ref SourceActualNeutralFrame f,SourceLiveRecoveryFrame? cursor,
-        int seat,List<SourceActualRequest> requests)
+        int seat,List<SourceActualRequest> requests,int initialSpeed=0)
     {
         if(seat is not (0 or 1))throw new ArgumentException("Invalid live receiver seat.");
         ArgumentNullException.ThrowIfNull(requests);
-        var m=cursor==null?LiveEntry(f):ReplayLive(f,cursor);
+        var m=cursor==null?LiveEntry(f,initialSpeed):ReplayLive(f,cursor,initialSpeed);
         m.Advance(seat,requests);
         f=m.Apply(f);
         return m.LiveCursor;

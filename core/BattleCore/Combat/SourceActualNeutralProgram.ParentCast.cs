@@ -106,6 +106,8 @@ public sealed partial class SourceActualNeutralProgram
         {
             int pause=Data.Buffer<0?~Data.Buffer:Math.Max(0,Data.Pause-1);
             Frozen=pause>0 && Data.MoveTime==0;
+            if(Frozen && Data.Chain is {} chain && Data.Helper!=null)
+                Data=Data with{Chain=chain with{Frozen=chain.Frozen+1}};
             SourceCastEffect? Age(SourceCastEffect? e)
             {
                 if(e==null)return null;
@@ -122,6 +124,15 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")
             {
+                if(Data.Chain!=null)
+                {
+                    if(key=="inguarddist" && f.Owner==SourceMixedOpening.SecondRoot)return Data.Chain.InGuardDistance?1f:0f;
+                    if(key=="life" && f.Owner==SourceMixedOpening.SecondRoot)
+                        return (float)(ReceiverLife-(Data.Chain.Earlier?.Payment.Damage??0)-
+                            (Data.Contact is {Paid:true} payment?payment.Damage:0));
+                    if(key=="movetype" && f.Block?.Impact!=null || key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
+                    if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
+                }
                 if(fall!=null && ResolveFall(fall,key,f,enemy) is {} resolved)return resolved;
                 if(key=="p2movetype" && enemy.State==2010)return "A";
                 if(key=="p2statetype" && enemy.State==5000 && enemy.Time>0)return "A";
@@ -135,8 +146,8 @@ public sealed partial class SourceActualNeutralProgram
                     if(key=="animtime")return (float)(f.AirTime-Duration(f.Animation));
                     if(key=="ctrl")return 0f;
                     if(key=="movetype")return Field(state.GetProperty("header"),"movetype");
-                    if(key is "movehit" or "movecontact" && Parent!=null && Data.Contact!=null)
-                        return (float)((Data.Recovery?.FallTime??enemy.Time)+1);
+                    if(key is "movehit" or "movecontact" && Parent!=null && Data.Contact is {} contact)
+                        return contact.Guarded && key=="movehit"?0f:(float)((Data.Recovery?.FallTime??enemy.Time)+1);
                 }
             }
             if(kind=="redirect" && Parent!=null && args[0].GetProperty("value").GetString()=="root" &&
@@ -267,6 +278,12 @@ public sealed partial class SourceActualNeutralProgram
                             Aux(n,line,kind,remove);break;
                         case "velset":f=f with{VelocityX=Bits(Int(e,"x"))};break;
                         case "helper":
+                            if(Data.Chain is {} chain)
+                            {
+                                if(chain.Born>=0 || Data.Contact!=null || Data.Recovery!.RetiredFrame>=0)
+                                    throw new ArgumentException("Contended helper slot.");
+                                Data=Data with{Chain=chain with{LastId=checked(chain.LastId+1),Born=tick}};
+                            }
                             if(Data.Helper!=null)throw new ArgumentException("Duplicate parent slot.");
                             Data=Data with{Helper=new(Int(e,"id"),Int(e,"stateno"),0,
                                 Bits(F(f.PositionX)+f.Facing*Pair(e,"pos")[0]))};
@@ -310,7 +327,8 @@ public sealed partial class SourceActualNeutralProgram
         internal void Collide(SourceActualNeutralProgram peer,SourceActualNeutralFrame root,ref SourceActualNeutralFrame target)
         {
             if(Data.Contact!=null || Data.Helper is not {HitSite:>0} h)return;
-            if(target.State!=0)throw new ArgumentException("Unproved helper opponent.");
+            bool guard=Data.Chain!=null && target.Block is {Contact:null} && target.State is 120 or 130;
+            if(target.State!=0 && !guard)throw new ArgumentException("Unproved helper opponent.");
             int age=h.Time-1,element=0;
             foreach(int ticks in body.Air[h.State]){if(age<ticks)break;age-=ticks;element++;}
             var attack=body.Boxes[element];
@@ -329,18 +347,35 @@ public sealed partial class SourceActualNeutralProgram
                         System.Text.Encoding.UTF8.GetBytes(hit.GetRawText())))){ReceiverOwner=target.Owner};
                 int damage=Pair(hit,"damage")[0],shake=Pair(hit,"pausetime")[1];
                 float[] vel=Field(hit,"ground.velocity").Split(',').Select(s=>float.Parse(s,CultureInfo.InvariantCulture)).ToArray();
-                int spark=int.Parse(Field(hit,"sparkno")[1..],CultureInfo.InvariantCulture);
+                int spark=int.Parse(Field(hit,guard?"guard.sparkno":"sparkno")[1..],CultureInfo.InvariantCulture);
                 // Nonzero vertical knockback selects air.hittime even on a standing
                 // victim. The pinned pre-Ikemen attacker gets one compatibility tick.
                 int hitTime=Int(hit,vel[1]!=0?"air.hittime":"ground.hittime")+1;
-                Data=Data with{Contact=new(boundary,damage,(int)(damage*body.Rate),shake,vel[0],vel[1],hitTime),
+                int power=(int)(damage*body.Rate);
+                if(guard)
+                {
+                    damage=Pair(hit,"damage")[1];
+                    power/=2;
+                    hitTime=Int(hit,"ground.slidetime");
+                    vel[1]=0;
+                }
+                Data=Data with{Contact=new(boundary,damage,power,shake,vel[0],vel[1],hitTime)
+                    {ActorId=Data.Chain?.LastId??0,Guarded=guard,
+                        Origin=Data.Chain==null?null:new(h.X,target.PositionX,target.Animation)},
                     Effects=new(spark,-1,1,true,Data.Effects)};
-                if(Data.Continuous)trace.payments.Add(new("touch",seat,1,1-seat,
-                    int.Parse(Field(hit,"priority").Split(',')[0],CultureInfo.InvariantCulture),true));
-                var sound=Pair(hit,"hitsound");
+                if(Data.Continuous)trace.payments.Add(new("touch",seat,guard?2:1,1-seat,
+                    int.Parse(Field(hit,"priority").Split(',')[0],CultureInfo.InvariantCulture),true)
+                    {ActorId=Data.Chain?.LastId??0});
+                var sound=Pair(hit,guard?"guardsound":"hitsound");
                 trace.requests.Add(new(seat,h.State,h.HitSite,"sound",sound[0],sound[1],-1));
                 var pos=Pair(hit,"sparkxy");
                 Aux(h.State,h.HitSite,"helper-spark",spark,pos[0],pos[1]);
+                if(guard)
+                {
+                    target=target with{State=150,PreviousState=target.State,Time=0,
+                        Block=target.Block! with{Contact=boundary,Pose=null,Impact=GuardImpact!.Enter(false,target.Facing)}};
+                    return;
+                }
                 Aux(h.State,h.HitSite,"target-palfx",Int(hit,"palfx.time"));
                 target=target with{State=5000,PreviousState=target.State,Time=0};
                 return;
@@ -358,13 +393,26 @@ public sealed partial class SourceActualNeutralProgram
         var b=seat==0?pair.P2:pair.P1;
         int tick=pair.Frame;
         var peerKey=seat==0?input.Player2:input.Player1;
-        if(data==null || tick>=600 || data.Recovery==null && peerKey!=0)
+        if(data==null || tick>=(HasRecast?SourceRecast.Limit:600) || data.Recovery==null && peerKey!=0)
             throw new ArgumentException("Unexpected input or cast lifetime.");
         var rng=new SourceRandomFrame(pair.Random);
         var trace=new ActualRunTrace();
         var pass=new CastPass(owner._cast!,owner._castFall,data,rng,seat,tick,trace);
-        var commands=pass.Sample(seat==0?input.Player1:input.Player2,a.Facing);
-        var peerCommands=data.Recovery==null?[]:peer.SampleAfterRise(ref pass.Data,peerKey,tick,b.Facing);
+        var key=seat==0?input.Player1:input.Player2;
+        HashSet<string> commands,peerCommands;
+        if(data.Chain!=null)
+        {
+            pass.GuardImpact=peer._recastGuard;
+            pass.GuardPose=peer._standingGuard!.Pose;
+            pass.Distance=owner._attackDistance;
+            pass.ReceiverLife=peer.SourceLife;
+            (commands,peerCommands)=pass.SampleChain(key,peerKey,a,ref b);
+        }
+        else
+        {
+            commands=pass.Sample(key,a.Facing);
+            peerCommands=data.Recovery==null?[]:peer.SampleAfterRise(ref pass.Data,peerKey,tick,b.Facing);
+        }
         pass.Prepare();
         if(!pass.Frozen)
         {
@@ -373,7 +421,7 @@ public sealed partial class SourceActualNeutralProgram
                 b.State is not(5000 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110);
             bool queued=data.Helper!=null;
             if(a.State is 0 or 20)a=owner.Prepare(a,commands.Where(x=>x is "holdfwd" or "holdback").ToHashSet());
-            if(data.Recovery is {ReturnFrame:>=0})b=peer.Prepare(b,peerCommands);
+            if(pass.Data.Recovery is {ReturnFrame:>=0})b=peer.Prepare(b,peerCommands);
             int PeerFront()=>owner._castFall is {} fall &&
                 (b.State is 5030 or 5035 or 5050 || b.State==5000 && b.Time>0)?fall.ReceiverAirFront:peer.SourceFront;
             void Peer()=>b=peer.ActRoot(b,a,peerCommands,1-seat,tick,null,
@@ -392,6 +440,7 @@ public sealed partial class SourceActualNeutralProgram
             if(!peerFirst && pass.Data.Pause==0)Peer();
             if(!queued)ObjectSlot();
             pass.Collide(peer,a,ref b);
+            if(data.Chain!=null)pass.Complete(a,b);
             if((a.Attack is {HitDefActive:true} || b.Attack is {HitDefActive:true}) && FindMixedContact(this,second,seat==0?a:b,seat==0?b:a,tick)!=null)
                 throw new ArgumentException("Unproved fallback punch collision.");
         }

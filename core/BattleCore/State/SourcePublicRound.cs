@@ -53,7 +53,7 @@ public sealed record SourcePublicRound(int Countdown=5, bool Intro=false, bool H
                 !host.MixedPayment || !host.MixedRecovery || host.AttackProfile!=0 ||
                 host.QuietSource!=quiet || host.QuietWalk!=quiet || host.QuietAttack!=quiet ||
                 !host.ContactGeometry || !host.ContactSettlement || !host.ContactRecovery || !host.ContactSession ||
-                host.Frame is <0 or >600 || Countdown is <0 or >5 || OverlayAge<0 || MeterCount is <0 or >2 ||
+                host.Frame<0 || host.Frame>(Cast?.Chain==null?600:SourceRecast.Limit) || Countdown is <0 or >5 || OverlayAge<0 || MeterCount is <0 or >2 ||
                 Birth.Slot<1 || Birth.Slot>(quiet?12:1) || Birth.RgbaSha256 is not {Length:64} ||
                 Birth.SparkDuration<=0 || SparkAge<0 || SparkAge>(BlockSparkDuration>0?BlockSparkDuration:Birth.SparkDuration) || !quiet && (OverlayAge!=0 || MeterCount!=0) ||
                 fighter.MaxHealth!=(quiet?1000:1200) || f.Facing!=(fighter.Id==0?1:-1) ||

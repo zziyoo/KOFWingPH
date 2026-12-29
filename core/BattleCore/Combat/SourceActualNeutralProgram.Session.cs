@@ -10,10 +10,12 @@ public sealed partial class SourceActualNeutralProgram
     private static int Seat(SourceActualNeutralFrame f)=>f.Facing==1?0:1;
     private static int PriorPower(SourceActualNeutralFrame f)=>Math.Min(3000,
         (f.Exchanges?.Power(Seat(f))??0)+
+        (f.PrecedingHelper?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==Seat(f)?earlier.GivePower:0)+
         (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.GivePower:0)+
         (f.Session??[]).Sum(h=>h.Boundary.Attacker==Seat(f)?h.AttackPower:h.ReceivePower));
     private static int PriorDamage(SourceActualNeutralFrame f)=>
         (f.Exchanges?.Damage(Seat(f))??0)+
+        (f.PrecedingHelper?.Earlier?.Payment is {} earlier && earlier.Boundary.Defender==Seat(f)?earlier.Damage:0)+
         (f.PrecedingHelper?.Payment is {} paid && paid.Boundary.Defender==Seat(f)?paid.Damage:0)+
         (f.Session??[]).Where(h=>h.Boundary.Defender==Seat(f)).Sum(h=>h.Damage);
     private void CheckSession(SourceActualNeutralPair pair)

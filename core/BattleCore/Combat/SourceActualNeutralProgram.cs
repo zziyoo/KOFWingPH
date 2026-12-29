@@ -37,7 +37,12 @@ public sealed record SourceActualRequest(int Seat,int State,int Site,string Kind
 public sealed record SourceActualNeutralPair(SourceActualNeutralFrame P1,SourceActualNeutralFrame P2,SourceRandomState Random,int Frame);
 /// <summary>Observed publication order. Never consulted by the simulation.</summary>
 public readonly record struct SourceContactWrite(string Kind,int Seat,int Value,int Target=-1,
-    int Priority=0,bool Helper=false);
+    int Priority=0,bool Helper=false)
+{
+    // Keep the previous constructor, deconstruction and JSON for old observers.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ActorId {get;init;}
+}
 
 public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int EvaluatedSites,int TriggerReads,int VariableWrites,int RandomReads,int StateChanges,int AnimationWrites)
 {
@@ -280,7 +285,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Unexpected prior helper receipt.");
         if(HasOwnedRoot!=(f.Owned!=null))throw new ArgumentException("Owned state scope mismatch.");
         f.Owned?.Validate(f);
-        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
+        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && !(HasRecast && f.Power==1000 && f.PrecedingHelper==null) && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
             (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
@@ -699,7 +704,8 @@ public sealed partial class SourceActualNeutralProgram
         }
         if(f.Block is {ReturnFrame:<0})
         {
-            f=AdvanceBlock(f,input.Contains("holdback"),frame,seat,trace);
+            f=AdvanceBlock(f,input.Contains("holdback"),frame,seat,trace,cast?.GuardImpact,cast?.Data.Chain?.InGuardDistance);
+            if(cast!=null)cast.PublishGuard(ref f,seat);
             if(f.State!=0)return f;
         }
         if(enemy.Block!=null && f.ContactFreeze>0)return f with{ContactFreeze=f.ContactFreeze-1};
