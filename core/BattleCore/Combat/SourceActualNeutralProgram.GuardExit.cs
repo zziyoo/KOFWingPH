@@ -41,7 +41,9 @@ public sealed partial class SourceActualNeutralProgram
             var exit=Route.Exit!;
             if(d.Signals!.InGuardDistance || _back && Route.Released>=0 || _down && Route.Raised>=0)
                 throw new ArgumentException("New chord during crouch recovery.");
-            if(Data.Crouched && (_back!=_down || d.State==140 && !_down))
+            if(Data.Crouched && (target.HasGuardEdges
+                ? d.State!=20 && (_down ? _back!=(Route.Released<0) : _back || d.State==140)
+                : _back!=_down || d.State==140 && !_down))
                 throw new ArgumentException("Unlinked release before held crouch.");
             if(!_back && Route.Released<0)Route=Route with{Released=frame};
             if(!_down && Route.Raised<0)
@@ -153,7 +155,7 @@ public sealed partial class SourceActualNeutralProgram
             int held=next>terminal && (!raised || up>terminal)?terminal:-1;
             int walk=raised && next>up+1 && (release<0 || release>up+1)?up+1:-1;
             if(exit.Start<=Route.GuardStart || exit.Start>=next || up< -1 || release< -1 ||
-               raised && (up<=exit.Start || up>=next) || release>=0 && (release<=exit.Start || release>=next && release!=Route.End) ||
+               raised && (up<=exit.Start || up>=next) || release>=0 && (!target.HasGuardEdges && release<=exit.Start || release>=next && release!=Route.End) ||
                exit.Held!=held || exit.Walk!=walk ||
                Route.End<0 && (raised || held>=0)!=(Route.Pose==null) ||
                walk>=0 && (next-walk>MaxRetreat || release>=0 && Route.End<0) ||

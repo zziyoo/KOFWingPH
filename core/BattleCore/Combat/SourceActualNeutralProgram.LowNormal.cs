@@ -31,6 +31,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LowLibrary
     {
+        internal bool GuardEdges;
         internal readonly int Site,Priority,MissingAge,MissingGroup,MissingIndex;
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
@@ -160,13 +161,12 @@ public sealed partial class SourceActualNeutralProgram
             bool block=Route.GuardStart>=0;
             bool done=Route.End>=0;
             int last=done?Route.End:frame-1;
+            CheckGuardKeys(strike,last,block);
             if(!actor.IsolatedPunch(Data.Press,Data.Motion.Forward,Data.Motion.Back) ||
                Data.Motion is not {VelocityX:0,Command:null,Time:>0} || !LowRange((F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
                Data.Second!=null || Data.Recovery!=null || Route.Push!=null || Data.EntryGain!=0 ||
                Data.IdleAirTime<1 || Data.IdleAirTime>target.Duration(0) ||
                block!=Route.Low || block && (Route.GuardStart!=Data.Press+1 || Route.GuardStart>last) ||
-               Route.Raised!=Route.Released || Route.Released< -1 ||
-               Route.Released>=0 && (!block || Route.Released<=strike || Route.Released>last) ||
                !block && (Route.Pose!=null || Route.Guard!=null || Route.Exit!=null))
                 throw new ArgumentException("Invalid crouch history.");
             int air=block?1:(Data.IdleAirTime+strike-Data.Start)%target.Duration(0)+1;
@@ -207,13 +207,13 @@ public sealed partial class SourceActualNeutralProgram
                     int leave=-1;
                     for(int i=strike+1;i<=last;i++)
                     {
-                        var step=body.Step(hit,false,Route.Released<0 || i<Route.Released);
+                        var step=body.Step(hit,false,Route.DownAt(i));
                         hit=step.After;
                         MoveBy(step.Reaction.LocalDisplacementX);
                         if(step.Reaction.ReturnState!=null){leave=i;break;}
                     }
                     var r=hit.Reaction;
-                    if(Data.Ground!=null || !done && d.PositionX!=x)
+                    if(Data.Ground!=null || !done && d.PositionX!=x && Route.Exit?.Walk is not >=0)
                         throw new ArgumentException("Guard travel drift.");
                     if(leave<0)
                     {
@@ -225,10 +225,13 @@ public sealed partial class SourceActualNeutralProgram
                     else
                     {
                         if(Route.Guard!=null)throw new ArgumentException("Unretired guard.");
-                        if(Route.Released<0 || Route.Released>leave)
+                        if(Route.BackGap?.Press>leave || Route.DownGap?.Press>leave)
+                            throw new ArgumentException("Re-press after guard impact.");
+                        if(Route.DownAt(leave))
                         {
                             if(Route.Exit is not {} e || e.Start!=leave || e.Walk>=0 ||
-                               Route.Released>=0 && Route.Released<=leave+target._standingGuard!.Pose.Duration(141))
+                               Route.BackAt(leave) && Route.Released!=Route.Raised ||
+                               Route.Raised>=0 && Route.Raised<=leave+target._standingGuard!.Pose.Duration(141))
                                 throw new ArgumentException("Missing held guard handoff.");
                             ValidateExitEdges(done?Route.End:frame);
                             retired=Route.Raised<0?int.MaxValue:Route.Raised+lib.Air[12].Durations.Sum();
@@ -238,13 +241,7 @@ public sealed partial class SourceActualNeutralProgram
                                d.Time!=frame-since || d.Animation!=(state==140?141:state) || d.AirTime!=d.Time))
                                 throw new ArgumentException("Wrong held return.");
                         }
-                        else
-                        {
-                            retired=leave+target._standingGuard!.Pose.Duration(140);
-                            if(Route.Exit!=null || !done && (Route.Pose==null || d.State!=140 ||
-                               d.PreviousState!=130 || d.Time!=frame-leave || d.Animation!=140))
-                                throw new ArgumentException("Wrong lifted return.");
-                        }
+                        else retired=ValidateStandReturn(d,leave,last,x);
                     }
                 }
             }

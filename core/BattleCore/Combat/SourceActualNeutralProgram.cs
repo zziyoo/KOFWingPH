@@ -781,7 +781,8 @@ public sealed partial class SourceActualNeutralProgram
         else
         {
             bool fromGuard=HasRelease && f.Block?.WalkForward==true;
-            int prior=fromGuard?Duration(f.Animation):prelude?.Round?.PriorWalkAir(f)??0;
+            int prior=HasGuardEdges && launch!=null && f.Animation==140?_standingGuard!.Pose.Duration(140):
+                fromGuard?Duration(f.Animation):prelude?.Round?.PriorWalkAir(f)??0;
             var w=launch!=null && HasCrouchExit && f.Animation==12
                 ?_walk.EnterFromRise(new(f.Time,f.Animation,launch.AnimTime(f),f.VelocityX,true),input.Contains("holdback"))
                 :prior!=0?_walk.EnterFromGuard(new(f.Time,f.Animation,f.AirTime-prior,f.VelocityX,true),prior,fromGuard):

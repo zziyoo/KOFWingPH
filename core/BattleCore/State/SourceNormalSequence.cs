@@ -30,6 +30,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanExit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanLow {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanChangeGuard {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -72,7 +74,7 @@ public sealed partial record SourceRecast
             }
             previous=entry.Frame;
         }
-        if(Sequence.CanLow && !Sequence.CanExit || Sequence.CanExit && !Sequence.CanRoute || Sequence.CanRoute && !Sequence.CanLaunch || Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
+        if(Sequence.CanChangeGuard && !Sequence.CanLow || Sequence.CanLow && !Sequence.CanExit || Sequence.CanExit && !Sequence.CanRoute || Sequence.CanRoute && !Sequence.CanLaunch || Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
             throw new ArgumentException("Unbound directional follow-up.");
         if(Sequence.Launch is {} q && !h.QuietSource)
         {

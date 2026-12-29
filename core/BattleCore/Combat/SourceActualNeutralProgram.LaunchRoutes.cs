@@ -83,6 +83,11 @@ public sealed partial class SourceActualNeutralProgram
                     PrepareExit(ref d,input);
                     return;
                 }
+                if(Data.Crouched && target.HasGuardEdges && Route.GuardStart>=0)
+                {
+                    ChangeGuardKeys(ref d);
+                    return;
+                }
                 if(Data.Crouched)
                 {
                     if(_back!=down || _back && Route.Released>=0)
@@ -182,11 +187,15 @@ public sealed partial class SourceActualNeutralProgram
                 Data=Data with{Shake=step.After.Shake,Hit=step.After.Hit};
                 Route=Route with{Guard=step.After};
                 if(step.Reaction.ReturnState is not {} exit)return true;
-                if(_back && (!Data.Crouched || !_down || threat || exit!=131))
+                if(target.HasGuardEdges ? threat || exit is not (130 or 131) :
+                   _back && (!Data.Crouched || !_down || threat || exit!=131))
                     throw new ArgumentException("Unlinked held impact exit.");
-                Route=Route with{Guard=null,Exit=_back?new(frame):null};
+                // Low vs standing return depends on Down after the common
+                // 130/131 transfer, even if Back was already released.
+                bool crouch=target.HasGuardEdges?_down:_back;
+                Route=Route with{Guard=null,Exit=crouch?new(frame):null};
                 var resumed=pose.FromHitReturn(r,exit,_back,_down,threat);
-                // A lifted 153 first returns to 131, then switches to 130 before 140.
+                // A changed posture can cause a second transfer through the opposite guard.
                 return SetPose(ref f,resumed,resumed.SecondTransfer!=null?resumed.FirstTransfer!.Value:exit);
             }
             var next=pose.Step(Route.Pose!.Value,_back,_down,threat);

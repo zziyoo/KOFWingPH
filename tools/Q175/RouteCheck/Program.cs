@@ -5,13 +5,16 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool lows=args.Length==15;
+bool changes=args.Length==16 && args[14]=="--edges";
+bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW]] NATIVE");
-var p=args.SkipLast(1).Select(File.ReadAllBytes).ToArray();
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges]]] NATIVE");
+var p=args.SkipLast(changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=lows && routes?SourceActualNeutralProgram.ParseLowNormalSession(
+    var (a,b)=changes && routes?SourceActualNeutralProgram.ParseGuardEdgeSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13])
+        :changes || lows && routes?SourceActualNeutralProgram.ParseLowNormalSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13])
         :lows || exits && routes?SourceActualNeutralProgram.ParseCrouchExitSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12])
@@ -24,6 +27,7 @@ BattleSimulation Load(int seat,bool routes)
 
 FrameInput Keys(string name,int t,int seat)
 {
+    if(changes && t>=535)return EdgeCase.All[name].Keys(t,seat);
     if(lows && t>=535)return LowCase.All[name].Keys(t,seat);
     if(lows)name="near";
     if(CrouchCase.Cases.TryGetValue(name,out var release))
@@ -59,7 +63,7 @@ FrameInput Keys(string name,int t,int seat)
     return new(t,seat==0?k:d,seat==0?d:k);
 }
 
-string[] cases=lows?LowCase.All.Keys.ToArray():exits?CrouchCase.Cases.Keys.ToArray():["near","raise","second","late","stand","cover","low","outside","both"];
+string[] cases=changes?EdgeCase.All.Keys.ToArray():lows?LowCase.All.Keys.ToArray():exits?CrouchCase.Cases.Keys.ToArray():["near","raise","second","late","stand","cover","low","outside","both"];
 string label="";
 int steps=0,refusals=0,hits=0,missing=0;
 long draws=0;
@@ -172,7 +176,15 @@ if(lows)
     Reject(()=>Load(0,true));
     p[13][^2]^=1;
 }
-int blocks=0,pushes=0,phaseChecks=0;
+if(changes)
+{
+    var (fresh,_)=SourceActualNeutralProgram.ParseGuardEdgeSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13]);
+    var (_,peer)=SourceActualNeutralProgram.ParseLowNormalSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13]);
+    Reject(()=>BattleSimulation.ForActualMixedSession(fresh,peer,new(-600,600,0,34)));
+}
+int blocks=0,pushes=0,phaseChecks=0,keyChecks=0;
 const int press=590;
 foreach(var name in cases)
 for(int seat=0;seat<2;seat++)
@@ -180,7 +192,7 @@ try
 {
     var prior=Load(seat,false);
     var s=prior.CreatePublicOpeningStart(-60,60,1);
-    int red=lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
+    int red=changes?EdgeCase.All[name].FirstRejected:lows?589:exits?Math.Min(641,CrouchCase.Cases[name].Release):name switch{"stand" or "near" or "raise"=>591,"both"=>760,_=>590};
     for(int t=0;t<red;t++)s=prior.Step(s,Keys(name,t,seat)).State;
     Reject(()=>prior.Step(s,Keys(name,red,seat)));
     Console.WriteLine($"RED {name} seat{seat} prior rejects at t{red}");
@@ -200,6 +212,7 @@ try
     var order=Events("ORDER");
     var push=Events("PUSH");
     var lowHit=Events("LOW");
+    var observedKeys=Events("KEYS");
     var exitMotion=Events("EXIT");
     var pre=Events("PRE");
     var body=Events("RUN");
@@ -219,6 +232,17 @@ try
             int.Parse(row[3])==Code(seat==1?input.Player1:input.Player2),"physical input");
         var priorRoot=s.Fighter(seat).SourceActualNeutralHost!.Root;
         var before=BattleCheckpoint.Write(s);
+        if(changes && t is >=590 and <640)
+        {
+            for(int i=0;i<2;i++)
+            {
+                var raw=i==0?input.Player1:input.Player2;
+                var back=i==0?InputBits.Left:InputBits.Right;
+                var keys=$"{56+i}/{Bool((raw&back)!=0)}/{Bool((raw&InputBits.Down)!=0)}/false/{Bool((raw&InputBits.LightPunch)!=0)}";
+                Check(observedKeys[t].Contains(keys),"native command sample "+keys);
+                keyChecks++;
+            }
+        }
         if(!lows && t==press-1)
         {
             // Two steps do not establish this release.
@@ -242,11 +266,43 @@ try
             if(t==590)
                 foreach(var key in new[]{InputBits.None,InputBits.LightPunch,InputBits.Down})
                     Reject(()=>sim.Step(s,LowInput(peer:key)));
-            if(t is 591 or 596)
+            if(t==591 || t==596 && !changes)
                 foreach(var key in new[]{back,InputBits.Down,InputBits.LightPunch})
                     Reject(()=>sim.Step(s,LowInput(key)));
-            if(t==592 && LowCase.All[name].Hold>0)Reject(()=>sim.Step(s,LowInput()));
+            if(t==592 && (changes || LowCase.All[name].Hold>0))Reject(()=>sim.Step(s,LowInput()));
             if(t==605 && name=="shake")Reject(()=>sim.Step(s,LowInput(back|InputBits.Down)));
+        }
+        if(changes && t is >=593 and <=620)
+        {
+            var back=seat==0?InputBits.Left:InputBits.Right;
+            FrameInput Defend(InputBits key)=>new(t,seat==0?key:0,seat==0?0:key);
+            if(t is 596 or 609 or 610)
+            {
+                // Includes a native non-cancel and a real late cancel for
+                // which this program does not own the second selection.
+                Reject(()=>sim.Step(s,Defend(InputBits.LightPunch)));
+                Reject(()=>sim.Step(s,Defend(InputBits.Down|(seat==0?InputBits.Right:InputBits.Left))));
+            }
+            if(t==598 && name=="renew") // both released, no continuous Down proof
+                Reject(()=>sim.Step(s,Defend(InputBits.Down|back)));
+            if(t==606 && name=="slide-toggle")Reject(()=>sim.Step(s,Defend(back)));
+            if(t==608 && name=="short") // would repeat Back a second time
+                Reject(()=>sim.Step(s,Defend(InputBits.Down|back)));
+            if(t==610 && name=="shake-toggle") // would repeat Down a second time
+                Reject(()=>sim.Step(s,Defend(InputBits.Down)));
+            if(t==611 && name=="keep-down")
+            {
+                Reject(()=>sim.Step(s,Defend(InputBits.None)));
+                Reject(()=>sim.Step(s,Defend(InputBits.Down|back)));
+            }
+            if(t==611 && name=="keep-back")Reject(()=>sim.Step(s,Defend(back)));
+            if(t==619 && name=="long-retreat")Reject(()=>sim.Step(s,Defend(back)));
+            if(t==613 && name is "retreat" or "long-retreat")
+            {
+                Reject(()=>sim.Step(s,Defend(InputBits.Down|back)));
+                Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                    Sequence=c.Chain!.Sequence! with{Launch=CrouchCase.MoveStart(c.Chain.Sequence.Launch!)}}}),input));
+            }
         }
         if(lows && name=="held" && t is 611 or 615 or 620)
         {
@@ -257,7 +313,7 @@ try
         }
         // A whiff retires before the post-shake sample. Mutate the last
         // live cursor on that route, and the first slide cursor otherwise.
-        if(lows ? t==593 || t==(name=="outside"?603:604) : t==press+18 || t==press+31)
+        if(lows ? changes && t==610 || t==593 || t==(name=="outside"?603:604) : t==press+18 || t==press+31)
         {
             void Corrupt(Func<SourceLaunch,SourceLaunch> edit)
             {
@@ -289,6 +345,15 @@ try
                 {
                     Corrupt(q=>Reseal(q with{Route=q.Route! with{Guard=impact with{ActiveTicks=impact.ActiveTicks+1}}}));
                     Corrupt(q=>Reseal(q with{Route=q.Route! with{Raised=592}}));
+                    if(changes && t==610)
+                    {
+                        Corrupt(q=>Reseal(q with{Route=q.Route! with{BackGap=new(602,602)}}));
+                        Corrupt(q=>Reseal(q with{Route=q.Route! with{DownGap=new(600,611)}}));
+                        if(sample.Route.DownGap is {Lift:<=603,Press:>603})
+                            Corrupt(q=>Reseal(q with{Route=q.Route! with{DownGap=null}}));
+                        if(name=="renew")
+                            Corrupt(q=>Reseal(q with{Route=q.Route! with{BackGap=new(605,607)}}));
+                    }
                 }
             }
             else if(s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence!.Launch!.Second!=null)
@@ -379,7 +444,7 @@ try
                 Check(exitMotion[t].Contains(line),"guard phases "+line);
                 phaseChecks++;
             }
-            if(t==610 && LowCase.All[name].Hold>0)
+            if(t==610 && (changes || LowCase.All[name].Hold>0))
             {
                 var f=s.Fighter(seat);
                 var root=f.SourceActualNeutralHost!.Root;
@@ -449,7 +514,7 @@ try
             int posture=root.State switch
             {
                 120 when root.Animation==121=>2,140 when root.Animation==141=>2,10 or 11 or 131 or 400=>2,
-                152 or 153=>current!.Route!.Guard!.Value.Reaction.Posture=="C"?2:1,203 or 5030 or 5035 or 5050=>4,>=5100=>8,
+                151 or 152 or 153 when lows=>current!.Route!.Guard!.Value.Reaction.Posture=="C"?2:1,203 or 5030 or 5035 or 5050=>4,>=5100=>8,
                 5000 when current?.Second!=null && root.Time>0=>4,_=>1
             };
             var last=q.Second??q.First;
@@ -538,7 +603,15 @@ try
             r.End<proofCase.Punch && (name is not ("back-up" or "during") || r.End+1==proofCase.Punch),
             "unverified crouch handoff or standing input");
     }
-    if(lows)
+    if(changes)
+    {
+        var test=EdgeCase.All[name];
+        var r=final.Route!;
+        Check(paid==4 && blocked==1 && final is {Crouched:true,First:{Damage:0,Paid:true},Second:null} &&
+            r.Released==test.BackUp && r.Raised==test.DownUp && r.BackGap==test.Back && r.DownGap==test.Down &&
+            r.End<645 && s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0),"guard edge retirement");
+    }
+    else if(lows)
     {
         var test=LowCase.All[name];
         Check(paid==(name=="hit"?5:4) && blocked==(test.Hold>0?1:0) && final.Crouched &&
@@ -555,6 +628,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(changes)
+{
+    Check(steps==28200 && hits==120 && blocks==30 && pushes==0 && missing==30 && keyChecks==3000,"guard edge totals");
+    Console.WriteLine($"Q178 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks}");
+    return;
+}
 if(lows)
 {
     Check(steps==15040 && hits==66 && blocks==12 && pushes==0 && missing==18,"low totals");

@@ -167,7 +167,7 @@ public sealed partial class SourceActualNeutralProgram
         private static string Move(SourceActualNeutralFrame f)=>Hurt(f)?"H":f.State is 202 or 203 or 204 or 400?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
-            152 or 153=>Route.Guard!.Value.Reaction.Posture,400=>"C",
+            151 or 152 or 153 when Data.Crouched=>Route.Guard!.Value.Reaction.Posture,400=>"C",
             120 when f.Animation==121=>"C",140 when f.Animation==141=>"C",10 or 11 or 131=>"C",203 or 5030 or 5035 or 5050=>"A",>=5100=>"L",
             5000 when Data.Second!=null && f.Time>0=>"A",_=>"S"
         };

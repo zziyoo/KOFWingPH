@@ -9,12 +9,25 @@ public sealed record SourceLaunchPush(int Frame,SourceBodyPush Before,uint Attac
 // and Released (Back up) remain separate on the parent receipt.
 public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1);
 
+// An up edge followed by a new press during the same guard impact.
+// Released and Raised retain the final up edges, if any.
+public sealed record SourceGuardGap(int Lift,int Press);
+
 public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool Low=false,
     int Raised=-1,int Released=-1,SourceCommonGuardFrame? Pose=null,SourceGuardClockFrame? Guard=null,
     SourceLaunchPush? Push=null,int Voice=0,int End=-1,string? Seal=null)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardExit? Exit {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardGap? BackGap {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardGap? DownGap {get;init;}
+
+    internal bool DownAt(int frame)=>(Raised<0 || frame<Raised) &&
+        (DownGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
+    internal bool BackAt(int frame)=>(Released<0 || frame<Released) &&
+        (BackGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
 }
 
 // The second hit interrupts a live reaction. Keep the first receipt and
@@ -71,7 +84,8 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
         int elapsed=Latest?.Boundary==null?0:frame-1-Latest.Boundary.Frame;
         int Gain(SourceLaunchStrike h)=>attacker?h.AttackPower:h.ReceivePower;
         if(Route!=null)CheckSeal();
-        if(Crouched!=sequence.CanLow || Route?.Exit!=null && !sequence.CanExit ||
+        if(!sequence.CanChangeGuard && (Route?.BackGap!=null || Route?.DownGap!=null) ||
+           Crouched!=sequence.CanLow || Route?.Exit!=null && !sequence.CanExit ||
            sequence.CanExit && !attacker && Route is {GuardStart:>=0} low &&
               (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low) ||
            sequence.CanRoute!=(Route!=null) || Route is {End:>=0} || f.CompletedLaunch!=null ||

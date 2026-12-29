@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -124,7 +124,7 @@ public sealed partial class BattleSimulation
         if(x<min+margin||y>max-margin2||y-x<minimum)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
-        SourceActualNeutralHostState prior,InputBits raw,int frame,SourceWalkRelease? motion=null)
+        SourceActualNeutralHostState prior,InputBits raw,int frame,SourceWalkRelease? motion=null,bool lowBack=false)
     {
         if(source.HasQuietSource&&!source.HasQuietWalk){if(raw!=InputBits.None)throw new ArgumentException("Quiet input scope.");return([],prior with{Frame=frame+1});}
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
@@ -159,7 +159,9 @@ public sealed partial class BattleSimulation
         {
             int last=dir==1?prior.LastForwardFrame:prior.LastBackFrame;
             int window=dir==1?source.ForwardTapWindow:source.BackTapWindow;
-            if(last>=0&&frame-last<=window+1)throw new ArgumentException("Actual double-tap route not linked.");
+            if(last>=0 && frame-last<=window+1 &&
+               !(dir==-1 && lowBack && source.IsContinuousDownReturn(prior)))
+                throw new ArgumentException("Actual double-tap route not linked.");
         }
         string[] command=dir==1?["holdfwd"]:dir==-1?["holdback"]:[];
         if(source.HasOwnedRoot&&dir!=0&&prior.LastDirection!=dir)
@@ -187,7 +189,8 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanLow==true)!=source.HasLowNormal ||
+        if((opening?.Cast?.Chain?.Sequence?.CanChangeGuard==true)!=source.HasGuardEdges ||
+           (opening?.Cast?.Chain?.Sequence?.CanLow==true)!=source.HasLowNormal ||
            (opening?.Cast?.Chain?.Sequence?.CanExit==true)!=source.HasCrouchExit ||
            (opening?.Cast?.Chain?.Sequence?.CanRoute==true)!=source.HasRoutes ||
            (opening?.Cast?.Chain?.Sequence?.CanLaunch==true)!=source.HasLaunch)
@@ -205,15 +208,15 @@ public sealed partial class BattleSimulation
             var attack=ongoing.Seat==0?input.Player1:input.Player2;
             var defence=ongoing.Seat==0?input.Player2:input.Player1;
             var back=ongoing.Seat==0?InputBits.Right:InputBits.Left;
-            down=defence==(back|InputBits.Down) || ongoing.Route?.Exit!=null && defence==InputBits.Down;
+            down=defence==(back|InputBits.Down) || defence==InputBits.Down &&
+                (ongoing.Route?.Exit!=null || source.HasGuardEdges && ongoing.Route?.Guard!=null);
             if((pressLow ? attack!=(InputBits.Down|InputBits.LightPunch) || defence!=0 : attack!=0) ||
                (ongoing.Route==null
                 ? defence!=0 || input.Frame>=SourceLaunch.Limit
                 : defence!=0 && defence!=back && !down || input.Frame>=SourceLaunch.RouteLimit))
                 throw new ArgumentException("Outside verified directional recovery.");
         }
-        // Down alone is owned only while leaving the held guard. Keep
-        // the horizontal edge history and pass Down to the source guard.
+        // Maintain horizontal history separately from the source guard's Down input.
         var leftKey=down || lower || pressLow?input.Player1&~InputBits.Down:input.Player1;
         var rightKey=down || lower || pressLow?input.Player2&~InputBits.Down:input.Player2;
         if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right))
@@ -252,8 +255,8 @@ public sealed partial class BattleSimulation
                 throw new ArgumentException("Non-neutral low attack entry.");
             motion=new(owner.LastForwardFrame,owner.LastBackFrame,owner.Root.Time,owner.Root.VelocityX,null);
         }
-        var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion);
-        var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion);
+        var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion,down);
+        var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion,down);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
         var cast=opening?.Cast;
