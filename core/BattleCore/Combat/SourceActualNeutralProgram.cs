@@ -306,6 +306,13 @@ public sealed partial class SourceActualNeutralProgram
             if(f.Owner!=_owner||f.Facing is not(-1 or 1)||f.Variables is not {Count:60}||f.Variables[20]!=0||!SourceFloat32.Finite(f.PositionX)||!SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600)throw new ArgumentException("Invalid actual hit root.");
             ValidateActualHit(f);return;
         }
+        if(HasAirIntercept && !HasQuietSource && f.Pursuit?.Run is {Running:true,Body:{} run})
+        {
+            if(!run.Matches(f) || f.Owner!=Owner || f.Attack!=null || f.Block!=null ||
+               f.Variables.Count!=60 || f.Variables.Any(v=>v!=0) || f.ContactFreeze!=0)
+                throw new ArgumentException("Invalid intercept receiver.");
+            return;
+        }
         if(f.ContactFreeze<0||f.ContactFreeze>0&&!HasContactSettlement||f.Owner!=_owner||(f.State is not(0 or 20)&&!(HasNormalAttack&&f.State==AttackState))||f.PreviousState<0||f.Time<0||f.Time>1000000||f.Facing is not(-1 or 1)||
             f.Variables is not {Count:60}||f.Variables[20]!=0||f.Variables.Any(x=>x is < -1000000 or >1000000)||f.Power is <0 or >3000||!SourceFloat32.Finite(f.PositionX)||
             !SourceFloat32.Finite(f.VelocityX)||Math.Abs(F(f.PositionX))>600||Math.Abs(F(f.VelocityX))>32||
@@ -375,7 +382,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null,LaunchPass? launch=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null,LaunchPass? launch=null,SprintPass? sprint=null)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
@@ -401,6 +408,12 @@ public sealed partial class SourceActualNeutralProgram
                 if(key=="p2movetype" && enemy.Block?.Impact!=null)return "H";
                 if(key=="movetype" && f.Block?.Impact!=null)return "H";
                 if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
+                if(sprint!=null)
+                {
+                    if(key=="ctrl")return Controlled(f.State)?1f:0f;
+                    if(key=="movetype")return MoveType(f);
+                    if(key=="animtime" && f.Animation>=5000)return (float)_hitBody!.SourceAnimTime(f.Animation,f.AirTime);
+                }
             }
             if(launch!=null && launch.Resolve(kind!,key!,a,Eval,f,enemy) is {} result)return result;
             if(cast!=null && cast.Resolve(kind!,key!,a,f,enemy) is {} castValue)return castValue;
@@ -616,6 +629,7 @@ public sealed partial class SourceActualNeutralProgram
                         break;
                     case "changestate":
                         int target=effect.GetProperty("value").GetInt32();
+                        if(state==-1 && sprint!=null){sprint.Select(target,lastSite,ref f);return;}
                         if(state==-1&&prelude?.Round is {} menu&&menu.BeginRoll(lastSite,target,input,ref f,enemy))return;
                         var selected=prelude?.Round?.PeerProfile(target)??body;
                         if(selected.HasNormalAttack&&state==-1&&target==selected.AttackState&&input.Contains(selected.AttackEdge)&&
@@ -668,6 +682,9 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if(sprint!=null && sprint.Execute(ref f))return f;
+        if(f.State==600 && f.ContactFreeze>0 && f.Pursuit?.Run?.Impact!=null)
+            return f with{ContactFreeze=f.ContactFreeze-1};
         if(launch!=null && launch.Advance(ref f,Eval,bank))
         {
             if(!launch.Reenter(ref f,Run))return f;

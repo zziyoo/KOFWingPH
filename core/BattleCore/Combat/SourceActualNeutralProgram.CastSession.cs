@@ -82,7 +82,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static int ContactCount(SourceActualNeutralFrame f)=>
-        (f.Pursuit?.Hit==null?0:1)+(f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
+        (f.Pursuit?.Run?.Impact==null?0:1)+(f.Pursuit?.Hit==null?0:1)+(f.CompletedLaunch?.Contacts??0)+(f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
         SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast,SourceWalkRelease? motion=null)
@@ -130,7 +130,7 @@ public sealed partial class SourceActualNeutralProgram
         if(liveAir && target && f.State==(f.Pursuit!.Choice?.State??self.AttackState))
             move=1+Math.Max(0,f.Time-air!.Boundary.Frame+f.Pursuit!.Press-1);
         // Detection precedes the receiver's ChangeState on the contact tick.
-        bool threat=(other.State==opponent.AttackState || other.State==600 && other.Pursuit?.Hit?.Reply?.Active==true || other.State==201 && other.Pursuit?.Choice?.State==201 || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
+        bool threat=(other.State==100 && other.Pursuit?.Run!=null || other.State==opponent.AttackState || other.State==600 && other.Pursuit?.Hit?.Reply?.Active==true || other.State==201 && other.Pursuit?.Choice?.State==201 || other.Hit is {Paid:false,Origin.Interrupted:true}) &&
                     Math.Abs(F(f.PositionX)-F(other.PositionX))<opponent._attackDistance;
         var epoch=f.PrecedingHelper!;
         bool launched=epoch.Payment.Boundary.Defender==Seat(f);
@@ -156,7 +156,29 @@ public sealed partial class SourceActualNeutralProgram
         }
         int blocked=other.Block?.Impact is {} guard && f.State==self.AttackState
             ?1+Math.Max(0,guard.ActiveTicks-(self._pause-1)):0;
-        return new(move,other.Hit?.Origin?.Interrupted==true?move:0,threat,
+        int counter=other.Hit?.Origin?.Interrupted==true?move:0;
+        if(f.Pursuit?.Run?.Impact is {} contact && contact.Boundary.Frame>(latest?.Boundary.Frame??-1))
+        {
+            if(contact.Boundary.Attacker==Seat(f))
+            {
+                target|=contact.Target;
+                if(f.State==600)
+                {
+                    int ticks=1+Math.Max(0,contact.Age-contact.Pause);
+                    if(contact.Blocked)blocked=ticks;
+                    else move=counter=ticks;
+                }
+                if(contact.Age==0 && !contact.Blocked)threat=true;
+            }
+            else
+            {
+                incoming=contact.Target;
+                guarded=contact.Blocked;
+                count=1;
+                fall=0;
+            }
+        }
+        return new(move,counter,threat,
             target || other.Block?.Impact!=null?Seat(other):-1,
             incoming || f.Block?.Impact!=null?Seat(other):-1,count,blocked,guarded,fall);
     }

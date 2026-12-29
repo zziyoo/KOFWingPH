@@ -139,6 +139,11 @@ public sealed partial class SourceActualNeutralProgram
             var chase=d.Pursuit;
             uint startX=CheckApproach(n,a,chase);
             SourceAirImpact? expected=null;
+            SourceReplyRun? proof=null;
+            var history=chase?.Run;
+            var intercept=lib.Intercept;
+            if(history!=null && (intercept==null || chase!.Hit==null || history.First<=chase.Hit.Boundary.Frame))
+                throw new ArgumentException("Foreign running pursuit.");
             int state=0,previous=140,age=1,air=1;
             if(Route.Exit is {Walk:>=0} start)
             {
@@ -162,6 +167,15 @@ public sealed partial class SourceActualNeutralProgram
                 if(chase?.Drive is {} drive && t==drive.Press &&
                    !RecoveryDirection(expected?.Pose))
                     throw new ArgumentException("Premature recovery input.");
+                if(history!=null && t>=history.First)
+                {
+                    if(expected==null || back || bb)throw new ArgumentException("Competing intercept prefix.");
+                    bool forward=t==history.First || history.Second>=0 && t>=history.Second &&
+                        (proof?.Impact==null && t!=history.Back);
+                    proof=intercept!.Sample(proof,chase! with{Hit=expected},t,forward,t==history.Back);
+                    if(proof.Running)
+                        proof=intercept.Move(proof,t,a.Facing,startX,expected.Pose.State==600,null);
+                }
                 if(expected is {Pose.State:>0})
                 {
                     var reply=chase!.Hit!.Reply;
@@ -177,9 +191,11 @@ public sealed partial class SourceActualNeutralProgram
                                 expected=expected with{Pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null,true)};
                             expected=lib.Reply.Select(expected,t,Seat(d),null);
                         }
-                        expected=lib.Reply.Advance(expected,d.Facing,lib.AirNormal!,null);
+                        if(proof?.Impact is not {} landed || landed.Age>landed.Pause)
+                            expected=lib.Reply.Advance(expected,d.Facing,lib.AirNormal!,null);
                     }
                     else expected=expected with{Pose=lib.AirNormal!.Step(expected.Pose,d.Facing,null)};
+                    if(proof?.Running==true)proof=intercept!.CheckContact(proof,expected,t,a.Facing,null);
                     var pose=expected.Pose;
                     expected=expected with{Pose=pose,Voice=t-expected.Boundary.Frame>=2?chase!.Hit!.Voice:expected.Voice};
                     state=pose.State;
@@ -281,6 +297,9 @@ public sealed partial class SourceActualNeutralProgram
                 }
             }
             int animation=expected is {Pose.State:>0}?expected.Pose.Animation:state==20?21:state;
+            if(proof!=history || history!=null && (n.End>=0 && history.Impact is not {Returned:>=0} ||
+               n.End<0 && d.ContactFreeze!=(proof?.Impact?.Freeze??0)))
+                throw new ArgumentException("Intercept history drift.");
             if(expected!=chase?.Hit || m!=n with{End=-1} || (n.End>=0 ? !walking && state!=0 || vx!=0 :
                d.State!=state || d.PreviousState!=previous || d.Time!=age ||
                d.Animation!=animation || d.AirTime!=air || d.PositionX!=x || d.VelocityX!=vx))

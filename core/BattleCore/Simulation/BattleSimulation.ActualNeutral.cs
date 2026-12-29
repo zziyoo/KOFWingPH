@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasAirIntercept!=second.HasAirIntercept || first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -161,6 +161,7 @@ public sealed partial class BattleSimulation
             int last=dir==1?prior.LastForwardFrame:prior.LastBackFrame;
             int window=dir==1?source.ForwardTapWindow:source.BackTapWindow;
             if(last>=0 && frame-last<=window+1 &&
+               !(dir==1 && source.HasAirIntercept && !source.HasQuietSource && prior.Root.Pursuit?.Run is {Second:-1}) &&
                !(dir==-1 && (lowBack ? source.IsContinuousDownReturn(prior) :
                     source.ExpiredGuardTap(prior) || source.FreshGuardPress(prior) || source.GuardReturnEdge(prior) ||
                     source.HasNeutralRetreat && source.HasQuietSource && prior.PublicRound?.Cast?.Chain?.Sequence?.Neutral is {End:-1})))
@@ -193,7 +194,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanReplyInAir==true)!=source.HasAirReply ||
+        if((opening?.Cast?.Chain?.Sequence?.CanIntercept==true)!=source.HasAirIntercept ||
+           (opening?.Cast?.Chain?.Sequence?.CanReplyInAir==true)!=source.HasAirReply ||
            (opening?.Cast?.Chain?.Sequence?.CanChoosePursuit==true)!=source.HasPursuitChoices ||
            (opening?.Cast?.Chain?.Sequence?.CanPursue==true)!=source.HasPursuit ||
            (opening?.Cast?.Chain?.Sequence?.CanNeutralRetreat==true)!=source.HasNeutralRetreat ||
@@ -332,6 +334,10 @@ public sealed partial class BattleSimulation
                 BattleEventType.Hit,pendingAir.Boundary.Attacker,pendingAir.Boundary.Defender,
                 "source-state-"+(a.Root.Pursuit.Choice?.State??owner.AttackStateForSite(pendingAir.Boundary.SourceSite)),pendingAir.Damage));
         }
+        if(a.Root.Pursuit?.Run?.Impact is {Paid:false} reply && stepped.After.P1.Pursuit?.Run?.Impact is {Paid:true})
+            events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
+                reply.Blocked?BattleEventType.Blocked:BattleEventType.Hit,reply.Boundary.Attacker,
+                reply.Boundary.Defender,"source-state-600",reply.Damage));
         if(ongoing?.Latest is {Paid:false} strike && cast?.Chain?.Sequence?.Launch?.Latest is {Paid:true})
             events.Add(new BattleEvent(state.Frame,checked(state.Frame*BattleEvent.MaxEventsPerFrame+events.Count),
                 strike.Damage==0?BattleEventType.Blocked:BattleEventType.Hit,strike.Boundary.Attacker,strike.Boundary.Defender,"source-state-"+strike.State,strike.Damage));

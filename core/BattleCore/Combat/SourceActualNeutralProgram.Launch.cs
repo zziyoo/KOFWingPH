@@ -36,6 +36,7 @@ public sealed partial class SourceActualNeutralProgram
         internal AirNormalLibrary? AirNormal;
         internal PursuitLibrary? Choices;
         internal AirReplyLibrary? Reply;
+        internal InterceptLibrary? Intercept;
         internal readonly JsonElement Owner,Victim;
         internal readonly SourceOwnedKnockout Fall;
         internal readonly Dictionary<int,ContactAir> Air=[];
@@ -192,7 +193,7 @@ public sealed partial class SourceActualNeutralProgram
         private int Attacker=>Data.Seat;
         private int Defender=>1-Data.Seat;
         internal static bool Hurt(SourceActualNeutralFrame f)=>f.State is 150 or 151 or 152 or 153 or >=5000 and <5120;
-        private static string Move(SourceActualNeutralFrame f)=>f.State==5040?"I":Hurt(f)?"H":f.Attack!=null || f.State is 202 or 203 or 204 or 400 or 600?"A":"I";
+        private static string Move(SourceActualNeutralFrame f)=>f.State==5040?"I":Hurt(f)?"H":f.Attack!=null || f.State is 202 or 203 or 204 or 400 or 600 || f.State==100 && f.Pursuit?.Run!=null?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
             151 or 152 or 153 when Data.Crouched=>Route.Guard!.Value.Reaction.Posture,400=>"C",

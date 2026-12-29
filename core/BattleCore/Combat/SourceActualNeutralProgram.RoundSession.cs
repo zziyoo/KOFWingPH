@@ -199,7 +199,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private static string Posture(SourceOwnedRound data)=>data.Match?.Special?.Recovery!=null?"L":
         data.Foreign&&data.Match?.Capture is {BorrowedTicks:>0,Landing:-1}&&data.Match.Special is {} b&&b.StateOwner!=b.Seat&&b.AirOwner==b.Seat?"A":data.Match?.Jump?.Posture??data.Match?.Lethal?.Posture??data.Guard?.Posture??data.GuardHit?.Reaction.Posture??data.Match?.Normals?.Posture??"S";
-    private static string MoveType(SourceActualNeutralFrame f)=>f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
+    private static string MoveType(SourceActualNeutralFrame f)=>f.State==100 && f.Pursuit?.Run!=null || f.Attack!=null||f.State is 600 or 1010 or 1012 or 1500 or 1501?"A":
         f.State is 1013 or 1014 or 1502 or 1406 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5150 or 150 or 151 or 152 or 153?"H":"I";
 
     private void ValidateDuelCursor(SourceActualNeutralHostState host)

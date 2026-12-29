@@ -51,6 +51,7 @@ public sealed partial class SourceActualNeutralProgram
         private readonly int _state,_juggle,_priority;
         private readonly uint _gravity;
         private readonly ContactAir _animation;
+        internal ContactAir Geometry=>_animation;
         private readonly JsonElement _ops;
 
         internal AirReplyLibrary(JsonElement doc)

@@ -56,6 +56,20 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Unproved pursuit attack.");
             p=p with{Press=tick,Edge=motion};
         }
+        else if(actor._launch!.Intercept is {} intercept && (p.Run!=null || keys.Count!=0))
+        {
+            bool go=keys.SetEquals(["holdfwd"]),stop=keys.SetEquals(["holdback"]);
+            if(keys.Count!=0 && !go && !stop || input.Count!=0 && !reply)
+                throw new ArgumentException("Unproved intercept input.");
+            var run=intercept.Sample(p.Run,p,tick,go,stop);
+            if(run.Second==tick)
+            {
+                if(a.State!=0 || a.VelocityX!=0 || !reply && p.Hit?.Reply==null)
+                    throw new ArgumentException("Uncontrolled chase.");
+                keys.Add("FF");
+            }
+            p=p with{Run=run};
+        }
         else if(keys.Count!=0 || back && !cursor.Clock.Held)
             throw new ArgumentException("Competing pursuit action.");
         bool advance=input.Contains("holdfwd");
@@ -88,7 +102,11 @@ public sealed partial class SourceActualNeutralProgram
         pass.AirHit=p.LivePose!=null?p.Hit:null;
         bool moving=!walk && (bb || cursor.Dash!=null);
         bool actorFirst=RootPriority(a)==RootPriority(d)?seat==0:RootPriority(a)>RootPriority(d);
-        a=actor.Prepare(a,keys) with{Pursuit=p};
+        SprintPass? sprint=p.Run is {Running:true} runNow?new(actor._launch!.Intercept!,runNow,tick,trace):null;
+        // A tap sampled in 201 cannot auto-walk or cancel that state.
+        if(p.Run==null || p.Run.Second==tick || p.Run.Impact is {Returned:>=0})
+            a=actor.Prepare(a,keys);
+        a=a with{Pursuit=p};
         d=d with{Pursuit=p};
         if(bb)
         {
@@ -106,7 +124,7 @@ public sealed partial class SourceActualNeutralProgram
                 program=actor.PursuitBody(p);
                 a=a with{Pursuit=p};
             }
-            a=program.ActRoot(a,d,keys,seat,tick,null,p.Choice?.Front??target.SourceFront,random,trace);
+            a=program.ActRoot(a,d,keys,seat,tick,null,p.Choice?.Front??target.SourceFront,random,trace,sprint:sprint);
         }
         if(actorFirst)Peer();
         d=target.ActRoot(d,a,input,1-seat,tick,null,actor.SourceFront,random,trace,launch:moving?pass:null);
@@ -115,7 +133,24 @@ public sealed partial class SourceActualNeutralProgram
         if(moving && next.Dash==null)throw new ArgumentException("Missing source retreat.");
         if(pass.AirHit!=null)p=p with{Hit=pass.AirHit};
         if(reply && p.Hit?.Reply?.Press!=tick)throw new ArgumentException("Aerial reply declined.");
-        if(p.Hit?.Reply is {Active:true})actor._launch!.Reply!.RequireMiss(program,a,d,p.Hit);
+        if(sprint!=null)
+        {
+            var run=actor._launch!.Intercept!.CheckContact(sprint.Data,p.Hit!,tick,a.Facing,trace);
+            if(run.Impact is {Age:0} strike)
+            {
+                if(PriorDamage(a)+strike.Damage>=actor.SourceLife || ContactCount(a)>=actor.MixedLimit)
+                    throw new ArgumentException("Unlinked lethal or excess aerial contact.");
+                d=d with{ContactFreeze=strike.Pause};
+                a=run.Body!.Apply(a);
+            }
+            if(run.Impact is {Age:1} paid)
+            {
+                d=d with{Power=PriorPower(d)+paid.Gain};
+                a=a with{Power=PriorPower(a)+paid.Give};
+            }
+            p=p with{Run=run};
+        }
+        else if(p.Hit?.Reply is {Active:true})actor._launch!.Reply!.RequireMiss(program,a,d,p.Hit);
         if(moving && d.State==0)
             next=p.Hit==null?next.FinishDash():next with{Dash=null};
         if((F(d.PositionX)-F(a.PositionX))*a.Facing<actor.SourceFront+target.SourceFront)
@@ -176,6 +211,15 @@ public sealed partial class SourceActualNeutralProgram
                 if(count<1 || count>prog.ApproachLimit)throw new ArgumentException("Unverified approach length.");
                 uint step=prog._walk.StandMotion(prog._walk.ForwardBits).LocalDisplacementX;
                 for(int j=0;j<count;j++)x=SourceFloat32.Add(x,a.Facing==1?step:SourceFloat32.Negate(step));
+            }
+            if(p.Run is {Second:>=0} issued)
+            {
+                if(issued.Body==null || a.ContactFreeze!=0 && n.End<0 ||
+                    n.End<0 && (issued.Running?!issued.Body.Matches(a):
+                        a.PositionX!=issued.Body.X || a.State!=0 || a.VelocityX!=0 ||
+                        a.Time!=until-issued.Impact!.Returned || a.PreviousState!=issued.Body.Previous))
+                    throw new ArgumentException("Sprint body drift.");
+                return x;
             }
             if(n.End<0 && a.PositionX!=x)throw new ArgumentException("Pursuit origin drift.");
             if(p.Press<0 && (p.Stop<0?

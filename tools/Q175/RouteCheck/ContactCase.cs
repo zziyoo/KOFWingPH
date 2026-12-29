@@ -120,6 +120,20 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     };
     private static ContactCase ReplyX(int approach,int press,int steps,int delay=0)=>
         Chase(approach,delay,1) with{AirButton=press,Plan=(735,steps,800,860)};
+    internal int RunAt {get;init;}
+    internal int RunUntil {get;init;}
+    internal bool Brake {get;init;}
+    internal static ContactCase Catch(int n,int press,int run,int end,bool guard=false)=>
+        Chase(n,0,1) with{AirButton=press,Plan=(735,7,800,-1),RunAt=run,RunUntil=end,Brake=guard};
+    internal static readonly Dictionary<string,ContactCase> Intercepts=new()
+    {
+        ["catch"]=Catch(9,684,685,696),
+        ["chase"]=Catch(11,684,686,696),["late"]=Catch(12,684,688,696),
+        ["second"]=Catch(9,685,686,697),["third"]=Catch(9,686,686,697),
+        ["block"]=Catch(9,684,685,695,true),["close-block"]=Catch(10,684,685,695,true),
+        ["late-block"]=Catch(9,685,686,696,true)
+    };
+
     internal int AirButton {get;init;}=-1;
 
     internal static Dictionary<string,ContactCase> ClosePursuit {get;}=new()
@@ -164,6 +178,9 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
                 Advancing(t) || t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First || t==AirButton?InputBits.LightPunch:0;
             var other=t==Plan.Second || t==PeerPress?InputBits.LightPunch:
                 t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
+            if(RunUntil>0 && (RunAt!=0 && t==682 || t>=(RunAt==0?684:RunAt) && t<RunUntil))
+                other=seat==0?InputBits.Left:InputBits.Right;
+            if(Brake && t==RunUntil)other=direction;
             return new(t,seat==0?k:other,seat==0?other:k);
         }
         if(Double!=0 && t>=645)

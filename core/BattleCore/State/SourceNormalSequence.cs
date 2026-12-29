@@ -54,6 +54,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanChoosePursuit {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanReplyInAir {get;init;}
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanIntercept {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -88,7 +90,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanReplyInAir && !Sequence.CanChoosePursuit || Sequence.CanChoosePursuit && !Sequence.CanPursue ||
+        if(Sequence.CanIntercept && !Sequence.CanReplyInAir || h.Root.Pursuit?.Run!=null && !Sequence.CanIntercept ||
+           Sequence.CanReplyInAir && !Sequence.CanChoosePursuit || Sequence.CanChoosePursuit && !Sequence.CanPursue ||
            h.Root.Pursuit is {} chase && ((chase.Choice!=null)!=(Sequence.CanChoosePursuit && chase.Press>=0) ||
                chase.Drive!=null && (!Sequence.CanChoosePursuit || chase.Hit==null)) ||
            Sequence.CanPursue && !Sequence.CanNeutralRetreat ||
@@ -173,8 +176,8 @@ public sealed partial record SourceRecast
         if(pursuing)
         {
             var p=h.Root.Pursuit!;
-            if(p.Press>=h.Frame || p.Edge==null || p.Edge.Forward!=h.LastForwardFrame ||
-               p.Edge.Back!=h.LastBackFrame || count>=Sequence.ButtonLimit)
+            if(p.Press>=h.Frame || p.Edge==null || (p.Run is {} run ? !run.ValidHistory(h) :
+               p.Edge.Forward!=h.LastForwardFrame || p.Edge.Back!=h.LastBackFrame) || count>=Sequence.ButtonLimit)
                 throw new ArgumentException("Lost pursuit input.");
             lastButton=Math.Max(lastButton,p.Press);
         }

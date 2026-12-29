@@ -14,6 +14,8 @@ public sealed record SourcePursuit(int Walk,int Stop=-1,int Press=-1,SourceWalkR
     public SourcePursuitChoice? Choice {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRecoveryDrive? Drive {get;init;}
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceReplyRun? Run {get;init;}
     internal SourceAirPose? LivePose=>Drive is not {Walk:>=0} && Hit?.Pose is {State:>0} p?p:null;
 }
 public sealed record SourceAirImpact(SourceActualContactBoundary Boundary,int Damage,int Gain,int Give,
