@@ -36,7 +36,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 // Back can resume only as DB. Releasing Down a second
                 // time into plain Back could complete an unlinked B,B.
-                if(_back && !_down && (Route.Released>=0 || Route.DownGap!=null))
+                if(_back && !_down && (Route.Released>=0 || Route.DownGap!=null) && !CanRetake())
                     throw new ArgumentException("Unproved cardinal Back change.");
                 (int,SourceGuardGap?) Sample(bool held,int up,SourceGuardGap? gap)
                 {
@@ -54,6 +54,11 @@ public sealed partial class SourceActualNeutralProgram
             // reached with Back held may walk on the following action.
             if(d.State!=140)
             {
+                if(target.HasContactRelease && d.State==120 && !_back && !_down && !Route.Low)
+                {
+                    Route=Route with{Released=frame};
+                    return;
+                }
                 if(d.State!=120 || _down!=Route.Low || !_back)
                     throw new ArgumentException("Guard must hold through contact.");
                 return;
@@ -77,15 +82,24 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(!target.HasGuardEdges && (Route.DownGap!=null || Route.BackGap!=null || Route.Raised!=Route.Released))
                 throw new ArgumentException("Unowned guard edges.");
+            bool standing=target.HasContactRelease && !Route.Low && block;
+            int first=standing?strike:strike+1;
             void Check(int up,SourceGuardGap? gap)
             {
-                if(up< -1 || up>=0 && (!block || up<=strike || up>last) ||
-                   gap!=null && (!block || gap.Lift<=strike || gap.Lift>=gap.Press || gap.Press>last ||
+                if(up< -1 || up>=0 && (!block || up<first || up>last) ||
+                   gap!=null && (!block || gap.Lift<first || gap.Lift>=gap.Press || gap.Press>last ||
                        up>=0 && up<=gap.Press))
                     throw new ArgumentException("Guard key order drift.");
             }
             Check(Route.Raised,Route.DownGap);
             Check(Route.Released,Route.BackGap);
+            if(standing)
+            {
+                if(Route.DownGap!=null || Route.Raised!=-1 || Route.BackGap is {} repeated &&
+                   (repeated.Lift!=strike || repeated.Press-repeated.Lift<=target.BackTapWindow))
+                    throw new ArgumentException("Unproved standing re-press.");
+                return;
+            }
             if(Route.DownGap!=null && Route.Raised>=0 && Route.BackAt(Route.Raised) ||
                Route.BackGap is {} b && (!Route.DownAt(b.Press) ||
                    b.Press-b.Lift<=target.BackTapWindow && Route.DownGap is {} d && d.Lift<=b.Press))

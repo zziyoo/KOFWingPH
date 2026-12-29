@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -189,7 +189,8 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanStandReverse==true)!=source.HasStandingReversal ||
+        if((opening?.Cast?.Chain?.Sequence?.CanContactRelease==true)!=source.HasContactRelease ||
+           (opening?.Cast?.Chain?.Sequence?.CanStandReverse==true)!=source.HasStandingReversal ||
            (opening?.Cast?.Chain?.Sequence?.CanReverse==true)!=source.HasReversal ||
            (opening?.Cast?.Chain?.Sequence?.CanChangeGuard==true)!=source.HasGuardEdges ||
            (opening?.Cast?.Chain?.Sequence?.CanLow==true)!=source.HasLowNormal ||
@@ -212,7 +213,7 @@ public sealed partial class BattleSimulation
             var back=ongoing.Seat==0?InputBits.Right:InputBits.Left;
             down=defence==(back|InputBits.Down) || defence==InputBits.Down &&
                 (ongoing.Route?.Exit!=null || source.HasGuardEdges && ongoing.Route?.Guard!=null);
-            if((pressLow ? attack!=(InputBits.Down|InputBits.LightPunch) || defence!=0 : attack!=0) ||
+            if((pressLow ? attack!=(InputBits.Down|InputBits.LightPunch) || defence!=0 && !(source.HasContactRelease && defence==back) : attack!=0) ||
                (ongoing.Route==null
                 ? defence!=0 || input.Frame>=SourceLaunch.Limit
                 : defence!=0 && defence!=back && !down && !(source.HasReversal && defence==InputBits.LightPunch) || input.Frame>=SourceLaunch.RouteLimit))

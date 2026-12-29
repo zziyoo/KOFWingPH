@@ -76,6 +76,7 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Route==null || frame==Data.Start)return;
             _back=input.Contains("holdback");
             _down=down;
+            if(target.HasContactRelease && ContactInput(ref d,input))return;
             if(target.HasReversal)
             {
                 PrepareReversal(d,input);
@@ -181,7 +182,7 @@ public sealed partial class SourceActualNeutralProgram
             bool threat=f.Signals!.InGuardDistance;
             if(Route.Guard is {} hit)
             {
-                var step=lib.Routes!.Impacts[Data.Latest!.State].Step(hit,false,_down);
+                var step=lib.Routes!.Impacts[Data.Latest!.State].Step(hit,false,_down,FromGuardEnd);
                 if(step.Reaction.Feedback is {} cue)
                     trace.requests.Add(new(Defender,f.State,0,"aux"){Aux=new("forcefeedback",0,cue.Duration,0,0,0)});
                 var r=step.After.Reaction;
@@ -221,7 +222,8 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Unverified guard end.");
                 Route=Route with{Exit=new(frame)};
             }
-            return SetPose(ref f,next,f.State);
+            return SetPose(ref f,next,next.SecondTransfer!=null && target.HasContactRelease
+                ?next.FirstTransfer!.Value:f.State);
         }
 
         private bool SetPose(ref SourceActualNeutralFrame f,SourceCommonGuardStep step,int previous)

@@ -36,6 +36,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanReverse {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanStandReverse {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanContactRelease {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -52,7 +54,11 @@ public sealed partial record SourceRecast
         if(Close==null || (Ready<0)!=(Sequence.Last==null) || Sequence.Push!=null && Ready<0)
             throw new ArgumentException("Missing standing sequence.");
         int seat=h.Root.Facing==1?0:1;
-        var reversal=(Sequence.Launch??h.Root.CompletedLaunch)?.Route?.Reversal;
+        var approach=(Sequence.Launch??h.Root.CompletedLaunch)?.Route;
+        if(Sequence.CanContactRelease && !Sequence.CanStandReverse ||
+           !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
+            throw new ArgumentException("Foreign contact guard receipt.");
+        var reversal=approach?.Reversal;
         if(Sequence.CanStandReverse && !Sequence.CanReverse || !Sequence.CanStandReverse && reversal?.LockedDistance!=null ||
            reversal!=null && !Sequence.CanReverse || Sequence.CanReverse && !Sequence.CanChangeGuard)
             throw new ArgumentException("Unbound reversal history.");

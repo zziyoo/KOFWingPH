@@ -667,8 +667,20 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Unproved launch victim.");
                 if(Data.DefenceScale!=Bits(1))throw new ArgumentException("Attack during fall defence.");
                 bool guard=d.State is 130 or 131 or 151;
+                if(target.HasContactRelease)
+                {
+                    var sample=ObserveGuard(d,_back,frame);
+                    guard=sample.UpdatedGuard;
+                    if(Route.GuardSample==null)Route=Route with{GuardSample=sample};
+                }
                 if(Strike(a,d,frame,_raw,Data.Y,guard) is {} pay)
+                {
+                    if(target.HasContactRelease && Route.GuardSample!.Frame!=frame)
+                        throw new ArgumentException("Unproved later active contact.");
                     Contact(ref a,ref d,pay,guard);
+                }
+                else if(target.HasContactRelease && !FromGuardEnd)
+                    throw new ArgumentException("Unproved missed approach.");
             }
             var signals=SignalsAt(a,d,frame);
             a=a with{Signals=signals.A};
@@ -680,17 +692,20 @@ public sealed partial class SourceActualNeutralProgram
             // Impact posture belongs to the receiver, independently of
             // the attacking StateDef and the subsequent guard slide.
             bool lowBlock=d.State==131;
+            bool released=target.HasContactRelease && d.State==140 && Route.GuardSample is
+                {State:140,Previous:130,Back:false,ActionGuard:false,UpdatedGuard:true} sample &&
+                sample.Frame==frame && Route.Released==frame;
             if(Data.Route is {} route)
             {
-                if((Data.Crouched ? d.State is not (0 or 131) && !(target.HasStandingReversal && d.State==130) || Data.First!=null ||
+                if((Data.Crouched ? d.State is not (0 or 131) && !(target.HasStandingReversal && d.State==130) && !released || Data.First!=null ||
                         guard && (_down!=lowBlock || route.Low!=lowBlock || lib.Routes!.Rows[a.State].GetProperty("mask").GetString()!="MA")
                     : d.State is not (0 or 130 or 151 or 5001)) || route.GuardStart>=0 && !guard ||
-                   guard && (!_back || lib.Routes!.Rows[a.State].GetProperty("mask").GetString() is not ("HA" or "MA")) ||
+                   guard && (!_back && !released || lib.Routes!.Rows[a.State].GetProperty("mask").GetString() is not ("HA" or "MA")) ||
                    a.State==202 && Data.First!=null || a.State==203 && Data.Second!=null)
                     throw new ArgumentException("Unverified directional impact.");
                 Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
                     Reversal=guard && target.HasReversal?new():null,
-                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing):null}};
+                    Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing,released):null}};
             }
             if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)
                 throw new ArgumentException("Unlinked lethal launch.");

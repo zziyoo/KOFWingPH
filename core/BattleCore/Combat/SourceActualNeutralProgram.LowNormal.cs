@@ -31,7 +31,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LowLibrary
     {
-        internal bool GuardEdges,Reversal,StandingReversal;
+        internal bool GuardEdges,Reversal,StandingReversal,ContactRelease;
         internal readonly int Site,Priority,MissingAge,MissingGroup,MissingIndex;
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
@@ -96,11 +96,12 @@ public sealed partial class SourceActualNeutralProgram
 
     // These are entry limits, not collision tests. Even at the same separation
     // the low guard and the standing idle have different active hurt boxes.
-    private bool LowRange(float gap)=>HasStandingReversal
+    private bool LowRange(float gap)=>HasContactRelease && gap is >=93.5238f and <=93.5240f ||
+        (HasStandingReversal
         ? gap is (>=71.9239f and <=71.9240f) or (>=46.3139f and <=46.3140f) or (>=43.7139f and <=43.7140f)
         : HasReversal
         ? gap is (>=71.9239f and <=71.9240f) or (>=48.9139f and <=48.9140f) or (>=46.3139f and <=46.3140f)
-        : gap is >=71.9239f and <=91.124f;
+        : gap is >=71.9239f and <=91.124f);
 
     private sealed partial class LaunchPass
     {
@@ -151,7 +152,7 @@ public sealed partial class SourceActualNeutralProgram
                a.PositionX!=Data.AttackerX || a.VelocityX!=0 || Route.ActiveDamage!=armed ||
                Route.Pose is {} p && (p.State!=d.State || p.Animation!=d.Animation || p.Time!=d.Time ||
                     p.ControlTick!=d.AirTime || d.VelocityX!=0) ||
-               Data.First==null && (d.PositionX!=Data.ReceiverX || d.VelocityX!=0 ||
+               !target.HasContactRelease && Data.First==null && (d.PositionX!=Data.ReceiverX || d.VelocityX!=0 ||
                     (Route.GuardStart<0 ? d.State!=0 : d.State!=120 || Route.Pose==null)))
                 throw new ArgumentException("Low normal or receiver clock drift.");
         }
@@ -166,7 +167,7 @@ public sealed partial class SourceActualNeutralProgram
             bool done=Route.End>=0;
             int last=done?Route.End:frame-1;
             CheckGuardKeys(strike,last,block);
-            if(target.HasReversal && (!block && last>=strike || last<strike && Route.Reversal!=null))
+            if(target.HasReversal && (!target.HasContactRelease && !block && last>=strike || last<strike && Route.Reversal!=null))
                 throw new ArgumentException("Reversal requires a low guard.");
             if(!actor.IsolatedPunch(Data.Press,Data.Motion.Forward,Data.Motion.Back) ||
                Data.Motion is not {VelocityX:0,Command:null,Time:>0} || !actor.LowRange((F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
@@ -178,15 +179,18 @@ public sealed partial class SourceActualNeutralProgram
             int air=block?1:(Data.IdleAirTime+strike-Data.Start)%target.Duration(0)+1;
             var from=a with{State=400,Animation=400,PositionX=Data.AttackerX,AirTime=ActivationAge(400)};
             var to=d with{PositionX=Data.ReceiverX,Animation=block?(Route.Low?131:130):0,AirTime=air};
+            if(target.HasContactRelease)to=CheckApproach(d,to,strike,last,done);
             var expected=last<strike?null:Strike(from,to,strike,SourceAmount(400),0,block);
             if(expected!=null && last>strike)expected=expected with{Paid=true};
-            if(Data.First!=expected || block && last>=strike && expected==null)
+            if(Data.First!=expected || block && last>=strike && expected==null && !target.HasContactRelease)
                 throw new ArgumentException("Low contact or payment drift.");
             int release=Data.Press+lib.Air[400].Durations.Sum()+(expected?.Freeze??0);
             int retired=release+1+lib.Low!.Durations[12];
+            if(target.HasContactRelease && last>=strike && expected==null)
+                CheckMiss(d,from,strike,last,done);
             if(expected is {} payment)
             {
-                uint x=Data.ReceiverX;
+                uint x=to.PositionX;
                 void MoveBy(uint dx)=>x=Numerics.SourceFloat32.Add(x,d.Facing==1?dx:Numerics.SourceFloat32.Negate(dx));
                 if(!block)
                 {
@@ -209,7 +213,7 @@ public sealed partial class SourceActualNeutralProgram
                 else
                 {
                     var body=lib.Routes!.Impacts[400];
-                    var hit=body.Enter(Route.Low,d.Facing);
+                    var hit=body.Enter(Route.Low,d.Facing,FromGuardEnd);
                     int leave=-1;
                     for(int i=strike+1;i<=last;i++)
                     {
@@ -217,7 +221,7 @@ public sealed partial class SourceActualNeutralProgram
                         // guard slide. The nested -1 sees the return pose.
                         if(target.HasStandingReversal && Route.Reversal?.Press==i && hit.Reaction.State==151)
                             CheckLockedDistance(x,d.Facing);
-                        var step=body.Step(hit,false,Route.DownAt(i));
+                        var step=body.Step(hit,false,Route.DownAt(i),FromGuardEnd);
                         hit=step.After;
                         MoveBy(step.Reaction.LocalDisplacementX);
                         if(step.Reaction.ReturnState!=null){leave=i;break;}

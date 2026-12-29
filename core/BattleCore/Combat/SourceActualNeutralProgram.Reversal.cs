@@ -35,14 +35,14 @@ public sealed partial class SourceActualNeutralProgram
         return (a,b);
     }
 
-    // A single continuous Back (optionally preceded by DB) cannot
+    // Back (optionally preceded by DB or restored beyond the tap window) cannot
     // complete the directional punch commands. No isolated Down or
-    // renewed Back is accepted and the prior Forward has expired.
+    // unverified double tap is accepted and the prior Forward has expired.
     // No horizontal walk/brake receipt may be synthesized for this edge.
     internal bool GuardButton(SourceActualNeutralHostState host)=>
         HasReversal && HasQuietSource && host.Root.Attack==null &&
         host.PublicRound?.Cast?.Chain?.Sequence?.Launch?.Route is
-            {Reversal:{Press:-1},DownGap:null,BackGap:null} r &&
+            {Reversal:{Press:-1},DownGap:null} r && (r.BackGap==null || HasContactRelease) &&
         host.LastBackFrame==(r.Released<0?host.Frame:r.Released)-1 &&
         IsolatedPunch(host.Frame,host.LastForwardFrame,-1) &&
         (r.Guard is {Hit:0 or -1} hit && (HasStandingReversal?hit.Reaction.State==151:hit.Reaction.State==153 && r.Released<0) ||
@@ -101,7 +101,7 @@ public sealed partial class SourceActualNeutralProgram
                 // Down must be up when the shake clock expires. Back
                 // may end independently up to and including the X edge.
                 if(_down && (!Route.Low || Route.Raised>=0 || !_back || Route.Guard is not {Shake:>0}) ||
-                   _back && (Route.Released>=0 || w.Return>=0 || w.Press>=0) ||
+                   _back && (Route.Released>=0 && !CanRetake() || w.Return>=0 || w.Press>=0) ||
                    !x && w.Return>=0 && w.Press<0)
                     throw new ArgumentException("Unverified standing guard edge.");
                 if(!x)return;
@@ -179,7 +179,7 @@ public sealed partial class SourceActualNeutralProgram
                (target.HasStandingReversal
                    ? !StandingKeys(w,w.Press>=0,hit.Reaction.State==151) || hit.Reaction.State==153
                    : Route.Raised!=Route.Released || Route.Released!=w.Press || w.LockedDistance!=null) ||
-               Route.DownGap!=null || Route.BackGap!=null)
+               Route.DownGap!=null || Route.BackGap!=null && !target.HasContactRelease)
                 throw new ArgumentException("Invalid reversal flags in blockstun.");
         }
 
@@ -196,7 +196,7 @@ public sealed partial class SourceActualNeutralProgram
                w.DirectReads!=(waiting?0:early || nested?4:2) || w.NestedReads!=(nested?2:0) ||
                (target.HasStandingReversal ? !StandingKeys(w,early || nested,true)
                    : Route.Raised!=Route.Released || Route.Released!=(early?w.Press:leave) || w.LockedDistance!=null) ||
-               Route.DownGap!=null || Route.BackGap!=null || Route.Exit!=null)
+               Route.DownGap!=null || Route.BackGap!=null && !target.HasContactRelease || Route.Exit!=null)
                 throw new ArgumentException("Invalid +1 command receipt.");
             if(w.Origin!=(active?x:null) || w.BodyDistance!=(active
                 ?target.StandingDistance((F(Data.AttackerX)-F(x))*d.Facing,actor.SourceFront):null))
