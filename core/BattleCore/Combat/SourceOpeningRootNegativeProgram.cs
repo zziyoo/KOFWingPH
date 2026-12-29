@@ -239,7 +239,7 @@ public sealed class SourceOpeningRootNegativeProgram
                 if(r.Site is >14 and <=20)continue;
                 if(b.Hitpause&&r.Params.GetValueOrDefault("ignorehitpause")!="1")continue;
                 if(!Fires(r,c))continue;c.Fired.Add(r.Site);
-                if(r.Kind=="playsnd"){Need(host.FreezeLinked&&f.State==5000&&f.Time==1&&r.Site==141&&r.Params["value"]=="s11,1 + (GetHitVar(AnimType) >= 1)"&&r.Params["channel"]=="12"&&f.HitAnimType==0,"Unproved receiver sound request.");c.Requests.Add(new(r.Site,r.Kind,Arguments:[11,1,12]));continue;}
+                if(r.Kind=="playsnd"){Need(host.FreezeLinked&&f.State==5000&&f.Time==1&&r.Site==141&&r.Params["value"]=="s11,1 + (GetHitVar(AnimType) >= 1)"&&r.Params["channel"]=="12"&&(f.HitAnimType==0||host.HeavyLinked&&f.HitAnimType==2),"Unproved receiver sound request.");c.Requests.Add(new(r.Site,r.Kind,Arguments:[11,f.HitAnimType>=1?2:1,12]));continue;}
                 if(r.Kind=="afterimage"){Need(host.PaymentLinked&&f.Move=="H"&&r.Site==136&&r.Params.GetValueOrDefault("time")=="1","Unproved receiver afterimage request.");c.Requests.Add(new(r.Site,r.Kind,Value:1));continue;}
                 if(r.Kind=="nothitby"){Need(host.PaymentLinked&&b.Hitpause&&r.Site==122&&r.Params.GetValueOrDefault("value")=="SCA","Unproved paused NotHitBy request.");c.Requests.Add(new(r.Site,r.Kind,Value:1,Arguments:[7]));continue;}
                 var e=r.Effect;Need(e.ValueKind==JsonValueKind.Object,"Unproved reached source controller "+r.Kind);

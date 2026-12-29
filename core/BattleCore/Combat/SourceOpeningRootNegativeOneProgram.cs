@@ -46,7 +46,7 @@ public sealed class SourceOpeningRootNegativeOneProgram
         var a=host.Queue.Current(id);var p=f.Peer;var input=host.RootBank(a.Seat);
         Need(a.Slot==0&&a.Key0&&host.Queue.OwnsSource(a.Seat)&&f.Id==id&&f.Seat==a.Seat&&f.Owner==a.Seat&&(f.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&f.State==20||host.OwnsNormal(f.State)||host.PaymentLinked&&f.State==5000||host.RecoveryLinked&&f.State==5001)&&
             f.Type=="S"&&(f.Move=="I"||host.NormalLinked&&f.Move=="A"||host.PaymentLinked&&f.Move=="H")&&f.Alive&&(!f.Hitpause||host.PaymentLinked)&&f.Single&&f.RoundsExisted==0&&f.Time>=0&&f.Phase is >=0 and <=2&&
-            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&(host.PaymentLinked?(host.RecoveryLinked?f.NumTarget is 0 or 1:f.NumTarget==(f.MoveContact>0?1:0)):f.NumTarget==0)&&(!f.InGuardDist||host.NormalLinked)&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=(host.RecoveryLinked?6f:3.16796875f))&&f.Vy==0&&
+            f.NumEnemy==1&&f.NumPartner==0&&f.NumProj==0&&(host.PaymentLinked?(host.RecoveryLinked?f.NumTarget is 0 or 1:f.NumTarget==(f.MoveContact>0?1:0)):f.NumTarget==0)&&(!f.InGuardDist||host.NormalLinked)&&f.Y==0&&(f.Vx==0||host.WalkLinked&&Math.Abs(f.Vx)<=(host.RecoveryLinked?(host.HeavyLinked&&f.State==5001?10.5f:6f):3.16796875f))&&f.Vy==0&&
             (host.PaymentLinked?f.MoveContact==f.MoveHit&&f.MoveHit>=0&&f.MoveHit<=(host.RecoveryLinked?SourceOpeningNormalProgram.HitContactLimit(f.State,host.KickNormalLinked):host.ThawLinked?3:1):f.MoveContact==0&&f.MoveHit==0)&&f.MoveGuarded==0&&f.MoveReversed==0&&(f.Life==f.LifeMax||host.FreezeLinked&&(f.State==5000||host.RecoveryLinked&&(f.State==5001||f.State==0||host.ContinuationLinked&&(f.State==20||host.OwnsNormal(f.State))))&&f.Life>0&&f.Life<f.LifeMax)&&f.LifeMax==1000&&
             p.Type=="S"&&(p.Move=="I"||host.NormalLinked&&p.Move=="A"||host.PaymentLinked&&p.Move=="H")&&p.Life>0&&p.Proj==0&&(p.State is 5900 or 190 or 191 or 192 or 193 or 0||host.WalkLinked&&p.State==20||host.OwnsNormal(p.State)||host.PaymentLinked&&p.State==5000||host.RecoveryLinked&&p.State==5001)&&
             (StringComparer.OrdinalIgnoreCase.Equals(p.Author,"TightRiam")||p.Author=="ikaruga"&&host.Queue.OwnsSource(1-a.Seat))&&f.Seed>0&&f.Seed<int.MaxValue&&
@@ -129,9 +129,9 @@ public sealed class SourceOpeningRootNegativeOneProgram
             bank.Vars[slot]=val;writes.Add(new(index,slot,val));
         }
         for(int i=0;i<86;i++){
-            if(host.NormalLinked&&(i==67||host.NearNormalLinked&&i==66||host.KickNormalLinked&&i==70||host.FarKickLinked&&i==71)){if(!Guard(i))continue;
-                Need(f.State==0&&f.Ctrl&&f.Move=="I"&&input.Vars[59]==-1&&(i is 70 or 71?(i==70?f.P2BodyX<=28:f.P2BodyX>28)&&commands.Contains("a"):(i==66?f.P2BodyX<=16:f.P2BodyX>16)&&commands.Contains("x")),"Unproved original far normal transfer.");
-                int target=int.Parse(_rows[i].GetProperty("params").EnumerateArray().Single(x=>x[0].GetString()=="value")[1].GetString()!);Need(host.OwnsNormal(target),"Unlinked source-selected state");fired.Add(i);var early=host.Queue.NegativeSelectedLight(id,target,host.NearNormalLinked,host.KickNormalLinked,host.FarKickLinked);return new(bank,target,0,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),early);
+            if(host.NormalLinked&&(i==67||host.NearNormalLinked&&i==66||host.KickNormalLinked&&i==70||host.FarKickLinked&&i==71||host.HeavyLinked&&i==69)){if(!Guard(i))continue;
+                Need(f.State==0&&f.Ctrl&&f.Move=="I"&&input.Vars[59]==-1&&(i==69?f.P2BodyX>34&&commands.Contains("y"):i is 70 or 71?(i==70?f.P2BodyX<=28:f.P2BodyX>28)&&commands.Contains("a"):(i==66?f.P2BodyX<=16:f.P2BodyX>16)&&commands.Contains("x")),"Unproved original far normal transfer.");
+                int target=int.Parse(_rows[i].GetProperty("params").EnumerateArray().Single(x=>x[0].GetString()=="value")[1].GetString()!);Need(host.OwnsNormal(target),"Unlinked source-selected state");fired.Add(i);var early=host.Queue.NegativeSelectedLight(id,target,host.NearNormalLinked,host.KickNormalLinked,host.FarKickLinked,host.HeavyLinked);return new(bank,target,0,f.Anim,f.Elem[1],f.AnimTime,f.Ctrl,f.Seed,visited,fired.ToArray(),writes.ToArray(),early);
             }Row(i);
         }
         bool creates=Guard(86);if(creates)fired.Add(86);bool copies=false;

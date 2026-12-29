@@ -22,9 +22,18 @@ public sealed class SourceOpeningRecoveryProgram
     public const string EffectFingerprint="2b147b7ddd7b74b26b2feeee73a3c2373210fb5720d07b0f867f7122aab460bb";
     public const int SparkEndAge=15,DustEndAge=21;
     public const string LowReceiverFingerprint="dff7662010934edb8acf9c81efb0e65bab8de5427a48768d895fcc887866a91e";
+    public const string HardReceiverFingerprint="7e71d98fa7a568c560bccdfdaadfd8476212de77ec517ced740a28404d52dcc7";
+    public bool HardLinked{get;private init;}
     public bool LowLinked{get;private init;}
-    internal bool OwnsFiniteAir(int anim)=>anim==5000||LowLinked&&anim==5010;
-    internal bool OwnsHeldAir(int anim)=>anim==5005||LowLinked&&anim==5015;
+    internal int[] FiniteTimes(int anim)=>anim==5002&&HardLinked?[1,2]:_finiteAir;
+    public SourceOpeningRecoveryProgram WithHardReceiver(byte[] bytes){
+        Need(LowLinked&&Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==HardReceiverFingerprint,"Unreviewed hard receiver source.");
+        using var d=JsonDocument.Parse(bytes);var root=d.RootElement;var a=root.GetProperty("air");
+        Need(S(root,"recovery")==Fingerprint&&a.GetProperty("5002").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{1,2})&&a.GetProperty("5007").EnumerateArray().Select(x=>x.GetInt32()).SequenceEqual(new[]{4,5,-1})&&a.GetProperty("6001").EnumerateArray().Sum(x=>x.GetInt32())==SparkEndAge,"Unproved hard receiver and effect clocks.");
+        return new(_rows,_finiteAir,_friction,_cutoff){EffectsLinked=EffectsLinked,LowLinked=true,HardLinked=true};
+    }
+    internal bool OwnsFiniteAir(int anim)=>anim==5000||LowLinked&&anim==5010||HardLinked&&anim==5002;
+    internal bool OwnsHeldAir(int anim)=>anim==5005||LowLinked&&anim==5015||HardLinked&&anim==5007;
     public SourceOpeningRecoveryProgram WithLowReceiver(byte[] bytes)
     {
         Need(Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant()==LowReceiverFingerprint,"Unreviewed low receiver source.");
@@ -60,20 +69,20 @@ public sealed class SourceOpeningRecoveryProgram
     }
     public int AnimTime(int anim,int air)
     {
-        Need(air>=0&&(OwnsFiniteAir(anim)&&air<=_finiteAir.Sum()||OwnsHeldAir(anim)),"Unproved recovery animation cursor.");
-        return OwnsFiniteAir(anim)?air-_finiteAir.Sum():checked(air+1);
+        Need(air>=0&&(OwnsFiniteAir(anim)&&air<=FiniteTimes(anim).Sum()||OwnsHeldAir(anim)),"Unproved recovery animation cursor.");
+        return OwnsFiniteAir(anim)?air-FiniteTimes(anim).Sum():checked(air+1);
     }
     public IReadOnlyDictionary<int,int> Elements(int anim,int air)
     {
-        _=AnimTime(anim,air);return OwnsFiniteAir(anim)?Enumerable.Range(1,_finiteAir.Length).ToDictionary(i=>i,i=>air-_finiteAir.Take(i-1).Sum()):new Dictionary<int,int>{{1,air}};
+        _=AnimTime(anim,air);var t=FiniteTimes(anim);return OwnsFiniteAir(anim)?Enumerable.Range(1,t.Length).ToDictionary(i=>i,i=>air-t.Take(i-1).Sum()):anim==5007?new Dictionary<int,int>{{1,air},{2,air-4},{3,air-9}}:new Dictionary<int,int>{{1,air}};
     }
     public SourceOpeningRecoveryReceipt Run(SourceOpeningOwnedCursor cursor,SourceOpeningGroundMotion motion,
         SourceOpeningContactPending hit,int facing,int previousState,int? dustAge,int seed)
     {
-        Need(cursor.State==5001&&!cursor.Ctrl&&cursor.Id==hit.ReceiverId&&cursor.Seat==hit.ReceiverSeat&&previousState==5000&&hit.Paid&&!hit.GetHitPending&&hit.ReceiverHitShake==0&&hit.AttackerHitPause==0&&hit.ReceiverHitVelY==0&&(hit.ReceiverGroundType==1||LowLinked&&hit.ReceiverGroundType==2)&&hit.ReceiverAnimType==0&&hit.ReceiverSlide==9&&hit.ReceiverHitTime==9-cursor.Time&&cursor.Time>=0&&cursor.Time<=10&&cursor.AnimTime==AnimTime(cursor.Anim,cursor.Air)&&facing is -1 or 1&&float.IsFinite(motion.X)&&float.IsFinite(motion.Vx)&&motion.Vx<=0&&motion.Vx>=-6&&seed is >0 and <int.MaxValue,"Unproved ground recovery boundary.");
+        Need(cursor.State==5001&&!cursor.Ctrl&&cursor.Id==hit.ReceiverId&&cursor.Seat==hit.ReceiverSeat&&previousState==5000&&hit.Paid&&!hit.GetHitPending&&hit.ReceiverHitShake==0&&hit.AttackerHitPause==0&&hit.ReceiverHitVelY==0&&(hit.ReceiverGroundType==1||LowLinked&&hit.ReceiverGroundType==2)&&(hit.ReceiverAnimType==0||HardLinked&&hit.ReceiverAnimType==2)&&hit.ReceiverSlide==hit.HitDef.Slide&&hit.ReceiverHitTime==hit.HitDef.HitTime-cursor.Time&&cursor.Time>=0&&cursor.Time<=hit.HitDef.HitTime+1&&cursor.AnimTime==AnimTime(cursor.Anim,cursor.Air)&&facing is -1 or 1&&float.IsFinite(motion.X)&&float.IsFinite(motion.Vx)&&motion.Vx<=0&&motion.Vx>=-Math.Abs(hit.ReceiverHitVelX)&&seed is >0 and <int.MaxValue,"Unproved ground recovery boundary.");
         int initialAnim=SourceOpeningNormalProgram.ReceiveAnim(hit);
         Need(cursor.Time==0?cursor.Anim==initialAnim&&cursor.Air==0&&motion.Vx==0&&dustAge==null:
-            (cursor.Time<=5?cursor.Anim==initialAnim&&cursor.Air==cursor.Time:cursor.Anim==initialAnim+5&&cursor.Air==cursor.Time-5)&&(dustAge==null||dustAge==cursor.Time-1),"Unproved recovery AIR/effect identity.");
+            (cursor.Time<=SourceOpeningNormalProgram.ReceiveFiniteDuration(hit)?cursor.Anim==initialAnim&&cursor.Air==cursor.Time:cursor.Anim==initialAnim+5&&cursor.Air==cursor.Time-SourceOpeningNormalProgram.ReceiveFiniteDuration(hit))&&(dustAge==null||dustAge==cursor.Time-1),"Unproved recovery AIR/effect identity.");
         int anim=cursor.Anim,air=cursor.Air;float vx=motion.Vx;bool returned=false,defenseReset=false;int[] mask=[0,0,0];
         var draws=new List<SourceOpeningRootDraw>();var fired=new List<int>();int? dust=dustAge is int da?da+1:null;
         double Eval(JsonElement e,int site)

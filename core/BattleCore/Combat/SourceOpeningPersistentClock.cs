@@ -42,12 +42,12 @@ public sealed class SourceOpeningPersistentClock
         _initialSeed=_seed=sharedSeed;
     }
     bool IsStandingAir(int anim)=>anim is 0 or 1 or 5;
-    int AnimTime(int anim,int air)=>_recovery?.OwnsHeldAir(anim)==true?_recovery.AnimTime(anim,air):_payment?.OwnsReceiverAir(anim)==true?_payment.ReceiverAnimTime(air):_normal?.OwnsAir(anim)==true?_normal.AnimTimeFor(anim,air):_walk?.OwnsAir(anim)==true?_walk.AnimTime(anim,air):IsStandingAir(anim)?_standing.AnimTime(anim,air):_positive.AnimTime(anim,air);
+    int AnimTime(int anim,int air)=>_recovery?.OwnsHeldAir(anim)==true?_recovery.AnimTime(anim,air):_payment?.OwnsReceiverAir(anim)==true?_payment.ReceiverAnimTime(anim,air):_normal?.OwnsAir(anim)==true?_normal.AnimTimeFor(anim,air):_walk?.OwnsAir(anim)==true?_walk.AnimTime(anim,air):IsStandingAir(anim)?_standing.AnimTime(anim,air):_positive.AnimTime(anim,air);
     int AdvanceAir(int anim,int air)=>_recovery?.OwnsHeldAir(anim)==true?checked(air+1):_payment?.OwnsReceiverAir(anim)==true?checked(air+1):_normal?.OwnsAir(anim)==true?_normal.AdvanceAirFor(anim,air):_walk?.OwnsAir(anim)==true?_walk.AdvanceAir(anim,air):IsStandingAir(anim)?_standing.AdvanceAir(anim,air):_positive.AdvanceAir(anim,air);
     public IReadOnlyDictionary<int,int> Elements(SourceOpeningOwnedCursor c)
     {
         if(_recovery?.OwnsHeldAir(c.Anim)==true)return _recovery.Elements(c.Anim,c.Air);
-        if(_freeze&&_payment?.OwnsReceiverAir(c.Anim)==true)return _payment.ReceiverElements(c.Air);
+        if(_freeze&&_payment?.OwnsReceiverAir(c.Anim)==true)return _payment.ReceiverElements(c.Anim,c.Air);
         int count=_normal?.OwnsAir(c.Anim)==true?_normal.CountFor(c.Anim):_walk?.OwnsAir(c.Anim)==true?_walk.Count(c.Anim):IsStandingAir(c.Anim)?_standing.ElementCount(c.Anim):_positive.ElementCount(c.Anim);
         return Enumerable.Range(1,count).ToDictionary(i=>i,i=>_normal?.OwnsAir(c.Anim)==true?_normal.ElemTimeFor(c.Anim,c.Air,i):_walk?.OwnsAir(c.Anim)==true?_walk.ElemTime(c.Anim,c.Air,i):IsStandingAir(c.Anim)?_standing.ElemTime(c.Anim,c.Air,i):_positive.ElemTime(c.Anim,c.Air,i));
     }
@@ -57,7 +57,7 @@ public sealed class SourceOpeningPersistentClock
     internal SourceOpeningStandingReceipt StandingForNormal(SourceOpeningStandingFacts f)=>_standing.Run(f,_walk,_normal,_recovery);
     internal void PrepareWalk(IReadOnlyDictionary<int,SourceOpeningPhysicalSample> levels){
         if(_walk==null)return;Need(Running&&Shared,"Unproved prepare walk phase.");
-        foreach(var c in _roots.Values.ToArray()){var level=levels[c.Seat];if(_normal!=null&&(level.Held==NewKOF.BattleCore.Input.InputBits.LightPunch||_normal.KickLightLinked&&level.Held==NewKOF.BattleCore.Input.InputBits.LightKick))level=level with{Held=NewKOF.BattleCore.Input.InputBits.None};_roots[c.Id]=_walk.Prepare(c,level);}
+        foreach(var c in _roots.Values.ToArray()){var level=levels[c.Seat];if(_normal!=null&&(level.Held==NewKOF.BattleCore.Input.InputBits.LightPunch||_normal.KickLightLinked&&level.Held==NewKOF.BattleCore.Input.InputBits.LightKick||_normal.HeavyLinked&&level.Held==NewKOF.BattleCore.Input.InputBits.HeavyPunch))level=level with{Held=NewKOF.BattleCore.Input.InputBits.None};_roots[c.Id]=_walk.Prepare(c,level);}
     }
     public bool Shared=>_initialSeed!=null;
     public int RequireSeed(int observed){if(Shared)Need(_seed==observed,"Observed source RNG differs from owned shared seed.");return _seed??observed;}
@@ -117,7 +117,7 @@ public sealed class SourceOpeningPersistentClock
             if(snap.Tick==0)Need(c.State==5900&&c.Time==0&&c.Anim==0&&c.Air==0&&!c.Ctrl&&snap.Intro==_initialIntro&&!snap.OwnedIntro,"Invalid initial root clock.");
             else {
                 Need((c.Time>0||_payment!=null&&c.State==5000)&&c.Air>0&&c.Ctrl==(snap.Intro==0&&_normal?.OwnsState(c.State)!=true&&c.State!=5000&&c.State!=5001)&&c.State!=5900,"Unproved committed source clock.");
-                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200 or 205 or 235 or 230=>_normal?.OwnsState(c.State)==true&&c.Anim==c.State&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_thaw?13:_freeze?11:1)&&_payment.OwnsReceiverAir(c.Anim)&&c.Air==1),5001=>_recovery!=null&&!c.Ctrl&&c.Time is >=1 and <=10&&(c.Time<=5?_payment?.OwnsReceiverAir(c.Anim)==true&&c.Air==c.Time:_recovery.OwnsHeldAir(c.Anim)&&c.Air==c.Time-5),_=>false},"Unproved committed source state/AIR identity.");
+                Need(c.State switch{190=>snap.Tick==1&&c.Time==1&&c.Anim==0,191 or 192 or 193=>snap.Tick>=2&&c.Anim==c.State&&!c.Ctrl,0=>c.Anim is 0 or 1,20=>_walk!=null&&c.Anim is 20 or 21&&c.Ctrl,200 or 205 or 235 or 230 or 210=>_normal?.OwnsState(c.State)==true&&c.Anim==c.State&&!c.Ctrl&&c.Time==c.Air,5000=>_payment!=null&&!c.Ctrl&&(c.Time==0&&c.Anim is 0 or 1||c.Time>=1&&c.Time<=(_thaw?13:_freeze?11:1)&&_payment.OwnsReceiverAir(c.Anim)&&c.Air==1),5001=>_recovery!=null&&!c.Ctrl&&c.Time>=1&&c.Time<=(c.Anim is 5002 or 5007?18:10)&&(_payment?.OwnsReceiverAir(c.Anim)==true?c.Air==c.Time&&c.Time<=(c.Anim==5002?3:5):_recovery.OwnsHeldAir(c.Anim)&&c.Air==c.Time-(c.Anim==5007?3:5)),_=>false},"Unproved committed source state/AIR identity.");
                 _=AdvanceAir(c.Anim,c.Air); // finite AIR cursor range check, no mutation
             }
         }

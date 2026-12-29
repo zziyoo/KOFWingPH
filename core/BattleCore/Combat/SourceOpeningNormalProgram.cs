@@ -24,40 +24,56 @@ public sealed class SourceOpeningNormalProgram
     public const string NearLightFingerprint=SourceGroundNormalBodyProgram.Fingerprint+":near-light-v1";
     public const string KickLightFingerprint=NearLightFingerprint+":near-kick-v1:"+SourceOpeningRecoveryProgram.LowReceiverFingerprint;
     public const string FarKickFingerprint=KickLightFingerprint+":far-kick-v1";
+    public const string HeavyFingerprint=FarKickFingerprint+":far-heavy-v1:"+SourceOpeningRecoveryProgram.HardReceiverFingerprint;
+    internal bool HeavyLinked{get;private init;}
+    private int[]? _heavyTimes;
     internal bool FarKickLinked{get;private init;}
     internal bool KickLightLinked{get;private init;}
     private int[]? _farKickTimes;
-    internal static bool KickMarker(string? marker)=>marker==KickLightFingerprint||marker==FarKickFingerprint;
+    internal static bool KickMarker(string? marker)=>marker==KickLightFingerprint||FarKickMarker(marker);
+    internal static bool FarKickMarker(string? marker)=>marker==FarKickFingerprint||marker==HeavyFingerprint;
     internal static bool NearMarker(string? marker)=>marker==NearLightFingerprint||KickMarker(marker);
-    internal static bool MarkerOwnsState(int state,string? marker)=>IsLightState(state,NearMarker(marker),KickMarker(marker),marker==FarKickFingerprint);
+    internal static bool MarkerOwnsState(int state,string? marker)=>IsLightState(state,NearMarker(marker),KickMarker(marker),FarKickMarker(marker),marker==HeavyFingerprint);
     internal static int TerminalAge(SourceOpeningContactPending h)
     {
         Need(h.Geometry!=null&&h.HitDef?.Pause is {Length:2},"Missing authored return-age clock.");
-        return Math.Max(24,ReturnAge(h));
+        return Math.Max(ReceiverReturnAge(h),ReturnAge(h));
     }
     internal bool NearLightLinked{get;private init;}
     private int[]? _kickTimes;
-    internal static int[] AuthoredTimes(int state)=>state switch {200 or 205=>[3,4,5],235=>[1,3,5,3,4],230=>[2,3,3,3,4,4],_=>throw new ArgumentException("Unlinked authored light state")};
-    internal static int ActiveElement(int state)=>state is 235 or 230?3:2;
+    internal static int ReceiverReturnAge(SourceOpeningContactPending h)=>h.HitDef.Pause[1]+h.HitDef.HitTime+2;
+    internal static int ReceiveFiniteDuration(SourceOpeningContactPending h)=>h.ReceiverAnimType==2?3:5;
+    internal static int PaidWriteSite(int state)=>state==210?6:5;
+    internal static int HitAnimationType(int state)=>state==210?2:0;
+    internal static int SparkAnimation(int state)=>state==210?6001:6000;
+    internal static int[] AuthoredTimes(int state)=>state switch {200 or 205=>[3,4,5],235=>[1,3,5,3,4],230=>[2,3,3,3,4,4],210=>[2,3,8,8,9],_=>throw new ArgumentException("Unlinked authored light state")};
+    internal static int ActiveElement(int state)=>state is 235 or 230 or 210?3:2;
     internal static int IdleElement(int state)=>ActiveElement(state)+1;
     internal static int Startup(int state)=>AuthoredTimes(state).Take(ActiveElement(state)-1).Sum();
     internal static int AttackEnd(int state)=>AuthoredTimes(state).Take(IdleElement(state)-1).Sum();
     internal static int Length(int state)=>AuthoredTimes(state).Sum();
     internal static int ReturnAge(SourceOpeningContactPending h)=>Length(h.Geometry.AttackAnim)-h.Geometry.AttackAir+h.HitDef.Pause[0];
-    internal static int ReceiveAnim(SourceOpeningContactPending h)=>h.ReceiverGroundType==2?5010:5000;
-    internal static int HitContactLimit(int state,bool kick)=>kick&&state==235?12:kick&&state==230?14:9;
-    internal string? GroundBodyFingerprint=>_groundBody==null?null:FarKickLinked?FarKickFingerprint:KickLightLinked?KickLightFingerprint:NearLightLinked?NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint;
-    internal bool OwnsState(int n)=>IsLightState(n,NearLightLinked,KickLightLinked,FarKickLinked);
-    internal static bool IsLightState(int n,bool near,bool kick=false,bool farKick=false)=>n==200||near&&n==205||kick&&n==235||farKick&&n==230;
-    public SourceOpeningNormalProgram WithGroundBody(byte[] product,bool nearLight=false,bool kickLight=false,bool farKick=false)
+    internal static int ReceiveAnim(SourceOpeningContactPending h)=>(h.ReceiverGroundType==2?5010:5000)+h.ReceiverAnimType;
+    internal static int HitContactLimit(int state,bool kick)=>kick&&state==235?12:kick&&state==230?14:state==210?25:9;
+    internal string? GroundBodyFingerprint=>_groundBody==null?null:HeavyLinked?HeavyFingerprint:FarKickLinked?FarKickFingerprint:KickLightLinked?KickLightFingerprint:NearLightLinked?NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint;
+    internal bool OwnsState(int n)=>IsLightState(n,NearLightLinked,KickLightLinked,FarKickLinked,HeavyLinked);
+    internal static bool IsLightState(int n,bool near,bool kick=false,bool farKick=false,bool heavy=false)=>n==200||near&&n==205||kick&&n==235||farKick&&n==230||heavy&&n==210;
+    public SourceOpeningNormalProgram WithGroundBody(byte[] product,bool nearLight=false,bool kickLight=false,bool farKick=false,bool heavy=false)
     {
         Need(_groundBody==null,"Source normal body already linked.");
         // Preserve the independently pinned original geometry, AIR and collision host.
         var program=SourceGroundNormalBodyProgram.Parse(product,SourceGroundNormalBodyProgram.Fingerprint);
-        int[]? k=null;int[]? fk=null;
+        int[]? k=null;int[]? fk=null;int[]? ht=null;
         if(kickLight){Need(nearLight,"Kick source requires prior near/far body binding.");using var d=JsonDocument.Parse(product);k=d.RootElement.GetProperty("actions").GetProperty("235").GetProperty("times").EnumerateArray().Select(x=>x.GetInt32()).ToArray();Need(k.SequenceEqual(AuthoredTimes(235)),"Unproved kick source clock.");}
         if(farKick){Need(kickLight,"Far kick requires the low receiver and prior near kick source.");using var d=JsonDocument.Parse(product);fk=d.RootElement.GetProperty("actions").GetProperty("230").GetProperty("times").EnumerateArray().Select(x=>x.GetInt32()).ToArray();Need(fk.SequenceEqual(AuthoredTimes(230)),"Unproved far kick source clock.");}
-        return new(_rows,_payload,_times,_reach,GuardDist){_groundBody=program,NearLightLinked=nearLight,KickLightLinked=kickLight,FarKickLinked=farKick,_kickTimes=k,_farKickTimes=fk};
+        if(heavy){
+            Need(farKick,"Heavy source requires prior far kick binding.");
+            using var d=JsonDocument.Parse(product);ht=d.RootElement.GetProperty("actions").GetProperty("210").GetProperty("times").EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+            var state=d.RootElement.GetProperty("states").EnumerateArray().Single(x=>N(x,"state")==210);
+            var hit=state.GetProperty("rows").EnumerateArray().Single(x=>N(x,"site")==3).GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
+            Need(ht.SequenceEqual(AuthoredTimes(210))&&hit["animtype"]=="Hard"&&hit["sparkno"]=="s6001+ifelse(var(40),3,0)"&&hit["ground.type"]=="High"&&hit["ground.slidetime"]=="17"&&hit["ground.hittime"]=="17","Unproved hard normal source facts.");
+        }
+        return new(_rows,_payload,_times,_reach,GuardDist){_groundBody=program,NearLightLinked=nearLight,KickLightLinked=kickLight,FarKickLinked=farKick,HeavyLinked=heavy,_kickTimes=k,_farKickTimes=fk,_heavyTimes=ht};
     }
     private SourceOpeningNormalProgram(JsonElement[] rows,JsonElement payload,int[] times,float reach,int guard){_rows=rows;_payload=payload;_times=times;_reach=reach;GuardDist=guard;}
     static void Need(bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
@@ -80,15 +96,15 @@ public sealed class SourceOpeningNormalProgram
         int reach=Bound(actions.GetProperty("200"),"Clsn1",true)-Math.Min(Bound(actions.GetProperty("0"),"Clsn2",false),Bound(actions.GetProperty("1"),"Clsn2",false));
         Need(reach==79,"Unproved authored disjoint box support.");return new(rows,d.GetProperty("payload").Clone(),times,reach,N(d,"guardDist"));
     }
-    internal int ContactSpark(int var40)
+    internal int ContactSpark(int var40,int state=200)
     {
         var p=_rows[2].GetProperty("params").EnumerateArray().ToDictionary(e=>e[0].GetString()!,e=>e[1].GetString()!);
         Need(p["sparkno"]=="s6000+ifelse(var(40),3,0)"&&var40==0,"Unproved source spark selector");
-        return 6000+(var40!=0?3:0);
+        Need(state!=210||HeavyLinked,"Unlinked hard hit spark.");return SparkAnimation(state)+(var40!=0?3:0);
     }
     public bool OwnsAir(int anim)=>OwnsState(anim);
     public int Count=>_times.Length;
-    private int[] Times(int anim)=>anim==230&&FarKickLinked?_farKickTimes!:anim==235&&KickLightLinked?_kickTimes!:OwnsState(anim)?_times:throw new ArgumentException("Unlinked normal animation");
+    private int[] Times(int anim)=>anim==210&&HeavyLinked?_heavyTimes!:anim==230&&FarKickLinked?_farKickTimes!:anim==235&&KickLightLinked?_kickTimes!:OwnsState(anim)?_times:throw new ArgumentException("Unlinked normal animation");
     public int CountFor(int anim)=>Times(anim).Length;
     public int ElemTimeFor(int anim,int air,int n){var t=Times(anim);Need(air>=0&&air<=t.Sum()&&n>=1&&n<=t.Length,"Unproved normal AIR.");return air-t.Take(n-1).Sum();}
     public int AnimTimeFor(int anim,int air){var t=Times(anim);Need(air>=0&&air<=t.Sum(),"Unproved normal AIR clock.");return air-t.Sum();}
