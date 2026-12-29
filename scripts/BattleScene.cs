@@ -196,6 +196,7 @@ public partial class BattleScene : Node2D
         set
         {
             _framePaused = _trainingMode && value;
+            if (_framePaused) ClearMotion();
             _trainingSteps = 0;
         }
     }
@@ -292,6 +293,12 @@ public partial class BattleScene : Node2D
         PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
         perfStep = PerfProbe.Begin();
         CreateFighterVisuals();
+        var settings = GameSettings.Current;
+        if (settings.RunBlurPercent > 0 || settings.HyperJumpBlurPercent > 0)
+        {
+            if (_visual1 != null) _visual1.Motion = new(settings.RunBlurPercent, settings.HyperJumpBlurPercent);
+            if (_visual2 != null) _visual2.Motion = new(settings.RunBlurPercent, settings.HyperJumpBlurPercent);
+        }
         LoadCombatVisuals();
         PerfProbe.End("battle-ready-fighter-visuals", perfStep);
         _rules = RulesFromArgs();
@@ -1030,6 +1037,8 @@ public partial class BattleScene : Node2D
 
     public void StopManagedBattle()
     {
+        _visual1?.Motion?.Reset();
+        _visual2?.Motion?.Reset();
         ClearCombatVisuals(reset: true);
         _managed = false;
         _trainingMode = false;
@@ -1829,6 +1838,7 @@ public partial class BattleScene : Node2D
 
     private void RenderSelection(FighterState? p1, FighterState? p2)
     {
+        ClearMotion();
         BindSelectionVisuals();
         if (p1.HasValue && p2.HasValue)
             PlaceFighters(p1.Value, p2.Value);
@@ -1855,6 +1865,14 @@ public partial class BattleScene : Node2D
         else
             PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state), isolated?.WinnerRootPose(state!));
         DrawCombatVisuals();
+        if (_visual1?.Motion != null || _visual2?.Motion != null)
+        {
+            int frame = _combatClock is { Pending: > 0, Pose: { } shown } ? shown.Frame : state?.Frame ?? -1;
+            bool blocked = !_fxEnabled || _paused || FramePaused || state == null || state.Round.IsFinished ||
+                state.RoundOutro.IsActive || isolated?.WinnerRootPose(state) != null;
+            _visual1?.DrawMotion(frame, blocked || _combatClock?.Sample(0) != null);
+            _visual2?.DrawMotion(frame, blocked || _combatClock?.Sample(1) != null);
+        }
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {

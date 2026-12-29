@@ -23,6 +23,18 @@ public sealed class GameSettings
     public int WindowHeight { get; set; } = 720;
     public string Language { get; set; } = "zh_CN";
 
+    private int _runBlurPercent, _hyperJumpBlurPercent;
+    public int RunBlurPercent
+    {
+        get => _runBlurPercent;
+        set => _runBlurPercent = Math.Clamp(value, 0, 100);
+    }
+    public int HyperJumpBlurPercent
+    {
+        get => _hyperJumpBlurPercent;
+        set => _hyperJumpBlurPercent = Math.Clamp(value, 0, 100);
+    }
+
     private int? _actionBufferFrames;
     /// <summary>Null selects the shared default; zero disables queued actions, not input recognition.
     /// Applies to the next round/bout. Set this property and call Save to persist an editor change.</summary>
@@ -48,6 +60,8 @@ public sealed class GameSettings
             windowWidth = Math.Clamp(WindowWidth, 640, 3840),
             windowHeight = Math.Clamp(WindowHeight, 360, 2160),
             lowStageQuality = LowStageQuality,
+            runBlurPercent = RunBlurPercent,
+            hyperJumpBlurPercent = HyperJumpBlurPercent,
             language = Language,
             actionBufferFrames = ActionBufferFrames,
         };
@@ -76,6 +90,8 @@ public sealed class GameSettings
             settings.AiDifficulty = ClampInt(root, "aiDifficulty", settings.AiDifficulty, 0, 3);
             settings.WindowWidth = ClampInt(root, "windowWidth", settings.WindowWidth, 640, 3840);
             settings.LowStageQuality = root.TryGetProperty("lowStageQuality", out var low) && low.ValueKind == JsonValueKind.True;
+            settings.RunBlurPercent = ClampInt(root, "runBlurPercent", 0, 0, 100);
+            settings.HyperJumpBlurPercent = ClampInt(root, "hyperJumpBlurPercent", 0, 0, 100);
             settings.WindowHeight = ClampInt(root, "windowHeight", settings.WindowHeight, 360, 2160);
             if (root.TryGetProperty("actionBufferFrames", out var buffer) && buffer.ValueKind == JsonValueKind.Number &&
                 buffer.TryGetInt32(out int bufferFrames))
@@ -92,7 +108,7 @@ public sealed class GameSettings
     }
 
     private static int ClampInt(JsonElement root, string name, int fallback, int min, int max) =>
-        root.TryGetProperty(name, out var value) && value.TryGetInt32(out int parsed)
+        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int parsed)
             ? Math.Clamp(parsed, min, max)
             : fallback;
 
@@ -108,6 +124,8 @@ public sealed class GameSettings
         WindowWidth = 1280;
         WindowHeight = 720;
         LowStageQuality = false;
+        RunBlurPercent = 0;
+        HyperJumpBlurPercent = 0;
         Language = "zh_CN";
         ActionBufferFrames = null;
     }

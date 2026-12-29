@@ -27,6 +27,18 @@ public sealed class FighterVisual
     private AnimationSet _set;
     private MugenSpriteVisual? _sprite;
     private readonly CombatSurface _combatSurface = new();
+    internal CharacterMotionBlur? Motion { get; set; }
+    internal void DrawMotion(int logicFrame, bool suppressed)
+    {
+        if (Motion == null) return;
+        if (suppressed || _heldHitFlash || _heldMaxBlink || !_body.Visible && _sprite?.Silhouette == true)
+        {
+            Motion.Clear();
+            return;
+        }
+        Motion.Draw(logicFrame, _body.Visible ? _body : _sprite?.CanvasSprite,
+            _body.Visible ? null : _sprite?.ActiveLookup);
+    }
     internal bool ReduceFlashes { get; set; }
     internal void RestoreBody() => _combatSurface.Restore();
     internal Rect2? DrawPalette(PaletteSample? sample)
@@ -244,6 +256,7 @@ public sealed class FighterVisual
     public void Reset()
     {
         RestoreBody();
+        Motion?.Reset();
         _clock.Reset();
         _flash.Reset();
         _guardPose.Reset();
@@ -280,6 +293,7 @@ public sealed class FighterVisual
         if (holdBurstPose) after = BurstPose(after);
         bool frozen = maxPaused || before.HitstopRemainingFrames > 0 || frame.StateBefore.PendingThrow is not null
             || frame.StateBefore.ScriptedPause.IsActive || frame.StateBefore.SuperPause.Frozen(fighterIndex);
+        Motion?.Observe(frame, fighterIndex, frozen);
         if (!frozen || after.LogicState != before.LogicState)
             _walkDirection = AnimationResolver.ResolveWalkDirection(before, after);
         if (!maxPaused)

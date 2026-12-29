@@ -204,6 +204,7 @@ internal sealed class MugenSpriteVisual
     public int ClipDuration(string clip) => _clips.TryGetValue(clip, out var value)
         ? value.Clip.FirstPassFrames(value.Timeline) : 0;
 
+    internal bool Silhouette { get; private set; }
     internal Sprite2D CanvasSprite => _sprite;
     internal Texture2D? ActiveLookup => _activeLookup;
     private CompanionBlend? _blend;
@@ -797,6 +798,7 @@ internal sealed class MugenSpriteVisual
             }
             _sprite.Transform = new Transform2D(axisX, axisY, origin);
             _sprite.ZIndex = mapped.Clip.Layer;
+            Silhouette = mapped.Clip.SilhouetteColor != null;
             if (_originalMaterial is ShaderMaterial && _sprite.Material is ShaderMaterial material)
                 material.SetShaderParameter("silhouette", mapped.Clip.SilhouetteColor is string color
                     ? Color.FromHtml(color) : Colors.Transparent);

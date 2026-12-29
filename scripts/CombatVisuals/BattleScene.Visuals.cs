@@ -47,7 +47,8 @@ public partial class BattleScene
         if (!_fxEnabled || !Game.ResourceWarmup.FirstMoveEnabled || DisplayServer.GetName() == "headless")
             return;
         bool feedback = !_warmedFeedbackPrimitives && RenderingServer.GetCurrentRenderingMethod() == "forward_plus";
-        if (!feedback && _visualPlan == null) return;
+        bool motion = _visual1?.Motion != null || _visual2?.Motion != null;
+        if (!feedback && !motion && _visualPlan == null) return;
         var shaders = new HashSet<Lazy<Shader>>();
         void Add(Lazy<Shader> shader)
         {
@@ -70,6 +71,7 @@ public partial class BattleScene
                 Add(BlendEffect.Parse(blend.Mode) == BlendMode.Normal ? BlendEffect.SourceOver : BlendEffect.Composite);
             }
         }
+        if (motion) Add(CharacterMotionBlur.Filter);
         if (_visualPlan is { } plan)
         {
             if (plan.Direction.Focus || plan.Direction.Dim || plan.Direction.Halo)
@@ -106,8 +108,15 @@ public partial class BattleScene
         PerfProbe.End("combat-shader-submit", start, $"shaders={shaders.Count} feedback={feedback}");
     }
 
+    private void ClearMotion()
+    {
+        _visual1?.Motion?.Clear();
+        _visual2?.Motion?.Clear();
+    }
+
     private void ClearCombatVisuals(bool reset)
     {
+        ClearMotion();
         if (_combatClock == null) return;
         if (reset) _combatClock.Reset(); else _combatClock.Clear();
         _visual1?.RestoreBody();
@@ -132,7 +141,11 @@ public partial class BattleScene
             ObserveBodies(frame, maxPaused);
             return;
         }
-        if (!_combatClock.Confirm(frame)) return;
+        if (!_combatClock.Confirm(frame))
+        {
+            ClearMotion();
+            return;
+        }
         while (_combatClock.Next(out var pose))
         {
             bool frozen = MaxActivationScreenFrozen(pose.StateAfter);
@@ -157,6 +170,7 @@ public partial class BattleScene
     internal void PreviewPalette(int seat, PaletteSample? sample)
     {
         if (_combatClock == null || !_fxEnabled) return;
+        TargetVisual(seat)?.Motion?.Clear();
         _combatClock.Preview(seat, sample);
         DrawCombatVisuals();
     }
