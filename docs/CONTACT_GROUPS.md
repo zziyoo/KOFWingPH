@@ -67,6 +67,26 @@
 
 分段攻击首次实际结算后，`SettledContactSegments` 的低 31 位记录已命中或防御的段，`LastHitContactGroups` 只记录已命中的组，最高位表示整体组 0。快照的 `Format` 在原值上按接收方席位分别加 20 和 40，两席同时有记录则加 60。这样恢复时能核对缺失字段。基础 `StateVersion` 仍为 30。带新字段的快照需要新版读写器，离线 v29 编码器会拒绝不能表示的有效段记录。双方和回放必须使用相同构建与角色配置，迁移后的配置不要拿来回放原先的旧比赛。
 
+## 在训练帧表检查接触资格
+
+练习中用 **F12** 切换到逐拍，**F3** 暂停，指向任意一席的格子，**F10** 单步。红格表示这一拍有可用判定或实际接触，白点标记已结算事件。右栏说明该拍**结算后**仍存在的攻击框对当前对手的资格。一次有效命中可以同时显示红格、白点和「命中锁组」。F2 显示几何，已用的框仍可能与受击框相交。
+
+| 暂停右栏 | 含义 |
+| --- | --- |
+| 第1段已用 | `HitOnly` 已结算段 1，不能重复打防。未命中锁组时，其他段仍有机会 |
+| 第2段可用 | `HitOnly` 的段 2 及其组都还可用，空挥也有红格 |
+| 命中锁组 0 | `HitOnly` 已命中，同组后续段都不能再接触。组 0 代表整招 |
+| 组 7 可用、接触锁组 7 | `HitOrBlock` 的组 7 尚可用，或已因命中或防御锁住 |
+| 源招接触锁 | 当前源程序接触纪元已结算。即使换了攻击组，仍需满足 `MoveHitReset` 条件 |
+
+段号和组号都按作者配置显示。若多个框并存，右栏优先列出按配置顺序找到的第一个可用框。都不可用时列出第一个框的原因。受追击限制会提示「追击限制」。拿无分段记录的旧快照配上不同的分段招式时，同一次发动的相关判定按内核规则关闭，提示「缺少段记录」。复盘时请使用与快照匹配的角色数据。
+
+冻结格优先显示原动作阶段。其余格的攻击资格排在取消、接触等文字前面，轨道上的金线、白点等标记继续显示。经典和逐拍共用已提交的双席历史，最新帧右侧仍显示实测帧差。换边不换席位。重复呈现同一份提交不会多记一格。作用域变化、回退、跳帧或同帧替换快照时从新提交重新采样，段长和帧差不追算缺失的历史。
+
+以 [v3 三段示例](examples/SegmentedStrike.fighter.json) 为例，帧 6 防御后，帧 7、8 为停顿，帧 9 同段余帧显示收招。若已松防，帧 15 命中并锁组，帧 24 第三段仍有几何交叠，显示收招。将第二段向前偏移到 150 使它打空，帧 15、16 均为生效，帧 22 第三段可命中。换成 [v2 示例](examples/ContactGroupExample.fighter.json)，帧 6 就已接触锁组。
+
+在一对一对局中打开 `--move-audit`，原 `[MoveAudit]` 保留几何，每个仍存在的本体攻击框另列 `[StrikeAudit]`。按 `logic`、`fighter`、`target`、`started` 和 `box` 识别这一拍、席位、本次发动和原攻击框下标。`mode`、`group`、`segment`、`status` 说明规则和资格。`groups`、`segments` 只显示同一次发动的掩码。旧规则组 0 可在 `groups=0` 时凭发动帧锁住。训练的 `--ui-flow-audit` 在 `meterStrike`、`meterP2Strike` 记录最新格的状态。资格只描述攻击框自身的限制，实际结算仍以事件为准。
+
 ## 重现实验
 
 在仓库根目录运行以下命令。第一条使用 .NET 8，第二条使用 Python 3.11 及以上。
@@ -84,3 +104,16 @@ PYTHONPATH=tools/MugenImporter python3 -m unittest discover -s tools/MugenImport
 dotnet build NewKOF.csproj -c Debug -p:CustomAfterMicrosoftCommonTargets="$PWD/tools/ContactGroup/Probe.targets"
 godot --headless --path . --audio-driver Dummy --quit-after 120 res://tools/ContactGroup/ContactGroupProbe.tscn
 ```
+
+[训练帧表测试](../tests/BattleCore.Tests/TrainingContactMeterTests.cs) 覆盖原输入、单步、快照续跑、换边和同帧回滚替换。联合候选的红灯提交 `e5cb61c` 可单独检出，运行第一条命令应复现 5 个误判。新版再运行以下命令，`GD` 指向 Godot 4.7.2 Mono 可执行文件。后两条需要先按上方方式编译带探针的工程。请在独立源码检出目录导入字体资源。
+
+```sh
+dotnet test tests/BattleCore.Tests -c Release --filter FullyQualifiedName~TrainingContactMeterTests
+"$GD" --headless --path . --import
+"$GD" --headless --path . --audio-driver Dummy res://tools/ContactGroup/ContactGroupProbe.tscn -- --move-audit
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a --server-args="-screen 0 1280x720x24 -nolisten tcp" \
+  "$GD" --path . --resolution 1280x720 --audio-driver Dummy --rendering-method gl_compatibility \
+  --rendering-driver opengl3 res://tools/ContactGroup/TrainingContactProbe.tscn
+```
+
+[训练控件场景](../tools/ContactGroup/TrainingContactProbe.cs) 通过实际 `MatchSession` 输入驱动中英文、经典和逐拍视图。检查暂停后指针命中的逻辑格、格色及右栏文字，同时核对训练 HUD 的命中或防御结果、伤害和帧差。成功输出 `TRAINING_CONTACT_PASS`。窗口运行可在最后追加 `-- --training-shots=/绝对路径` 保存本地截图。无显示器时可用 `--headless` 运行场景，只验证状态和标签，跳过像素检查。

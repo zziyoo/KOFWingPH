@@ -60,11 +60,14 @@ public partial class ContactGroupProbe : Node
     private static void Run(string json, string source, string scenario, bool segmented)
     {
         var fighter = FighterDataLoader.LoadDocument(json, source).Definition;
-        var match = new MatchSession(new MatchRules(enableTimeout: false), (_, _) => new FightRoster(fighter, fighter),
+        var roster = new FightRoster(fighter, fighter);
+        bool audit = OS.GetCmdlineUserArgs().Contains("--move-audit");
+        var match = new MatchSession(new MatchRules(enableTimeout: false), (_, _) => roster,
             _ => new BattleState(0, [
                 FighterState.Create(0, 1000, -20, Facing.Right),
                 FighterState.Create(1, 1000, 20, Facing.Left)
-            ], BattleState.CurrentStateVersion));
+            ], BattleState.CurrentStateVersion),
+            framePresented: frame => { if (audit) BattleScene.PrintMoveAudit(frame, roster); });
         match.SelectFighters(fighter.FighterId, fighter.FighterId);
         match.StartMatch();
 
