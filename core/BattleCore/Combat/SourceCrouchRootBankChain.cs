@@ -6,7 +6,7 @@ namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
     float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
-    int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands);
+    int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands,bool[]? PriorKnown=null,bool[]? PriorFloatKnown=null);
 public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
 
 /// <summary>Conservative original quiet crouch negative-stage bank execution.
@@ -17,7 +17,7 @@ public sealed class SourceCrouchRootBankChain
 {
     private const string Root2Pin="e90ccaa2e1e3672a757b90efddb78544a00834da477cddacecd723abf0f3f83e";
     private const string MetaPin="fdeb4806ed60adf7f6cb35fe31468cf137efd77a9ac0c02128dfe6006bb55b45";
-    private readonly JsonElement[] _three,_two;
+    private readonly JsonElement[] _three,_two,_one;
     private readonly string _name,_author;
     private readonly int _life,_power,_attack;
     private readonly float _yaccel;
@@ -32,8 +32,8 @@ public sealed class SourceCrouchRootBankChain
     private static bool? T(object? v)=>v switch{int i=>i!=0,float f=>f!=0,string=>false,_=>null};
     private static int B(bool b)=>b?1:0;
     private static object? Bool(bool? b)=>b.HasValue?B(b.Value):null;
-    private SourceCrouchRootBankChain(JsonElement[] a,JsonElement[] b,JsonElement m)
-    {_three=a;_two=b;_name=S(m,"name");_author=S(m,"author");_life=N(m,"life");_power=N(m,"power");_attack=N(m,"attack");_yaccel=m.GetProperty("yaccel").GetSingle();}
+    private SourceCrouchRootBankChain(JsonElement[] a,JsonElement[] b,JsonElement[] one,JsonElement m)
+    {_three=a;_two=b;_one=one;_name=S(m,"name");_author=S(m,"author");_life=N(m,"life");_power=N(m,"power");_attack=N(m,"attack");_yaccel=m.GetProperty("yaccel").GetSingle();}
     public static SourceCrouchRootBankChain Parse(byte[] root,byte[] root2,byte[] meta)
     {
         Need(H(root)==SourceOpeningRootPositiveProgram.Fingerprint&&H(root2)==Root2Pin&&H(meta)==MetaPin,"Unreviewed root-bank authority");
@@ -41,7 +41,9 @@ public sealed class SourceCrouchRootBankChain
         var x=a.RootElement.GetProperty("negative").EnumerateArray().Single(x=>N(x,"state")==-3).GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
         var y=b.RootElement.GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
         Need(x.Length==15&&y.Length==193&&x.Select(r=>N(r,"site")).SequenceEqual(Enumerable.Range(0,15))&&y.Select(r=>N(r,"site")).SequenceEqual(Enumerable.Range(0,193)),"Changed authored negative order");
-        return new(x,y,m.RootElement);
+        var one=a.RootElement.GetProperty("negative").EnumerateArray().Single(x=>N(x,"state")==-1).GetProperty("rows").EnumerateArray().Select(x=>x.Clone()).ToArray();
+        Need(one.Length==236&&one.Select(r=>N(r,"site")).SequenceEqual(Enumerable.Range(0,236)),"Changed root -1 order");
+        return new(x,y,one,m.RootElement);
     }
     private static bool Equal(object? a,object? b)
     {
@@ -53,10 +55,10 @@ public sealed class SourceCrouchRootBankChain
     {
         public readonly SourceCrouchRootBankFacts Facts;
         public readonly int?[] Vars;public readonly float?[] Floats;public int Seed,Site;
-        public int? Power,Life;
+        public int? Power,Life;public bool Late;
         public readonly List<SourceOpeningRootDraw> Draws=[];
         public readonly HashSet<string> Commands;
-        public Context(SourceCrouchRootBankFacts f){Facts=f;Vars=f.PriorVars.Select(v=>(int?)v).ToArray();Floats=f.PriorFloats.Select(v=>(float?)v).ToArray();Seed=f.Seed;Power=f.Power;Life=f.Life;Commands=f.Commands.ToHashSet(StringComparer.Ordinal);}
+        public Context(SourceCrouchRootBankFacts f){Facts=f;Vars=f.PriorVars.Select((v,i)=>f.PriorKnown==null||f.PriorKnown[i]?(int?)v:null).ToArray();Floats=f.PriorFloats.Select((v,i)=>f.PriorFloatKnown==null||f.PriorFloatKnown[i]?(float?)v:null).ToArray();Seed=f.Seed;Power=f.Power;Life=f.Life;Commands=f.Commands.ToHashSet(StringComparer.Ordinal);}
         public int Draw(int lo,int hi,bool uncertain)
         {
             Need(!uncertain&&Seed>0&&Seed<int.MaxValue&&lo>=0&&lo<=hi&&hi<=1000,"Unproved conditional RNG draw");
@@ -115,7 +117,7 @@ public sealed class SourceCrouchRootBankChain
             "time"=>f.Time,"anim"=>f.Anim,"animtime"=>f.AnimTime,"ctrl"=>B(f.Ctrl),"life"=>c.Life,"lifemax"=>_life,"power"=>c.Power,"powermax"=>_power,
             "p2name"=>_name,"p4name"=>"","teammode"=>"single","single"=>"single","simul"=>"simul","turns"=>"turns","pos x"=>f.X,"pos y"=>f.Y,"vel x"=>f.Vx,"vel y"=>f.Vy,"facing"=>f.Face,
             "movecontact" or "movehit" or "moveguarded" or "movereversed" or "hitpausetime" or "projcontact" or "projhit" or "projguarded" or "matchover" or "winko" or "lose"=>0,
-            "random"=>c.Draw(0,999,conditional),_=>Unknown(e)};
+            "random"=>c.Draw(0,999,conditional),"S" or "C" or "A" or "L" or "I" or "H" when c.Late=>v,_=>Unknown(e)};
         if(k=="binary"){
             if(Is(a[0],"symbol","command")&&S(a[1],"kind")=="string"&&v is "=" or "!=")return B(c.Commands.Contains(S(a[1],"value"))==(v=="="));
             var l=E(0);if(v=="&&"){var t=T(l);return t==false?0:Bool(And(t,T(E(1,t==null))));}
@@ -180,9 +182,57 @@ public sealed class SourceCrouchRootBankChain
         foreach(var row in rows){c.Site=N(row,"site");try{var g=Guard(row,c);if(g==false)continue;if(g==true)fired.Add(c.Site);else maybe.Add(c.Site);Apply(row,c,g==null);}catch(ArgumentException ex){throw new ArgumentException($"Source root negative site {c.Site}: {ex.Message}",ex);}}
         return(fired.ToArray(),maybe.ToArray());
     }
+
+    public void ProveQuietContinuation(byte[] sourceOpening)
+    {
+        Need(H(sourceOpening)=="238dc57a6be4c74cc4ea43ceff32213c442a652af4646644762c40a64bca41da","Unreviewed positive neutral authority");
+        using var d=JsonDocument.Parse(sourceOpening);var rows=d.RootElement.GetProperty("states").EnumerateArray().ToArray();
+        Need(rows.Select(x=>N(x,"state")).Order().SequenceEqual(new[]{0,10,11,20}),"Unproved positive continuation state set");
+        foreach(var row in rows.SelectMany(x=>x.GetProperty("rows").EnumerateArray()))
+        {
+            Need(S(row,"kind") is "velset" or "changeanim" or "changestate" or "destroyself" or "afterimage" or "turn","Unproved neutral positive bank writer");
+            Need(!row.GetRawText().Contains("random",StringComparison.OrdinalIgnoreCase)&&!row.GetRawText().Contains(":=",StringComparison.Ordinal),"Unproved neutral positive mutation");
+        }
+        static bool Ai(JsonElement e)=>Is(e,"binary","=")&&Is(A(e)[0],"call","var")&&Is(A(A(e)[0])[0],"number","59")&&Is(A(e)[1],"number","1");
+        foreach(var row in _one){
+            var all=row.GetProperty("all").EnumerateArray().ToArray();
+            bool mutable=all.Any(x=>!Silent(x))||row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().Any(x=>!Silent(x)))||
+                row.GetProperty("params").EnumerateArray().Any(p=>p[1].GetString()!.Contains(":=",StringComparison.Ordinal)||System.Text.RegularExpressions.Regex.IsMatch(p[1].GetString()!,@"\brandom\b",System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+            if(mutable){int i=Array.FindIndex(all,Ai);Need(i>=0&&all.Take(i).All(Silent),"Unproved earlier human -1 bank or RNG operand at "+N(row,"site"));}
+        }
+    }
+    public sealed record QuietCarry(int?[] Vars,float?[] Floats,int[] Writes,int Seed);
+    /// <summary>Late bank effects for an externally admitted no-selection quiet
+    /// human root. The detector effect is owned by the authenticated detector queue;
+    /// all other authored variable writers are independently evaluated. Source
+    /// positive neutral silence is separately pinned. No full -1 state selection is claimed.</summary>
+    public QuietCarry ContinueQuietBank(SourceCrouchRootBankFacts facts,SourceCrouchRootBankReceipt r,int? detectorWrite,byte[] sourceOpening)
+    {
+        ProveQuietContinuation(sourceOpening);
+        Need(r.Vars[59] is -1 or 0&&detectorWrite is null or -1,"Unproved human detector latch");
+        var c=new Context(facts with{PriorVars=r.Vars.Select(v=>v??0).ToArray(),PriorFloats=r.Floats.Select(v=>v??0).ToArray(),PriorKnown=r.Vars.Select(v=>v.HasValue).ToArray(),PriorFloatKnown=r.Floats.Select(v=>v.HasValue).ToArray(),Seed=r.Seed});
+        c.Late=true;c.Power=r.Power;c.Life=r.Life;var sites=new List<int>();
+        foreach(var row in _one.Where(x=>S(x,"kind") is "varset" or "varadd" or "varrandom"))
+        {
+            c.Site=N(row,"site");
+            if(c.Site==95){if(detectorWrite.HasValue){c.Write(false,59,detectorWrite.Value,false);sites.Add(95);}continue;}
+            var g=Guard(row,c);Need(g.HasValue,"Unproved late bank guard at "+c.Site);
+            if(g==false)continue;
+            Need(c.Site is 96 or 103,"Unexpected quiet human root bank writer "+c.Site);Apply(row,c,false);sites.Add(c.Site);
+        }
+        Need(c.Seed==r.Seed&&c.Draws.Count==0,"Quiet late bank path consumed RNG");
+        return new(c.Vars,c.Floats,sites.ToArray(),c.Seed);
+    }
     public SourceCrouchRootBankReceipt Execute(SourceCrouchRootBankFacts f)
     {
-        Need(f.State==11&&f.Type=="C"&&f.Move=="I"&&f.Ctrl&&f.Y==0&&f.Vy==0&&f.PeerMove=="I"&&f.PeerType is "S" or "C"&&f.PeerY==0&&f.PeerVy==0&&f.PeerLife==_life&&f.Life==_life&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&f.Seed>0&&f.Seed<int.MaxValue,"Unproved quiet crouch bank boundary");
+        Need(f.State==11&&f.Type=="C"&&f.PriorKnown==null&&f.PriorFloatKnown==null,"Unproved historical crouch bank boundary");
+        return ExecuteQuiet(f);
+    }
+    /// <summary>Additional controlled idle-root lanes; explicit prior-bank masks retain
+    /// unresolved slots without injecting future observation values.</summary>
+    public SourceCrouchRootBankReceipt ExecuteQuiet(SourceCrouchRootBankFacts f)
+    {
+        Need(f.State is 0 or 10 or 11 or 20&&f.Type is "S" or "C"&&f.Move=="I"&&f.Ctrl&&f.Y==0&&f.Vy==0&&f.PeerMove=="I"&&f.PeerType is "S" or "C"&&f.PeerY==0&&f.PeerVy==0&&f.PeerLife==_life&&f.Life==_life&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&(f.PriorKnown==null||f.PriorKnown.Length==60)&&(f.PriorFloatKnown==null||f.PriorFloatKnown.Length==40)&&f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&f.Seed>0&&f.Seed<int.MaxValue,"Unproved quiet crouch bank boundary");
         var c=new Context(f);var(a,b)=Run(_three,c);var(d,e)=Run(_two,c);
         return new(c.Vars,c.Floats,c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,d,e);
     }
