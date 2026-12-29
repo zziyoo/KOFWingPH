@@ -53,6 +53,17 @@ public sealed partial class SourceActualNeutralProgram
         bool l=keys.Player1==InputBits.LightPunch;
         bool r=keys.Player2==InputBits.LightPunch;
         var latest=sequence.Last!;
+        if(sequence is {CanPushRecheck:true,Neutral:{End:>=0} path} && latest.Frame<path.End &&
+           a.Pursuit?.Run?.Far is {ActiveTick:>0})
+        {
+            var walker=left.HasQuietSource?a:b;
+            var key=left.HasQuietSource?keys.Player1:keys.Player2;
+            var other=left.HasQuietSource?keys.Player2:keys.Player1;
+            var forward=walker.Facing==1?InputBits.Right:InputBits.Left;
+            if(other!=0 || key!=0 && key!=InputBits.LightPunch &&
+               (key!=forward || walker.State!=20 || keys.Frame-path.End>=ApproachSamples))
+                throw new ArgumentException("Unlinked second approach.");
+        }
         bool near=latest.State==205;
         bool pursuit=sequence.CanPursue && sequence.Neutral is {End:-1};
         if(pursuit && sequence.CanReplyInAir && (left.HasQuietSource?l:r) && ReplyWindow(a.Pursuit))
@@ -125,9 +136,12 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
         var sequence=chain.Sequence with{Last=last,Push=step.BodyPush};
-        // This route retains the grounded return as a stationary origin.
-        // Do not publish a displacement that would invalidate it at the next X.
-        if(sequence.CanRunBrake && step.BodyPush!=null && a.Pursuit?.Run?.Far is {ActiveTick:>0})
+        // Only the first uninterrupted approach to a recovered, stationary
+        // opponent can displace that opponent's origin. Other profiles retain
+        // the original no-push contract, even on a release tick.
+        if(sequence.CanRunBrake && step.BodyPush!=null && a.Pursuit?.Run?.Far is {ActiveTick:>0} &&
+           (!sequence.CanPushRecheck || sequence.Neutral is not {End:>=0} path || last!.Frame>=path.End ||
+            (first.HasQuietSource?b:a) is not {State:0,VelocityX:0}))
             throw new ArgumentException("Unlinked ground push after pursuit.");
         // Reject an unlinked origin on the button itself, before exposing
         // the selection, its commands or requests to the session.
@@ -135,7 +149,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var owner=(first.HasQuietSource?first:second)._standard!;
             var peer=(first.HasQuietSource?second:first)._standard!;
-            owner.CheckFollowUp(peer,sequence,journey,first.HasQuietSource?a:b);
+            owner.CheckFollowUp(peer,sequence,journey,first.HasQuietSource?a:b,first.HasQuietSource?b:a);
         }
         cast=cast with{Chain=chain with{Sequence=sequence}};
     }

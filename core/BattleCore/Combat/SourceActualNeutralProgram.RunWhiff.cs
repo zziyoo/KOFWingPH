@@ -26,6 +26,7 @@ public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTap
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasPushRecheck=>_launch?.Intercept?.PushRecheck==true;
     internal bool HasRunBrake=>_launch?.Intercept?.LateBrake==true;
     internal bool HasActiveIntercept=>_launch?.Intercept?.ActiveIntercept==true;
     internal bool HasThirdScan=>_launch?.Intercept?.ThirdScan==true;
@@ -51,6 +52,7 @@ public sealed partial class SourceActualNeutralProgram
         internal bool ThirdScan;
         internal bool ActiveIntercept;
         internal bool LateBrake;
+        internal bool PushRecheck;
 
         private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {

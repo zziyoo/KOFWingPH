@@ -86,7 +86,7 @@ def check_control(name,root,events,touch,brake):
                 'late brake '+name)
 
 
-def audit(out,repeat,geometry,command,standing,matrix,controls,control,samples):
+def audit(out,repeat,geometry,command,standing,matrix,controls,control,samples,approach=None):
     require(out.resolve()!=repeat.resolve() and not (out/'Opening.test').samefile(repeat/'Opening.test') and
             (out/'Opening.test').read_bytes()!=(repeat/'Opening.test').read_bytes(),'independent builds required')
     for folder in (out,repeat):
@@ -149,7 +149,8 @@ def audit(out,repeat,geometry,command,standing,matrix,controls,control,samples):
             require(second-(ready-1)-startup in samples and first<ready and
                     all(root(t,1)[:5]==['0','200',str(t-ready+2),'0','true'] for t in range(ready,second)),
                     'controlled scans')
-            require(not any(r.startswith('PUSH ') for r in rows),'unexpected body push')
+            require(all(approach is not None and 735<=t<800 for key,t in events if key=='PUSH'),
+                    'unexpected body push')
             # Independently integrate the first published airborne action.
             # Landing is resolved after motion but before the collision pass.
             entry=events['FLIGHT',ready-1][0].split('/')
@@ -217,14 +218,17 @@ def audit(out,repeat,geometry,command,standing,matrix,controls,control,samples):
                             and pos(k,1)==z and root(k,1)[6]==bits(0),'finite brake')
                 require(root(returned,1)[:5]==['0','101','1','0','true'] and pos(returned,1)==z and
                         root(t+4)[:3]==['0','52','1'],'unpaid return')
-            x=pos(734,0)
-            for t in range(735,801):
-                age=t-735
-                advance=step if age<steps else f32(step*drag) if age==steps else 0
-                x=f32(x+advance)
-                require(pos(t,0)==x and pos(t,1)==pos(returned,1) and
-                        (t==800 or root(t)[0]==('20' if age<steps else '0')) and
-                        root(t)[6]==bits(advance*drag),'recovered walk '+name)
+            if approach is not None:
+                x=approach(name,seat,steps,returned,events,root,pos,rows)
+            else:
+                x=pos(734,0)
+                for t in range(735,801):
+                    age=t-735
+                    advance=step if age<steps else f32(step*drag) if age==steps else 0
+                    x=f32(x+advance)
+                    require(pos(t,0)==x and pos(t,1)==pos(returned,1) and
+                            (t==800 or root(t)[0]==('20' if age<steps else '0')) and
+                            root(t)[6]==bits(advance*drag),'recovered walk '+name)
 
             distance=int(f32(pos(800,1)-x)-sum(fronts))
             selected=205 if distance<threshold else 200
@@ -285,7 +289,7 @@ def verify(out,repeat,geometry,command,standing):
           'sha256',digest)
 
 
-def main(description,matrix,validate):
+def main(description,matrix,validate,extra_capture=None,ground=ground_contract):
     parser=ArgumentParser(description=description)
     for key in ('archives','engine','close','peer','out','repeat'):
         parser.add_argument('--'+key,type=Path,required=True)
@@ -299,7 +303,9 @@ def main(description,matrix,validate):
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination only')
             collect(source.resolve(),out.resolve(),matrix)
-    validate(args.out,args.repeat,geometry,command,ground_contract(args.engine,args.archives,args.close))
+            if extra_capture:
+                extra_capture(out.resolve())
+    validate(args.out,args.repeat,geometry,command,ground(args.engine,args.archives,args.close))
 
 
 if __name__=='__main__':

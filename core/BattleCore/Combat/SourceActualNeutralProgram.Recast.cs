@@ -40,8 +40,10 @@ public sealed partial class SourceActualNeutralProgram
     // Re-evaluate the source animation element, box pair and HitDef fingerprint
     // even after the object has gone away and the slot has been reused.
     internal void ValidateRecast(SourceActualNeutralProgram second,SourcePublicCast cast,
-        SourceActualNeutralFrame left,SourceActualNeutralFrame right)
+        SourceActualNeutralHostState leftHost,SourceActualNeutralHostState rightHost)
     {
+        var left=leftHost.Root;
+        var right=rightHost.Root;
         var owner=HasQuietSource?this:second;
         var peer=HasQuietSource?second:this;
         var a=HasQuietSource?left:right;
@@ -52,7 +54,8 @@ public sealed partial class SourceActualNeutralProgram
         {
             var pass=new LaunchPass(peer._launch!,peer,owner,a.CompletedLaunch!,motion.Clock.Frame+1,new ActualRunTrace());
             pass.CheckMotion(motion,b,a);
-            if(owner.HasThirdScan)owner.CheckFollowUp(peer,chain.Sequence,motion,a);
+            if(owner.HasThirdScan)owner.CheckFollowUp(peer,chain.Sequence,motion,a,b,
+                HasQuietSource?leftHost:rightHost);
         }
         var air=body.Air[2020];
         int duration=air.Sum();
