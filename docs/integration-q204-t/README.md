@@ -1,0 +1,18 @@
+# Q204-T — native stand/crouch guard recovery after 150/152 hitshake
+
+Parent `a88ee44d9168b8ea1527b602146176bceded4df4` (Q202-T). Extends the separately authenticated Q200 receiver transfers to the original 151 (standing) and 153 (crouching) recovery bodies. Source header and AIR, ordered hit velocity, guard slide/stop, control transition, persistent once-only recovery mask, authored stance controllers, local friction and hit clock run chronologically. Returns are the source requests to 130/131, not synthesized idle poses; native sources immediately enter 130/131 and then 140 in these cases. The latter guard-release body is not modeled here. Negative-state RNG and physical command facts remain external boundaries. No production host/roster mutation.
+
+The original source has no explicit guard hit/slide/control times in four relevant crouch normal HitDefs. The authenticated Mugen-compatible native default chain sets `guard_hittime` from `ground_slidetime`, `guard_slidetime` from `guard_hittime`, `guard_ctrltime` from `guard_slidetime`. On the already proved Q200 handoff, the first nested guard body starts with the hit clock one less than slide time. These clocks are derived independently from source; both finite AIRs hold at their one-frame terminal cursor. The original constants provide .85 standing and .82 crouching friction; in this native implementation only standing physics applies the below-1 cutoff at unit origin scale (`char.go` SHA-256 `2ea6b941de5a477bc1a61657833983bec2a94bbe852796499bb8c2171c349fc6`). Native pre-collision and end position/velocity bits agree in all admitted frames. Player stance-command facts are directly projected before the receiver body; all admitted cases have stable guard posture, `var59=-1`, `var55=0`. The source posture-switch controllers are retained, but cross-posture and AI-controlled guard switches are not claimed as verified. No dust was emitted in the observed routes.
+
+- Source-private product SHA-256 `73d43eb94ab499845932196c32de697b26509a3603bbfa85c705509841b49a4a`. Independent native projection SHA-256 `d137b0afe4dfc93869d93fb94a492edd836f86efdd2e4a83a7d37d2e68dd2a27`, linked to exact Q200 chronological projection `c517ae8f342ae1136c8e80fa6a16bc05dfc5c62884802411ae8fa91c69daad2f`. Both original native repetitions equal. Four stand and eight crouch episodes, six 10-tick and six 18-tick episodes. 168 source body ticks and serialized midpoint replays, 12 actual return requests, 12 native source-local RNG draws, 4,555 checks. Exact X/Vx bits, AIR, hit-time, controller order, control return and mask compare against authentic native observations.
+- Missing implementation red. Controlled mutation applies the below-1 standing cutoff to crouch physics; native 0-y-downback tick 394 fails bit-exact velocity (expected 3212340435, mutated 0). Exact original restored. Unreviewed product mutation and foreign previous-state admission refused. Q202 parent recovery gate fresh 2,415 assertions, 104/104 chronological steps and restores. No full Core/Godot test claim.
+
+## Private reproduction
+
+```sh
+python tools/Q204/guard_product.py "$AUTHORIZED_TERRY_ZIP" "$PRIVATE/q204-guard-product.json"
+python tools/Q204/native_guard_cases.py "$Q198_NATIVE_PROOF" "$PRIVATE/receiver-cases-v2.json" "$PRIVATE/q204-guard-cases.json"
+dotnet run --project tools/Q204/GuardCheck -- "$PRIVATE/q204-guard-product.json" "$PRIVATE/q204-guard-cases.json"
+```
+
+Private source products and original assets/native logs/binaries are not included in this candidate. Complete role closure remains 0/5. Q206 will address the separate 5071 trip recovery body; true nested guard release 130/131/140 and complete source scheduler remain distinct boundaries.
