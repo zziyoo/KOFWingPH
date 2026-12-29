@@ -635,15 +635,18 @@ static class NativeRootCheck
         bool continuation=Environment.GetEnvironmentVariable("Q166_HOST")=="1";
         bool groundBody=Environment.GetEnvironmentVariable("Q169_GROUND_BODY") is not null;
         bool nearBody=Environment.GetEnvironmentVariable("Q170_NEAR") == "1";
+        string? lowPath=Environment.GetEnvironmentVariable("Q171_LOW_RECEIVER");bool kickBody=lowPath!=null;
         var recoveryProgram=recovery?SourceOpeningRecoveryProgram.Parse(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT")!),SourceOpeningRecoveryProgram.Fingerprint).WithEffects(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_EFFECT_PRODUCT")!)):null;
+        var recoveryForOld=recoveryProgram;
+        if(kickBody)recoveryProgram=recoveryProgram!.WithLowReceiver(File.ReadAllBytes(lowPath!));
         var openingForOld=opening;var normalForOld=normal;var contactForOld=contact;
-        if(groundBody)normal=(normal??throw new InvalidOperationException("Missing native normal product.")).WithGroundBody(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),nearBody);
-        if(nearBody)contact=contact!.WithNearLight(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!));
+        if(groundBody)normal=(normal??throw new InvalidOperationException("Missing native normal product.")).WithGroundBody(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),nearBody,kickBody);
+        if(nearBody)contact=contact!.WithNearLight(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!),kickBody);
         if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw,recovery,continuation);
         var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw,recoveryProgram,continuation);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
-        var legacyBodySim=groundBody?NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normalForOld,contactForOld,payment,freeze,thaw,recoveryProgram,continuation),stage):null;
+        var legacyBodySim=groundBody?NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normalForOld,contactForOld,payment,freeze,thaw,recoveryForOld,continuation),stage):null;
         int bodyRefusals=0,bodyPassesObserved=0,bodyOnceWrites=0;
         if(groundBody){
             var bad=File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!);bad[0]^=1;
@@ -652,13 +655,13 @@ static class NativeRootCheck
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
         var recoveryProduct=Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT");var recoveryRoutes=new List<object>();var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0,contactEntries=0,contactRejects=0,nativeNextPayments=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
-            var routeParts=Path.GetFileNameWithoutExtension(path).Split('-');bool narrowNearRoute=nearBody&&routeParts[1]=="x";int seat=int.Parse(routeParts[narrowNearRoute?0:1]);
+            var routeParts=Path.GetFileNameWithoutExtension(path).Split('-');bool narrowNearRoute=nearBody&&(routeParts[1]=="x"||routeParts[1]=="a");int seat=int.Parse(routeParts[narrowNearRoute?0:1]);
             int seed=int.Parse(File.ReadLines(path).Single(x=>x.StartsWith("Q154INITIAL ")).Split(' ')[1]);
             var ticks=Read(path,true);
             var initial=ticks[0].R.Values.Where(x=>S(x,"stage")=="pre2").OrderBy(x=>N(x,"seat")).ToArray();
             var state=sim.CreateSourceOpeningGraphStart(seed,N(initial[0],"pal"),N(initial[1],"pal"));int n=0;
             var battle=new NewKOF.BattleCore.Simulation.BattleSession(state,simulation:sim);
-            if(groundBody)Check(JsonSerializer.SerializeToElement(state.SourceOpeningGraph).TryGetProperty("GroundBodyProgram",out var marker)&&marker.GetString()==(nearBody?SourceOpeningNormalProgram.NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint),"Q169 requires the linked actual general body host, not the legacy State 200 interpreter.");
+            if(groundBody)Check(JsonSerializer.SerializeToElement(state.SourceOpeningGraph).TryGetProperty("GroundBodyProgram",out var marker)&&marker.GetString()==(kickBody?SourceOpeningNormalProgram.KickLightFingerprint:nearBody?SourceOpeningNormalProgram.NearLightFingerprint:SourceGroundNormalBodyProgram.Fingerprint),"Q169 requires the linked actual general body host, not the legacy State 200 interpreter.");
             for(int t=0;t<ticks.Length;t++){
                 var tick=ticks[t];var pre=tick.Stages["pre"];var finish=tick.Stages["finish"];var end=tick.Stages["tick"];
                 var inp=pre.GetProperty("input");var a=InputAdapter.Sample(inp[0].GetInt32(),seat==0?1:-1);var b=InputAdapter.Sample(inp[1].GetInt32(),seat==0?-1:1);
@@ -674,6 +677,7 @@ static class NativeRootCheck
                     }
                     if(t==0){
                         if(nearBody){
+                            if(kickBody)RejectBody(graph with{GroundBodyProgram=SourceOpeningNormalProgram.NearLightFingerprint});
                             RejectBody(graph with{GroundBodyProgram=SourceGroundNormalBodyProgram.Fingerprint});
                             try{_ = new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contactForOld,payment,freeze,thaw,recoveryProgram,continuation);throw new InvalidOperationException("Near body without near source collision accepted");}catch(ArgumentException){bodyRefusals++;}
                         }
@@ -793,9 +797,9 @@ static class NativeRootCheck
                         for(int j=0;j<hd.Length;j++){var h=nr.HitDefs[j];var q=hd[j];Check(h.Attr==N(q,"attr")&&h.HitFlag==N(q,"hitflag")&&h.GuardFlag==N(q,"guardflag")&&h.Damage==N(q,"damage")&&h.GuardDamage==N(q,"guardDamage")&&h.GetPower==N(q,"getpower")&&h.GivePower==N(q,"givepower")&&h.Pause.SequenceEqual(V(q,"pause"))&&h.GuardPause.SequenceEqual(V(q,"guardPause"))&&h.GroundType==N(q,"type")&&h.Slide==N(q,"slide")&&h.HitTime==N(q,"hitTime")&&h.GroundVel.SequenceEqual(FV(q,"groundVel"))&&h.AirVel.SequenceEqual(FV(q,"airVel"))&&h.Id==N(q,"hitid")&&N(q,"v28")==1,note+" actual evaluated HitDef payload "+JsonSerializer.Serialize(h)+" "+q);normalHitDefs++;}
                         Check(nr.Draws.Select(x=>(ss,id,x.Before,x.After)).SequenceEqual(tick.PosDraws.Where(x=>x.Seat==ss&&x.Actor==id)),note+" actual positive RNG");
                         Check(nr.Sounds.Select(x=>(nr.Before.State,"sound",x.Group,x.Sample)).SequenceEqual(tick.PosEvents.Where(x=>x.Seat==ss&&x.Actor==id).Select(x=>(x.State,x.Kind,x.Value,x.Extra))),note+" actual logical sound requests");
-                        normalPasses++;normalDraws+=nr.Draws.Length;normalSounds+=nr.Sounds.Length;if(priorCursor.State!=200&&(!nearBody||priorCursor.State!=205))normalEntries++;if(nr.Returned)normalReturns++;
+                        normalPasses++;normalDraws+=nr.Draws.Length;normalSounds+=nr.Sounds.Length;if(priorCursor.State!=200&&(!nearBody||priorCursor.State!=205)&&(!kickBody||priorCursor.State!=235))normalEntries++;if(nr.Returned)normalReturns++;
                     }
-                    if(g.Contact is {Paid:true} pc&&pc.ReceiverSeat==ss&&(!recovery||(!nearBody&&(t<332||continuation&&t is >=362 and <375))||nearBody&&t-pc.Tick is >=1 and <=13)){var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");Check(N(p0,"state")==5000&&N(p0,"anim")==5000&&N(p0,"time")==priorCursor.Time&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" source receiver body and unchanged bank");}
+                    if(g.Contact is {Paid:true} pc&&pc.ReceiverSeat==ss&&(!recovery||(!nearBody&&(t<332||continuation&&t is >=362 and <375))||nearBody&&t-pc.Tick is >=1 and <=13)){var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");Check(N(p0,"state")==5000&&N(p0,"anim")== (pc.ReceiverGroundType==2?5010:5000)&&N(p0,"time")==priorCursor.Time&&pass.Negative1.Bank.Vars.SequenceEqual(V(p0,"vars"))&&pass.Negative1.Bank.Floats.SequenceEqual(FV(p0,"floats")),note+" source receiver body and unchanged bank");}
                     if(pass.Recovery is {} rr){
                         var p0=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
                         Check(rr.Body.State==N(p0,"state")&&rr.Seed==N(p0,"seed"),note+" native recovery transfer and RNG");

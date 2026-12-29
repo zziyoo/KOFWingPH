@@ -136,11 +136,11 @@ public sealed class SourceOrderedActorQueue
         Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id),"Duplicate source negative phase.");
         var r=_program.RunNegative(this,a,hitpause,earlyTransfer);_negativeVisited.Add(id);return r;
     }
-    internal SourceOrderedNegativeResult NegativeSelectedLight(int id,int state,bool near)
+    internal SourceOrderedNegativeResult NegativeSelectedLight(int id,int state,bool near,bool kick=false)
     {
         var a=Current(id);
-        Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id)&&SourceOpeningNormalProgram.IsLightState(state,near),"Unproved source-selected normal phase.");
-        var result=_program.RunNegative(this,a,false,state,nearLight:near);_negativeVisited.Add(id);return result;
+        Require(!_negativeVisited.Contains(id)&&!_bodyVisited.Contains(id)&&SourceOpeningNormalProgram.IsLightState(state,near,kick),"Unproved source-selected normal phase.");
+        var result=_program.RunNegative(this,a,false,state,nearLight:near,kickLight:kick);_negativeVisited.Add(id);return result;
     }
     internal SourceOrderedNegativeResult NegativeOrdered(int id,Action<SourceOrderedActor?> between,bool hitpause=false)
     {

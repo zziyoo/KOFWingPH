@@ -163,9 +163,9 @@ public sealed class SourceOrderedDetectorProgram
     }
     private bool Fired(Row r,EvalContext c)=>r.All.EnumerateArray().All(e=>Eval(e,c)!=0)
       &&r.Groups.EnumerateArray().Any(g=>g.EnumerateArray().All(e=>Eval(e,c)!=0));
-    internal SourceOrderedNegativeResult RunNegative(SourceOrderedActorQueue q,SourceOrderedActor caller,bool hitpause,int? earlyTransfer,Action<SourceOrderedActor?>? between=null,bool nearLight=false)
+    internal SourceOrderedNegativeResult RunNegative(SourceOrderedActorQueue q,SourceOrderedActor caller,bool hitpause,int? earlyTransfer,Action<SourceOrderedActor?>? between=null,bool nearLight=false,bool kickLight=false)
     {
-        Need(q.OwnsSource(caller.Seat)&&caller.Key0&&!caller.Marked&&(earlyTransfer==null||SourceOpeningNormalProgram.IsLightState(earlyTransfer.Value,nearLight)),"Unproved negative entry.");
+        Need(q.OwnsSource(caller.Seat)&&caller.Key0&&!caller.Marked&&(earlyTransfer==null||SourceOpeningNormalProgram.IsLightState(earlyTransfer.Value,nearLight,kickLight)),"Unproved negative entry.");
         if(earlyTransfer.HasValue)
         {
             Need(caller.Slot==0&&caller.Var59==-1&&!hitpause,"Unproved earlier normal transfer.");

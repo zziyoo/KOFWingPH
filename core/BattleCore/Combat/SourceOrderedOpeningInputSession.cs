@@ -61,6 +61,7 @@ public sealed class SourceOrderedOpeningInputSession
     internal bool WalkLinked=>_persistent?.Walk!=null;
     internal bool NormalLinked=>_persistent?.Normal!=null;
     internal bool NearNormalLinked=>_persistent?.Normal?.NearLightLinked==true;
+    internal bool KickNormalLinked=>_persistent?.Normal?.KickLightLinked==true;
     internal bool OwnsNormal(int state)=>_persistent?.Normal?.OwnsState(state)==true;
     private bool Shared=>_persistent?.Shared==true;
     private int Seed(int observed)=>_persistent?.RequireSeed(observed)??observed;
@@ -224,7 +225,7 @@ public sealed class SourceOrderedOpeningInputSession
         }
         Need(Shared||facts.PeerAuthor=="TightRiam"&&facts.PeerMarker78441==null,"Unproved external peer -3 domain.");
         if(Shared){var peer=Peer(facts.Seat);Need(facts.PeerAuthor=="ikaruga"&&facts.PeerState==peer.State&&facts.P2State==peer.State,"Observed -3 peer differs from owned mirror.");facts=facts with {Seed=Seed(facts.Seed),PeerState=peer.State,P2State=peer.State};}
-        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked,RecoveryLinked,NearNormalLinked);
+        var result=program.Run(facts,WalkLinked,NormalLinked,PaymentLinked,ThawLinked,RecoveryLinked,NearNormalLinked,KickNormalLinked);
         _persistent?.CommitSeed(result.Seed);
         var internalResult=result with {Bank=new((int[])result.Bank.Vars.Clone(),(float[])result.Bank.Floats.Clone())};
         _negative3.Add(id,internalResult);
