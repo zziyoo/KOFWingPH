@@ -1,0 +1,77 @@
+; Synthetic test commands and controllers for a reviewed NewKOF variant.
+[Command]
+name = "wave"
+command = a
+time = 1
+
+[Command]
+name = "respond"
+command = y
+time = 1
+
+[Statedef -1]
+[State -1, wave]
+type = ChangeState
+triggerall = command = "wave"
+trigger1 = ctrl
+trigger1 = statetype = S
+value = 200
+[State -1, respond]
+type = ChangeState
+triggerall = command = "respond"
+trigger1 = ctrl
+trigger1 = statetype = S
+value = 210
+
+[Statedef 200]
+type = S
+movetype = A
+physics = N
+anim = 200
+ctrl = 0
+poweradd = 20
+velset = 0,0
+[State 200, wave]
+type = Projectile
+trigger1 = animelem = 2
+attr = S, SP
+projid = 9
+projanim = 300
+projremovetime = 90
+projhits = 1
+projremove = 1
+velocity = 6,0
+offset = 39,-60
+edgebound = 40
+damage = 40,3
+guardflag = MA
+pausetime = 0,3
+guard.pausetime = 0,2
+ground.hittime = 12
+guard.hittime = 8
+ground.velocity = -3
+guard.velocity = -2
+getpower = 30,10
+givepower = 12,8
+[State 200, finish]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0
+
+[Statedef 210]
+type = S
+movetype = A
+physics = N
+anim = 210
+ctrl = 0
+velset = 0,0
+[State 210, projectile response]
+type = ReversalDef
+trigger1 = animelem = 2
+reversal.attr = SCA, AP
+pausetime = 0,0
+numhits = 0
+[State 210, finish]
+type = ChangeState
+trigger1 = animtime = 0
+value = 0

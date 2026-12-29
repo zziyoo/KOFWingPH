@@ -27,7 +27,7 @@ internal static class ReplayV29
             "SourceGameTimeBase", "TargetAcquisitions", "SourceTargets", "SourceTargetedBy",
             "SourceTargetRoundSerial", "SourceTargetSelection"],
         [typeof(LaunchReactionProfile)] = ["GroundSlam"],
-        [typeof(ProjectileState)] = ["IsHelperReturn"],
+        [typeof(ProjectileState)] = ["IsHelperReturn", "ReflectionDamageUnits", "IsUnscaledEntitySample"],
         [typeof(FighterState)] = [
             "ReflectionHelper", "PendingReturn", "StrikeSequence", "SequenceReaction", "Var9Latch",
             "HitContext", "RootReversal", "SourceLiteral", "SourceAction", "SourceAttackSamples",
@@ -120,7 +120,8 @@ internal static class ReplayV29
                 "<ObjectContacts>k__BackingField" => extension is IReadOnlyList<SourceObjectContact> { Count: 0 },
                 "<TargetAcquisitions>k__BackingField" when value is BattleStepResult =>
                     extension is IReadOnlyList<TargetAcquisition> { Count: 0 },
-                "<IsHelperReturn>k__BackingField" or "<Var9Latch>k__BackingField" or
+                "<IsHelperReturn>k__BackingField" or "<IsUnscaledEntitySample>k__BackingField" or
+                "<Var9Latch>k__BackingField" or
                 "<BufferSourceCommandsThisTick>k__BackingField" or "<SourceVelocitySet>k__BackingField" =>
                     extension is false,
                 "<EndCommandBufferFrames>k__BackingField" or "<LastHitContactEpoch>k__BackingField" =>

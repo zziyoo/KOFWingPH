@@ -39,11 +39,28 @@ public readonly record struct ProjectileState(
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool IsHelperReturn { get; init; }
 
+    /// <summary>Only the latest Reflect window's non-unit hit multiplier, in millionths.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ReflectionDamageUnits { get; init; }
+
+    /// <summary>Fractional entity rules need the pre-scale sample to preserve HitDef rounding.
+    /// Absent on spawn latches and older snapshots, whose payload already includes BaseScale.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsUnscaledEntitySample { get; init; }
+
     /// <summary>Resource and combat definition origin stays fixed when hit ownership changes.</summary>
     public int DefinitionOwner => DefinitionOwnerFighterId ?? OwnerFighterId;
     /// <summary>校验基本不变式（非法实体不允许进入快照）。</summary>
     public void Validate()
     {
+        if ((ReflectionDamageUnits.HasValue || IsUnscaledEntitySample) && (IsHelperReturn || ReflectionCount == 0 ||
+            (DefinitionOwner == OwnerFighterId) != (ReflectionCount % 2 == 0)))
+            throw new InvalidOperationException("Invalid reflected projectile ownership.");
+        if (IsUnscaledEntitySample && (SpawnFacing is null || DynamicDamagePayload is null or > 1_000_000))
+            throw new InvalidOperationException("Invalid unscaled projectile damage sample.");
+        if (ReflectionDamageUnits is { } scale && (scale == Combat.FighterDefinition.MultiplierScale ||
+            !Combat.FighterDefinition.IsValidDamageMultiplier(scale / (decimal)Combat.FighterDefinition.MultiplierScale)))
+            throw new InvalidOperationException("Invalid reflected damage multiplier.");
         if (IsHelperReturn && (DefinitionOwnerFighterId != OwnerFighterId || ReflectionCount != 1 ||
             SpawnFacing is null || Reversed || HasContact || EntityHitstopRemainingFrames != 0 ||
             RemainingClashHits is not null || VelocityY != FixedPoint.Zero ||

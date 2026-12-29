@@ -852,6 +852,9 @@ public sealed class MoveAirMotionDto
 
 public sealed class MoveReversalDto
 {
+    [JsonPropertyName("reflectionDamageMultiplier")]
+    public JsonElement ReflectionDamageMultiplier { get; set; }
+
     [JsonPropertyName("projectileResponse")]
     public string? ProjectileResponse { get; set; }
     [JsonPropertyName("firstFrame")]
@@ -1309,6 +1312,14 @@ public sealed class ReflectionHelperDto
 
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("sourceProjectileId")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourceProjectileId { get; set; }
+
+    [JsonPropertyName("spawnWhenEmpty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpawnWhenEmpty { get; set; }
+
     [JsonPropertyName("reflectionHelper")]
     public ReflectionHelperDto? ReflectionHelper { get; set; }
     [JsonPropertyName("interaction")]
@@ -1344,6 +1355,10 @@ public sealed class ProjectileDto
 
 public sealed class ProjectileInteractionDto
 {
+    [JsonPropertyName("clashHitbox")]
+    public HurtboxDto? ClashHitbox { get; set; }
+    [JsonPropertyName("maxReflections")]
+    public int? MaxReflections { get; set; }
     [JsonPropertyName("freezeDuringSuperPause")]
     public bool FreezeDuringSuperPause { get; set; }
     [JsonPropertyName("reflectable")]
