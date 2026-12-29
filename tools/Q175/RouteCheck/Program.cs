@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool thirdScan=args.Length==22 && args[14]=="--third-scan";
+bool activeIntercept=args.Length==22 && args[14]=="--active-intercept";
+bool thirdScan=activeIntercept || args.Length==22 && args[14]=="--third-scan";
 bool walkIntercept=thirdScan || args.Length==22 && args[14]=="--walk-intercept";
 bool runWhiff=walkIntercept || args.Length==22 && args[14]=="--run-whiff";
 bool airBrake=runWhiff || args.Length==22 && args[14]=="--air-brake";
@@ -19,7 +20,7 @@ bool fullControl=neutral || args.Length==18 && args[14]=="--guard-motion";
 bool walks=fullControl || args.Length==18 && args[14]=="--guard-walk";
 bool retake=walks || args.Length==17 && args[14]=="--guard-retake";
 bool guardStart=retake || args.Length==17 && args[14]=="--guard-start";
-var contacts=thirdScan?ContactCase.ThirdScan:walkIntercept?ContactCase.WalkIntercept:runWhiff?ContactCase.RunWhiff:airBrake?ContactCase.AirBrake:airPush?ContactCase.AirPush:intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
+var contacts=activeIntercept?ContactCase.ActiveIntercept:thirdScan?ContactCase.ThirdScan:walkIntercept?ContactCase.WalkIntercept:runWhiff?ContactCase.RunWhiff:airBrake?ContactCase.AirBrake:airPush?ContactCase.AirPush:intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
 bool contactRelease=guardStart || args.Length==17 && args[14]=="--contact-release";
 bool standing=contactRelease || args.Length==17 && args[14]=="--standing";
 var replies=standing?ReversalCase.Standing:ReversalCase.All;
@@ -27,7 +28,7 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan/--active-intercept RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
 var system=reversals?File.ReadAllBytes(args[^2]):[];
 var retreat=walks?File.ReadAllBytes(args[15]):[];
 var airContact=pursuit?File.ReadAllBytes(args[16]):[];
@@ -37,7 +38,9 @@ var interceptSource=intercepts?File.ReadAllBytes(args[19]):[];
 var p=args.SkipLast(intercepts?8:airReplies?7:closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=thirdScan && routes?SourceActualNeutralProgram.ParseThirdScanSession(
+    var (a,b)=activeIntercept && routes?SourceActualNeutralProgram.ParseActiveInterceptSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
+        :activeIntercept || thirdScan && routes?SourceActualNeutralProgram.ParseThirdScanSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
         :thirdScan || walkIntercept && routes?SourceActualNeutralProgram.ParseWalkInterceptSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
@@ -361,6 +364,13 @@ if(walks)
                                             p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
                                             system,retreat,airContact,choices,replySource,interceptSource);
                                         Reject(()=>BattleSimulation.ForActualMixedSession(latest,extended,new(-600,600,0,34)));
+                                        if(activeIntercept)
+                                        {
+                                            var (_,activeRunner)=SourceActualNeutralProgram.ParseActiveInterceptSession(
+                                                p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
+                                                system,retreat,airContact,choices,replySource,interceptSource);
+                                            Reject(()=>BattleSimulation.ForActualMixedSession(latest,activeRunner,new(-600,600,0,34)));
+                                        }
                                     }
                                 }
                             }
@@ -424,7 +434,7 @@ try
     bool airHit=closePursuit?name is not ("outside" or "ground" or "landed") &&
         !(seat==1 && name is "split" or "delay"):pursuit && name is "early" or "held" or "opening" or "near" or "last";
     bool misses=!thirdScan && runWhiff && contactCase!.Plan.Second>=0;
-    int red=thirdScan?686:walkIntercept?(name=="ff-carry"?695:685):runWhiff?contactCase!.FirstForward:airBrake?contactCase!.RunUntil:airPush?name switch
+    int red=activeIntercept?687:thirdScan?686:walkIntercept?(name=="ff-carry"?695:685):runWhiff?contactCase!.FirstForward:airBrake?contactCase!.RunUntil:airPush?name switch
     {
         "edge" or "mid" or "push" or "cross"=>684,
         "double" or "shift" or "brake"=>694,
@@ -464,6 +474,8 @@ try
     var lift=Rows("LIFT");
     var order=Events("ORDER");
     bool missedGround=thirdScan && !order[802].Any();
+    // The observer only classifies assertions. Keys and Step never read it.
+    bool emptyReply=activeIntercept && !Enumerable.Range(684,36).Any(t=>order[t].Any());
     var push=Events("PUSH");
     var lowHit=Events("LOW");
     var activeCommands=Events("ACTIVE");
@@ -532,6 +544,23 @@ try
                         Reject(()=>sim.Step(s,Edge(InputBits.LightPunch|back)));
                         Reject(()=>sim.Step(s,Edge(InputBits.LightKick)));
                     }
+                    if(activeIntercept && name=="ff-four" && t==677)
+                    {
+                        foreach(var (first,second,length,stop) in new[]{
+                            (677,688,8,687),(678,689,7,688),(682,690,7,689),(685,689,7,685),
+                            (682,688,7,695),(682,689,6,695),(682,688,9,696),(682,689,11,699)})
+                        {
+                            var branch=s;
+                            var sample=contactCase! with{FirstForward=first,RunAt=second,RunUntil=second+length};
+                            for(int j=t;j<stop;j++)branch=sim.Step(branch,sample.Keys(j,seat)).State;
+                            Reject(()=>sim.Step(branch,sample.Keys(stop,seat)));
+                        }
+                    }
+                    if(activeIntercept && t==contactCase!.Plan.Start+contactCase.Plan.Steps)
+                    {
+                        Reject(()=>sim.Step(s,Edge(InputBits.LightPunch)));
+                        Check(before.SequenceEqual(BattleCheckpoint.Write(s)),"unproved X published");
+                    }
                     if(thirdScan && name=="ff-more" && t==676)
                     {
                         // Expired prefix, later starts, short hold, continuing
@@ -559,13 +588,14 @@ try
                         var choice=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence!.Last!;
                         void WrongOrigin(SourceNormalChoice edit)=>Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{
                             Chain=c.Chain! with{Sequence=c.Chain!.Sequence! with{Last=edit}}}),input));
+                        if(activeIntercept)WrongOrigin(choice with{State=choice.State==205?200:205});
                         WrongOrigin(choice with{AttackerX=choice.AttackerX^1u});
                         WrongOrigin(choice with{DefenderX=choice.DefenderX^1u});
                         WrongOrigin(choice with{IdleAirTime=choice.IdleAirTime-1});
                         WrongOrigin(choice with{Motion=choice.Motion! with{Time=choice.Motion!.Time-1}});
                         WrongOrigin(choice with{Motion=choice.Motion! with{Forward=choice.Motion!.Forward+1,Time=choice.Motion.Time-1}});
                     }
-                    if(thirdScan && t==860 && !missedGround)
+                    if(thirdScan && t==860 && !missedGround && !emptyReply)
                         Reject(()=>sim.Step(s,Edge(0,InputBits.LightPunch)));
                     if(walkIntercept && name=="ff-expired" && t==673)
                     {
@@ -626,7 +656,7 @@ try
                                 {Power:204,Health:907},"threshold payment");
                         }
                         int delta=t-contactCase!.RunAt;
-                        if(delta==7 && !(walkIntercept && misses))Reject(()=>sim.Step(s,Edge(0)));
+                        if(delta==(activeIntercept && contactCase.RunAt==689?6:7) && !(walkIntercept && misses))Reject(()=>sim.Step(s,Edge(0)));
                         if(delta==10)
                         {
                             // A renewed forward edge or a counter-punch can change
@@ -721,6 +751,18 @@ try
                         void Replace(SourceReplyRun? value)=>Change(attack with{Run=value});
                         if(runWhiff && sprint.Far is {} buffer)
                         {
+                            if(activeIntercept && (t==sprint.Second+1 || t is 696 or 698 or 702 or 800))
+                            {
+                                Replace(sprint with{Far=buffer with{ActiveTick=buffer.ActiveTick==1?2:1}});
+                                Replace(sprint with{Second=sprint.Second-1});
+                                Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                                    Sequence=c.Chain!.Sequence! with{CanActiveIntercept=false}}}),input));
+                                if(sprint.Body is {} pose)
+                                {
+                                    Replace(sprint with{Body=pose with{X=pose.X^1u}});
+                                    Replace(sprint with{Body=pose with{Time=pose.Time+1}});
+                                }
+                            }
                             if(t==sprint.First+1 || t==sprint.Second+1 || t==800)
                             {
                                 if(walkIntercept)
@@ -1322,7 +1364,28 @@ try
                                 prefix.Clock.Timer==t-running.First,"pending FF during startup");
                         if(thirdScan && t==contactCase.RunAt)
                             Check(running.Second==t && prefix.LateStart && !prefix.Walking && me.Root.State==600,
-                                "last startup edge");
+                                "buffered edge");
+                        if(activeIntercept && t==contactCase.RunAt)
+                            Check(prefix.ActiveTick==age-3 && age is 4 or 5 &&
+                                strike600[t].Any() && me.Root.Pursuit!.Hit!.Reply!.Attack!=null,
+                                "run entered on a live aerial element");
+                        if(emptyReply && t>=697 && t<=702)
+                        {
+                            Check(action.Attack==null && received==null && !order[t].Any() &&
+                                me.Root.ContactFreeze==0 && me.Root.State==(t<701?52:0) &&
+                                peer.State==(t<699?100:t<702?101:0),"continued empty approach");
+                            if(t==699)
+                                Check(body[t].Contains($"{id}/100/20/10/100/false") &&
+                                    late[t].Contains($"{id}/101/100/0/101/true") &&
+                                    requests.Count(x=>x.Seat==1-seat && x.Aux?.Kind=="stopsnd")==1,
+                                    "brake without threat");
+                            if(peer.State==101)
+                                Check(peer.VelocityX==0 && peer.AirTime==peer.Time &&
+                                    exitMotion[t].Contains($"{id}/101/100/{peer.Time-1}/101/{peer.Time-4}/1/1/true/false"),
+                                    "authored idle brake");
+                            if(t==702)Check(prefix.Returned==t && peer is {PreviousState:101,Time:1,AirTime:1} &&
+                                body[t].Contains($"{id}/101/100/3/101/true"),"idle after brake");
+                        }
                         if(walkIntercept && misses && t>=running.Second && running.Second>=0)
                         {
                             bool held=t<contactCase.RunUntil;
@@ -1497,7 +1560,19 @@ try
             var receiver=s.Fighter(1-seat);
             var h=attacker.SourceActualNeutralHost!;
             var entry=h.PublicRound!.Cast!.Chain!.Sequence!.Last!;
-            Check(entry.Frame==800 && entry.Attacker==seat && entry.State==200 &&
+            int bodyDistance=(int)(h.Root.Facing*(BitConverter.UInt32BitsToSingle(entry.DefenderX)-
+                BitConverter.UInt32BitsToSingle(entry.AttackerX))-16-18);
+            if(activeIntercept && t==800)
+            {
+                Check(ranges[t].SequenceEqual([$"{56+seat}/0/1/{entry.AttackerX:x8}/{entry.DefenderX:x8}/16/18/{bodyDistance}"]) &&
+                    chosen[t].Contains($"{56+seat}/{entry.State}/{attacker.Power}") &&
+                    requests.Count(x=>x.Kind=="start" && x.State==entry.State && x.Seat==seat)==1,
+                    "standing distance and selected source body");
+            }
+            if(activeIntercept && t==803 && !missedGround)
+                Check(result.Events.Single(e=>e.Type==BattleEventType.Hit).MoveId=="source-state-"+entry.State,
+                    "standing payment owner");
+            Check(entry.Frame==800 && entry.Attacker==seat && entry.State==(activeIntercept && bodyDistance<18?205:200) &&
                 entry.Motion?.Forward==contactCase!.Plan.Start+contactCase.Plan.Steps-1 &&
                 h.Root.PositionX==entry.AttackerX,"recovered far punch");
             if(missedGround)
@@ -1511,7 +1586,7 @@ try
             var k=s.Fighter(seat);var other=s.Fighter(1-seat);
             Check(s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0) &&
                 k.Health==(airHit?970:contactCase.Hit?975:1000),"return after contact");
-            if(misses)Check(k.Power==41 && other.Power==192 && other.Health==927,"no aerial settlement");
+            if(misses || emptyReply)Check(k.Power==41 && other.Power==192 && other.Health==927,"no aerial settlement");
             else if(intercepts)Check(k.Power==(contactCase.Brake?48:55) && other.Power==(contactCase.Brake?198:204) &&
                 other.Health==(contactCase.Brake?927:907),"aerial payment");
             else if(walks && reply==null)Check(k.Power==(airHit?41:23) && other.Power==(airHit?192:171) && other.Health==927,"block paid once");
@@ -1894,7 +1969,10 @@ try
                 completed.Select(x=>x.Press).SequenceEqual(plan.Jumps)) &&
             completed.All(x=>x.Land==x.Press+18 && x.Y==0 && x.Vy==0) &&
             final.Route is {Dash:null,Reversal:{Return:610,Press:-1}} &&
-            final.First is {Damage:0,Paid:true} && (missedGround?
+            final.First is {Damage:0,Paid:true} && (emptyReply?
+            !missedGround && paid==4 && blocked==1 && k.Health==970 && k.Power==57 &&
+            other.Health==904 && other.Power==205:
+            missedGround?
             blocked==1 && other.Health==907 && (plan.Plan.Second<0?
                 paid==4 && k.Health==970 && k.Power==55 && other.Power==204:
                 paid==5 && k.Health==940 && k.Power==73 && other.Power==225):
@@ -1954,6 +2032,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(activeIntercept)
+{
+    Check(steps==30080 && hits==136 && blocks==32 && keyChecks==8320 && pushes==0,"active scan totals");
+    Console.WriteLine($"Q211 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks} taps={tapChecks}");
+    return;
+}
 if(thirdScan)
 {
     Check(steps==26320 && hits==134 && blocks==28 && keyChecks==7280 && pushes==0,"third scan totals");

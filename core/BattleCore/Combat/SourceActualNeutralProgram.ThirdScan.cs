@@ -17,6 +17,18 @@ public sealed partial class SourceActualNeutralProgram
         return (flyer,runner);
     }
 
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseActiveInterceptSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
+    {
+        var (flyer,runner)=ParseThirdScanSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        runner._launch!.Intercept!.ActiveIntercept=true;
+        return (flyer,runner);
+    }
+
     // A missed X has no payment. Bind its origin to the same independently
     // reconstructed approach as a hit, even after another root has acted.
     // CheckSelections then re-evaluates each active box against this idle AIR.
@@ -24,8 +36,11 @@ public sealed partial class SourceActualNeutralProgram
         SourceNeutralMotion motion,SourceActualNeutralFrame fighter)
     {
         if(motion.End<0 || fighter.Pursuit?.Run is not {Far.LateStart:true} run)return;
-        if(run.Impact is not {Paid:true,Blocked:false,Returned:>=0} impact || run.Body is not {State:0} idle ||
-           impact.Returned>=motion.End || run.Push!=null || fighter.Pursuit.Hit?.Pose is not {State:0} landing)
+        bool active=HasActiveIntercept && run.Far.ActiveTick>0;
+        bool missed=active && run.Impact==null && run.Body is {Previous:101} &&
+            run.Far.Returned>=0 && run.Release is {BackFrom:-1};
+        if(!missed && run.Impact is not {Paid:true,Blocked:false,Returned:>=0} || run.Body is not {State:0} idle ||
+           run.Returned>=motion.End || run.Push!=null || fighter.Pursuit.Hit?.Pose is not {State:0} landing)
             throw new ArgumentException("Unresolved pursuit before walk.");
         var first=sequence.Last;
         if(first==null || first.Frame<motion.End)return;
@@ -36,13 +51,13 @@ public sealed partial class SourceActualNeutralProgram
             first=prior;
         }
         if(first.Motion is not {VelocityX:0,Command:null} edge || edge.Back!=motion.LastBack ||
-           first.Attacker!=Seat(fighter) || first.State!=AttackState || first.DefenderX!=idle.X ||
+           first.Attacker!=Seat(fighter) || first.DefenderX!=idle.X ||
            edge.Forward<motion.End || first.Frame-edge.Forward-1!=edge.Time ||
            edge.Time<=SourceWalkRelease.CoastLimit || first.Frame>=SourceLaunch.RouteLimit)
             throw new ArgumentException("Unverified standing follow-up.");
 
         int air=1;
-        for(int t=impact.Returned;t<first.Frame;t++)
+        for(int t=run.Returned;t<first.Frame;t++)
             air=1+(air>=peer.Duration(0)?peer._walk.LoopStartTick(0)??0:air);
         uint x=landing.X;
         void Advance(uint dx)=>x=SourceFloat32.Add(x,fighter.Facing==1?dx:SourceFloat32.Negate(dx));
@@ -65,8 +80,10 @@ public sealed partial class SourceActualNeutralProgram
             Advance(coast.LocalDisplacementX);
             v=coast.VelocityAfterX;
         }
-        if(x!=first.AttackerX || v!=edge.VelocityX || air!=first.IdleAirTime ||
-           fighter.Facing*(F(idle.X)-F(x))<SourceFront+peer.SourceFront)
+        float gap=fighter.Facing*(F(idle.X)-F(x));
+        var selected=active?AtDistance(gap,peer):this;
+        if(first.State!=selected.AttackState || x!=first.AttackerX || v!=edge.VelocityX ||
+           air!=first.IdleAirTime || gap<SourceFront+peer.SourceFront)
             throw new ArgumentException("Invalid recovered standing origin.");
     }
 }

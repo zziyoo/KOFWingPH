@@ -131,6 +131,25 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         Catch(n,684,685,685+duration) with{FirstForward=first,FirstLength=length,Plan=(735,7,800,hit?-1:860)};
     private static ContactCase ApproachAfterPunch(int n,int first,int second,int duration,int steps,bool answer)=>
         Catch(n,684,second,second+duration) with{FirstForward=first,Plan=(735,steps,800,answer?860:-1)};
+    internal static readonly Dictionary<string,ContactCase> ActiveIntercept=new()
+    {
+        ["ff-four"]=ApproachAfterPunch(0,682,688,8,10,false),
+        ["ff-reply"]=ApproachAfterPunch(0,682,688,8,10,true),
+        ["ff-shorter"]=ApproachAfterPunch(0,678,688,8,13,false),
+        ["ff-far"]=ApproachAfterPunch(0,679,688,8,14,false),
+        ["ff-advance"]=ApproachAfterPunch(1,684,688,8,13,false),
+        ["ff-closer"]=ApproachAfterPunch(5,682,688,8,10,false),
+        ["ff-five"]=ApproachAfterPunch(0,682,689,7,10,false),
+        ["ff-edge"]=ApproachAfterPunch(0,679,689,7,10,false),
+        ["ff-near"]=ApproachAfterPunch(0,680,689,8,8,false),
+        ["ff-outside"]=ApproachAfterPunch(0,682,689,8,7,false),
+        ["ff-hold"]=ApproachAfterPunch(0,684,689,9,10,false),
+        ["ff-stop"]=ApproachAfterPunch(0,682,689,10,10,false),
+        ["ff-step"]=ApproachAfterPunch(1,682,689,7,10,false),
+        ["ff-step2"]=ApproachAfterPunch(2,682,689,7,10,false),
+        ["ff-step3"]=ApproachAfterPunch(3,682,689,7,10,false),
+        ["ff-step5"]=ApproachAfterPunch(5,682,689,7,10,false),
+    };
     internal static readonly Dictionary<string,ContactCase> ThirdScan=new()
     {
         ["ff-more"]=ApproachAfterPunch(0,682,687,9,10,false),

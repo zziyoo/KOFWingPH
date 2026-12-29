@@ -14,10 +14,15 @@ public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTap
     public bool Walking {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LateStart {get;init;}
+    // One-based sample within the first live reply cell when FF completes.
+    // This is recovered from the command and AIR cursors on every restore.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int ActiveTick {get;init;}
 }
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasActiveIntercept=>_launch?.Intercept?.ActiveIntercept==true;
     internal bool HasThirdScan=>_launch?.Intercept?.ThirdScan==true;
     internal bool HasWalkIntercept=>_launch?.Intercept?.ExtendedScan==true;
     internal bool HasRunWhiff=>_launch?.Intercept?.FarEnabled==true;
@@ -39,6 +44,7 @@ public sealed partial class SourceActualNeutralProgram
         internal bool FarEnabled;
         internal bool ExtendedScan;
         internal bool ThirdScan;
+        internal bool ActiveIntercept;
 
         private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {
@@ -79,15 +85,19 @@ public sealed partial class SourceActualNeutralProgram
                         return before with{Second=frame,Far=prefix with{Clock=clock,Walking=!complete}};
                     if(ThirdScan && hit.Reply is {Active:true} reply && reply.Age==frame-reply.Press)
                     {
-                        // Only a still-live prefix may wait for the last startup
-                        // action. No buffering an expired direction into a walk.
+                        // Bound the observed scan window by the first live
+                        // cell. The command itself still needs both edges.
+                        // Neither the eventual overlap nor the run duration
+                        // is known when this choice is made.
                         var air=_fighter._launch!.Reply!.Geometry;
                         int firstBox=Array.FindIndex(air.Attack,boxes=>boxes.Length!=0);
                         int startup=air.Durations.Take(firstBox).Sum();
-                        if(!forward && clock.Pending==before.First && reply.Age+1<startup)
+                        int sample=reply.Age+1-startup;
+                        int last=ActiveIntercept && firstBox>=0?Math.Min(2,air.Durations[firstBox]):0;
+                        if(!forward && clock.Pending==before.First && sample<last)
                             return before with{Far=prefix with{Clock=clock}};
-                        if(forward && complete && reply.Age+1==startup)
-                            return before with{Second=frame,Far=prefix with{Clock=clock,LateStart=true}};
+                        if(forward && complete && sample>=0 && sample<=last)
+                            return before with{Second=frame,Far=prefix with{Clock=clock,LateStart=true,ActiveTick=sample}};
                     }
                     throw new ArgumentException("Unlinked post-punch edge.");
                 }
@@ -110,6 +120,14 @@ public sealed partial class SourceActualNeutralProgram
                     throw new ArgumentException("Unproved walk after FF expiry.");
                 return before with{Release=forward?null:new SourceRunRelease(frame),
                     Far=prefix with{Clock=clock,Returned=forward?-1:frame}};
+            }
+            if(ActiveIntercept && prefix.ActiveTick>0)
+            {
+                // For the later edge the same release arrives one action
+                // earlier in the run. Neither edge permits an extended hold.
+                if(forward && frame-before.Second>=Release)
+                    throw new ArgumentException("Unlinked active chase extension.");
+                return Brake.Sample(before,frame,Release,forward,false,releaseLead:1+prefix.ActiveTick);
             }
             if(forward && frame-before.Second>=Release && !(ExtendedScan && frame-before.Second==Release))
                 throw new ArgumentException("Continued far chase not linked.");

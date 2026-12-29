@@ -214,7 +214,12 @@ public sealed partial class SourceActualNeutralProgram
                     case "ChangeState":
                         // Up and longjump are excluded by the physical input domain.
                         if(op.GetProperty("value").GetString()!="101" || !brake)break;
-                        if(!threat || !noWalk)throw new ArgumentException("Unlinked brake without threat.");
+                        // An empty run can reach the authored brake after the
+                        // opponent has landed. No guard transfer is available.
+                        bool coasting=ActiveIntercept && run.Far is {ActiveTick:>0} &&
+                            run.Release is {BackFrom:-1} && run.Back<0 && run.Push==null;
+                        if(!noWalk || !threat && !coasting)
+                            throw new ArgumentException("Unlinked brake without threat.");
                         // 101 resets X velocity, regains control and has a finite
                         // AIR. The held Back enters 120 before collision.
                         if(Brake!=null)
@@ -241,6 +246,14 @@ public sealed partial class SourceActualNeutralProgram
         internal SourceReplyRun CheckContact(SourceReplyRun run,ref SourceAirImpact hit,int frame,int facing,ActualRunTrace? trace)
         {
             if(!run.Running || run.Impact!=null)return run;
+            // A run that started with active boxes can outlast the entire
+            // reply. Keep advancing 100 and the finite 101, but never use
+            // retired attack boxes against either grounded body.
+            if(ActiveIntercept && run.Far is {ActiveTick:>0} && run.Push==null && run.Back<0 &&
+               run.Body is {State:100 or 101} ground && hit.Reply is {Active:false} &&
+               (hit.Pose is {State:52,Previous:600} or {State:0,Previous:52}) &&
+               (F(hit.Pose.X)-F(ground.X))*facing>=_fighter.SourceFront+_runner.SourceFront)
+                return run;
             // Landing retires the aerial HitDef during physics, before
             // collision. A stationary brake may finish its last cell here.
             if(FarEnabled && run.Far!=null && run.Body is {State:101} stopped &&

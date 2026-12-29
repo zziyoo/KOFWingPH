@@ -47,11 +47,11 @@ public sealed partial class SourceActualNeutralProgram
                 .EnumerateArray().ToDictionary(row=>row[0].GetString()!,row=>row[1].GetString()!);
         }
 
-        internal SourceReplyRun Sample(SourceReplyRun run,int frame,int release,bool forward,bool back)
+        internal SourceReplyRun Sample(SourceReplyRun run,int frame,int release,bool forward,bool back,int releaseLead=2)
         {
             if(forward && run.Release==null)return run;
             int remaining=run.Second+release-frame;
-            if(forward || remaining is <0 or >2)
+            if(forward || remaining<0 || remaining>releaseLead)
                 throw new ArgumentException("Unproved release or renewed run.");
             var edge=run.Release??new SourceRunRelease(frame);
             if(!back)return run with{Release=edge};
