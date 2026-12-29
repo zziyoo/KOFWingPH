@@ -124,7 +124,16 @@ public sealed partial class SourceActualNeutralProgram
             last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,defender.AirTime,last){Motion=motion};
         }
         else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
-        cast=cast with{Chain=chain with{Sequence=chain.Sequence with{Last=last,Push=step.BodyPush}}};
+        var sequence=chain.Sequence with{Last=last,Push=step.BodyPush};
+        // Reject an unlinked origin on the button itself, before exposing
+        // the selection, its commands or requests to the session.
+        if((l || r) && sequence is {CanThirdScan:true,Neutral:{} journey})
+        {
+            var owner=(first.HasQuietSource?first:second)._standard!;
+            var peer=(first.HasQuietSource?second:first)._standard!;
+            owner.CheckFollowUp(peer,sequence,journey,first.HasQuietSource?a:b);
+        }
+        cast=cast with{Chain=chain with{Sequence=sequence}};
     }
 
     // Match each press with at most one actual contact. Misses must have no

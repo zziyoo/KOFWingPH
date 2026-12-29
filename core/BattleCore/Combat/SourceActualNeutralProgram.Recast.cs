@@ -52,6 +52,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var pass=new LaunchPass(peer._launch!,peer,owner,a.CompletedLaunch!,motion.Clock.Frame+1,new ActualRunTrace());
             pass.CheckMotion(motion,b,a);
+            if(owner.HasThirdScan)owner.CheckFollowUp(peer,chain.Sequence,motion,a);
         }
         var air=body.Air[2020];
         int duration=air.Sum();

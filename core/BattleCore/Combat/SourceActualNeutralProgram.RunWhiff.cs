@@ -12,10 +12,13 @@ public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTap
     // its own pending command clock separately from the spent first hold.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Walking {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LateStart {get;init;}
 }
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasThirdScan=>_launch?.Intercept?.ThirdScan==true;
     internal bool HasWalkIntercept=>_launch?.Intercept?.ExtendedScan==true;
     internal bool HasRunWhiff=>_launch?.Intercept?.FarEnabled==true;
 
@@ -35,6 +38,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         internal bool FarEnabled;
         internal bool ExtendedScan;
+        internal bool ThirdScan;
 
         private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {
@@ -67,13 +71,24 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 if(ExtendedScan && hit.Reply?.Press==ready-1)
                 {
-                    // Admit the first controlled scan and the next scan only.
-                    // An absent edge cannot turn into a deferred FF.
+                    // The existing two scans also permit a fresh walk after expiry.
                     if(frame==ready && !forward)
                         return before with{Far=prefix with{Clock=clock}};
                     if(forward && frame-ready is 0 or 1 && !prefix.Clock.Held &&
                        (complete || clock.Pending==frame && frame-before.First>Window))
                         return before with{Second=frame,Far=prefix with{Clock=clock,Walking=!complete}};
+                    if(ThirdScan && hit.Reply is {Active:true} reply && reply.Age==frame-reply.Press)
+                    {
+                        // Only a still-live prefix may wait for the last startup
+                        // action. No buffering an expired direction into a walk.
+                        var air=_fighter._launch!.Reply!.Geometry;
+                        int firstBox=Array.FindIndex(air.Attack,boxes=>boxes.Length!=0);
+                        int startup=air.Durations.Take(firstBox).Sum();
+                        if(!forward && clock.Pending==before.First && reply.Age+1<startup)
+                            return before with{Far=prefix with{Clock=clock}};
+                        if(forward && complete && reply.Age+1==startup)
+                            return before with{Second=frame,Far=prefix with{Clock=clock,LateStart=true}};
+                    }
                     throw new ArgumentException("Unlinked post-punch edge.");
                 }
                 if(frame!=ready || !complete || hit.Reply?.Press!=ready-1)
