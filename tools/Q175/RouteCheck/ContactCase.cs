@@ -32,6 +32,23 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
         ["safe"]=new(10,592,610,603,610,591)
     };
 
+    internal static Dictionary<string,ContactCase> Retakes {get;}=new()
+    {
+        ["expired"]=new(10,593,610,603,610,592),
+        ["later"]=new(10,593,610,604,610,592),
+        ["lock"]=new(10,593,609,603,609,592),
+        ["normal"]=new(10,593,611,603,611,592),
+        ["nine"]=new(9,593,610,603,610,592),
+        ["far"]=new(0,593,610,603,610,592),
+        ["held"]=new(10,597,610,603,610,592),
+        ["lift-edge"]=new(10,602,610,603,610,592),
+        ["expired-held"]=new(10,603,610,604,610,592),
+        ["tap"]=new(10,593,610,603,604,592),
+        ["slide"]=new(10,603,610,608,609,592),
+        ["keep"]=new(10,610,610,0,0,592),
+        ["outside"]=new(-9,593,0,0,0,592)
+    };
+
     internal bool Before=>Up==591;
     internal bool Hit=>Before || Start is 0 or 593;
     internal int ParentBoundary=>Start!=591?591:Retake==602?602:-1;

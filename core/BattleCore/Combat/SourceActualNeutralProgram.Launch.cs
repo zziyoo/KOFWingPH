@@ -707,6 +707,8 @@ public sealed partial class SourceActualNeutralProgram
                    a.State==202 && Data.First!=null || a.State==203 && Data.Second!=null)
                     throw new ArgumentException("Unverified directional impact.");
                 Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
+                    BackClock=entering && target.HasGuardRetake?
+                        Input.SourceDoubleTapClock.Begin(target.BackTapWindow,frame):null,
                     Reversal=guard && target.HasReversal?new():null,
                     Guard=guard?lib.Routes!.Impacts[a.State].Enter(lowBlock,d.Facing,GuardOrigin):null}};
             }

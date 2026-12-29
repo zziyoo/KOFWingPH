@@ -31,7 +31,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LowLibrary
     {
-        internal bool GuardEdges,Reversal,StandingReversal,ContactRelease,GuardStart;
+        internal bool GuardEdges,Reversal,StandingReversal,ContactRelease,GuardStart,GuardRetake;
         internal readonly int Site,Priority,MissingAge,MissingGroup,MissingIndex;
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
@@ -230,6 +230,8 @@ public sealed partial class SourceActualNeutralProgram
                     {
                         // Regular -1 sees the position before this action's
                         // guard slide. The nested -1 sees the return pose.
+                        if(Route.BackClock!=null && Route.BackGap?.Press==i && hit.Hit<=0)
+                            throw new ArgumentException("Re-press outside active guard stun.");
                         if(target.HasStandingReversal && Route.Reversal?.Press==i && hit.Reaction.State==151)
                             CheckLockedDistance(x,d.Facing);
                         var step=body.Step(hit,false,Route.DownAt(i),GuardOrigin);

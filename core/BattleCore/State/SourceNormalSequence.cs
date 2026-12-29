@@ -40,6 +40,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanContactRelease {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanGuardStart {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanGuardRetake {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -62,7 +64,9 @@ public sealed partial record SourceRecast
            {BackStep:false,GuardStart:-1,GuardSample:{State:0} struck} &&
            (approach.BackAfterHit ? h.LastBackFrame!=struck.Frame+1 : h.LastBackFrame>=launch!.Start))
             throw new ArgumentException("Unbound shake input.");
-        if(Sequence.CanGuardStart && !Sequence.CanContactRelease ||
+        if(Sequence.CanGuardRetake && !Sequence.CanGuardStart ||
+           !Sequence.CanGuardRetake && approach?.BackClock!=null ||
+           Sequence.CanGuardStart && !Sequence.CanContactRelease ||
            !Sequence.CanGuardStart && (approach?.GuardSample?.State==120 || approach?.BackAfterHit==true) ||
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))

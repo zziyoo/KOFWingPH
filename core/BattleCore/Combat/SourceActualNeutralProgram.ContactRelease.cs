@@ -58,8 +58,8 @@ public sealed partial class SourceActualNeutralProgram
         private bool RetakeOutsideWindow(int lift,int press)=>press-lift>target.BackTapWindow ||
             target.ExpiredGuardTap(Route,lift,press);
         private bool CanRetake()=>target.HasContactRelease && Route.BackGap==null &&
-            Route.GuardSample is {State:140} first && Route.Released==first.Frame &&
-            RetakeOutsideWindow(Route.Released,frame) && Route.Guard!=null;
+            (FreshGuardTap() || Route.GuardSample is {State:140} first && Route.Released==first.Frame &&
+                RetakeOutsideWindow(Route.Released,frame) && Route.Guard!=null);
 
         private bool ContactInput(ref SourceActualNeutralFrame d,HashSet<string> input)
         {

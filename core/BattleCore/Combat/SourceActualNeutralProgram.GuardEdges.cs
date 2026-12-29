@@ -34,8 +34,8 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(Route.Guard!=null)
             {
-                // Back can resume only as DB. Releasing Down a second
-                // time into plain Back could complete an unlinked B,B.
+                // A cardinal re-press needs a proven expired command.
+                // A diagonal return has its own continuous Down proof.
                 if(_back && !_down && (Route.Released>=0 || Route.DownGap!=null) && !CanRetake())
                     throw new ArgumentException("Unproved cardinal Back change.");
                 (int,SourceGuardGap?) Sample(bool held,int up,SourceGuardGap? gap)
@@ -93,9 +93,10 @@ public sealed partial class SourceActualNeutralProgram
             }
             Check(Route.Raised,Route.DownGap);
             Check(Route.Released,Route.BackGap);
+            bool sampled=CheckGuardTap(strike,last);
             if(standing)
             {
-                if(Route.DownGap!=null || Route.Raised!=-1 || Route.BackGap is {} repeated &&
+                if(Route.DownGap!=null || Route.Raised!=-1 || !sampled && Route.BackGap is {} repeated &&
                    (repeated.Lift!=strike || !RetakeOutsideWindow(repeated.Lift,repeated.Press)))
                     throw new ArgumentException("Unproved standing re-press.");
                 return;
