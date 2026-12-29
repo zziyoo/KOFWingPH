@@ -1,0 +1,192 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Bindings] schema=fresh p1.AB=O p1.CD=P
+[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpMenu] index=1
+[MvpMenu] index=2
+[MvpMenu] index=3
+[MvpMenu] index=4
+[MvpMenu] index=5
+[MvpScreen] PaletteEditor
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 1: Invalid or incompatible palette.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.LoadForm() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:57)
+       [4] void NewKOF.Game.PaletteEditor._Ready() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:47)
+       [5] bool Godot.Node.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:2660)
+       [6] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1845)
+       [7] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [8] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [9] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+       [10] void Godot.NativeInterop.NativeFuncs.godotsharp_method_bind_ptrcall(nint, nint, System.Void**, System.Void*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Godot.SourceGenerators.Internal/Godot.SourceGenerators.Internal.UnmanagedCallbacksGenerator/Godot.NativeInterop.NativeFuncs.generated.cs:380)
+       [11] void Godot.NativeCalls.godot_icall_3_912(nint, nint, nint, Godot.NativeInterop.godot_bool, int) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/NativeCalls.cs:8061)
+       [12] void Godot.Node.AddChild(Godot.Node, bool, Godot.Node+InternalMode) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:848)
+       [13] void NewKOF.Game.GameRoot.Rebuild() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:696)
+       [14] void NewKOF.Game.GameRoot.Go(NewKOF.Game.GameRoot+Screen) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:742)
+       [15] void NewKOF.Game.GameRoot.<MainItems>b__133_5() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:875)
+       [16] void NewKOF.Game.GameRoot.ConfirmMain() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:888)
+       [17] void NewKOF.Game.GameRoot.DispatchShellMenu(NewKOF.Game.MenuInput) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:571)
+       [18] void NewKOF.Game.GameRoot.DispatchMenu(System.Collections.Generic.IReadOnlyList`1[NewKOF.Game.MenuInput]) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:543)
+       [19] void NewKOF.Game.GameRoot._Process(double) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:484)
+       [20] bool Godot.Node.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:2654)
+       [21] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1845)
+       [22] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [23] bool NewKOF.Game.GameRoot.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.GameRoot_ScriptMethods.generated.cs:1620)
+       [24] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 3: 't' is an invalid start of a property name. Expected a '"'. LineNumber: 0 | BytePositionInLine: 1.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.LoadForm() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:57)
+       [4] void NewKOF.Game.PaletteEditor._Ready() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:47)
+       [5] bool Godot.Node.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:2660)
+       [6] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1845)
+       [7] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [8] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [9] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+       [10] void Godot.NativeInterop.NativeFuncs.godotsharp_method_bind_ptrcall(nint, nint, System.Void**, System.Void*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Godot.SourceGenerators.Internal/Godot.SourceGenerators.Internal.UnmanagedCallbacksGenerator/Godot.NativeInterop.NativeFuncs.generated.cs:380)
+       [11] void Godot.NativeCalls.godot_icall_3_912(nint, nint, nint, Godot.NativeInterop.godot_bool, int) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/NativeCalls.cs:8061)
+       [12] void Godot.Node.AddChild(Godot.Node, bool, Godot.Node+InternalMode) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:848)
+       [13] void NewKOF.Game.GameRoot.Rebuild() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:696)
+       [14] void NewKOF.Game.GameRoot.Go(NewKOF.Game.GameRoot+Screen) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:742)
+       [15] void NewKOF.Game.GameRoot.<MainItems>b__133_5() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:875)
+       [16] void NewKOF.Game.GameRoot.ConfirmMain() (D:\KOF-T5\src\scripts\Game\GameRoot.cs:888)
+       [17] void NewKOF.Game.GameRoot.DispatchShellMenu(NewKOF.Game.MenuInput) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:571)
+       [18] void NewKOF.Game.GameRoot.DispatchMenu(System.Collections.Generic.IReadOnlyList`1[NewKOF.Game.MenuInput]) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:543)
+       [19] void NewKOF.Game.GameRoot._Process(double) (D:\KOF-T5\src\scripts\Game\GameRoot.cs:484)
+       [20] bool Godot.Node.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:2654)
+       [21] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1845)
+       [22] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [23] bool NewKOF.Game.GameRoot.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.GameRoot_ScriptMethods.generated.cs:1620)
+       [24] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+[PaletteEditor] fighter=TerryStrongRisingTackle banks=6
+[EditorTest] unreadable OK
+[EditorTest] legacy OK
+[PaletteEditor] saved fighter=TerryStrongRisingTackle slot=4 edits=3
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 1: Invalid or incompatible palette.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 3: 't' is an invalid start of a property name. Expected a '"'. LineNumber: 0 | BytePositionInLine: 1.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+[EditorTest] copied OK
+WARNING: [Palette] Protected game data.
+   at: void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (res://scripts/Palette/PaletteEditor.cs:176)
+   GDScript backtrace (most recent call first):
+       [0] select_file (res://tests/GodotPaletteAcceptance/editor.gd:64)
+       [1] click (res://tests/GodotPaletteAcceptance/editor.gd:32)
+       [2] wait_frames (res://tests/GodotPaletteAcceptance/editor.gd:12)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:176)
+       [2] void NewKOF.Game.PaletteEditor+<>c__DisplayClass64_0.<Exchange>b__0(string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:234)
+       [3] void Godot.FileDialog.FileSelectedTrampoline(object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/FileDialog.cs:1071)
+       [4] void Godot.DelegateUtils.InvokeWithVariantArgs(nint, System.Void*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/DelegateUtils.cs:86)
+WARNING: [Palette] Invalid or incompatible palette.
+   at: void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (res://scripts/Palette/PaletteEditor.cs:176)
+   GDScript backtrace (most recent call first):
+       [0] select_file (res://tests/GodotPaletteAcceptance/editor.gd:64)
+       [1] click (res://tests/GodotPaletteAcceptance/editor.gd:32)
+       [2] wait_frames (res://tests/GodotPaletteAcceptance/editor.gd:12)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:176)
+       [2] void NewKOF.Game.PaletteEditor+<>c__DisplayClass64_0.<Exchange>b__0(string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:234)
+       [3] void Godot.FileDialog.FileSelectedTrampoline(object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/FileDialog.cs:1071)
+       [4] void Godot.DelegateUtils.InvokeWithVariantArgs(nint, System.Void*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/DelegateUtils.cs:86)
+[PaletteEditor] saved fighter=TerryStrongRisingTackle slot=4 edits=3
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 1: Invalid or incompatible palette.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 3: 't' is an invalid start of a property name. Expected a '"'. LineNumber: 0 | BytePositionInLine: 1.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+[PaletteEditor] saved fighter=TerryStrongRisingTackle slot=4 edits=3
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 1: Invalid or incompatible palette.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+WARNING: [Palette] Skipping TerryStrongRisingTackle slot 3: 't' is an invalid start of a property name. Expected a '"'. LineNumber: 0 | BytePositionInLine: 1.
+   at: NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (res://scripts/Palette/PaletteLibrary.cs:85)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] NewKOF.Game.PaletteLibrary+SlotIndex NewKOF.Game.PaletteLibrary.Index(NewKOF.Game.RosterEntry) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:85)
+       [2] bool NewKOF.Game.PaletteLibrary.Unreadable(NewKOF.Game.RosterEntry, int) (D:\KOF-T5\src\scripts\Palette\PaletteLibrary.cs:72)
+       [3] void NewKOF.Game.PaletteEditor.DrawSlots() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:111)
+       [4] void NewKOF.Game.PaletteEditor._Draw() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Draw.cs:50)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1841)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+[EditorTest] redo OK
+WARNING: [Palette] 当文件已存在时，无法创建该文件。
+   at: void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (res://scripts/Palette/PaletteEditor.cs:176)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:176)
+       [2] void NewKOF.Game.PaletteEditor.Save() (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:188)
+       [3] void NewKOF.Game.PaletteEditor._Input(Godot.InputEvent) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.Input.cs:148)
+       [4] bool Godot.Node.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Node.cs:2642)
+       [5] bool Godot.CanvasItem.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/CanvasItem.cs:1845)
+       [6] bool Godot.Control.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/Control.cs:4029)
+       [7] bool NewKOF.Game.PaletteEditor.InvokeGodotClassMethod(Godot.NativeInterop.godot_string_name&, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (D:\KOF-T5\src\.godot\mono\temp\obj\Debug\Godot.SourceGenerators\Godot.SourceGenerators.ScriptMethodsGenerator\NewKOF.Game.PaletteEditor_ScriptMethods.generated.cs:420)
+       [8] Godot.NativeInterop.godot_bool Godot.Bridge.CSharpInstanceBridge.Call(nint, Godot.NativeInterop.godot_string_name*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant_call_error*, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/Bridge/CSharpInstanceBridge.cs:24)
+[EditorTest] late-file OK
+[LegacySlots] 1.json before=9e25bef3ce6813608649224f4f5cce73e6732b0a73d4956eee2a7d6512829925 after=9e25bef3ce6813608649224f4f5cce73e6732b0a73d4956eee2a7d6512829925
+[LegacySlots] 2.json before=de30984b91f124e6c9afc5b6cff8cae01e0627bd1d8bcfc554b0b65196717337 after=de30984b91f124e6c9afc5b6cff8cae01e0627bd1d8bcfc554b0b65196717337
+[LegacySlots] 3.json before=49c09fe65edbde7b454785e5ae8c8c687a128aa9ce051faea122b5998a920aa0 after=49c09fe65edbde7b454785e5ae8c8c687a128aa9ce051faea122b5998a920aa0
+[LegacySlots] 5.json before=de30984b91f124e6c9afc5b6cff8cae01e0627bd1d8bcfc554b0b65196717337 after=de30984b91f124e6c9afc5b6cff8cae01e0627bd1d8bcfc554b0b65196717337
+[LegacySlots] PASS v1, invalid slots, copy, undo, redo, late file

@@ -1,0 +1,174 @@
+{
+  "base": "5564921f656949bc4c8310cadbbca5e57751bb0d",
+  "training": {
+    "baseline": {
+      "Passed": 155,
+      "Failed": 0,
+      "NotExecuted": 0
+    },
+    "added": {
+      "Passed": 43,
+      "Failed": 0,
+      "NotExecuted": 0
+    },
+    "total": {
+      "Passed": 198,
+      "Failed": 0,
+      "NotExecuted": 0
+    }
+  },
+  "palettes": {
+    "Passed": 32,
+    "Failed": 0,
+    "NotExecuted": 0
+  },
+  "core": {
+    "rawBaseline": {
+      "Passed": 6946,
+      "Failed": 110,
+      "NotExecuted": 26
+    },
+    "rawCandidate": {
+      "Passed": 6999,
+      "Failed": 100,
+      "NotExecuted": 26
+    },
+    "baselineRetestedWithRequiredGitObject": [
+      "Q2ReplayTests.StandaloneLiteralRetainsD10StepNine(seat: 0, digest: \"612A388F65AF26568DA8D90E1ECFBB07A656D053C9A54FDAC6\"···)",
+      "Q2ReplayTests.StandaloneLiteralRetainsD10StepNine(seat: 1, digest: \"3C357428E6E75E81D37427A7C9C6DE43AC6B750FE9AB58841A\"···)",
+      "QCheckpointTests.DispatchHistories(seat: 0)",
+      "QCheckpointTests.DispatchHistories(seat: 1)",
+      "R19LiteralLiveTests.AnotherPhysicalPressCannotReenterLaunchFromCtrlTarget",
+      "R19LiteralLiveTests.LiveAndRestoredDuelMatchEveryNativeTick(seat: 0)",
+      "R19LiteralLiveTests.LiveAndRestoredDuelMatchEveryNativeTick(seat: 1)",
+      "R19LiteralLiveTests.RefusePauseDeathCloseRangeAndWrongCheckpointAtDecision",
+      "R19LiteralLiveTests.RejectUnprovedDocumentsAndHostBeforeSimulation",
+      "R19LiteralLiveTests.SelectedRootInterruptsRealLaunchAtTimeOne"
+    ],
+    "reconciledBaseline": {
+      "Passed": 6956,
+      "Failed": 100,
+      "NotExecuted": 26
+    },
+    "reconciledCandidate": {
+      "Passed": 6999,
+      "Failed": 100,
+      "NotExecuted": 26
+    },
+    "candidateRetested": [],
+    "originalOutcomesRemoved": [],
+    "otherOutcomesAdded": [],
+    "nonPassingSuites": [
+      {
+        "suite": "BusterWhiffAnimationTests",
+        "outcome": "Failed",
+        "count": 40,
+        "reasons": [
+          "System.IO.FileNotFoundException : Could not find file 'data/characters/terry98-mvp-d-default/manifest.json'.",
+          "System.IO.FileNotFoundException : Could not find file 'data/characters/terry98-mvp-d-mode2/manifest.json'."
+        ]
+      },
+      {
+        "suite": "PlayerMaxActivationImmunityTests",
+        "outcome": "Failed",
+        "count": 2,
+        "reasons": [
+          "System.IO.FileNotFoundException : Could not find file 'data/characters/terry98-mvp-d-default/manifest.json'.",
+          "System.IO.FileNotFoundException : Could not find file 'data/characters/terry98-mvp-d-mode2/manifest.json'."
+        ]
+      },
+      {
+        "suite": "PowerTests",
+        "outcome": "Failed",
+        "count": 8,
+        "reasons": [
+          "System.IO.DirectoryNotFoundException : Could not find a part of the path 'data/characters/terry98-stage32-default/default.fighter.json'."
+        ]
+      },
+      {
+        "suite": "QCheckpointTests",
+        "outcome": "NotExecuted",
+        "count": 1,
+        "reasons": [
+          "Compile the authorized archive with --root-throw-1500 --hidden first."
+        ]
+      },
+      {
+        "suite": "R19CommandBranchTests",
+        "outcome": "NotExecuted",
+        "count": 2,
+        "reasons": [
+          "Requires the private normal image"
+        ]
+      },
+      {
+        "suite": "R19DashThrowTests",
+        "outcome": "NotExecuted",
+        "count": 4,
+        "reasons": [
+          "Compile the authorized archive with --root-throw-1500 --hidden first."
+        ]
+      },
+      {
+        "suite": "R19NormalPursuitTests",
+        "outcome": "NotExecuted",
+        "count": 7,
+        "reasons": [
+          "Requires the private normal image"
+        ]
+      },
+      {
+        "suite": "R19RealThrowTests",
+        "outcome": "NotExecuted",
+        "count": 11,
+        "reasons": [
+          "Compile the authorized archive with --root-throw-1500 --hidden first."
+        ]
+      },
+      {
+        "suite": "R19RootBindScheduleTests",
+        "outcome": "NotExecuted",
+        "count": 1,
+        "reasons": [
+          "Compile the authorized 800 binding image."
+        ]
+      },
+      {
+        "suite": "Stage32StrongInputTests",
+        "outcome": "Failed",
+        "count": 17,
+        "reasons": [
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json"
+        ]
+      },
+      {
+        "suite": "Stage32StrongTackleTests",
+        "outcome": "Failed",
+        "count": 6,
+        "reasons": [
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage32-tackle-r1/default.fighter.json",
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage32-tackle-r1/mode2.fighter.json"
+        ]
+      },
+      {
+        "suite": "Stage33Mode2WaveTests",
+        "outcome": "Failed",
+        "count": 12,
+        "reasons": [
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage33-wave-r1/default.fighter.json",
+          "missing generated profile tests/BattleCore.Tests/bin/Release/net8.0/../../../../../data/imported-characters/terry98-stage33-wave-r1/mode2.fighter.json"
+        ]
+      },
+      {
+        "suite": "ThrowTimelineTests",
+        "outcome": "Failed",
+        "count": 15,
+        "reasons": [
+          "System.IO.DirectoryNotFoundException : Could not find a part of the path 'data/imported-characters/terry98-mvp-d-throws-r1/default.fighter.json'."
+        ]
+      }
+    ],
+    "matchingNonPassReasons": 126
+  }
+}

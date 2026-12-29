@@ -44,6 +44,13 @@ public sealed class TrainingRecordings
         SelectedSlot = next;
     }
 
+    internal void Restore(DummyRecorder validated, int delay)
+    {
+        StopPlayback();
+        _clips[SelectedSlot] = validated;
+        StartDelayFrames = delay;
+    }
+
     public void StartRecording(int logicFrame)
     {
         StopPlayback();

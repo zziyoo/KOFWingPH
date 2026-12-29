@@ -51,6 +51,9 @@ public class PaletteDataTests
     [InlineData("Ink", "")]
     [InlineData("Ink", "   ")]
     [InlineData("Ink", "hidden\\ntext")]
+    [InlineData("Ink", "hidden\\u202etext")]
+    [InlineData("Ink", "hidden\\u2028text")]
+    [InlineData("Ink", "hidden\\u2029text")]
     [InlineData("Ink", "abcdefghijklmnopqrstuvwxyz")]
     [InlineData("\"burst\":", "\"burst\":{},\"burst\":")]
     [InlineData("\"name\":", "\"name\":\"test\",\"name\":")]
@@ -62,6 +65,19 @@ public class PaletteDataTests
         string changed = Valid.Replace(before, after);
         Assert.NotEqual(Valid, changed);
         Assert.ThrowsAny<Exception>(() => PaletteCodec.Decode(Fixture, "actor", Encoding.UTF8.GetBytes(changed)));
+    }
+
+    [Fact]
+    public void NameLimitCountsUtf16UnitsAndPreservesNonAscii()
+    {
+        foreach (string name in new[] { new string('特', 24), string.Concat(Enumerable.Repeat("🌊", 12)) })
+        {
+            var original = new PalettePreset(name, new());
+            byte[] bytes = PaletteCodec.Encode(Fixture, "actor", original);
+            Assert.Equal(name, PaletteCodec.Decode(Fixture, "actor", bytes).Name);
+            Assert.Throws<InvalidDataException>(() =>
+                PaletteCodec.Encode(Fixture, "actor", original with { Name = name + "x" }));
+        }
     }
 
     [Fact]

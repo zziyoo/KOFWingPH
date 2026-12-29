@@ -179,4 +179,65 @@ public sealed class TrainingMeterTests
         Assert.Equal(0, practice.Meter.Count);
         Assert.Equal(1, practice.Tick().P2.Run);
     }
+
+    [Fact]
+    public void SameMoveStartupCancelStartsANewRunOnlyForTheAttackingSeat()
+    {
+        var practice = new Practice(new("source", "A", 5, 1, 2,
+            cancels: [new("source", 2, 2, MoveCancelPhases.Startup, allowWhiff: true, allowSameMove: true)]));
+        practice.Tick(InputBits.LightPunch);
+        Assert.Equal(2, practice.Tick().P1.Run);
+        var transition = practice.Tick(InputBits.LightPunch);
+        Assert.Equal("source", practice.State.Fighter(0).MoveId);
+        Assert.Equal(transition.Frame, practice.State.Fighter(0).MoveStartedFrame);
+        Assert.True(transition.P1.Has(MeterMark.Cancel));
+        Assert.Equal(MeterPhase.Startup, transition.P1.Phase);
+        Assert.Equal(1, transition.P1.Run);
+        Assert.Equal(3, transition.P2.Run);
+        Assert.Equal(2, practice.Tick().P1.Run);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ImmediateJumpOnFirstFreeTickDoesNotDelayFrameAdvantage(int jumper)
+    {
+        var practice = new Practice(new("punch", "A", 1, 2, 3, attacks: [Strike()]));
+        practice.Tick(InputBits.LightPunch);
+        var impact = practice.Tick();
+        Assert.True(impact.P1.Has(MeterMark.Contact));
+        int? takeoff = null;
+        for (int i = 1; i <= 10; ++i)
+        {
+            var frame = practice.Tick(jumper == 0 ? InputBits.Up : 0, jumper == 1 ? InputBits.Up : 0);
+            if (practice.State.Fighter(jumper).LogicState == FighterLogicState.PreJump)
+                takeoff ??= frame.Frame;
+        }
+        Assert.Equal(impact.Frame + (jumper == 0 ? 5 : 10), takeoff);
+        Assert.Equal(5, practice.Meter.AdvantageP1);
+    }
+
+    [Fact]
+    public void TechableGrabHasOneCaptureTickThenBothActionClocksFreezeUntilSettlement()
+    {
+        var practice = new Practice(new("grab", "A", 1, 2, 4, throws: [new("hold", 70)]));
+        practice.Tick(InputBits.LightPunch);
+        var capture = practice.Tick();
+        Assert.NotNull(practice.State.PendingThrow);
+        Assert.Equal(MeterPhase.Active, capture.P1.Phase);
+        Assert.False(capture.P1.Frozen || capture.P1.Has(MeterMark.Contact));
+        int elapsed = practice.State.Fighter(0).MoveElapsedFrames;
+        for (int i = 1; i <= 2; ++i)
+        {
+            var held = practice.Tick();
+            Assert.Equal(elapsed, practice.State.Fighter(0).MoveElapsedFrames);
+            Assert.True(held.P1.Frozen && held.P2.Frozen);
+            Assert.Equal(i, held.P1.Run);
+            Assert.Equal(i == 2, held.P1.Has(MeterMark.Contact));
+        }
+        Assert.Null(practice.State.PendingThrow);
+        var resumed = practice.Tick();
+        Assert.False(resumed.P1.Frozen || resumed.P2.Frozen);
+        Assert.Equal(MeterPhase.Recovery, resumed.P1.Phase);
+    }
 }

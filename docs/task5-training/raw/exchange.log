@@ -1,0 +1,36 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Bindings] schema=fresh p1.AB=O p1.CD=P
+[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpMenu] index=1
+[MvpMenu] index=2
+[MvpMenu] index=3
+[MvpMenu] index=4
+[MvpMenu] index=5
+[EditorTest] menu OK
+[MvpScreen] PaletteEditor
+[PaletteEditor] fighter=TerryStrongRisingTackle banks=6
+[EditorTest] import OK
+WARNING: [Palette] Invalid RGB.
+   at: void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (res://scripts/Palette/PaletteEditor.cs:176)
+   GDScript backtrace (most recent call first):
+       [0] select_file (res://tests/GodotPaletteAcceptance/editor.gd:64)
+       [1] click (res://tests/GodotPaletteAcceptance/editor.gd:32)
+       [2] wait_frames (res://tests/GodotPaletteAcceptance/editor.gd:12)
+   C# backtrace (most recent call first):
+       [0] void Godot.GD.PushWarning(string) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/GD.cs:396)
+       [1] void NewKOF.Game.PaletteEditor.Attempt(System.Action, string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:176)
+       [2] void NewKOF.Game.PaletteEditor+<>c__DisplayClass64_0.<Exchange>b__0(string) (D:\KOF-T5\src\scripts\Palette\PaletteEditor.cs:234)
+       [3] void Godot.FileDialog.FileSelectedTrampoline(object, Godot.NativeInterop.NativeVariantPtrArgs, Godot.NativeInterop.godot_variant&) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Generated/GodotObjects/FileDialog.cs:1071)
+       [4] void Godot.DelegateUtils.InvokeWithVariantArgs(nint, System.Void*, Godot.NativeInterop.godot_variant**, int, Godot.NativeInterop.godot_variant*) (/root/godot/modules/mono/glue/GodotSharp/GodotSharp/Core/DelegateUtils.cs:86)
+[EditorTest] rejected OK
+[PaletteEditor] saved fighter=TerryStrongRisingTackle slot=3 edits=16
+[EditorTest] reset-group OK
+[EditorTest] deleted OK
+[EditorTest] single-rgb OK
+[EditorTest] single-hsv OK
+[EditorTest] original-slot OK

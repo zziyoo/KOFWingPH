@@ -1661,21 +1661,29 @@ public sealed partial class GameRoot
         _hud.SetTrainingVisible(true);
         TrackTrainingPower(battle.CurrentBattleState);
         TrainingDirector? director = battle.TrainingDirector;
-        DummyRecorder? recorder = director?.Recorder;
-        string recordStatus = recorder is null ? "-"
-            : recorder.Recording ? $"{L10n.T("train.recording")} {recorder.FrameCount}f"
-            : recorder.Playing ? $"{L10n.T("train.playing")}{(recorder.Loop ? " " + L10n.T("train.loop") : "")}"
-            : recorder.HasRecording ? string.Format(L10n.T("train.recordFrames"), recorder.FrameCount)
-            : L10n.T("train.recordIdle");
+        // Slot, recording length and playback status already live on the transport bar.
         string status = director is null ? ""
             : $"{L10n.T("versus.dummy")} {TrainingDirector.StanceName(director.Stance)}  ·  " +
-              $"{L10n.T("train.guard")} {TrainingDirector.GuardName(director.Guard)}  ·  " +
-              $"{L10n.T("train.regen")} {_trainingRegen}  ·  {SpotName(_trainingSpot)}  ·  {recordStatus}";
+              $"{TrainingDirector.GuardName(director.Guard)}\n" +
+              $"{L10n.T("train.regen")} {_trainingRegen}  ·  {SpotName(battle.TrainingSpot)}";
         if (director?.Stance == DummyStance.Ai)
-            status += $"  ·  AI {TrainingDirector.DifficultyName(director.AiDifficulty)}/" +
+            status += $"\nAI {TrainingDirector.DifficultyName(director.AiDifficulty)}/" +
                 $"{TrainingDirector.TacticName(director.AiTactic)}" +
                 (battle.TrainingDummyAiAction is { } action ? $" {action}" : "");
         _hud.UpdateTraining(BuildTrainingInfo(battle, 0), BuildTrainingInfo(battle, 1), status);
+    }
+
+    // Build the same owner windows as the pause table, once per move rather than per render.
+    private readonly (MoveDefinition? Move, MoveFrameData? Data)[] _hudTiming = new (MoveDefinition?, MoveFrameData?)[2];
+
+    private string TrainingTiming(int seat, MoveDefinition? move)
+    {
+        if (move is null) return "—";
+        ref var cached = ref _hudTiming[seat];
+        if (cached.Data is null || !ReferenceEquals(cached.Move, move)) cached = (move, MoveFrameData.From(move));
+        var data = cached.Data;
+        string recovery = data.RecoveryUntilLanding ? L10n.T("move.untilLand") : $"{data.RecoveryFrames}F";
+        return string.Format(L10n.T("train.frameValue"), data.StartupFrames, data.ActiveFrames, recovery);
     }
 
     private string BuildTrainingInfo(BattleScene battle, int seat)
@@ -1696,13 +1704,15 @@ public sealed partial class GameRoot
         string moveName = move is null ? L10n.T("train.idle")
             : DisplayMoveName(definition, move);
         string phase = L10n.T("phase." + fighter.LogicState);
-        string frames = move is null ? "-"
-            : string.Format(L10n.T("train.frameValue"),
-                move.StartupFrames, move.ActiveFrames, move.RecoveryFrames);
-        string stun = fighter.LogicState is FighterLogicState.Hitstun or FighterLogicState.AirHitstun
-            ? $"{fighter.StunRemainingFrames}f"
-            : fighter.LogicState is FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
-                ? $"{fighter.StunRemainingFrames}f" : "-";
+        string frames = TrainingTiming(seat, move);
+        string moveFrame = move is null ? "—" : $"F{fighter.MoveElapsedFrames + 1}";
+        string stun = fighter.LogicState switch
+        {
+            FighterLogicState.AirHitstun => L10n.T("train.airStun"),
+            FighterLogicState.Hitstun or FighterLogicState.Blockstun or FighterLogicState.AirBlockstun
+                => $"{fighter.StunRemainingFrames}f",
+            _ => "-"
+        };
         string label = seat == 0 ? "P1" : L10n.T("versus.dummy");
         ComboState offense = state.Fighter(1 - seat).Combo;
         int combo = offense.AttackerId == seat ? offense.Count : 0;
@@ -1729,10 +1739,10 @@ public sealed partial class GameRoot
         double effectiveScale = attackScale * defenseScale;
         return $"{label}   {moveName}\n" +
             $"{L10n.T("train.input")}  {BitsToken(bits)}   {L10n.T("train.history")}  {recent}\n" +
-            $"{L10n.T("train.phase")}  {phase}  {L10n.T("train.tick")} {fighter.MoveElapsedFrames}  " +
+            $"{L10n.T("train.phase")}  {phase}  {L10n.T("train.tick")} {moveFrame}  " +
             $"{L10n.T("train.phaseRemaining")} {fighter.PhaseRemainingFrames}f\n" +
             $"{frames}    {L10n.T("train.stun")} {stun}\n" +
-            $"{L10n.T("train.movement")}  {phase}  {L10n.T("train.jumpType")} {jump}  " +
+            $"{L10n.T("train.jumpType")} {jump}  " +
             $"{L10n.T("train.velocity")} {velocity}\n" +
             $"{L10n.T("train.preJump")} {preJump}  {L10n.T("train.airTime")} {airTime}  " +
             $"{L10n.T("train.landingRecovery")} {landing}\n" +
@@ -2037,14 +2047,18 @@ public sealed partial class GameRoot
     private void BuildTrainingMenu()
     {
         _backdrop.Dimmed = true;
+        if (_recordingLibrary is not null)
+        {
+            BuildRecordingLibrary();
+            return;
+        }
         if (_trainingTools)
         {
             BuildTrainingTools();
             return;
         }
         var panel = AddPanel(new Rect2(220, 32, 840, 656), new Color(0.05f, 0.06f, 0.1f, 0.97f));
-        AddLabel(panel, L10n.T("train.title"), new Vector2(26, 12), new Vector2(270, 46),
-            30, _extra, GameUi.Text);
+        MoveCell(panel, L10n.T("train.title"), 26, 12, 270, 46, 30, GameUi.Text, false, _extra);
         PracticeTabs(panel);
         Label counter = AddLabel(panel, "", new Vector2(640, 12), new Vector2(146, 46),
             20, _bold, GameUi.Gold, HorizontalAlignment.Right);

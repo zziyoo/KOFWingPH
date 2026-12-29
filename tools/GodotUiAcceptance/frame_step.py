@@ -1,5 +1,6 @@
 """Compare real Godot StepExact and Advance commits, including combat state and effective inputs."""
 import argparse
+import csv
 import json
 import os
 from pathlib import Path
@@ -16,7 +17,7 @@ SCENARIOS = {
 }
 
 
-def run(engine, out, name, single, vulkan):
+def run(engine, out, name, single, vulkan, strips=False):
     strokes, flags, expected = SCENARIOS[name]
     path = out / (name + ("-step" if single else "-run"))
     path.mkdir(parents=True, exist_ok=True)
@@ -29,6 +30,8 @@ def run(engine, out, name, single, vulkan):
         # The dummy renderer can race threaded texture warm-up during stage select.
         # The Vulkan pass retains the normal presentation loading path.
         args.append("--no-preload")
+    if strips:
+        args += ["--ui-key=335:down:F12", "--ui-key=336:up:F12"]
     for frame, key, duration in strokes:
         # UiCapture queues keyboard events for the next render tick. In continuous
         # mode another combat step occurs during dispatch. In stopped mode there
@@ -67,6 +70,15 @@ def run(engine, out, name, single, vulkan):
         assert events.index("Hit") < events.index("MoveStarted", 1) < events.index("ProjectileHit"), events
     if single:
         marks = {mark for t in range(390, 781, 30) for mark in flow[t]["meterMarks"].split(", ")}
+        if strips:
+            assert all(flow[t]["meter"] and flow[t]["meterStrips"] for t in range(390, 781, 30))
+            if name == "super":
+                # During the flash the initiating seat can advance before the other seat.
+                assert "Invulnerable" in flow[480]["meterMarks"] and "WorldPause" not in flow[480]["meterMarks"]
+                assert "WorldPause" in flow[480]["meterP2Marks"]
+            if name in ("guard", "cancel"):
+                assert flow[480]["meterP2Phase"] == ("Block" if name == "guard" else "Hit")
+                assert all("HitPause" in flow[480][k] for k in ("meterMarks", "meterP2Marks"))
         required = {"cancel": {"HitPause", "WorldPause"}, "guard": {"Cancel", "HitPause"},
                     "super": {"Invulnerable"}, "multi": {"HitPause"}}
         assert required[name] <= marks, (name, marks)
@@ -80,19 +92,35 @@ def run(engine, out, name, single, vulkan):
     return rows, events
 
 
+def compare_reference(path, name, rows):
+    # Task 5's "historical" column belongs to an earlier state format.
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        expected = [(r["frame"], r["p1Bits"] + "," + r["p2Bits"], r["reference"], r["events"])
+                    for r in csv.DictReader(stream) if r["case"] == name]
+    assert len(expected) == 185, (name, len(expected))
+    for i, reference in enumerate(expected):
+        actual = (rows[i][0], *rows[i][2:])
+        assert reference == actual, (name, i, reference, actual)
+    return len(expected)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--vulkan", action="store_true", help="Use Vulkan and capture the stepped timeline")
+    parser.add_argument("--strips", action="store_true", help="Select the 60 Hz strips and check both seat tracks")
+    parser.add_argument("--reference", type=Path, help="Check inputs, reference hashes and events in Task 5 frames.csv")
     args = parser.parse_args()
     results = {}
     for name in SCENARIOS:
-        continuous, events = run(args.godot.resolve(), args.out.resolve(), name, False, args.vulkan)
-        stepped, _ = run(args.godot.resolve(), args.out.resolve(), name, True, args.vulkan)
+        continuous, events = run(args.godot.resolve(), args.out.resolve(), name, False, args.vulkan, args.strips)
+        stepped, _ = run(args.godot.resolve(), args.out.resolve(), name, True, args.vulkan, args.strips)
         for i in range(185):
             assert continuous[i][0] == stepped[i][0] and continuous[i][2:] == stepped[i][2:], (name, i, continuous[i], stepped[i])
         results[name] = dict(snapshotPairs=185, manualSteps=130, events=events, lastHash=continuous[184][3])
+        if args.reference:
+            results[name]["referencePairs"] = compare_reference(args.reference, name, stepped)
         print(name, results[name], flush=True)
     (args.out / "summary.json").write_text(json.dumps(results, indent=2), encoding="utf8")
 

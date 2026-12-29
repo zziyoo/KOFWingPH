@@ -1,0 +1,186 @@
+{
+  "default-mode2": {
+    "fighters": [
+      "TerryStrongRisingTackle",
+      "TerryStrongRisingTackleMode2"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "recording": {
+      "P2_20261229_191227.json": "2e675f8fe2b8fab8044c55ea70300276d1d3c6ab817f33f50141a19d5fabd7b4"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-default",
+      "terry98-mvp-d-mode2"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e/2.json": "3903b846aba53fe9d82360f4b8fc27bc9d754406507afe7f65c8ab359097db24",
+      "v1/978f31a9e913eb2cec8c409d4d4a721159ce63d2a7141ae1421bd44f82a65783/8.json": "a90763f093ab4a3462fd2b9cc5518dd81b63baabdb8e2ad5f7afaf40a36d2596"
+    }
+  },
+  "mode2-rb2": {
+    "fighters": [
+      "TerryStrongRisingTackleMode2",
+      "TerryStrongRisingTackleMode1"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "recording": {
+      "P2_20261229_191525.json": "49fdea9889ccefd0e3cafb920e2c04a785662b151c5f0f349607db736afa336b"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-mode2"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/f082c859d94c84285442fb1aaf2297c257c82a4bc07f0d8c07bf92111e9c572c/8.json": "4c6c153e0871f53367f88cf31e44703fef4504e6371e161760afb095a7d66309",
+      "v1/978f31a9e913eb2cec8c409d4d4a721159ce63d2a7141ae1421bd44f82a65783/2.json": "fc156020eeb8230f104cd2a85d1c3b08904f4945b79b39a4c2979a1c26109278"
+    }
+  },
+  "rb2-default": {
+    "fighters": [
+      "TerryStrongRisingTackleMode1",
+      "TerryStrongRisingTackle"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit"
+    ],
+    "recording": {
+      "P2_20261229_191821.json": "a3c7b58289aca3b45a249fd0ffdb2ea489ba55cb6d918c80ccad001a71aeec3b"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-default",
+      "terry98-mvp-d-mode2"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e/8.json": "4e204d3fd98a2313852bc26dab8789dac4d3d44099e9a70164b0718635a41891",
+      "v1/f082c859d94c84285442fb1aaf2297c257c82a4bc07f0d8c07bf92111e9c572c/2.json": "3f1bd2e502653b1556735049d85a14e2317c170b63f9aef09b3cdb2a47d69540"
+    }
+  },
+  "default-default": {
+    "fighters": [
+      "TerryStrongRisingTackle",
+      "TerryStrongRisingTackle"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit"
+    ],
+    "recording": {
+      "P2_20261229_192154.json": "063b731d37735fe91521d044bd517a1b8ba46d26d52f27046c45e29a017ed0f8"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-default"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e/2.json": "3903b846aba53fe9d82360f4b8fc27bc9d754406507afe7f65c8ab359097db24",
+      "v1/4a5989102f1f612975a5ce31790c5629569ce23013a80a454eb16a49b8cbd18e/8.json": "4e204d3fd98a2313852bc26dab8789dac4d3d44099e9a70164b0718635a41891"
+    }
+  },
+  "mode2-mode2": {
+    "fighters": [
+      "TerryStrongRisingTackleMode2",
+      "TerryStrongRisingTackleMode2"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "recording": {
+      "P2_20261229_192452.json": "0ffade7c3985303676d949bf004494704a9e1f9f9f7a964a20398150b41fa85e"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-mode2"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/978f31a9e913eb2cec8c409d4d4a721159ce63d2a7141ae1421bd44f82a65783/2.json": "fc156020eeb8230f104cd2a85d1c3b08904f4945b79b39a4c2979a1c26109278",
+      "v1/978f31a9e913eb2cec8c409d4d4a721159ce63d2a7141ae1421bd44f82a65783/8.json": "a90763f093ab4a3462fd2b9cc5518dd81b63baabdb8e2ad5f7afaf40a36d2596"
+    }
+  },
+  "rb2-rb2": {
+    "fighters": [
+      "TerryStrongRisingTackleMode1",
+      "TerryStrongRisingTackleMode1"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "recording": {
+      "P2_20261229_192750.json": "15014a1a06eeb8e4ac58c41f3b0e7f83521ecc322d1348d5faa00b2277385930"
+    },
+    "paletteSlots": [
+      0,
+      0
+    ],
+    "missingManifests": [
+      "terry98-mvp-d-mode2"
+    ],
+    "unchangedPaletteFiles": {
+      "v1/f082c859d94c84285442fb1aaf2297c257c82a4bc07f0d8c07bf92111e9c572c/2.json": "3f1bd2e502653b1556735049d85a14e2317c170b63f9aef09b3cdb2a47d69540",
+      "v1/f082c859d94c84285442fb1aaf2297c257c82a4bc07f0d8c07bf92111e9c572c/8.json": "4c6c153e0871f53367f88cf31e44703fef4504e6371e161760afb095a7d66309"
+    }
+  }
+}

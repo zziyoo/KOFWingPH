@@ -1,0 +1,532 @@
+{
+  "training": {
+    "initial": [
+      "Default",
+      "Mode 2"
+    ],
+    "reselected": [
+      "RB2",
+      "Mode 2"
+    ],
+    "selected": [
+      [
+        "0",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "0",
+        "TerryStrongRisingTackleMode1",
+        "3"
+      ]
+    ],
+    "applied": [
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackleMode1",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ]
+    ],
+    "recordedFrames": 80,
+    "framesAfterReset": 80,
+    "framesAfterReselect": 0,
+    "pixels": {
+      "ui-00105.png": [
+        {
+          "Default": [
+            1116,
+            788
+          ]
+        },
+        {
+          "Mode 2": [
+            976,
+            772
+          ]
+        }
+      ],
+      "ui-00330-state-00021.png": [
+        {
+          "Default": [
+            1499,
+            1278
+          ]
+        },
+        {
+          "Mode 2": [
+            1323,
+            1185
+          ]
+        }
+      ],
+      "ui-01005-state-00030.png": [
+        {
+          "Default": [
+            1501,
+            1256
+          ]
+        },
+        {
+          "Mode 2": [
+            1226,
+            1053
+          ]
+        }
+      ],
+      "ui-01070-state-00025.png": [
+        {
+          "Default": [
+            1501,
+            1256
+          ]
+        },
+        {
+          "Mode 2": [
+            1341,
+            1226
+          ]
+        }
+      ],
+      "ui-01148.png": [
+        {
+          "Default": [
+            1116,
+            788
+          ]
+        },
+        {
+          "Mode 2": [
+            976,
+            772
+          ]
+        }
+      ],
+      "ui-01425-state-00036.png": [
+        {
+          "RB2": [
+            1341,
+            1226
+          ]
+        },
+        {
+          "Mode 2": [
+            1341,
+            1226
+          ]
+        }
+      ],
+      "ui-01740-state-00266.png": [
+        {
+          "RB2": [
+            385,
+            497
+          ]
+        },
+        {
+          "Mode 2": [
+            361,
+            449
+          ]
+        }
+      ],
+      "player": {
+        "file": "ui-00367-state-00058.png",
+        "mode": "Default",
+        "wavePixels": [
+          1573,
+          1229,
+          1637,
+          2878,
+          2539,
+          1481,
+          1283
+        ]
+      },
+      "dummy": {
+        "file": "ui-00501-state-00192.png",
+        "mode": "Mode 2",
+        "wavePixels": [
+          564,
+          950,
+          2117,
+          3200,
+          2182,
+          379,
+          21
+        ]
+      },
+      "playback": {
+        "file": "ui-00597-state-00288.png",
+        "mode": "Mode 2",
+        "wavePixels": [
+          564,
+          950,
+          2117,
+          3200,
+          2182,
+          379,
+          21
+        ]
+      },
+      "newPlayer": {
+        "file": "ui-01466-state-00077.png",
+        "mode": "RB2",
+        "wavePixels": [
+          564,
+          950,
+          2210,
+          3448,
+          2474,
+          466,
+          30
+        ]
+      },
+      "newDummy": {
+        "file": "ui-01578-state-00189.png",
+        "mode": "Mode 2",
+        "wavePixels": [
+          562,
+          941,
+          2155,
+          3479,
+          2498,
+          431,
+          33
+        ]
+      },
+      "demo": {
+        "file": "ui-00798-state-00063.png",
+        "mode": "Default",
+        "wavePixels": [
+          347,
+          641,
+          1235,
+          1507,
+          1718,
+          1911,
+          7810
+        ]
+      },
+      "retry": {
+        "file": "ui-00873-state-00053.png",
+        "mode": "Default",
+        "wavePixels": [
+          347,
+          641,
+          1235,
+          1507,
+          1718,
+          1911,
+          7810
+        ]
+      },
+      "ui-00750-state-00015.png": {
+        "Default": [
+          1216,
+          1139
+        ],
+        "Mode 2": [
+          1457,
+          1074
+        ]
+      },
+      "ui-00835-state-00015.png": {
+        "Default": [
+          1216,
+          1139
+        ],
+        "Mode 2": [
+          1457,
+          1074
+        ]
+      }
+    }
+  },
+  "restart": {
+    "initial": [
+      "Mode 2",
+      "RB2"
+    ],
+    "reselected": [
+      "Mode 2",
+      "Default"
+    ],
+    "selected": [
+      [
+        "0",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackleMode1",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackle",
+        "3"
+      ]
+    ],
+    "applied": [
+      [
+        "1",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode1",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackleMode1",
+        "3"
+      ],
+      [
+        "1",
+        "TerryStrongRisingTackleMode2",
+        "3"
+      ],
+      [
+        "2",
+        "TerryStrongRisingTackle",
+        "3"
+      ]
+    ],
+    "recordedFrames": 80,
+    "framesAfterReset": 80,
+    "framesAfterReselect": 0,
+    "pixels": {
+      "ui-00105.png": [
+        {
+          "Mode 2": [
+            976,
+            772
+          ]
+        },
+        {
+          "RB2": [
+            976,
+            772
+          ]
+        }
+      ],
+      "ui-00330-state-00021.png": [
+        {
+          "Mode 2": [
+            1323,
+            1185
+          ]
+        },
+        {
+          "RB2": [
+            1323,
+            1185
+          ]
+        }
+      ],
+      "ui-01005-state-00381.png": [
+        {
+          "Mode 2": [
+            256,
+            544
+          ]
+        },
+        {
+          "RB2": [
+            198,
+            415
+          ]
+        }
+      ],
+      "ui-01070-state-00025.png": [
+        {
+          "Mode 2": [
+            1341,
+            1226
+          ]
+        },
+        {
+          "RB2": [
+            1341,
+            1226
+          ]
+        }
+      ],
+      "ui-01148.png": [
+        {
+          "Mode 2": [
+            976,
+            772
+          ]
+        },
+        {
+          "RB2": [
+            976,
+            772
+          ]
+        }
+      ],
+      "ui-01425-state-00036.png": [
+        {
+          "Mode 2": [
+            1341,
+            1226
+          ]
+        },
+        {
+          "Default": [
+            1501,
+            1256
+          ]
+        }
+      ],
+      "ui-01740-state-00266.png": [
+        {
+          "Mode 2": [
+            361,
+            449
+          ]
+        },
+        {
+          "Default": [
+            340,
+            390
+          ]
+        }
+      ],
+      "player": {
+        "file": "ui-00359-state-00050.png",
+        "mode": "Mode 2",
+        "wavePixels": [
+          564,
+          950,
+          2210,
+          3448,
+          2474,
+          466,
+          30
+        ]
+      },
+      "dummy": {
+        "file": "ui-00513-state-00204.png",
+        "mode": "RB2",
+        "wavePixels": [
+          562,
+          941,
+          2155,
+          3479,
+          2498,
+          431,
+          33
+        ]
+      },
+      "playback": {
+        "file": "ui-00608-state-00299.png",
+        "mode": "RB2",
+        "wavePixels": [
+          562,
+          941,
+          2155,
+          3479,
+          2498,
+          431,
+          33
+        ]
+      },
+      "newPlayer": {
+        "file": "ui-01466-state-00077.png",
+        "mode": "Mode 2",
+        "wavePixels": [
+          564,
+          950,
+          2210,
+          3448,
+          2474,
+          466,
+          30
+        ]
+      },
+      "newDummy": {
+        "file": "ui-01578-state-00189.png",
+        "mode": "Default",
+        "wavePixels": [
+          347,
+          641,
+          1239,
+          1495,
+          1731,
+          1929,
+          7795
+        ]
+      }
+    }
+  }
+}

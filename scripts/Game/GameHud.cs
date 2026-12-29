@@ -399,10 +399,10 @@ public sealed partial class GameHud : Control
         return label;
     }
 
-    public void PlaceTrainingData(bool top, bool lesson)
+    public void PlaceTrainingData(bool top, bool lesson, float extraMeterHeight)
     {
-        _trainingPanel.Position = new Vector2(0, top ? 114 : 32);
-        float y = lesson ? 317 : top ? 302 : 218;
+        _trainingPanel.Position = new Vector2(0, top ? 114 + extraMeterHeight : 32);
+        float y = lesson ? 317 : top ? 302 + extraMeterHeight : 218;
         _p1Combo.Position = lesson ? new Vector2(40, y) : new Vector2(404, y);
         _p2Combo.Position = lesson ? new Vector2(920, y) : new Vector2(556, y);
         PlaceCounters();

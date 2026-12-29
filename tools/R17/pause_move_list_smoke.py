@@ -21,10 +21,12 @@ def require(ok, message):
         raise AssertionError(message)
 
 
-def make_roster(scratch: Path, edit: bool):
+def make_roster(scratch: Path, edit: bool, second_pair=False):
     roster = json.loads((ROOT / "data/roster.json").read_text(encoding="utf-8-sig"))
     entries = [entry for entry in roster["characters"] if "/fighters/r17/" in entry["fighterPath"]]
     require(len(entries) == 4 and all(e["hidden"] for e in entries), "R17 preview roster changed")
+    if second_pair:
+        entries = entries[2:] + entries[:2]
     roster["characters"] = entries
     for entry in entries:
         entry["hidden"] = False
@@ -71,12 +73,12 @@ def check_labels(groups, profile):
 
 def run(godot, mode, out, scratch, env, vulkan=False):
     nested = mode == "nested"
-    roster, profile = make_roster(scratch, mode == "edited")
+    roster, profile = make_roster(scratch, mode == "edited", mode == "second-pair")
     keys = [(540, "Escape"), (550, "Up"), (557, "Up"), (577, "Enter"), (610, "Down"), (641, "Enter"),
             (668, "Right"), (707, "Left"), (742, "Enter"), (771, "Escape"), (812, "Escape")]
     if nested:
         keys = [(530, "Escape"), (546, "Down"), (563, "Enter"), (788, "Escape"), (825, "Escape")]
-    start = "training" if mode in ("nested", "edited") else mode
+    start = "training" if mode in ("nested", "edited", "second-pair") else mode
     renderer = (["--minimized", "--rendering-method", "forward_plus", "--rendering-driver", "vulkan",
                  "--audio-driver", "Dummy"] if vulkan else ["--headless"])
     args = [godot, *renderer, "--path", str(ROOT), "--fixed-fps", "60", "--disable-vsync",
@@ -106,6 +108,9 @@ def run(godot, mode, out, scratch, env, vulkan=False):
     first = 540 if nested else 570
     actual_mode = {"training": "Training", "pvp": "Duel", "cpu": "Cpu", "team": "Team"}[start]
     require(flow[first]["mode"] == actual_mode and flow[first]["pauseVisible"], f"no pause: {mode}")
+    if start == "training":
+        expected = [e["fighterId"] for e in json.loads(roster.read_bytes())["characters"][:2]]
+        require([flow[first]["p1"], flow[first]["p2"]] == expected, f"unexpected preview seats: {mode}")
     require(all(flow[t]["paused"] and flow[t]["logic"] == flow[first]["logic"]
                 for t in range(first, 811, 30)), f"battle advanced while paused: {mode}")
     require(not flow[840]["paused"] and flow[840]["logic"] > flow[first]["logic"], f"no resume: {mode}")
@@ -122,7 +127,8 @@ def run(godot, mode, out, scratch, env, vulkan=False):
                 flow[690]["moveCategory"] == 1 and flow[720]["moveCategory"] == 0 and
                 flow[750]["moveSeat"] == 0 and flow[750]["moveScroll"] == 1, f"navigation: {mode}")
         require(flow[780]["pauseVisible"] and not flow[780]["moveList"], "Esc resumed prematurely")
-    return {"mode": mode, **check_labels(groups, profile), "shutdownDiagnostics": shutdown}
+    return {"mode": mode, "seats": [flow[first]["p1"], flow[first]["p2"]],
+            **check_labels(groups, profile), "shutdownDiagnostics": shutdown}
 
 
 def main():
@@ -139,7 +145,7 @@ def main():
         for key in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "APPDATA", "LOCALAPPDATA"):
             env[key] = str(scratch / key)
         results = []
-        for mode in ("training", "pvp", "cpu", "team", "nested", "edited"):
+        for mode in ("training", "second-pair", "pvp", "cpu", "team", "nested", "edited"):
             result = run(args.godot, mode, out, scratch, env, args.vulkan)
             results.append(result)
             print(json.dumps(result, ensure_ascii=False), flush=True)

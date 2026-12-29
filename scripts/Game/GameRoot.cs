@@ -355,6 +355,18 @@ public sealed partial class GameRoot : Control
         if (@event is not InputEventKey key)
             return;
 
+        // The name field owns typing, IME, Backspace and Enter. In particular,
+        // WASD and attack keys must not navigate or activate the underlying menu.
+        if (_recordingName is not null)
+        {
+            if (key.Keycode == Key.Escape && key.Pressed && !key.Echo)
+            {
+                CancelRecordingName();
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+
         // 重绑监听优先消费所有按键：不得同时移动光标、确认或触发交换。
         if (_screen == Screen.KeyConfig && _keyListening)
         {
@@ -381,7 +393,7 @@ public sealed partial class GameRoot : Control
         if (_screen == Screen.Battle)
         {
             if (key.Pressed && !key.Echo && _mode == MatchMode.Training &&
-                !_trainingMenu && !_trainingMoveList && !LessonsOpen)
+                !BattleMenuOpen && !_introActive && !LessonsOpen)
             {
                 switch (key.Keycode)
                 {
@@ -530,9 +542,9 @@ public sealed partial class GameRoot : Control
         {
             foreach (MenuInput input in inputs)
             {
-                var before = (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools);
+                var before = BattleMenuState();
                 DispatchBattleMenu(input);
-                if (before != (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools))
+                if (before != BattleMenuState())
                     break; // Escape can deliver both Back and Pause. Never cross two menu levels on one edge.
             }
             return;
@@ -547,6 +559,10 @@ public sealed partial class GameRoot : Control
     }
 
     private bool BattleMenuOpen => _pauseOpen || _trainingMenu || _trainingMoveList;
+
+    private (bool, bool, bool, bool, bool, bool, bool, bool) BattleMenuState() =>
+        (_pauseOpen, _trainingMenu, _trainingMoveList, LessonsOpen, LessonRunning, _trainingTools,
+            _recordingLibrary is not null, _recordingName is not null);
 
     private void DispatchShellMenu(MenuInput input)
     {
@@ -667,7 +683,8 @@ public sealed partial class GameRoot : Control
         }
         if (_trainingMenu)
         {
-            if (_trainingTools) HandleTrainingToolInput(input);
+            if (_recordingLibrary is not null) HandleRecordingLibraryInput(input);
+            else if (_trainingTools) HandleTrainingToolInput(input);
             else HandleTrainingMenuInput(input);
             return;
         }
@@ -1199,7 +1216,7 @@ public sealed partial class GameRoot : Control
                 $"stage={Stage.StageId}");
             scene.StartManagedTraining(P1Entry.FighterId, P2Entry.FighterId, Stage);
             _hud.BindFighters(P1Entry, P2Entry);
-            _trainingSpot = 1;
+            _trainingSpot = scene.TrainingSpot;
             _trainingRegen = 0;
             _trainingPowerP1 = 0;
             _trainingPowerP2 = 0;

@@ -1,0 +1,134 @@
+[
+  {
+    "language": "en",
+    "size": "1280x720",
+    "labels": 248,
+    "screens": {
+      "90": "PaletteEditor",
+      "180": "Settings",
+      "240": "TeamSelect",
+      "330": "CharacterSelect",
+      "360": "CharacterSelect",
+      "390": "CharacterSelect",
+      "420": "StageSelect",
+      "450": "CharacterSelect"
+    },
+    "main": {
+      "30": "menu.quit",
+      "60": "palette.title",
+      "120": "palette.title",
+      "150": "palette.title",
+      "300": "menu.practice",
+      "480": "menu.pvp"
+    },
+    "picks": [
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=1 member=0 fighter=TerryStrongRisingTackleMode2 slot=2"
+    ],
+    "shots": {
+      "30": "quit",
+      "60": "palette-entry",
+      "78": "editor",
+      "93": "effects",
+      "150": "returned",
+      "184": "settings",
+      "240": "team",
+      "300": "practice",
+      "330": "select",
+      "360": "p1-ready",
+      "390": "dummy",
+      "420": "stage",
+      "450": "reselect",
+      "495": "menu"
+    }
+  },
+  {
+    "language": "en",
+    "size": "1920x1080",
+    "labels": 248,
+    "screens": {
+      "90": "PaletteEditor",
+      "180": "Settings",
+      "240": "TeamSelect",
+      "330": "CharacterSelect",
+      "360": "CharacterSelect",
+      "390": "CharacterSelect",
+      "420": "StageSelect",
+      "450": "CharacterSelect"
+    },
+    "main": {
+      "30": "menu.quit",
+      "60": "palette.title",
+      "120": "palette.title",
+      "150": "palette.title",
+      "300": "menu.practice",
+      "480": "menu.pvp"
+    },
+    "picks": [
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=1 member=0 fighter=TerryStrongRisingTackleMode2 slot=2"
+    ],
+    "shots": {
+      "30": "quit",
+      "60": "palette-entry",
+      "78": "editor",
+      "93": "effects",
+      "150": "returned",
+      "184": "settings",
+      "240": "team",
+      "300": "practice",
+      "330": "select",
+      "360": "p1-ready",
+      "390": "dummy",
+      "420": "stage",
+      "450": "reselect",
+      "495": "menu"
+    }
+  },
+  {
+    "language": "en",
+    "size": "960x540",
+    "labels": 248,
+    "screens": {
+      "90": "PaletteEditor",
+      "180": "Settings",
+      "240": "TeamSelect",
+      "330": "CharacterSelect",
+      "360": "CharacterSelect",
+      "390": "CharacterSelect",
+      "420": "StageSelect",
+      "450": "CharacterSelect"
+    },
+    "main": {
+      "30": "menu.quit",
+      "60": "palette.title",
+      "120": "palette.title",
+      "150": "palette.title",
+      "300": "menu.practice",
+      "480": "menu.pvp"
+    },
+    "picks": [
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2",
+      "[PaletteSelect] seat=1 member=0 fighter=TerryStrongRisingTackleMode2 slot=2"
+    ],
+    "shots": {
+      "30": "quit",
+      "60": "palette-entry",
+      "78": "editor",
+      "93": "effects",
+      "150": "returned",
+      "184": "settings",
+      "240": "team",
+      "300": "practice",
+      "330": "select",
+      "360": "p1-ready",
+      "390": "dummy",
+      "420": "stage",
+      "450": "reselect",
+      "495": "menu"
+    }
+  }
+]

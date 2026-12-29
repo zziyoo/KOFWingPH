@@ -22,7 +22,9 @@
     <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />
     <Compile Include="..\..\scripts\PlayerCameraMotion.cs" Link="Presentation\PlayerCameraMotion.cs" />
     <Compile Include="..\..\scripts\Game\TrainingRecordings.cs" Link="Presentation\TrainingRecordings.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingRecordingLibrary.cs" Link="Presentation\TrainingRecordingLibrary.cs" />
     <Compile Include="..\..\scripts\Game\TrainingMeterHistory.cs" Link="Presentation\TrainingMeterHistory.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingStripLayout.cs" Link="Presentation\TrainingStripLayout.cs" />
   </ItemGroup>
 
   <ItemGroup>

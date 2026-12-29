@@ -1,0 +1,4 @@
+# Keep captured evidence byte-for-byte identical on Windows and Linux.
+raw/** -text whitespace=cr-at-eol
+results/** -text whitespace=cr-at-eol
+manifest.csv -text

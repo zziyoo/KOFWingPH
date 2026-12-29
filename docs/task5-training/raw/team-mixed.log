@@ -1,0 +1,96 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Bindings] schema=fresh p1.AB=O p1.CD=P
+[Input] pads= p1=Gamepad#0 p2=Gamepad#1
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True
+[MvpScreen] Title
+[UiCapture] frame=12 key=Enter down
+[MvpScreen] MainMenu
+[UiCapture] frame=13 key=Enter up
+[UiCapture] frame=24 key=S down
+[MvpMenu] index=1
+[UiCapture] frame=25 key=S up
+[UiCapture] frame=36 key=S down
+[MvpMenu] index=2
+[UiCapture] frame=37 key=S up
+[UiCapture] frame=48 key=Enter down
+[Bgm] path=res://data/audio/bgm/select.mp3 loop=False
+[MvpScreen] TeamSelect
+[UiCapture] frame=49 key=Enter up
+[UiCapture] frame=72 key=P down
+[UiCapture] frame=72 key=L down
+[PaletteSelect] seat=0 member=0 fighter=TerryStrongRisingTackle slot=2
+[PaletteSelect] seat=1 member=0 fighter=TerryStrongRisingTackleMode2 slot=8
+[UiCapture] frame=73 key=P up
+[UiCapture] frame=73 key=L up
+[UiCapture] frame=82 logic=-1 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00082.png result=Ok
+[UiCapture] frame=90 key=S down
+[UiCapture] frame=90 key=Down down
+[MvpTeam] cursor seat=0 p1=1 p2=0
+[MvpTeam] cursor seat=1 p1=1 p2=1
+[UiCapture] frame=91 key=S up
+[UiCapture] frame=91 key=Down up
+[UiCapture] frame=96 key=Left down
+[MvpTeam] member seat=1 p1=0,1,0 p2=1,2,1
+[UiCapture] frame=97 key=Left up
+[UiCapture] frame=102 pad=RightShoulder dev=0 down
+[UiCapture] frame=102 pad=LeftShoulder dev=1 down
+[PaletteSelect] seat=0 member=1 fighter=TerryStrongRisingTackleMode2 slot=2
+[PaletteSelect] seat=1 member=1 fighter=TerryStrongRisingTackleMode1 slot=8
+[UiCapture] frame=103 pad=RightShoulder dev=0 up
+[UiCapture] frame=103 pad=LeftShoulder dev=1 up
+[UiCapture] frame=108 key=S down
+[UiCapture] frame=108 key=Down down
+[MvpTeam] cursor seat=0 p1=2 p2=1
+[MvpTeam] cursor seat=1 p1=2 p2=2
+[UiCapture] frame=109 key=S up
+[UiCapture] frame=109 key=Down up
+[UiCapture] frame=114 key=A down
+[UiCapture] frame=114 key=Left down
+[MvpTeam] member seat=0 p1=0,1,2 p2=1,2,1
+[MvpTeam] member seat=1 p1=0,1,2 p2=1,2,0
+[UiCapture] frame=115 key=A up
+[UiCapture] frame=115 key=Left up
+[UiCapture] frame=120 key=P down
+[UiCapture] frame=120 key=L down
+[PaletteSelect] seat=0 member=2 fighter=TerryStrongRisingTackleMode1 slot=2
+[PaletteSelect] seat=1 member=2 fighter=TerryStrongRisingTackle slot=8
+[UiCapture] frame=121 key=P up
+[UiCapture] frame=121 key=L up
+[UiCapture] frame=133 logic=-1 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00133.png result=Ok
+[UiCapture] frame=140 key=J down
+[UiCapture] frame=140 key=Comma down
+[MvpScreen] StageSelect
+[UiCapture] frame=141 key=J up
+[UiCapture] frame=141 key=Comma up
+[UiCapture] frame=150 key=Escape down
+[MvpScreen] TeamSelect
+[UiCapture] frame=151 key=Escape up
+[UiCapture] frame=156 logic=-1 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00156.png result=Ok
+[UiCapture] frame=162 key=J down
+[UiCapture] frame=162 key=Comma down
+[MvpScreen] StageSelect
+[UiCapture] frame=163 key=J up
+[UiCapture] frame=163 key=Comma up
+[UiCapture] frame=174 key=Enter down
+[MvpScreen] Versus
+[UiCapture] frame=175 key=Enter up
+[UiCapture] frame=240 logic=-1 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00240.png result=Ok
+[Palette] P1 member=0 fighter=TerryStrongRisingTackle slot=2
+[Palette] P2 member=0 fighter=TerryStrongRisingTackleMode2 slot=8
+[MvpScreen] Battle
+[MvpStage] id=wing-twin-dragon-tower name=双龙之塔 category=competitive bgm=res://data/audio/bgm/wing-twin-dragon-tower.mp3
+[Bgm] path=res://data/audio/bgm/battle-dawn.mp3 loop=True
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=60
+[UiCapture] frame=380 logic=22 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00380-state-00022.png result=Ok
+[Palette] P1 member=1 fighter=TerryStrongRisingTackleMode2 slot=2
+[Palette] P2 member=1 fighter=TerryStrongRisingTackleMode1 slot=8
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=60
+[UiCapture] frame=695 logic=21 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-00695-state-00021.png result=Ok
+[Palette] P1 member=2 fighter=TerryStrongRisingTackleMode1 slot=2
+[Palette] P2 member=2 fighter=TerryStrongRisingTackle slot=8
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=60
+[UiCapture] frame=1010 logic=20 path=D:\KOF-T5\raw\mixed\team-8n_cl0fs\ui-01010-state-00020.png result=Ok
+[MvpScreen] Results
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True

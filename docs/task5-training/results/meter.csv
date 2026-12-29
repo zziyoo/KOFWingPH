@@ -1,0 +1,1123 @@
+mode,attacker,scenario,outcome,trace
+default,1,block,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,1,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+default,1,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,1,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+default,1,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+default,1,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+default,1,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+default,1,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+default,1,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+default,1,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+default,1,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+default,1,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+default,1,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+default,1,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+default,1,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+default,1,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+default,1,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+default,1,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+default,1,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+default,1,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+default,1,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,block,Passed,P1 advantage=-7
+default,1,hit,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,1,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+default,1,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+default,1,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+default,1,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+default,1,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+default,1,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+default,1,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+default,1,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+default,1,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+default,1,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+default,1,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+default,1,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+default,1,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+default,1,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+default,1,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+default,1,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+default,1,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+default,1,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+default,1,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+default,1,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+default,1,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,hit,Passed,P1 advantage=-4
+default,1,whiff,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,1,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Active [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,2,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+default,2,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+default,2,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+default,2,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+default,2,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+default,2,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+default,2,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+default,2,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+default,2,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+default,2,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+default,2,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+default,2,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+default,2,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+default,2,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+default,2,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+default,2,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+default,2,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+default,2,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+default,2,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+default,2,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,block,Passed,P1 advantage=7
+default,2,hit,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,2,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+default,2,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+default,2,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+default,2,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+default,2,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+default,2,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+default,2,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+default,2,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+default,2,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+default,2,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+default,2,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+default,2,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+default,2,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+default,2,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+default,2,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+default,2,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+default,2,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+default,2,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+default,2,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+default,2,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+default,2,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,hit,Passed,P1 advantage=4
+default,2,whiff,Passed,rows=54 move=TerryStandHeavyPunch210 5/8/17 hit=19 block=18 contactCancel=6–30
+default,2,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Active [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,2,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,1,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+mode1,1,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,1,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+mode1,1,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+mode1,1,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+mode1,1,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+mode1,1,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+mode1,1,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+mode1,1,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+mode1,1,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+mode1,1,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+mode1,1,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+mode1,1,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+mode1,1,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+mode1,1,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+mode1,1,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+mode1,1,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+mode1,1,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+mode1,1,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+mode1,1,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,block,Passed,P1 advantage=-7
+mode1,1,hit,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,1,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+mode1,1,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode1,1,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+mode1,1,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+mode1,1,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+mode1,1,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+mode1,1,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+mode1,1,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+mode1,1,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+mode1,1,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+mode1,1,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+mode1,1,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+mode1,1,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+mode1,1,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+mode1,1,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+mode1,1,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+mode1,1,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+mode1,1,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+mode1,1,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+mode1,1,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+mode1,1,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,hit,Passed,P1 advantage=-4
+mode1,1,whiff,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,1,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,1,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,2,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+mode1,2,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode1,2,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+mode1,2,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+mode1,2,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+mode1,2,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+mode1,2,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+mode1,2,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+mode1,2,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+mode1,2,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+mode1,2,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+mode1,2,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+mode1,2,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+mode1,2,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+mode1,2,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+mode1,2,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+mode1,2,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+mode1,2,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+mode1,2,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+mode1,2,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,block,Passed,P1 advantage=7
+mode1,2,hit,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,2,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+mode1,2,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode1,2,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+mode1,2,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+mode1,2,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+mode1,2,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+mode1,2,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+mode1,2,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+mode1,2,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+mode1,2,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+mode1,2,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+mode1,2,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+mode1,2,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+mode1,2,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+mode1,2,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+mode1,2,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+mode1,2,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+mode1,2,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+mode1,2,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+mode1,2,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+mode1,2,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,hit,Passed,P1 advantage=4
+mode1,2,whiff,Passed,rows=53 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode1,2,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode1,2,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,1,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+mode2,1,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,1,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+mode2,1,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+mode2,1,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+mode2,1,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+mode2,1,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+mode2,1,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+mode2,1,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+mode2,1,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+mode2,1,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+mode2,1,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+mode2,1,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+mode2,1,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+mode2,1,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+mode2,1,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+mode2,1,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+mode2,1,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+mode2,1,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+mode2,1,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,block,Passed,P1 advantage=-7
+mode2,1,hit,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,1,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+mode2,1,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode2,1,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+mode2,1,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+mode2,1,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+mode2,1,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+mode2,1,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+mode2,1,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+mode2,1,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+mode2,1,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+mode2,1,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+mode2,1,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+mode2,1,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+mode2,1,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+mode2,1,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+mode2,1,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+mode2,1,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+mode2,1,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+mode2,1,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+mode2,1,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+mode2,1,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,hit,Passed,P1 advantage=-4
+mode2,1,whiff,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,1,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,1,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,2,block,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Block [None] stun=18 boxes=1
+mode2,2,block,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Block [HitPause] stun=18 boxes=0
+mode2,2,block,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Block [None] stun=17 boxes=0
+mode2,2,block,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Block [None] stun=16 boxes=0
+mode2,2,block,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Block [None] stun=15 boxes=0
+mode2,2,block,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Block [None] stun=14 boxes=0
+mode2,2,block,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Block [None] stun=13 boxes=0
+mode2,2,block,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Block [None] stun=12 boxes=0
+mode2,2,block,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Block [None] stun=11 boxes=0
+mode2,2,block,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Block [None] stun=10 boxes=0
+mode2,2,block,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Block [None] stun=9 boxes=0
+mode2,2,block,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Block [None] stun=8 boxes=0
+mode2,2,block,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Block [None] stun=7 boxes=0
+mode2,2,block,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Block [None] stun=6 boxes=0
+mode2,2,block,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Block [None] stun=5 boxes=0
+mode2,2,block,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Block [None] stun=4 boxes=0
+mode2,2,block,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Block [None] stun=3 boxes=0
+mode2,2,block,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Block [None] stun=2 boxes=0
+mode2,2,block,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Block [None] stun=1 boxes=0
+mode2,2,block,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,block,Passed,P1 advantage=7
+mode2,2,hit,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,2,hit,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [Contact] vs Hit [None] stun=19 boxes=1
+mode2,2,hit,Passed,F8 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F9 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F10 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F11 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F12 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F13 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F14 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F15 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F16 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F17 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F18 TerryStandHeavyPunch210 tick=5 Active [HitPause] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F19 TerryStandHeavyPunch210 tick=6 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F20 TerryStandHeavyPunch210 tick=7 Recovery [Cancel] vs Hit [HitPause] stun=19 boxes=0
+mode2,2,hit,Passed,F21 TerryStandHeavyPunch210 tick=8 Recovery [Cancel] vs Hit [None] stun=18 boxes=0
+mode2,2,hit,Passed,F22 TerryStandHeavyPunch210 tick=9 Recovery [Cancel] vs Hit [None] stun=17 boxes=0
+mode2,2,hit,Passed,F23 TerryStandHeavyPunch210 tick=10 Recovery [Cancel] vs Hit [None] stun=16 boxes=0
+mode2,2,hit,Passed,F24 TerryStandHeavyPunch210 tick=11 Recovery [Cancel] vs Hit [None] stun=15 boxes=0
+mode2,2,hit,Passed,F25 TerryStandHeavyPunch210 tick=12 Recovery [Cancel] vs Hit [None] stun=14 boxes=0
+mode2,2,hit,Passed,F26 TerryStandHeavyPunch210 tick=13 Recovery [Cancel] vs Hit [None] stun=13 boxes=0
+mode2,2,hit,Passed,F27 TerryStandHeavyPunch210 tick=14 Recovery [Cancel] vs Hit [None] stun=12 boxes=0
+mode2,2,hit,Passed,F28 TerryStandHeavyPunch210 tick=15 Recovery [Cancel] vs Hit [None] stun=11 boxes=0
+mode2,2,hit,Passed,F29 TerryStandHeavyPunch210 tick=16 Recovery [Cancel] vs Hit [None] stun=10 boxes=0
+mode2,2,hit,Passed,F30 TerryStandHeavyPunch210 tick=17 Recovery [Cancel] vs Hit [None] stun=9 boxes=0
+mode2,2,hit,Passed,F31 TerryStandHeavyPunch210 tick=18 Recovery [Cancel] vs Hit [None] stun=8 boxes=0
+mode2,2,hit,Passed,F32 TerryStandHeavyPunch210 tick=19 Recovery [Cancel] vs Hit [None] stun=7 boxes=0
+mode2,2,hit,Passed,F33 TerryStandHeavyPunch210 tick=20 Recovery [Cancel] vs Hit [None] stun=6 boxes=0
+mode2,2,hit,Passed,F34 TerryStandHeavyPunch210 tick=21 Recovery [Cancel] vs Hit [None] stun=5 boxes=0
+mode2,2,hit,Passed,F35 TerryStandHeavyPunch210 tick=22 Recovery [Cancel] vs Hit [None] stun=4 boxes=0
+mode2,2,hit,Passed,F36 TerryStandHeavyPunch210 tick=23 Recovery [Cancel] vs Hit [None] stun=3 boxes=0
+mode2,2,hit,Passed,F37 TerryStandHeavyPunch210 tick=24 Recovery [Cancel] vs Hit [None] stun=2 boxes=0
+mode2,2,hit,Passed,F38 TerryStandHeavyPunch210 tick=25 Recovery [Cancel] vs Hit [None] stun=1 boxes=0
+mode2,2,hit,Passed,F39 TerryStandHeavyPunch210 tick=26 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F40 TerryStandHeavyPunch210 tick=27 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F41 TerryStandHeavyPunch210 tick=28 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F42 TerryStandHeavyPunch210 tick=29 Recovery [Cancel] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,hit,Passed,P1 advantage=4
+mode2,2,whiff,Passed,rows=56 move=TerryStandHeavyPunch210 5/7/18 hit=19 block=18 contactCancel=6–30
+mode2,2,whiff,Passed,F0  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F1  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F2 TerryStandHeavyPunch210 tick=0 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F3 TerryStandHeavyPunch210 tick=1 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F4 TerryStandHeavyPunch210 tick=2 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F5 TerryStandHeavyPunch210 tick=3 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F6 TerryStandHeavyPunch210 tick=4 Startup [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F7 TerryStandHeavyPunch210 tick=5 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F8 TerryStandHeavyPunch210 tick=6 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F9 TerryStandHeavyPunch210 tick=7 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F10 TerryStandHeavyPunch210 tick=8 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F11 TerryStandHeavyPunch210 tick=9 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F12 TerryStandHeavyPunch210 tick=10 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F13 TerryStandHeavyPunch210 tick=11 Active [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F14 TerryStandHeavyPunch210 tick=12 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F15 TerryStandHeavyPunch210 tick=13 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F16 TerryStandHeavyPunch210 tick=14 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F17 TerryStandHeavyPunch210 tick=15 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F18 TerryStandHeavyPunch210 tick=16 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F19 TerryStandHeavyPunch210 tick=17 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F20 TerryStandHeavyPunch210 tick=18 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F21 TerryStandHeavyPunch210 tick=19 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F22 TerryStandHeavyPunch210 tick=20 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F23 TerryStandHeavyPunch210 tick=21 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F24 TerryStandHeavyPunch210 tick=22 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F25 TerryStandHeavyPunch210 tick=23 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F26 TerryStandHeavyPunch210 tick=24 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F27 TerryStandHeavyPunch210 tick=25 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F28 TerryStandHeavyPunch210 tick=26 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F29 TerryStandHeavyPunch210 tick=27 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F30 TerryStandHeavyPunch210 tick=28 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F31 TerryStandHeavyPunch210 tick=29 Recovery [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F32  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F33  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F34  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F35  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F36  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F37  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F38  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F39  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F40  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F41  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F42  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F43  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F44  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F45  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F46  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F47  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F48  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F49  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F50  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F51  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F52  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F53  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F54  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+mode2,2,whiff,Passed,F55  tick=0 Ready [None] vs Ready [None] stun=0 boxes=0
+default,1,6A-to-wave,Passed,F0 Right  ->  Ready [None]
+default,1,6A-to-wave,Passed,"F1 Right, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+default,1,6A-to-wave,Passed,F2 Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+default,1,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+default,1,6A-to-wave,Passed,"F4 Down, Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+default,1,6A-to-wave,Passed,"F5 Right, LightPunch TerryBackKnuckle300 -> TerryPowerWave1000 Startup [Cancel]"
+default,1,6A-to-wave,Passed,F6 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F7 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F8 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F9 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F10 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F11 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F12 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,1,6A-to-wave,Passed,F13 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F0 Left  ->  Ready [None]
+default,2,6A-to-wave,Passed,"F1 Left, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+default,2,6A-to-wave,Passed,F2 Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+default,2,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+default,2,6A-to-wave,Passed,"F4 Down, Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+default,2,6A-to-wave,Passed,"F5 Left, LightPunch TerryBackKnuckle300 -> TerryPowerWave1000 Startup [Cancel]"
+default,2,6A-to-wave,Passed,F6 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F7 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F8 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F9 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F10 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F11 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F12 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+default,2,6A-to-wave,Passed,F13 None TerryPowerWave1000 -> TerryPowerWave1000 Startup [None]
+mode1,1,6A-to-wave,Passed,F0 Right  ->  Ready [None]
+mode1,1,6A-to-wave,Passed,"F1 Right, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+mode1,1,6A-to-wave,Passed,F2 Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode1,1,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode1,1,6A-to-wave,Passed,"F4 Down, Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+mode1,1,6A-to-wave,Passed,"F5 Right, LightPunch TerryBackKnuckle300 -> TerryPowerWave1050 Startup [Cancel]"
+mode1,1,6A-to-wave,Passed,F6 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F7 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F8 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F9 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F10 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F11 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F12 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,1,6A-to-wave,Passed,F13 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F0 Left  ->  Ready [None]
+mode1,2,6A-to-wave,Passed,"F1 Left, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+mode1,2,6A-to-wave,Passed,F2 Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode1,2,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode1,2,6A-to-wave,Passed,"F4 Down, Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+mode1,2,6A-to-wave,Passed,"F5 Left, LightPunch TerryBackKnuckle300 -> TerryPowerWave1050 Startup [Cancel]"
+mode1,2,6A-to-wave,Passed,F6 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F7 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F8 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F9 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F10 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F11 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F12 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode1,2,6A-to-wave,Passed,F13 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F0 Right  ->  Ready [None]
+mode2,1,6A-to-wave,Passed,"F1 Right, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+mode2,1,6A-to-wave,Passed,F2 Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode2,1,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode2,1,6A-to-wave,Passed,"F4 Down, Right TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+mode2,1,6A-to-wave,Passed,"F5 Right, LightPunch TerryBackKnuckle300 -> TerryPowerWave1050 Startup [Cancel]"
+mode2,1,6A-to-wave,Passed,F6 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F7 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F8 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F9 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F10 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F11 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F12 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,1,6A-to-wave,Passed,F13 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F0 Left  ->  Ready [None]
+mode2,2,6A-to-wave,Passed,"F1 Left, LightPunch  -> TerryBackKnuckle300 Startup [None]"
+mode2,2,6A-to-wave,Passed,F2 Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode2,2,6A-to-wave,Passed,F3 Down TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]
+mode2,2,6A-to-wave,Passed,"F4 Down, Left TerryBackKnuckle300 -> TerryBackKnuckle300 Startup [Cancel]"
+mode2,2,6A-to-wave,Passed,"F5 Left, LightPunch TerryBackKnuckle300 -> TerryPowerWave1050 Startup [Cancel]"
+mode2,2,6A-to-wave,Passed,F6 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F7 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F8 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F9 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F10 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F11 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F12 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
+mode2,2,6A-to-wave,Passed,F13 None TerryPowerWave1050 -> TerryPowerWave1050 Startup [None]
