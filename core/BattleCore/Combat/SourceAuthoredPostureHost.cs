@@ -27,6 +27,14 @@ public sealed class SourceAuthoredPostureHost(SourceAuthoredPostureBodyProgram b
         return Run(body.Enter(10,control,priority,0),facing);
     }
 
+    // A real authored crouch normal's ChangeState executes 11's positive
+    // body on the same tick. No additional command-phase auto-turn is run.
+    internal SourceAuthoredPostureCursor ResumeCrouchAttack(SourceGroundNormalResult result,int facing)
+    {
+        Require(result.ReturnRequested&&result.State==11&&result.Move=="I"&&Direction(facing),"Unproved attack return to posture");
+        return Run(body.Enter(11,true,0,0),facing);
+    }
+
     public void Validate(SourceAuthoredPostureCursor cursor)
     {
         Require(Direction(cursor.Facing) && !cursor.ReturnedToNeutral && cursor.Frame is not null,"Posture cursor is outside the local host.");
