@@ -7,7 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
     float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
     int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands,bool[]? PriorKnown=null,bool[]? PriorFloatKnown=null);
-public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake);
+public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake,float? MeterUpperBound=null,int? PeerHitShake=null,bool? PeerClearEdges=null,int? PeerHitTime=null);
 public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
 
 /// <summary>Conservative original quiet crouch negative-stage bank execution.
@@ -69,7 +69,16 @@ public sealed class SourceCrouchRootBankChain
         public object? Bank(bool floating,int slot){Need(slot>=0&&slot<(floating?40:60),"Foreign root bank slot");return floating?(object?)Floats[slot]:Vars[slot];}
         public object? Write(bool floating,int slot,object? value,bool uncertain)
         {
-            object? old=Bank(floating,slot);if(uncertain&&!Equal(old,value))value=null;
+            object? old=Bank(floating,slot);
+            if(floating&&slot is 10 or 13&&Due?.MeterUpperBound is float bound){
+                // This bound carries from the last fully known first due body.
+                // The only admitted writers reset to zero or decrement by 100.
+                // Positive additions would break the proof and must be rejected.
+                Need(Site is 75 or 76 or 77 or 78 or 92 or 93 or 94 or 95,"Unproved bounded meter writer "+Site);
+                if(F(value) is float known)Need(known<=bound,"Meter exceeds carried upper bound");
+                else Need((slot==10&&Site==77)||(slot==13&&Site==94),"Unproved masked meter expression");
+            }
+            if(uncertain&&!Equal(old,value))value=null;
             if(floating){Floats[slot]=F(value);return Floats[slot];}
             Vars[slot]=I(value);return Vars[slot];
         }
@@ -103,9 +112,11 @@ public sealed class SourceCrouchRootBankChain
     private object? Peer(JsonElement e,Context c)
     {
         var f=c.Facts;string k=S(e,"kind"),v=S(e,"value");
-        if(k=="symbol")return v switch{"name"=>_name,"authorname"=>_author,"stateno"=>f.PeerState,"time" or "statetime"=>f.PeerTime,"statetype"=>f.PeerType,"movetype"=>f.PeerMove,"ctrl"=>B(f.PeerCtrl),"life"=>f.PeerLife,"pos x"=>f.PeerX,"pos y"=>f.PeerY,"vel y"=>f.PeerVy,"numproj"=>0,"teammode"=>"single",_=>Unknown(e)};
+        if(k=="symbol")return v switch{"name"=>_name,"authorname"=>_author,"stateno"=>f.PeerState,"time" or "statetime"=>f.PeerTime,"statetype"=>f.PeerType,"movetype"=>f.PeerMove,"ctrl"=>B(f.PeerCtrl),"alive" when c.Due!=null=>B(f.PeerLife>0),"hitshakeover" when c.Due?.PeerHitShake is int ph=>B(ph<=0),"life"=>f.PeerLife,"pos x"=>f.PeerX,"pos y"=>f.PeerY,"vel y"=>f.PeerVy,"numproj"=>0,"teammode"=>"single",_=>Unknown(e)};
         if(k=="call"&&v=="const"&&Is(A(e)[0],"symbol","movement.yaccel"))return _yaccel;
         if(c.Due is {} due&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","xvel"))return due.PeerHitX;
+        if(c.Due?.PeerHitShake is int shake&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hitshaketime"))return shake;
+        if(c.Due?.PeerHitTime is int ht&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","hittime"))return ht;
         return Unknown(e);
     }
     private object? Eval(JsonElement e,Context c,bool conditional=false,int depth=0)
@@ -125,13 +136,25 @@ public sealed class SourceCrouchRootBankChain
             if(Is(a[0],"symbol","command")&&S(a[1],"kind")=="string"&&v is "=" or "!=")return B(c.Commands.Contains(S(a[1],"value"))==(v=="="));
             var l=E(0);if(v=="&&"){var t=T(l);return t==false?0:Bool(And(t,T(E(1,t==null))));}
             if(v=="||"){var t=T(l);return t==true?1:Bool(Or(t,T(E(1,t==null))));}
-            var r=E(1);return v is "=" or "!=" or "<" or ">" or "<=" or ">="?Compare(v,l,r):MathOp(v,l,r);
+            var r=E(1);
+            // An open-field exterior predicate, not an invented distance.
+            // Only the exact <=0 back/front edge queries in PosAdd site117
+            // are false under an independently admitted clear-edge boundary.
+            if(l==null&&c.Site==117&&v=="<="&&F(r)==0&&c.Due?.PeerClearEdges==true&&Is(a[0],"redirect","")&&Is(A(a[0])[0],"call","enemynear")&&
+                Is(A(A(a[0])[0])[0],"call","var")&&Is(A(A(A(a[0])[0])[0])[0],"number","58")&&I(c.Bank(false,58))==0&&
+                (Is(A(a[0])[1],"symbol","backedgebodydist")||Is(A(a[0])[1],"symbol","frontedgebodydist")))return 0;
+            // Only the two original -3 stun/guard threshold predicates can
+            // consume the abstract upper bound. No unknown exact value is fed.
+            if(l==null&&v==">="&&c.Due?.MeterUpperBound is float max&&F(r)==10400&&max<10400&&Is(a[0],"call","fvar")&&
+                ((c.Site==1&&Is(A(a[0])[0],"number","10"))||(c.Site==2&&Is(A(a[0])[0],"number","13"))))return 0;
+            return v is "=" or "!=" or "<" or ">" or "<=" or ">="?Compare(v,l,r):MathOp(v,l,r);
         }
         if(k=="unary"){var n=E(0);return v switch{"!"=>Bool(T(n).HasValue?!T(n)!.Value:null),"+"=>n,"-"=>n is float fl?(object)-fl:I(n).HasValue?-I(n)!.Value:null,_=>Unknown(e)};}
         if(k=="interval"){var n=E(0);var lo=E(1);var hi=E(2);var inside=And(T(Compare(v[^2]=='['?">=":">",n,lo)),T(Compare(v[^1]==']'?"<=":"<",n,hi)));return Bool(v.StartsWith("=")?inside:inside.HasValue?!inside.Value:null);}
         if(k=="group")return Bool(Group(a,c,v=="&&",conditional));
         if(k=="assign"){Need(Is(a[0],"call","var")||Is(a[0],"call","fvar"),"Unproved assignment target");int slot=int.Parse(S(A(a[0])[0],"value"),CultureInfo.InvariantCulture);return c.Write(S(a[0],"value")=="fvar",slot,E(1),conditional);}
         if(k=="redirect"){
+            if(c.Due is {TargetCount:1} target&&(Is(a[0],"symbol","target")||Is(a[0],"call","target")&&I(Eval(A(a[0])[0],c,conditional,depth+1))==target.TargetHitId))return Peer(a[1],c);
             if(Is(a[0],"symbol","enemy")||Is(a[0],"symbol","enemynear")||
                 (Is(a[0],"call","enemy")||Is(a[0],"call","enemynear"))&&I(Eval(A(a[0])[0],c,conditional,depth+1))==0)return Peer(a[1],c);
             return Unknown(e);
@@ -188,10 +211,11 @@ public sealed class SourceCrouchRootBankChain
     {
         var rows=minus==-3?_three:_two;
         var row=rows.Single(r=>N(r,"site")==site);
-        // Frozen sweep's conditional Null controller mutates var(13) in its
-        // trigger expression but emits no separate native controller event.
-        // The actual bank value and every reported event remain compared.
-        if(minus==-2&&site==47&&S(row,"kind")=="null")return false;
+        // Null controllers do not have a separate body action to trace.
+        // Conditional trigger assignments (e.g. sites 47 and 55) still
+        // update the computed bank and are checked bit-exactly. Every
+        // observed event must still correspond to an admitted source site.
+        if(S(row,"kind")=="null")return false;
         var all=row.GetProperty("all").EnumerateArray().ToArray();
         var gs=row.GetProperty("groups").EnumerateArray().ToArray();
         return !(all.Length==0&&gs.Length==1&&gs[0].EnumerateArray().FirstOrDefault() is var first&&first.ValueKind==JsonValueKind.Object&&Is(first,"number","1"));
@@ -340,7 +364,7 @@ public sealed class SourceCrouchRootBankChain
     {
         static bool Attack(int state,string type,string move,bool ctrl)=>(state is 400 or 410 or 430 or 440)&&type=="C"&&move=="A"&&!ctrl;
         static bool Receive(int state,string type,string move,bool ctrl)=>move=="H"&&!ctrl&&(state switch{150 or 5000=>type=="S",152=>type=="C",5070=>type=="A",_=>false});
-        Need(detectorNoCopy&&jointPause is >=1 and <=10&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
+        Need((d.MeterUpperBound==null||d.MeterUpperBound is float fb&&float.IsFinite(fb)&&fb>=0&&fb<10400)&&detectorNoCopy&&jointPause is >=1 and <=10&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
             f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&
             f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&
             float.IsFinite(d.OwnHitX)&&float.IsFinite(d.PeerHitX)&&d.OwnDamage==0&&
@@ -349,6 +373,23 @@ public sealed class SourceCrouchRootBankChain
                 Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerLife==_life&&f.Time==11-jointPause&&
                 d.Pause==0&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&
                 d.OwnHitShake is >=1 and <=12&&(d.OwnHitShake+f.Time is 11 or 13)),"Unproved paid frozen dual-root continuation");
+        return RunContactStages(f,d);
+    }
+    /// <summary>Post-freeze paid roots through the receiver's authored shake
+    /// transition. The peer attack's already-stepped cursor is supplied for
+    /// the receiver root, so ordered movetype and RNG cannot lag a frame.</summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecuteThawedShake(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool attacker,bool detectorNoCopy)
+    {
+        static bool Attack(int state,string type,string move,bool ctrl)=>(state is 400 or 410 or 430 or 440)&&type=="C"&&(move is "A" or "I")&&!ctrl;
+        static bool Receive(int state,string type,string move,bool ctrl)=>move=="H"&&!ctrl&&(state switch{150 or 5000=>type=="S",152=>type=="C",5070=>type=="A",_=>false});
+        Need(detectorNoCopy&&d.PeerClearEdges==true&&d.PeerHitTime.HasValue&&d.PeerHitShake is >=0 and <=2&&!d.Frozen&&d.Pause==0&&d.OwnDamage==0&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
+            f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&
+            f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&float.IsFinite(d.OwnHitX)&&float.IsFinite(d.PeerHitX)&&
+            (attacker?Attack(f.State,f.Type,f.Move,f.Ctrl)&&Receive(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Life==_life&&f.PeerTime is >=11 and <=13&&
+                d.MeterUpperBound is float mb&&float.IsFinite(mb)&&mb>=0&&mb<10400&&d.ContactAge==f.PeerTime-10&&(d.HitAge==d.ContactAge&&d.GuardAge==0||d.GuardAge==d.ContactAge&&d.HitAge==0)&&d.TargetCount==1&&d.TargetHitId is 10 or 20&&d.OwnHitX==0&&d.OwnHitShake==0&&d.PeerHitTime>=0&&d.PeerHitShake+f.PeerTime is 11 or 13:
+                Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerLife==_life&&f.Time is >=11 and <=13&&d.PeerHitShake==0&&d.PeerHitTime==-1&&
+                d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&d.OwnHitShake is >=0 and <=2&&d.OwnHitShake+f.Time is 11 or 13),
+            "Unproved paid thawed shake root admission");
         return RunContactStages(f,d);
     }
     private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d)

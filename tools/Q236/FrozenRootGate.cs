@@ -6,7 +6,7 @@ using NewKOF.BattleCore.Combat;
 // the globally ordered RNG from first due to actual positive actor bodies.
 public sealed class FrozenRootGate
 {
-    private sealed record Frontier(int Tick,int Seed,SourceCrouchRootBankChain.QuietCarry Attacker,SourceCrouchRootBankChain.QuietCarry Receiver,SourceCrouchPaid Paid,int AttackerPower,int ReceiverPower);
+    public sealed record Frontier(int Tick,int Seed,SourceCrouchRootBankChain.QuietCarry Attacker,SourceCrouchRootBankChain.QuietCarry Receiver,SourceCrouchPaid Paid,int AttackerPower,int ReceiverPower,float MeterUpperBound,int PersistentTargetHitId);
     private readonly Dictionary<string,Dictionary<int,JsonElement>> rows;
     private readonly Dictionary<string,Frontier> current=new();
     private readonly SourceCrouchRootBankChain program;
@@ -36,7 +36,11 @@ public sealed class FrozenRootGate
         route=route.Replace(".log.gz","");var next=step.Next??throw new Exception("No due continuation");var a=step.Attack??throw new Exception("No due body");
         Eq(next.Pause,10,route+" first due freeze consumed");Eq(next.Receiver?.Shake?.Time,1,route+" first actual receiver body executed");
         var ab=Body(a.Body,due.Known,due.Attack.Seed,route+" due");
-        current.Add(route,new(next.Tick-1,due.Receiver.Seed,ab,due.Receiver,due.Paid,due.Paid.AttackerPower,due.Paid.ReceiverPower));
+        Eq(ab.Floats[10].HasValue&&ab.Floats[13].HasValue,true,route+" fully known first-due meter");var bound=Math.Max(0f,Math.Max(ab.Floats[10]!.Value,ab.Floats[13]!.Value));
+        Eq(bound<10400,true,route+" first-due stun/guard meter below special threshold");
+        int targetHitId=step.Contact?.ActiveBefore?.Id??next.Ledger.Active?.Id??throw new Exception("No actual paid source HitDef ID");
+        Eq(targetHitId is 10 or 20,true,route+" persistent source target HitDef ID");
+        current.Add(route,new(next.Tick-1,due.Receiver.Seed,ab,due.Receiver,due.Paid,due.Paid.AttackerPower,due.Paid.ReceiverPower,bound,targetHitId));
     }
     public Handoff Step(string route,SourceCrouchApproachExchangeCursor cursor)
     {
@@ -54,7 +58,7 @@ public sealed class FrozenRootGate
             Eq(a,B(n,"frozen"),id+" scheduler");Eq(a?ex.Pause:0,N(n,"hitPause"),id+" pause");Eq(a?ex.ContactAge:0,N(n,"contact"),id+" contact latch");Eq(a&&ex.Outcome==1?ex.ContactAge:0,N(n,"hit"),id+" hit latch");Eq(a&&ex.Outcome==2?ex.ContactAge:0,N(n,"blocked"),id+" guard latch");
             float x=a?cursor.AttackX:rx.X,px=a?rx.X:cursor.AttackX;var v=U(n,"xyvvBits");var pv=U(peer,"xyvvBits");Eq(Bits(x),v[0],id+" position");Eq(Bits(px),pv[0],id+" peer position");Eq(v[1],0u,id+" shake y");Eq(pv[1],0u,id+" peer shake y");
             var f=new SourceCrouchRootBankFacts(state,N(n,"prev"),time,anim,a?body.AnimTime(attack.Anim,attack.Air):N(n,"animTime"),type,move,false,face,x,0,BitConverter.UInt32BitsToSingle(v[2]),BitConverter.UInt32BitsToSingle(v[3]),life,power,seed,old.Vars.Select(v=>v??0).ToArray(),old.Floats.Select(v=>v??0).ToArray(),ps,pt,ptype,pm,false,pl,px,0,BitConverter.UInt32BitsToSingle(pv[3]),pre1.GetProperty("names").EnumerateArray().Select(x=>x.GetString()!).ToArray(),old.Vars.Select(v=>v.HasValue).ToArray(),old.Floats.Select(v=>v.HasValue).ToArray());
-            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,ex.Ledger.Active?.Id??throw new Exception("No active source HitDef"),0,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake);
+            var ctx=new SourceCrouchDueContactContext(a,a?ex.Pause:0,a?ex.ContactAge:0,a&&ex.Outcome==1?ex.ContactAge:0,a&&ex.Outcome==2?ex.ContactAge:0,a?1:0,ex.Ledger.Active?.Id??throw new Exception("No active source HitDef"),0,a?0:rx.HitX,a?rx.HitX:0,a?0:sh.Shake,a?prev.MeterUpperBound:null);
             if(a)Eq(f.AnimTime,N(n,"animTime"),id+" authored attack clock");Eq(N(prior,"pendingDamage"),0,id+" contact debt consumed");Eq(Bits(ctx.OwnHitX),Bits(prior.GetProperty("hitX").GetSingle()),id+" carried hit velocity");Eq(N(prior,"shake"),ctx.OwnHitShake,id+" actual pre-shake clock");
             Eq(A(z,"sites1").Contains(95),false,id+" explicit detector no-copy");
             var (r,carry,maybe)=program.ExecuteFrozenContinuation(f,ctx,ex.Pause,true);
@@ -91,7 +95,8 @@ public sealed class FrozenRootGate
         Eq(step.Contact?.Paid,null,"no second frozen payment");Eq(rr.Shake!=null,true,"actual receiver shake body");var obs=rows[h.Route][h.Tick].GetProperty("roots").EnumerateArray().ToArray();
         Eq(a.Body.Fired.Length,0,"already-latched frozen positive body does not consume masked floats");var ab=Body(a.Body,h.Known,h.Attack.Seed,h.Route+":"+h.Tick,h.FloatKnown);Bank(ab,obs[0].GetProperty("stages").GetProperty("end"),"frozen positive attacker actual output");Bank(h.Receiver,obs[1].GetProperty("stages").GetProperty("end"),"receiver shake has no bank body mutation");
         Eq(h.FinalSeed,N(obs[1].GetProperty("stages").GetProperty("end"),"rng"),"global end seed");Eq(h.AttackerPower,N(obs[0].GetProperty("stages").GetProperty("end"),"power"),"computed attacker end power");Eq(h.ReceiverPower,N(obs[1].GetProperty("stages").GetProperty("end"),"power"),"computed receiver end power");
-        Eq(next.Tick,h.Tick+1,"actual successor time");current[h.Route]=new(h.Tick,h.FinalSeed,ab,h.Receiver,prev.Paid,h.AttackerPower,h.ReceiverPower);ticks++;
+        Eq(next.Tick,h.Tick+1,"actual successor time");current[h.Route]=new(h.Tick,h.FinalSeed,ab,h.Receiver,prev.Paid,h.AttackerPower,h.ReceiverPower,prev.MeterUpperBound,prev.PersistentTargetHitId);ticks++;
     }
+    public Frontier Export(string route,int nextTick){route=route.Replace(".log.gz","");var f=current[route];if(f.Tick+1!=nextTick)throw new ArgumentException("Frozen frontier is not at actual thaw");return f;}
     public void Finish(){Eq(ticks,240,"remaining frozen exchanges");Eq(roots,480,"remaining frozen roots");Eq(draws,720,"receiver draws");Eq(restores,480,"restores");Eq(current.Count,24,"complete frozen routes");Eq(refuses,1920,"malformed continuation admissions");Eq(mutants,480,"changed seed mutants");Eq(targetMutants,4,"actual sweep target ID mutants");Console.WriteLine($"Q236 FROZEN PASS: {ticks} actual joint updates, {roots} roots/{restores} restores, {draws} draws, {checks} checks; {refuses} rejections, {mutants} seed mutations, {targetMutants} target-ID mutations.");}
 }
