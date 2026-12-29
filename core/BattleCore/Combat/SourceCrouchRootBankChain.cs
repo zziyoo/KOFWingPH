@@ -223,6 +223,75 @@ public sealed class SourceCrouchRootBankChain
         Need(c.Seed==r.Seed&&c.Draws.Count==0,"Quiet late bank path consumed RNG");
         return new(c.Vars,c.Floats,sites.ToArray(),c.Seed);
     }
+    // The new proof boundary is limited to actual uninterrupted grounded
+    // crouch-normal attacks, and the peer's authored neutral/guard preparation.
+    // No hit, target, helper, pause, or receiver admission is inferred here.
+    private static bool PreContactState(int state,string type,string move,bool ctrl) =>
+        state switch {
+            400 or 410 or 430 or 440 => type=="C"&&(move is "A" or "I")&&!ctrl,
+            0 or 10 or 11 or 20 or 120 or 130 or 131 => (type is "S" or "C")&&move=="I"&&ctrl,
+            _=>false
+        };
+    private void AdmitPreContact(SourceCrouchRootBankFacts f,bool beforeCollision)
+    {
+        Need(beforeCollision&&PreContactState(f.State,f.Type,f.Move,f.Ctrl)&&
+            PreContactState(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&
+            !(f.State>=400&&f.PeerState>=400)&&
+            f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&f.Life==_life&&f.PeerLife==_life&&
+            f.PriorVars.Length==60&&f.PriorFloats.Length==40&&
+            (f.PriorKnown==null||f.PriorKnown.Length==60)&&
+            (f.PriorFloatKnown==null||f.PriorFloatKnown.Length==40)&&
+            f.PriorFloats.All(float.IsFinite)&&f.PriorVars[59] is -1 or 0&&
+            (f.PriorKnown==null||f.PriorKnown[59])&&f.Seed>0&&f.Seed<int.MaxValue,
+            "Unproved pre-contact grounded root bank boundary");
+    }
+    public SourceCrouchRootBankReceipt ExecutePreContact(SourceCrouchRootBankFacts f,bool beforeCollision)
+    {
+        AdmitPreContact(f,beforeCollision);
+        var c=new Context(f);var(a,b)=Run(_three,c);var(d,e)=Run(_two,c);
+        return new(c.Vars,c.Floats,c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,d,e);
+    }
+    public void ProvePreContactContinuation(byte[] sourceOpening,byte[] approach,byte[] attack)
+    {
+        ProveQuietContinuation(sourceOpening);
+        Need(H(approach)=="1b9ba95c783cf9dd5766bed120710f45ce3c642cc3d36a09b970d2d3179362a8"&&H(attack)==SourceGroundNormalBodyProgram.CrouchFingerprint,
+            "Unreviewed positive guard or crouch attack authority");
+        using var g=JsonDocument.Parse(approach);using var b=JsonDocument.Parse(attack);
+        var guards=g.RootElement.GetProperty("states").EnumerateArray().Where(x=>N(x,"state") is 120 or 130 or 131).ToArray();
+        Need(guards.Length==3,"Unproved guard positive states");
+        foreach(var row in guards.SelectMany(x=>x.GetProperty("rows").EnumerateArray())){
+            Need(S(row,"kind") is "ctrlset" or "turn" or "changeanim" or "statetypeset" or "changestate","Unproved positive guard bank writer");
+            Need(!row.GetRawText().Contains("random",StringComparison.OrdinalIgnoreCase)&&!row.GetRawText().Contains(":=",StringComparison.Ordinal),"Unproved guard bank or RNG mutation");
+        }
+        var bodies=b.RootElement.GetProperty("states").EnumerateArray().ToArray();
+        Need(bodies.Select(x=>N(x,"state")).Order().SequenceEqual(new[]{400,410,430,440}),"Unproved attack positive body set");
+        // All authored attack parameter bank references are literal slots; the
+        // root slots not proved by the negative evaluator cannot be consumed.
+        static void CheckBankReferences(JsonElement e){
+            if(e.ValueKind==JsonValueKind.Object){
+                if(e.TryGetProperty("kind",out var k)&&k.GetString()=="call"&&e.TryGetProperty("value",out var v)&&v.GetString()=="var"){
+                    var a=e.GetProperty("args").EnumerateArray().ToArray();
+                    Need(a.Length==1&&S(a[0],"kind")=="number"&&int.TryParse(S(a[0],"value"),out int slot)&&slot is >=0 and <60&&slot is not(1 or 36 or 37),
+                        "Unproved attack AST masked variable reference");
+                }
+                foreach(var p in e.EnumerateObject())CheckBankReferences(p.Value);
+            }
+            else if(e.ValueKind==JsonValueKind.Array)foreach(var item in e.EnumerateArray())CheckBankReferences(item);
+        }
+        foreach(var row in bodies.SelectMany(x=>x.GetProperty("rows").EnumerateArray())){
+            CheckBankReferences(row);string raw=row.GetRawText();
+            foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(raw,@"(?<!f)\bvar\s*\(([^)]*)\)",System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                Need(int.TryParse(m.Groups[1].Value,out int slot)&&slot is >=0 and <60&&slot is not(1 or 36 or 37),"Unproved masked attack variable reference");
+        }
+    }
+    public QuietCarry ContinuePreContactBank(SourceCrouchRootBankFacts facts,SourceCrouchRootBankReceipt r,int? detectorWrite,byte[] sourceOpening,bool beforeCollision)
+    {
+        AdmitPreContact(facts,beforeCollision);
+        // Only the earlier selection is handled externally by the authentic
+        // selector. Remaining mutable -1 guards use the same human proof.
+        return ContinueQuietBank(facts,r,detectorWrite,sourceOpening);
+    }
+
     public SourceCrouchRootBankReceipt Execute(SourceCrouchRootBankFacts f)
     {
         Need(f.State==11&&f.Type=="C"&&f.PriorKnown==null&&f.PriorFloatKnown==null,"Unproved historical crouch bank boundary");
