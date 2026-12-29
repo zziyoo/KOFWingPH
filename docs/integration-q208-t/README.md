@@ -1,0 +1,18 @@
+# Q208-T — authored landing and secondary bounce after trip flight
+
+Parent Q206-T `eee5d503ae405dd18be8ff9cad132b918fff5173`. Executes the authentic 5100 landing body and nested 5101 bounce after the source 5071 trip request. The slice receives the pre-nested 5100 entry motion proved in Q206, runs original authored controller order, source AIR, impact/sound/dust/shake/fall-damage requests, velocity assignment, PosFreeze, and actual transition to 5110. It stops before 5110 executes. The source impact `sysvar(1)` is computed from floor of the incoming Y velocity but the native observer does not expose the raw sysvar; no direct native sysvar comparison or visual/audio/effect equivalence is claimed. Source default `fall.damage=0` and `fall.envshake.time=0`; native life remains exact. Original 440 omits `fall.xvelocity` (native NaN leaves current X velocity), explicitly supplies `fall.yvelocity=-3` and `fall.recover=1`. The actual receiver quick-recovery variable 4 is zero; nonzero admission is rejected.
+
+In the genuine 0-b-near route, landing state 5100 enters at tick 421. At tick 425, the body sets PosFreeze before changing to 5101. The original 5101 body runs immediately in that same tick, sets Y velocity -3 then adds .5, scales X to -1.5 and selects AIR5160. Position must remain frozen for the whole tick despite those nonzero velocities. Subsequent ticks advance the bounce to a second zero-height contact; tick 435 requests 5110 with the exact source motion before that body resets velocities. This distinct same-tick inheritance is validated on all four mirrored actual routes, including near/back entry positions. Source position and velocity, ordered controllers, AIR, life, advance and nested transfer snapshots are checked; all compared host pre-collision/end motion samples agree without outside correction. Full source scheduler, actual down/getup and production integration are not included.
+
+- Source-private product SHA-256 `6356d19d45aee68b138f4e0148ceda6e456c252f87634f975b4f95473a1fce88`. Native projection SHA-256 `7ddbf4a309dd0154f13fa6749fa64da4c099917a3b0053c5e0d1f0df99dcd2a4`, exact Q206 projection `20ca847638b40a7043390e97a6c1c21ae7f6c3d878e41b349f03cd7c10b83f17` as parent evidence. Both original native repetitions equal on all four routes; 60 chronological host ticks / 60 JSON cursor restores, 64 authored bodies, four real second-landing requests, 2,923 checks. Four nested 5100→5101 entries and four 5101→5110 handoffs. No source-local RNG draws in these bodies.
+- Test-first missing implementation red. A controlled mutation clearing PosFreeze on nested 5101 fails native 0-b-near F425 (expected X bits 1121333504, mutated 1121530112); exact original restored. Mutated input source SHA and foreign previous-state admission refused. Q206 parent fresh 3,466 checks, 128 ticks/restores and four landing requests. No full repository Core or Godot test claim.
+
+## Private reproduction
+
+```sh
+python tools/Q208/bounce_product.py "$AUTHORIZED_TERRY_ZIP" "$PRIVATE/q208-bounce-product.json"
+python tools/Q208/native_bounce_cases.py "$Q198_NATIVE_PROOF" "$PRIVATE/q206-trip-cases.json" "$PRIVATE/q208-bounce-cases.json"
+dotnet run --project tools/Q208/BounceCheck -- "$PRIVATE/q208-bounce-product.json" "$PRIVATE/q208-bounce-cases.json"
+```
+
+No private source products, original assets, native traces or binaries are included. Complete role closure remains 0/5. Next Q210: source 5110 down state and 5120 recovery (including the original source getup/return request), with explicit checks of the native mode/commands and any unobserved persistent sysvar boundaries.
