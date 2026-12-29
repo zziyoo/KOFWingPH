@@ -9,7 +9,8 @@ namespace NewKOF.BattleCore.Combat;
 /// first authored receiver body initializes it.</summary>
 public sealed record SourceCrouchShakeCursor(int State,int Time,int Anim,int? Air,int Shake,int HitTime,
     int GroundType,int ReactionAnim,bool Fall,float YVelocity,int Facing,string Type,string Physics,string Move,bool Control,bool HeaderLoaded);
-public sealed record SourceCrouchShakeStep(SourceCrouchShakeCursor? Cursor,int? TargetState,int[] Sites,SourceCrouchShakeCursor BeforeBody);
+public sealed record SourceCrouchShakeTransfer(int Previous,int State,int Anim,int Air,int HitTime,int Facing);
+public sealed record SourceCrouchShakeStep(SourceCrouchShakeCursor? Cursor,int? TargetState,int[] Sites,SourceCrouchShakeCursor BeforeBody,SourceCrouchShakeTransfer? Transfer=null);
 
 /// <summary>Original receiver admission and authored shake-state body. Scope:
 /// actual Terry source normal hit/guard contacts. The subsequent destination
@@ -135,7 +136,7 @@ public sealed class SourceCrouchReceiverShake
             }
             else throw new ArgumentException("Unproved executed receiver controller "+kind);
         }
-        if(target.HasValue)return new(null,target,sites.ToArray(),c);
+        if(target.HasValue)return new(null,target,sites.ToArray(),c,new(c.State,target.Value,anim,reset?0:c.Air??0,c.HitTime,c.Facing));
         Need(reset,"Unproved receiver AIR advance");
         int shake=Math.Max(0,c.Shake-1);
         int hitTime=shake==0?Math.Max(-1,c.HitTime-1):c.HitTime;
