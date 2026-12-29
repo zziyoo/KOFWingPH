@@ -82,9 +82,21 @@ public sealed partial class TrainingFrameMeter
     }
 
     // Show the underlying action during a freeze. All simultaneous marks remain in the tracks.
-    private static string SelectedMark(MeterCell cell)
+    internal static string SelectedMark(MeterCell cell)
     {
         if (cell.Frozen) return L10n.T(Phases[(int)cell.Phase]);
+        var strike = cell.Strike;
+        switch (strike.Status)
+        {
+            case StrikeStatus.HitOnlyReady: return string.Format(L10n.T("meter.segmentReady"), strike.Segment);
+            case StrikeStatus.SegmentSpent: return string.Format(L10n.T("meter.segmentSpent"), strike.Segment);
+            case StrikeStatus.HitLocked: return string.Format(L10n.T("meter.hitLocked"), strike.Group);
+            case StrikeStatus.HitOrBlockReady: return string.Format(L10n.T("meter.groupReady"), strike.Group);
+            case StrikeStatus.ContactLocked: return string.Format(L10n.T("meter.contactLocked"), strike.Group);
+            case StrikeStatus.SourceLatched: return L10n.T("meter.sourceLatched");
+            case StrikeStatus.AirRestricted: return L10n.T("meter.airRestricted");
+            case StrikeStatus.MissingHistory: return L10n.T("meter.missingHistory");
+        }
         foreach (var marker in Markers)
             if (cell.Has(marker.Flag)) return L10n.T(marker.Label);
         return "—";
