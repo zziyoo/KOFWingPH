@@ -1,0 +1,175 @@
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.State;
+
+namespace NewKOF.BattleCore.Combat;
+
+public sealed partial class SourceActualNeutralProgram
+{
+    // Both roots have two views: the attack library and the corresponding
+    // incoming guard response. The simulator never changes either in place.
+    private SourceActualNeutralProgram? _standard;
+    internal bool HasReselect=>_standard!=null;
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseReselectSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,int initialPower)
+    {
+        var (a,b)=ParseCloseRetrySession(pair,subject,peer,cast,recovery,session,commands,recast,close,initialPower);
+        foreach(var root in new[]{a,b})root._standard=root._closeVariant!._standard=root;
+        return (a,b);
+    }
+
+    private SourceActualNeutralProgram AtDistance(float distance,SourceActualNeutralProgram opponent)
+    {
+        if(!float.IsFinite(distance) || distance<_frontSum || distance>600)
+            throw new ArgumentException("Invalid standing origins.");
+        return HasQuietSource && StandingDistance(distance,opponent.SourceFront)<_closeVariant!._quietNearThreshold
+            ?_closeVariant:_standard!;
+    }
+
+    // A historical hit belongs to its own HitDef site, even during a later
+    // attack by the same owner. The full geometry and response are rechecked
+    // against that view by ValidateMixedCompleted / VerifyGuardReturn.
+    private static void SelectHistorical(ref SourceActualNeutralProgram left,ref SourceActualNeutralProgram right,
+        SourceActualContactBoundary c)
+    {
+        var striker=c.Attacker==0?left:right;
+        bool near=striker.HasQuietSource && c.SourceSite==striker._closeVariant!._hitSite;
+        left=near?left._closeVariant!:left._standard!;
+        right=near?right._closeVariant!:right._standard!;
+    }
+
+    private static void SelectNext(ref SourceActualNeutralProgram left,ref SourceActualNeutralProgram right,
+        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalSequence sequence,FrameInput keys)
+    {
+        if(sequence.Push is {} push)
+        {
+            var x=a with{PositionX=push.Left};
+            var y=b with{PositionX=push.Right};
+            if(ResolvePush(left,right,ref x,ref y)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
+                throw new ArgumentException("Displaced walk push.");
+        }
+        int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame);
+        bool l=keys.Player1==InputBits.LightPunch;
+        bool r=keys.Player2==InputBits.LightPunch;
+        var latest=sequence.Last!;
+        bool near=latest.State==205;
+        if(l || r)
+        {
+            if((l?keys.Player2:keys.Player1)!=0 || count>=4 || ContactCount(a)>=SessionLimit ||
+               a.State!=0 || b.State!=0 || a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null ||
+               a.VelocityX!=0 || b.VelocityX!=0 || a.Attack!=null || b.Attack!=null)
+                throw new ArgumentException("Normal requires two recovered standing roots.");
+            var actor=l?left:right;
+            near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left).HasQuietNear;
+        }
+        else if((keys.Player1!=0 || keys.Player2!=0) && (a.Hit!=null || b.Hit!=null))
+            throw new ArgumentException("Directional input during an unresolved hit.");
+        if(near)
+        {
+            left=left._closeVariant!;
+            right=right._closeVariant!;
+        }
+    }
+
+    private static void PublishChoice(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
+        SourceActualNeutralStep step,ref SourcePublicCast cast)
+    {
+        var chain=cast.Chain!;
+        var last=chain.Sequence!.Last;
+        int tick=step.After.Frame-1;
+        var a=step.After.P1;
+        var b=step.After.P2;
+        bool l=a.Attack?.EntryFrame==tick;
+        bool r=b.Attack?.EntryFrame==tick;
+        if(l || r)
+        {
+            var f=l?a:b;
+            var defender=l?b:a;
+            var program=l?first:second;
+            if(l && r || defender.State!=0 || f.Time!=1 || f.State!=program.AttackState ||
+               f.Attack!.HitDefSite!=program._hitSite || step.BodyPush!=null ||
+               step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(f) && q.State==f.State)!=1)
+                throw new ArgumentException("Missing authored normal transfer.");
+            last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,defender.AirTime,last);
+        }
+        cast=cast with{Chain=chain with{Sequence=new(last,step.BodyPush)}};
+    }
+
+    // Match each press with at most one actual contact. Misses must have no
+    // overlap on any elapsed active element against the original idle clock.
+    private static int CheckSelections(SourceActualNeutralProgram left,SourceActualNeutralProgram right,
+        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame)
+    {
+        if((a.Session?.Count??0)>SessionLimit || (b.Session?.Count??0)>SessionLimit)
+            throw new ArgumentException("Standing receipt limit.");
+        var hits=(a.Session??[]).ToList();
+        if((a.Hit??b.Hit) is {} active)hits.Add(active);
+        var guards=new List<(SourceStandingBlock Block,uint X)>();
+        for(var e=a.Exchanges;e!=null;e=e.Previous)
+        {
+            if(e.Guard==null || guards.Count>=SessionLimit)throw new ArgumentException("Unproved standing exchange.");
+            guards.Add((e.Guard,e.AttackerX));
+        }
+        if((a.Block??b.Block) is {} block)guards.Add((block,a.Block==null?a.PositionX:b.PositionX));
+        int until=frame,count=0;
+        for(SourceNormalChoice? entry=last;entry!=null;entry=entry.Earlier)
+        {
+            bool l=entry.Attacker==0;
+            var striker=l?a:b;
+            var to=l?b:a;
+            var receiver=l?right:left;
+            float gap=striker.Facing*(F(entry.DefenderX)-F(entry.AttackerX));
+            var owner=(l?left:right).AtDistance(gap,receiver);
+            if(owner.AttackState!=entry.State || entry.IdleAirTime>receiver.Duration(0) ||
+               Math.Abs(F(entry.DefenderX))>600 || Math.Abs(F(entry.AttackerX))>600)
+                throw new ArgumentException("Wrong source selection.");
+            int start=entry.Frame;
+            int duration=owner.Duration(entry.State);
+            int n=until-start;
+            int guardIndex=guards.FindIndex(g=>g.Block.StartFrame==start+1);
+            if(guardIndex>=0)
+            {
+                var (g,x)=guards[guardIndex];
+                if(x!=entry.AttackerX || g.OriginX!=entry.DefenderX ||
+                   g.Contact is {} c && (c.Attacker!=entry.Attacker || c.SourceSite!=owner._hitSite ||
+                     c.Frame>=until) || count>0 && (g.ReturnFrame<0 || g.ReturnFrame>=until))
+                    throw new ArgumentException("Guard and selection disagree.");
+                guards.RemoveAt(guardIndex);
+            }
+            else
+            {
+                var attacker=striker with{State=entry.State,Animation=entry.State,PositionX=entry.AttackerX,
+                    Attack=new(start,owner._juggle,owner._priority,owner._hitSite,true,start+owner._activationTick)};
+                var defender=to with{State=0,Animation=0,PositionX=entry.DefenderX,Attack=null,Block=null,Hit=null};
+                int clock=entry.IdleAirTime;
+                bool struck=false;
+                for(int i=0;i<Math.Min(duration,n);i++)
+                {
+                    if(i!=0)clock=1+(clock>=receiver.Duration(0)?receiver._walk.LoopStartTick(0)??0:clock);
+                    if(i<owner._activationTick)continue;
+                    var s=attacker with{Time=i+1,AirTime=i+1};
+                    var d=defender with{AirTime=clock};
+                    var contact=l?FindMixedContact(owner,receiver,s,d,start+i):FindMixedContact(receiver,owner,d,s,start+i);
+                    if(contact==null)continue;
+                    int index=hits.FindIndex(h=>h.Boundary==contact);
+                    if(index<0 || hits[index].Origin is not {} origin || origin.AttackerX!=entry.AttackerX ||
+                       origin.ReceiverX!=entry.DefenderX || origin.IdleAirTime!=clock ||
+                       count>0 && (!hits[index].Clock.Reaction.TerminalRequested ||
+                           contact.Frame+1+hits[index].Clock.ActiveTicks>=until))
+                        throw new ArgumentException("Hit and selection disagree.");
+                    hits.RemoveAt(index);
+                    struck=true;
+                    break;
+                }
+                if(!struck && n<=duration && (count!=0 || striker.Attack?.EntryFrame!=start ||
+                   striker.PositionX!=entry.AttackerX || to.PositionX!=entry.DefenderX))
+                    throw new ArgumentException("Lost active normal.");
+            }
+            until=start;
+            count++;
+        }
+        if(hits.Count!=0 || guards.Count!=0)throw new ArgumentException("Unmatched standing receipt.");
+        return count;
+    }
+}

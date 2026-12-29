@@ -5,13 +5,14 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool close=args.Length==11 && args[7]=="--close";
+bool reselect=args.Length==11 && args[7]=="--reselect";
+bool close=reselect || args.Length==11 && args[7]=="--close";
 bool retry=close || args.Length==10 && args[7]=="--retry";
 int stock=1000;
 bool recast=retry || args.Length==10 && args[7]=="--recast";
-int length=close?600:retry?700:recast?920:600;
+int length=reselect?700:close?600:retry?700:recast?920:600;
 bool continuous=recast || args.Length==9 && args[7]=="--continuous";
-if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE]");
+if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE]");
 var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
 string label="";
 int steps=0,refusals=0,hits=0,counters=0,blocks=0;
@@ -40,7 +41,9 @@ static BattleState Alter(BattleState s,Func<SourceActualNeutralFrame,SourceActua
 }
 BattleSimulation Load(int seat,bool session=true)
 {
-    var (a,b)=close && session?SourceActualNeutralProgram.ParseCloseRetrySession(
+    var (a,b)=reselect && session?SourceActualNeutralProgram.ParseReselectSession(
+        docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
+        File.ReadAllBytes(args[10]),stock):close && session?SourceActualNeutralProgram.ParseCloseRetrySession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
         File.ReadAllBytes(args[10]),stock):retry && session?SourceActualNeutralProgram.ParseRetrySession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),stock):
@@ -55,6 +58,7 @@ BattleSimulation Load(int seat,bool session=true)
 
 InputBits Input(string route,int role,int t,InputBits fwd,InputBits back)
 {
+    if(reselect)return Reselect.Input(route,role,t,fwd,back);
     if(close)return Close.Input(route,role,t,fwd,back);
     if(retry)return Retry.Input(route,role,t,fwd,back);
     if(recast)return Recast.Input(route,role,t,fwd,back);
@@ -167,6 +171,22 @@ if(close)
         }
         catch(ArgumentException ex) when(ex.Message.Contains("no-contact/no-wall")){refusals++;}
         Check(end is >385 and <494,"prior close gate");
+        if(reselect)
+        {
+            var frozen=BattleSimulation.ForActualMixedSession(seat==0?owner:other,seat==0?other:owner,new(-600,600,0,34));
+            var state=frozen.CreatePublicOpeningStart(-60,60,1);
+            Reject(()=>candidate.Step(state,FrameInput.Empty(0)));
+            Reject(()=>frozen.Step(candidate.CreatePublicOpeningStart(-60,60,1),FrameInput.Empty(0)));
+            // The legacy program still stops at the first recovered forward edge.
+            FrameInput SampleNext(int t)
+            {
+                InputBits Key(int i)=>Reselect.Input("nearfar",i==seat?0:1,t,
+                    i==0?InputBits.Right:InputBits.Left,i==0?InputBits.Left:InputBits.Right);
+                return new(t,Key(0),Key(1));
+            }
+            while(state.Frame<525)state=frozen.Step(state,SampleNext(state.Frame)).State;
+            Reject(()=>frozen.Step(state,SampleNext(state.Frame)));
+        }
     }
     Reject(()=>SourceActualNeutralProgram.ParseCloseRetrySession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],
         File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),[..product,32],1000));
@@ -174,11 +194,11 @@ if(close)
         Reject(()=>SourceActualNeutralProgram.ParseCloseRetrySession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],
             File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),product,unsupported));
 }
-var routes=close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
+var routes=reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
 foreach(string route in routes)
 for(int seat=0;seat<2;seat++)
 {
-    stock=close?Close.Power(route):retry?Retry.Power(route):2000;
+    stock=reselect?Reselect.Power(route):close?Close.Power(route):retry?Retry.Power(route):2000;
     bool low=retry && stock<2000;
     string key=route+"-"+seat;
     string[] file=File.ReadAllLines(Path.Combine(args[6],key+".log"));
@@ -267,7 +287,15 @@ for(int seat=0;seat<2;seat++)
             if(close)
             {
                 Close.RejectChanges(s,seat,patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)));
-                if(t==583)
+                if(reselect)
+                {
+                    Reselect.RejectChanges(s,seat,patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)),RejectAlter);
+                    if(t>494 && (ka==InputBits.LightPunch || kd==InputBits.LightPunch))
+                        Reject(()=>sim.Step(s,new(t,InputBits.LightPunch,InputBits.LightPunch)));
+                    if(route=="nearfar" && t is 527 or 530 or 584 or 680)
+                        Reject(()=>sim.Step(s,new(t,seat==0?InputBits.LightPunch:0,seat==1?InputBits.LightPunch:0)));
+                }
+                else if(t==583)
                 {
                     Reject(()=>sim.Step(s,new(t,InputBits.LightPunch,0)));
                     Reject(()=>sim.Step(s,new(t,0,InputBits.LightPunch)));
@@ -308,7 +336,7 @@ for(int seat=0;seat<2;seat++)
             }
         }
         catch(Exception ex){throw new Exception(label,ex);}
-        var replay=(t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565 || retry && t is 493 or 495 or 496 or 497 or 510 or 517 or 518 or 554 or 557 or 640 or 643 || recast && t is 481 or 494 or 542 or 543 or 544 or 545 or 546 or 576 or 594 or 681 or 682 or 793?Load(seat):sim)
+        var replay=(reselect && t is 525 or 536 or 559 or 560 or 561 or 562 or 563 or 584 or 635 or 636 or 638 or 672 or 699 || t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565 || retry && t is 493 or 495 or 496 or 497 or 510 or 517 or 518 or 554 or 557 or 640 or 643 || recast && t is 481 or 494 or 542 or 543 or 544 or 545 or 546 or 576 or 594 or 681 or 682 or 793?Load(seat):sim)
             .Step(BattleCheckpoint.Read(before),input);
         var requests=result.PublicOpeningRequests!;
         if(close)Close.Observe(s,result.State,seat,route,requests,pushes[t],body[t],overlap[t],Check);
@@ -411,7 +439,7 @@ for(int seat=0;seat<2;seat++)
         var payments=result.Events.Where(e=>e.Type==BattleEventType.Hit || recast && e.Type==BattleEventType.Blocked && e.Amount>0).ToArray();
         int[] loss=Enumerable.Range(0,2).Select(i=>t==0?0:int.Parse(rows[t-1][i+8].Split('/')[7])-int.Parse(row[i+8].Split('/')[7])).ToArray();
         Check(payments.Length==loss.Count(d=>d>0) && payments.All(p=>p.Amount==loss[p.SourceFighterId==seat?1:0] &&
-            p.Amount>0 && p.MoveId==(data.Contact?.Boundary.Frame==t-1?"source-state-2020":close && p.SourceFighterId==seat?"source-state-"+data.Chain!.Close!.Selected:"source-state-200")),"settlement");
+            p.Amount>0 && p.MoveId==(data.Contact?.Boundary.Frame==t-1?"source-state-2020":reselect?"source-state-"+data.Chain!.Sequence!.Last!.State:close && p.SourceFighterId==seat?"source-state-"+data.Chain!.Close!.Selected:"source-state-200")),"settlement");
         if(continuous)
         {
             var writes=result.SourceContactWrites!;
@@ -427,7 +455,13 @@ for(int seat=0;seat<2;seat++)
         }
         else Check(result.SourceContactWrites==null,"default observer drift");
         int guarded=result.Events.Count(e=>e.Type==BattleEventType.Blocked);
-        if(close && guarded!=0)
+        if(reselect && guarded!=0)
+        {
+            var choice=data.Chain!.Sequence!.Last!;
+            Check(result.Events.Single(e=>e.Type==BattleEventType.Blocked) is {Amount:0} e &&
+                e.SourceFighterId==choice.Attacker && e.MoveId=="source-state-"+choice.State,"guard source");
+        }
+        else if(close && guarded!=0)
             Check(result.Events.Single(e=>e.Type==BattleEventType.Blocked) is
                 {MoveId:"source-state-205",Amount:0} guard && guard.SourceFighterId==seat,"guard source");
         Check(guarded==(recast && !low?(order[t].Any(x=>x.EndsWith("/25") && x.StartsWith("damage/"))?1:0):continuous?order[t].Count(x=>x.StartsWith("touch/") && x.EndsWith("/2")):
@@ -444,7 +478,13 @@ for(int seat=0;seat<2;seat++)
     hits+=paid;draws+=rng.State.Draws;
     Console.WriteLine($"{key} steps={s.Frame} payments={paid} draws={rng.State.Draws}");
 }
-if(close)
+if(reselect)
+{
+    Console.WriteLine($"mutual={mutual} observations={observations}");
+    Check(steps==12600 && mutual==0 && observations==252 && hits==60 && blocks==10 &&
+        draws==320195 && counters==0,"reselection matrix");
+}
+else if(close)
 {
     Console.WriteLine($"mutual={mutual} observations={observations}");
     Check(steps==8400 && blocks==4 && hits==36 && observations==142 && draws==215571 && mutual==0,"close matrix");

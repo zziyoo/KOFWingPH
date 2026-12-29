@@ -18,7 +18,8 @@ public sealed partial class SourceActualNeutralProgram
             F(pair.P2.PositionX)-F(pair.P1.PositionX)<(contact?first.MixedGap(pair.P1):240))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
         if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||
-            x.Contains("holdback") || y.Contains("holdback")))
+            (!first.HasReselect || pair.P1.Attack!=null || pair.P2.Attack!=null) &&
+            (x.Contains("holdback") || y.Contains("holdback"))))
             return StepStandingGuard(first,second,pair,x,y);
         if(session)
         {
@@ -60,6 +61,7 @@ public sealed partial class SourceActualNeutralProgram
         if(reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
+        var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;
         if(F(b.PositionX)-F(a.PositionX)<(contact?first.MixedGap(a):240))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
         if(first.HasContinuous && a.Attack!=null && b.Attack!=null &&
             !IsStartupCounter(first,second,a,b,pair.Frame))
@@ -88,7 +90,7 @@ public sealed partial class SourceActualNeutralProgram
             if(boundary.Attacker==0){a=attacker;b=defender;}else{a=defender;b=attacker;}
         }
         return new(new(a,b,random.State,pair.Frame+1),trace.sites,trace.reads,trace.writes,trace.draws,
-            (a.State!=pair.P1.State?1:0)+(b.State!=pair.P2.State?1:0)+trace.transfers,trace.animWrites){Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
+            (a.State!=pair.P1.State?1:0)+(b.State!=pair.P2.State?1:0)+trace.transfers,trace.animWrites){BodyPush=push,Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
     }
     private static void ValidateMixedReceiver(SourceActualNeutralProgram attack,SourceActualNeutralProgram receiver,SourceActualNeutralFrame f)
     {
@@ -211,6 +213,7 @@ public sealed partial class SourceActualNeutralProgram
         var c=hit.Boundary;
         if(c.Attacker is <0 or >1||c.Defender!=1-c.Attacker||hit.Origin?.Mutual==true||!hit.Paid||!hit.Clock.Reaction.TerminalRequested||hit.Origin is not {} origin||hit.Clock.ActiveTicks is <1 or >600)
             throw new ArgumentException("Unproved mixed completed receipt.");
+        if(first.HasReselect)SelectHistorical(ref first,ref second,c);
         var owner=c.Attacker==0?first:second;var receiver=c.Attacker==0?second:first;
         var a=c.Attacker==0?pair.P1:pair.P2;var d=c.Defender==0?pair.P1:pair.P2;
         if(c.SourceOwner!=owner.Owner||c.ReceiverOwner!=receiver.Owner||c.HitDefPayloadSha256!=owner._contactPayloadSha||

@@ -19,7 +19,8 @@ public sealed partial record SourceRecast
 
     private void ValidateRetry(SourcePublicCast cast,SourceActualNeutralHostState h)
     {
-        if(Close is {} c && (h.Frame>600 || cast.StartPower>=2000 ||
+        ValidateSequence(h);
+        if(Close is {} c && (Sequence==null && h.Frame>600 || cast.StartPower>=2000 ||
             (Ready<0 ? c.Selected!=0 || c.OwnerX!=0 || c.PeerX!=0 :
                 c.Selected is not (200 or 205) || c.Push!=null ||
                 !float.IsFinite(BitConverter.UInt32BitsToSingle(c.OwnerX)) ||

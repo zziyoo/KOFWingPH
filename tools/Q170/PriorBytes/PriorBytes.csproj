@@ -9,6 +9,7 @@
     <Compile Include="../../Q138/SessionCheck/LegacyPlan.cs" />
     <Compile Include="../../Q168/ContinuousCheck/Continuous.cs" />
     <Compile Include="../../Q169/Recast.cs" />
+    <Compile Include="../../Q171/Close.cs" />
     <Compile Include="../Retry.cs" />
     <ProjectReference Include="../../../core/BattleCore/BattleCore.csproj" />
   </ItemGroup>

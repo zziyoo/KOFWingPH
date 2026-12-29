@@ -144,8 +144,11 @@ public sealed partial class SourceActualNeutralProgram
                    contact.Defender!=1-contact.Attacker || contact.Frame!=e.Frame ||
                    e.Guard.ReturnFrame!=e.End || !e.Guard.Released || e.ReceivedP1!=null || e.ReceivedP2!=null)
                     throw new ArgumentException("Invalid guard history.");
-                var owner=contact.Attacker==0?first:second;
-                var receiver=contact.Attacker==0?second:first;
+                var left=first;
+                var right=second;
+                if(first.HasReselect)SelectHistorical(ref left,ref right,contact);
+                var owner=contact.Attacker==0?left:right;
+                var receiver=contact.Attacker==0?right:left;
                 var d=contact.Attacker==0?b:a;
                 var s=contact.Attacker==0?a:b;
                 receiver.VerifyGuardReturn(owner,d,s,e);

@@ -28,15 +28,25 @@ static class Close
         var l=Root(after,0);
         var r=Root(after,1);
         var selection=after.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Close!;
-        string[] expected=selection.Push is {} p?
+        var sequence=after.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence;
+        string[] expected=(sequence?.Push??selection.Push) is {} p?
             [$"56/57/{p.Left:x8}/{p.Right:x8}/{p.Overlap:x8}/{l.PositionX:x8}/{r.PositionX:x8}/0.5/0.5/100/100"]:[];
         check(pushes.SequenceEqual(expected),"push "+string.Join(',',expected)+" native "+string.Join(',',pushes));
         float X(int i)=>BitConverter.UInt32BitsToSingle(Root(before,i).PositionX);
         int distance=(int)(X(1)-X(0)-34);
-        check(body.SequenceEqual(tick is 494 or 554?[$"{(tick==494?56+seat:57-seat)}/{distance}"]:Array.Empty<string>()),
+        var choice=sequence?.Last;
+        int actor=sequence==null?(tick==494?seat:tick==554?1-seat:-1):choice?.Frame==tick?choice.Attacker:-1;
+        check(body.SequenceEqual(actor>=0?[$"{56+actor}/{distance}"]:Array.Empty<string>()),
             "body distance "+distance+" native "+string.Join(',',body));
         bool near=route is "inside" or "guard" or "touch" or "pressed";
-        check(selection.Selected==(tick<494?0:near?205:200),"wrong near/far binding");
+        if(sequence==null)check(selection.Selected==(tick<494?0:near?205:200),"wrong near/far binding");
+        else if(choice!=null)
+        {
+            near=choice.State==205;
+            if(actor>=0)
+                check(near==(actor==seat && distance<18) && choice.AttackerX==Root(before,actor).PositionX &&
+                      choice.DefenderX==Root(before,1-actor).PositionX,"reselected origins");
+        }
         var observed=new List<string>();
         foreach(var f in new[]{l,r})
         {
@@ -47,7 +57,7 @@ static class Close
             if(c.Attacker==seat)
             {
                 var spark=requests.Single(x=>x.Seat==seat && x.Aux?.Kind is "hit-spark" or "guard-spark");
-                check(c.SourceSite==(near?73:18) && spark.State==selection.Selected &&
+                check(c.SourceSite==(near?73:18) && spark.State==(choice?.State??selection.Selected) &&
                       spark.Aux!.Value.B==(near?-15:-20) && spark.Aux.Value.C==-80,"normal source effect");
             }
         }

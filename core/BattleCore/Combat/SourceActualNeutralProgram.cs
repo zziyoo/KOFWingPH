@@ -47,6 +47,8 @@ public readonly record struct SourceContactWrite(string Kind,int Seat,int Value,
 public sealed record SourceActualNeutralStep(SourceActualNeutralPair After,int EvaluatedSites,int TriggerReads,int VariableWrites,int RandomReads,int StateChanges,int AnimationWrites)
 {
     [System.Text.Json.Serialization.JsonIgnore]
+    internal SourceBodyPush? BodyPush {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<SourceContactWrite> ContactWrites {get;init;}=[];
     public IReadOnlyList<SourceActualRequest> Requests {get;init;}=[];
 }

@@ -87,7 +87,8 @@ public sealed record SourceActualNeutralHostState(SourceActualNeutralFrame Root,
             round.CheckSeat(this,fighter);
             return;
         }
-        int normal=QuietSource && PublicRound?.Cast?.Chain?.Close?.Selected==205?205:200;
+        var chain=PublicRound?.Cast?.Chain;
+        int normal=QuietSource && (chain?.Sequence?.Last?.State??chain?.Close?.Selected)==205?205:200;
         int sessionLimit=PublicRound?.Cast?.Chain==null?600:SourceRecast.FrameLimit(PublicRound.Cast.StartPower);
         if(Root is null||Frame<0||Root.Owner is not {Length:64} hash||!hash.All(Uri.IsHexDigit)||
             MixedSession&&!MixedRecovery||MixedRecovery&&!MixedPayment||MixedPayment&&!MixedContact||MixedContact&&!MixedWhiff||MixedWhiff&&(!MixedNeutral||Root.Attack is {} mixedAttack&&Punch?.LastPressFrame!=mixedAttack.EntryFrame)||MixedNeutral&&((Punch!=null)!=MixedWhiff||ContactGeometry!=MixedContact||ContactSettlement!=MixedPayment||ContactRecovery!=MixedRecovery||ContactSession!=MixedSession||AttackProfile!=0||!MixedWhiff&&Root.Attack!=null||!MixedPayment&&(Root.Hit!=null||Root.ContactFreeze!=0)||!MixedSession&&Root.Session!=null||MixedContact&&!MixedSession&&Root.State==20||Root.State is not(0 or 20)&&!(MixedWhiff&&Root.State==normal)&&!(MixedPayment&&Root.State==5000)&&!(MixedRecovery&&Root.State==5001)||Frame>(MixedSession?sessionLimit:112)||!MixedPayment&&Root.Power!=0)||QuietWalk&&(!QuietSource||Frame>0&&Root.Time==0&&!(ContactSettlement&&Root.Hit is {Paid:false})&&!(ContactRecovery&&Root.Hit is {Clock.Reaction.TerminalRequested:false}))||QuietAttack&&(!QuietWalk||Punch==null||Root.Attack is {} quietActive&&Punch.LastPressFrame!=quietActive.EntryFrame)||QuietSource&&((Punch!=null)!=QuietAttack||ContactGeometry&&!QuietAttack||ContactSettlement&&(!QuietAttack||ContactSession&&AttackProfile!=57&&!MixedSession)||

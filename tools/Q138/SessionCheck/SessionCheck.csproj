@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Q172/Reselect.cs" />
     <Compile Include="../../Q171/Close.cs" />
     <Compile Include="../../Q170/Retry.cs" />
     <Compile Include="../../Q169/Recast.cs" />
