@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -132,7 +132,7 @@ public sealed partial class BattleSimulation
         int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
-            if(!source.HasNormalAttack||prior.Punch is not {} punch||motion==null&&(!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20)||!punch.Held&&source.IsAttackState(prior.Root.State))
+            if(!source.HasNormalAttack||prior.Punch is not {} punch||motion==null&&!source.GuardButton(prior)&&(!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20)||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
             if(source.HasNormalSet&&!source.HasQuietAttack&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
                 (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
@@ -189,7 +189,8 @@ public sealed partial class BattleSimulation
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
-        if((opening?.Cast?.Chain?.Sequence?.CanChangeGuard==true)!=source.HasGuardEdges ||
+        if((opening?.Cast?.Chain?.Sequence?.CanReverse==true)!=source.HasReversal ||
+           (opening?.Cast?.Chain?.Sequence?.CanChangeGuard==true)!=source.HasGuardEdges ||
            (opening?.Cast?.Chain?.Sequence?.CanLow==true)!=source.HasLowNormal ||
            (opening?.Cast?.Chain?.Sequence?.CanExit==true)!=source.HasCrouchExit ||
            (opening?.Cast?.Chain?.Sequence?.CanRoute==true)!=source.HasRoutes ||
@@ -213,7 +214,7 @@ public sealed partial class BattleSimulation
             if((pressLow ? attack!=(InputBits.Down|InputBits.LightPunch) || defence!=0 : attack!=0) ||
                (ongoing.Route==null
                 ? defence!=0 || input.Frame>=SourceLaunch.Limit
-                : defence!=0 && defence!=back && !down || input.Frame>=SourceLaunch.RouteLimit))
+                : defence!=0 && defence!=back && !down && !(source.HasReversal && defence==InputBits.LightPunch) || input.Frame>=SourceLaunch.RouteLimit))
                 throw new ArgumentException("Outside verified directional recovery.");
         }
         // Maintain horizontal history separately from the source guard's Down input.
@@ -245,8 +246,8 @@ public sealed partial class BattleSimulation
             if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null)second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
-        var leftMotion=source.ReleaseEdge(a,input.Player1);
-        var rightMotion=second.ReleaseEdge(b,input.Player2);
+        var leftMotion=source.GuardButton(a)?null:source.ReleaseEdge(a,input.Player1);
+        var rightMotion=second.GuardButton(b)?null:second.ReleaseEdge(b,input.Player2);
         var motion=leftMotion??rightMotion;
         if(lower)
         {

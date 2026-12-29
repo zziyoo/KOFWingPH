@@ -471,7 +471,12 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(a[0].GetProperty("kind").GetString()=="symbol"&&a[0].GetProperty("value").GetString()=="command"&&
                     key is "=" or "!="&&a[1].GetProperty("kind").GetString()=="string")
-                    return Flag(input.Contains(a[1].GetProperty("value").GetString()!)==(key=="="));
+                {
+                    string command=a[1].GetProperty("value").GetString()!;
+                    bool present=input.Contains(command);
+                    if(present && command==AttackEdge)launch?.ReadButton(seat);
+                    return Flag(present==(key=="="));
+                }
                 // Native CNS c.block uses eager boolean operators. Only
                 // separate trigger fields and groups short-circuit.
                 var x=E(0);var y=E(1);
@@ -524,7 +529,7 @@ public sealed partial class SourceActualNeutralProgram
                     trace.requests.Add(new(seat,state,lastSite,"aux"){Aux=new("nobardisplay",lastSite,1,0,0,0)});
                     continue;
                 }
-                if(state==-1 && launch!=null && launch.Begin(lastSite,effect,ref f))return;
+                if(state==-1 && launch!=null && !launch.CanAnswer(f) && launch.Begin(lastSite,effect,ref f))return;
                 if(state==-1 && cast!=null && cast.Begin(lastSite,effect,ref f,Eval))return;
                 if(state==-1&&battle?.BeginCapture(lastSite,ref f)==true)return;
                 if(state==-1&&prelude?.Round?.BeginSpecial(lastSite,ref f,trace.requests)==true)return;
@@ -606,7 +611,7 @@ public sealed partial class SourceActualNeutralProgram
                         if(state==-1&&prelude?.Round is {} menu&&menu.BeginRoll(lastSite,target,input,ref f,enemy))return;
                         var selected=prelude?.Round?.PeerProfile(target)??body;
                         if(selected.HasNormalAttack&&state==-1&&target==selected.AttackState&&input.Contains(selected.AttackEdge)&&
-                            (f.State==0||prelude?.Round!=null&&f.State==body.AttackState))
+                            (f.State==0||launch?.CanAnswer(f)==true||prelude?.Round!=null&&f.State==body.AttackState))
                         {
                             body=selected;
                             f=f with{State=target,PreviousState=f.State,Time=0,Animation=target,AirTime=0,VelocityX=0,
@@ -653,7 +658,7 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
-        if(launch!=null && launch.Advance(ref f,Eval,bank))return f;
+        if(launch!=null && launch.Advance(ref f,Eval,bank) && !launch.Reenter(ref f,Run))return f;
         if(cast!=null && (f.State is 2000 or 2010 or 5000 || cast.IsFalling(f)))
         {
             cast.Execute(this,ref f,seat,Eval,All);

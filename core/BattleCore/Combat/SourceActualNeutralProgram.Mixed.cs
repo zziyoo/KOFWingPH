@@ -74,6 +74,13 @@ public sealed partial class SourceActualNeutralProgram
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
         var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;
         if(F(b.PositionX)-F(a.PositionX)<Gap(a,push!=null))throw new ArgumentException("Mixed neutral reaches unlinked contact domain.");
+        return FinishMixed(first,second,pair,a,b,random,trace,contact,payment,recovery,session,push);
+    }
+
+    private static SourceActualNeutralStep FinishMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
+        SourceActualNeutralPair pair,SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceRandomFrame random,
+        ActualRunTrace trace,bool contact,bool payment,bool recovery,bool session,SourceBodyPush? push)
+    {
         if(first.HasContinuous && a.Attack!=null && b.Attack!=null &&
             !IsStartupCounter(first,second,a,b,pair.Frame))
             return ResolveCompetition(first,second,pair,a,b,random,trace);
@@ -194,7 +201,9 @@ public sealed partial class SourceActualNeutralProgram
         foreach(var h in ledger)
         {
             if(a.CompletedLaunch is {} archived && h.Boundary.Frame+1+h.Clock.ActiveTicks>=archived.Start &&
-               h.Boundary.Frame<=archived.Route!.End)
+               (h.Boundary.Frame<archived.Route!.End || h.Boundary.Frame==archived.Route.End &&
+                   !(archived.Route.Reversal is {Entry:>=0} answer && h.Boundary.Defender==archived.Seat &&
+                     answer.Entry+(archived.Seat==0?second:first)._standard!.FirstStrike().Tick==h.Boundary.Frame)))
                 throw new ArgumentException("Overlapping normal and directional payments.");
             if(h.Boundary.Frame<=end||h.Boundary.Frame+1+h.Clock.ActiveTicks>=pair.Frame)throw new ArgumentException("Mixed ledger order drift.");
             ValidateMixedCompleted(first,second,pair,h,false);end=h.Boundary.Frame+1+h.Clock.ActiveTicks;

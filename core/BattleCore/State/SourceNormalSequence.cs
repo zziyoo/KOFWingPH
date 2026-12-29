@@ -32,6 +32,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanLow {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanChangeGuard {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanReverse {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceLaunch? Launch {get;init;}
     internal int ButtonLimit=>Release?ReleaseContacts-1:4;
@@ -48,11 +50,15 @@ public sealed partial record SourceRecast
         if(Close==null || (Ready<0)!=(Sequence.Last==null) || Sequence.Push!=null && Ready<0)
             throw new ArgumentException("Missing standing sequence.");
         int seat=h.Root.Facing==1?0:1;
+        var reversal=(Sequence.Launch??h.Root.CompletedLaunch)?.Route?.Reversal;
+        if(reversal!=null && !Sequence.CanReverse || Sequence.CanReverse && !Sequence.CanChangeGuard)
+            throw new ArgumentException("Unbound reversal history.");
         int previous=h.Frame,count=0;
         int lastButton=-1,forward=h.LastForwardFrame,back=h.LastBackFrame;
         for(var entry=Sequence.Last;entry!=null;entry=entry.Earlier)
         {
-            if(++count>Sequence.ButtonLimit || (entry.Motion!=null)!=(Sequence.Release && entry.Earlier!=null) ||
+            bool reply=reversal?.Entry==entry.Frame;
+            if(++count>Sequence.ButtonLimit || (entry.Motion!=null)!=(Sequence.Release && entry.Earlier!=null && !reply) ||
                entry.Frame>=previous || entry.Frame<Ready || entry.Attacker is not (0 or 1) ||
                entry.State is not (200 or 205) || entry.State==205 && (entry.Attacker==seat)!=h.QuietSource ||
                entry.IdleAirTime<1 || entry.Earlier==null && (entry.Frame!=Ready || entry.State!=Close.Selected ||
@@ -91,12 +97,25 @@ public sealed partial record SourceRecast
                 throw new ArgumentException("Invalid completed directional attack.");
             old.CheckSeal();
             if(!h.QuietSource && lastButton<0)lastButton=old.Press;
+            bool matched=false;
             for(var n=Sequence.Last;n!=null;n=n.Earlier)
-                if(n.Earlier==null?n.State!=205 || n.Frame>=old.Start:n.Frame<=route.End)
+            {
+                if(n.Frame==reversal?.Entry)
+                {
+                    if(n.Attacker==old.Seat || n.Earlier is not {Earlier:null} || n.State!=200 ||
+                       n.AttackerX!=reversal.Origin || n.DefenderX!=old.AttackerX || n.IdleAirTime!=1 || n.Frame>route.End)
+                        throw new ArgumentException("Mismatched reversal entry.");
+                    matched=true;
+                }
+                else if(n.Earlier==null?n.State!=205 || n.Frame>=old.Start:n.Frame<=route.End)
                     throw new ArgumentException("Overlapping attack history.");
+            }
+            if(matched!=(reversal is {Entry:>=0}))throw new ArgumentException("Missing reversal selection.");
         }
+        if(h.QuietSource && reversal is {Press:>=0})
+            lastButton=Math.Max(lastButton,reversal.Press);
         if(Ready>=0 && (h.Punch?.LastPressFrame!=lastButton || h.Punch.Held!=(lastButton==h.Frame-1) ||
-           h.Root.Attack is {} active && (Sequence.Last!.Attacker!=seat ||
+           h.Root.Attack is {} active && !(Sequence.Launch!=null && h.QuietSource && reversal?.Entry==active.EntryFrame) && (Sequence.Last!.Attacker!=seat ||
                active.EntryFrame!=Sequence.Last.Frame || h.Root.State!=Sequence.Last.State)))
             throw new ArgumentException("Unverified normal input receipt.");
     }

@@ -31,7 +31,7 @@ public sealed partial class SourceActualNeutralProgram
 
     private sealed class LowLibrary
     {
-        internal bool GuardEdges;
+        internal bool GuardEdges,Reversal;
         internal readonly int Site,Priority,MissingAge,MissingGroup,MissingIndex;
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
@@ -96,7 +96,9 @@ public sealed partial class SourceActualNeutralProgram
 
     // These are entry limits, not collision tests. Even at the same separation
     // the low guard and the standing idle have different active hurt boxes.
-    private static bool LowRange(float gap)=>gap is >=71.9239f and <=91.124f;
+    private bool LowRange(float gap)=>HasReversal
+        ? gap is (>=71.9239f and <=71.9240f) or (>=48.9139f and <=48.9140f) or (>=46.3139f and <=46.3140f)
+        : gap is >=71.9239f and <=91.124f;
 
     private sealed partial class LaunchPass
     {
@@ -162,8 +164,10 @@ public sealed partial class SourceActualNeutralProgram
             bool done=Route.End>=0;
             int last=done?Route.End:frame-1;
             CheckGuardKeys(strike,last,block);
+            if(target.HasReversal && (!block && last>=strike || last<strike && Route.Reversal!=null))
+                throw new ArgumentException("Reversal requires a low guard.");
             if(!actor.IsolatedPunch(Data.Press,Data.Motion.Forward,Data.Motion.Back) ||
-               Data.Motion is not {VelocityX:0,Command:null,Time:>0} || !LowRange((F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
+               Data.Motion is not {VelocityX:0,Command:null,Time:>0} || !actor.LowRange((F(Data.ReceiverX)-F(Data.AttackerX))*a.Facing) ||
                Data.Second!=null || Data.Recovery!=null || Route.Push!=null || Data.EntryGain!=0 ||
                Data.IdleAirTime<1 || Data.IdleAirTime>target.Duration(0) ||
                block!=Route.Low || block && (Route.GuardStart!=Data.Press+1 || Route.GuardStart>last) ||
@@ -217,6 +221,7 @@ public sealed partial class SourceActualNeutralProgram
                         throw new ArgumentException("Guard travel drift.");
                     if(leave<0)
                     {
+                        ValidateStun(hit,last,strike);
                         if(done || Route.Guard!=hit || Route.Exit!=null || Route.Pose!=null ||
                            d.State!=r.State || d.Time!=r.Time || d.VelocityX!=r.VelocityX || d.Animation!=r.Animation ||
                            d.AirTime!=(r.Time==0?1:r.ControlTick))
@@ -241,7 +246,7 @@ public sealed partial class SourceActualNeutralProgram
                                d.Time!=frame-since || d.Animation!=(state==140?141:state) || d.AirTime!=d.Time))
                                 throw new ArgumentException("Wrong held return.");
                         }
-                        else retired=ValidateStandReturn(d,leave,last,x);
+                        else if(!ValidateReversal(d,leave,last,x,retired))retired=ValidateStandReturn(d,leave,last,x);
                     }
                 }
             }

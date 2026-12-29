@@ -87,15 +87,19 @@ public sealed partial class SourceActualNeutralProgram
         string owner=receiver==null?_owner:Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(_owner+":"+target._owner)));
         return new(target._hitBody,new(_groundType,_animType,Bits(_hitVelocity*facing),facing,_slide,target._stand,target._crouch),_shake,_hitTime,_pause-1,owner);
     }
+    private (int Element,int Tick) FirstStrike()
+    {
+        var air=_contactAir[AttackState];
+        int first=Array.FindIndex(air.Attack,boxes=>boxes.Length>0);
+        if(first<0)throw new ArgumentException("Missing strike geometry.");
+        return (first+1,air.Durations.Take(first).Sum());
+    }
     private bool ActualActivationAtContact(SourceActualNeutralFrame attacker,SourceActualContactBoundary boundary)
     {
         if(!HasQuietSettlement)return attacker.Attack?.ActivatedFrame==boundary.Frame;
         if(attacker.Attack is not {HitDefActive:true,ActivatedFrame:int activation} a)return false;
-        var air=_contactAir[AttackState];
-        int first=Array.FindIndex(air.Attack,boxes=>boxes.Length>0);
-        if(first<0)return false;
-        var start=air.Durations.Take(first).Sum();
-        return activation==a.EntryFrame+_activationTick&&boundary.Frame==a.EntryFrame+start&&attacker.AirTime==start+1&&boundary.AttackElement==first+1;
+        var (element,start)=FirstStrike();
+        return activation==a.EntryFrame+_activationTick&&boundary.Frame==a.EntryFrame+start&&attacker.AirTime==start+1&&boundary.AttackElement==element;
     }
     private void CommitActualHit(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame b,SourceActualContactBoundary boundary)
     {

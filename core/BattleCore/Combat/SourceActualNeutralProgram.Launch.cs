@@ -104,7 +104,7 @@ public sealed partial class SourceActualNeutralProgram
                 d.State!=0 || d.VelocityX!=0 || a.Variables[5]!=0 ||
                sequence.Last is not {State:205,Earlier:null} || a.Session is not [{Paid:true}] ||
                chain.Earlier!=null || cast.Contact is not {Paid:true,Guarded:false} ||
-               a.Power!=PriorPower(a) || d.Power!=PriorPower(d) || a.CompletedLaunch!=null || (low?!LowRange(gap):!LaunchRange(motion,gap,lib.Routes!=null)) ||
+               a.Power!=PriorPower(a) || d.Power!=PriorPower(d) || a.CompletedLaunch!=null || (low?!attacker.LowRange(gap):!LaunchRange(motion,gap,lib.Routes!=null)) ||
                (seat==0?right:left).Length!=0 || ContactCount(a)+2>attacker.MixedLimit)
                 throw new ArgumentException("Unproved directional launch entry.");
             q=new(pair.Frame,seat,motion,a.PositionX,d.PositionX,d.AirTime,a.Power,d.Power,low?0:lib.Gain){Crouched=low};
@@ -128,7 +128,7 @@ public sealed partial class SourceActualNeutralProgram
         if(!q.Crouched)pass.PrepareGuard(ref d,defence,down);
         // The queue is sorted before a slot samples its own posture keys.
         // A crouch is idle, even if -1 will select an attack this action.
-        bool attackerFirst=seat==0 || a.State is 202 or 203 or 204 or 400 || LaunchPass.Hurt(d);
+        bool attackerFirst=d.Attack==null && (seat==0 || a.State is 202 or 203 or 204 or 400 || LaunchPass.Hurt(d));
         void Strike()
         {
             if(q.Crouched)pass.PrepareLow(ref a,input);
@@ -138,9 +138,24 @@ public sealed partial class SourceActualNeutralProgram
         if(q.Crouched)pass.PrepareGuard(ref d,defence,down);
         d=receiver.ActRoot(d,a,defence,1-seat,pair.Frame,null,attacker.SourceFront,random,trace,launch:pass);
         if(!attackerFirst)Strike();
+        if(receiver.HasReversal)pass.TrackReply(d);
         pass.Commit(ref a,ref d);
         var episode=pass.Publish(ref a,ref d);
         cast=cast with{Chain=chain with{Sequence=sequence with{Launch=episode}}};
+        if(episode==null && d.Attack is {} reply)
+        {
+            // The first active element cannot precede the peer's return.
+            // Both roots have run once. Resolve ordinary contacts *now*,
+            // even when the first active element and that return coincide.
+            if(!receiver.HasReversal || a is not {State:0,PreviousState:12,AirTime:1} ||
+               d.CompletedLaunch?.Route?.Reversal?.Entry!=reply.EntryFrame ||
+               reply.EntryFrame+receiver.FirstStrike().Tick<pair.Frame)
+                throw new ArgumentException("Unverified reversal handoff.");
+            var choice=new SourceNormalChoice(reply.EntryFrame,1-seat,d.State,d.PositionX,a.PositionX,a.AirTime,sequence.Last);
+            cast=cast with{Chain=chain with{Sequence=sequence with{Launch=null,Last=choice,Push=null}}};
+            var result=FinishMixed(first,second,pair,seat==0?a:d,seat==0?d:a,random,trace,true,true,true,true,null);
+            return PublishSession(first,second,result,ref cast);
+        }
         return new(new(seat==0?a:d,seat==0?d:a,random.State,pair.Frame+1),trace.sites,trace.reads,
             trace.writes,trace.draws,trace.transfers,trace.animWrites)
             {Requests=trace.requests.AsReadOnly(),ContactWrites=trace.payments.AsReadOnly()};
@@ -164,7 +179,7 @@ public sealed partial class SourceActualNeutralProgram
         private int Attacker=>Data.Seat;
         private int Defender=>1-Data.Seat;
         internal static bool Hurt(SourceActualNeutralFrame f)=>f.State is 150 or 151 or 152 or 153 or >=5000 and <5120;
-        private static string Move(SourceActualNeutralFrame f)=>Hurt(f)?"H":f.State is 202 or 203 or 204 or 400?"A":"I";
+        private static string Move(SourceActualNeutralFrame f)=>Hurt(f)?"H":f.Attack!=null || f.State is 202 or 203 or 204 or 400?"A":"I";
         private string Posture(SourceActualNeutralFrame f)=>f.State switch
         {
             151 or 152 or 153 when Data.Crouched=>Route.Guard!.Value.Reaction.Posture,400=>"C",
@@ -186,6 +201,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             if(kind=="symbol")return key switch
             {
+                "p2bodydist x" when target.HasReversal && CanAnswer(f)=>(float)Distance(f,enemy),
                 "movetype"=>Move(f),"p2movetype"=>Move(enemy),"ctrl"=>f.State is 0 or 10 or 11 or 12 or 20 or 120 or 130 or 131 or 140?1f:0f,
                 "statetype"=>Posture(f),"p2statetype"=>Posture(enemy),
                 "animtime" when f.Animation is 10 or 11 or 12 or >=120 and <=151 or >=202 and <=204 or 400 or >=5000=>(float)AnimTime(f),
@@ -194,6 +210,7 @@ public sealed partial class SourceActualNeutralProgram
                 "life" when Seat(f)==Defender=>(float)(target.SourceLife-PriorDamage(f)-Data.PaidDamage),
                 _=>null
             };
+            if(f.Attack!=null)return null;
             if(kind=="legacy-animelem" || kind=="call" && key=="animelemtime")
             {
                 var times=lib.Air[f.Animation].Durations;
@@ -249,6 +266,7 @@ public sealed partial class SourceActualNeutralProgram
 
         internal bool Advance(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,int[] bank)
         {
+            if(Seat(f)==Defender && f.Attack!=null)return false;
             if(Seat(f)==Defender)return Data.Route?.GuardStart>=0?ReceiveGuard(ref f,eval):Receive(ref f);
             if(Data.Crouched && f.State is 10 or 11 or 12)return LowPosture(ref f,eval);
             if(f.State==0)
@@ -433,7 +451,7 @@ public sealed partial class SourceActualNeutralProgram
             int move=last?.State==a.State?1+Math.Max(0,tick-last.Boundary.Frame-last.Freeze):0;
             bool threat=Move(a)=="A" && Math.Abs(F(a.PositionX)-F(d.PositionX))<actor._attackDistance;
             bool guard=last is {Damage:0};
-            return (new(guard?0:move,0,false,linked?Defender:-1,-1,1,guard?move:0,false,0),
+            return (new(guard?0:move,0,d.Attack!=null && Math.Abs(F(a.PositionX)-F(d.PositionX))<target._attackDistance,linked?Defender:-1,-1,1,guard?move:0,false,0),
                 new(0,0,threat,-1,linked?Attacker:-1,Data.DamageHits,0,guard,Data.FallTime));
         }
 
@@ -668,6 +686,7 @@ public sealed partial class SourceActualNeutralProgram
                    a.State==202 && Data.First!=null || a.State==203 && Data.Second!=null)
                     throw new ArgumentException("Unverified directional impact.");
                 Data=Data with{Route=route with{ActiveDamage=0,Pose=null,
+                    Reversal=guard && target.HasReversal?new():null,
                     Guard=guard?lib.Routes!.Impacts[a.State].Enter(Data.Crouched,d.Facing):null}};
             }
             if(PriorDamage(d)+Data.PaidDamage+pay.Damage>=target.SourceLife)

@@ -148,12 +148,16 @@ public sealed partial class SourceActualNeutralProgram
                 var attacker=striker with{State=entry.State,Animation=entry.State,PositionX=entry.AttackerX,
                     Attack=new(start,owner._juggle,owner._priority,owner._hitSite,true,start+owner._activationTick)};
                 var defender=to with{State=0,Animation=0,PositionX=entry.DefenderX,Attack=null,Block=null,Hit=null};
+                // A guard reply may start while the opponent is still
+                // rising. Its idle AIR starts at the actual 12 -> 0 slot.
+                var route=a.CompletedLaunch?.Route;
+                int idleStart=route?.Reversal?.Entry==start?route.End:start;
                 int clock=entry.IdleAirTime;
                 bool struck=false;
                 for(int i=0;i<Math.Min(duration,n);i++)
                 {
-                    if(i!=0)clock=1+(clock>=receiver.Duration(0)?receiver._walk.LoopStartTick(0)??0:clock);
-                    if(i<owner._activationTick)continue;
+                    if(start+i>idleStart)clock=1+(clock>=receiver.Duration(0)?receiver._walk.LoopStartTick(0)??0:clock);
+                    if(i<owner._activationTick || start+i<idleStart)continue;
                     var s=attacker with{Time=i+1,AirTime=i+1};
                     var d=defender with{AirTime=clock};
                     var contact=l?FindMixedContact(owner,receiver,s,d,start+i):FindMixedContact(receiver,owner,d,s,start+i);

@@ -13,6 +13,12 @@ public sealed record SourceGuardExit(int Start,int Held=-1,int Walk=-1);
 // Released and Raised retain the final up edges, if any.
 public sealed record SourceGuardGap(int Lift,int Press);
 
+// Map flags reflect +1 before any deferred ChangeState runs its new body.
+// The counts distinguish the initial and nested evaluations of the same edge.
+public sealed record SourceGuardReversal(bool PreviousControl=true,bool GotHit=false,
+    int Press=-1,int Return=-1,int Entry=-1,int DirectReads=0,int NestedReads=0,
+    int? BodyDistance=null,uint? Origin=null);
+
 public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool Low=false,
     int Raised=-1,int Released=-1,SourceCommonGuardFrame? Pose=null,SourceGuardClockFrame? Guard=null,
     SourceLaunchPush? Push=null,int Voice=0,int End=-1,string? Seal=null)
@@ -23,6 +29,9 @@ public sealed record SourceLaunchRoute(int ActiveDamage=0,int GuardStart=-1,bool
     public SourceGuardGap? BackGap {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceGuardGap? DownGap {get;init;}
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceGuardReversal? Reversal {get;init;}
 
     internal bool DownAt(int frame)=>(Raised<0 || frame<Raised) &&
         (DownGap is not {} gap || frame<gap.Lift || frame>=gap.Press);
@@ -84,7 +93,11 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
         int elapsed=Latest?.Boundary==null?0:frame-1-Latest.Boundary.Frame;
         int Gain(SourceLaunchStrike h)=>attacker?h.AttackPower:h.ReceivePower;
         if(Route!=null)CheckSeal();
-        if(!sequence.CanChangeGuard && (Route?.BackGap!=null || Route?.DownGap!=null) ||
+        bool answering=!attacker && Route?.Reversal is {Entry:>=0};
+        if((Route?.Reversal!=null)!=(sequence.CanReverse && First is {Damage:0}) ||
+           answering && (f.State!=200 || f.PreviousState!=140 || f.Time!=frame-Route!.Reversal!.Entry ||
+               f.AirTime!=f.Time || f.Animation!=f.State || f.Attack?.EntryFrame!=Route.Reversal.Entry) ||
+           !sequence.CanChangeGuard && (Route?.BackGap!=null || Route?.DownGap!=null) ||
            Crouched!=sequence.CanLow || Route?.Exit!=null && !sequence.CanExit ||
            sequence.CanExit && !attacker && Route is {GuardStart:>=0} low &&
               (host.LastBackFrame!=(low.Released<0?frame-1:low.Released-1) || !low.Low) ||
@@ -96,7 +109,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
                : Motion is not {Command:"fwd_x"} || Motion.Forward!=Start-1 || Motion.Time is not (3 or 5)) ||
            attacker!=(Seat==fighter.Id) || host.LastDirection!=(!attacker && Route is {GuardStart:>=0,Released:<0}?-1:0) || host.Punch is not {LastProfile:0} ||
            f.Variables is not {Count:60} || f.Signals==null || f.Time<0 || f.AirTime<0 ||
-           f.Owned!=null || f.Session is not [{Paid:true}] || f.Attack!=null || f.Hit!=null ||
+           f.Owned!=null || f.Session is not [{Paid:true}] || (f.Attack!=null)!=answering || f.Hit!=null ||
            f.Exchanges!=null || f.Block!=null || f.Time>frame ||
            (First is {Damage:>0})!=(Ground!=null) || First!=null && Invalid(First,Crouched?400:202,Press) ||
            Second!=null && (First==null && Route==null || First is {Paid:false} || Invalid(Second,203,(First?.Boundary.Frame??Start)+1)) ||
@@ -107,7 +120,7 @@ public sealed record SourceLaunch(int Start,int Seat,SourceWalkRelease Motion,ui
            f.Power!=(attacker?AttackerPower+EntryGain:ReceiverPower)+Paid(First,Gain)+Paid(Second,Gain) ||
            (attacker?(Crouched?f.State is not (10 or 400 or 11 or 12 or 0):f.State is not (202 or 203 or 204 or 0)):
              !(Route?.Exit!=null && f.State is 11 or 12 or 20) &&
-             !(Crouched && f.State is 152 or 153) && !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
+             !answering && !(Crouched && f.State is 152 or 153) && !(Route!=null && f.State is 120 or 130 or 131 or 140 or 150 or 151) && f.State is not (0 or 5000 or 5001 or 5030 or 5035 or 5050 or 5100 or 5101 or 5110 or 5120)) ||
            (Recovery!=null)!=(Second is {Damage:>0} && elapsed>Second.InitialShake) ||
            Second==null && FallTime!=0 || Recovery is {} r && (r.ActiveTicks!=(ReturnFrame<0?frame-1:ReturnFrame)-
                Second!.Boundary.Frame-Second.InitialShake || FallTime<1 || FallTime>elapsed) ||

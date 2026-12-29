@@ -76,6 +76,11 @@ public sealed partial class SourceActualNeutralProgram
             if(Data.Route==null || frame==Data.Start)return;
             _back=input.Contains("holdback");
             _down=down;
+            if(target.HasReversal)
+            {
+                PrepareReversal(d,input);
+                if(d.Attack!=null)return;
+            }
             if(target.HasCrouchExit)
             {
                 if(Route.Exit!=null)
@@ -313,7 +318,7 @@ public sealed partial class SourceActualNeutralProgram
         internal SourceLaunch? Publish(ref SourceActualNeutralFrame a,ref SourceActualNeutralFrame d)
         {
             if(Data.Route==null)return Data;
-            if(a.State!=0 || d.State!=0 || a.Variables[5]!=0 ||
+            if(a.State!=0 || d.State!=0 && d.Attack==null || a.Variables[5]!=0 ||
                Data.Recovery is {ThrowImmune:>0} or {AllImmune:>0})return Data.Seal();
             if(target.HasCrouchExit && !Data.Crouched && Route.Exit==null || Data.Latest is {Paid:false} || Route.ActiveDamage!=0 || Route.Guard!=null || Route.Pose!=null ||
                Route.GuardStart>=0 && Route.Released<0 || Data.Second is {Damage:>0} && Data.ReturnFrame<0)
