@@ -118,7 +118,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static SourceBodyPush? ResolvePush(SourceActualNeutralProgram left,SourceActualNeutralProgram right,
-        ref SourceActualNeutralFrame l,ref SourceActualNeutralFrame r,bool bounded=false)
+        ref SourceActualNeutralFrame l,ref SourceActualNeutralFrame r,SourceWallWalk? wall=null)
     {
         // Native order is smaller actor ID first. Round each world-space
         // edge before subtraction. Only grounded, equal-weight roots here.
@@ -135,7 +135,7 @@ public sealed partial class SourceActualNeutralProgram
                })))
             throw new ArgumentException("Unproved push geometry.");
         float delta=overlap*0.5f;
-        if(bounded)return PushAtScreen(a,b,ref l,ref r,x,y,overlap,delta);
+        if(wall!=null)return PushAtScreen(a,b,ref l,ref r,x,y,overlap,delta,wall.PeerStop.HasValue);
         l=l with{PositionX=Bits(x-delta)};
         r=r with{PositionX=Bits(y+delta)};
         return new(a.PositionX,b.PositionX,Bits(overlap));

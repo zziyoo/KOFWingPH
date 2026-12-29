@@ -123,7 +123,8 @@ public static partial class BattleCheckpoint
         if (ownedBattle) return "Q69/C/ActualOwnedBattle";
         if (ownedRoot) return actualMixedNeutral?"Q66/C/ActualOwnedMixed":"Q66/C/ActualOwnedRoot";
         if (publicRound && fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanExit==true))
-            return fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanWallWalk==true)
+            return fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanPartialWall==true)
+                ?"Q221/C/PartialWall":fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanWallWalk==true)
                 ?"Q219/C/WallWalk":fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)
                 ?"Q217/C/GroundSeparation":fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanPushRecheck==true)
                 ?"Q215/C/PushRecheck":fighters.Any(f=>f.SourceActualNeutralHost?.PublicRound?.Cast?.Chain?.Sequence?.CanRunBrake==true)

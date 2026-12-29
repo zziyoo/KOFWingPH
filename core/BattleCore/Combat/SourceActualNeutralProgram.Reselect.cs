@@ -46,7 +46,7 @@ public sealed partial class SourceActualNeutralProgram
         {
             var x=a with{PositionX=push.Left};
             var y=b with{PositionX=push.Right};
-            if(ResolvePush(left,right,ref x,ref y,sequence.Wall!=null)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
+            if(ResolvePush(left,right,ref x,ref y,sequence.Wall)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
                 throw new ArgumentException("Displaced walk push.");
         }
         int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame,sequence.Wall);

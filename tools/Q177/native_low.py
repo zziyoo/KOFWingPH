@@ -33,7 +33,7 @@ def sample(out,code):
         tick++''')
 
 
-def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=()):
+def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=(),*,compressed=False):
     keys=[['.']*940 for _ in range(2)]
     plan=[walk(386,54),walk(428,65,1),walk(480,1),walk(481,12,key='B'),walk(493,1),punch(494),
           walk(590,1,1,first)]
@@ -46,9 +46,17 @@ def play(out,defs,name,seat,guard=0,dist=0,first='P',rest=()):
         keys[role][t:t+count]=[key]*count
     env=dict(os.environ,SUBJECT=defs[0],CONTROL=defs[1],SLOT='1',SEAT=str(seat),GAP='120',
              TURN='197',POWER='1000',HOLD='1',NOEXTRA='0',AFTER_A=''.join(keys[0]),AFTER_D=''.join(keys[1]))
-    with (out/f'{name}-{seat}.log').open('xb') as log:
-        subprocess.run([str(out/'Opening.test'),'-test.run','^TestBirth$','-test.v'],cwd=out,
-                       stdout=log,stderr=subprocess.STDOUT,check=True,env=env)
+    command=[str(out/'Opening.test'),'-test.run','^TestBirth$','-test.v']
+    path=out/f'{name}-{seat}.log'
+    if compressed:
+        import gzip
+        run=subprocess.run(command,cwd=out,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env)
+        with gzip.open(path.with_suffix('.log.gz'),'xb') as log:
+            log.write(run.stdout)
+        run.check_returncode()
+    else:
+        with path.open('xb') as log:
+            subprocess.run(command,cwd=out,stdout=log,stderr=subprocess.STDOUT,check=True,env=env)
 
 
 # Number of held down-back ticks, and initial retreat on the attacking side.

@@ -8,7 +8,10 @@ namespace NewKOF.BattleCore.Combat;
 public sealed partial class SourceActualNeutralProgram
 {
     internal bool HasWallWalk {get;private set;}
+    internal bool HasPartialWall {get;private set;}
     private float _cornerOffset;
+    // Verified early release envelope, in source walk samples.
+    private const int PeerStrides=4,MaxSolo=7;
     // Fixed mixed-session screen, already checked at construction and entry.
     private const float Screen=600;
     // Measured physical sample limits, independent of body widths and CMD timers.
@@ -47,16 +50,43 @@ public sealed partial class SourceActualNeutralProgram
         return (owner,other);
     }
 
-    private static SourceBodyPush PushAtScreen(SourceActualNeutralFrame a,SourceActualNeutralFrame b,
-        ref SourceActualNeutralFrame l,ref SourceActualNeutralFrame r,float x,float y,float overlap,float half)
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParsePartialWallSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
     {
-        // Pinned char.go push pass. Keep world order and the rounded
-        // actual displacement. The other root can take the full push.
-        if(x!=-Screen && y!=Screen)throw new ArgumentException("Unlinked partial screen push.");
+        var (a,b)=ParseWallSession(pair,subject,peer,cast,recovery,session,commands,recast,close,release,
+            launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        a.HasPartialWall=b.HasPartialWall=a._closeVariant!.HasPartialWall=b._closeVariant!.HasPartialWall=true;
+        return (a,b);
+    }
+
+    private static bool WithinWithdrawal(uint position,int facing,uint stride)
+    {
+        float room=Screen+facing*F(position);
+        return room>0 && room<=PeerStrides*Math.Abs(F(stride));
+    }
+
+    private static void RequireWallStop(uint peer,SourceBodyPush? push)
+    {
+        if(push==null || Math.Abs(F(peer))!=Screen)
+            throw new ArgumentException("Unconfirmed constrained stop.");
+    }
+
+    private static SourceBodyPush PushAtScreen(SourceActualNeutralFrame a,SourceActualNeutralFrame b,
+        ref SourceActualNeutralFrame l,ref SourceActualNeutralFrame r,float x,float y,float overlap,float half,bool earlyRelease)
+    {
+        // char.go compares actual travel against each half *after* clamping.
+        // When one side is constrained the free side takes the full overlap,
+        // even if the constrained side already moved a fraction of its half.
+        if(!earlyRelease && x!=-Screen && y!=Screen)
+            throw new ArgumentException("Unlinked partial screen push.");
         float lx=Math.Max(-Screen,x-half),ry=Math.Min(Screen,y+half);
         float left=x-lx,right=ry-y;
         bool stuckL=left+.0001f<half,stuckR=right+.0001f<half;
-        if(stuckL==stuckR)throw new ArgumentException("Ambiguous screen share.");
+        if(stuckL && stuckR || !earlyRelease && !stuckL && !stuckR)
+            throw new ArgumentException("Ambiguous screen share.");
         if(stuckL && right>0)ry=Math.Min(Screen,ry+Math.Max(0,overlap-right));
         if(stuckR && left>0)lx=Math.Max(-Screen,lx-Math.Max(0,overlap-left));
         l=a with{PositionX=Bits(lx)};
@@ -127,7 +157,18 @@ public sealed partial class SourceActualNeutralProgram
             }
             else if(wall.Stop<0)
             {
-                if(idle && s.Push!=null)wall=wall with{Stop=frame};
+                if(wall.PeerStop is int released)
+                {
+                    if(idle)wall=wall with{Stop=frame};
+                    else if(k!=forward || other!=0 || frame-released>=MaxSolo ||
+                            frame-wall.Start>=MaxTogether || Math.Abs(F(b.Root.PositionX))>=Screen)
+                        throw new ArgumentException("Unlinked continuation after early release.");
+                }
+                else if(k==forward && other==0 && s.CanPartialWall && frame-wall.Start<MaxTogether &&
+                        s.Push==null && a.Root.State==20 && b.Root.State==20 &&
+                        WithinWithdrawal(b.Root.PositionX,b.Root.Facing,peer._walk.BackBits))
+                    wall=wall with{PeerStop=frame};
+                else if(idle && s.Push!=null)wall=wall with{Stop=frame};
                 else if(!together || frame-wall.Start>=MaxTogether)
                     throw new ArgumentException("Unsupported paired walk.");
             }
@@ -163,6 +204,8 @@ public sealed partial class SourceActualNeutralProgram
         int end=selectedAgain?selected.Frame:now;
         int rise=w.Chord+1+_launch!.Low!.Durations[12];
         if(w.Start< -1 || w.Stop< -1 || w.Back< -1 || w.Lift< -1 ||
+           w.PeerStop is int release && (!HasPartialWall || w.Start<0 || release<=w.Start ||
+               release>=end || (w.Stop>=0?w.Stop:end)-release is <1 or >MaxSolo) ||
            w.Start>=end || w.Stop>=end || w.Back>=end || w.Lift>=end ||
            w.Start>=0 && (w.Start<=rise+MinRest || (w.Stop>=0?w.Stop:end)-w.Start>MaxTogether) ||
            w.Stop>=0 && (w.Start<0 || w.Stop<=w.Start) ||
@@ -202,9 +245,10 @@ public sealed partial class SourceActualNeutralProgram
             return;
         }
         int until=w.Stop>=0?w.Stop:end;
-        if(a.LastForwardFrame!=until-1 || b.LastBackFrame!=until-1 ||
+        int peerUntil=w.PeerStop??until;
+        if(a.LastForwardFrame!=until-1 || b.LastBackFrame!=peerUntil-1 ||
            a.LastDirection!=(w.Stop<0?1:w.Back>=0 && w.Lift<0?-1:0) ||
-           b.LastDirection!=(w.Stop<0?-1:0) || b.LastForwardFrame>=w.Chord ||
+           b.LastDirection!=(peerUntil==end?-1:0) || b.LastForwardFrame>=w.Chord ||
            (w.Back<0?a.LastBackFrame>=w.Chord:a.LastBackFrame!=(w.Lift<0?end:w.Lift)-1))
             throw new ArgumentException("Wall direction history drift.");
         var walk=_walk.StandMotion(_walk.ForwardBits);
@@ -225,8 +269,15 @@ public sealed partial class SourceActualNeutralProgram
         {
             bool moving=t<until;
             bool leaving=w.Back>=0 && t>=w.Back && (w.Lift<0 || t<w.Lift);
-            if(t==w.Stop && push==null)throw new ArgumentException("Stopped before screen contact.");
-            int aa=moving?20:leaving?21:0,bb=moving?21:0;
+            bool withdrawing=t<peerUntil;
+            if(w.PeerStop is int released)
+            {
+                if(t==released && (push!=null || !WithinWithdrawal(y,d.Facing,peer._walk.BackBits)) ||
+                   t>=released && moving && Math.Abs(F(y))>=Screen)
+                    throw new ArgumentException("Unverified release origin.");
+            }
+            else if(t==w.Stop && push==null)throw new ArgumentException("Stopped before screen contact.");
+            int aa=moving?20:leaving?21:0,bb=withdrawing?21:0;
             var stride=moving?walk:leaving?away:_walk.StandMotion(0);
             if(aa==0 && vx!=0)
             {
@@ -242,17 +293,21 @@ public sealed partial class SourceActualNeutralProgram
             clockB=Next(peer,animB,clockB);
             x=World(x,f.Facing,stride.LocalDisplacementX);
             vx=stride.VelocityAfterX;
-            if(moving)y=ScreenX(World(y,d.Facing,withdraw.LocalDisplacementX));
-            vy=moving?withdraw.VelocityAfterX:peer._walkExitX!.Value;
+            if(withdrawing)y=ScreenX(World(y,d.Facing,withdraw.LocalDisplacementX));
+            vy=withdrawing?withdraw.VelocityAfterX:peer._walkExitX!.Value;
             push=null;
-            if(f.Facing==1?F(x)+SourceFront<=F(y)-peer.SourceFront:
-                F(y)+peer.SourceFront<=F(x)-SourceFront)continue;
-            var actor=f with{PositionX=x,State=aa==0?0:20,Animation=aa,AirTime=clockA};
-            var other=d with{PositionX=y,State=bb==0?0:20,Animation=bb,AirTime=clockB};
-            push=f.Facing==1?ResolvePush(this,peer,ref actor,ref other,true):
-                ResolvePush(peer,this,ref other,ref actor,true);
-            x=actor.PositionX;
-            y=other.PositionX;
+            if(f.Facing==1?F(x)+SourceFront>F(y)-peer.SourceFront:
+                F(y)+peer.SourceFront>F(x)-SourceFront)
+            {
+                var actor=f with{PositionX=x,State=aa==0?0:20,Animation=aa,AirTime=clockA};
+                var other=d with{PositionX=y,State=bb==0?0:20,Animation=bb,AirTime=clockB};
+                var policy=t<peerUntil?w with{PeerStop=null}:w;
+                push=f.Facing==1?ResolvePush(this,peer,ref actor,ref other,policy):
+                    ResolvePush(peer,this,ref other,ref actor,policy);
+                x=actor.PositionX;
+                y=other.PositionX;
+            }
+            if(t==w.Stop && w.PeerStop!=null)RequireWallStop(y,push);
         }
         if(sequence.Push!=push || d.PositionX!=y)
             throw new ArgumentException("Invalid constrained displacement.");

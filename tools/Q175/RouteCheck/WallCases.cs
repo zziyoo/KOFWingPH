@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.IO.Compression;
 using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
@@ -6,7 +7,7 @@ using NewKOF.BattleCore.State;
 
 internal static class WallCases
 {
-    private sealed record Route(int Hold,int Back,int Button);
+    private sealed record Route(int Hold,int Back,int Button,int? PeerHold=null);
     private static readonly Dictionary<string,Route> Cases=new()
     {
         ["pin"]=new(320,0,930),["stop"]=new(210,0,888),["short"]=new(177,0,888),
@@ -14,27 +15,48 @@ internal static class WallCases
         ["miss"]=new(210,15,888),["away"]=new(210,20,888)
     };
 
+    private static readonly Dictionary<string,Route> SplitCases=new()
+    {
+        ["brake"]=new(177,6,888,174),["near"]=new(179,6,888,172),
+        ["far"]=new(178,6,888,173),["repin"]=new(177,6,888,175),
+        ["touch"]=new(177,13,888,174),["whiff"]=new(177,14,888,174),
+        ["stop"]=new(177,0,888,174),["stride"]=new(178,6,888,174),
+        ["free"]=new(176,6,888,175),["early"]=new(180,6,888,171)
+    };
+
+    private static IEnumerable<string> Lines(string path)
+    {
+        if(File.Exists(path))return File.ReadLines(path);
+        using var gzip=new GZipStream(File.OpenRead(path+".gz"),CompressionMode.Decompress);
+        using var reader=new StreamReader(gzip);
+        return reader.ReadToEnd().Split('\n');
+    }
+
     internal static void Run(string folder,Func<int,bool,BattleSimulation> load,
         Func<string,int,int,FrameInput> opening,Dictionary<int,int[]>[] air,Func<int[],int,int> elem,
         Func<InputBits,int> code,Func<BattleState,Func<SourceActualNeutralFrame,SourceActualNeutralFrame>,
-        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter)
+        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter,bool partialWall)
     {
         int steps=0,negatives=0,pushes=0,hits=0,misses=0,paid=0;
         long draws=0;
-        foreach(var name in Cases.Keys)
+        int shared=0,limited=0,pinned=0,excluded=0,prefix=0;
+        var matrix=partialWall?SplitCases:Cases;
+        foreach(var name in matrix.Keys)
         for(int seat=0;seat<2;seat++)
         {
-            var route=Cases[name];
+            var route=matrix[name];
             var forward=seat==0?InputBits.Right:InputBits.Left;
             var back=seat==0?InputBits.Left:InputBits.Right;
             int stop=602+route.Hold,leave=stop+8;
+            int peerStop=602+(route.PeerHold??route.Hold);
+            int? refused=partialWall?name switch{"free"=>stop,"early"=>peerStop,_=>(int?)null}:null;
             FrameInput Keys(int t)
             {
                 if(t<535)return opening("near",t,seat);
                 var moving=t>=602 && t<stop;
                 var owner=moving?forward:t>=leave && t<leave+route.Back?back:
                     t==route.Button?InputBits.LightPunch:0;
-                var peer=moving?forward:t==590?InputBits.Down|InputBits.LightPunch:0;
+                var peer=moving && t<peerStop?forward:t==590?InputBits.Down|InputBits.LightPunch:0;
                 return new(t,seat==0?owner:peer,seat==0?peer:owner);
             }
             int tick=0;
@@ -52,7 +74,7 @@ internal static class WallCases
             {
                 var old=load(seat,false);
                 var start=old.CreatePublicOpeningStart(-60,60,1);
-                for(;tick<590;tick++)start=old.Step(start,Keys(tick)).State;
+                for(;tick<(partialWall?peerStop:590);tick++)start=old.Step(start,Keys(tick)).State;
                 Reject(()=>old.Step(start,Keys(tick)));
                 Console.WriteLine($"RED {name} seat{seat} prior rejects at t{tick}");
                 var sim=load(seat,true);
@@ -60,12 +82,13 @@ internal static class WallCases
                 var s=sim.CreatePublicOpeningStart(-60,60,1);
                 var live=new BattleSession(s,simulation:sim);
                 Reject(()=>old.Step(s,Keys(0)));
-                var log=File.ReadLines(Path.Combine(folder,$"{name}-{seat}.log"))
+                var log=Lines(Path.Combine(folder,$"{name}-{seat}.log"))
                     .Select(line=>line.Split(' ')).Where(r=>r.Length>2 && int.TryParse(r[1],out _))
                     .ToLookup(r=>(r[0],int.Parse(r[1])));
                 var rng=new SourceRandomFrame(SourceRandomState.Begin(1));
                 using var digest=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                for(tick=0;tick<940;tick++)
+                int end=refused??940;
+                for(tick=0;tick<end;tick++)
                 {
                     int t=tick;
                     var keys=Keys(t);
@@ -86,16 +109,34 @@ internal static class WallCases
                             Reject(()=>sim.Step(s,Input(forward,forward)));
                         }
                         if(t==602)Reject(()=>sim.Step(s,Input(0,forward)));
-                        if(t==777)Reject(()=>sim.Step(s,FrameInput.Empty(t)));
-                        if(t==779 || t==stop+1)
+                        if(partialWall && t==peerStop+1)
+                        {
+                            Invalid(seq with{CanPartialWall=false});
+                            Invalid(seq with{Wall=w with{PeerStop=null}});
+                            Invalid(seq with{Wall=w with{PeerStop=peerStop-1}});
+                            Reject(()=>sim.Step(s,Input(forward,forward)));
+                        }
+                        if(partialWall && t==stop)
+                        {
+                            Reject(()=>sim.Step(s,Input(0,forward)));
+                            if(name is "repin" or "stride" or "near")
+                                Reject(()=>sim.Step(s,Input(forward)));
+                        }
+                        if(!partialWall && t==777)Reject(()=>sim.Step(s,FrameInput.Empty(t)));
+                        if(partialWall?seq.Push!=null:t==779 || t==stop+1)
                         {
                             Invalid(seq with{Push=null});
                             Invalid(seq with{Push=seq.Push! with{Left=seq.Push.Left^1u}});
                             // After many pinned ticks distinct legal approach lengths
                             // can converge. Check the one-tick offset at first contact.
-                            if(t==779)Invalid(seq with{Wall=w with{Start=w.Start+1}});
+                            if(!partialWall && t==779)Invalid(seq with{Wall=w with{Start=w.Start+1}});
                             Invalid(seq with{Wall=w with{Start=w.Chord+1}});
                             if(t==stop+1)Invalid(seq with{Wall=w with{Stop=w.Stop-1}});
+                            if(partialWall)
+                            {
+                                Invalid(seq with{Push=seq.Push with{Overlap=seq.Push.Overlap^1u}});
+                                Invalid(seq with{Wall=w with{PeerStop=peerStop+1}});
+                            }
                         }
                         if(t==stop && route.Hold==320)Reject(()=>sim.Step(s,Input(forward,forward)));
                         if(t==stop+7 || t==route.Button+1)Reject(()=>sim.Step(s,Input(InputBits.LightPunch)));
@@ -135,6 +176,14 @@ internal static class WallCases
                         uint X(int id)=>s.Fighter(id).SourceActualNeutralHost!.Root.PositionX;
                         Check(nativePush.Single()==$"56/57/{q.Left:x8}/{q.Right:x8}/{q.Overlap:x8}/{X(0):x8}/{X(1):x8}/0.5/0.5/100/100","push order");
                         pushes++;
+                        if(partialWall)
+                        {
+                            float room=600-Math.Abs(BitConverter.UInt32BitsToSingle(seat==0?q.Right:q.Left));
+                            float half=.5f*BitConverter.UInt32BitsToSingle(q.Overlap);
+                            if(room==0)pinned++;
+                            else if(room+.0001f<half)limited++;
+                            else shared++;
+                        }
                     }
                     else if(t>=590)Check(!nativePush.Any(),"missing push");
                     if(t==route.Button)
@@ -168,6 +217,19 @@ internal static class WallCases
                     while(rng.State.Seed!=int.Parse(row[4]) && limit-->0)rng.Next();
                     Check(s.SourceRandom==rng.State,"shared random");
                 }
+                if(refused!=null)
+                {
+                    var key=Keys(tick);
+                    var row=log[("STEP",tick)].Single();
+                    Check(int.Parse(row[2])==code(seat==0?key.Player1:key.Player2) &&
+                        int.Parse(row[3])==code(seat==0?key.Player2:key.Player1),"refused input");
+                    Reject(()=>sim.Step(s,key));
+                    Reject(()=>frozen.Step(BattleCheckpoint.Read(BattleCheckpoint.Write(s)),key));
+                    prefix+=tick;
+                    excluded++;
+                    Console.WriteLine($"REFUSED {name} seat{seat} t{tick} prefix={Convert.ToHexString(digest.GetHashAndReset())}");
+                    continue;
+                }
                 Reject(()=>sim.Step(s,FrameInput.Empty(tick)));
                 if(!log[("ORDER",route.Button+2)].Any())misses++;
                 Check(s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0) || name=="pin","recovery");
@@ -175,6 +237,14 @@ internal static class WallCases
                 Console.WriteLine($"{name} seat={seat} steps={s.Frame} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
             }
             catch(Exception e){throw new InvalidDataException($"{name} seat{seat} t{tick}",e);}
+        }
+        if(partialWall)
+        {
+            if(steps-prefix!=15040 || hits!=14 || misses!=2 || excluded!=4 ||
+               limited!=16 || shared!=40 || pinned!=4 || pushes!=60 || paid!=54)
+                throw new InvalidDataException($"Coverage {steps-prefix}/{hits}/{misses}/{limited}/{shared}/{pinned}/{pushes}/{paid}");
+            Console.WriteLine($"Q221 steps={steps-prefix} excluded={excluded} prefix={prefix} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} shared={shared} limited={limited} pinned={pinned} draws={draws} negatives={negatives}");
+            return;
         }
         if(hits!=10 || misses!=6 || pushes!=714 || paid!=42)throw new InvalidDataException("Incomplete coverage");
         Console.WriteLine($"Q219 steps={steps} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} draws={draws} negatives={negatives}");

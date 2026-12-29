@@ -184,7 +184,13 @@ def verify(out,repeat,geometry,command,contract):
 
 def control_rows(out,repeat,name,seat):
     def read(folder):
-        lines=(folder/f'{name}-{seat}.log').read_text().splitlines()
+        path=folder/f'{name}-{seat}.log'
+        if path.exists():
+            lines=path.read_text().splitlines()
+        else:
+            import gzip
+            with gzip.open(path.with_suffix('.log.gz'),'rt') as data:
+                lines=data.read().splitlines()
         require('PASS' in lines,'missing native control')
         return [r for r in lines if r.partition(' ')[0] in TAGS]
     rows=read(out)

@@ -86,7 +86,9 @@ public sealed partial class SourceActualNeutralProgram
         if(reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace,wallSlot:wall!=null && !second.HasQuietSource);
         a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace,wallSlot:wall!=null && !first.HasQuietSource);
         if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace,wallSlot:wall!=null && !second.HasQuietSource);
-        var push=first.HasReselect?ResolvePush(first,second,ref a,ref b,wall!=null):null;
+        var push=first.HasReselect?ResolvePush(first,second,ref a,ref b,wall):null;
+        if(wall?.PeerStop!=null && wall.Stop==pair.Frame)
+            RequireWallStop(first.HasQuietSource?b.PositionX:a.PositionX,push);
         // A prior symmetric push can leave rounded edges exactly equal
         // while the centre difference remains two ULPs below their sum.
         bool touching=TouchingFronts(first,second,a,b);
