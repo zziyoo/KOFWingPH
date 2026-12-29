@@ -7,6 +7,7 @@ namespace NewKOF.BattleCore.Combat;
 public sealed record SourceCrouchRootBankFacts(int State,int Previous,int Time,int Anim,int AnimTime,string Type,string Move,bool Ctrl,int Face,
     float X,float Y,float Vx,float Vy,int Life,int Power,int Seed,int[] PriorVars,float[] PriorFloats,
     int PeerState,int PeerTime,string PeerType,string PeerMove,bool PeerCtrl,int PeerLife,float PeerX,float PeerY,float PeerVy,string[] Commands,bool[]? PriorKnown=null,bool[]? PriorFloatKnown=null);
+public sealed record SourceCrouchDueContactContext(bool Frozen,int Pause,int ContactAge,int HitAge,int GuardAge,int TargetCount,int TargetHitId,int OwnDamage,float OwnHitX,float PeerHitX,int OwnHitShake);
 public sealed record SourceCrouchRootBankReceipt(int?[] Vars,float?[] Floats,int Seed,int? Power,int? Life,SourceOpeningRootDraw[] Draws,int[] Fired3,int[] Maybe3,int[] Fired2,int[] Maybe2);
 
 /// <summary>Conservative original quiet crouch negative-stage bank execution.
@@ -55,7 +56,7 @@ public sealed class SourceCrouchRootBankChain
     {
         public readonly SourceCrouchRootBankFacts Facts;
         public readonly int?[] Vars;public readonly float?[] Floats;public int Seed,Site;
-        public int? Power,Life;public bool Late;
+        public int? Power,Life;public bool Late;public SourceCrouchDueContactContext? Due;
         public readonly List<SourceOpeningRootDraw> Draws=[];
         public readonly HashSet<string> Commands;
         public Context(SourceCrouchRootBankFacts f){Facts=f;Vars=f.PriorVars.Select((v,i)=>f.PriorKnown==null||f.PriorKnown[i]?(int?)v:null).ToArray();Floats=f.PriorFloats.Select((v,i)=>f.PriorFloatKnown==null||f.PriorFloatKnown[i]?(float?)v:null).ToArray();Seed=f.Seed;Power=f.Power;Life=f.Life;Commands=f.Commands.ToHashSet(StringComparer.Ordinal);}
@@ -104,6 +105,7 @@ public sealed class SourceCrouchRootBankChain
         var f=c.Facts;string k=S(e,"kind"),v=S(e,"value");
         if(k=="symbol")return v switch{"name"=>_name,"authorname"=>_author,"stateno"=>f.PeerState,"time" or "statetime"=>f.PeerTime,"statetype"=>f.PeerType,"movetype"=>f.PeerMove,"ctrl"=>B(f.PeerCtrl),"life"=>f.PeerLife,"pos x"=>f.PeerX,"pos y"=>f.PeerY,"vel y"=>f.PeerVy,"numproj"=>0,"teammode"=>"single",_=>Unknown(e)};
         if(k=="call"&&v=="const"&&Is(A(e)[0],"symbol","movement.yaccel"))return _yaccel;
+        if(c.Due is {} due&&k=="call"&&v=="gethitvar"&&Is(A(e)[0],"symbol","xvel"))return due.PeerHitX;
         return Unknown(e);
     }
     private object? Eval(JsonElement e,Context c,bool conditional=false,int depth=0)
@@ -112,11 +114,12 @@ public sealed class SourceCrouchRootBankChain
         object? E(int i,bool u=false)=>Eval(a[i],c,conditional||u,depth+1);
         if(k=="number")return v.Contains('.')?(object)float.Parse(v,CultureInfo.InvariantCulture):int.Parse(v,CultureInfo.InvariantCulture);
         if(k=="string")return v;
-        if(k=="symbol")return v switch{"alive"=>1,"ishelper"=>0,"numenemy"=>1,"numpartner"=>0,"numproj"=>0,"numtarget"=>0,"roundstate"=>2,"roundno"=>1,"roundsexisted"=>0,
+        if(k=="symbol")return v switch{"alive"=>1,"ishelper"=>0,"numenemy"=>1,"numpartner"=>0,"numproj"=>0,"numtarget"=>c.Due?.TargetCount??0,"roundstate"=>2,"roundno"=>1,"roundsexisted"=>0,
             "stateno"=>f.State,"prevstateno"=>f.Previous,"p2stateno"=>f.PeerState,"statetype"=>f.Type,"movetype"=>f.Move,"p2statetype"=>f.PeerType,"p2movetype"=>f.PeerMove,
             "time"=>f.Time,"anim"=>f.Anim,"animtime"=>f.AnimTime,"ctrl"=>B(f.Ctrl),"life"=>c.Life,"lifemax"=>_life,"power"=>c.Power,"powermax"=>_power,
             "p2name"=>_name,"p4name"=>"","teammode"=>"single","single"=>"single","simul"=>"simul","turns"=>"turns","pos x"=>f.X,"pos y"=>f.Y,"vel x"=>f.Vx,"vel y"=>f.Vy,"facing"=>f.Face,
-            "movecontact" or "movehit" or "moveguarded" or "movereversed" or "hitpausetime" or "projcontact" or "projhit" or "projguarded" or "matchover" or "winko" or "lose"=>0,
+            "movecontact"=>c.Due?.ContactAge??0,"movehit"=>c.Due?.HitAge??0,"moveguarded"=>c.Due?.GuardAge??0,"hitpausetime"=>c.Due?.Pause??0,"hitshakeover" when c.Due is {} h=>B(h.OwnHitShake<=0),
+            "movereversed" or "projcontact" or "projhit" or "projguarded" or "matchover" or "winko" or "lose"=>0,
             "random"=>c.Draw(0,999,conditional),"S" or "C" or "A" or "L" or "I" or "H" when c.Late=>v,_=>Unknown(e)};
         if(k=="binary"){
             if(Is(a[0],"symbol","command")&&S(a[1],"kind")=="string"&&v is "=" or "!=")return B(c.Commands.Contains(S(a[1],"value"))==(v=="="));
@@ -137,7 +140,9 @@ public sealed class SourceCrouchRootBankChain
             if(v is "var" or "fvar"){int? i=I(E(0));return i.HasValue?c.Bank(v=="fvar",i.Value):null;}
             if(v=="ifelse"||v=="cond"){bool? t=T(E(0));if(t.HasValue)return E(t.Value?1:2);var x=E(1,true);var y=E(2,true);return Equal(x,y)?x:null;}
             if(v=="const"&&Is(a[0],"symbol","data.attack"))return _attack;
-            if(v=="gethitvar"&&S(a[0],"value")=="damage")return 0;
+            if(v=="gethitvar"&&S(a[0],"value")=="damage")return c.Due?.OwnDamage??0;
+            if(c.Due is {} due&&v=="gethitvar"&&S(a[0],"value")=="xvel")return due.OwnHitX;
+            if(c.Due is {} dc&&v=="numtarget"){Need(Silent(e),"Unproved effect in target operand");var id=I(E(0));return id.HasValue?B(dc.TargetCount==1&&dc.TargetHitId==id.Value):null;}
             if(v=="numtarget"||v=="ishelper"){Need(Silent(e),"Unproved effect in count operand");return 0;}
             if(v is "projhittime" or "projguardedtime"){Need(Silent(e),"Unproved effect in projectile operand");return -1;}
             if(v=="floor"||v=="ceil"){var n=F(E(0));return n.HasValue?checked((int)(v=="floor"?MathF.Floor(n.Value):MathF.Ceiling(n.Value))):null;}
@@ -176,10 +181,22 @@ public sealed class SourceCrouchRootBankChain
             foreach(var prop in ef.EnumerateObject())if(prop.Name is "value" or "id")Eval(prop.Value,c,uncertain);else if(prop.Name=="values")foreach(var e in prop.Value.EnumerateArray())Eval(e,c,uncertain);
         }
     }
+    // Native controller tracing reports conditional execution sites; unconditional
+    // source rows can be folded into bytecode and have no separate controller event.
+    // Their bank effects and RNG remain independently compared.
+    public bool DueTraceSite(int minus,int site)
+    {
+        var rows=minus==-3?_three:_two;
+        var row=rows.Single(r=>N(r,"site")==site);
+        var all=row.GetProperty("all").EnumerateArray().ToArray();
+        var gs=row.GetProperty("groups").EnumerateArray().ToArray();
+        return !(all.Length==0&&gs.Length==1&&gs[0].EnumerateArray().FirstOrDefault() is var first&&first.ValueKind==JsonValueKind.Object&&Is(first,"number","1"));
+    }
+    private static bool DueEligible(JsonElement row,Context c)=>c.Due?.Frozen!=true||row.GetProperty("params").EnumerateArray().Any(p=>p[0].GetString()=="ignorehitpause"&&p[1].GetString()=="1");
     private (int[],int[]) Run(JsonElement[] rows,Context c)
     {
         var fired=new List<int>();var maybe=new List<int>();
-        foreach(var row in rows){c.Site=N(row,"site");try{var g=Guard(row,c);if(g==false)continue;if(g==true)fired.Add(c.Site);else maybe.Add(c.Site);Apply(row,c,g==null);}catch(ArgumentException ex){throw new ArgumentException($"Source root negative site {c.Site}: {ex.Message}",ex);}}
+        foreach(var row in rows){if(!DueEligible(row,c))continue;c.Site=N(row,"site");try{var g=Guard(row,c);if(g==false)continue;if(g==true)fired.Add(c.Site);else maybe.Add(c.Site);Apply(row,c,g==null);}catch(ArgumentException ex){throw new ArgumentException($"Source root negative site {c.Site}: {ex.Message}",ex);}}
         return(fired.ToArray(),maybe.ToArray());
     }
 
@@ -290,6 +307,43 @@ public sealed class SourceCrouchRootBankChain
         // Only the earlier selection is handled externally by the authentic
         // selector. Remaining mutable -1 guards use the same human proof.
         return ContinueQuietBank(facts,r,detectorWrite,sourceOpening);
+    }
+
+    /// <summary>Actual first-due contact scheduler only: the frozen source
+    /// attacker and freshly admitted H receiver. Known slots and RNG continue
+    /// from the previous source-owned frontier; detector no-copy is an admitted
+    /// exterior condition, not an observed later bank.
+    /// </summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecuteFirstDue(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool detectorNoCopy)
+    {
+        static bool Attack(int state,string type,string move,bool ctrl)=>(state is 400 or 410 or 430 or 440)&&type=="C"&&move=="A"&&!ctrl;
+        static bool Receive(int state,string type,string move,bool ctrl)=>(state is 150 or 152 or 5000 or 5070)&&(type is "S" or "C")&&move=="H"&&!ctrl;
+        Need(detectorNoCopy&&f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&
+            f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&
+            f.Y==0&&f.Vy==0&&f.PeerY==0&&f.PeerVy==0&&f.Life==_life&&f.PeerLife==_life&&f.Seed>0&&f.Seed<int.MaxValue&&
+            float.IsFinite(d.OwnHitX)&&float.IsFinite(d.PeerHitX)&&d.OwnDamage>=0&&d.OwnHitShake>=0&&
+            (d.Frozen?Attack(f.State,f.Type,f.Move,f.Ctrl)&&Receive(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerTime==0&&
+                d.Pause==11&&d.ContactAge==1&&d.HitAge+d.GuardAge==1&&d.HitAge is 0 or 1&&d.GuardAge is 0 or 1&&d.TargetCount==1&&d.OwnDamage==0&&d.OwnHitX==0&&d.OwnHitShake==0:
+                Receive(f.State,f.Type,f.Move,f.Ctrl)&&Attack(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Time==0&&
+                d.Pause==0&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.TargetCount==0&&d.PeerHitX==0&&d.OwnHitShake is 11 or 13),
+            "Unproved first-due dual-root admission");
+        var c=new Context(f){Due=d};var(a,b)=Run(_three,c);var(e,g)=Run(_two,c);
+        var receipt=new SourceCrouchRootBankReceipt(c.Vars.ToArray(),c.Floats.ToArray(),c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,e,g);
+        c.Late=true;var sites=new List<int>();var maybeSites=new List<int>();
+        foreach(var row in _one.Where(x=>S(x,"kind") is "varset" or "varadd" or "varrandom"))
+        {
+            if(!DueEligible(row,c))continue;
+            c.Site=N(row,"site");if(c.Site==95)continue;
+            var pass=Guard(row,c);
+            if(pass==false)continue;
+            // Command helper 99999 recovery query is not source-owned yet. Only
+            // these bounded literal var(3) writes can be conditionally admitted;
+            // preserve the unknown mask rather than reading observed future var(3).
+            if(!pass.HasValue){Need(c.Site is 47 or 50 or 54,"Unproved first-due late bank guard at "+c.Site);Apply(row,c,true);maybeSites.Add(c.Site);continue;}
+            Need(c.Site is 47 or 50 or 54 or 96 or 103,"Unproved first-due late writer "+c.Site);Apply(row,c,false);sites.Add(c.Site);
+        }
+        Need(c.Seed==receipt.Seed&&c.Draws.Count==receipt.Draws.Length,"First-due late writer consumed RNG");
+        return(receipt,new(c.Vars,c.Floats,sites.ToArray(),c.Seed),maybeSites.ToArray());
     }
 
     public SourceCrouchRootBankReceipt Execute(SourceCrouchRootBankFacts f)

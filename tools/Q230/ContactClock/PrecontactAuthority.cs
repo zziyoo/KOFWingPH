@@ -3,9 +3,10 @@ using System.Text.Json;
 using NewKOF.BattleCore.Combat;
 // Proof adapter: actual authored input and result, never an observed future body.
 public sealed record SourcePrecontactInput(SourceCrouchExchangeAttackFacts Facts,SourceCrouchAttackCursor Before,SourceGroundNormalResult Body,SourceCrouchAttackCursor? After,bool[] Known);
+public sealed record SourcePrecontactFrontier(int Tick,int Seed,SourceCrouchRootBankChain.QuietCarry[] Seats);
 public static class PrecontactAuthority
 {
-    public static Dictionary<(string Route,int Tick),SourcePrecontactInput> Compute(string[] args)
+    public static Dictionary<(string Route,int Tick),SourcePrecontactInput> Compute(string[] args,Dictionary<string,SourcePrecontactFrontier>? frontiers=null)
     {
 var entriesOut = new Dictionary<(string Route,int Tick), SourcePrecontactInput>();
 static string Hash(byte[] b)=>Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
@@ -128,6 +129,7 @@ foreach(var scene in doc.RootElement.GetProperty("cases").EnumerateArray())
     }
     var frontier=scene.GetProperty("frontier");Eq(N(rows[^1],"tick"),N(frontier,"tick"),route+" actual frontier");
     if(B(frontier,"contact")){Eq(cursor!=null,true,route+" attack still present at contact");contactEnds++;}else{Eq(cursor==null,true,route+" actual whiff return");whiffs++;}
+    if(frontiers!=null && B(frontier,"contact"))frontiers.Add(route,new(N(frontier,"tick"),seed,prior.Select(v=>v??throw new Exception("Unproved final carry")).ToArray()));
     handoffs++;
 }
 Eq(frames,1908,"source roots");Eq(draws,5724,"all authored draws");Eq(handoffs,32,"first selected roots");Eq(restores,frames,"restores");
