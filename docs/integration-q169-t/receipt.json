@@ -1,0 +1,158 @@
+{
+  "parent": "7a89386a29db4950003b5d8fc8ebd687dc99e3a7",
+  "linkedState": 200,
+  "completePackageClosure": 0,
+  "roleVisibilityUnchanged": true,
+  "body": {
+    "bodyPassesObserved": 510,
+    "bodyOnceWrites": 18,
+    "bodyRefusals": 427
+  },
+  "live": {
+    "frames": 4968,
+    "draws": 29304,
+    "actors": 62820,
+    "rootPasses": 9936,
+    "bodyPasses": 42930,
+    "standPasses": 2700,
+    "winPasses": 2568,
+    "hudPasses": 642,
+    "grants": 24,
+    "resets": 24,
+    "walkPasses": 120,
+    "walkEntries": 18,
+    "walkReturns": 18,
+    "normalPasses": 510,
+    "normalEntries": 24,
+    "normalReturns": 24,
+    "normalHitDefs": 42,
+    "normalGuard": 366,
+    "normalSounds": 34,
+    "normalDraws": 24,
+    "contactEntries": 18,
+    "contactRejects": 7854,
+    "nativeNextPayments": 18,
+    "refused": 7974,
+    "receipts": [
+      {
+        "path": "1-0-idle-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "6A216B5FE9D385E4B0FF17A71568B931A60267307813829EF6E1B1A5C9A1C467"
+      },
+      {
+        "path": "1-0-idle-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "8000C14CCE641902698AC828920FBC5507CF7804FB32E531A9D743D450C2CA85"
+      },
+      {
+        "path": "1-1-start-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "DA74AC57649D60DD4FDB69F798543A601E32C8B5D67810604CBAC2FBAD159FA0"
+      },
+      {
+        "path": "1-1-start-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "B8CF8B5A2DD5263565C34F7E50BDAE19DB410409B5C321EB4EDD7743FB2818E5"
+      },
+      {
+        "path": "12-1-idle-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "C0ECF8CE5FF76E2DBE6D135912DD5506709C566F47DF27EB5A441C07D73CF599"
+      },
+      {
+        "path": "12-1-idle-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "11A42C77EC16D38EF427B46F48D92C13382E1B2CC47F4E3E245AF289E3D29627"
+      },
+      {
+        "path": "4-0-start-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "09B4784B9FD07933D433127CBAECA94E5C12581856AC653FDBC27960C817CD85"
+      },
+      {
+        "path": "4-0-start-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "EBF5472EA33A229C6E17D85BCC440EBB86497FB59647380F0312461D2F84CC41"
+      },
+      {
+        "path": "4-1-grant-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "029D5B9675ACB6F426B541FA34EE0DDFDA6A9403E973C7C3390EA1C6A41332ED"
+      },
+      {
+        "path": "4-1-grant-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "1476C1BBCBECA2EEEDFE69D8F60591E29E9C8FEBF249ADEBD319161BDFC0C1D7"
+      },
+      {
+        "path": "7-0-grant-reverse-contact.log",
+        "n": 414,
+        "draws": 2426,
+        "checkpoint": "0FC1F33D99741A477C810F8128F3CD115F66014F008AF37A6BCA286674872DC9"
+      },
+      {
+        "path": "7-0-grant-whiff.log",
+        "n": 414,
+        "draws": 2458,
+        "checkpoint": "9A3824CCE2445B994CA313EAA77C2D17748C53690597EEB824CEB19267A5D9DE"
+      }
+    ]
+  },
+  "isolatedQ167": [
+    {
+      "scenes": 18,
+      "states": [
+        200,
+        205,
+        210,
+        215,
+        230,
+        235,
+        240,
+        245
+      ],
+      "count": 664,
+      "hitCount": 20,
+      "returns": 18,
+      "sounds": 27,
+      "replays": 664,
+      "bankComparisons": 66400
+    },
+    {
+      "syntheticAlternateAnimations": 2,
+      "refused": 10
+    },
+    {
+      "syntheticWhiffStates": 8,
+      "whiffBodies": 192,
+      "whiffHitDefs": 43
+    }
+  ],
+  "core": {
+    "total": 7076,
+    "passed": 6935,
+    "historicalFailed": 115,
+    "skipped": 26,
+    "testNameOutcomeMultisetEqualsQ166": true,
+    "gitFixtureRetest": {
+      "total": 24,
+      "passed": 8,
+      "failed": 15,
+      "skipped": 1,
+      "note": "All 15 historical fixture failures still lack the same original git blob; sparse object lookup reports bad object instead of missing path. Remaining 100 failure messages match after normalizing workspace path."
+    }
+  },
+  "legacyLiveAggregateEqualsQ166": true,
+  "legacyLiveReceiptByteIdenticalToQ166": true,
+  "newFinalRerunByteIdentical": true
+}

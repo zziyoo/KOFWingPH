@@ -11,7 +11,13 @@ public sealed record SourceGroundNormalInput(int State,int Time,int Anim,int Air
 public sealed record SourceGroundNormalHit(int Site,SourceOpeningNormalHitDef Definition);
 public sealed record SourceGroundNormalResult(int State,int Anim,int Air,string Move,bool ReturnRequested,int Seed,
     SourceOpeningBank Bank,int Contact,int Hit,int Guarded,int Reversed,int[] Once,int[] Fired,
-    float PositionDelta,SourceOpeningNormalSound[] Sounds,SourceGroundNormalHit[] Hits);
+    float PositionDelta,SourceOpeningNormalSound[] Sounds,SourceGroundNormalHit[] Hits)
+{
+    // The body returns the actual ordered random requests to the owning scheduler.
+    // The earlier isolated body receipt wire remains unchanged.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public SourceOpeningRootDraw[] RngDraws {get;init;}=[];
+}
 
 /// <summary>Opt-in isolated ordered body engine for the reviewed standing normals.
 /// The scheduler supplies the current body clock, owned banks, peer movement and
@@ -62,10 +68,10 @@ public sealed class SourceGroundNormalBodyProgram
         _=AnimTime(f.Anim,f.Air);
         var bank=new SourceOpeningBank((int[])f.Bank.Vars.Clone(),(float[])f.Bank.Floats.Clone());
         var once=f.Once.ToHashSet();Require(once.Count==f.Once.Length&&once.All(n=>n>=0&&n<body!.Rows.Length&&body.Rows[n].GetProperty("params").EnumerateArray().Any(p=>p[0].GetString()=="persistent"&&p[1].GetString()=="0")),"Foreign persistence cursor.");
-        var fired=new List<int>();var sounds=new List<SourceOpeningNormalSound>();var hits=new List<SourceGroundNormalHit>();
+        var fired=new List<int>();var sounds=new List<SourceOpeningNormalSound>();var hits=new List<SourceGroundNormalHit>();var draws=new List<SourceOpeningRootDraw>();int currentSite=-1;
         int state=f.State,anim=f.Anim,air=f.Air,seed=f.Seed,contact=f.Contact,hit=f.Hit,guard=f.Guarded,reverse=f.Reversed;
         string move=f.Move;float dx=0;bool returned=false;
-        int Random(){int q=seed/127773;seed=checked((seed-q*127773)*16807-q*2836);if(seed<=0)seed+=int.MaxValue-(seed==0?1:0);return seed/(int.MaxValue/1000+1);}
+        int Random(){int prior=seed,q=seed/127773;seed=checked((seed-q*127773)*16807-q*2836);if(seed<=0)seed+=int.MaxValue-(seed==0?1:0);int value=seed/(int.MaxValue/1000+1);draws.Add(new(currentSite,prior,seed,0,999,value));return value;}
         object Eval(JsonElement e,int depth=0){
             Require(depth<100,"Normal expression depth.");var k=S(e,"kind");var v=S(e,"value");var a=e.GetProperty("args");object A(int i)=>Eval(a[i],depth+1);
             if(k=="number")return v.Contains('.')?(object)float.Parse(v,CultureInfo.InvariantCulture):int.Parse(v,CultureInfo.InvariantCulture);
@@ -87,7 +93,7 @@ public sealed class SourceGroundNormalBodyProgram
             int i=I(l),j=I(r);Require(v!="/"||j!=0,"Division by zero.");return v switch{"+"=>checked(i+j),"-"=>checked(i-j),"*"=>checked(i*j),"/"=>i/j,_=>throw new ArgumentException("Unlinked integer operator.")};
         }
         foreach(var row in body!.Rows){
-            int site=N(row,"site");var p=row.GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
+            int site=currentSite=N(row,"site");var p=row.GetProperty("params").EnumerateArray().ToDictionary(x=>x[0].GetString()!,x=>x[1].GetString()!);
             if(once.Contains(site)||f.Hitpause&&p.GetValueOrDefault("ignorehitpause")!="1")continue;
             if(!row.GetProperty("all").EnumerateArray().All(e=>T(Eval(e)))||!row.GetProperty("groups").EnumerateArray().Any(g=>g.EnumerateArray().All(e=>T(Eval(e)))))continue;
             fired.Add(site);if(p.GetValueOrDefault("persistent")=="0")once.Add(site);
@@ -112,6 +118,6 @@ public sealed class SourceGroundNormalBodyProgram
             }
             if(returned)break;
         }
-        return new(state,anim,air,move,returned,seed,bank,contact,hit,guard,reverse,once.Order().ToArray(),fired.ToArray(),dx,sounds.ToArray(),hits.ToArray());
+        return new(state,anim,air,move,returned,seed,bank,contact,hit,guard,reverse,once.Order().ToArray(),fired.ToArray(),dx,sounds.ToArray(),hits.ToArray()){RngDraws=draws.ToArray()};
     }
 }

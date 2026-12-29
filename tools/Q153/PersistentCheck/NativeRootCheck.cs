@@ -633,12 +633,20 @@ static class NativeRootCheck
         bool thaw=Environment.GetEnvironmentVariable("Q164_THAW")=="1";
         bool recovery=Environment.GetEnvironmentVariable("Q165_HOST")=="1";
         bool continuation=Environment.GetEnvironmentVariable("Q166_HOST")=="1";
+        bool groundBody=Environment.GetEnvironmentVariable("Q169_GROUND_BODY") is not null;
         var recoveryProgram=recovery?SourceOpeningRecoveryProgram.Parse(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT")!),SourceOpeningRecoveryProgram.Fingerprint).WithEffects(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q165_EFFECT_PRODUCT")!)):null;
-        var openingForOld=opening;
+        var openingForOld=opening;var normalForOld=normal;
+        if(groundBody)normal=(normal??throw new InvalidOperationException("Missing native normal product.")).WithGroundBody(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!));
         if(payment)opening=opening.WithPaymentReserve(File.ReadAllBytes(Environment.GetEnvironmentVariable("Q160_RESERVE_PRODUCT")!),freeze,thaw,recovery,continuation);
         var program=new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact,payment,freeze,thaw,recoveryProgram,continuation);
         var stage=new NewKOF.BattleCore.Simulation.StageDefinition(-600,600,0,0);
         var sim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(program,stage);
+        var legacyBodySim=groundBody?NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(new SourceOpeningGraphHost(detector,opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normalForOld,contact,payment,freeze,thaw,recoveryProgram,continuation),stage):null;
+        int bodyRefusals=0,bodyPassesObserved=0,bodyOnceWrites=0;
+        if(groundBody){
+            var bad=File.ReadAllBytes(Environment.GetEnvironmentVariable("Q169_GROUND_BODY")!);bad[0]^=1;
+            try{normalForOld!.WithGroundBody(bad);throw new InvalidOperationException("Foreign body bytes accepted.");}catch(ArgumentException){bodyRefusals++;}
+        }
         int frames=0,draws=0,refused=0,actors=0,bodyPasses=0,rootPasses=0,standPasses=0;
         var recoveryProduct=Environment.GetEnvironmentVariable("Q165_RECOVERY_PRODUCT");var recoveryRoutes=new List<object>();var receipts=new List<object>();int winPasses=0,hudPasses=0,grants=0,resets=0,walkPasses=0,walkEntries=0,walkReturns=0,normalPasses=0,normalEntries=0,normalReturns=0,normalHitDefs=0,normalGuard=0,normalSounds=0,normalDraws=0,contactEntries=0,contactRejects=0,nativeNextPayments=0;
         foreach(var path in Directory.GetFiles(dir,"*.log").Order()){
@@ -648,6 +656,7 @@ static class NativeRootCheck
             var initial=ticks[0].R.Values.Where(x=>S(x,"stage")=="pre2").OrderBy(x=>N(x,"seat")).ToArray();
             var state=sim.CreateSourceOpeningGraphStart(seed,N(initial[0],"pal"),N(initial[1],"pal"));int n=0;
             var battle=new NewKOF.BattleCore.Simulation.BattleSession(state,simulation:sim);
+            if(groundBody)Check(JsonSerializer.SerializeToElement(state.SourceOpeningGraph).TryGetProperty("GroundBodyProgram",out var marker)&&marker.GetString()==SourceGroundNormalBodyProgram.Fingerprint,"Q169 requires the linked actual general body host, not the legacy State 200 interpreter.");
             for(int t=0;t<ticks.Length;t++){
                 var tick=ticks[t];var pre=tick.Stages["pre"];var finish=tick.Stages["finish"];var end=tick.Stages["tick"];
                 var inp=pre.GetProperty("input");var a=InputAdapter.Sample(inp[0].GetInt32(),seat==0?1:-1);var b=InputAdapter.Sample(inp[1].GetInt32(),seat==0?-1:1);
@@ -655,6 +664,27 @@ static class NativeRootCheck
                 var bytes=NewKOF.BattleCore.State.BattleCheckpoint.Write(state);
                 var restored=NewKOF.BattleCore.State.BattleCheckpoint.Read(bytes);
                 Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(restored)),"Graph checkpoint canonical restore");
+                if(groundBody){
+                    var graph=state.SourceOpeningGraph!;
+                    void RejectBody(SourceOpeningGraphState bad){
+                        try{sim.Step(state with{SourceOpeningGraph=bad},input);throw new InvalidOperationException("Q169 accepted foreign body/persistence.");}
+                        catch(ArgumentException){bodyRefusals++;Check(bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(state)),"Q169 rejection mutated source state");}
+                    }
+                    if(t==0){
+                        RejectBody(graph with{GroundBodyProgram=null});
+                        RejectBody(graph with{GroundBodyProgram="unlinked"});
+                        RejectBody(graph with{Roots=graph.Roots.Select(v=>v with{Normal=v.Normal! with{BodyOnce=[5]}}).ToArray()});
+                        RejectBody(graph with{Roots=graph.Roots.Select(v=>v with{Normal=v.Normal! with{BodyOnce=null}}).ToArray()});
+                        RejectBody(graph with{GroundBodyProgram=null,Roots=graph.Roots.Select(v=>v with{Normal=v.Normal! with{BodyOnce=null}}).ToArray()});
+                        try{legacyBodySim!.Step(state,input);throw new InvalidOperationException("Q166 accepted the new body lane");}catch(ArgumentException){bodyRefusals++;}
+                        var wrongSchema=System.Text.Json.Nodes.JsonNode.Parse(bytes)!;
+                        wrongSchema["RootSchema"]="Q164/C/SourceOpeningGraphThaw";
+                        try{NewKOF.BattleCore.State.BattleCheckpoint.Read(JsonSerializer.SerializeToUtf8Bytes(wrongSchema));throw new InvalidOperationException("Old checkpoint schema accepted");}catch(ArgumentException){bodyRefusals++;}catch(JsonException){bodyRefusals++;}
+                    }
+                    if(graph.Contact is {Paid:true} c0&&graph.Roots[c0.AttackerSeat].Normal?.BodyOnce is {Length:1}){
+                        RejectBody(graph with{Roots=graph.Roots.Select(v=>v.Seat==c0.AttackerSeat?v with{Normal=v.Normal! with{BodyOnce=[]}}:v).ToArray()});
+                    }
+                }
                 if(win==null&&t==ticks.Length-1){
                     Check(tick.Events.Count(e=>e.Kind=="RUN"&&e.N(3)==8100)==2,"Expected actual dual 8100 invocation at excluded grant");
                     try{battle.StepExact(1,_=>input);}catch(ArgumentException e) when(e.Message.Contains("8100")){refused++;Check(battle.Scheduler.TotalSteps==t&&bytes.SequenceEqual(NewKOF.BattleCore.State.BattleCheckpoint.Write(battle.CurrentState)),"Session advanced after refused control");}
@@ -746,6 +776,10 @@ static class NativeRootCheck
                     }
                     if(walk!=null&&priorCursor.State==20&&pass.Standing is not null)walkReturns++;
                     if(pass.Normal is {} nr){
+                        if(groundBody){
+                            Check(nr.State.BodyOnce!=null,"Q169 source persistence missing from actual normal state");
+                            bodyPassesObserved++;if(nr.Fired.Contains(5)){bodyOnceWrites++;Check(nr.State.BodyOnce!.SequenceEqual(new[]{5}),"Q169 paid write not persisted");}
+                        }
                         var preNormal=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="pre");var postNormal=tick.Pos.Single(x=>N(x,"id")==id&&S(x,"stage")=="post");
                         Check(nr.Before.State==N(preNormal,"state")&&nr.Before.Time==N(preNormal,"time")&&nr.Before.Anim==N(preNormal,"anim")&&nr.Before.AnimTime==N(preNormal,"animTime")&&nr.Before.Ctrl==B(preNormal,"ctrl"),note+" actual selected normal header");
                         Check(nr.Seed==N(postNormal,"seed")&&nr.Bank.Vars.SequenceEqual(V(postNormal,"vars"))&&nr.Bank.Floats.SequenceEqual(FV(postNormal,"floats")),note+" actual normal bank and RNG output");
@@ -831,7 +865,7 @@ static class NativeRootCheck
                 frames++;n++;actors+=runs.Length;draws+=(int)(g.Random.Draws-state.SourceRandom!.Value.Draws);
                 state=step.State;
                 if(payment&&g.Contact is {Paid:false}){
-                    var old=state.SourceOpeningGraph;var oldSim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(new SourceOpeningGraphHost(detector,freeze?openingForOld:opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normal,contact),stage);
+                    var old=state.SourceOpeningGraph;var oldSim=NewKOF.BattleCore.Simulation.BattleSimulation.ForSourceOpeningGraph(new SourceOpeningGraphHost(detector,freeze?openingForOld:opening,clock,negative,NegativeThree,NegativeOne,Positive,Standing,walk,normalForOld,contact),stage);
                     try{oldSim.Step(state,NewKOF.BattleCore.Input.FrameInput.Empty(state.Frame));throw new Exception("Old lane accepted new payment marker");}catch(ArgumentException){refused++;contactRejects++;}
                     continue;
                 }
@@ -913,7 +947,10 @@ static class NativeRootCheck
         else if(walk==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,refused,receipts}));
         else if(normal==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,refused,receipts}));
         else if(contact==null)Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,refused,receipts}));
-        else Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,contactEntries,contactRejects,nativeNextPayments,refused,receipts}));
+        else {
+            if(groundBody)Console.WriteLine(JsonSerializer.Serialize(new{bodyPassesObserved,bodyOnceWrites,bodyRefusals}));
+            Console.WriteLine(JsonSerializer.Serialize(new{frames,draws,actors,rootPasses,bodyPasses,standPasses,winPasses,hudPasses,grants,resets,walkPasses,walkEntries,walkReturns,normalPasses,normalEntries,normalReturns,normalHitDefs,normalGuard,normalSounds,normalDraws,contactEntries,contactRejects,nativeNextPayments,refused,receipts}));
+        }
     }
     public static void Mirror(SourceOrderedDetectorProgram detector,SourceOrderedOpeningBodyProgram opening,SourceOpeningPhysicalCommandClock clock,SourceOpeningRootNegativeProgram negative,string dir)
     {

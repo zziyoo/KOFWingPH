@@ -14,7 +14,7 @@ public sealed record SourceOpeningPaymentAux(int SparkOwner,int SparkAnimation,i
 public sealed record SourceOpeningRecoveryAux(SourceOpeningGraphState Anchor,int? DustAge,int[] ReceiverMask);
 public sealed record SourceOpeningContinuationAux(SourceOpeningGraphState FirstTerminal,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningGraphState? SecondAnchor=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningGraphState? SecondTerminal=null);
 public sealed record SourceOpeningGraphState(string Program,SourceOpeningInputSnapshot Session,
-    SourceOpeningGraphRoot[] Roots,SourceRandomState Random,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlFrame=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContactProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContactPending? Contact=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PaymentProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningPaymentAux? PaymentAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? FreezeProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ThawProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RecoveryProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningRecoveryAux? RecoveryAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContinuationProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContinuationAux? ContinuationAux=null);
+    SourceOpeningGraphRoot[] Roots,SourceRandomState Random,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int? ControlFrame=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContactProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContactPending? Contact=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? PaymentProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningPaymentAux? PaymentAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? FreezeProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ThawProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? RecoveryProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningRecoveryAux? RecoveryAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? ContinuationProgram=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningContinuationAux? ContinuationAux=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? GroundBodyProgram=null);
 public sealed record SourceOpeningGraphRootPass(int Seat,SourceOpeningNegativeThreeReceipt Negative3,
     SourceOpeningNegativeReceipt Negative2,SourceOpeningNegativeOneReceipt Negative1,
     SourceOpeningPositiveReceipt? Positive,SourceOpeningStandingReceipt? Standing,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningWalkReceipt? Walk=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningNormalReceipt? Normal=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] SourceOpeningRecoveryReceipt? Recovery=null,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] int[]? EffectsBefore=null);
@@ -65,6 +65,7 @@ public sealed class SourceOpeningGraphHost
             input.OpeningFingerprint==body.Fingerprint&&negative2.OpeningFingerprint==body.Fingerprint&&
             body.DetectorFingerprint==detector.Fingerprint,"Foreign linked opening programs.");
         _detector=detector;_body=body;_input=input;_negative2=negative2;_negative3=negative3;_negative1=negative1;_positive=positive;_standing=standing;_walk=walk;_normal=normal;_contact=contact;_payment=payment;_freeze=freeze;_thaw=thaw;_recovery=recovery;_continuation=continuation;Need(body.ContinuationLinked==continuation&&(!continuation||recovery!=null),"Foreign continuous source binding.");Need(body.RecoveryReserveLinked==(recovery!=null)&&(recovery==null||thaw&&recovery.EffectsLinked),"Foreign source ground recovery binding.");Need(thaw==body.ThawReserveLinked&&(!thaw||freeze),"Thaw requires the linked reserve continuation.");Need(freeze==body.FreezeReserveLinked&&(!freeze||payment),"Freeze requires the linked reserve continuation.");Need(!payment||contact!=null&&body.PaymentReserveLinked,"Payment requires pinned contact and reserve successor products.");
+        Need(normal?.GroundBodyFingerprint==null||continuation&&recovery!=null&&payment,"Source body host requires the proved continuous contact lane.");
         Need((walk==null||body.WinObserver!=null)&&(normal==null||walk!=null)&&(contact==null||normal!=null),"Walk/normal requires the linked control graph.");
     }
     private SourceOrderedOpeningInputSession Fresh(int seed)
@@ -73,12 +74,12 @@ public sealed class SourceOpeningGraphHost
         var s=new SourceOrderedOpeningInputSession(_body,q,_input);
         s.EnablePersistentClock(_positive,_standing,5,2,seed,_walk,_normal,_payment?_contact:null,_recovery);return s;
     }
-    private SourceOpeningGraphRoot Initial(int seat,int pal)=>new(seat,pal,0,1000,0,new[]{1f,1f,1f,1f},1,false,[],0,_walk==null?null:new(seat==0?-StartOffset:StartOffset,0),_normal==null?null:new(0,0,false,null));
+    private SourceOpeningGraphRoot Initial(int seat,int pal)=>new(seat,pal,0,1000,0,new[]{1f,1f,1f,1f},1,false,[],0,_walk==null?null:new(seat==0?-StartOffset:StartOffset,0),_normal==null?null:new(0,0,false,null,_normal.GroundBodyFingerprint==null?null:[]));
     public SourceOpeningGraphState Start(int seed,int palette0,int palette1)
     {
         Need(seed>0&&seed<int.MaxValue&&palette0 is 1 or 4 or 7 or 12&&palette1 is 1 or 4 or 7 or 12,
             "Unproved mirror seed or palette.");
-        return new(Fingerprint,Fresh(seed).Capture(),[Initial(0,palette0),Initial(1,palette1)],SourceRandomState.Begin(seed),ContactProgram:_contact==null?null:SourceOpeningContactProgram.Fingerprint,PaymentProgram:_payment?PaymentFingerprint:null,FreezeProgram:_freeze?FreezeFingerprint:null,ThawProgram:_thaw?ThawFingerprint:null,RecoveryProgram:_recovery==null?null:RecoveryFingerprint,ContinuationProgram:_continuation?ContinuationFingerprint:null);
+        return new(Fingerprint,Fresh(seed).Capture(),[Initial(0,palette0),Initial(1,palette1)],SourceRandomState.Begin(seed),ContactProgram:_contact==null?null:SourceOpeningContactProgram.Fingerprint,PaymentProgram:_payment?PaymentFingerprint:null,FreezeProgram:_freeze?FreezeFingerprint:null,ThawProgram:_thaw?ThawFingerprint:null,RecoveryProgram:_recovery==null?null:RecoveryFingerprint,ContinuationProgram:_continuation?ContinuationFingerprint:null,GroundBodyProgram:_normal?.GroundBodyFingerprint);
     }
     // Independent wire-level checks, followed by exact private program validation in Step.
     public static void ValidateEnvelope(SourceOpeningGraphState g,int frame)
@@ -94,6 +95,18 @@ public sealed class SourceOpeningGraphHost
         Need(g.RecoveryProgram==null||recovery&&thaw,"Foreign recovery marker.");
         bool continuation=g.ContinuationProgram==ContinuationFingerprint;
         Need(g.ContinuationProgram==null||continuation&&recovery,"Foreign continuous source marker.");
+        bool bodyLinked=g.GroundBodyProgram==SourceGroundNormalBodyProgram.Fingerprint;
+        Need(g.GroundBodyProgram==null||bodyLinked&&continuation&&c.Roots is {Length:2},"Foreign general body marker.");
+        for(int i=0;i<2;i++){
+            var root=g.Roots[i];var once=root?.Normal?.BodyOnce;
+            if(bodyLinked){
+                Need(root?.Normal!=null&&c.Roots[i]!=null&&once!=null,"Missing source normal persistence cursor.");
+                bool spent=c.Roots[i].State==200&&hit?.Paid==true&&hit.AttackerSeat==i;
+                Need(once.SequenceEqual(spent?new[]{5}:Array.Empty<int>()),"Unproved actual source persistence cursor.");
+            }else Need(once==null,"Foreign general body persistence cursor.");
+        }
+        if(g.ContinuationAux is {} archive)Need(archive.FirstTerminal?.GroundBodyProgram==g.GroundBodyProgram&&(archive.SecondAnchor==null||archive.SecondAnchor.GroundBodyProgram==g.GroundBodyProgram)&&(archive.SecondTerminal==null||archive.SecondTerminal.GroundBodyProgram==g.GroundBodyProgram),"Foreign source body history.");
+        if(g.RecoveryAux is {} rec)Need(rec.Anchor?.GroundBodyProgram==g.GroundBodyProgram,"Foreign source body recovery history.");
         if(g.ContinuationAux!=null){Need(continuation,"Foreign continuous history.");ValidateContinuation(g,frame);return;}
 
         Need(g.ThawProgram==null||thaw&&freeze,"Foreign source thaw marker.");
@@ -260,6 +273,7 @@ public sealed class SourceOpeningGraphHost
         // old host's fail-closed contract rather than silently treating it idle.
         Need(before.Session.Session.WinObserver==_body.WinObserver&&cursor.Walk==(_walk==null?null:SourceOpeningWalkProgram.Fingerprint)&&cursor.Normal==(_normal==null?null:SourceOpeningNormalProgram.Fingerprint)&&before.ContactProgram==(_contact==null?null:SourceOpeningContactProgram.Fingerprint),"Foreign linked win observer/walk graph.");
         Need(before.ContinuationProgram==(_continuation?ContinuationFingerprint:null),"Foreign continuous source marker.");
+        Need(before.GroundBodyProgram==_normal?.GroundBodyFingerprint,"Foreign actual source body program.");
         Need(before.RecoveryProgram==(_recovery==null?null:RecoveryFingerprint),"Foreign source recovery marker.");
         Need(before.ThawProgram==(_thaw?ThawFingerprint:null),"Foreign source thaw marker.");
         Need(before.FreezeProgram==(_freeze?FreezeFingerprint:null),"Foreign source freeze marker.");
@@ -361,7 +375,7 @@ public sealed class SourceOpeningGraphHost
                 SourceOpeningStandingFacts Stand(SourceOpeningBank b,int time,int anim,int air,int at,bool ctrl,int seed)=>new(b,a.Id,seat,seat,0,time,anim,air,at,ctrl,true,"S","I","S",0,seed,phase,X(seat),0,Vx(seat),0,Facing(seat),r.AfterImage,0);
                 SourceOpeningPositiveReceipt? pos=null;SourceOpeningStandingReceipt? stand=null;SourceOpeningWalkReceipt? walk=null;SourceOpeningNormalReceipt? normal=null;
                 if(n1.State==200&&_normal!=null){
-                    var q=s.RunNormal(a.Id,r.Normal!,Move(other),Distance(seat),(b,u,seed)=>Stand(b,u.Time,u.Anim,u.Air,u.AnimTime,u.Ctrl,seed),_contact,Paused(seat),payment?.Paid==true,Contact(seat));normal=q.Normal;stand=q.Standing;Draws(normal.Draws);r=r with{Normal=normal.State,PreviousState=normal.Returned?200:c.State!=200?c.State:r.PreviousState,Motion=_walk!.Integrate(r.Motion!,0,Facing(seat))};
+                    var q=s.RunNormal(a.Id,r.Normal!,Move(other),Distance(seat),(b,u,seed)=>Stand(b,u.Time,u.Anim,u.Air,u.AnimTime,u.Ctrl,seed),_contact,Paused(seat),payment?.Paid==true,Contact(seat),Facing(seat));normal=q.Normal;stand=q.Standing;Draws(normal.Draws);r=r with{Normal=normal.State,PreviousState=normal.Returned?200:c.State!=200?c.State:r.PreviousState,Motion=_walk!.Integrate(r.Motion!,0,Facing(seat))};
                 }
                 else if(Hit(seat)){
                     if(recovering){
@@ -441,7 +455,7 @@ public sealed class SourceOpeningGraphHost
             aux=aux with{SparkTime=aux.SparkTime<0||aux.SparkTime>=SourceOpeningRecoveryProgram.SparkEndAge?-1:aux.SparkTime+1};
             recoveryAux=recoveryAux with{DustAge=recoveryReceipt.DustAge,ReceiverMask=recoveryReceipt.Mask};
         }
-        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State,before.ControlFrame??(snapshot.Persistent!.Intro==0?input.Frame+1:null),before.ContactProgram,pending,before.PaymentProgram,aux,before.FreezeProgram,before.ThawProgram,before.RecoveryProgram,recoveryAux,before.ContinuationProgram,history);ValidateEnvelope(result,input.Frame+1);
+        var result=new SourceOpeningGraphState(Fingerprint,snapshot,roots,random.State,before.ControlFrame??(snapshot.Persistent!.Intro==0?input.Frame+1:null),before.ContactProgram,pending,before.PaymentProgram,aux,before.FreezeProgram,before.ThawProgram,before.RecoveryProgram,recoveryAux,before.ContinuationProgram,history,before.GroundBodyProgram);ValidateEnvelope(result,input.Frame+1);
         return new(result,receipt,passes.ToArray(),bodies.ToArray());
     }
 }

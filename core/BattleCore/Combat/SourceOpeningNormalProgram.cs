@@ -5,7 +5,8 @@ using System.Text.Json;
 namespace NewKOF.BattleCore.Combat;
 
 public sealed record SourceOpeningNormalHitDef(int Attr,int HitFlag,int GuardFlag,int Damage,int GuardDamage,int GetPower,int GivePower,int[] Pause,int[] GuardPause,int GroundType,int Slide,int HitTime,float[] GroundVel,float[] AirVel,int Id);
-public sealed record SourceOpeningNormalState(int Entries,int Draws,bool GuardThreat,SourceOpeningNormalHitDef? HitDef);
+public sealed record SourceOpeningNormalState(int Entries,int Draws,bool GuardThreat,SourceOpeningNormalHitDef? HitDef,
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int[]? BodyOnce=null);
 public sealed record SourceOpeningNormalSound(int Site,int Group,int Sample);
 public sealed record SourceOpeningNormalReceipt(SourceOpeningOwnedCursor Before,SourceOpeningOwnedCursor Body,SourceOpeningBank Bank,int Seed,string Move,
     int[] Fired,SourceOpeningNormalSound[] Sounds,SourceOpeningRootDraw[] Draws,SourceOpeningNormalHitDef[] HitDefs,SourceOpeningNormalState State,bool Returned);
@@ -19,6 +20,14 @@ public sealed class SourceOpeningNormalProgram
     public const string Fingerprint="7a0b4082070866b4a07091e390c1423e163e60b9433f666e65943cf0704665d6";
     private readonly JsonElement[] _rows;private readonly JsonElement _payload;private readonly int[] _times;private readonly float _reach;
     public int GuardDist{get;}
+    private SourceGroundNormalBodyProgram? _groundBody;
+    internal string? GroundBodyFingerprint=>_groundBody==null?null:SourceGroundNormalBodyProgram.Fingerprint;
+    public SourceOpeningNormalProgram WithGroundBody(byte[] product)
+    {
+        Need(_groundBody==null,"Source normal body already linked.");
+        // Preserve the independently pinned original geometry, AIR and collision host.
+        return new(_rows,_payload,_times,_reach,GuardDist){_groundBody=SourceGroundNormalBodyProgram.Parse(product,SourceGroundNormalBodyProgram.Fingerprint)};
+    }
     private SourceOpeningNormalProgram(JsonElement[] rows,JsonElement payload,int[] times,float reach,int guard){_rows=rows;_payload=payload;_times=times;_reach=reach;GuardDist=guard;}
     static void Need(bool ok,string why)=>SourceOrderedActorQueue.Require(ok,why);
     static string S(JsonElement x,string k)=>x.GetProperty(k).GetString()!;
@@ -52,12 +61,25 @@ public sealed class SourceOpeningNormalProgram
     public int AnimTime(int air){Need(air is >=0 and <=12,"Unproved normal AIR clock.");return air-_times.Sum();}
     public int AdvanceAir(int air){_=AnimTime(air);return Math.Min(12,checked(air+1));}
     public void RequireWhiff(float distance){Need(float.IsFinite(distance)&&distance>_reach&&distance<GuardDist,"Unproved normal whiff collision/guard geometry.");}
-    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false,int moveContact=0,bool recovery=false,bool continuation=false)
+    internal SourceOpeningNormalReceipt Run(SourceOpeningOwnedCursor c,SourceOpeningNegativeOneReceipt n,SourceOpeningNormalState state,int config0,string peerMove,float distance,string move,SourceOpeningContactProgram? contact=null,bool hitpause=false,bool alreadyPaid=false,int moveContact=0,bool recovery=false,bool continuation=false,int facing=1)
     {
         Need(n.State==200&&n.Bank.Vars[59]==-1&&(peerMove=="I"||(hitpause||alreadyPaid)&&peerMove=="H")&&state.Entries>=0&&state.Entries<=(continuation?2:1)&&state.Draws==state.Entries,"Unproved actual human normal boundary.");if(contact==null)RequireWhiff(distance);else if(recovery&&alreadyPaid)Need(float.IsFinite(distance)&&distance>46&&distance<160,"Unproved recovery separation.");else if(continuation)contact.RequireContinuationRange(distance);else contact.RequireApproach(distance);
         bool entry=c.State!=200;Need(entry?c.State==0&&c.Ctrl&&n.Time==0&&state.Entries<(continuation?2:1):c.State==200&&!c.Ctrl&&n.Time==c.Time&&state.Entries>=1,"Unproved actual normal entry/clock.");
         var before=entry?c with{State=200,Time=0,Anim=200,Air=0,AnimTime=AnimTime(0),Ctrl=false}:c;
-        if(entry){state=state with{Entries=state.Entries+1,HitDef=null};move="A";}
+        Need((state.BodyOnce!=null)==(_groundBody!=null),"Foreign source body persistence binding.");
+        if(entry){state=state with{Entries=state.Entries+1,HitDef=null,BodyOnce=_groundBody==null?null:[]};move="A";}
+        if(_groundBody!=null){
+            // Q169 links the generic source body into the already differential-
+            // verified State 200 scheduler, without widening selection, collision
+            // or receiver eligibility to the seven not-yet-linked bodies.
+            Need(continuation&&facing is -1 or 1&&before.State==200&&before.Anim==200,"Unlinked general normal host domain.");
+            var r=_groundBody.Run(new(before.State,before.Time,before.Anim,before.Air,move,facing,n.Seed,n.Bank,config0,2,peerMove,hitpause,moveContact,moveContact,0,0,state.BodyOnce!));
+            Need(r.Anim==before.Anim&&r.Air==before.Air&&r.PositionDelta==0&&r.Contact==moveContact&&r.Hit==moveContact&&r.Guarded==0&&r.Reversed==0&&r.RngDraws.Length==(entry?1:0),"Unproved source 200 body successor.");
+            var hitDefs=r.Hits.Select(h=>h.Definition).ToArray();
+            var next=state with{Draws=checked(state.Draws+r.RngDraws.Length),HitDef=r.ReturnRequested?null:hitDefs.LastOrDefault()??state.HitDef,BodyOnce=r.ReturnRequested?[]:r.Once};
+            var successor=r.ReturnRequested?before with{State=0,Time=0,Ctrl=true}:before;
+            return new(before,successor,r.Bank,r.Seed,r.Move,r.Fired,r.Sounds,r.RngDraws,hitDefs,next,r.ReturnRequested);
+        }
         var bank=new SourceOpeningBank((int[])n.Bank.Vars.Clone(),(float[])n.Bank.Floats.Clone());int seed=n.Seed;var fired=new List<int>();var sounds=new List<SourceOpeningNormalSound>();var draws=new List<SourceOpeningRootDraw>();var hits=new List<SourceOpeningNormalHitDef>();bool returned=false;
         double Eval(JsonElement e,int site){
             var k=S(e,"kind");var v=S(e,"value");var a=e.GetProperty("args");double A(int i)=>Eval(a[i],site);
