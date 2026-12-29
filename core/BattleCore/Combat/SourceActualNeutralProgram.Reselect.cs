@@ -125,6 +125,10 @@ public sealed partial class SourceActualNeutralProgram
         }
         else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
         var sequence=chain.Sequence with{Last=last,Push=step.BodyPush};
+        // This route retains the grounded return as a stationary origin.
+        // Do not publish a displacement that would invalidate it at the next X.
+        if(sequence.CanRunBrake && step.BodyPush!=null && a.Pursuit?.Run?.Far is {ActiveTick:>0})
+            throw new ArgumentException("Unlinked ground push after pursuit.");
         // Reject an unlinked origin on the button itself, before exposing
         // the selection, its commands or requests to the session.
         if((l || r) && sequence is {CanThirdScan:true,Neutral:{} journey})

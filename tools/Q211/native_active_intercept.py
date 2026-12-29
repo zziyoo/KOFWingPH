@@ -30,13 +30,13 @@ CONTROLS={
 }
 MATRIX=CASES|CONTROLS
 
-def collect(source,out):
+def collect(source,out,matrix=MATRIX):
     require(source.is_dir() and not out.exists(),'fresh private destination required')
     out.mkdir(mode=0o700)
     for item in ('Opening.test','chars','data','q74-headless.ini'):
         (out/item).symlink_to(source/item)
     defs=[str(next((out/'chars'/x).rglob('*.def'))) for x in ('subject','peer')]
-    for name,(n,first,second,duration,steps,answer) in MATRIX.items():
+    for name,(n,first,second,duration,steps,answer) in matrix.items():
         keys=[walk(535,10),walk(589,1,1,'D'),walk(592,1,key='B'),
               walk(662,1,key='B'),walk(665,1,key='B'),punch(665,1),punch(684),
               walk(first,1,1),walk(second,duration,1),walk(735,steps),punch(800)]
@@ -77,7 +77,16 @@ def ground_contract(engine,archives,close):
     return actions,fronts,int(test['args'][1]['value']),step,drag,gravity
 
 
-def verify(out,repeat,geometry,command,standing):
+def check_control(name,root,events,touch,brake):
+    expected={'third':[695],'early4':[695],'held4':[695],'walk':[696],'again':[695]}
+    require(touch==expected.get(name,[]) and (('AIR',802) in events)==(name in
+            ('sixth','early5','held5','again')) and ('AIR',862) not in events,'control '+name)
+    if not touch:
+        require(root(brake,1)[:2]==['101','100'] and root(800)[0]=='205',
+                'late brake '+name)
+
+
+def audit(out,repeat,geometry,command,standing,matrix,controls,control,samples):
     require(out.resolve()!=repeat.resolve() and not (out/'Opening.test').samefile(repeat/'Opening.test') and
             (out/'Opening.test').read_bytes()!=(repeat/'Opening.test').read_bytes(),'independent builds required')
     for folder in (out,repeat):
@@ -88,8 +97,8 @@ def verify(out,repeat,geometry,command,standing):
     ready=665+duration+pause
     startup=sum(flyer['durations'][:next(i for i,b in enumerate(flyer['attack']) if b)])
     digest=sha256()
-    count=hits=misses=answers=near=landings=delayed=0
-    for name,(_,first,second,length,steps,answer) in MATRIX.items():
+    count=hits=misses=answers=near=landings=delayed=projected=extended=0
+    for name,(_,first,second,length,steps,answer) in matrix.items():
         for seat in (0,1):
             def read(folder):
                 raw=(folder/f'{name}-{seat}.log').read_text().splitlines()
@@ -132,15 +141,12 @@ def verify(out,repeat,geometry,command,standing):
                 continue
             require(f'{peer}/20/0/0/0/true' in events['PRE',second] and
                     f'{peer}/100/20/0/100/false' in events['RUN',second],'wrong FF action')
-            if name in CONTROLS:
-                expected={'third':[695],'early4':[695],'held4':[695],'walk':[696],'again':[695]}
-                require(touch==expected.get(name,[]) and (('AIR',802) in events)==(name in
-                        ('sixth','early5','held5','again')) and ('AIR',862) not in events,'control '+name)
-                if not touch:
-                    require(root(max(second+release,stop),1)[:2]==['101','100'] and root(800)[0]=='205',
-                            'late brake '+name)
+            # The source requires both a released key and Time >= minimum.
+            brake=max(second+release,stop)
+            if name in controls:
+                control(name,root,events,touch,brake)
                 continue
-            require(second-(ready-1)-startup in (0,1) and first<ready and
+            require(second-(ready-1)-startup in samples and first<ready and
                     all(root(t,1)[:5]==['0','200',str(t-ready+2),'0','true'] for t in range(ready,second)),
                     'controlled scans')
             require(not any(r.startswith('PUSH ') for r in rows),'unexpected body push')
@@ -169,8 +175,8 @@ def verify(out,repeat,geometry,command,standing):
                 require(pos(t,1)==z and z-x>=bodies[0][2]+bodies[1][2],'separation')
                 strike=overlap(flyer['attack'][ai],hurt,x,y,z)
                 if y>=0 and vy>0:
-                    require(strike is not None and not touch and root(t)[:3]==['52','600','1'],
-                            'landing must retire the otherwise overlapping attack')
+                    require(not touch and root(t)[:3]==['52','600','1'],'landing failed to retire attack')
+                    projected+=int(strike is not None)
                     landings+=1
                     break
                 require(int(root(t)[12])==ai+1,'reply AIR clock')
@@ -194,14 +200,16 @@ def verify(out,repeat,geometry,command,standing):
                 require(root(704)[:3]==['52','600','1'] and root(708)[:3]==['0','52','1'] and
                         root(returned,1)[:3]==['0','5001','1'],'hit recovery')
             else:
-                brake=second+release
+                extended+=int(brake>second+release)
                 duration101=sum(running[101]['durations'])
                 returned=brake+duration101
                 for k in range(t+1,brake):
                     z=f32(z-speed)
                     require(root(k,1)[:3]==['100','20',str(k-second+1)] and pos(k,1)==z and
-                            root(k,1)[6]==bits(speed*friction),'continued approach')
-                require(stop<=brake and f'{peer}/100/20/{release}/100/false' in events['RUN',brake]
+                            root(k,1)[6]==bits(speed*friction) and
+                            int(root(k,1)[12])==element(running[100],k-second)+1 and
+                            f'{peer}/100/20/{k-second}/100/false' in events['POST',k],'continued approach')
+                require(f'{peer}/100/20/{brake-second}/100/false' in events['RUN',brake]
                         and f'{peer}/101/100/0/101/true' in events['POST',brake],'brake order')
                 for k in range(brake,returned):
                     age=k-brake
@@ -263,15 +271,22 @@ def verify(out,repeat,geometry,command,standing):
                                (t+1,f'damage/{b}/{d}'),(t+1,f'receive/{b}/{r}')])
             require([(t,v) for t in range(665,940) for v in events.get(('ORDER',t),[])]==ledger and
                     all(root(939,i)[0:5:4]==['0','true'] for i in (0,1)),'payment or recovery '+name)
-    require((count,hits,misses,answers,near,landings,delayed)==(717452,18,14,2,10,12,2) and
-            digest.hexdigest()=='4abb798ae398588825b3ac7a49d70cc6280f7d1392503087ca313a4c51fe6cb4',
+    return (count,hits,misses,answers,near,landings,delayed,projected,extended),digest.hexdigest()
+
+
+def verify(out,repeat,geometry,command,standing):
+    observed,digest=audit(out,repeat,geometry,command,standing,MATRIX,CONTROLS,check_control,(0,1))
+    count,hits,misses,answers,near,landings,delayed,projected,extended=observed
+    require(observed==(717452,18,14,2,10,12,2,12,0) and
+            digest=='4abb798ae398588825b3ac7a49d70cc6280f7d1392503087ca313a4c51fe6cb4',
             'normalized evidence drift')
     print('rows',count,'empty landings',landings,'late impacts',delayed,'ground hits',hits,
           'near',near,'misses',misses,'replies',answers,'native controls',2*len(CONTROLS),
-          'sha256',digest.hexdigest())
+          'sha256',digest)
 
-if __name__=='__main__':
-    parser=ArgumentParser(description=__doc__)
+
+def main(description,matrix,validate):
+    parser=ArgumentParser(description=description)
     for key in ('archives','engine','close','peer','out','repeat'):
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--source',type=Path,nargs=2,help='independent private Q193 observer builds')
@@ -283,5 +298,9 @@ if __name__=='__main__':
             require(not any(out.resolve().is_relative_to(p.resolve()) for p in
                             (Path(__file__).resolve().parents[2],args.archives,args.engine)),
                     'private destination only')
-            collect(source.resolve(),out.resolve())
-    verify(args.out,args.repeat,geometry,command,ground_contract(args.engine,args.archives,args.close))
+            collect(source.resolve(),out.resolve(),matrix)
+    validate(args.out,args.repeat,geometry,command,ground_contract(args.engine,args.archives,args.close))
+
+
+if __name__=='__main__':
+    main(__doc__,MATRIX,verify)

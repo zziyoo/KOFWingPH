@@ -29,6 +29,18 @@ public sealed partial class SourceActualNeutralProgram
         return (flyer,runner);
     }
 
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseRunBrakeSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
+    {
+        var (flyer,runner)=ParseActiveInterceptSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        runner._launch!.Intercept!.LateBrake=true;
+        return (flyer,runner);
+    }
+
     // A missed X has no payment. Bind its origin to the same independently
     // reconstructed approach as a hit, even after another root has acted.
     // CheckSelections then re-evaluates each active box against this idle AIR.

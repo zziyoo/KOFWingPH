@@ -18,10 +18,15 @@ public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTap
     // This is recovered from the command and AIR cursors on every restore.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int ActiveTick {get;init;}
+
+    // Bounds of the observed input domain, not a CMD trigger. The action
+    // must also have a live source cell and an unexpired physical FF.
+    internal static int ActiveLimit(bool lateBrake)=>lateBrake?3:2;
 }
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasRunBrake=>_launch?.Intercept?.LateBrake==true;
     internal bool HasActiveIntercept=>_launch?.Intercept?.ActiveIntercept==true;
     internal bool HasThirdScan=>_launch?.Intercept?.ThirdScan==true;
     internal bool HasWalkIntercept=>_launch?.Intercept?.ExtendedScan==true;
@@ -45,6 +50,7 @@ public sealed partial class SourceActualNeutralProgram
         internal bool ExtendedScan;
         internal bool ThirdScan;
         internal bool ActiveIntercept;
+        internal bool LateBrake;
 
         private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {
@@ -93,7 +99,8 @@ public sealed partial class SourceActualNeutralProgram
                         int firstBox=Array.FindIndex(air.Attack,boxes=>boxes.Length!=0);
                         int startup=air.Durations.Take(firstBox).Sum();
                         int sample=reply.Age+1-startup;
-                        int last=ActiveIntercept && firstBox>=0?Math.Min(2,air.Durations[firstBox]):0;
+                        int last=ActiveIntercept && firstBox>=0
+                            ?Math.Min(SourceFarRun.ActiveLimit(LateBrake),air.Durations[firstBox]):0;
                         if(!forward && clock.Pending==before.First && sample<last)
                             return before with{Far=prefix with{Clock=clock}};
                         if(forward && complete && sample>=0 && sample<=last)
@@ -123,11 +130,18 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(ActiveIntercept && prefix.ActiveTick>0)
             {
-                // For the later edge the same release arrives one action
-                // earlier in the run. Neither edge permits an extended hold.
-                if(forward && frame-before.Second>=Release)
+                // The release window is measured against the authored minimum
+                // run Time. A later FF moves that origin, not the aerial clock.
+                // Only a retired attack and uninterrupted approach may spend
+                // one extra movement update at the minimum. Move still tests
+                // Time and the actual release independently for 100 -> 101.
+                bool landed=hit is {Reply.Active:false,Pose:{State:52,Previous:600}};
+                int extra=LateBrake && landed && before.Body is {State:100} &&
+                    before.Release==null && before.Push==null ? 1 : 0;
+                if(forward && frame-before.Second>=Release+extra)
                     throw new ArgumentException("Unlinked active chase extension.");
-                return Brake.Sample(before,frame,Release,forward,false,releaseLead:1+prefix.ActiveTick);
+                return Brake.Sample(before,frame,Release,forward,false,
+                    releaseLead:1+prefix.ActiveTick,releaseLag:extra);
             }
             if(forward && frame-before.Second>=Release && !(ExtendedScan && frame-before.Second==Release))
                 throw new ArgumentException("Continued far chase not linked.");

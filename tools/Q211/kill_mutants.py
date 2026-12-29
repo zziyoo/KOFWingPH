@@ -17,7 +17,7 @@ EDITS=(
      'near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),',
      'near=actor.AtDistance(F(b.PositionX)-F(a.PositionX)+(a.Pursuit?.Run==null?0:1),'),
     ('sixth scan', 'ff-four',677,'RunWhiff',
-     'Math.Min(2,air.Durations[firstBox])', 'Math.Min(3,air.Durations[firstBox])')
+     'ActiveLimit(bool lateBrake)=>lateBrake?3:2;', 'ActiveLimit(bool lateBrake)=>lateBrake?3:3;')
 )
 
 
@@ -28,9 +28,9 @@ def replace(file,old,new):
     file.write_text(source.replace(old,new))
 
 
-def exercise(args):
-    if len(args)!=22 or args[14]!='--active-intercept':
-        raise ValueError(__doc__)
+def exercise(args,edits=EDITS,option='--active-intercept',boundary=lambda _:687):
+    if len(args)!=22 or args[14]!=option:
+        raise ValueError('expected RouteCheck '+option+' arguments')
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     root=Path(__file__).resolve().parents[2]
     core=Path('core/BattleCore')
@@ -45,7 +45,7 @@ def exercise(args):
                 if f.suffix in ('.cs','.csproj') and not {'bin','obj'}.intersection(rel.parts):
                     (temp/rel).parent.mkdir(parents=True,exist_ok=True)
                     shutil.copyfile(f,temp/rel)
-        for label,case,t,module,old,new in EDITS:
+        for label,case,t,module,old,new in edits:
             path=core/'Combat'/('SourceActualNeutralProgram.'+module+'.cs')
             program=cli/'Program.cs'
             replace(temp/path,old,new)
@@ -56,7 +56,7 @@ def exercise(args):
             test=run(['dotnet',str(temp/cli/'bin/Release/net8.0/RouteCheck.dll'),*args],
                      stdout=PIPE,stderr=STDOUT,text=True,timeout=600)
             prefix=f'InvalidDataException: {case} seat0 t{t}\n'
-            red=f'RED {case} seat0 prior rejects at t687'
+            red=f'RED {case} seat0 prior rejects at t{boundary(case)}'
             if test.returncode==0 or prefix not in test.stdout or red not in test.stdout:
                 raise RuntimeError(f'{label} survived or failed elsewhere\n'+test.stdout[-2000:])
             print('killed',label,case,t,flush=True)
