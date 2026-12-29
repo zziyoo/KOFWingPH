@@ -32,11 +32,14 @@ public sealed record SourceReplyRun(int First,int Second=-1,int Back=-1,SourceRu
     public SourceAirPush? Push {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceRunRelease? Release {get;init;}
-    internal bool Running=>Second>=0 && Impact is not {Returned:>=0};
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SourceFarRun? Far {get;init;}
+    internal int Returned=>Impact?.Returned??Far?.Returned??-1;
+    internal bool Running=>Second>=0 && Returned<0;
     internal bool ValidHistory(SourceActualNeutralHostState h)
     {
         if(First<0 || First>=h.Frame || Second>=h.Frame || Back>=h.Frame)return false;
-        int last=Release!=null?Release.Frame-1:Second<0?First:Impact==null?h.Frame-1:Impact.Boundary.Frame-(Back>=0?1:0);
+        int last=Release!=null?Release.Frame-1:Second<0?(Far?.FirstHold.Frame??First):Impact==null?h.Frame-1:Impact.Boundary.Frame-(Back>=0?1:0);
         return h.LastForwardFrame==last && h.LastBackFrame==(Back>=0?Back:h.Root.Pursuit!.Edge!.Back) &&
             h.LastDirection==(Back==h.Frame-1?-1:last==h.Frame-1?1:0);
     }
@@ -62,7 +65,7 @@ public sealed partial class SourceActualNeutralProgram
         return (d,a);
     }
 
-    private sealed class InterceptLibrary
+    private sealed partial class InterceptLibrary
     {
         internal AirGroundBodies? Bodies;
         internal RunBrake? Brake;
@@ -126,6 +129,7 @@ public sealed partial class SourceActualNeutralProgram
         // It has no control. Only a later released and re-pressed edge may select 100.
         internal SourceReplyRun Sample(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {
+            if(FarEnabled && p.Choice?.State==200)return SampleFar(before,p,frame,forward,back);
             if(p.Choice?.State!=201 || p.Drive!=null || p.Hit is not {Paid:true} hit ||
                p.Press!=hit.Interrupted.Press || hit.Reply is {} reply && reply.Press-hit.Boundary.Frame is <17 or >19 ||
                p.Stop-p.Walk is <9 or >12 || forward && back)
@@ -175,6 +179,7 @@ public sealed partial class SourceActualNeutralProgram
             int seat=facing==1?0:1;
             if(run.Impact!=null)return Recover(run,seat,facing,frame,trace);
             var p=run.Body??new SourceRunPose(100,20,0,100,0,startX,0);
+            if(p.State==101)return FinishBrake(run,p,frame,trace);
             if(p.State!=100 || p.Time!=frame-run.Second)throw new ArgumentException("Wrong run clock.");
             bool brake=p.Time>=Release && (run.Release!=null || run.Back==frame);
             bool noWalk=false;
@@ -231,6 +236,13 @@ public sealed partial class SourceActualNeutralProgram
         internal SourceReplyRun CheckContact(SourceReplyRun run,ref SourceAirImpact hit,int frame,int facing,ActualRunTrace? trace)
         {
             if(!run.Running || run.Impact!=null)return run;
+            // Landing retires the aerial HitDef during physics, before
+            // collision. A stationary brake may finish its last cell here.
+            if(FarEnabled && run.Far!=null && run.Body is {State:101} stopped &&
+               hit is {Pose.State:52,Pose.Time:1,Reply.Active:false} &&
+               stopped.AirTime==_air[101].Durations.Sum() &&
+               (F(hit.Pose.X)-F(stopped.X))*facing>=_fighter.SourceFront+_runner.SourceFront)
+                return run;
             if(hit.Pose.State!=600 || hit.Reply is not {Active:true} r || r.Attack!.HitDefSite!=_site)
                 throw new ArgumentException("Missing live aerial action.");
             var p=run.Body!;
@@ -278,7 +290,7 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 return run with{Impact=strike,Body=p with{Previous=p.State,State=guarded?150:5000,Time=0}};
             }
-            if(guarded || p.State==101)throw new ArgumentException("Unlinked unstruck brake.");
+            if(guarded || p.State==101 && run.Far==null)throw new ArgumentException("Unlinked unstruck brake.");
             return run;
         }
 
@@ -364,7 +376,7 @@ public sealed partial class SourceActualNeutralProgram
             if((frame==Data.Second)!=_entered)throw new ArgumentException("FF did not select the run.");
             Data=library.Move(Data,frame,f.Facing,f.PositionX,f.Signals!.InGuardDistance,trace);
             f=Data.Body!.Apply(f);
-            if(Data.Impact?.Returned!=frame)return true;
+            if(Data.Returned!=frame)return true;
             f=f with{Time=0,AirTime=0,Pursuit=f.Pursuit! with{Run=Data}};
             return false;
         }

@@ -1,0 +1,89 @@
+using NewKOF.BattleCore.Input;
+
+namespace NewKOF.BattleCore.Combat;
+
+// The prefix clock continues through the far punch's hit pause. A miss
+// retires the run without manufacturing a contact or a payment.
+// FF clears its pending step on completion. Keep the last held sample
+// as well so the first edge and its duration remain independently verifiable.
+public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTapClock Clock,int Returned=-1);
+
+public sealed partial class SourceActualNeutralProgram
+{
+    internal bool HasRunWhiff=>_launch?.Intercept?.FarEnabled==true;
+
+    public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
+        ParseRunWhiffSession(byte[] pair,byte[] subject,byte[] peer,byte[] cast,byte[] recovery,
+            byte[] session,byte[] commands,byte[] recast,byte[] close,byte[] release,byte[] launch,
+            byte[] routes,byte[] exit,byte[] low,byte[] system,byte[] retreat,byte[] air,byte[] choices,
+            byte[] reply,byte[] intercept)
+    {
+        var (flyer,runner)=ParseAirBrakeSession(pair,subject,peer,cast,recovery,session,commands,
+            recast,close,release,launch,routes,exit,low,system,retreat,air,choices,reply,intercept);
+        runner._launch!.Intercept!.FarEnabled=true;
+        return (flyer,runner);
+    }
+
+    private sealed partial class InterceptLibrary
+    {
+        internal bool FarEnabled;
+
+        private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
+        {
+            if(Brake==null || p.Stop-p.Walk is <0 or >5 || back || p.Drive!=null ||
+               p.Hit is not {Paid:true} hit || hit.Interrupted.Press!=p.Press ||
+               p.Choice!.State!=_runner.AttackState)
+                throw new ArgumentException("Unlinked far run prefix.");
+            // AnimTime = 0 returns to idle in the body, *after* -1. The
+            // first controllable command scan is the next action. Pause
+            // counts the contact sample, so the extra frozen ticks are P-1.
+            int ready=p.Press+_runner.Duration(p.Choice.State)+(_runner._pause-1)+1;
+            if(before==null)
+            {
+                if(!forward || frame>=ready || ready-frame>Window+1)
+                    throw new ArgumentException("Unverified far direction origin.");
+                var initial=SourceDoubleTapClock.Begin(Window,frame);
+                return new(frame){Far=new(initial,initial)};
+            }
+            if(before.Far is not {} prefix)throw new ArgumentException("Missing far direction history.");
+            if(before.Second<0)
+            {
+                var clock=prefix.Clock.Advance(frame,forward,false,out bool complete);
+                if(frame<ready)
+                {
+                    // A completed FF while 200 still owns the scan has no
+                    // verified walk continuation. Never defer it to idle.
+                    if(complete || forward && frame-before.First>1)
+                        throw new ArgumentException("Unavailable far cancel.");
+                    return before with{Far=prefix with{Clock=clock,FirstHold=forward?clock:prefix.FirstHold}};
+                }
+                if(frame!=ready || !complete || hit.Reply?.Press!=ready-1)
+                    throw new ArgumentException("Missing live FF on the first controlled scan.");
+                return before with{Second=frame,Far=prefix with{Clock=clock}};
+            }
+            if(before.Impact!=null || before.Body?.State==101 || prefix.Returned>=0)
+            {
+                if(forward)throw new ArgumentException("Unproved input during brake recovery.");
+                return before;
+            }
+            if(forward && frame-before.Second>=Release)
+                throw new ArgumentException("Continued far chase not linked.");
+            return Brake.Sample(before,frame,Release,forward,false);
+        }
+
+        private SourceReplyRun FinishBrake(SourceReplyRun run,SourceRunPose pose,int frame,ActualRunTrace? trace)
+        {
+            if(!FarEnabled || run.Far==null || pose.Animation!=101 || pose.Time!=pose.AirTime ||
+               pose.Previous!=100 || pose.Vx!=0 || run.Impact!=null)
+                throw new ArgumentException("Unverified brake cursor.");
+            int remaining=_air[pose.Animation].Durations.Sum()-pose.AirTime;
+            if(remaining<0)throw new ArgumentException("Expired brake.");
+            if(trace!=null){trace.sites++;trace.reads++;}
+            if(remaining>0)return run with{Body=pose with{Time=pose.Time+1,AirTime=pose.AirTime+1}};
+            // The sole authenticated 101 controller changes to controlled
+            // state 0 at AnimTime = 0. SprintPass runs the idle body now.
+            if(trace!=null){trace.transfers++;trace.animWrites++;}
+            return run with{Body=new(0,pose.State,1,0,1,pose.X,0),Far=run.Far with{Returned=frame}};
+        }
+    }
+}

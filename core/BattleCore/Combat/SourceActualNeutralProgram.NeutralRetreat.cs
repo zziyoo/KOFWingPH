@@ -170,7 +170,8 @@ public sealed partial class SourceActualNeutralProgram
                 if(history!=null && t>=history.First)
                 {
                     if(expected==null || back || bb)throw new ArgumentException("Competing intercept prefix.");
-                    bool forward=t==history.First || history.Second>=0 && t>=history.Second &&
+                    bool forward=t<=(history.Far?.FirstHold.Frame??history.First) ||
+                        history.Second>=0 && t>=history.Second &&
                         proof?.Impact==null && (history.Release is {} e?t<e.Frame:t!=history.Back);
                     bool holdingBack=history.Release is {BackFrom:>=0} edge?t>=edge.BackFrom && t<=history.Back:t==history.Back;
                     proof=intercept!.Sample(proof,chase! with{Hit=expected},t,forward,holdingBack);
@@ -298,7 +299,7 @@ public sealed partial class SourceActualNeutralProgram
                 }
             }
             int animation=expected is {Pose.State:>0}?expected.Pose.Animation:state==20?21:state;
-            if(proof!=history || history!=null && (n.End>=0 && history.Impact is not {Returned:>=0} ||
+            if(proof!=history || history!=null && (n.End>=0 && history.Returned<0 ||
                n.End<0 && d.ContactFreeze!=(proof?.Impact?.Freeze??0)))
                 throw new ArgumentException("Intercept history drift.");
             if(expected!=chase?.Hit || m!=n with{End=-1} || (n.End>=0 ? !walking && state!=0 || vx!=0 :

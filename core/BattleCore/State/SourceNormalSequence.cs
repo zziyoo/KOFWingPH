@@ -60,6 +60,8 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanAirPush {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanAirBrake {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanRunWhiff {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceNeutralMotion? Neutral {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -94,7 +96,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanAirBrake && !Sequence.CanAirPush || h.Root.Pursuit?.Run?.Release!=null && !Sequence.CanAirBrake ||
+        if(Sequence.CanRunWhiff && !Sequence.CanAirBrake || h.Root.Pursuit?.Run?.Far!=null && !Sequence.CanRunWhiff ||
+           Sequence.CanAirBrake && !Sequence.CanAirPush || h.Root.Pursuit?.Run?.Release!=null && !Sequence.CanAirBrake ||
            Sequence.CanAirPush && !Sequence.CanIntercept || h.Root.Pursuit?.Run?.Push!=null && !Sequence.CanAirPush ||
            Sequence.CanIntercept && !Sequence.CanReplyInAir || h.Root.Pursuit?.Run!=null && !Sequence.CanIntercept ||
            Sequence.CanReplyInAir && !Sequence.CanChoosePursuit || Sequence.CanChoosePursuit && !Sequence.CanPursue ||

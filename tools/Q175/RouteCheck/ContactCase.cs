@@ -125,6 +125,27 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal bool Brake {get;init;}
     internal static ContactCase Catch(int n,int press,int run,int end,bool guard=false)=>
         Chase(n,0,1) with{AirButton=press,Plan=(735,7,800,-1),RunAt=run,RunUntil=end,Brake=guard};
+    internal int FirstForward {get;init;}=682;
+    internal int FirstLength {get;init;}=1;
+    internal static ContactCase FarRun(int n,int first,int length,int duration,bool hit=false)=>
+        Catch(n,684,685,685+duration) with{FirstForward=first,FirstLength=length,Plan=(735,7,800,hit?-1:860)};
+    internal static readonly Dictionary<string,ContactCase> RunWhiff=new()
+    {
+        ["ff-wide"]=FarRun(0,682,1,9,false),
+        ["ff-one"]=FarRun(1,682,1,9,false),
+        ["ff-two"]=FarRun(2,682,1,9,false),
+        ["ff-three"]=FarRun(3,682,1,9,false),
+        ["ff-tail"]=FarRun(0,683,1,9,false),
+        ["ff-held"]=FarRun(0,682,2,9,false),
+        ["ff-short"]=FarRun(0,681,1,8,false),
+        ["ff-threshold"]=FarRun(0,682,1,10,false),
+        ["ff-edge"]=FarRun(0,675,1,9,false),
+        ["ff-inside"]=FarRun(0,676,1,9,false),
+        ["ff-after"]=FarRun(0,677,1,9,false),
+        ["ff-clip"]=FarRun(4,682,1,9,true),
+        ["ff-closer"]=FarRun(5,682,1,9,true),
+        ["ff-first"]=FarRun(0,678,1,9,false),
+    };
     internal int BackFrom {get;init;}
     internal int BackLength {get;init;}
     private static ContactCase ReleaseRun(int n,int press,int run,int length,int from,int count)=>
@@ -212,7 +233,7 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
                 Advancing(t) || t>=Plan.Start && t<Plan.Start+Plan.Steps?direction:t==Plan.First || t==AirButton?InputBits.LightPunch:0;
             var other=t==Plan.Second || t==PeerPress?InputBits.LightPunch:
                 t>=616 && t<616+Approach?(seat==0?InputBits.Left:InputBits.Right):0;
-            if(RunUntil>0 && (RunAt!=0 && t==682 || t>=(RunAt==0?684:RunAt) && t<RunUntil))
+            if(RunUntil>0 && (RunAt!=0 && t>=FirstForward && t<FirstForward+FirstLength || t>=(RunAt==0?684:RunAt) && t<RunUntil))
                 other=seat==0?InputBits.Left:InputBits.Right;
             if(BackFrom==0?Brake && t==RunUntil:t>=BackFrom && t<BackFrom+BackLength)other=direction;
             return new(t,seat==0?k:other,seat==0?other:k);

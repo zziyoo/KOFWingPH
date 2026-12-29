@@ -410,7 +410,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(key=="ctrl" && f.Block?.Impact!=null)return 0f;
                 if(sprint!=null)
                 {
-                    if(key=="ctrl")return Controlled(f.State)?1f:0f;
+                    if(key=="ctrl")return Controlled(f.State) || f.State==101 && sprint.Data.Far!=null?1f:0f;
                     if(key=="movetype")return MoveType(f);
                     if(key=="animtime" && f.Animation>=5000)return (float)_hitBody!.SourceAnimTime(f.Animation,f.AirTime);
                 }

@@ -104,7 +104,7 @@ public sealed partial class SourceActualNeutralProgram
         bool actorFirst=RootPriority(a)==RootPriority(d)?seat==0:RootPriority(a)>RootPriority(d);
         SprintPass? sprint=p.Run is {Running:true} runNow?new(actor._launch!.Intercept!,runNow,tick,trace):null;
         // A tap sampled in 201 cannot auto-walk or cancel that state.
-        if(p.Run==null || p.Run.Second==tick || p.Run.Impact is {Returned:>=0})
+        if(p.Run==null || p.Run.Second==tick || p.Run.Returned>=0)
             a=actor.Prepare(a,keys);
         a=a with{Pursuit=p};
         d=d with{Pursuit=p};
@@ -227,7 +227,7 @@ public sealed partial class SourceActualNeutralProgram
                 if(issued.Body==null || a.ContactFreeze!=0 && n.End<0 ||
                     n.End<0 && (issued.Running?!issued.Body.Matches(a):
                         a.PositionX!=issued.Body.X || a.State!=0 || a.VelocityX!=0 ||
-                        a.Time!=until-issued.Impact!.Returned || a.PreviousState!=issued.Body.Previous))
+                        a.Time!=until-issued.Returned || a.PreviousState!=issued.Body.Previous))
                     throw new ArgumentException("Sprint body drift.");
                 return x;
             }
