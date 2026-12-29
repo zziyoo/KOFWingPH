@@ -1,5 +1,6 @@
 """Offline black-box tests. Supply POLICY_DLL MODEL_PATH EXCHANGE_DLL in that order."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -34,7 +35,6 @@ def run(policy, model, exchange, folder):
     def invoke(case, expected, dll, *args, creates=None):
         nonlocal calls
         calls += 1
-        check(calls <= 18, "invocation budget")
         files = set(folder.iterdir())
         if creates is not None:
             check(creates not in files, case + " pre-existing target")
@@ -50,6 +50,8 @@ def run(policy, model, exchange, folder):
         ("reinforcement", "Rei", "2", "9002"),
         ("rules", "Rei", "1", "1"),
         ("untrained", "Kai", "2", "4294967295"),
+        ("random", "Rei", "2", "201"),
+        ("majority", "Kai", "1", "202"),
         ("head-to-head", "Kai", "1", "9003"),
     ]
     frames = 0
@@ -72,12 +74,25 @@ def run(policy, model, exchange, folder):
     large = folder / ("oversized" + model.suffix)
     broken.write_bytes(data[:len(data) // 2])
     large.write_bytes(data.ljust(1024 * 1024 + 1, b" "))
+    # Re-seal with the public checksum. An incompatible version or context must
+    # still be rejected even when the JSON is canonical and the checksum matches.
+    def changed(field, value):
+        doc = json.loads(data)
+        doc["payload"][field] = value
+        payload = json.dumps(doc["payload"], separators=(",", ":")).encode()
+        doc["sha256"] = sha256(payload).hexdigest().upper()
+        path = folder / (field + model.suffix)
+        path.write_text(json.dumps(doc, separators=(",", ":")), encoding="ascii")
+        return path
+
     rejected = folder / "rejected.aix.jsonl"
     for name, command, file, seat, seed in [
         ("unknown command", "invalid", model, "1", "9001"),
         ("zero seed", "duel", model, "1", "0"),
         ("seed overflow", "duel", model, "1", "4294967296"),
         ("bad seat", "duel", model, "3", "9001"),
+        ("stale version", "duel", changed("version", 0), "1", "9001"),
+        ("foreign context", "duel", changed("context", "0" * 64), "1", "9001"),
         ("truncated model", "duel", broken, "1", "9001"),
         ("oversized model", "duel", large, "1", "9001"),
     ]:
