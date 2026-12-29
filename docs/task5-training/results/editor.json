@@ -1,0 +1,125 @@
+{
+  "attempts": {
+    "edit": {
+      "stages": [
+        "menu",
+        "before",
+        "after",
+        "undo",
+        "redo",
+        "wave",
+        "flame",
+        "saved",
+        "second",
+        "attack",
+        "hurt"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "reload": {
+      "stages": [
+        "menu",
+        "restart",
+        "reset",
+        "undo-reset",
+        "mode2",
+        "rb2"
+      ],
+      "errors": [],
+      "warnings": []
+    },
+    "exchange": {
+      "stages": [
+        "menu",
+        "import",
+        "rejected",
+        "reset-group",
+        "deleted",
+        "single-rgb",
+        "single-hsv",
+        "original-slot"
+      ],
+      "errors": [],
+      "warnings": [
+        "WARNING: [Palette] Invalid RGB."
+      ]
+    }
+  },
+  "historical": {
+    "lagoon.json": {
+      "sha256": "d46529e9f5521851697eb221d702de08c03953b7bee6055d7e578307498de5fd",
+      "match": true
+    },
+    "invalid.json": {
+      "sha256": "10fc129abb52bb128f5bb340a2797f88e2cb84d7e11ffbc8609c63d3246cc794",
+      "match": true
+    },
+    "1.json": {
+      "sha256": "d46529e9f5521851697eb221d702de08c03953b7bee6055d7e578307498de5fd",
+      "match": true
+    },
+    "2.json": {
+      "sha256": "b9d9a4acaba13637f8098ed850aeecf6c6fabdcf94d932224d4822ee338a342a",
+      "match": true
+    }
+  },
+  "pixels": {
+    "undo": {
+      "match": "before",
+      "sha256": "ca8689b028c136dfba90fe2cd1adfdd085efe522545ba287e81f81371f559d19"
+    },
+    "redo": {
+      "match": "after",
+      "sha256": "36a9f4acc5a93607b2c62ec50b1797e4f55847678ff8ab5128a1fd556c26fee7"
+    },
+    "restart": {
+      "match": "after",
+      "sha256": "36a9f4acc5a93607b2c62ec50b1797e4f55847678ff8ab5128a1fd556c26fee7"
+    },
+    "reset": {
+      "match": "before",
+      "sha256": "ca8689b028c136dfba90fe2cd1adfdd085efe522545ba287e81f81371f559d19"
+    },
+    "undo-reset": {
+      "match": "after",
+      "sha256": "36a9f4acc5a93607b2c62ec50b1797e4f55847678ff8ab5128a1fd556c26fee7"
+    },
+    "import": {
+      "match": "after",
+      "sha256": "36a9f4acc5a93607b2c62ec50b1797e4f55847678ff8ab5128a1fd556c26fee7"
+    },
+    "rejected": {
+      "match": "after",
+      "sha256": "36a9f4acc5a93607b2c62ec50b1797e4f55847678ff8ab5128a1fd556c26fee7"
+    },
+    "reset-group": {
+      "match": "before",
+      "sha256": "ca8689b028c136dfba90fe2cd1adfdd085efe522545ba287e81f81371f559d19"
+    },
+    "deleted": {
+      "match": "before",
+      "sha256": "ca8689b028c136dfba90fe2cd1adfdd085efe522545ba287e81f81371f559d19"
+    },
+    "original-slot": {
+      "match": "before",
+      "sha256": "ca8689b028c136dfba90fe2cd1adfdd085efe522545ba287e81f81371f559d19"
+    },
+    "single-rgb": {
+      "selected": [
+        126,
+        8,
+        8
+      ],
+      "neighbor_unchanged": true
+    },
+    "single-hsv": {
+      "selected": [
+        8,
+        57,
+        126
+      ],
+      "neighbor_unchanged": true
+    }
+  }
+}

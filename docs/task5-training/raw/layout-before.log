@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\training_layout.py", line 128, in <module>
+    results = {lang: check(root / lang, lang) for lang in ("en", "zh_CN")}
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\training_layout.py", line 128, in <dictcomp>
+    results = {lang: check(root / lang, lang) for lang in ("en", "zh_CN")}
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\training_layout.py", line 59, in check
+    check_layout(page["labels"])
+  File "D:\KOF-T5\src\tools\GodotUiAcceptance\training_layout.py", line 19, in check_layout
+    assert tw <= w + 1 and th <= h + 1, label
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'text': 'TRAINING OPTIONS', 'size': 30, 'width': 270, 'height': 46, 'neededWidth': 298, 'neededHeight': 42, 'x': 246, 'y': 44, 'align': 'Left'}

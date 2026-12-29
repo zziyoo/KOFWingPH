@@ -1,0 +1,235 @@
+[
+  {
+    "mode": "training",
+    "seats": [
+      "Rugal2002",
+      "KyoOrochiType"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        4,
+        14,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "second-pair",
+    "seats": [
+      "Krizalid",
+      "CloneZero2000"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        2,
+        5,
+        3,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        5,
+        3,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        1,
+        11,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "pvp",
+    "seats": [
+      "Rugal2002",
+      "KyoOrochiType"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        4,
+        14,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "cpu",
+    "seats": [
+      "Rugal2002",
+      "KyoOrochiType"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        4,
+        14,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "team",
+    "seats": [
+      "Rugal2002",
+      "KyoOrochiType"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        4,
+        14,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "nested",
+    "settingsReturnVerified": true,
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "edited",
+    "seats": [
+      "Rugal2002",
+      "KyoOrochiType"
+    ],
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        7,
+        3,
+        10,
+        3,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        2,
+        3,
+        9,
+        0,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ],
+      [
+        4,
+        14,
+        "\u81f3\u843d\u5730",
+        11,
+        "\u2014",
+        "\u2014",
+        "\u2014"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  }
+]

@@ -9,6 +9,24 @@ import subprocess
 from training_menu import IDS, LABELS, ROOT
 
 
+def legacy_menu(strings, pause, rows):
+    # TrainingRows at 9b9e8623 contained 15 commands. Three now belong to Pause.
+    old = ("stance guard regen powerP1 powerP2 infinitePower restorePower resetPower scenario "
+           "resetPos resetState data hitbox moveList resume").split()
+    moved = {"resetState": "pause.reset", "moveList": "move.title", "resume": "pause.resume"}
+    general = [row.split(" · ", 1)[0] for row in rows]
+    mapping = {}
+    for key in old:
+        original = strings["train." + key]
+        label = strings[moved[key]] if key in moved else original
+        expected, other = (pause, general) if key in moved else (general, pause)
+        assert expected.count(label) == 1 and label not in other and original not in other, key
+        mapping[original] = dict(page="pause" if key in moved else "general",
+                                 row=expected.index(label) + 1, label=label)
+    assert len(mapping) == 15
+    return mapping
+
+
 def check_layout(labels):
     # Compare text extents, not the full label rectangles used for alignment and clicking.
     placed = []
@@ -92,7 +110,8 @@ def check(path, lang):
         size = struct.unpack(">II", file.read_bytes()[16:24])
         assert size == ((640, 360) if f < 580 else (1365, 768) if f < 760 else (1920, 1080)), (f, size)
         sizes[file.name] = size
-    return dict(settings=len(shown), pages=len(settings), measuredLabels=sum(len(s["labels"]) for s in settings.values()),
+    legacy = legacy_menu(strings, flow[450]["pauseItems"], flow[480]["trainingRows"])
+    return dict(legacy=legacy, settings=len(shown), pages=len(settings), measuredLabels=sum(len(s["labels"]) for s in settings.values()),
                 wave=wave, cancel=detail, shots=sizes, devices=next(s for s in lines if s.startswith("[Input] ")))
 
 

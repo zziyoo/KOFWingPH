@@ -1,0 +1,106 @@
+{
+  "checkpoints": {
+    "tools": 450,
+    "wrap": 480,
+    "slot2": 510,
+    "delay": 540,
+    "world": 570,
+    "record": 600,
+    "settings": 630,
+    "capturing": 720,
+    "recorded": 780,
+    "preview": 810,
+    "once": 840,
+    "holdDelay": 870,
+    "delayFrozen": 960,
+    "releaseDelay": 1050,
+    "progress": 1080,
+    "finished": 1230,
+    "loop": 1320,
+    "looping": 1590,
+    "holdLoop": 1680,
+    "loopFrozen": 1770,
+    "releaseLoop": 1860,
+    "continued": 1950,
+    "stop": 2040,
+    "emptySlot": 2100,
+    "newClip": 2190,
+    "newStop": 2250,
+    "overwrite": 2280,
+    "shorter": 2310,
+    "replaced": 2370,
+    "clear": 2430,
+    "emptyPlay": 2460,
+    "preserved": 2520,
+    "restart": 2580,
+    "switch": 2640,
+    "reselect": 2670,
+    "resumed": 2700
+  },
+  "slot1Frames": [
+    55,
+    20,
+    0
+  ],
+  "slot2Frames": 85,
+  "completedLoops": 3,
+  "resumedFrames": 74,
+  "sideSwap": {
+    "capture": [
+      {
+        "f": "90",
+        "p1pos": "-46",
+        "p2pos": "-16",
+        "p2facing": "Left",
+        "p2bits": "Left"
+      },
+      {
+        "f": "120",
+        "p1pos": "-94",
+        "p2pos": "-64",
+        "p2facing": "Left",
+        "p2bits": "Left"
+      }
+    ],
+    "Relative": [
+      {
+        "f": "330",
+        "p1pos": "10",
+        "p2pos": "-30",
+        "p2facing": "Right",
+        "p2bits": "Right"
+      },
+      {
+        "f": "360",
+        "p1pos": "52",
+        "p2pos": "22",
+        "p2facing": "Right",
+        "p2bits": "Right"
+      }
+    ],
+    "World": [
+      {
+        "f": "450",
+        "p1pos": "92",
+        "p2pos": "30",
+        "p2facing": "Right",
+        "p2bits": "Left"
+      },
+      {
+        "f": "480",
+        "p1pos": "92",
+        "p2pos": "-64",
+        "p2facing": "Right",
+        "p2bits": "Left"
+      },
+      {
+        "f": "510",
+        "p1pos": "92",
+        "p2pos": "-159",
+        "p2facing": "Right",
+        "p2bits": "Left"
+      }
+    ]
+  },
+  "shutdownDiagnostics": []
+}

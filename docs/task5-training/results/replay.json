@@ -1,0 +1,90 @@
+{
+  "mode2": {
+    "fighters": [
+      "TerryStrongRisingTackle",
+      "TerryStrongRisingTackleMode2"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "finalSha256": "DFF018E683A833933817157216877A9B0CB6A3C0747267CF1F8C5A895347C24E",
+    "pauseClipFrames": [
+      100,
+      100
+    ],
+    "comparedCommits": 815,
+    "captureSha256": {
+      "01170": "faf13cbd4514488260cb4b2b680093df5e0405b9e44ba846b1dbbb66f1f6208d",
+      "01200": "643341f1ee01e1df941a2702aa37b275d3a990603db9af17c9262a8f6b1d7187",
+      "01260": "faf13cbd4514488260cb4b2b680093df5e0405b9e44ba846b1dbbb66f1f6208d",
+      "01530": "d32671364423c84e38b31bccce972fdde65d2f7e52a887f00157adde8e3bb2f9"
+    },
+    "logSha256": "71419598055391a20df42f6c7cb1b0a8b8d0bd2a1d240118b89d2b9fb106c422"
+  },
+  "rb2": {
+    "fighters": [
+      "TerryStrongRisingTackleMode2",
+      "TerryStrongRisingTackleMode1"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit",
+      "MoveStarted",
+      "AttackActive"
+    ],
+    "finalSha256": "8739721F54D9ED704388A1587F2FE9810EF55F32976200276A477C42EE3DED49",
+    "pauseClipFrames": [
+      100,
+      100
+    ],
+    "comparedCommits": 815,
+    "captureSha256": {
+      "01170": "e4f36bfeb08aa1dbd01ca978ce61f3bc9b9fab2312d4c4923f036c159a4dbff4",
+      "01200": "259df203328806def9d47b49fd2abc6e0ade0695fadaa8b6bad0880b97a34750",
+      "01260": "e4f36bfeb08aa1dbd01ca978ce61f3bc9b9fab2312d4c4923f036c159a4dbff4",
+      "01530": "f0a88be32f95f9a1349b8949d09aee4f0ca4be1e413146bd0761b138f6b2ba9b"
+    },
+    "logSha256": "e6f4cbf5d000a5bdab8f9f3e8199ae4d3cb972680503b2e06b57711b6117027a"
+  },
+  "default": {
+    "fighters": [
+      "TerryStrongRisingTackleMode1",
+      "TerryStrongRisingTackle"
+    ],
+    "clipFrames": 100,
+    "pausedPreview": 20,
+    "steps": 100,
+    "snapshotsPerPath": 175,
+    "snapshotPairs": 525,
+    "events": [
+      "MoveStarted",
+      "ProjectileHit"
+    ],
+    "finalSha256": "9EBB1639E7832C9B6EFF9C77D9F7DD24DB3601EB49F651DB1CC6A6621A3558E9",
+    "pauseClipFrames": [
+      100,
+      100
+    ],
+    "comparedCommits": 815,
+    "captureSha256": {
+      "01170": "4acbe7ea5b61336c040e744486b1275d67e555b20bbc2bcf2aad1269296162ba",
+      "01200": "566b573f98d48da879cebe29b8d578409554526bf861305d492260e59ef83a0a",
+      "01260": "4acbe7ea5b61336c040e744486b1275d67e555b20bbc2bcf2aad1269296162ba",
+      "01530": "b7e98777f28ad88ec328e65d4a2054d4a64280054b77e8998a50b36580565164"
+    },
+    "logSha256": "95b3452f2f94adcf223520da31b947cc486127ab5bc82e87f2adb8644d2dc8f5"
+  }
+}

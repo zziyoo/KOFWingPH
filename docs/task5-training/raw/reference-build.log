@@ -1,0 +1,14 @@
+  正在确定要还原的项目…
+  已还原 D:\KOF-T5\reference\core\BattleCore\BattleCore.csproj (用时 787 毫秒)。
+  已还原 D:\KOF-T5\reference\NewKOF.csproj (用时 1.29 秒)。
+D:\KOF-T5\reference\core\BattleCore\Simulation\BattleSimulation.SourceObjects.cs(152,29): warning CS8602: 解引用可能出现空引用。 [D:\KOF-T5\reference\core\BattleCore\BattleCore.csproj]
+  BattleCore -> D:\KOF-T5\reference\core\BattleCore\bin\Debug\net8.0\NewKOF.BattleCore.dll
+  NewKOF -> D:\KOF-T5\reference\.godot\mono\temp\bin\Debug\NewKOF.dll
+
+已成功生成。
+
+D:\KOF-T5\reference\core\BattleCore\Simulation\BattleSimulation.SourceObjects.cs(152,29): warning CS8602: 解引用可能出现空引用。 [D:\KOF-T5\reference\core\BattleCore\BattleCore.csproj]
+    1 个警告
+    0 个错误
+
+已用时间 00:01:14.96

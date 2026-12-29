@@ -1,0 +1,569 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[FlowAudit] {"render":30,"screen":"MainMenu","mode":"Duel","mainIndex":0,"mainId":"menu.pvp","stage":"wing-twin-dragon-tower","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":false,"ready2":false,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":78,"memory":113517899}
+[MvpMenu] index=1
+[MvpMenu] index=2
+[FlowAudit] {"render":60,"screen":"MainMenu","mode":"Duel","mainIndex":2,"mainId":"menu.team","stage":"wing-twin-dragon-tower","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":false,"ready2":false,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":78,"memory":113557210}
+[MvpMenu] index=3
+[FlowAudit] {"render":90,"screen":"MainMenu","mode":"Duel","mainIndex":3,"mainId":"menu.practice","stage":"wing-twin-dragon-tower","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":false,"ready2":false,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":79,"memory":113572774}
+[Bgm] path=res://data/audio/bgm/select.mp3 loop=False
+[MvpScreen] CharacterSelect
+[MvpSelect] confirm seat=0 p1=0 p2=1 ready=True/False
+[MvpSelect] confirm seat=1 p1=0 p2=1 ready=True/True
+[MvpScreen] StageSelect
+[FlowAudit] {"render":120,"screen":"StageSelect","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":91,"memory":120400193}
+[MvpScreen] Versus
+[FlowAudit] {"render":150,"screen":"Versus","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":81,"memory":126791061}
+[FlowAudit] {"render":180,"screen":"Versus","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":81,"memory":126792421}
+[FlowAudit] {"render":210,"screen":"Versus","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":false,"paused":null,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":null,"meterTop":false,"meterScale":1,"meterCount":null,"meterFrame":null,"meterPhase":null,"meterMarks":null,"meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":null,"debugBoxes":null,"guardThreatBoxes":null,"slot":null,"recordDirection":null,"recordFrames":null,"preview":null,"delay":null,"remainingDelay":null,"recording":null,"playing":null,"playbackPaused":null,"loops":null,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":null,"phase":null,"round":null,"reason":null,"wins1":null,"wins2":null,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":null,"power":null,"x":null,"y":null,"clips":null,"nodes":81,"memory":126795141}
+[MvpTraining] start p1=TerryStrongRisingTackle dummy=TerryStrongRisingTackleMode2 stage=interactive-training
+[MvpTraining] dummy stance=Stand guard=Crouch
+[MvpScreen] Battle
+[MvpStage] id=interactive-training name=Interactive Training Stage category=training bgm=res://data/audio/bgm/interactive-training.wav
+[Bgm] path=res://data/audio/bgm/battle-dawn.mp3 loop=True
+[FlowAudit] {"render":240,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":true,"pauseMenu":false,"intro":true,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":false,"meterTop":false,"meterScale":1,"meterCount":0,"meterFrame":0,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":false,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":0,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#0","idle#0"],"nodes":240,"memory":133171901}
+[FlowAudit] {"render":270,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":true,"pauseMenu":false,"intro":true,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":false,"meterTop":false,"meterScale":1,"meterCount":0,"meterFrame":0,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":false,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":0,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#0","idle#0"],"nodes":239,"memory":133155733}
+[FlowAudit] {"render":300,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":true,"pauseMenu":false,"intro":true,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":false,"meterTop":false,"meterScale":1,"meterCount":0,"meterFrame":0,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":false,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":0,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#0","idle#0"],"nodes":240,"memory":133170101}
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=
+[TrainingStep] frame=11 single=False input=0,10 sha256=6980247C5B41638CBDC156D390D50F85C378BB8920BFCCF4C0B8065F6880C35A events=
+[TrainingStep] frame=12 single=False input=0,10 sha256=BE1E0626C676AA395950F06756F318FE60C8F9EA118FAC6E7FA2EDF79388D8A2 events=
+[TrainingStep] frame=13 single=False input=0,10 sha256=5B6650A91B75596045D21518A387E332DD9E899B6B51245F9DD8EC5BFA2D438D events=
+[TrainingStep] frame=14 single=False input=0,10 sha256=A2D069AC2B79469D8C5182877B65AB9AF332B4F534C0F69D7248E6C37C88341A events=
+[TrainingStep] frame=15 single=False input=0,10 sha256=03FCACD55F76E8DCD7726F39A7CC34C776381902A064B941361BC26C7544297E events=
+[TrainingStep] frame=16 single=False input=0,10 sha256=48CAC70BC48F1EAFDEE1A8CC2EF95184706AB022EA878145B0C08F0BD469EB33 events=
+[TrainingStep] frame=17 single=False input=0,10 sha256=C3F20B08E283E6DD5EBBCDE19657F96F990C1C53F622EE50C8E51389E88A1671 events=
+[TrainingStep] frame=18 single=False input=0,10 sha256=2B0C0878108704970824B46194E5FC87F6138CEE17ACDD8C804F634D379A14D4 events=
+[FlowAudit] {"render":330,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":8,"meterFrame":18,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":false,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":19,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#7","crouch#7"],"nodes":239,"memory":133439400}
+[TrainingStep] frame=19 single=False input=0,10 sha256=75D670A71445C6880D26D813431A5D25523CE583E6DBA8E417626AFC7F8BC6CA events=
+[TrainingStep] frame=20 single=False input=0,10 sha256=1DDC8BD879DCFC3E78C0F20ED9B303ACA1B3908F933A6FF6B0F8E171DA91A363 events=
+[TrainingStep] frame=21 single=False input=0,10 sha256=2430568CEF2C83E6EACEF5D81F98641F5072EE0B9E9DCC9092566EE701D20BC1 events=
+[TrainingStep] frame=22 single=False input=0,10 sha256=2FAF1758515120146EE34C31CE83114E4EF8C14B620D92907B790CA92CBFA747 events=
+[TrainingStep] frame=23 single=False input=0,10 sha256=8BB3B2E99DB7E096243EF3C6649411CE64EC3041C52CEC131D3E46C46053C242 events=
+[TrainingStep] frame=24 single=False input=0,10 sha256=1C204016A8D380AACA880E9A7344D74ABC8DB442CD86208E05096E3DDBC2B1C8 events=
+[TrainingStep] frame=25 single=False input=0,10 sha256=8CD296AACCAEDF78B925C4B5131310FCFDE6FB7BB795FB2DF20CFC65892CAE9A events=
+[TrainingStep] frame=26 single=False input=0,10 sha256=9355D062BA280791239B216D93ECBF0B1EF4922CA9B45E6A61A88D8021348595 events=
+[TrainingStep] frame=27 single=False input=0,10 sha256=764A5AAB8068D9BED3FD4428C4D4BE5142768A209DD54EA5DEA42EA5960BEEEE events=
+[TrainingStep] frame=28 single=False input=0,10 sha256=4F931488A6CDAF77019CA44175C549635A9D21FB05DB390516B3CB7F7B521981 events=
+[TrainingStep] frame=29 single=False input=0,10 sha256=4AF47B139B6C299771D79121283FB4E7E28648B6DC85D59DBB175EA34BE5B593 events=
+[UiCapture] frame=341 key=F3 down
+[TrainingStep] frame=30 single=False input=0,10 sha256=AD3FDB17BB064AE2A0F0F516B8D7E627F3E256F776CE35B0707459A7D6156A86 events=
+[UiCapture] frame=342 key=F3 up
+[UiCapture] frame=357 key=F2 down
+[UiCapture] frame=358 key=F2 up
+[FlowAudit] {"render":360,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":20,"meterFrame":30,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":31,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#19","crouch#19"],"nodes":239,"memory":133510886}
+[FlowAudit] {"render":390,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":20,"meterFrame":30,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":31,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#19","crouch#19"],"nodes":239,"memory":133510886}
+[UiCapture] frame=390 logic=31 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00390-state-00031.png result=Ok
+[UiCapture] frame=391 key=F10 down
+[UiCapture] frame=392 key=F10 up
+[TrainingStep] frame=31 single=True input=0,10 sha256=A4E346E4F836F0FDAC2008B36A878B40F85F5EE956BB5E2FF09A612D38A77DC4 events=
+[UiCapture] frame=394 key=F10 down
+[UiCapture] frame=395 key=F10 up
+[TrainingStep] frame=32 single=True input=0,10 sha256=0C8E6559D63FA5982EC64DFDA9063E4F1D699780EE960D0DD64E357AB17C6E25 events=
+[UiCapture] frame=397 key=F10 down
+[UiCapture] frame=398 key=F10 up
+[TrainingStep] frame=33 single=True input=0,10 sha256=E065183858E1A0093B93BDB871B63DA6190F5DE2E1521100FFD920C631F60036 events=
+[UiCapture] frame=400 key=F10 down
+[UiCapture] frame=401 key=F10 up
+[TrainingStep] frame=34 single=True input=0,10 sha256=0ACD03CB5908F443F5A0CC13E683F628C1EE7BB00EEBAED2068A74A76D6BCFCE events=
+[UiCapture] frame=403 key=F10 down
+[UiCapture] frame=404 key=F10 up
+[TrainingStep] frame=35 single=True input=0,10 sha256=679C9B405F5FD6B85CBC1B983BD5DD71C5EDF4BAD32A74745B28449D71B8C438 events=
+[UiCapture] frame=406 key=F10 down
+[UiCapture] frame=407 key=F10 up
+[TrainingStep] frame=36 single=True input=0,10 sha256=D8303EEA1F46DA105697742ED91E3D26D4EAFF5E0BEA5B5CBBA3848A3734FF89 events=
+[UiCapture] frame=409 key=F10 down
+[UiCapture] frame=410 key=F10 up
+[TrainingStep] frame=37 single=True input=0,10 sha256=8544563A990704CEEFE18F9CF6CA0C43BFA20AD9CCCCD316DF3726FEE6EEB2E8 events=
+[UiCapture] frame=412 key=F10 down
+[UiCapture] frame=413 key=F10 up
+[TrainingStep] frame=38 single=True input=0,10 sha256=4A1D6B54FA5C4A144144DF8FCB06D9AC7FFBADEF9780F079490BCF35AB247CD3 events=
+[UiCapture] frame=415 key=F10 down
+[UiCapture] frame=416 key=F10 up
+[TrainingStep] frame=39 single=True input=0,10 sha256=C687F59C829E8FE1EB762258C036C3ADD7113C9015D90F0F33748A01B3620D78 events=
+[UiCapture] frame=418 key=F10 down
+[UiCapture] frame=419 key=F10 up
+[TrainingStep] frame=40 single=True input=0,10 sha256=CEEC87FF19B251CAE35C8B702409737E65795F527F2A3AA564DAEB69D19B9F19 events=
+[FlowAudit] {"render":420,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":30,"meterFrame":40,"meterPhase":"Ready","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":41,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["idle#29","crouch#29"],"nodes":239,"memory":133529224}
+[UiCapture] frame=421 key=F10 down
+[UiCapture] frame=422 key=F10 up
+[TrainingStep] frame=41 single=True input=0,10 sha256=5397B8A42AD654ABCA29F426E44201F8D7608802BA72E6CC2A1E6288060922A0 events=
+[UiCapture] logic=41 target=41 key=S down
+[UiCapture] frame=424 key=F10 down
+[UiCapture] frame=425 key=F10 up
+[TrainingStep] frame=42 single=True input=2,10 sha256=C11F8AEFB6ED24883D488E9A2BC57ABDD0F21B04249F353457F869035A98A4A3 events=
+[UiCapture] frame=427 key=F10 down
+[UiCapture] frame=428 key=F10 up
+[TrainingStep] frame=43 single=True input=2,10 sha256=28BB44EB64B503416394A674D250FFC74B9C8A9D316622FF5ED2031C6B176816 events=
+[UiCapture] frame=430 key=F10 down
+[UiCapture] frame=431 key=F10 up
+[TrainingStep] frame=44 single=True input=2,10 sha256=D2553FCAC5B5CB4BBA77B7CACDB8C4EF5A3B97F08B0C8758451D1E0AD705466E events=
+[UiCapture] frame=433 key=F10 down
+[UiCapture] frame=434 key=F10 up
+[TrainingStep] frame=45 single=True input=2,10 sha256=6EA3072902031F901B93377F566B8BDF17B010B75E181367367120A540A04836 events=
+[UiCapture] logic=45 target=45 key=I down
+[UiCapture] frame=436 key=F10 down
+[UiCapture] frame=437 key=F10 up
+[TrainingStep] frame=46 single=True input=130,10 sha256=7959C0E0DFE5E64B9DEB281BAD2A96306A2310A515EFE93FA1CDF31FAE55E06E events=MoveStarted
+[UiCapture] frame=439 key=F10 down
+[UiCapture] frame=440 key=F10 up
+[TrainingStep] frame=47 single=True input=130,10 sha256=19DE24D8E33BCADB085371B42803A801156D18FAA302F776CD87D0948DFC2705 events=
+[UiCapture] frame=442 key=F10 down
+[UiCapture] frame=443 key=F10 up
+[TrainingStep] frame=48 single=True input=130,10 sha256=7DFB7998A4AA3B45580D014F6260681C6FECC0EAFD67097C0381C6C362F9A1F2 events=
+[UiCapture] logic=48 target=48 key=I up
+[UiCapture] frame=445 key=F10 down
+[UiCapture] frame=446 key=F10 up
+[TrainingStep] frame=49 single=True input=2,10 sha256=481D7F4EE9EF80AA9234F303B3F375F6599C0B686CFDD9FAE917CE2CF32785A4 events=
+[UiCapture] frame=448 key=F10 down
+[UiCapture] frame=449 key=F10 up
+[TrainingStep] frame=50 single=True input=2,10 sha256=D55B4D99B481C7FC1EAC50D42DADDC6194C1587D138429C5CD90D8BC11DFB842 events=
+[FlowAudit] {"render":450,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":40,"meterFrame":50,"meterPhase":"Startup","meterMarks":"None","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":51,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[0,0],"x":[-17,17],"y":[0,0],"clips":["attack#4","crouch#39"],"nodes":239,"memory":133726364}
+[UiCapture] frame=451 key=F10 down
+[UiCapture] frame=452 key=F10 up
+[TrainingStep] frame=51 single=True input=2,10 sha256=9F3DC0FDD1A60F8C877971596A222A382C462E8C91C500EB745871BCE41F9DC0 events=
+[UiCapture] frame=454 key=F10 down
+[UiCapture] frame=455 key=F10 up
+[TrainingStep] frame=52 single=True input=2,10 sha256=6B194378B01746C378CA36333F520EFF8A2E0F92679EA08DF90F2391170C66F0 events=
+[UiCapture] frame=457 key=F10 down
+[UiCapture] frame=458 key=F10 up
+[TrainingStep] frame=53 single=True input=2,10 sha256=70CA5D0A5E517B249E5DEFE46271131FB003A4607A5DD7CD80EAF78D824B23FC events=
+[UiCapture] frame=460 key=F10 down
+[UiCapture] frame=461 key=F10 up
+[TrainingStep] frame=54 single=True input=2,10 sha256=BFEE6AEF32944B48C460851E74D3C8DB63ECA006523255803F9FD3EE68E7ACBC events=
+[UiCapture] frame=463 key=F10 down
+[UiCapture] frame=464 key=F10 up
+[TrainingStep] frame=55 single=True input=2,10 sha256=F3F0C6A2FD3744DE41B2AC0B49B0BB18E0CAB3E215B36DD75C60E17B3216CF11 events=
+[UiCapture] frame=466 key=F10 down
+[UiCapture] frame=467 key=F10 up
+[TrainingStep] frame=56 single=True input=2,10 sha256=083E7F70F5A5D06F4CAEA02DCC3402793BD1F78D3338717719AE1F3EA60EEB6F events=AttackActive,Blocked,BlockstunStarted
+[UiCapture] frame=469 key=F10 down
+[UiCapture] frame=470 key=F10 up
+[TrainingStep] frame=57 single=True input=2,10 sha256=F327558EF5CB67AE232E9CA9E04E48FAF0E6B230DF8FF4CDA33D5FDE99E5B23B events=
+[UiCapture] frame=472 key=F10 down
+[UiCapture] frame=473 key=F10 up
+[TrainingStep] frame=58 single=True input=2,10 sha256=42F245227C54B68B1BC6B997288851FC9664DC60285EB564051A61B7C5B9B158 events=
+[UiCapture] frame=475 key=F10 down
+[UiCapture] frame=476 key=F10 up
+[TrainingStep] frame=59 single=True input=2,10 sha256=E7BC32B504837D0CE89C9FA2D93B3C62D5F743CF20E70C3025A65BCD3B3A02C5 events=
+[UiCapture] frame=478 key=F10 down
+[UiCapture] frame=479 key=F10 up
+[TrainingStep] frame=60 single=True input=2,10 sha256=ED9DCD8A6DF91D46DED7BBD12351DB07E3404FE1DC1096D175F7305C08743D38 events=
+[FlowAudit] {"render":480,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":50,"meterFrame":60,"meterPhase":"Active","meterMarks":"HitPause","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":61,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,17],"y":[0,0],"clips":["attack#0","guard_crouch#0"],"nodes":240,"memory":133810350}
+[UiCapture] frame=480 logic=61 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00480-state-00061.png result=Ok
+[UiCapture] frame=481 key=F10 down
+[UiCapture] frame=482 key=F10 up
+[TrainingStep] frame=61 single=True input=2,10 sha256=C9427CB8B986398FC008DFD4112A8D3AFCF0A678A192E89E378049E787F5B6A6 events=
+[UiCapture] frame=484 key=F10 down
+[UiCapture] frame=485 key=F10 up
+[TrainingStep] frame=62 single=True input=2,10 sha256=EEDC16D931C17C66FA2E01C01935AE31832CFEB1110A8F1667516FFE539BBDE7 events=
+[UiCapture] frame=487 key=F10 down
+[UiCapture] frame=488 key=F10 up
+[TrainingStep] frame=63 single=True input=2,10 sha256=F9E1A72DCA47598D706D3CDE78D9B7AA9B36BF1A79E180DD5A4A48432294D889 events=
+[UiCapture] frame=490 key=F10 down
+[UiCapture] frame=491 key=F10 up
+[TrainingStep] frame=64 single=True input=2,10 sha256=FE97CDA936F38E4E7636AA9C5AD8E07F6A9D5722610F6AB5905312181ECDDAB8 events=
+[UiCapture] frame=493 key=F10 down
+[UiCapture] frame=494 key=F10 up
+[TrainingStep] frame=65 single=True input=2,10 sha256=88C33B4704BA0B0F4E303CB579E16B793E99185EB22777CC02E43FEB638FBDD3 events=
+[UiCapture] frame=496 key=F10 down
+[UiCapture] frame=497 key=F10 up
+[TrainingStep] frame=66 single=True input=2,10 sha256=AD73E5C903B37CC0FD982C452E647466999810C735C3B10B22D10DC93873B650 events=
+[UiCapture] logic=66 target=66 key=S up
+[UiCapture] frame=499 key=F10 down
+[UiCapture] frame=500 key=F10 up
+[TrainingStep] frame=67 single=True input=0,10 sha256=ADF44AEADC37BA23EBA87A9BD6931CAC1385E6BE2AAE58D016AA10B7BE2AC1B2 events=
+[UiCapture] frame=502 key=F10 down
+[UiCapture] frame=503 key=F10 up
+[TrainingStep] frame=68 single=True input=0,10 sha256=EA57AC9CED8C53BE876C9DD33790C4D7CFEFB16C101AFE785E7E233F8F4B6541 events=
+[UiCapture] frame=505 key=F10 down
+[UiCapture] frame=506 key=F10 up
+[TrainingStep] frame=69 single=True input=0,10 sha256=193E094858B7C61F0331D654098A29B7900FC9059AFDD765442C057B7C97AFD1 events=
+[UiCapture] frame=508 key=F10 down
+[UiCapture] frame=509 key=F10 up
+[TrainingStep] frame=70 single=True input=0,10 sha256=EAEAE59C6805188048FD0CFD0D612A00439E8B2AC9E5E33E1D82F827BAAB7601 events=
+[FlowAudit] {"render":510,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":60,"meterFrame":70,"meterPhase":"Recovery","meterMarks":"Cancel","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":71,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,43.169952392578125],"y":[0,0],"clips":["attack#3","guard_crouch#3"],"nodes":239,"memory":133818418}
+[UiCapture] frame=511 key=F10 down
+[UiCapture] frame=512 key=F10 up
+[TrainingStep] frame=71 single=True input=0,10 sha256=74745E95BB74D7B0FDD48631ED9AC109108B74FA9F4A547F6F8C596DE205B88A events=
+[UiCapture] frame=514 key=F10 down
+[UiCapture] frame=515 key=F10 up
+[TrainingStep] frame=72 single=True input=0,10 sha256=FB1D37D8923B8FC7F3C88015945E84C07BA9BB515F85E38031699353A4EF7930 events=
+[UiCapture] frame=517 key=F10 down
+[UiCapture] frame=518 key=F10 up
+[TrainingStep] frame=73 single=True input=0,10 sha256=156277A9FEEA4FA097A66DC7B2723E5DE57617AEE34A9366B4E54CF6EE1B382D events=
+[UiCapture] frame=520 key=F10 down
+[UiCapture] frame=521 key=F10 up
+[TrainingStep] frame=74 single=True input=0,10 sha256=3BF95E30C25BE470EAED3129CBF3B51EF50EB8D4050136014D333D4B79FEC44C events=
+[UiCapture] frame=523 key=F10 down
+[UiCapture] frame=524 key=F10 up
+[TrainingStep] frame=75 single=True input=0,10 sha256=706892C533E10727165D9F88C3339D4CB413D00D9C7F1F1D4E6BA604DDB5F98A events=
+[UiCapture] frame=526 key=F10 down
+[UiCapture] frame=527 key=F10 up
+[TrainingStep] frame=76 single=True input=0,10 sha256=ED4FB6BCC4036DD1B6E8EA8EDF82EA7AF80CC12399A1B5058B8101D0F61136C3 events=
+[UiCapture] frame=529 key=F10 down
+[UiCapture] frame=530 key=F10 up
+[TrainingStep] frame=77 single=True input=0,10 sha256=839963DDA331CC7C9CAF88F0E8D109D5B47864D49D61FAE4B2D4A9F44AF355E5 events=
+[UiCapture] frame=532 key=F10 down
+[UiCapture] frame=533 key=F10 up
+[TrainingStep] frame=78 single=True input=0,10 sha256=BDAD743C5761DE409B404FD6AAC2ECB4DB95E834F7FCE42FEB2F8929E2CB7930 events=
+[UiCapture] frame=535 key=F10 down
+[UiCapture] frame=536 key=F10 up
+[TrainingStep] frame=79 single=True input=0,10 sha256=3E1E3F7A37270534299F292624033006312E2B5D0302F08E71B6B262B43154C6 events=
+[UiCapture] frame=538 key=F10 down
+[UiCapture] frame=539 key=F10 up
+[TrainingStep] frame=80 single=True input=0,10 sha256=0A8FBDD4684F216E87ACAD6DA7D9076CE3972C8309A32983CC902FBBDADD0420 events=
+[FlowAudit] {"render":540,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":70,"meterFrame":80,"meterPhase":"Recovery","meterMarks":"Cancel","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":81,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,70.91035461425781],"y":[0,0],"clips":["attack#5","guard_crouch#13"],"nodes":239,"memory":133824660}
+[UiCapture] frame=540 logic=81 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00540-state-00081.png result=Ok
+[UiCapture] frame=541 key=F10 down
+[UiCapture] frame=542 key=F10 up
+[TrainingStep] frame=81 single=True input=0,10 sha256=D7DE423E39DB74DD8CE8CA5AD1F3443917047A22FE8DE0D1DA241430ADA182AB events=
+[UiCapture] frame=544 key=F10 down
+[UiCapture] frame=545 key=F10 up
+[TrainingStep] frame=82 single=True input=0,10 sha256=B4B4CAEF3D5D2CF2DAC915E143E5D3BBBE6C666B4EF8BEE1AF95132F3960DBDD events=
+[UiCapture] frame=547 key=F10 down
+[UiCapture] frame=548 key=F10 up
+[TrainingStep] frame=83 single=True input=0,10 sha256=64B9491B33FD620CC3BB9FAFE9CB6E225A9DC70D13E5B60003C34E514B93144B events=
+[UiCapture] frame=550 key=F10 down
+[UiCapture] frame=551 key=F10 up
+[TrainingStep] frame=84 single=True input=0,10 sha256=67B28016117DC7A17383EE897CBAECF5F8B7F9537BE7F87E5186007BB6EEAEC3 events=
+[UiCapture] frame=553 key=F10 down
+[UiCapture] frame=554 key=F10 up
+[TrainingStep] frame=85 single=True input=0,10 sha256=25E56A5F7EBE0CB73BA6971B96FA4CA15BF25D659A0AB8C765612377738E64B2 events=
+[UiCapture] frame=556 key=F10 down
+[UiCapture] frame=557 key=F10 up
+[TrainingStep] frame=86 single=True input=0,10 sha256=D3BB551FD617C3E87770CFB96C9A760D0C66703F72A64D892BEF868941711C22 events=
+[UiCapture] frame=559 key=F10 down
+[UiCapture] frame=560 key=F10 up
+[TrainingStep] frame=87 single=True input=0,10 sha256=56248BF89C65EA877470B44E682A15E6767F96A4BF2DE54838D53D8B8E474360 events=
+[UiCapture] frame=562 key=F10 down
+[UiCapture] frame=563 key=F10 up
+[TrainingStep] frame=88 single=True input=0,10 sha256=E890A25E07C1CC8863A6B7D69FF09FEFA80290DDB854C43208514B0696118197 events=
+[UiCapture] frame=565 key=F10 down
+[UiCapture] frame=566 key=F10 up
+[TrainingStep] frame=89 single=True input=0,10 sha256=C21E14DB7E72D781DAC6A6A4ED478C2B42B828B13A4B5D12FCFBA5034704E37F events=
+[UiCapture] frame=568 key=F10 down
+[UiCapture] frame=569 key=F10 up
+[TrainingStep] frame=90 single=True input=0,10 sha256=7F6020B604A26D110C97738BC08DFEB204275FA75AF0A2FD0D3CFED5190F565D events=
+[FlowAudit] {"render":570,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":80,"meterFrame":90,"meterPhase":"Recovery","meterMarks":"Cancel","meterAdv":null,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":91,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["attack#15","crouch#5"],"nodes":239,"memory":133820052}
+[UiCapture] frame=570 logic=91 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00570-state-00091.png result=Ok
+[UiCapture] frame=571 key=F10 down
+[UiCapture] frame=572 key=F10 up
+[TrainingStep] frame=91 single=True input=0,10 sha256=A3863EDD50F8D442CCE3A2ED540B93C73CAD9154DF6F5008114A04B343260618 events=
+[UiCapture] frame=574 key=F10 down
+[UiCapture] frame=575 key=F10 up
+[TrainingStep] frame=92 single=True input=0,10 sha256=220335EAF7935C080B4F12297F2F835150B70377DA8EE67F90CBF32149C7AA9A events=
+[UiCapture] frame=577 key=F10 down
+[UiCapture] frame=578 key=F10 up
+[TrainingStep] frame=93 single=True input=0,10 sha256=D02EBCCE8E51CBE5E957B373BB92AB5BD7C48A781408154CDC615DB2C45CF41B events=
+[UiCapture] frame=580 key=F10 down
+[UiCapture] frame=581 key=F10 up
+[TrainingStep] frame=94 single=True input=0,10 sha256=27B847BB4F82FA4D209C5D9C8BBC89007A23D210EA308B4C259885210A640E87 events=
+[UiCapture] frame=583 key=F10 down
+[UiCapture] frame=584 key=F10 up
+[TrainingStep] frame=95 single=True input=0,10 sha256=6BA74ACADB192A1C0755B481B7954F799A0EF42F469A10E493D90F21D1DF7E49 events=
+[UiCapture] frame=585 logic=96 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00585-state-00096.png result=Ok
+[UiCapture] frame=586 key=F10 down
+[UiCapture] frame=587 key=F10 up
+[TrainingStep] frame=96 single=True input=0,10 sha256=C8B2A5D52F1CA691BB4440D87CD1BF5FF6F9B41CBDB00175A1967E89D63A4C2F events=
+[UiCapture] frame=589 key=F10 down
+[UiCapture] frame=590 key=F10 up
+[TrainingStep] frame=97 single=True input=0,10 sha256=9DA3CC509A4E58FB23746CFCFD416951B53534739C99887930091E072AC12C08 events=
+[UiCapture] frame=592 key=F10 down
+[UiCapture] frame=593 key=F10 up
+[TrainingStep] frame=98 single=True input=0,10 sha256=039CB3C35A16C7C45A6C597DCA96B8F287BB60FD37451B9A2AC6FFB15C0C48F6 events=
+[UiCapture] frame=595 key=F10 down
+[UiCapture] frame=596 key=F10 up
+[TrainingStep] frame=99 single=True input=0,10 sha256=A01DE5F5DDF89FB676B3FD379599B1EEE6D7974004E8C907F172EE6A186C3921 events=
+[UiCapture] frame=598 key=F10 down
+[UiCapture] frame=599 key=F10 up
+[TrainingStep] frame=100 single=True input=0,10 sha256=79CC58078208930EAB88DD7EAB03C6BA96AAB51B24868297B24B6FCE1D0D1A5C events=
+[FlowAudit] {"render":600,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":90,"meterFrame":100,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":101,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["crouch_rise#2","crouch#15"],"nodes":239,"memory":133819382}
+[UiCapture] frame=601 key=F10 down
+[UiCapture] frame=602 key=F10 up
+[TrainingStep] frame=101 single=True input=0,10 sha256=3EC0BA72BBD7363F940C60AD5C98D6068CF370194EAA551D23F3827A14A39A25 events=
+[UiCapture] frame=604 key=F10 down
+[UiCapture] frame=605 key=F10 up
+[TrainingStep] frame=102 single=True input=0,10 sha256=FB1B09B6F1C117FDFF1657CDF32E93C3788B752048B3A23183035361491ECF9D events=
+[UiCapture] frame=607 key=F10 down
+[UiCapture] frame=608 key=F10 up
+[TrainingStep] frame=103 single=True input=0,10 sha256=192D29682D90CFE326C50B27486FEDCA31756E2B0B2A9080A63A2B9300D12779 events=
+[UiCapture] frame=610 key=F10 down
+[UiCapture] frame=611 key=F10 up
+[TrainingStep] frame=104 single=True input=0,10 sha256=EE0E295652B7E305BFD18A631B246FFA374CAE851F9E8797C72D2F3C084CEF97 events=
+[UiCapture] frame=613 key=F10 down
+[UiCapture] frame=614 key=F10 up
+[TrainingStep] frame=105 single=True input=0,10 sha256=6800D7839D5D9169E030C2B12EA69BE325C14A58F8BE0EF0A9FF8C95A26D94E7 events=
+[UiCapture] frame=616 key=F10 down
+[UiCapture] frame=617 key=F10 up
+[TrainingStep] frame=106 single=True input=0,10 sha256=EF14EEA50AF34B68E0AF3E1DFEF9187DA09A8502A59B755BF498BC6F0DC79652 events=
+[UiCapture] frame=619 key=F10 down
+[UiCapture] frame=620 key=F10 up
+[TrainingStep] frame=107 single=True input=0,10 sha256=46FD32D5941B929035CA1FF1A75354EB0A931D1401E0AE6F71ED690CEFF5BB87 events=
+[UiCapture] frame=622 key=F10 down
+[UiCapture] frame=623 key=F10 up
+[TrainingStep] frame=108 single=True input=0,10 sha256=0A52A2C3D28CB3C702DEDBE3A1CCCA6FD1D9EFDE999873C3EDD1F05B4DA61642 events=
+[UiCapture] frame=625 key=F10 down
+[UiCapture] frame=626 key=F10 up
+[TrainingStep] frame=109 single=True input=0,10 sha256=EB01424657CCA9C4DE85FB7DEC95EE348B7ABF97B6D56D71358D7605D501D07A events=
+[UiCapture] frame=628 key=F10 down
+[UiCapture] frame=629 key=F10 up
+[TrainingStep] frame=110 single=True input=0,10 sha256=F256A7DC9EE965A58936E8CAD74C11FB5E64E5100F765B075191BA2EF8469AE6 events=
+[FlowAudit] {"render":630,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":100,"meterFrame":110,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":111,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#8","crouch#25"],"nodes":239,"memory":133820904}
+[UiCapture] frame=630 logic=111 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00630-state-00111.png result=Ok
+[UiCapture] frame=631 key=F10 down
+[UiCapture] frame=632 key=F10 up
+[TrainingStep] frame=111 single=True input=0,10 sha256=ADA38D9BF6E088116C5D4569A4E5243AE062DDF71922A313772AA5DBDB0116A9 events=
+[UiCapture] frame=634 key=F10 down
+[UiCapture] frame=635 key=F10 up
+[TrainingStep] frame=112 single=True input=0,10 sha256=BD9CABCBF0EED5F2C0152F79DA0A0E1F377C2EA4BCD57D359A89D87E7872E704 events=
+[UiCapture] frame=637 key=F10 down
+[UiCapture] frame=638 key=F10 up
+[TrainingStep] frame=113 single=True input=0,10 sha256=7F80BBF5A21EA562D3CC153EAC9F9FBA76888BCEC9F10C95588572C7B41D9C92 events=
+[UiCapture] frame=640 key=F10 down
+[UiCapture] frame=641 key=F10 up
+[TrainingStep] frame=114 single=True input=0,10 sha256=A4402BFB8FBB894EA1FC29C332EBB8F6233CE09C574773D36D6C8FF886C01C2A events=
+[UiCapture] frame=643 key=F10 down
+[UiCapture] frame=644 key=F10 up
+[TrainingStep] frame=115 single=True input=0,10 sha256=948728931E912B1AA56F47896C02B1A765671A523644BE6D671773EBB2AA85D8 events=
+[UiCapture] frame=646 key=F10 down
+[UiCapture] frame=647 key=F10 up
+[TrainingStep] frame=116 single=True input=0,10 sha256=94FDFC944E92491377B72D5213677BB8080FAF4F2416A0549EAB2522BAA18469 events=
+[UiCapture] frame=649 key=F10 down
+[UiCapture] frame=650 key=F10 up
+[TrainingStep] frame=117 single=True input=0,10 sha256=63F8010D1850C186885BAE394D40DBC8B4E343684861FD1605D08447F434C391 events=
+[UiCapture] frame=652 key=F10 down
+[UiCapture] frame=653 key=F10 up
+[TrainingStep] frame=118 single=True input=0,10 sha256=57F640911BA87DAFFECB1CBB3ADFC3D9E8374667A2F937E235A2A2E77E5E4E7B events=
+[UiCapture] frame=655 key=F10 down
+[UiCapture] frame=656 key=F10 up
+[TrainingStep] frame=119 single=True input=0,10 sha256=042046A2FD9B684CB7654EC419F444C29F5A9ACDF0E8C1F3DF79E817B04B16A8 events=
+[UiCapture] frame=658 key=F10 down
+[UiCapture] frame=659 key=F10 up
+[TrainingStep] frame=120 single=True input=0,10 sha256=6421985D4F8023C8B4E66C40CD33B65375F5BA7859A2C16CF907CF32A6E7C2AE events=
+[FlowAudit] {"render":660,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":110,"meterFrame":120,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":121,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#18","crouch#35"],"nodes":239,"memory":133820228}
+[UiCapture] frame=661 key=F10 down
+[UiCapture] frame=662 key=F10 up
+[TrainingStep] frame=121 single=True input=0,10 sha256=160C566630C1903E854E99F326A5DC98FB68E38F1C5897939346560DA1D2A0DC events=
+[UiCapture] frame=664 key=F10 down
+[UiCapture] frame=665 key=F10 up
+[TrainingStep] frame=122 single=True input=0,10 sha256=9FF297FB0DB13970F8103AA93B4FC6F4DF6F267B5A5E58B20716A7CD7F150DC4 events=
+[UiCapture] frame=667 key=F10 down
+[UiCapture] frame=668 key=F10 up
+[TrainingStep] frame=123 single=True input=0,10 sha256=47AEB77DA9CBC54D3628ACB0726B9F172692A8AA2E004098C1603816DDDA2C18 events=
+[UiCapture] frame=670 key=F10 down
+[UiCapture] frame=671 key=F10 up
+[TrainingStep] frame=124 single=True input=0,10 sha256=4B626793622D184E8D80D481A8E31D6F9411FC864FA845E07FADECE49924CDC9 events=
+[UiCapture] frame=673 key=F10 down
+[UiCapture] frame=674 key=F10 up
+[TrainingStep] frame=125 single=True input=0,10 sha256=105E0799C39CA64C0DFD082CE73E5671AD51BD2344D3BEE12C2790237874C93B events=
+[UiCapture] frame=676 key=F10 down
+[UiCapture] frame=677 key=F10 up
+[TrainingStep] frame=126 single=True input=0,10 sha256=F27C50ED57289139DB2CA4015937041FA7E93818F067696291E06498763361CF events=
+[UiCapture] frame=679 key=F10 down
+[UiCapture] frame=680 key=F10 up
+[TrainingStep] frame=127 single=True input=0,10 sha256=C9348B68F6B9D3E78559BDDAC27DA00710B1D371405E37CA5F276AE130A0F113 events=
+[UiCapture] frame=682 key=F10 down
+[UiCapture] frame=683 key=F10 up
+[TrainingStep] frame=128 single=True input=0,10 sha256=591B3BA7315FEEF4C1E1DB8C1AF40038A4FD979E9373EB281A001D29F8FDDFC8 events=
+[UiCapture] frame=685 key=F10 down
+[UiCapture] frame=686 key=F10 up
+[TrainingStep] frame=129 single=True input=0,10 sha256=2E60DC074DEC8A33CA67EECD4A3FEE868ADA7752B869FB3BB244864AED2BFD61 events=
+[UiCapture] frame=688 key=F10 down
+[UiCapture] frame=689 key=F10 up
+[TrainingStep] frame=130 single=True input=0,10 sha256=6BBAC73893593DB77A1E0BF1046E7229395A1868B699D5363768AF22F0FACFFF events=
+[FlowAudit] {"render":690,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":120,"meterFrame":130,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":131,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#28","crouch#45"],"nodes":239,"memory":133833558}
+[UiCapture] frame=691 key=F10 down
+[UiCapture] frame=692 key=F10 up
+[TrainingStep] frame=131 single=True input=0,10 sha256=3B1824B8713C57BF7C5269743FF99399417720CCF735B5CE7EE9447204AC4128 events=
+[UiCapture] frame=694 key=F10 down
+[UiCapture] frame=695 key=F10 up
+[TrainingStep] frame=132 single=True input=0,10 sha256=37CD2C4D839C3FFB2394094A8F58DA3B9A5037C724A490D6B33E1EE7BC5D3BF7 events=
+[UiCapture] frame=697 key=F10 down
+[UiCapture] frame=698 key=F10 up
+[TrainingStep] frame=133 single=True input=0,10 sha256=DDB94E71C6E4363EB7B3ED55D50DD080279F020965D6067C608B84335B8217E5 events=
+[UiCapture] frame=700 key=F10 down
+[UiCapture] frame=701 key=F10 up
+[TrainingStep] frame=134 single=True input=0,10 sha256=3E8A2502A80F84B1BED0CF16832266F3365A6AB9818ACB0D9F177ACA8B2A1772 events=
+[UiCapture] frame=703 key=F10 down
+[UiCapture] frame=704 key=F10 up
+[TrainingStep] frame=135 single=True input=0,10 sha256=A8D1D1900C106D858F2A615A98A394274B89F2597108486C0EF092C1383B95CD events=
+[UiCapture] frame=706 key=F10 down
+[UiCapture] frame=707 key=F10 up
+[TrainingStep] frame=136 single=True input=0,10 sha256=E37EBD6015D33B65991FAAC76EEC43CF5E37FFAE6FD66509B50EF7AF6FE794CC events=
+[UiCapture] frame=709 key=F10 down
+[UiCapture] frame=710 key=F10 up
+[TrainingStep] frame=137 single=True input=0,10 sha256=64D768B50746DBFD47A8C29E39F056A07343B7A05984440000BA5D76B028B419 events=
+[UiCapture] frame=712 key=F10 down
+[UiCapture] frame=713 key=F10 up
+[TrainingStep] frame=138 single=True input=0,10 sha256=3AC2ADCB26AC559975E6E82661E5F563D454458FF0204EBDFA1C16A37441A947 events=
+[UiCapture] frame=715 key=F10 down
+[UiCapture] frame=716 key=F10 up
+[TrainingStep] frame=139 single=True input=0,10 sha256=1A85A97E7EC80052ED7C84FA143ED20313ED83C9EB69DB8FE98F2E841B9D65B6 events=
+[UiCapture] frame=718 key=F10 down
+[UiCapture] frame=719 key=F10 up
+[TrainingStep] frame=140 single=True input=0,10 sha256=625695E9BAEE908AA3D7615DC52C658A28437F4BF8FAE8FF4285ED43B11589C0 events=
+[FlowAudit] {"render":720,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":130,"meterFrame":140,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":141,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#38","crouch#55"],"nodes":239,"memory":133829692}
+[UiCapture] frame=720 logic=141 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00720-state-00141.png result=Ok
+[UiCapture] frame=721 key=F10 down
+[UiCapture] frame=722 key=F10 up
+[TrainingStep] frame=141 single=True input=0,10 sha256=D55BEA21DBF3C57D4EE83D543C2699B3E7944183F5E6FF4233A674381319B8B0 events=
+[UiCapture] frame=724 key=F10 down
+[UiCapture] frame=725 key=F10 up
+[TrainingStep] frame=142 single=True input=0,10 sha256=41A770F3324AFAD463CDE74548B3FDF29411027976F9633103CD4BC5B43FF5A8 events=
+[UiCapture] frame=727 key=F10 down
+[UiCapture] frame=728 key=F10 up
+[TrainingStep] frame=143 single=True input=0,10 sha256=54EB61957C2B5BF153A309130249FDAFAD11C287477093497DB969081004D1D1 events=
+[UiCapture] frame=730 key=F10 down
+[UiCapture] frame=731 key=F10 up
+[TrainingStep] frame=144 single=True input=0,10 sha256=18462590FC0858AAF455C813BDDE8C20939FA0039F7E32150B33293B3DC78FE7 events=
+[UiCapture] frame=733 key=F10 down
+[UiCapture] frame=734 key=F10 up
+[TrainingStep] frame=145 single=True input=0,10 sha256=F48F9991AC128A30AC30148181063579A46B091D09DB90ADF1F108ECAF61BC13 events=
+[UiCapture] frame=736 key=F10 down
+[UiCapture] frame=737 key=F10 up
+[TrainingStep] frame=146 single=True input=0,10 sha256=59F007C918A3B96F5EEC5A983C43A5EFB805926D2B774F75C0724D90D27957B1 events=
+[UiCapture] frame=739 key=F10 down
+[UiCapture] frame=740 key=F10 up
+[TrainingStep] frame=147 single=True input=0,10 sha256=39BAB3AACEB436AFFB279F6B47F4DF481B7BCCD56D9CE8AB1779EA4B34D9DCF1 events=
+[UiCapture] frame=742 key=F10 down
+[UiCapture] frame=743 key=F10 up
+[TrainingStep] frame=148 single=True input=0,10 sha256=0A4989D0A666B63EAEE70879DD7D7CDB6278E491AAFB16959722EE5EBD46B04F events=
+[UiCapture] frame=745 key=F10 down
+[UiCapture] frame=746 key=F10 up
+[TrainingStep] frame=149 single=True input=0,10 sha256=4C4842B060EAE5DD09EED6984A7A1D45F59BBCD6F0F28A73AED4AD2E8AA83D80 events=
+[UiCapture] frame=748 key=F10 down
+[UiCapture] frame=749 key=F10 up
+[TrainingStep] frame=150 single=True input=0,10 sha256=9188D0FB5F66E87D909A507AAA4E716859949E259B59A25A4BB739E14CA31C34 events=
+[FlowAudit] {"render":750,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":140,"meterFrame":150,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":151,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#48","crouch#65"],"nodes":239,"memory":133830106}
+[UiCapture] frame=751 key=F10 down
+[UiCapture] frame=752 key=F10 up
+[TrainingStep] frame=151 single=True input=0,10 sha256=9A3F4588E0357D2AED404F52CADA63CB0D07FA6DA356AF2E99ACDF1F0AB7B1E6 events=
+[UiCapture] frame=754 key=F10 down
+[UiCapture] frame=755 key=F10 up
+[TrainingStep] frame=152 single=True input=0,10 sha256=6289621E8850079595CBF007CB0D1B73F0C37B0043C956499E54DD4EDE64556A events=
+[UiCapture] frame=757 key=F10 down
+[UiCapture] frame=758 key=F10 up
+[TrainingStep] frame=153 single=True input=0,10 sha256=AF5D0DE8D4C1691F3DB42DFFB33EB71743F369FE33A6E4A15E7E6F7C43BC4737 events=
+[UiCapture] frame=760 key=F10 down
+[UiCapture] frame=761 key=F10 up
+[TrainingStep] frame=154 single=True input=0,10 sha256=9F2E410E9E5CA408E02ECBE534B20517FC099AAEE430DCBE33A015DFD7FB56F2 events=
+[UiCapture] frame=763 key=F10 down
+[UiCapture] frame=764 key=F10 up
+[TrainingStep] frame=155 single=True input=0,10 sha256=8DEA82115E31208889A68699E613102E6D7A07C769A1AE73306EAE79718C52BE events=
+[UiCapture] frame=766 key=F10 down
+[UiCapture] frame=767 key=F10 up
+[TrainingStep] frame=156 single=True input=0,10 sha256=709BCE8503E9600DF389C26EE3CB4D3A4482B0F2297795571E1272CAE5F22EFC events=
+[UiCapture] frame=769 key=F10 down
+[UiCapture] frame=770 key=F10 up
+[TrainingStep] frame=157 single=True input=0,10 sha256=E7040D470CD33F03EF95C0783553F3A7AAD288B05C6746D840B3C0BCDC0ED68A events=
+[UiCapture] frame=772 key=F10 down
+[UiCapture] frame=773 key=F10 up
+[TrainingStep] frame=158 single=True input=0,10 sha256=6868B539403405744E77131DAA659607B41E10892271BE3E92D69218B82337FA events=
+[UiCapture] frame=775 key=F10 down
+[UiCapture] frame=776 key=F10 up
+[TrainingStep] frame=159 single=True input=0,10 sha256=585987AC8FEC1D836E3615419CE463E79027E74BE69D68D9707493A358DE7D39 events=
+[UiCapture] frame=778 key=F10 down
+[UiCapture] frame=779 key=F10 up
+[TrainingStep] frame=160 single=True input=0,10 sha256=E887969AE58D01E7BF4BC056FAD3F886978294C8BBA19FB81B38BCEF52C90F34 events=
+[FlowAudit] {"render":780,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":150,"meterFrame":160,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":161,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#58","crouch#75"],"nodes":239,"memory":133828818}
+[UiCapture] frame=780 logic=161 path=D:\KOF-T5\raw\frames-final\guard-step\ui-00780-state-00161.png result=Ok
+[FlowAudit] {"render":810,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":150,"meterFrame":160,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":true,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":161,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#58","crouch#75"],"nodes":239,"memory":133828386}
+[UiCapture] frame=810 key=F3 down
+[UiCapture] frame=811 key=F3 up
+[TrainingStep] frame=161 single=False input=0,10 sha256=C979DED1329183D68E1D9AAE34FED1B4D87154C6B6C020B8254069818D777F91 events=
+[TrainingStep] frame=162 single=False input=0,10 sha256=E2E7F56247F6252EA0B35653870CD62CB57C584769AFAB84D80BA0F31D3FEEBF events=
+[TrainingStep] frame=163 single=False input=0,10 sha256=95EE0AA4731FA725565D727B74C95E6F7B8CE739088130860F011A85DF1002BD events=
+[TrainingStep] frame=164 single=False input=0,10 sha256=8D98341ECE33A82F0FA4EF876154EB1F773202FF9460FEDED86E7719D6543413 events=
+[TrainingStep] frame=165 single=False input=0,10 sha256=D244D4219B896D5FC9359A4C36405C66EAD3A60E64879803303E51E7C75AE550 events=
+[TrainingStep] frame=166 single=False input=0,10 sha256=41CB36A8D38F321AC2446C3A883356C49077F16E6CF4E0F7A98E8D928AD96E38 events=
+[TrainingStep] frame=167 single=False input=0,10 sha256=D7CCB571FE3508FB261926431A50B2CB46295F311B91AAE0E31AD1D319A1C611 events=
+[TrainingStep] frame=168 single=False input=0,10 sha256=E4B8608250FBFB1EE15527D1EE94D632437E480D6066927285FC8D2DA2DC43A6 events=
+[TrainingStep] frame=169 single=False input=0,10 sha256=06DE860F89C6010ECF92854D98EB2C72C51CAEAC68831BD4A79C52530C42AF47 events=
+[TrainingStep] frame=170 single=False input=0,10 sha256=9A6A29C4D35C0D51F5D9D310684AB0541B21386C1C338C2930BF3B7202311E77 events=
+[TrainingStep] frame=171 single=False input=0,10 sha256=F6A4F165FECEF958C3F3D9F34F7082A308C49BC81C9BF1725B5FDC1A4225A2D7 events=
+[TrainingStep] frame=172 single=False input=0,10 sha256=FE0B5440B6D5A885BF540919B687FE470B13D21BEE5A4C0A705E2AC18CBB125C events=
+[TrainingStep] frame=173 single=False input=0,10 sha256=8B473F4BC20B33179305DFADD292899F0DC2808A6A644BBC9F37390D4B7635C1 events=
+[TrainingStep] frame=174 single=False input=0,10 sha256=F4D4A2D336ACD6A002093FAF43738B3536330539FB6F14317CC5106647B681F2 events=
+[TrainingStep] frame=175 single=False input=0,10 sha256=6814BF7F99E39BEDBD8C16DA4E2E1398BFE2A79006CFE15A5CA716996BEF88B4 events=
+[TrainingStep] frame=176 single=False input=0,10 sha256=6A80307D578CEC64CD4F1CF9E65DA4F94CBCF524BC367B037836E4EE9F8515F4 events=
+[TrainingStep] frame=177 single=False input=0,10 sha256=96B4E418D88D5F4FD1A76D3DE6AA04C80C0EDBDAAE89D86A1FE03F2467F010D5 events=
+[TrainingStep] frame=178 single=False input=0,10 sha256=717C474C6B63D9CFB07061F1502C7C1D90724BA743AA8E93837720ADDB197935 events=
+[TrainingStep] frame=179 single=False input=0,10 sha256=EC866856FB0D0660F8C0B122D737D05643FAE7EAF393BF56B130589B3D06191F events=
+[TrainingStep] frame=180 single=False input=0,10 sha256=FCF3237DDCF8F5CD4594A2758BBEA98C5DDA74D73A9FFFBD1C9A8B99B0874E7A events=
+[TrainingStep] frame=181 single=False input=0,10 sha256=E30FF2E4B09008DD34E99661E25453B69453974863E9D4A2F602B7D847DE488D events=
+[TrainingStep] frame=182 single=False input=0,10 sha256=7C43B723F4CDBEA39FCDE83D47686B90C614D61DA7A00C7B29F91F8BE842E711 events=
+[TrainingStep] frame=183 single=False input=0,10 sha256=52A71A0C6E8C0E0A984BA1118181A3B2B78C6EAB600C3D3BEDADCCC5900A6C36 events=
+[TrainingStep] frame=184 single=False input=0,10 sha256=3368C25FFFBB79C99A50177878C58FD02F1E5A78DCC03422B47B9AE5ADCE0E1B events=
+[TrainingStep] frame=185 single=False input=0,10 sha256=CEBEFA78505DBE1492BB5D6BF31CE3F745BD3789E8EF47B2F1E0243FF5F6769C events=
+[TrainingStep] frame=186 single=False input=0,10 sha256=428CDD2DAD2D70F6A661770667AE6836A57D5637B03F3AE173B4856C13F7FA87 events=
+[TrainingStep] frame=187 single=False input=0,10 sha256=C0069D6DAC6EFE81E5F375671D21127DEEBC8E1CBEC942E3A48E9D2F5035534C events=
+[TrainingStep] frame=188 single=False input=0,10 sha256=250E5D9BC5E4D33261E77A04B562241307CED53288229FE1574DEBC5740C49C9 events=
+[TrainingStep] frame=189 single=False input=0,10 sha256=70BFD6E390CE3559D4740CE4053606A59B91FF2AD2C2EAEF0EAFB042582FBCD5 events=
+[FlowAudit] {"render":840,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":160,"meterFrame":189,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":190,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#87","crouch#104"],"nodes":239,"memory":133823666}
+[TrainingStep] frame=190 single=False input=0,10 sha256=001F2C38180A4121C603616956E82A80ACD08BEEE40EE8A658D68FAB069512D8 events=
+[TrainingStep] frame=191 single=False input=0,10 sha256=550F1406268B86F7E395032851FD50A443D9FA9E85B9C357C2820D028C467F77 events=
+[TrainingStep] frame=192 single=False input=0,10 sha256=600E84ECB3BD19D062B33086750863E2A0A347BDF77DF347112E190F71F6B4F6 events=
+[TrainingStep] frame=193 single=False input=0,10 sha256=999087DB838C188E1EF0C1106A457D245168DA0297952EDA1E851BB8A5FF691B events=
+[TrainingStep] frame=194 single=False input=0,10 sha256=76E888ECBB8FC93428206F5DDD347B2347271B04FA246E46C4819B415E3CB5F0 events=
+[TrainingStep] frame=195 single=False input=0,10 sha256=EF0319203187BAE0F8249A17B4D44E019EA1A8B662C1FE07614C8A6883CB63FF events=
+[TrainingStep] frame=196 single=False input=0,10 sha256=C66FD5014C287C916F4BC26F43FA7D538EAC1C3D2EBC7981440B77504534EED2 events=
+[TrainingStep] frame=197 single=False input=0,10 sha256=A2DBC69C927D729C013A3DF6423F9B797B75A633AC80136073B09510816D93F5 events=
+[TrainingStep] frame=198 single=False input=0,10 sha256=ED54DF7C85D7776A0AE5881A79799F7A46E63800D5243AAAFFE2257C7D087AD8 events=
+[TrainingStep] frame=199 single=False input=0,10 sha256=D1AC1CC6FFCECAF7F7B6CC7EFD161DFACED93B15190132FD45AF7B825D26D287 events=
+[TrainingStep] frame=200 single=False input=0,10 sha256=E1DBAE15BFBA04700B3609330BD78234BDA78036CCA7E1BAD22B9CC41CC37FE8 events=
+[TrainingStep] frame=201 single=False input=0,10 sha256=7738F262E47731D3A3D4E39242483428B3D28F45D1A19E0D827DDDE1DC2F9E45 events=
+[TrainingStep] frame=202 single=False input=0,10 sha256=3B78EDD8C50DCB9AE0153D47154E903F2333631F092C2452E5C11A3454A01212 events=
+[TrainingStep] frame=203 single=False input=0,10 sha256=E79D20FDF66A88F1B8131CF8156783889A124A62C9A69B05740F7DABD070C57F events=
+[TrainingStep] frame=204 single=False input=0,10 sha256=8E37CE8206F31DDC8ADA6FBBF53C6CC54A512587E0196B4D1037218C1F08A283 events=
+[TrainingStep] frame=205 single=False input=0,10 sha256=3BFB9ED350D694A624690CEDDC2EE4AD24373EE306E4288710A7FAEB6AC00062 events=
+[TrainingStep] frame=206 single=False input=0,10 sha256=7ACC099D72DBC39C15D0315422AAA2B5B66209A2D58AF88DAFF08A39B201A762 events=
+[TrainingStep] frame=207 single=False input=0,10 sha256=8DAB49D42B9899B0D284BFF1398EC76CE712A0790CEAF650213AD9C0C0FB8B77 events=
+[TrainingStep] frame=208 single=False input=0,10 sha256=581D3A1E3AEB98705099742C58A38591DC3E11085A13D3F5354D157EA5423645 events=
+[TrainingStep] frame=209 single=False input=0,10 sha256=1DED161B59F8F44A7B52F9A1C558CE42EE6893556E3E92AA9977F31A670C923A events=
+[TrainingStep] frame=210 single=False input=0,10 sha256=AB5776CEE76E9400A16B876871E7F6EAFC136FCD9D4CC688137F1069CB02E763 events=
+[TrainingStep] frame=211 single=False input=0,10 sha256=17B3F4267D5E90F05FBE0645427ECF5CE0BCB8BFE5EF254BA1E5A74FEAFFA369 events=
+[TrainingStep] frame=212 single=False input=0,10 sha256=7B033EDE1FD451ADAD6635B75970F88E3CE7D693692FFBB02E210A792BE508EE events=
+[TrainingStep] frame=213 single=False input=0,10 sha256=D033FC2B28A352E6AF10B1FFBAD977C7AB9511133F98159532368F546310D9D5 events=
+[TrainingStep] frame=214 single=False input=0,10 sha256=C4137613DF413906A19C6DB24D8E042A4DC2A7BBCA2163BF9A7422EC4BBEEA8D events=
+[TrainingStep] frame=215 single=False input=0,10 sha256=BD58BF4C8F696C432055BCAB5E3AF02F2E7FE2BADDA84CB4E84D6FF270A3D343 events=
+[TrainingStep] frame=216 single=False input=0,10 sha256=9016752EC9D48D32D5B3AA58B0E80054B584C5D1EF008B47801EBDBBA64B0A64 events=
+[TrainingStep] frame=217 single=False input=0,10 sha256=421850CFB9EF0E2CB3FE66B04D434601CDC825CC23ED0C29ED385AB0297D0E64 events=
+[TrainingStep] frame=218 single=False input=0,10 sha256=C08033E2645CD66F3D009C64CAA214F9E0C29166DAA1314B6D8816F9B8D17FBF events=
+[TrainingStep] frame=219 single=False input=0,10 sha256=3AAA41BC819A7C8CB73F0F4A6F6EBF72207ADD66C676CDED48F93095531EBFD9 events=
+[FlowAudit] {"render":870,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":160,"meterFrame":219,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":220,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#117","crouch#134"],"nodes":239,"memory":133825340}
+[TrainingStep] frame=220 single=False input=0,10 sha256=8F6FECC7603802BE78DE869DD56C62CF6367A0E0853A4C4D3E3972E2BF74453F events=
+[TrainingStep] frame=221 single=False input=0,10 sha256=9CDACD8788F0E5841E1633DD38D0505F000C1A1EFDE31EFA0DCCDF446C9936EC events=
+[TrainingStep] frame=222 single=False input=0,10 sha256=03B0BFADAA1CF803AB0EC0BE9291659E4F944DC637E45CB491BC28562F9D5A3F events=
+[TrainingStep] frame=223 single=False input=0,10 sha256=3936DB3A5339379087B55E05DC4F839B9ADA04487B45C5EC88D9002ED2CF4E10 events=
+[TrainingStep] frame=224 single=False input=0,10 sha256=007664AA43E2E15F08DAA1B77435AA8933CB616DBB253A99261924FCB524669E events=
+[TrainingStep] frame=225 single=False input=0,10 sha256=9644CE42412BE63226FC744F4471387544F42FB6FA8528DA8452E4836623272D events=
+[TrainingStep] frame=226 single=False input=0,10 sha256=9F73D1BBE53D4EAC1814F92C2A077E5B08B68AD2611DA350592B195688633E15 events=
+[TrainingStep] frame=227 single=False input=0,10 sha256=07E1F5B53B64A43A50BFCAFE3F62AD58453F9600BA904CCC6828FCC774E80217 events=
+[TrainingStep] frame=228 single=False input=0,10 sha256=6521C438E825769BEF376C4F4739D4A213D4C798DCC64A150E24173641C9A28C events=
+[TrainingStep] frame=229 single=False input=0,10 sha256=0D2BEFBCC791FE2F910E9D94B754B7F862C1A2F6C2BAD7B742D026317801C6FD events=
+[TrainingStep] frame=230 single=False input=0,10 sha256=9DE90090C9867BF5FFC81B75DD4BB979B1182B68800C710ABA2D016A9FB0FFBC events=
+[TrainingStep] frame=231 single=False input=0,10 sha256=03E9F78CBCF33B083756EE22C49D3A080B437AB5467DF57D592A547C7CD58FBF events=
+[TrainingStep] frame=232 single=False input=0,10 sha256=C26C9CF857BE7562B81B0E076575F7A17283C77FABCA9B72257BE7EE91000966 events=
+[TrainingStep] frame=233 single=False input=0,10 sha256=6CFDB7A2CCC2686EC66ED5C461F67AA604AA8B493F9A3B7FAD3D3189F487756B events=
+[TrainingStep] frame=234 single=False input=0,10 sha256=1F6CA76251D8A0F50931C36D0206A2C300E163E8AED151B96F3D6AD6869FE20A events=
+[TrainingStep] frame=235 single=False input=0,10 sha256=44B93C050E066B56B7A60746E195968022185C4B79E99D3BBBCBFD9A1508C256 events=
+[TrainingStep] frame=236 single=False input=0,10 sha256=19E10B61D6C331FA8807740549DD9757429C120F5264218C481C288A0EC5CEA7 events=
+[TrainingStep] frame=237 single=False input=0,10 sha256=EF8A9F5AFFFC5637D5E62BF5921CD706ADCCCF1FCD8E9FCF689B7B2725580BBF events=
+[TrainingStep] frame=238 single=False input=0,10 sha256=8886A19DAEB996366E5B6CB9BC48C1504E8231A7070D8B9F1749FF8C0D801038 events=
+[TrainingStep] frame=239 single=False input=0,10 sha256=55DE7B745B5962981113205D6C8CCC793783170999641FEBE8D6BC390D42F4EC events=
+[TrainingStep] frame=240 single=False input=0,10 sha256=2B7FC2AC72529C76A901D22D7166E1B5A8219C240D9AC021B565477259F38F22 events=
+[TrainingStep] frame=241 single=False input=0,10 sha256=7A57A97EFCDE4B14DA55492633084324BC01349CBC7EF1CCC99599B27BB0A7C2 events=
+[TrainingStep] frame=242 single=False input=0,10 sha256=4275856006268276BFB19B7BE3F9076FF8A429C0C8C4D5F856B829C85A45CF23 events=
+[TrainingStep] frame=243 single=False input=0,10 sha256=E984B120A01B7AB8FE02FF603973A173FD9AE030E6043803C86DCFF1528959E3 events=
+[TrainingStep] frame=244 single=False input=0,10 sha256=019825C6C3023909EC209F992D2AFB7DD2F0080833583E5F9864732C1F102F36 events=
+[TrainingStep] frame=245 single=False input=0,10 sha256=8EBC1502A26A99395926565C0FBC0431A4E3F39B16B62501992F073CB2B71659 events=
+[TrainingStep] frame=246 single=False input=0,10 sha256=5ABE594EE25F974638E04234F36813145B866B1DDAFD50147526AB6924EE1F6D events=
+[TrainingStep] frame=247 single=False input=0,10 sha256=7AE4249544BB3FFC77A284864350956FE7D03CAD96DC778A24A9C50F97BA10B9 events=
+[TrainingStep] frame=248 single=False input=0,10 sha256=8E133297B86E3AFC70246CADC7B116B0E4BE56489AF8784C671A60190B4F6701 events=
+[TrainingStep] frame=249 single=False input=0,10 sha256=E5C2DBD3F416375765B5033EA028688508CB64D2850C56367F8A4632E6A886B7 events=
+[FlowAudit] {"render":900,"screen":"Battle","mode":"Training","mainIndex":3,"mainId":null,"stage":"interactive-training","p1":"TerryStrongRisingTackle","p2":"TerryStrongRisingTackleMode2","team1":["TerryStrongRisingTackle","TerryStrongRisingTackleMode2","TerryStrongRisingTackle"],"team2":["TerryStrongRisingTackleMode2","TerryStrongRisingTackle","TerryStrongRisingTackleMode2"],"count":3,"index1":0,"index2":1,"ready1":true,"ready2":true,"battle":true,"paused":false,"pauseMenu":false,"intro":false,"pauseVisible":false,"trainingMenu":false,"moveList":false,"pauseItems":null,"pauseIndex":0,"trainingRows":null,"trainingIndex":0,"trainingIds":null,"trainingScroll":0,"trainingTools":false,"toolIndex":0,"meter":true,"meterTop":false,"meterScale":1,"meterCount":160,"meterFrame":249,"meterPhase":"Ready","meterMarks":"None","meterAdv":-12,"lessons":false,"lessonRunning":false,"framePaused":false,"debugBoxes":true,"guardThreatBoxes":false,"slot":0,"recordDirection":"Relative","recordFrames":0,"preview":0,"delay":0,"remainingDelay":0,"recording":false,"playing":false,"playbackPaused":false,"loops":0,"moveOffset":0,"moveExpanded":null,"moveClosed":null,"moveSeat":0,"moveCategory":0,"moveScroll":0,"logic":250,"phase":"RoundInProgress","round":1,"reason":"None","wins1":0,"wins2":0,"active1":null,"active2":null,"remaining1":null,"remaining2":null,"timer":null,"health":[1000,1000],"power":[93,15],"x":[-17,73.33187866210938],"y":[0,0],"clips":["idle#147","crouch#164"],"nodes":239,"memory":133825340}

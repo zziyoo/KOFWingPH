@@ -1,0 +1,147 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+
+[Input] pads= p1=Keyboard#-1 p2=Keyboard#-1
+[Bgm] path=res://data/audio/bgm/menu.mp3 loop=True
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpMenu] index=1
+[MvpMenu] index=2
+[MvpMenu] index=3
+[Bgm] path=res://data/audio/bgm/select.mp3 loop=False
+[MvpScreen] CharacterSelect
+[MvpSelect] confirm seat=0 p1=0 p2=1 ready=True/False
+[MvpSelect] confirm seat=1 p1=0 p2=1 ready=True/True
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[MvpTraining] start p1=TerryStrongRisingTackle dummy=TerryStrongRisingTackleMode2 stage=interactive-training
+[MvpTraining] dummy stance=Stand guard=Never
+[MvpScreen] Battle
+[MvpStage] id=interactive-training name=Interactive Training Stage category=training bgm=res://data/audio/bgm/interactive-training.wav
+[Bgm] path=res://data/audio/bgm/battle-dawn.mp3 loop=True
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=
+[UiCapture] frame=520 key=Escape down
+[MvpPause] open
+[UiCapture] frame=521 key=Escape up
+[UiCapture] frame=540 key=Up down
+[MvpPause] input Up seat=-1
+[MvpPause] up index=5
+[UiCapture] frame=541 key=Up up
+[UiCapture] frame=560 key=Up down
+[MvpPause] input Up seat=-1
+[MvpPause] up index=4
+[UiCapture] frame=561 key=Up up
+[UiCapture] frame=750 key=Enter down
+[MvpPause] input Confirm seat=-1
+[MvpPause] confirm index=4 mode=Training
+[MvpPause] move-list
+[UiCapture] frame=751 key=Enter up
+[UiCapture] frame=780 key=Right down
+[MvpTraining] move-list seat=0 category=CommandNormal
+[UiCapture] frame=781 key=Right up
+[UiCapture] frame=800 key=Right down
+[MvpTraining] move-list seat=0 category=Special
+[UiCapture] frame=801 key=Right up
+[UiCapture] frame=820 key=Right down
+[MvpTraining] move-list seat=0 category=Super
+[UiCapture] frame=821 key=Right up
+[UiCapture] frame=840 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=1 max=11
+[UiCapture] frame=841 key=Down up
+[UiCapture] frame=846 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=2 max=11
+[UiCapture] frame=847 key=Down up
+[UiCapture] frame=852 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=3 max=11
+[UiCapture] frame=853 key=Down up
+[UiCapture] frame=858 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=4 max=11
+[UiCapture] frame=859 key=Down up
+[UiCapture] frame=864 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=5 max=11
+[UiCapture] frame=865 key=Down up
+[UiCapture] frame=870 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=6 max=11
+[UiCapture] frame=871 key=Down up
+[UiCapture] frame=876 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=7 max=11
+[UiCapture] frame=877 key=Down up
+[UiCapture] frame=882 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=8 max=11
+[UiCapture] frame=883 key=Down up
+[UiCapture] frame=888 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=9 max=11
+[UiCapture] frame=889 key=Down up
+[UiCapture] frame=894 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=10 max=11
+[UiCapture] frame=895 key=Down up
+[UiCapture] frame=900 key=Down down
+[MvpTraining] move-list scroll seat=0 offset=11 max=11
+[UiCapture] frame=901 key=Down up
+[UiCapture] frame=906 key=Down down
+[UiCapture] frame=907 key=Down up
+[UiCapture] frame=912 key=Down down
+[UiCapture] frame=913 key=Down up
+[UiCapture] frame=918 key=Down down
+[UiCapture] frame=919 key=Down up
+[UiCapture] frame=924 key=Down down
+[UiCapture] frame=925 key=Down up
+[UiCapture] frame=930 key=Down down
+[UiCapture] frame=931 key=Down up
+[UiCapture] frame=936 key=Down down
+[UiCapture] frame=937 key=Down up
+[UiCapture] frame=942 key=Down down
+[UiCapture] frame=943 key=Down up
+[UiCapture] frame=948 key=Down down
+[UiCapture] frame=949 key=Down up
+[UiCapture] frame=954 key=Down down
+[UiCapture] frame=955 key=Down up
+[UiCapture] frame=960 key=Down down
+[UiCapture] frame=961 key=Down up
+[UiCapture] frame=966 key=Down down
+[UiCapture] frame=967 key=Down up
+[UiCapture] frame=972 key=Down down
+[UiCapture] frame=973 key=Down up
+[UiCapture] frame=978 key=Down down
+[UiCapture] frame=979 key=Down up
+[UiCapture] frame=984 key=Down down
+[UiCapture] frame=985 key=Down up
+[UiCapture] frame=990 key=Down down
+[UiCapture] frame=991 key=Down up
+[UiCapture] frame=996 key=Down down
+[UiCapture] frame=997 key=Down up
+[UiCapture] frame=1002 key=Down down
+[UiCapture] frame=1003 key=Down up
+[UiCapture] frame=1008 key=Down down
+[UiCapture] frame=1009 key=Down up
+[UiCapture] frame=1014 key=Down down
+[UiCapture] frame=1015 key=Down up
+[UiCapture] frame=1020 key=Down down
+[UiCapture] frame=1021 key=Down up
+[UiCapture] frame=1026 key=Down down
+[UiCapture] frame=1027 key=Down up
+[UiCapture] frame=1032 key=Down down
+[UiCapture] frame=1033 key=Down up
+[UiCapture] frame=1038 key=Down down
+[UiCapture] frame=1039 key=Down up
+[UiCapture] frame=1044 key=Down down
+[UiCapture] frame=1045 key=Down up
+[UiCapture] frame=1050 key=Down down
+[UiCapture] frame=1051 key=Down up
+[UiCapture] frame=1056 key=Down down
+[UiCapture] frame=1057 key=Down up
+[UiCapture] frame=1062 key=Down down
+[UiCapture] frame=1063 key=Down up
+[UiCapture] frame=1068 key=Down down
+[UiCapture] frame=1069 key=Down up
+[UiCapture] frame=1074 key=Down down
+[UiCapture] frame=1075 key=Down up
+[UiCapture] frame=1100 key=Enter down
+[MvpTraining] move-list seat=1
+[UiCapture] frame=1101 key=Enter up
+[UiCapture] frame=1120 key=Right down
+[MvpTraining] move-list seat=1 category=CommandNormal
+[UiCapture] frame=1121 key=Right up
+[UiCapture] frame=1140 key=Right down
+[MvpTraining] move-list seat=1 category=Special
+[UiCapture] frame=1141 key=Right up
