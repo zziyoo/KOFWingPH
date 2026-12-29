@@ -1,0 +1,182 @@
+using System.Security.Cryptography;
+using NewKOF.BattleCore.Combat;
+using NewKOF.BattleCore.Input;
+using NewKOF.BattleCore.Simulation;
+using NewKOF.BattleCore.State;
+
+internal static class WallCases
+{
+    private sealed record Route(int Hold,int Back,int Button);
+    private static readonly Dictionary<string,Route> Cases=new()
+    {
+        ["pin"]=new(320,0,930),["stop"]=new(210,0,888),["short"]=new(177,0,888),
+        ["leave"]=new(210,5,888),["far"]=new(210,9,888),["edge"]=new(210,14,888),
+        ["miss"]=new(210,15,888),["away"]=new(210,20,888)
+    };
+
+    internal static void Run(string folder,Func<int,bool,BattleSimulation> load,
+        Func<string,int,int,FrameInput> opening,Dictionary<int,int[]>[] air,Func<int[],int,int> elem,
+        Func<InputBits,int> code,Func<BattleState,Func<SourceActualNeutralFrame,SourceActualNeutralFrame>,
+        Func<SourcePublicCast,SourcePublicCast>?,BattleState> alter)
+    {
+        int steps=0,negatives=0,pushes=0,hits=0,misses=0,paid=0;
+        long draws=0;
+        foreach(var name in Cases.Keys)
+        for(int seat=0;seat<2;seat++)
+        {
+            var route=Cases[name];
+            var forward=seat==0?InputBits.Right:InputBits.Left;
+            var back=seat==0?InputBits.Left:InputBits.Right;
+            int stop=602+route.Hold,leave=stop+8;
+            FrameInput Keys(int t)
+            {
+                if(t<535)return opening("near",t,seat);
+                var moving=t>=602 && t<stop;
+                var owner=moving?forward:t>=leave && t<leave+route.Back?back:
+                    t==route.Button?InputBits.LightPunch:0;
+                var peer=moving?forward:t==590?InputBits.Down|InputBits.LightPunch:0;
+                return new(t,seat==0?owner:peer,seat==0?peer:owner);
+            }
+            int tick=0;
+            void Check(bool ok,string label)
+            {
+                if(!ok)throw new InvalidDataException(label);
+            }
+            void Reject(Action action)
+            {
+                try{action();}
+                catch(ArgumentException){negatives++;return;}
+                throw new InvalidDataException("Missing wall rejection");
+            }
+            try
+            {
+                var old=load(seat,false);
+                var start=old.CreatePublicOpeningStart(-60,60,1);
+                for(;tick<590;tick++)start=old.Step(start,Keys(tick)).State;
+                Reject(()=>old.Step(start,Keys(tick)));
+                Console.WriteLine($"RED {name} seat{seat} prior rejects at t{tick}");
+                var sim=load(seat,true);
+                var frozen=load(seat,true);
+                var s=sim.CreatePublicOpeningStart(-60,60,1);
+                var live=new BattleSession(s,simulation:sim);
+                Reject(()=>old.Step(s,Keys(0)));
+                var log=File.ReadLines(Path.Combine(folder,$"{name}-{seat}.log"))
+                    .Select(line=>line.Split(' ')).Where(r=>r.Length>2 && int.TryParse(r[1],out _))
+                    .ToLookup(r=>(r[0],int.Parse(r[1])));
+                var rng=new SourceRandomFrame(SourceRandomState.Begin(1));
+                using var digest=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+                for(tick=0;tick<940;tick++)
+                {
+                    int t=tick;
+                    var keys=Keys(t);
+                    var row=log[("STEP",t)].Single();
+                    Check(int.Parse(row[2])==code(seat==0?keys.Player1:keys.Player2) &&
+                        int.Parse(row[3])==code(seat==0?keys.Player2:keys.Player1),"physical keys");
+                    if(t>590)
+                    {
+                        var seq=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence!;
+                        var w=seq.Wall!;
+                        void Invalid(SourceNormalSequence changed)=>Reject(()=>sim.Step(alter(s,f=>f,
+                            c=>c with{Chain=c.Chain! with{Sequence=changed}}),keys));
+                        FrameInput Input(InputBits k,InputBits p=0)=>new(t,seat==0?k:p,seat==0?p:k);
+                        if(t==591)
+                        {
+                            Invalid(seq with{CanWallWalk=false});
+                            Invalid(seq with{Wall=w with{Chord=w.Chord-1}});
+                            Reject(()=>sim.Step(s,Input(forward,forward)));
+                        }
+                        if(t==602)Reject(()=>sim.Step(s,Input(0,forward)));
+                        if(t==777)Reject(()=>sim.Step(s,FrameInput.Empty(t)));
+                        if(t==779 || t==stop+1)
+                        {
+                            Invalid(seq with{Push=null});
+                            Invalid(seq with{Push=seq.Push! with{Left=seq.Push.Left^1u}});
+                            // After many pinned ticks distinct legal approach lengths
+                            // can converge. Check the one-tick offset at first contact.
+                            if(t==779)Invalid(seq with{Wall=w with{Start=w.Start+1}});
+                            Invalid(seq with{Wall=w with{Start=w.Chord+1}});
+                            if(t==stop+1)Invalid(seq with{Wall=w with{Stop=w.Stop-1}});
+                        }
+                        if(t==stop && route.Hold==320)Reject(()=>sim.Step(s,Input(forward,forward)));
+                        if(t==stop+7 || t==route.Button+1)Reject(()=>sim.Step(s,Input(InputBits.LightPunch)));
+                        if(t==leave+route.Back && route.Back==20)Reject(()=>sim.Step(s,Input(back)));
+                        if(t==route.Button+1)
+                            Invalid(seq with{Last=seq.Last! with{AttackerX=seq.Last.AttackerX^1u}});
+                    }
+                    var before=BattleCheckpoint.Write(s);
+                    live.StepExact(1,_=>keys);
+                    var result=live.LastCommittedStep!;
+                    var replay=frozen.Step(BattleCheckpoint.Read(before),keys);
+                    var after=BattleCheckpoint.Write(result.State);
+                    Check(live.CurrentState==result.State && live.Scheduler.TotalSteps==t+1 &&
+                        after.SequenceEqual(BattleCheckpoint.Write(replay.State)) &&
+                        result.Events.SequenceEqual(replay.Events) &&
+                        result.PublicOpeningRequests!.SequenceEqual(replay.PublicOpeningRequests!) &&
+                        before.SequenceEqual(BattleCheckpoint.Write(s)),"commit or replay");
+                    digest.AppendData(after);
+                    s=result.State;
+                    steps++;
+                    for(int role=0;role<2;role++)
+                    {
+                        var f=s.Fighter(role==0?seat:1-seat);
+                        var h=f.SourceActualNeutralHost!;
+                        var root=h.Root;
+                        var parts=row[8+role].Split(':');
+                        var times=air[role][root.State==191?191:root.Animation];
+                        bool ctrl=h.PublicRound!.Countdown==0 && root.State is 0 or 10 or 12 or 20;
+                        var view=$"{root.State}/{root.PreviousState}/{root.Time}/{root.Animation}/{(ctrl?"true":"false")}/{root.PositionX:x8}/{root.VelocityX:x8}/{f.Health}/{root.Power}/{f.HitstopRemainingFrames}/{root.Facing}/{elem(times,root.AirTime)}/{elem(times,root.AirTime-1)}";
+                        Check(view==parts[0],$"role {role} {view} expected {parts[0]}");
+                        Check(parts[1]==string.Concat(root.Variables.Select((v,j)=>v==0?"":$"{j}={v},")),"bank");
+                    }
+                    var sequence=s.Fighter(seat).SourceActualNeutralHost!.PublicRound!.Cast!.Chain!.Sequence;
+                    var nativePush=log[("PUSH",t)].Select(r=>r[2]);
+                    if(sequence?.Push is {} q && t>=590)
+                    {
+                        uint X(int id)=>s.Fighter(id).SourceActualNeutralHost!.Root.PositionX;
+                        Check(nativePush.Single()==$"56/57/{q.Left:x8}/{q.Right:x8}/{q.Overlap:x8}/{X(0):x8}/{X(1):x8}/0.5/0.5/100/100","push order");
+                        pushes++;
+                    }
+                    else if(t>=590)Check(!nativePush.Any(),"missing push");
+                    if(t==route.Button)
+                    {
+                        var choice=sequence!.Last!;
+                        var gap=log[("RANGE",t)].Single()[2].Split('/');
+                        Check(choice.Frame==t && choice.Attacker==seat && gap[3]==$"{choice.AttackerX:x8}" &&
+                            gap[4]==$"{choice.DefenderX:x8}" &&
+                            log[("CHOICE",t)].Single()[2]==$"{seat+56}/{choice.State}/16","distance and selection");
+                    }
+                    var requests=result.PublicOpeningRequests!;
+                    string sounds=string.Concat(requests.Where(r=>r.Kind=="sound" || r.Aux?.Kind=="commonsound")
+                        .Select(r=>r.Aux is {} cue?$"{r.Seat}/{cue.A}/{cue.B}/{cue.C},":$"{r.Seat}/{r.Group}/{r.Sample}/{r.Channel},"));
+                    Check(row[10]==sounds+"-","sound");
+                    var payments=result.Events.Where(e=>e.Type==BattleEventType.Hit).ToArray();
+                    var writes=result.SourceContactWrites!;
+                    string Format(SourceContactWrite w)=>w.Kind=="touch"
+                        ?$"touch/{(w.Helper?w.ActorId:w.Seat+56)}/{w.Target+56}/{w.Priority}/{w.Value}"
+                        :$"{w.Kind}/{w.Seat+56}/{w.Value}";
+                    Check(writes.SequenceEqual(replay.SourceContactWrites!) &&
+                        writes.Select(Format).SequenceEqual(log[("ORDER",t)].Select(r=>r[2])),"write order");
+                    Check(writes.Where(w=>w.Kind=="damage").Select(w=>(w.Seat,w.Value))
+                        .SequenceEqual(payments.Select(p=>(1-p.SourceFighterId,p.Amount))),"published damage");
+                    paid+=payments.Length;
+                    if(t>=route.Button && payments.Length>0)
+                    {
+                        Check(payments.Single().MoveId=="source-state-"+sequence!.Last!.State,"attack source");
+                        hits++;
+                    }
+                    int limit=1024;
+                    while(rng.State.Seed!=int.Parse(row[4]) && limit-->0)rng.Next();
+                    Check(s.SourceRandom==rng.State,"shared random");
+                }
+                Reject(()=>sim.Step(s,FrameInput.Empty(tick)));
+                if(!log[("ORDER",route.Button+2)].Any())misses++;
+                Check(s.Fighters.All(f=>f.SourceActualNeutralHost!.Root.State==0) || name=="pin","recovery");
+                draws+=rng.State.Draws;
+                Console.WriteLine($"{name} seat={seat} steps={s.Frame} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
+            }
+            catch(Exception e){throw new InvalidDataException($"{name} seat{seat} t{tick}",e);}
+        }
+        if(hits!=10 || misses!=6 || pushes!=714 || paid!=42)throw new InvalidDataException("Incomplete coverage");
+        Console.WriteLine($"Q219 steps={steps} restores={steps} hits={hits} misses={misses} paid={paid} pushes={pushes} draws={draws} negatives={negatives}");
+    }
+}

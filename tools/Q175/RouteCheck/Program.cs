@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool separation=args.Length==22 && args[14]=="--ground-separation";
+bool wall=args.Length==22 && args[14]=="--wall-separation";
+bool separation=wall || args.Length==22 && args[14]=="--ground-separation";
 bool pushRecheck=separation || args.Length==22 && args[14]=="--push-recheck";
 bool runBrake=pushRecheck || args.Length==22 && args[14]=="--run-brake";
 bool activeIntercept=runBrake || args.Length==22 && args[14]=="--active-intercept";
@@ -31,7 +32,7 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan/--active-intercept/--run-brake/--push-recheck/--ground-separation RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept/--third-scan/--active-intercept/--run-brake/--push-recheck/--ground-separation/--wall-separation RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
 var system=reversals?File.ReadAllBytes(args[^2]):[];
 var retreat=walks?File.ReadAllBytes(args[15]):[];
 var airContact=pursuit?File.ReadAllBytes(args[16]):[];
@@ -41,7 +42,9 @@ var interceptSource=intercepts?File.ReadAllBytes(args[19]):[];
 var p=args.SkipLast(intercepts?8:airReplies?7:closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=separation && routes?SourceActualNeutralProgram.ParseGroundSeparationSession(
+    var (a,b)=wall && routes?SourceActualNeutralProgram.ParseWallSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
+        :wall || separation && routes?SourceActualNeutralProgram.ParseGroundSeparationSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
         :separation || pushRecheck && routes?SourceActualNeutralProgram.ParsePushRecheckSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
@@ -248,7 +251,13 @@ static int Code(InputBits x)=>x switch
     InputBits.Down|InputBits.Left=>6,InputBits.Down|InputBits.Right=>10,_=>0
 };
 
-var (oldSubject,_)=SourceActualNeutralProgram.ParseLaunchSession(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10]);
+if(wall)
+{
+    WallCases.Run(args[^1],Load,Keys,air,Elem,Code,Alter);
+    return;
+}
+
+var (oldSubject,_)= SourceActualNeutralProgram.ParseLaunchSession(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10]);
 var (_,newPeer)=SourceActualNeutralProgram.ParseLaunchRoutes(p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11]);
 Reject(()=>BattleSimulation.ForActualMixedSession(oldSubject,newPeer,new(-600,600,0,34)));
 p[11][^2]^=1;

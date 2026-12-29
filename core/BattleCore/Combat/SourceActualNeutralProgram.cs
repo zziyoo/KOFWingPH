@@ -90,7 +90,8 @@ public sealed partial class SourceActualNeutralProgram
     private int[] _attackDurations=[];
     private int _activationTick,_hitSite,_juggle,_priority;
     private const string AnimationSource="6ad177a0286b2b432af76c08f688e7747e1ac53548a0dff70887d959defa7bd2";
-    private int Duration(int a)=>_standingGuard!=null && a is >=120 and <=151?
+    private int Duration(int a)=>HasWallWalk && !HasQuietSource && a is 10 or 12?
+        _launch!.Low!.Durations[a]:_standingGuard!=null && a is >=120 and <=151?
         _contactAir[a].Durations.Sum():a==AttackState&&HasNormalAttack?_attackDurations.Sum():_ownedMotion?.Duration(a)??_walk.Duration(a);
     internal string Owner=>_owner;
     static uint Bits(float x)=>BitConverter.SingleToUInt32Bits(x);
@@ -382,7 +383,7 @@ public sealed partial class SourceActualNeutralProgram
     }
     private SourceActualNeutralFrame ActRoot(SourceActualNeutralFrame f,SourceActualNeutralFrame enemy,HashSet<string> input,int seat,int frame,
         SourceActualHit? pending,int enemyFront,SourceRandomFrame random,ActualRunTrace trace,SourceActualNeutralProgram? foreignAttacker=null,
-        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null,LaunchPass? launch=null,SprintPass? sprint=null)
+        OwnedOpponent? ownedOpponent=null,RoundPass? battle=null,ForeignHitPass? incoming=null,ForeignOpeningPass? prelude=null,EntryPass? entry=null,CastPass? cast=null,LaunchPass? launch=null,SprintPass? sprint=null,bool wallSlot=false)
     {
         var owned=HasOwnedRoot && battle==null ? new OwnedPass(this,f,enemy,ownedOpponent,seat,frame,trace) : null;
         var body=this;
@@ -414,6 +415,16 @@ public sealed partial class SourceActualNeutralProgram
                     if(key=="movetype")return MoveType(f);
                     if(key=="animtime" && f.Animation>=5000)return (float)_hitBody!.SourceAnimTime(f.Animation,f.AirTime);
                 }
+            }
+            // Prepare changes StateNo before -1. The posture belongs to
+            // the incoming body until StateDef initialization in this slot.
+            if(HasWallWalk && HasQuietSource && kind=="symbol" && key=="p2statetype" && enemy.Animation==10)
+                return "C";
+            if(wallSlot && kind=="symbol")
+            {
+                if(key=="statetype" && f.Animation==10)return "C";
+                if(key=="animtime" && f.Animation is 10 or 12)
+                    return (float)(f.AirTime-_launch!.Low!.Durations[f.Animation]);
             }
             if(launch!=null && launch.Resolve(kind!,key!,a,Eval,f,enemy) is {} result)return result;
             if(cast!=null && cast.Resolve(kind!,key!,a,f,enemy) is {} castValue)return castValue;
@@ -682,6 +693,8 @@ public sealed partial class SourceActualNeutralProgram
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-3);
         Run(-2);
         if((battle??prelude?.Round)?.Borrowed!=true)Run(-1);
+        if(wallSlot && f.State is 10 or 12 &&
+           RunPosture(ref f,Eval,_launch!.Low!.Posture,true,trace))return f;
         if(sprint!=null && sprint.Execute(ref f))return f;
         if(f.State==600 && f.ContactFreeze>0 && f.Pursuit?.Run?.Impact!=null)
             return f with{ContactFreeze=f.ContactFreeze-1};
@@ -803,7 +816,7 @@ public sealed partial class SourceActualNeutralProgram
             if(step.Reaction.ReturnState!=null)throw new ArgumentException("Unproved actual return route.");
             return f with{State=r.State,PreviousState=r.State==f.State?f.PreviousState:f.State,
                 Time=r.Time,Animation=r.Animation,AirTime=r.ControlTick,VelocityX=r.VelocityX,
-                PositionX=SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
+                PositionX=foreignAttacker?.Pinned(hit)==true?ScreenX(SourceFloat32.Add(f.PositionX,worldDx)):SourceFloat32.Add(f.PositionX,worldDx),Power=Math.Min(3000,PriorPower(f)+hit.ReceivePower+(hit.Origin?.Mutual==true?_attackPower:0)),Hit=hit with{Clock=step.After,Paid=true}};
         }
         void ApplyQuietStand()
         {
@@ -841,6 +854,7 @@ public sealed partial class SourceActualNeutralProgram
         int clock=f.AirTime>=body.Duration(f.Animation)?(f.Animation==body.AttackState?0:_walk.LoopStartTick(f.Animation)??0):f.AirTime;
         var world=f.Facing==1?motion.LocalDisplacementX:SourceFloat32.Negate(motion.LocalDisplacementX);
         f=f with{Time=checked(f.Time+1),AirTime=clock+1,PositionX=SourceFloat32.Add(f.PositionX,world),VelocityX=motion.VelocityAfterX};
+        if(wallSlot)f=f with{PositionX=ScreenX(f.PositionX)};
         if(prelude?.Round==null||f.Attack==null)Validate(f);
         return f;
     }

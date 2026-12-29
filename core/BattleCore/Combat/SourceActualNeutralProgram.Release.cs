@@ -73,10 +73,10 @@ public sealed partial class SourceActualNeutralProgram
                host.Frame-host.Punch.LastPressFrame<=AfterPunchWindow)
             throw new ArgumentException("Inconsistent walk release.");
         var receipt=new SourceWalkRelease(forward,back,f.Time,f.VelocityX,null);
-        return receipt with{Command=ReleaseCommand(receipt,host.Frame)};
+        return receipt with{Command=ReleaseCommand(receipt,host.Frame,host.PublicRound.Cast.Chain?.Sequence?.Wall)};
     }
 
-    private string? ReleaseCommand(SourceWalkRelease edge,int frame)
+    private string? ReleaseCommand(SourceWalkRelease edge,int frame,SourceWallWalk? wall=null)
     {
         int last=Math.Max(edge.Forward,edge.Back);
         int delay=frame-1-last;
@@ -85,7 +85,12 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Invalid release age.");
         if(delay>SourceWalkRelease.CoastLimit)
         {
-            if(edge.VelocityX!=0 || !IsolatedPunch(frame,edge.Forward,edge.Back))
+            // One certified held Forward, then only neutral samples. There
+            // is no second edge for FF and the opposing key has expired.
+            bool isolated=HasWallWalk && HasQuietSource && wall is {Stop:>=0,Back:-1} &&
+                edge.Forward==wall.Stop-1 && edge.Back<wall.Start && WallButtonRest(delay) &&
+                _horizontalX.All(c=>c.Back && frame-edge.Back>c.Ticks);
+            if(edge.VelocityX!=0 || !isolated && !IsolatedPunch(frame,edge.Forward,edge.Back))
                 throw new ArgumentException("Unproved delayed button.");
             return null;
         }

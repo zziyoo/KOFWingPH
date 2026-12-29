@@ -36,6 +36,7 @@ public sealed partial class SourceActualNeutralProgram
         // The two owners have different AIR clocks for actions 10, 11 and 12.
         internal readonly Dictionary<int,int> Durations=[];
         internal readonly Dictionary<int,JsonElement> Posture=[];
+        internal readonly Dictionary<int,ContactAir> PostureAir=[];
         internal LowLibrary(LaunchLibrary lib,JsonElement d,JsonElement session)
         {
             Site=d.GetProperty("site").GetInt32();
@@ -56,7 +57,12 @@ public sealed partial class SourceActualNeutralProgram
             {
                 int id=air.GetProperty("action").GetInt32();
                 var times=air.GetProperty("durations").Deserialize<int[]>()!;
-                if(Posture.ContainsKey(id)){Durations.Add(id,times.Sum());continue;}
+                if(Posture.ContainsKey(id))
+                {
+                    Durations.Add(id,times.Sum());
+                    PostureAir.Add(id,new(times,Boxes("attack"),Boxes("hurt")));
+                    continue;
+                }
                 if(id==guard.GetProperty("spark").GetInt32())
                 {
                     if(!lib.Air[id].Durations.SequenceEqual(times))throw new ArgumentException("Guard spark drift.");

@@ -36,7 +36,8 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasGroundSeparation!=second.HasGroundSeparation ||
+        if(first.HasWallWalk!=second.HasWallWalk ||
+           first.HasGroundSeparation!=second.HasGroundSeparation ||
            first.HasPushRecheck!=second.HasPushRecheck ||
            first.HasRunBrake!=second.HasRunBrake ||
            first.HasActiveIntercept!=second.HasActiveIntercept || first.HasThirdScan!=second.HasThirdScan || first.HasWalkIntercept!=second.HasWalkIntercept || first.HasRunWhiff!=second.HasRunWhiff || first.HasAirBrake!=second.HasAirBrake || first.HasAirPush!=second.HasAirPush || first.HasAirIntercept!=second.HasAirIntercept || first.HasAirReply!=second.HasAirReply || first.HasPursuitChoices!=second.HasPursuitChoices || first.HasPursuit!=second.HasPursuit || first.HasNeutralRetreat!=second.HasNeutralRetreat || first.HasGuardMotion!=second.HasGuardMotion || first.HasGuardWalk!=second.HasGuardWalk || first.HasGuardRetake!=second.HasGuardRetake || first.HasGuardStart!=second.HasGuardStart || first.HasContactRelease!=second.HasContactRelease || first.HasStandingReversal!=second.HasStandingReversal || first.HasReversal!=second.HasReversal || first.HasGuardEdges!=second.HasGuardEdges || first.HasLowNormal!=second.HasLowNormal || first.HasCrouchExit!=second.HasCrouchExit || first.HasRoutes!=second.HasRoutes || first.HasLaunch!=second.HasLaunch || first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
@@ -108,7 +109,12 @@ public sealed partial class BattleSimulation
         {
             margin=Math.Max(11,margin);margin2=Math.Max(11,margin2);
         }
-        // Retain native coordinates. Wall and camera responses remain unlinked.
+        // Only the sampled, source-bound withdrawal can pin a receiver.
+        if(source.HasWallWalk && cast?.Chain?.Sequence?.Wall is {Start:>=0})
+        {
+            if(source.HasQuietSource)margin2=0;
+            else margin=0;
+        }
         float minimum=_actualNeutralSecond!=null?(_mixedContact?source.MixedGap(a):240):source.MinimumActualGap;
         // Minimum observed only during the parent's remaining slide against
         // a shaking target. Never relax standing attack or walk geometry.
@@ -197,7 +203,8 @@ public sealed partial class BattleSimulation
             throw new ArgumentException("Opening slot or seat drift.");
         var ongoing=opening?.Cast?.Chain?.Sequence?.Launch;
         var neutral=opening?.Cast?.Chain?.Sequence?.Neutral;
-        if((opening?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)!=source.HasGroundSeparation ||
+        if((opening?.Cast?.Chain?.Sequence?.CanWallWalk==true)!=source.HasWallWalk ||
+           (opening?.Cast?.Chain?.Sequence?.CanGroundSeparation==true)!=source.HasGroundSeparation ||
            (opening?.Cast?.Chain?.Sequence?.CanPushRecheck==true)!=source.HasPushRecheck ||
            (opening?.Cast?.Chain?.Sequence?.CanRunBrake==true)!=source.HasRunBrake ||
            (opening?.Cast?.Chain?.Sequence?.CanActiveIntercept==true)!=source.HasActiveIntercept ||
@@ -251,6 +258,19 @@ public sealed partial class BattleSimulation
         if((opening?.Cast?.Chain?.Sequence?.Release==true)!=source.HasRelease || (opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         if(opening?.Cast is {Chain:not null} repeated)
             source.ValidateRecast(second,repeated,a,b);
+        bool wallChord=false;
+        if(source.HasWallWalk && opening?.Cast is {AfterRise:true} active)
+        {
+            var updated=source.SampleWall(second,active,a,b,input);
+            opening=opening with{Cast=updated};
+            wallChord=updated.Chain!.Sequence!.Wall?.Chord==input.Frame;
+            if(wallChord)
+            {
+                leftKey&=~InputBits.Down;
+                rightKey&=~InputBits.Down;
+            }
+        }
+        bool wall=opening?.Cast?.Chain?.Sequence?.Wall!=null;
         if(source.HasGroundSeparation && opening?.Cast is {} previous && neutral is {End:>=0})
             opening=opening with{Cast=source.SampleWithdrawal(previous,a.Root,b.Root,input)};
         if(a.Root.CompletedLaunch!=null && (leftKey==InputBits.Left || rightKey==InputBits.Right) &&
@@ -273,8 +293,8 @@ public sealed partial class BattleSimulation
         }
         if(!entering && !casting && ongoing==null)
         {
-            if(!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && (neutral?.Dash!=null || a.Root.Pursuit?.LivePose!=null)))source.Validate(a.Root);
-            if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && (neutral?.Dash!=null || b.Root.Pursuit?.LivePose!=null)))second.Validate(b.Root);
+            if(!(wall && a.Root.State is 10 or 12) && (!_mixedPayment||a.Root.Hit==null && a.Root.Block==null && !(a.QuietSource && (neutral?.Dash!=null || a.Root.Pursuit?.LivePose!=null))))source.Validate(a.Root);
+            if(!(wall && b.Root.State is 10 or 12) && (!_mixedPayment||b.Root.Hit==null && b.Root.Block==null && !(b.QuietSource && (neutral?.Dash!=null || b.Root.Pursuit?.LivePose!=null))))second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
         var leftMotion=source.GuardButton(a)?null:source.ReleaseEdge(a,input.Player1);
@@ -289,6 +309,11 @@ public sealed partial class BattleSimulation
         }
         var p1=ActualHorizontal(source,a,casting?0:leftKey,state.Frame,leftMotion,down);
         var p2=ActualHorizontal(second,b,casting?0:rightKey,state.Frame,rightMotion,down);
+        if(wallChord)
+        {
+            if(a.QuietSource)p2.Commands=[..p2.Commands,"holddown"];
+            else p1.Commands=[..p1.Commands,"holddown"];
+        }
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
         var cast=opening?.Cast;
@@ -297,7 +322,7 @@ public sealed partial class BattleSimulation
             :neutral is {End:-1}?SourceActualNeutralProgram.StepNeutralMotion(source,second,pair,p1.Commands,p2.Commands,ref cast,motion)
             :casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
-            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion):source.Step(pair,p1.Commands,p2.Commands);
+            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion,opening?.Cast?.Chain?.Sequence?.Wall):source.Step(pair,p1.Commands,p2.Commands);
         if(source.HasCastSession && !launching)
             stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast,motion);
         if(source.HasLowNormal)

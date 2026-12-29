@@ -17,6 +17,9 @@ public sealed record SourceNormalChoice(int Frame,int Attacker,int State,uint At
     public SourceWalkRelease? Motion {get;init;}
 }
 
+/// <summary>Physical samples since a simultaneous Down and X from idle.</summary>
+public sealed record SourceWallWalk(int Chord,int Start=-1,int Stop=-1,int Back=-1,int Lift=-1);
+
 public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBodyPush? Push=null)
 {
     internal const int ReleaseContacts=6;
@@ -74,6 +77,10 @@ public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBo
     public bool CanPushRecheck {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool CanGroundSeparation {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CanWallWalk {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceWallWalk? Wall {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public SourceBackRun? Withdrawal {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -110,7 +117,8 @@ public sealed partial record SourceRecast
            Sequence.CanContactRelease && !Sequence.CanStandReverse ||
            !Sequence.CanContactRelease && (approach?.BackStep==true || approach?.GuardSample!=null))
             throw new ArgumentException("Foreign contact guard receipt.");
-        if(Sequence.CanGroundSeparation && !Sequence.CanPushRecheck ||
+        if(Sequence.CanWallWalk && !Sequence.CanGroundSeparation ||
+           Sequence.CanGroundSeparation && !Sequence.CanPushRecheck ||
            Sequence.CanPushRecheck && !Sequence.CanRunBrake ||
            Sequence.CanRunBrake && !Sequence.CanActiveIntercept ||
            Sequence.CanActiveIntercept && !Sequence.CanThirdScan ||
@@ -168,6 +176,14 @@ public sealed partial record SourceRecast
         }
         if(Sequence.CanChangeGuard && !Sequence.CanLow || Sequence.CanLow && !Sequence.CanExit || Sequence.CanExit && !Sequence.CanRoute || Sequence.CanRoute && !Sequence.CanLaunch || Sequence.CanLaunch && !Sequence.Release || Sequence.Launch!=null && !Sequence.CanLaunch)
             throw new ArgumentException("Unbound directional follow-up.");
+        if(Sequence.Wall is {} wall)
+        {
+            if(!Sequence.CanWallWalk || Sequence.Neutral!=null || Sequence.Withdrawal!=null || launch!=null ||
+               Ready<0 || wall.Chord<=Ready || wall.Chord>=h.Frame || Sequence.Last==null ||
+               Sequence.Last.Earlier?.Earlier!=null || !h.QuietSource && lastButton!=-1)
+                throw new ArgumentException("Unbound screen walk receipt.");
+            if(!h.QuietSource)lastButton=wall.Chord;
+        }
         if(Sequence.Launch is {} q && !h.QuietSource)
         {
             if(lastButton!=-1 || q.Motion.Forward!=h.LastForwardFrame || q.Motion.Back!=h.LastBackFrame)

@@ -74,46 +74,8 @@ public sealed partial class SourceActualNeutralProgram
         }
 
         private bool PostureBody(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,
-            Dictionary<int,JsonElement>? local=null)
-        {
-            int state=f.State;
-            if(f.Time==0)
-            {
-                f=f with{Animation=state,AirTime=0};
-                trace.animWrites++;
-            }
-            foreach(var c in (local??lib.Routes!.Posture)[state].EnumerateArray())
-            {
-                trace.sites++;
-                if((float)eval(c.GetProperty("trigger"))==0)continue;
-                var effect=c.GetProperty("effect");
-                int Value()=>(int)(float)eval(effect.GetProperty("value"));
-                switch(c.GetProperty("kind").GetString())
-                {
-                    case "velmul" when local!=null && state==10:
-                        f=f with{VelocityX=Bits(F(f.VelocityX)*(float)eval(effect.GetProperty("x")))};
-                        break;
-                    case "velset":
-                        f=f with{VelocityX=Bits((float)eval(effect.GetProperty("x")))};
-                        break;
-                    case "changeanim":
-                        int action=Value();
-                        if(action!=state)throw new ArgumentException("Unlinked idle animation.");
-                        f=f with{Animation=action,AirTime=0};
-                        trace.animWrites++;
-                        break;
-                    case "changestate":
-                        int next=Value();
-                        if(state!=12 || next!=0)throw new ArgumentException("Unproved rise transfer.");
-                        Transfer(ref f,next);
-                        return false; // execute the receiver's actual standing body
-                    default:throw new ArgumentException("Unknown posture controller.");
-                }
-            }
-            if(f.VelocityX!=0)throw new ArgumentException("Moving crouch physics is not linked.");
-            f=f with{Time=f.Time+1,AirTime=f.AirTime+1};
-            return true;
-        }
+            Dictionary<int,JsonElement>? local=null)=>
+            RunPosture(ref f,eval,local??lib.Routes!.Posture,local!=null,trace);
 
         private void ValidateExit(SourceActualNeutralFrame a,SourceActualNeutralFrame d)
         {
@@ -172,5 +134,48 @@ public sealed partial class SourceActualNeutralProgram
                 throw new ArgumentException("Incomplete posture retirement.");
             ValidateExitEdges(Route.End);
         }
+    }
+
+    private static bool RunPosture(ref SourceActualNeutralFrame f,Func<JsonElement,object> eval,
+        Dictionary<int,JsonElement> controllers,bool low,ActualRunTrace trace)
+    {
+        int state=f.State;
+        if(f.Time==0)
+        {
+            f=f with{Animation=state,AirTime=0};
+            trace.animWrites++;
+        }
+        foreach(var c in controllers[state].EnumerateArray())
+        {
+            trace.sites++;
+            if((float)eval(c.GetProperty("trigger"))==0)continue;
+            var effect=c.GetProperty("effect");
+            int Value()=>(int)(float)eval(effect.GetProperty("value"));
+            switch(c.GetProperty("kind").GetString())
+            {
+                case "velmul" when low && state==10:
+                    f=f with{VelocityX=Bits(F(f.VelocityX)*(float)eval(effect.GetProperty("x")))};
+                    break;
+                case "velset":
+                    f=f with{VelocityX=Bits((float)eval(effect.GetProperty("x")))};
+                    break;
+                case "changeanim":
+                    int action=Value();
+                    if(action!=state)throw new ArgumentException("Unlinked idle animation.");
+                    f=f with{Animation=action,AirTime=0};
+                    trace.animWrites++;
+                    break;
+                case "changestate":
+                    int next=Value();
+                    if(state!=12 || next!=0)throw new ArgumentException("Unproved rise transfer.");
+                    f=f with{State=next,PreviousState=f.State,Time=0};
+                    trace.transfers++;
+                    return false; // execute the receiver's actual standing body
+                default:throw new ArgumentException("Unknown posture controller.");
+            }
+        }
+        if(f.VelocityX!=0)throw new ArgumentException("Moving crouch physics is not linked.");
+        f=f with{Time=f.Time+1,AirTime=f.AirTime+1};
+        return true;
     }
 }

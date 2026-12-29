@@ -11,7 +11,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Mixed neutral requires distinct source-certified walk owners.");
     }
     internal static SourceActualNeutralStep StepMixedNeutral(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
-        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null)
+        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null,SourceWallWalk? wall=null)
     {
         RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
         // A same-action body push is recomputed from both pre-push
@@ -23,7 +23,7 @@ public sealed partial class SourceActualNeutralProgram
             return pushed && first.HasRoutes && left.CompletedLaunch!=null
                 ?MathF.BitDecrement(MathF.BitDecrement(gap)):gap;
         }
-        if(pair.Frame<0||pair.Frame>=(session?(pair.P1.CompletedLaunch!=null?SourceLaunch.RouteLimit:first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
+        if(pair.Frame<0||pair.Frame>=(session?(pair.P1.CompletedLaunch!=null || wall!=null?SourceLaunch.RouteLimit:first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
             F(pair.P2.PositionX)-F(pair.P1.PositionX)<Gap(pair.P1,true))throw new ArgumentException("Unproved mixed neutral frame or separation.");
         var x=p1Commands.ToHashSet(StringComparer.Ordinal);var y=p2Commands.ToHashSet(StringComparer.Ordinal);
         if(first.HasCastSession && (pair.P1.Block!=null || pair.P2.Block!=null ||
@@ -45,6 +45,13 @@ public sealed partial class SourceActualNeutralProgram
         if(payment&&(pair.P1.Hit!=null||pair.P2.Hit!=null))return PayMixedContact(first,second,pair,x,y,recovery,session);
         void Check(SourceActualNeutralProgram p,SourceActualNeutralFrame f,HashSet<string> cmd)
         {
+            if(wall!=null && !p.HasQuietSource && (pair.Frame==wall.Chord || f.State is 10 or 12))
+            {
+                if(!p.HasWallWalk || (pair.Frame==wall.Chord
+                    ? !cmd.SetEquals([p.AttackEdge,p.AttackHold,"holddown"])
+                    : cmd.Count!=0))throw new ArgumentException("Invalid posture sample.");
+                return;
+            }
             p.Validate(f);
             bool accepts=motion?.Command is {} name && cmd.Contains(p.AttackEdge) && p.HasRelease &&
                 cmd.SetEquals(new[]{p.AttackEdge,p.AttackHold,name});
@@ -66,13 +73,20 @@ public sealed partial class SourceActualNeutralProgram
             if(aActive&&bActive&&!counter&&!first.HasContinuous||motion==null&&(aActive||bActive)&&(pair.P1.State==20||pair.P2.State==20||contact&&(F(pair.P1.VelocityX)!=0||F(pair.P2.VelocityX)!=0)||x.Concat(y).Any(s=>s is "holdfwd" or "holdback")))
                 throw new ArgumentException("Unproved competing mixed attack or movement.");
         }
-        var a=first.Prepare(pair.P1,x);var b=second.Prepare(pair.P2,y);
+        SourceActualNeutralFrame PrepareSlot(SourceActualNeutralProgram owner,SourceActualNeutralFrame f,HashSet<string> keys)
+        {
+            if(wall==null || owner.HasQuietSource)return owner.Prepare(f,keys);
+            if(wall.Chord==pair.Frame)return f with{State=10,PreviousState=0,Time=0};
+            if(f.State==10)return f with{State=12,PreviousState=10,Time=0};
+            return f.State==12?f:owner.Prepare(f,keys);
+        }
+        var a=PrepareSlot(first,pair.P1,x);var b=PrepareSlot(second,pair.P2,y);
         var random=new SourceRandomFrame(pair.Random);var trace=new ActualRunTrace();
         bool reverse=first.HasPublicEntry && RootPriority(pair.P2)>RootPriority(pair.P1);
-        if(reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
-        a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace);
-        if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace);
-        var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;
+        if(reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace,wallSlot:wall!=null && !second.HasQuietSource);
+        a=first.ActRoot(a,b,x,0,pair.Frame,null,second.SourceFront,random,trace,wallSlot:wall!=null && !first.HasQuietSource);
+        if(!reverse)b=second.ActRoot(b,a,y,1,pair.Frame,null,first.SourceFront,random,trace,wallSlot:wall!=null && !second.HasQuietSource);
+        var push=first.HasReselect?ResolvePush(first,second,ref a,ref b,wall!=null):null;
         // A prior symmetric push can leave rounded edges exactly equal
         // while the centre difference remains two ULPs below their sum.
         bool touching=TouchingFronts(first,second,a,b);
@@ -88,7 +102,7 @@ public sealed partial class SourceActualNeutralProgram
             !IsStartupCounter(first,second,a,b,pair.Frame))
             return ResolveCompetition(first,second,pair,a,b,random,trace);
         // A resolved neutral push has no active HitDef on either root.
-        bool walkingPush=first.HasRoutes && a.CompletedLaunch!=null && push!=null &&
+        bool walkingPush=first.HasRoutes && (a.CompletedLaunch!=null || first.HasWallWalk) && push!=null &&
             a.Attack==null && b.Attack==null;
         var collision=contact && !walkingPush?FindMixedContact(first,second,a,b,pair.Frame):null;
         if(a.Attack!=null && b.Attack!=null && collision==null)
@@ -148,7 +162,7 @@ public sealed partial class SourceActualNeutralProgram
             int n=hit.Clock.ActiveTicks,elapsed=Math.Min(n,owner._pause-1),contactTick=owner._attackDurations.Take(c.AttackElement-1).Sum();
             int bodyTime=contactTick+1+n-elapsed;bool done=bodyTime>owner.Duration(owner.AttackState);
             if(pair.Frame!=c.Frame+1+n||attacker.ContactFreeze!=owner._pause-1-elapsed||
-                attacker.Power!=PriorPower(attacker)+(hit.Paid?owner._attackPower:0)||attacker.PositionX!=origin.AttackerX||attacker.VelocityX!=0||
+                attacker.Power!=PriorPower(attacker)+(hit.Paid?owner._attackPower:0)||attacker.PositionX!=owner.RecoilX(hit,n)||attacker.VelocityX!=0||
                 attacker.State!=(done?0:owner.AttackState)||attacker.Time!=(done?bodyTime-owner.Duration(owner.AttackState):bodyTime)||
                 (!done&&(attacker.Attack?.EntryFrame!=c.Frame-contactTick||attacker.Attack.ActivatedFrame!=c.Frame-contactTick+owner._activationTick||attacker.AirTime!=bodyTime))||
                 (done&&attacker.PreviousState!=owner.AttackState))
@@ -176,6 +190,12 @@ public sealed partial class SourceActualNeutralProgram
         if(reverse)b=RunSecond();
         a=first.ActRoot(a,b,x,0,pair.Frame,hit,second.SourceFront,random,trace,c.Defender==0?owner:null);
         if(!reverse)b=RunSecond();
+        if(owner.Pinned(hit))
+        {
+            var moved=owner.RecoilX(hit,hit.Clock.ActiveTicks+1);
+            if(c.Attacker==0)a=a with{PositionX=moved};
+            else b=b with{PositionX=moved};
+        }
         var afterA=c.Attacker==0?a:b;var afterD=c.Defender==0?a:b;
         owner.Validate(afterA);ValidateMixedReceiver(owner,receiver,afterD);
         if(afterA.Power!=PriorPower(afterA)+owner._attackPower||afterD.Hit is not {Paid:true}||
@@ -277,7 +297,7 @@ public sealed partial class SourceActualNeutralProgram
         if(terminal)
         {
             owner.Validate(a);ValidateMixedReceiver(owner,receiver,d);
-            if(d.Hit!=hit||a.Hit!=null||a.State!=0||a.PreviousState!=owner.AttackState||a.VelocityX!=0||a.PositionX!=origin.AttackerX||a.ContactFreeze!=0||
+            if(d.Hit!=hit||a.Hit!=null||a.State!=0||a.PreviousState!=owner.AttackState||a.VelocityX!=0||a.PositionX!=owner.RecoilX(hit,hit.Clock.ActiveTicks)||a.ContactFreeze!=0||
                 pair.Frame!=c.Frame+2+hit.Clock.ActiveTicks||a.Time!=tick+1+hit.Clock.ActiveTicks-(owner._pause-1)+1-owner.Duration(owner.AttackState))
                 throw new ArgumentException("Mixed terminal retirement clock drift.");
         }

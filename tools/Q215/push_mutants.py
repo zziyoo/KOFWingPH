@@ -9,9 +9,9 @@ from kill_mutants import exercise
 # displacement, interval proof or predicate used by the new host.
 EDITS=(
     ('lose release push','ff-slide',750,'Mixed',
-     'var push=first.HasReselect?ResolvePush(first,second,ref a,ref b):null;',
+     'var push=first.HasReselect?ResolvePush(first,second,ref a,ref b,wall!=null):null;',
      'var push=first.HasReselect && !(first.HasPushRecheck && a.Pursuit?.Run!=null && '
-     'a.State==0 && a.PreviousState==20)?ResolvePush(first,second,ref a,ref b):null;'),
+     'a.State==0 && a.PreviousState==20)?ResolvePush(first,second,ref a,ref b,wall!=null):null;'),
     ('unequal share','ff-crowd',747,'Close',
      'float delta=overlap*0.5f;',
      'float delta=overlap*(left.HasPushRecheck && a.Pursuit?.Run!=null?0.4f:0.5f);'),

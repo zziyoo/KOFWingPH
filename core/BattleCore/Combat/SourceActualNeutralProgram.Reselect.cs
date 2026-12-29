@@ -46,10 +46,10 @@ public sealed partial class SourceActualNeutralProgram
         {
             var x=a with{PositionX=push.Left};
             var y=b with{PositionX=push.Right};
-            if(ResolvePush(left,right,ref x,ref y)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
+            if(ResolvePush(left,right,ref x,ref y,sequence.Wall!=null)!=push || x.PositionX!=a.PositionX || y.PositionX!=b.PositionX)
                 throw new ArgumentException("Displaced walk push.");
         }
-        int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame);
+        int count=CheckSelections(left,right,a,b,sequence.Last!,keys.Frame,sequence.Wall);
         bool l=keys.Player1==InputBits.LightPunch;
         bool r=keys.Player2==InputBits.LightPunch;
         var latest=sequence.Last!;
@@ -160,7 +160,7 @@ public sealed partial class SourceActualNeutralProgram
     // Match each press with at most one actual contact. Misses must have no
     // overlap on any elapsed active element against the original idle clock.
     private static int CheckSelections(SourceActualNeutralProgram left,SourceActualNeutralProgram right,
-        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame)
+        SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame,SourceWallWalk? wall=null)
     {
         if((a.Session?.Count??0)>left.MixedLimit || (b.Session?.Count??0)>left.MixedLimit)
             throw new ArgumentException("Standing receipt limit.");
@@ -189,7 +189,7 @@ public sealed partial class SourceActualNeutralProgram
                Math.Abs(F(entry.DefenderX))>600 || Math.Abs(F(entry.AttackerX))>600)
                 throw new ArgumentException("Wrong source selection.");
             if(entry.Motion is {} edge && (!owner.HasRelease ||
-                edge.Command!=owner.ReleaseCommand(edge,entry.Frame)))
+                edge.Command!=owner.ReleaseCommand(edge,entry.Frame,wall)))
                 throw new ArgumentException("Stale movement command.");
             int start=entry.Frame;
             if(a.CompletedLaunch is {Route: {} receipt} episode && receipt.Reversal?.Entry==start &&
