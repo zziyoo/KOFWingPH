@@ -8,7 +8,7 @@ import re
 from .expressions import Expr,evaluate,ExpressionError,is_attr_comparison
 from .source_ir import selected_state
 from .state200 import Section,collision_boxes
-from .combat import fields,command,rectangle,frac
+from .combat import fields,command,rectangle,frac,contact_group
 
 def ast_document(doc):
     return Expr(doc['kind'],doc['value'],tuple(ast_document(a) for a in doc['args']))
@@ -375,7 +375,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 item.update(bufferLifetimeFrames=ordered['buffer']-1,priority=ordered['priority'])
             if i:item['aliasOf']=command_id
             fighter['commands'].append(item)
-        controllers=[];hitdefs={};sounds=[];terminal=None;zero_attack_dist=False
+        controllers=[];hitdefs={};contact_groups={};sounds=[];terminal=None;zero_attack_dist=False
         for index,c in enumerate(state['controllers']):
             file=c['file'];line=c['line'];row=fields(Section(c['title'],line,c['entries']));kind=c['type']
             if c['condition'] is None:raise ValueError('body controller has an unparsed condition')
@@ -465,7 +465,11 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if not row.get('attr','').strip():
                     if set(row)-common-{'attr'}:raise ValueError('disabled HitDef cannot discard additional fields')
                     values={'disable':constant(1).document()}
-                else:hitdefs[index]=row
+                else:
+                    # Assign while diagnostics still point at this HitDef. All its boxes
+                    # share one group, even across MoveHitReset.
+                    contact_groups[index]=contact_group(len(hitdefs))
+                    hitdefs[index]=row
             elif kind=='playsnd':
                 if pause:raise ValueError('paused sound replay requires event-clock lowering')
                 boundary={**constants,'time':total,'animtime':0,'anim':action_id,'stateno':entry_state,
@@ -502,7 +506,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
                 if fires!=[total]:raise ValueError('source exit is not exactly the native animation terminal')
                 terminal=integer(row['value']);kind='null';condition=constant(0)
             elif kind=='movehitreset':
-                # 接触纪元重置：源语义「重置本招式的命中标志」，允许下一次接触重新结算。
+                # 接触纪元重置：清除命中标志，允许尚未消费的组结算。
                 allowed=set()
                 if pause:raise ValueError('paused contact reset needs an explicit contact policy')
             elif kind!='null':raise ValueError('unmapped body controller: '+kind)
@@ -519,12 +523,7 @@ def compile_battle_profile(ir,air,policy,profile,entry_state,fighter_id,visual_i
         if terminal is None:raise ValueError('source action lacks a proved native terminal')
         clock_contexts=[{'time':t,'animtime':t-total,'anim':action_id,'stateno':entry_state,
             **{f'animelemtime({i+1})':t-start for i,start in enumerate(starts)}} for t in range(total+1)]
-        # 接触实例身份：每个非空 HitDef 载荷占用一个独立接触组（1..32）。
-        # 同一接触组在同一攻击实例内只结算一次；MoveHitReset 推进接触纪元，
-        # 表示一次明确的重新发动（等价原引擎「重置命中标志」）。
         payload_order=sorted(hitdefs)
-        if len(payload_order)>32:raise ValueError('too many HitDef payloads for the 32 contact-group identity')
-        contact_groups={index:position+1 for position,index in enumerate(payload_order)}
         boxes={k:collision_boxes(action,k,normalize_edges=True) for k in (1,2)}
         ticks={t for t,i in enumerate(flat) if boxes[1][i]}
         if not ticks or not hitdefs:raise ValueError('ordinary attack needs original HitDef and AIR attack boxes')
