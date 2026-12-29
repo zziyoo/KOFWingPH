@@ -83,6 +83,30 @@ public sealed class EdgeTests
     }
 
     [Fact]
+    public void LaunchCreditConservesVerifiedRewardWithoutUpdatingThePolicy()
+    {
+        var model = new EdgeModel();
+        var before = EdgeFile.Encode(model);
+        var audit = new Curriculum();
+        foreach (var id in EdgePlan.Fighters)
+        {
+            var f = EdgePlan.Lesson(0, id, 0);
+            var (game, events) = EdgeArena.Play(f, "curriculum", model, epsilon: 45);
+            var blocks = audit.Read(model, f, 45, game, events);
+            var expected = game.Reinforcement(f.Seat)
+                .Sum(t => t.Dealt - t.Taken + 100 * t.RoundResult + 200 * t.MatchResult);
+            Assert.Equal(expected, blocks.Sum(b => b.Reward));
+            Assert.Equal(game.Result.Rounds, blocks.Count(b => b.Terminal));
+            Assert.All(blocks, b => Assert.NotEqual(0, b.Mask & (1 << b.Choice)));
+        }
+        Assert.True(audit.Transferred > 0);
+        Assert.Equal(audit.AcrossBlocks, 2 * audit.Transferred);
+        Assert.True(audit.MaxDelay >= 6);
+        Assert.Equal(0, audit.UnlinkedDamage);
+        Assert.Equal(before, EdgeFile.Encode(model));
+    }
+
+    [Fact]
     public void AllFreshSchedulesRemainPairedAndSeparate()
     {
         uint[] seeds = [.. EdgePlan.Teachers, .. EdgePlan.Training, .. EdgePlan.Development, .. EdgePlan.Final,
