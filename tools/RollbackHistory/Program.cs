@@ -4,6 +4,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
@@ -32,6 +33,29 @@ Console.WriteLine("core=" + Digest(typeof(BattleSimulation).Assembly.Location));
 const string path = "data/characters/terry98-mvp-d-default/default.fighter.json";
 var def = FighterDataLoader.Load(File.ReadAllText(path), path);
 if (def.FighterId != "TerryStrongRisingTackle") throw new InvalidDataException("Terry data mismatch.");
+// The managed Terry room freezes the selected AIR roll duration into the
+// roster. The no-art fallback changes descent during automatic recovery.
+int ReadAirTechDuration()
+{
+    string folder = Path.GetDirectoryName(path)!;
+    var binding = SpriteBinding.Parse(File.ReadAllText(Path.Combine(folder, "binding.json")),
+        Path.GetFileName(folder));
+    var clip = binding.Clips[AirTechPose.AuthoredSpriteClip];
+    using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "manifest.json")));
+    var action = manifest.RootElement.GetProperty("actions").EnumerateArray()
+        .Single(a => a.GetProperty("action").GetInt32() == clip.Action);
+    var frames = action.GetProperty("frames");
+    var marker = action.GetProperty("loop_start");
+    int loop = marker.ValueKind == JsonValueKind.Null ? 0 : marker.GetInt32();
+    if (loop >= frames.GetArrayLength()) loop = 0;
+    var timeline = new SpriteTimeline(frames.EnumerateArray().Select(f => f.GetProperty("time").GetInt32()),
+        loop, clip.Loop, clip.FirstFrame, clip.LastFrame);
+    return clip.FirstPassFrames(timeline);
+}
+int airTech = ReadAirTechDuration();
+var roster = new FightRoster(def, def, usePlayerRecoveryRules: true,
+    p1AirTechAnimationFrames: airTech, p2AirTechAnimationFrames: airTech);
+Console.WriteLine($"airTech={roster.AirTechAnimationFramesFor(0)} buffer={roster.ActionBufferFramesFor(0)}");
 MatchState NewMatch() => MatchState.NotStarted(MatchRules.CreateDefault(), def.FighterId, def.FighterId);
 
 foreach (var folder in args)
@@ -71,7 +95,7 @@ foreach (var folder in args)
             };
             state = new(0, [Start(0), Start(1)], BattleState.CurrentStateVersion,
                 roundTimerRemainingFrames: match.RemainingTimeFrames);
-            sim = new BattleSimulation(new FightRoster(def, def, usePlayerRecoveryRules: true),
+            sim = new BattleSimulation(roster,
                 StageDefinition.CreatePlayerArena(-380, 380, 60, scroll: true), playRoundEndOutro: true);
         }
         if (state == null || sim == null || rd != round || f != state.Frame || state.Round.IsFinished)
@@ -81,8 +105,6 @@ foreach (var folder in args)
         string hash = RollbackCheckpoint.ComputeHash(state).ToString("X16");
         string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
         if (project) writer.WriteLine($"{rd},{f},{r[2]},{r[3]},{hash},{emitted}");
-        if ((!project && r[4] != hash) || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
-            throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event.");
         if (rd == traceRound && from <= f && f <= to)
         {
             foreach (var seat in new[] { 0, 1 })
@@ -90,9 +112,12 @@ foreach (var folder in args)
                 var player = state.Fighter(seat);
                 Console.WriteLine($"R{rd} F{f} P{seat+1} {player.LogicState} y={player.PositionYUnits} " +
                     $"move={player.MoveId ?? "-"} start={player.MoveStartedFrame} tick={player.MoveElapsedFrames} " +
+                    $"airTech={player.RecoveryAfterHit.AutomaticAirTechTicks} vy={player.VelocityY.RawValue} " +
                     $"hitstop={player.HitstopRemainingFrames} events={emitted}");
             }
         }
+        if ((!project && r[4] != hash) || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
+            throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event. Expected {r[4]} [{r[5]}], computed {hash} [{emitted}].");
         frames++;
         events += step.Events.Count;
         roundEvents += step.Events.Count;
