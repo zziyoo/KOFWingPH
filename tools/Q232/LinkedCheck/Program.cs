@@ -29,7 +29,7 @@ var detector=SourceOrderedDetectorProgram.Parse(db,Hash(db),cb);
 var bodies=SourceOrderedOpeningBodyProgram.Parse(ob,Hash(ob),detector);
 var physicalClock=SourceOpeningPhysicalCommandClock.Parse(pb,Hash(pb),detector,bodies);
 var commandHost=new SourceCrouchCommandOpening(physicalClock);
-var absence=args.Length==58?new RecoveryAbsenceProof(args[57],cb,physicalClock):null;
+var absence=args.Length>=58?new RecoveryAbsenceProof(args[57],cb,physicalClock):null;
 var prefixHost=SourceCrouchHumanPrefix.Parse(File.ReadAllBytes(args[30]),ob,pb,commandHost);
 var bankProgram=SourceCrouchRootBankChain.Parse(File.ReadAllBytes(args[30]),File.ReadAllBytes(args[32]),File.ReadAllBytes(args[33]));
 var bankOracle=new BankOracle(args[34],bankProgram);
@@ -38,7 +38,9 @@ var frozenGate=args.Length>=53?new FrozenRootGate(args[52],bankProgram,body,abse
 var thawGate=args.Length>=54?new ThawedRootGate(args[53],frozenGate!,bankProgram,body,selector,posture,absence):null;
 var recoveryGate=args.Length>=55?new RecoveryRootGate(args[54],thawGate!,bankProgram,body,selector,posture,tripProgram,absence):null;
 var idleGate=args.Length>=56?new IdleRootGate(args[54],recoveryGate!,bankProgram,body,selector,posture,File.ReadAllBytes(args[23]),chain,releaseProgram):null;
-var tailGate=args.Length==58?new ReceiverTailLatchGate(args[56],recoveryGate!,absence!):null;
+var tailGate=args.Length>=58?new ReceiverTailLatchGate(args[56],recoveryGate!,absence!):null;
+var fullTailGate=args.Length==59?new TailRootGate(args[56],recoveryGate!,absence!,new StaticEdgeBoundProof(args[58]),bankProgram,chain,posture,File.ReadAllBytes(args[23]),groundProgram,releaseProgram,tripProgram,bounceProgram,downProgram):null;
+int fullTail=0;
 var prefixOracle=new PrefixOracle(args[29],args[31],prefixHost,bankOracle);
 int refusals=0;
 int receiverOnly=0,ownedTail=0;
@@ -90,7 +92,7 @@ foreach(var epoch in doc.RootElement.GetProperty("epochs").EnumerateArray())
         var thawOwned=thawGate!=null&&thawGate.Applies(route,tick)?thawGate.Step(route,cur):null;
         var recoveryOwned=recoveryGate!=null&&recoveryGate.Applies(route,tick)?recoveryGate.Step(route,cur):null;
         var rawRf=oracle.Facts(route,tick,face);
-        var tailOwned=tailGate!=null&&tailGate.Applies(route,tick)?tailGate.Step(route,cur,rawRf!):null;if(tailOwned!=null)ownedTail++;
+        var tailOwned=tailGate!=null&&tailGate.Applies(route,tick)?tailGate.Step(route,cur,rawRf!):null;if(tailOwned!=null)ownedTail++;var fullOwned=fullTailGate!=null&&fullTailGate.Applies(route,tick)?fullTailGate.Step(route,cur,rawRf!):null;if(fullOwned!=null)fullTail++;
         var idleOwned=idleGate!=null&&idleGate.Applies(route,tick)?idleGate.Step(route,cur,rawRf):null;
         if(hasAttack){
             n=fr.GetProperty("native");c=fr.GetProperty("contact");geo=fr.GetProperty("geometry");var a=ex.Attack!;
@@ -120,13 +122,13 @@ foreach(var epoch in doc.RootElement.GetProperty("epochs").EnumerateArray())
         var frame=approachOracle.Frame(route,tick);
         Eq(cur.Peer!=null,frame.HasValue,id+" owned precontact peer");
         var pf=frame.HasValue?approachOracle.Facts(frame.Value):null;var eco=frame.HasValue?approachOracle.Economy(frame.Value):null;
-        var rf=rawRf;if(due!=null){rf=dueGate!.LinkReceiver(due,rf!);}else if(frozenOwned!=null){rf=frozenGate!.LinkReceiver(frozenOwned,rf!);}else if(thawOwned!=null){rf=thawGate!.LinkReceiver(thawOwned,rf!);}else if(recoveryOwned!=null){rf=recoveryGate!.LinkReceiver(recoveryOwned,rf!);}else if(idleOwned!=null){rf=idleOwned.ReceiverInput;}else if(tailOwned!=null){rf=tailOwned.ReceiverInput;}
+        var rf=rawRf;if(due!=null){rf=dueGate!.LinkReceiver(due,rf!);}else if(frozenOwned!=null){rf=frozenGate!.LinkReceiver(frozenOwned,rf!);}else if(thawOwned!=null){rf=thawGate!.LinkReceiver(thawOwned,rf!);}else if(recoveryOwned!=null){rf=recoveryGate!.LinkReceiver(recoveryOwned,rf!);}else if(idleOwned!=null){rf=idleOwned.ReceiverInput;}else if(fullOwned!=null){rf=fullOwned.ReceiverInput;}else if(tailOwned!=null){rf=tailOwned.ReceiverInput;}
         var input=new SourceCrouchApproachExchangeFacts(af,pf,eco,rf);
         if(ex.Ledger.Pending!=null){
             Refuse(()=>host.Step(cur,input with{Peer=priorPeer,Economy=priorEconomy}),id+" reject post-contact approach facts");
             Refuse(()=>host.Step(cur,input with{Receiver=null}),id+" reject missing due receiver");
         }
-        var linked=host.Step(cur,input);var step=linked.Exchange;if(due!=null){dueGate!.Verify(due,step);frozenGate?.Begin(route,due,step);}else if(frozenOwned!=null){frozenGate!.Verify(frozenOwned,step);}else if(thawOwned!=null){thawGate!.Verify(thawOwned,step);}else if(recoveryOwned!=null){recoveryGate!.Verify(recoveryOwned,step);idleGate?.Begin(recoveryOwned,step);if(tailGate!=null)tailGate.Begin(recoveryOwned,step);}else if(idleOwned!=null){idleGate!.Verify(idleOwned,step);}else if(tailOwned!=null){tailGate!.Verify(tailOwned,step);}
+        var linked=host.Step(cur,input);var step=linked.Exchange;if(due!=null){dueGate!.Verify(due,step);frozenGate?.Begin(route,due,step);}else if(frozenOwned!=null){frozenGate!.Verify(frozenOwned,step);}else if(thawOwned!=null){thawGate!.Verify(thawOwned,step);}else if(recoveryOwned!=null){recoveryGate!.Verify(recoveryOwned,step);idleGate?.Begin(recoveryOwned,step);if(tailGate!=null)tailGate.Begin(recoveryOwned,step);if(fullTailGate!=null)fullTailGate.Begin(recoveryOwned,step,ex.Attack!.State,cur.AttackX);}else if(idleOwned!=null){idleGate!.Verify(idleOwned,step);}else if(tailOwned!=null){tailGate!.Verify(tailOwned,step);if(fullOwned!=null)fullTailGate!.Verify(fullOwned,step);}
         if(frame.HasValue){approachOracle.Observe(route,tick,frame.Value,cur.Peer!,linked);priorPeer=pf;priorEconomy=eco;}
         if(linked.Offer!=null&&fr.TryGetProperty("receiver",out var rec)){initial=rec.GetProperty("initial");
             Eq(linked.Offer.PeerAnim,N(rec,"previousAnim"),id+" computed preceding animation");
@@ -192,6 +194,6 @@ Eq(ownedDue,dueGate==null?0:24,"source-computed first due attack inputs");
 Eq(ownedFrozen,frozenGate==null?0:240,"source-computed remaining frozen inputs");
 Eq(ownedThaw,thawGate==null?0:48,"source-computed thawed shake inputs");
 Eq(exteriorAfter,attacks-ownedInputs-ownedDue-ownedFrozen-ownedThaw-ownedRecovery-ownedIdle,"explicit exterior postcontact attack inputs");
-Eq(ownedIdle,idleGate==null?0:44,"Q242 actual idle roots");if(args.Length==58){absence!.Finish();Eq(receiverOnly-ownedTail,0,"Q244 scoped receiver latch coverage");tailGate!.Finish();}if(idleGate!=null)Eq(exteriorAfter,0,"Q242 requires source-owned postcontact idle roots");
+Eq(ownedIdle,idleGate==null?0:44,"Q242 actual idle roots");if(args.Length>=58){absence!.Finish();Eq(receiverOnly-ownedTail,0,"Q244 scoped receiver latch coverage");tailGate!.Finish();}if(fullTailGate!=null){Eq(receiverOnly-fullTail,0,"Q246 full receiver root ownership");fullTailGate.Finish();}if(idleGate!=null)Eq(exteriorAfter,0,"Q242 requires source-owned postcontact idle roots");
 Eq(ownedRecovery,recoveryGate==null?0:346,"source-computed H recovery inputs");dueGate?.Finish();frozenGate?.Finish();thawGate?.Finish();recoveryGate?.Finish();idleGate?.Finish();
-Console.WriteLine($"Q232 LINK PASS: {ownedInputs} source-computed body inputs, {ownedContact} first contacts, {ownedWhiff} whiff returns; {payments} actual next-update settlements and full admitted receiver sequence; {ownedDue} source-computed first due attacker inputs; {ownedFrozen} source-computed remaining frozen inputs; {ownedThaw} source-computed thawed shake inputs; {ownedRecovery} source-computed recovery inputs; {ownedIdle} source-computed idle return inputs; {exteriorAfter} exterior postcontact attacker inputs; {ownedTail} source-computed receiver-only recovery latches; {receiverOnly} exterior receiver-only full root inputs; {sourceArms} source arms, {sourceClears} explicit clears, {sourceLedgerChecks} actual HitDef ledger comparisons; {postcontactClears} authored postcontact empty-attribute clears with exterior banks.");
+Console.WriteLine($"Q232 LINK PASS: {ownedInputs} source-computed body inputs, {ownedContact} first contacts, {ownedWhiff} whiff returns; {payments} actual next-update settlements and full admitted receiver sequence; {ownedDue} source-computed first due attacker inputs; {ownedFrozen} source-computed remaining frozen inputs; {ownedThaw} source-computed thawed shake inputs; {ownedRecovery} source-computed recovery inputs; {ownedIdle} source-computed idle return inputs; {exteriorAfter} exterior postcontact attacker inputs; {ownedTail} source-computed receiver-only recovery latches; {receiverOnly-fullTail} exterior receiver-only full root inputs; {sourceArms} source arms, {sourceClears} explicit clears, {sourceLedgerChecks} actual HitDef ledger comparisons; {postcontactClears} authored postcontact empty-attribute clears with exterior banks.");

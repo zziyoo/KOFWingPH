@@ -196,6 +196,7 @@ public sealed class SourceCrouchRootBankChain
         if(kind is "varset" or "varadd"){
             bool floating;int slot;object? value;
             if(row.TryGetProperty("effect",out var e)&&e.ValueKind==JsonValueKind.Object){floating=e.GetProperty("float").GetBoolean();slot=N(e,"slot");value=Eval(e.GetProperty("value"),c,uncertain);}
+            else if(c.Late&&kind=="varset"&&c.Site is 100 or 102&&ps.Count==3&&ps.GetValueOrDefault("v")=="53"&&ps.GetValueOrDefault("value")== (c.Site==100?"-1":"12")&&ps.GetValueOrDefault("ignorehitpause")=="1"){floating=false;slot=53;value=int.Parse(ps["value"],CultureInfo.InvariantCulture);}
             else{var q=ps.Single(p=>p.Key.StartsWith("var(",StringComparison.Ordinal));floating=false;slot=int.Parse(q.Key[4..^1],CultureInfo.InvariantCulture);value=int.Parse(q.Value,CultureInfo.InvariantCulture);}
             if(kind=="varadd")value=MathOp("+",c.Bank(floating,slot),value);c.Write(floating,slot,value,uncertain);return;
         }
@@ -440,7 +441,33 @@ public sealed class SourceCrouchRootBankChain
                 d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&d.PeerHitX==0),"Unproved paid idle root admission");
         return RunContactStages(f,d);
     }
-    private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d)
+    /// <summary>Receiver tail after the authored attack has returned to
+    /// source crouch. Target custody follows actual hurt/idle reaction, not
+    /// the old attack ledger. All source motion and command facts remain
+    /// caller-owned, and the original edge-writing controller must be
+    /// demonstrably inactive without an invented edge distance.</summary>
+    public (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) ExecutePaidTail(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool attacker,bool detectorNoCopy)
+    {
+        static bool A(int s,string t,string m,bool c)=>s==11&&t=="C"&&m=="I"&&c;
+        static bool R(int s,string t,string m,bool c)=>s switch{
+            5001=>t=="S"&&m=="H"&&!c,
+            5071=>t=="A"&&m=="H"&&!c,
+            5100 or 5101 or 5110=>t=="L"&&m=="H"&&!c,
+            5120=>t=="L"&&m=="I"&&!c,
+            0 or 20=>t=="S"&&m=="I"&&c,
+            11 or 140=>t=="C"&&m=="I"&&c,_=>false};
+        Need(detectorNoCopy&&d.PeerClearEdges==true&&!d.Frozen&&d.Pause==0&&d.OwnDamage==0&&d.OwnHitShake==0&&d.PeerHitShake==0&&d.PeerHitTime.HasValue&&d.ContactAge==0&&d.HitAge==0&&d.GuardAge==0&&
+            f.PriorVars.Length==60&&f.PriorFloats.Length==40&&f.PriorKnown?.Length==60&&f.PriorFloatKnown?.Length==40&&f.PriorKnown[59]&&f.PriorVars[59] is -1 or 0&&f.PriorFloats.All(float.IsFinite)&&
+            new[]{f.X,f.Y,f.Vx,f.Vy,f.PeerX,f.PeerY,f.PeerVy,d.OwnHitX,d.PeerHitX}.All(float.IsFinite)&&
+            f.Life>0&&f.Life<=_life&&f.PeerLife>0&&f.PeerLife<=_life&&f.Power>=0&&f.Power<=_power&&f.Seed>0&&f.Seed<int.MaxValue&&
+            (attacker?A(f.State,f.Type,f.Move,f.Ctrl)&&R(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.Life==_life&&f.Y==0&&f.Vx==0&&f.Vy==0&&d.OwnHitX==0&&!d.RecoveryHelperZero&&
+                d.TargetCount==(f.PeerMove=="H"?1:0)&&(d.TargetCount==0?d.TargetHitId==0:d.TargetHitId is 10 or 20)&&
+                d.MeterUpperBound is float mb&&float.IsFinite(mb)&&mb>=0&&mb<10400&&
+                (f.PeerState!=5001||d.PeerSlideTime is >=0):
+                R(f.State,f.Type,f.Move,f.Ctrl)&&A(f.PeerState,f.PeerType,f.PeerMove,f.PeerCtrl)&&f.PeerLife==_life&&f.PeerY==0&&f.PeerVy==0&&d.PeerHitX==0&&d.PeerHitTime==-1&&d.TargetCount==0&&d.TargetHitId==0&&d.RecoveryHelperZero&&f.PriorKnown[4]&&f.PriorVars[4]==0),"Unproved paid receiver-tail root admission");
+        return RunContactStages(f,d,true);
+    }
+    private (SourceCrouchRootBankReceipt Negative,QuietCarry Carry,int[] MaybeLateWrites) RunContactStages(SourceCrouchRootBankFacts f,SourceCrouchDueContactContext d,bool tail=false)
     {
         var c=new Context(f){Due=d};var(a,b)=Run(_three,c);var(e,g)=Run(_two,c);
         var receipt=new SourceCrouchRootBankReceipt(c.Vars.ToArray(),c.Floats.ToArray(),c.Seed,c.Power,c.Life,c.Draws.ToArray(),a,b,e,g);
@@ -455,7 +482,7 @@ public sealed class SourceCrouchRootBankChain
             // these bounded literal var(3) writes can be conditionally admitted;
             // preserve the unknown mask rather than reading observed future var(3).
             if(!pass.HasValue){Need(c.Site is 47 or 50 or 54,"Unproved first-due late bank guard at "+c.Site);Apply(row,c,true);maybeSites.Add(c.Site);continue;}
-            Need(c.Site is 47 or 50 or 54 or 96 or 103,"Unproved first-due late writer "+c.Site);Apply(row,c,false);sites.Add(c.Site);
+            Need(c.Site is 47 or 50 or 54 or 96 or 103||tail&&c.Site is 100 or 102,"Unproved first-due late writer "+c.Site);Apply(row,c,false);sites.Add(c.Site);
         }
         Need(c.Seed==receipt.Seed&&c.Draws.Count==receipt.Draws.Length,"First-due late writer consumed RNG");
         return(receipt,new(c.Vars,c.Floats,sites.ToArray(),c.Seed),maybeSites.ToArray());

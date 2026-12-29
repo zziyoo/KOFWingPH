@@ -83,10 +83,13 @@ public sealed class SourceCrouchPeerApproach
     /// <summary>A real receiver return at time zero can retain the previous
     /// animation until its own authored body executes. This admits only the
     /// witnessed grounded H return and the actual guard-release destinations.</summary>
-    public SourceCrouchPeerStep StepPaidReturn(SourceCrouchPeerCursor c,int previous,SourceCrouchPeerFacts f)
+    public SourceCrouchPeerStep StepPaidReturn(SourceCrouchPeerCursor c,int previous,SourceCrouchPeerFacts f)=>PaidReturn(c,previous,f,false);
+    public SourceCrouchPeerStep StepPaidTailReturn(SourceCrouchPeerCursor c,int previous,SourceCrouchPeerFacts f)=>PaidReturn(c,previous,f,true);
+    private SourceCrouchPeerStep PaidReturn(SourceCrouchPeerCursor c,int previous,SourceCrouchPeerFacts f,bool tail)
     {
         Need(_opening&&c.Time==0&&c.Control&&c.Facing is -1 or 1&&float.IsFinite(c.X)&&c.Vx==0&&c.Vy==0&&c.Y==0&&!c.InGuardDist&&f.Up<=0&&f.Forward<=0&&
-            (c.State==0&&previous==5001&&c.Anim is 5002 or 5007 or 5010 or 5015&&c.Type=="S"&&f.Down<=0&&f.Back<=0||
+            (c.State==0&&previous==5001&&c.Anim is 5002 or 5007 or 5010 or 5015&&c.Type=="S"&&f.Down<=0&&(tail||f.Back<=0)||
+             tail&&c.State==0&&previous==5120&&c.Anim==5120&&c.Type=="S"&&f.Down<=0||
              c.State==20&&previous==140&&c.Anim==140&&c.Type=="S"&&f.Down<=0&&f.Back>0||
              c.State==11&&previous==140&&c.Anim==141&&c.Type=="C"&&f.Down>0&&f.Back>0),"Unproved paid peer prepared return");
         return Advance(c,f,true);
@@ -100,9 +103,11 @@ public sealed class SourceCrouchPeerApproach
             // Crouch takes priority over walk; release of both directions
             // performs the special brake transfer to state 0.
             Need(!c.InGuardDist&&!(forward&&back)&&!(c.Type=="C"&&!down),"Foreign leading command");
-            if(c.Type=="S"&&down)c=c with{State=10,Time=0,Vx=0};
-            else if(c.Type=="S"&&forward!=back&&c.State!=20)c=c with{State=20,Time=0};
-            if(c.State==20&&!back&&!forward)c=c with{State=0,Time=0};
+            if(!preparedReturn){
+                if(c.Type=="S"&&down)c=c with{State=10,Time=0,Vx=0};
+                else if(c.Type=="S"&&forward!=back&&c.State!=20)c=c with{State=20,Time=0};
+                if(c.State==20&&!back&&!forward)c=c with{State=0,Time=0};
+            }
         }else{
             Need(!forward&&back==c.Guard&&(c.Type=="C")==down&&(down?back:true),"Unproved quiet human command route");
             bool guardState=c.State is 120 or 130 or 131;
