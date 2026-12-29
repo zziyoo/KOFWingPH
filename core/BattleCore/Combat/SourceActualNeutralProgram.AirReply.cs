@@ -139,7 +139,9 @@ public sealed partial class SourceActualNeutralProgram
             SourceActualNeutralFrame d,SourceAirImpact hit)
         {
             if(hit.Reply is not {Active:true} r)return;
-            if(a is not {State:0,Animation:0,Attack:null} || d.State!=_state || d.PositionX!=r.X)
+            bool walking=peer.HasWalkIntercept && a is {State:20,Animation:20,Attack:null,
+                Pursuit.Run.Far:{Walking:true,Returned:-1}};
+            if(!walking && a is not {State:0,Animation:0,Attack:null} || d.State!=_state || d.PositionX!=r.X)
                 throw new ArgumentException("Unverified aerial opponent.");
             int age=r.Age-1,element=0;
             while(_animation.Durations[element]>0 && age>=_animation.Durations[element])

@@ -170,10 +170,10 @@ public sealed partial class SourceActualNeutralProgram
                     {
                         move=ticks;
                         // 100 is attacking. Its controlled successor 101 is idle.
-                        if(f.Pursuit.Run.Release==null)counter=ticks;
+                        if(f.Pursuit.Run.RunInterrupted)counter=ticks;
                     }
                 }
-                if(contact.Age==0 && !contact.Blocked && f.Pursuit.Run.Release==null)threat=true;
+                if(contact.Age==0 && !contact.Blocked && f.Pursuit.Run.RunInterrupted)threat=true;
             }
             else
             {

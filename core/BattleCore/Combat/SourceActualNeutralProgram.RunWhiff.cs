@@ -6,10 +6,17 @@ namespace NewKOF.BattleCore.Combat;
 // retires the run without manufacturing a contact or a payment.
 // FF clears its pending step on completion. Keep the last held sample
 // as well so the first edge and its duration remain independently verifiable.
-public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTapClock Clock,int Returned=-1);
+public sealed record SourceFarRun(SourceDoubleTapClock FirstHold,SourceDoubleTapClock Clock,int Returned=-1)
+{
+    // A fresh Forward after expiry belongs to ordinary walking. Preserve
+    // its own pending command clock separately from the spent first hold.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Walking {get;init;}
+}
 
 public sealed partial class SourceActualNeutralProgram
 {
+    internal bool HasWalkIntercept=>_launch?.Intercept?.ExtendedScan==true;
     internal bool HasRunWhiff=>_launch?.Intercept?.FarEnabled==true;
 
     public static (SourceActualNeutralProgram Subject,SourceActualNeutralProgram Peer)
@@ -27,6 +34,7 @@ public sealed partial class SourceActualNeutralProgram
     private sealed partial class InterceptLibrary
     {
         internal bool FarEnabled;
+        internal bool ExtendedScan;
 
         private SourceReplyRun SampleFar(SourceReplyRun? before,SourcePursuit p,int frame,bool forward,bool back)
         {
@@ -57,6 +65,17 @@ public sealed partial class SourceActualNeutralProgram
                         throw new ArgumentException("Unavailable far cancel.");
                     return before with{Far=prefix with{Clock=clock,FirstHold=forward?clock:prefix.FirstHold}};
                 }
+                if(ExtendedScan && hit.Reply?.Press==ready-1)
+                {
+                    // Admit the first controlled scan and the next scan only.
+                    // An absent edge cannot turn into a deferred FF.
+                    if(frame==ready && !forward)
+                        return before with{Far=prefix with{Clock=clock}};
+                    if(forward && frame-ready is 0 or 1 && !prefix.Clock.Held &&
+                       (complete || clock.Pending==frame && frame-before.First>Window))
+                        return before with{Second=frame,Far=prefix with{Clock=clock,Walking=!complete}};
+                    throw new ArgumentException("Unlinked post-punch edge.");
+                }
                 if(frame!=ready || !complete || hit.Reply?.Press!=ready-1)
                     throw new ArgumentException("Missing live FF on the first controlled scan.");
                 return before with{Second=frame,Far=prefix with{Clock=clock}};
@@ -66,7 +85,18 @@ public sealed partial class SourceActualNeutralProgram
                 if(forward)throw new ArgumentException("Unproved input during brake recovery.");
                 return before;
             }
-            if(forward && frame-before.Second>=Release)
+            if(ExtendedScan && prefix.Walking)
+            {
+                // No back, renewed Forward or cancel. The common walk body
+                // owns all motion, including the stop in the state 0 body.
+                var clock=prefix.Clock.Advance(frame,forward,false,out bool complete);
+                if(complete || forward && (frame-before.Second>=_runner.ApproachLimit ||
+                   hit.Pose.State!=600 || !prefix.Clock.Held))
+                    throw new ArgumentException("Unproved walk after FF expiry.");
+                return before with{Release=forward?null:new SourceRunRelease(frame),
+                    Far=prefix with{Clock=clock,Returned=forward?-1:frame}};
+            }
+            if(forward && frame-before.Second>=Release && !(ExtendedScan && frame-before.Second==Release))
                 throw new ArgumentException("Continued far chase not linked.");
             return Brake.Sample(before,frame,Release,forward,false);
         }

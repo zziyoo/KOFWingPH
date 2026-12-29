@@ -5,7 +5,8 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool runWhiff=args.Length==22 && args[14]=="--run-whiff";
+bool walkIntercept=args.Length==22 && args[14]=="--walk-intercept";
+bool runWhiff=walkIntercept || args.Length==22 && args[14]=="--run-whiff";
 bool airBrake=runWhiff || args.Length==22 && args[14]=="--air-brake";
 bool airPush=airBrake || args.Length==22 && args[14]=="--air-push";
 bool intercepts=airPush || args.Length==22 && args[14]=="--air-intercept";
@@ -17,7 +18,7 @@ bool fullControl=neutral || args.Length==18 && args[14]=="--guard-motion";
 bool walks=fullControl || args.Length==18 && args[14]=="--guard-walk";
 bool retake=walks || args.Length==17 && args[14]=="--guard-retake";
 bool guardStart=retake || args.Length==17 && args[14]=="--guard-start";
-var contacts=runWhiff?ContactCase.RunWhiff:airBrake?ContactCase.AirBrake:airPush?ContactCase.AirPush:intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
+var contacts=walkIntercept?ContactCase.WalkIntercept:runWhiff?ContactCase.RunWhiff:airBrake?ContactCase.AirBrake:airPush?ContactCase.AirPush:intercepts?ContactCase.Intercepts:airReplies?ContactCase.AirReplies:closePursuit?ContactCase.ClosePursuit:pursuit?ContactCase.Pursuit:neutral?ContactCase.Neutral:fullControl?ContactCase.Motion:walks?ContactCase.Walks:retake?ContactCase.Retakes:guardStart?ContactCase.Starts:ContactCase.All;
 bool contactRelease=guardStart || args.Length==17 && args[14]=="--contact-release";
 bool standing=contactRelease || args.Length==17 && args[14]=="--standing";
 var replies=standing?ReversalCase.Standing:ReversalCase.All;
@@ -25,7 +26,7 @@ bool reversals=standing || args.Length==17 && args[14]=="--reversal";
 bool changes=reversals || args.Length==16 && args[14]=="--edges";
 bool lows=changes || args.Length==15;
 bool exits=args.Length==14 || lows;
-if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
+if(!exits && args.Length!=13)throw new ArgumentException("RouteCheck PAIR SUBJECT PEER CAST FALL SESSION COMMANDS RECAST CLOSE RELEASE LAUNCH GUARD [EXIT [LOW [--edges | --reversal SYSTEM | --standing SYSTEM | --contact-release SYSTEM | --guard-start SYSTEM | --guard-retake SYSTEM | --guard-walk RETREAT SYSTEM | --guard-motion RETREAT SYSTEM | --neutral-retreat RETREAT SYSTEM | --retreat-contact RETREAT AIR SYSTEM | --close-pursuit RETREAT AIR CHOICES SYSTEM | --air-reply RETREAT AIR CHOICES REPLY SYSTEM | --air-intercept/--air-push/--air-brake/--run-whiff/--walk-intercept RETREAT AIR CHOICES REPLY INTERCEPT SYSTEM]]] NATIVE");
 var system=reversals?File.ReadAllBytes(args[^2]):[];
 var retreat=walks?File.ReadAllBytes(args[15]):[];
 var airContact=pursuit?File.ReadAllBytes(args[16]):[];
@@ -35,7 +36,9 @@ var interceptSource=intercepts?File.ReadAllBytes(args[19]):[];
 var p=args.SkipLast(intercepts?8:airReplies?7:closePursuit?6:pursuit?5:walks?4:reversals?3:changes?2:1).Select(File.ReadAllBytes).ToArray();
 BattleSimulation Load(int seat,bool routes)
 {
-    var (a,b)=runWhiff && routes?SourceActualNeutralProgram.ParseRunWhiffSession(
+    var (a,b)=walkIntercept && routes?SourceActualNeutralProgram.ParseWalkInterceptSession(
+        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
+        :walkIntercept || runWhiff && routes?SourceActualNeutralProgram.ParseRunWhiffSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
         :runWhiff || airBrake && routes?SourceActualNeutralProgram.ParseAirBrakeSession(
         p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],system,retreat,airContact,choices,replySource,interceptSource)
@@ -343,6 +346,13 @@ if(walks)
                                     p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
                                     system,retreat,airContact,choices,replySource,interceptSource);
                                 Reject(()=>BattleSimulation.ForActualMixedSession(far,braking,new(-600,600,0,34)));
+                                if(walkIntercept)
+                                {
+                                    var (_,extended)=SourceActualNeutralProgram.ParseWalkInterceptSession(
+                                        p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7],p[8],p[9],p[10],p[11],p[12],p[13],
+                                        system,retreat,airContact,choices,replySource,interceptSource);
+                                    Reject(()=>BattleSimulation.ForActualMixedSession(far,extended,new(-600,600,0,34)));
+                                }
                             }
                         }
                     }
@@ -404,7 +414,7 @@ try
     bool airHit=closePursuit?name is not ("outside" or "ground" or "landed") &&
         !(seat==1 && name is "split" or "delay"):pursuit && name is "early" or "held" or "opening" or "near" or "last";
     bool misses=runWhiff && contactCase!.Plan.Second>=0;
-    int red=runWhiff?contactCase!.FirstForward:airBrake?contactCase!.RunUntil:airPush?name switch
+    int red=walkIntercept?(name=="ff-carry"?695:685):runWhiff?contactCase!.FirstForward:airBrake?contactCase!.RunUntil:airPush?name switch
     {
         "edge" or "mid" or "push" or "cross"=>684,
         "double" or "shift" or "brake"=>694,
@@ -511,6 +521,21 @@ try
                         Reject(()=>sim.Step(s,Edge(InputBits.LightPunch|back)));
                         Reject(()=>sim.Step(s,Edge(InputBits.LightKick)));
                     }
+                    if(walkIntercept && name=="ff-expired" && t==673)
+                    {
+                        // Native controls. A command completed during the attack,
+                        // a continuous hold and late unproved edges stay excluded.
+                        foreach(var (first,second,length,stop) in new[]{
+                            (673,685,9,673),(681,683,9,683),(682,684,9,684),
+                            (684,685,10,685),(682,687,9,686),(682,686,7,693),
+                            (682,685,12,696),(674,685,13,697)})
+                        {
+                            var branch=s;
+                            var sample=contactCase! with{FirstForward=first,RunAt=second,RunUntil=second+length};
+                            for(int j=t;j<stop;j++)branch=sim.Step(branch,sample.Keys(j,seat)).State;
+                            Reject(()=>sim.Step(branch,sample.Keys(stop,seat)));
+                        }
+                    }
                     if(runWhiff && name=="ff-wide" && t==674)
                     {
                         // Alter only the two edges. Includes the native
@@ -555,12 +580,12 @@ try
                                 {Power:204,Health:907},"threshold payment");
                         }
                         int delta=t-contactCase!.RunAt;
-                        if(delta==7)Reject(()=>sim.Step(s,Edge(0)));
+                        if(delta==7 && !(walkIntercept && misses))Reject(()=>sim.Step(s,Edge(0)));
                         if(delta==10)
                         {
                             // A renewed forward edge or a counter-punch can change
                             // the native pre-contact state. Neither is a 101 hit.
-                            Reject(()=>sim.Step(s,Edge(0,back)));
+                            if(!walkIntercept || !misses && name!="ff-carry")Reject(()=>sim.Step(s,Edge(0,back)));
                             Reject(()=>sim.Step(s,Edge(0,InputBits.LightPunch)));
                             Reject(()=>sim.Step(s,Edge(0,InputBits.Down)));
                         }
@@ -652,11 +677,27 @@ try
                         {
                             if(t==sprint.First+1 || t==sprint.Second+1 || t==800)
                             {
+                                if(walkIntercept)
+                                {
+                                    Replace(sprint with{Far=buffer with{Walking=!buffer.Walking}});
+                                    Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
+                                        Sequence=c.Chain!.Sequence! with{CanWalkIntercept=false}}}),input));
+                                }
                                 Replace(sprint with{Far=null});
                                 Replace(sprint with{Far=buffer with{Clock=buffer.Clock with{Timer=buffer.Clock.Timer+1}}});
                                 Replace(sprint with{Far=buffer with{FirstHold=buffer.FirstHold with{Frame=buffer.FirstHold.Frame-1}}});
                                 Reject(()=>sim.Step(Alter(s,f=>f,c=>c with{Chain=c.Chain! with{
                                     Sequence=c.Chain!.Sequence! with{CanRunWhiff=false}}}),input));
+                            }
+                            if(walkIntercept && buffer.Walking && buffer.Returned<0)
+                            {
+                                Replace(sprint with{Far=buffer with{Returned=t-1}});
+                                Replace(sprint with{Far=buffer with{Clock=buffer.Clock with{Pending=buffer.Clock.Pending<0?sprint.Second:-1}}});
+                                Reject(()=>sim.Step(Alter(s,f=>f.State==20?f with{AirTime=f.AirTime+1}:f),input));
+                                Reject(()=>sim.Step(Alter(s,f=>f.State==20?f with{PositionX=f.PositionX^1u}:f),input));
+                                Reject(()=>sim.Step(Alter(s,f=>f.State==20?f with{VelocityX=f.VelocityX^1u}:f),input));
+                                Reject(()=>sim.Step(s,Edge(0,InputBits.LightPunch)));
+                                Reject(()=>sim.Step(s,Edge(0,seat==0?InputBits.Right:InputBits.Left)));
                             }
                             if(sprint.Body is {State:101} braking)
                             {
@@ -704,6 +745,7 @@ try
                             void Corrupt(SourceReplyImpact value)=>Replace(sprint with{Impact=value});
                             Replace(sprint with{Body=sprint.Body! with{X=sprint.Body.X^1u}});
                             Replace(sprint with{Back=sprint.Back+1});
+                            if(walkIntercept)Corrupt(strike with{HitBeforeBrake=!strike.HitBeforeBrake});
                             Corrupt(strike with{Age=strike.Age+1});
                             Corrupt(strike with{Damage=strike.Damage+1});
                             Corrupt(strike with{Give=strike.Give+1});
@@ -1222,7 +1264,28 @@ try
                                 body[t].Contains($"{id}/200/0/10/200/false") &&
                                 late[t].Contains($"{id}/0/200/0/0/true") &&
                                 peer is {State:0,PreviousState:200,Time:1} && running.Second<0,"far return after -1");
-                        if(t==running.Second)
+                        if(walkIntercept && misses && t>=running.Second && running.Second>=0)
+                        {
+                            bool held=t<contactCase.RunUntil;
+                            int released=held?-1:contactCase.RunUntil;
+                            int sampleTick=held?t:released;
+                            Check(prefix.Walking && prefix.Returned==released && running.Body==null &&
+                                prefix.Clock.Frame==sampleTick && prefix.Clock.Held==held &&
+                                prefix.Clock.Pending==(sampleTick-running.Second>=10?-1:running.Second) &&
+                                peer.State==(held?20:0) && peer.PreviousState==(held?0:20) &&
+                                peer.Time==t-(held?running.Second:released)+1 && peer.AirTime==peer.Time &&
+                                received==null && !chosen[t].Contains($"{id}/100/192") &&
+                                !requests.Any(r=>r.Seat==1-seat && r.State==100),"expired walk clock");
+                            if(t==running.Second)
+                                Check(pre[t].Contains($"{id}/20/0/0/0/true") &&
+                                    body[t].Contains($"{id}/20/0/0/0/true") &&
+                                    late[t].Contains($"{id}/20/0/0/20/true"),"ordinary walk, no FF");
+                            if(t==released)
+                                Check(pre[t].Contains($"{id}/0/20/0/20/true") &&
+                                    body[t].Contains($"{id}/0/20/0/20/true") &&
+                                    late[t].Contains($"{id}/0/20/0/0/true") && peer.VelocityX==0,"walk stop");
+                        }
+                        else if(t==running.Second)
                             Check(prefix.Clock is {Pending:-1,Held:true,Timer:0} && prefix.Clock.Frame==t &&
                                 prefix.FirstHold.Frame==contactCase.FirstForward+contactCase.FirstLength-1,"physical FF buffer");
                         if(misses && peer.State==101)
@@ -1232,13 +1295,13 @@ try
                                 exitMotion[t].Contains($"{id}/101/100/{age101}/101/{age101-3}/1/1/true/true") &&
                                 !order[t].Any() && received==null && me.Root.ContactFreeze==0,"finite brake without contact");
                         }
-                        if(misses && prefix.Returned==t)
+                        if(misses && !walkIntercept && prefix.Returned==t)
                             Check(body[t].Contains($"{id}/101/100/3/101/true") &&
                                 late[t].Contains($"{id}/0/101/0/0/true") &&
                                 peer is {State:0,PreviousState:101,Time:1,AirTime:1,VelocityX:0} &&
                                 me.Root.State==52 && received==null,"brake completion");
                     }
-                    if(t==running.Second)
+                    if(t==running.Second && running.Far?.Walking!=true)
                         Check(pre[t].Contains($"{id}/20/0/0/0/true") && chosen[t].Contains($"{id}/100/192") &&
                             body[t].Contains($"{id}/100/20/0/100/false") && peer.State==100 &&
                             requests.Count(r=>r.Seat==1-seat && r.Site==1154 && r.Kind=="start")==1,"FF slot");
@@ -1257,6 +1320,17 @@ try
                                 exitMotion[t].Contains($"{id}/120/101/0/120/-2/1/1/true/true") &&
                                 peer is {State:150,PreviousState:120,VelocityX:0} &&
                                 requests.Count(x=>x.Aux?.Kind=="stopsnd" && x.Seat==1-seat)==1,"brake into guard");
+                        else if(walkIntercept)
+                        {
+                            int runAge=t-running.Second;
+                            Check(body[t].Contains($"{id}/100/20/{runAge}/100/false") &&
+                                late[t].Contains($"{id}/100/20/{runAge}/100/false") &&
+                                peer is {State:5000,PreviousState:100,Animation:100,VelocityX:not 0} &&
+                                impact.HitBeforeBrake==(contactCase.RunUntil<=t) &&
+                                me.Root.Signals is {Countered:1,MoveHit:1,InGuardDistance:true} &&
+                                !requests.Any(x=>x.Aux?.Kind=="stopsnd" && x.Seat==1-seat),
+                                "running hit before the brake controller");
+                        }
                         else if(airBrake)
                             Check(body[t].Contains($"{id}/100/20/10/100/false") &&
                                 late[t].Contains($"{id}/101/100/0/101/true") &&
@@ -1290,7 +1364,7 @@ try
                             a600.EntryFrame==action.Press && a600.ActivatedFrame==action.Press:
                             me.Root is {State:52,PreviousState:600,Time:1,Animation:47}),"automatic landing");
                     int element=Elem(air[0][600],age);
-                    int hurt=peer.Animation==101?4:received is {Paid:true,Blocked:false}?1:chase.Run is {Second:>=0}?2:3;
+                    int hurt=walkIntercept && peer.Animation==0?3:peer.Animation==101?4:received is {Paid:true,Blocked:false}?1:chase.Run is {Second:>=0}?2:3;
                     string visible=liveStrike?$"600/600/{element-1}/{(element==3?1:0)}/{hurt}/68":$"52/40/0/0/{hurt}/0";
                     Check(boxes600[t].SequenceEqual([$"{ownerId}/{visible}"]) &&
                         strike600[t].SequenceEqual(liveStrike && element==3?["10/-112/43/-75"]:Array.Empty<string>()),
@@ -1802,6 +1876,12 @@ try
     Console.WriteLine($"{name} seat={seat} steps={s.Frame} hits={paid} blocks={blocked} touches={final.First?.Boundary.Frame},{final.Second?.Boundary.Frame} exit={final.Route!.End} draws={rng.State.Draws} checkpoints={Convert.ToHexString(digest.GetHashAndReset())}");
 }
 catch(Exception e){throw new InvalidDataException(label,e);}
+if(walkIntercept)
+{
+    Check(steps==28200 && hits==150 && blocks==30 && keyChecks==7800 && pushes==0,"walk and run totals");
+    Console.WriteLine($"Q207 steps={steps} restores={steps} payments={hits} blocks={blocks} pushes={pushes} missing={missing} draws={draws} negatives={refusals} phases={phaseChecks} keys={keyChecks} taps={tapChecks}");
+    return;
+}
 if(runWhiff)
 {
     Check(steps==26320 && hits==140 && blocks==28 && keyChecks==7280 && pushes==0,"far run totals");

@@ -129,6 +129,26 @@ internal sealed record ContactCase(int Steps,int Up,int X=0,int Retake=0,int Fin
     internal int FirstLength {get;init;}=1;
     internal static ContactCase FarRun(int n,int first,int length,int duration,bool hit=false)=>
         Catch(n,684,685,685+duration) with{FirstForward=first,FirstLength=length,Plan=(735,7,800,hit?-1:860)};
+    private static ContactCase ApproachAfterPunch(int n,int first,int second,int duration,int steps,bool walk)=>
+        Catch(n,684,second,second+duration) with{FirstForward=first,Plan=(735,steps,800,walk?860:-1)};
+    internal static readonly Dictionary<string,ContactCase> WalkIntercept=new()
+    {
+        ["ff-expired"]=ApproachAfterPunch(0,674,685,9,23,true),
+        ["ff-tap"]=ApproachAfterPunch(0,674,685,1,31,true),
+        ["ff-cell"]=ApproachAfterPunch(0,674,685,6,26,true),
+        ["ff-hold"]=ApproachAfterPunch(0,674,685,12,20,true),
+        ["ff-near"]=ApproachAfterPunch(5,674,685,9,18,true),
+        ["ff-latewalk"]=ApproachAfterPunch(0,675,686,9,23,true),
+        ["ff-longgap"]=ApproachAfterPunch(0,674,686,10,22,true),
+        ["ff-later"]=ApproachAfterPunch(0,682,686,9,10,false),
+        ["ff-dash"]=ApproachAfterPunch(0,684,686,9,10,false),
+        ["ff-edge"]=ApproachAfterPunch(0,676,686,8,10,false),
+        ["ff-live"]=ApproachAfterPunch(0,677,686,10,10,false),
+        ["ff-one"]=ApproachAfterPunch(1,682,686,9,9,false),
+        ["ff-four"]=ApproachAfterPunch(4,682,686,8,7,false),
+        ["ff-five"]=ApproachAfterPunch(5,682,686,10,7,false),
+        ["ff-carry"]=ApproachAfterPunch(0,682,685,11,7,false),
+    };
     internal static readonly Dictionary<string,ContactCase> RunWhiff=new()
     {
         ["ff-wide"]=FarRun(0,682,1,9,false),

@@ -18,6 +18,10 @@ public sealed record SourceReplyImpact(SourceActualContactBoundary Boundary,int 
     int Pause,int Age,SourceGroundHitClockFrame? Ground,SourceGuardClockFrame? Guard,
     SourceCommonGuardFrame? Exit=null,int Returned=-1)
 {
+    // Releasing Forward does not cancel the attack type until the
+    // authored brake actually executes. Keep this fact through recovery.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HitBeforeBrake {get;init;}
     public bool Blocked=>Guard.HasValue;
     public bool Paid=>Age>0;
     public int Freeze=>Math.Max(0,Pause-Age);
@@ -35,7 +39,8 @@ public sealed record SourceReplyRun(int First,int Second=-1,int Back=-1,SourceRu
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SourceFarRun? Far {get;init;}
     internal int Returned=>Impact?.Returned??Far?.Returned??-1;
-    internal bool Running=>Second>=0 && Returned<0;
+    internal bool Running=>Second>=0 && Returned<0 && Far?.Walking!=true;
+    internal bool RunInterrupted=>Impact!=null && (Release==null || Impact.HitBeforeBrake);
     internal bool ValidHistory(SourceActualNeutralHostState h)
     {
         if(First<0 || First>=h.Frame || Second>=h.Frame || Back>=h.Frame)return false;
@@ -268,7 +273,8 @@ public sealed partial class SourceActualNeutralProgram
                          Math.Max(x+(facing<0?a.L:-a.R),z+(facing<0?-b.R:b.L));
                 float dy=Math.Min(a.B+F(r.Y),b.B)-Math.Max(a.T+F(r.Y),b.T);
                 if(dx<0 || dy<0)continue;
-                if(run.Release!=null && p.State==100)
+                bool interrupted=run.Release!=null && p.State==100;
+                if(interrupted && !(ExtendedScan && run.Far!=null && frame-run.Second<Release))
                     throw new ArgumentException("Unproved pre-brake interruption.");
                 if(guarded && (!_strike.GetProperty("guardflag").GetString()!.Contains('H') || run.Back!=frame))
                     throw new ArgumentException("Unlinked guard direction.");
@@ -276,7 +282,7 @@ public sealed partial class SourceActualNeutralProgram
                     _fighter.Owner,_payload){ReceiverOwner=_runner.Owner};
                 var strike=new SourceReplyImpact(boundary,guarded?0:_damage,guarded?_gain/2:_gain,
                     guarded?_give/2:_give,_pause,0,guarded?null:Ground(facing).Enter(false),
-                    guarded?_guard.Enter(false,facing,120):null);
+                    guarded?_guard.Enter(false,facing,120):null){HitBeforeBrake=interrupted};
                 if(trace!=null)
                 {
                     var sound=_strike.GetProperty(guarded?"guardsound":"hitsound").GetString()![1..].Split(',');
@@ -290,6 +296,8 @@ public sealed partial class SourceActualNeutralProgram
                 }
                 return run with{Impact=strike,Body=p with{Previous=p.State,State=guarded?150:5000,Time=0}};
             }
+            if(ExtendedScan && run.Far!=null && p.State==100 && frame-run.Second>=Release)
+                throw new ArgumentException("Unlinked extended pursuit without interception.");
             if(guarded || p.State==101 && run.Far==null)throw new ArgumentException("Unlinked unstruck brake.");
             return run;
         }

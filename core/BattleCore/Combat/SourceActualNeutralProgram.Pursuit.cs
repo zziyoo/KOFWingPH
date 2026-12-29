@@ -66,7 +66,7 @@ public sealed partial class SourceActualNeutralProgram
             {
                 if(a.State!=0 || a.VelocityX!=0 || !reply && p.Hit?.Reply==null)
                     throw new ArgumentException("Uncontrolled chase.");
-                keys.Add("FF");
+                if(run.Far?.Walking!=true)keys.Add("FF");
             }
             p=p with{Run=run};
         }
@@ -104,7 +104,7 @@ public sealed partial class SourceActualNeutralProgram
         bool actorFirst=RootPriority(a)==RootPriority(d)?seat==0:RootPriority(a)>RootPriority(d);
         SprintPass? sprint=p.Run is {Running:true} runNow?new(actor._launch!.Intercept!,runNow,tick,trace):null;
         // A tap sampled in 201 cannot auto-walk or cancel that state.
-        if(p.Run==null || p.Run.Second==tick || p.Run.Returned>=0)
+        if(p.Run==null || p.Run.Second==tick || p.Run.Returned>=0 || p.Run.Far?.Walking==true)
             a=actor.Prepare(a,keys);
         a=a with{Pursuit=p};
         d=d with{Pursuit=p};
@@ -224,6 +224,11 @@ public sealed partial class SourceActualNeutralProgram
             }
             if(p.Run is {Second:>=0} issued)
             {
+                if(issued.Far?.Walking==true)
+                {
+                    prog.CheckExpiredWalk(issued,x,a,until,n.End>=0);
+                    return x;
+                }
                 if(issued.Body==null || a.ContactFreeze!=0 && n.End<0 ||
                     n.End<0 && (issued.Running?!issued.Body.Matches(a):
                         a.PositionX!=issued.Body.X || a.State!=0 || a.VelocityX!=0 ||
