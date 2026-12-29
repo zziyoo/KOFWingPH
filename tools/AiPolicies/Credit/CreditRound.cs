@@ -9,6 +9,7 @@ namespace NewKOF.AiPolicies;
 // Counts only. No input, per-frame identifier, seed or model is exported.
 internal sealed class SeatCredit
 {
+    internal int OwnershipChanges { get; set; }
     public int Starts { get; internal set; }
     public int Commands { get; internal set; }
     public int BlockStarts { get; internal set; }

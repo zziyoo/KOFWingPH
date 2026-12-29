@@ -20,23 +20,25 @@ internal sealed class CreditReport
 
 internal static class CreditAudit
 {
-    public static CreditReport Load(string path)
+    public static CreditReport Load(string path) => Read(ReadLocal(path, Wire.MaxBytes));
+
+    internal static byte[] ReadLocal(string path, int limit)
     {
         using var file = File.OpenRead(AiExchange.Program.Local(path));
-        if (file.Length is <= 0 or > Wire.MaxBytes) throw new InvalidDataException();
+        if (file.Length <= 0 || file.Length > limit) throw new InvalidDataException();
         byte[] bytes = new byte[(int)file.Length];
         file.ReadExactly(bytes);
         if (file.ReadByte() != -1) throw new InvalidDataException();
-        return Read(bytes);
+        return bytes;
     }
 
-    internal static CreditReport Read(byte[] data)
+    internal static CreditReport Read(byte[] data, RewardBuilder? rewards = null)
     {
         // Run the existing reader first, including synthetic policy, expiry, terminal
         // score, state, event and canonical input checks. Never accept sidecar events.
         var game = Exchange.Import(data);
         if (!data.AsSpan().SequenceEqual(game.Encode())) throw new InvalidDataException();
-        return Replay(data, null);
+        return Replay(data, null, rewards);
     }
 
     internal static void CheckShadow(BattleStepResult committed, BattleStepResult shadow)
@@ -49,9 +51,10 @@ internal static class CreditAudit
             throw new InvalidDataException("Credit evidence changed after checkpoint restore.");
     }
 
-    private static CreditReport Replay(byte[] data, BlockTrace[]? traces)
+    private static CreditReport Replay(byte[] data, BlockTrace[]? traces, RewardBuilder? rewards = null)
     {
         var (setup, rows, footer) = Wire.Decode(data);
+        rewards?.BeginExchange(setup.Header, data);
         var match = new MatchSession(setup.Rules, (_, _) => setup.Roster);
         match.SelectFighters(setup.Header.P1.Id, setup.Header.P2.Id);
         match.StartMatch();
@@ -59,7 +62,7 @@ internal static class CreditAudit
         while (match.State.IsRoundLive)
         {
             int round = match.State.RoundNumber;
-            var ledger = new CreditRound(setup.Roster, traces?.Single(t => t.Round == round), report.Seats);
+            var ledger = new CreditRound(setup.Roster, traces?.Single(t => t.Round == round), report.Seats, reflections: rewards != null);
             var session = match.CurrentRound!;
             var simulation = new BattleSimulation(setup.Roster, winnerRoundNumber: round,
                 sourceMatch: match.CurrentSourceRound);
@@ -86,7 +89,8 @@ internal static class CreditAudit
                 CheckShadow(step, check);
                 shadow = check.State;
                 // Only the validated primary transition is allowed to affect rewards.
-                ledger.Push(before, step);
+                if (rewards == null) ledger.Push(before, step);
+                else rewards.Commit(ledger, round, before, step, match.State.Outcome);
                 spawned = step.State.NextProjectileId != before.NextProjectileId;
                 report.Frames++;
             }

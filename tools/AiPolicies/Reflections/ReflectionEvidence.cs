@@ -90,6 +90,7 @@ internal sealed partial class CreditRound
         };
         if (after != expected) return false;
         ConfirmedTurns++;
+        Seats[seat].OwnershipChanges++;
         _shots[p.ProjectileId] = shot with { Verified = after, LastReflect = response };
         return true;
     }

@@ -9,6 +9,8 @@ namespace NewKOF.AiPolicies;
 internal static class Program
 {
     private const string Usage = """
+        reward-study [WEIGHTS_JSON]
+        reward-ledger V1_EXCHANGE [WEIGHTS_JSON]
         reflection-credit
         audit-credit V1_EXCHANGE
         credit-control
@@ -35,6 +37,13 @@ internal static class Program
                 case ["--help"]:
                     Console.WriteLine(Usage);
                     return 0;
+                case ["reward-study"] or ["reward-study", _]:
+                    report = RewardStudy.Run(RewardStudy.Weights(args.ElementAtOrDefault(1)));
+                    break;
+                case ["reward-ledger", _] or ["reward-ledger", _, _]:
+                    var parameters = RewardStudy.Weights(args.ElementAtOrDefault(2));
+                    report = RewardLedger.ReadOwned(CreditAudit.ReadLocal(args[1], Wire.MaxBytes)).Evaluate(parameters);
+                    break;
                 case ["reflection-credit"]:
                     report = ReflectionStudy.Run();
                     break;

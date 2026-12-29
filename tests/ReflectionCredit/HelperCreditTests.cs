@@ -23,6 +23,7 @@ public sealed partial class ReflectionHelperTests
         var baseline = new CreditRound(roster);
         var ledger = new CreditRound(roster, reflections: true);
         var replayLedger = new CreditRound(roster, reflections: true);
+        var trajectory = new List<ReflectionStudy.Frame>();
 
         // Keep the nonlethal trajectory live for one extra frame to catch a second payment.
         for (int frame = 0; frame <= (health == damage ? 44 : 45); frame++)
@@ -38,6 +39,7 @@ public sealed partial class ReflectionHelperTests
             var step = live.Step(state, input);
             var repeated = replay.Step(restored, input);
             CreditAudit.CheckShadow(step, repeated);
+            trajectory.Add(new(state, step));
             baseline.Push(state, step);
             ledger.Push(state, step);
             replayLedger.Push(restored, repeated);
@@ -97,6 +99,13 @@ public sealed partial class ReflectionHelperTests
             state = step.State;
             restored = repeated.State;
         }
+        var rewards = RewardStudy.Measure(name, new(roster, trajectory), Sim(roster));
+        var debit = Assert.Single(rewards.Facts, f => f.Term == RewardTerm.ReturnDamage);
+        Assert.Equal((44, seat, damage), (debit.Frame, debit.Seat, debit.Units));
+        Assert.Equal(43, Assert.Single(rewards.Facts, f => f.Term == RewardTerm.HitContacts).Frame);
+        Assert.DoesNotContain(rewards.Facts, f => f.Term is RewardTerm.OrdinaryDamage or RewardTerm.OwnershipChanges);
+        var result = rewards.Evaluate(new((RewardTerm.ReturnDamage, 2)));
+        Assert.Equal(damage * 2L, seat == 0 ? result.P1.Score : result.P2.Score);
         Assert.Empty(ledger.Flags);
         Assert.NotEmpty(baseline.Flags);
     }
@@ -143,6 +152,7 @@ public sealed partial class ReflectionHelperTests
         var replay = Sim(roster);
         var ledger = new CreditRound(roster, reflections: true);
         var events = new List<BattleEvent>();
+        var trajectory = new List<ReflectionStudy.Frame>();
         bool inFlight = false;
         while (!state.Round.IsFinished && state.Frame < 45)
         {
@@ -152,9 +162,16 @@ public sealed partial class ReflectionHelperTests
             CreditAudit.CheckShadow(step, replay.Step(restored, input));
             ledger.Push(state, step);
             events.AddRange(step.Events);
+            trajectory.Add(new(state, step));
             state = step.State;
             inFlight |= state.Projectiles.Any(p => p.IsHelperReturn);
         }
+        var result = RewardStudy.Measure(name, new(roster, trajectory), Sim(roster))
+            .Evaluate(new((RewardTerm.OrdinaryDamage, 1), (RewardTerm.ReturnDamage, 1)));
+        Assert.Equal((0L, 0L), (result.P1.Score, result.P2.Score));
+        Assert.Equal(parentDies ? 40 : 0, result.P2.UnassignedOutgoingDamage);
+        Assert.Equal(parentDies ? 40 : 0, result.P1.Lines["Taken"].Units);
+        Assert.Equal(parentDies ? 0 : 1, result.P1.Lines["HitContacts"].Units);
         Assert.True(inFlight);
         Assert.True(state.Round.IsFinished);
         AssertCleared(state);

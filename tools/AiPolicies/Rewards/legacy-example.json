@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "weights": {
+    "OrdinaryDamage": 1,
+    "ReturnDamage": 1,
+    "Taken": -1,
+    "RoundResult": 100,
+    "MatchResult": 200
+  }
+}
