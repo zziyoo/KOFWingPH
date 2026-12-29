@@ -46,7 +46,11 @@ public sealed class SourceCrouchExchangeHost(SourceCrouchAttackClock attacker,So
             (c.Attack!=null||c.Receiver!=null),
             "Unproved shared exchange cursor");
     }
-    public SourceCrouchExchangeStep Step(SourceCrouchExchangeCursor c,SourceCrouchExchangeFacts f)
+    public SourceCrouchExchangeStep Step(SourceCrouchExchangeCursor c,SourceCrouchExchangeFacts f)=>Advance(c,f,false);
+    // An owned approach prepares the peer before the attack source body runs.
+    // If that body returns, its computed offer is unused (never sent to the ledger).
+    internal SourceCrouchExchangeStep StepPreparedApproach(SourceCrouchExchangeCursor c,SourceCrouchExchangeFacts f)=>Advance(c,f,true);
+    private SourceCrouchExchangeStep Advance(SourceCrouchExchangeCursor c,SourceCrouchExchangeFacts f,bool preparedApproach)
     {
         Validate(c);Need((c.Attack!=null)==(f.Attack!=null),"Foreign attacker scheduler facts");
         var source=c.Attack;var ledger=c.Ledger;var receipt=c.Receipt;var rx=c.Receiver;var final=c.ReceiverFinal;
@@ -56,7 +60,7 @@ public sealed class SourceCrouchExchangeHost(SourceCrouchAttackClock attacker,So
             var af=f.Attack!;
             ext=new(af.Seed,af.Bank,af.Config0,af.RoundState,PeerMove(c),pause>0,age,outcome==1?age:0,outcome==2?age:0,0);
             a=attacker.Step(source,ext);
-            if(a.Attack==null){Need(f.Contact==null,"Geometry at actual return");contact.Finish(ledger,a.Body);}
+            if(a.Attack==null){Need(f.Contact==null||preparedApproach,"Geometry at actual return");contact.Finish(ledger,a.Body);}
             else if(ledger.Consumed){Need(f.Contact==null,"Post-contact geometry is not a source input");pay=contact.StepConsumed(ledger,a.Body);}
             else {
                 var input=f.Contact??throw new ArgumentException("Missing first-contact geometry");
