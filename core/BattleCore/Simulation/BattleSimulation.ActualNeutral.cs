@@ -36,7 +36,7 @@ public sealed partial class BattleSimulation
     private static BattleSimulation ForActualMixed(SourceActualNeutralProgram first,SourceActualNeutralProgram second,StageDefinition stage,bool whiff,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
     {
         ArgumentNullException.ThrowIfNull(first);ArgumentNullException.ThrowIfNull(second);ArgumentNullException.ThrowIfNull(stage);
-        if(first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
+        if(first.HasRelease!=second.HasRelease || first.HasReselect!=second.HasReselect || first.HasClose!=second.HasClose || first.HasClose &&
            stage.MinimumFighterSeparation>FixedPoint.FromInt(first.SourceFront+second.SourceFront))
             throw new ArgumentException("Incompatible body geometry.");
         if(first.HasRecast!=second.HasRecast || first.HasContinuous!=second.HasContinuous || first.CastPower!=second.CastPower || first.HasCastRecovery!=second.HasCastRecovery || first.HasCastSession!=second.HasCastSession)throw new ArgumentException("Incompatible opening power.");
@@ -121,7 +121,7 @@ public sealed partial class BattleSimulation
         if(x<min+margin||y>max-margin2||y-x<minimum)throw new ArgumentException("Actual neutral outside no-contact/no-wall domain.");
     }
     private static (string[] Commands,SourceActualNeutralHostState History) ActualHorizontal(SourceActualNeutralProgram source,
-        SourceActualNeutralHostState prior,InputBits raw,int frame)
+        SourceActualNeutralHostState prior,InputBits raw,int frame,SourceWalkRelease? motion=null)
     {
         if(source.HasQuietSource&&!source.HasQuietWalk){if(raw!=InputBits.None)throw new ArgumentException("Quiet input scope.");return([],prior with{Frame=frame+1});}
         if(source.HasNormalAttack!=(prior.Punch is not null))throw new ArgumentException("Actual normal input owner drift.");
@@ -129,15 +129,20 @@ public sealed partial class BattleSimulation
         int profile=raw==InputBits.LightKick?230:200;
         if(x)
         {
-            if(!source.HasNormalAttack||prior.Punch is not {} punch||!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20||!punch.Held&&source.IsAttackState(prior.Root.State))
+            if(!source.HasNormalAttack||prior.Punch is not {} punch||motion==null&&(!source.IsolatedPunch(frame,prior.LastForwardFrame,prior.LastBackFrame)||prior.Root.State==20)||!punch.Held&&source.IsAttackState(prior.Root.State))
                 throw new ArgumentException("Unproved isolated actual x input.");
             if(source.HasNormalSet&&!source.HasQuietAttack&&punch.LastProfile!=0&&punch.LastProfile!=profile&&
                 (punch.Held||frame-punch.LastPressFrame<=source.QuietFrames))
                 throw new ArgumentException("Unproved cross-profile command history.");
             string edge=source.HasNormalSet?(profile==230?"a":"x"):source.AttackEdge;
-            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=source.QuietFrames)throw new ArgumentException("Unproved repeated quiet attack.");
+            // A certified walk already excluded every other button and
+            // the full horizontal window before the first direction.
+            int repeatWindow=motion!=null && prior.Root.State==20?source.AfterPunchWindow:source.QuietFrames;
+            if(source.HasQuietAttack&&!punch.Held&&punch.LastPressFrame>=0&&frame-punch.LastPressFrame<=repeatWindow)
+                throw new ArgumentException("Unproved repeated quiet attack.");
             string hold=source.HasNormalSet&&!source.HasQuietAttack?"hold_"+edge:source.AttackHold;
             string[] cmd=punch.Held?[hold]:[edge,hold];
+            if(motion?.Command is {} buffered)cmd=[..cmd,buffered];
             return(cmd,prior with{Frame=frame+1,LastDirection=0,Punch=new(true,punch.Held?punch.LastPressFrame:frame)
                 {LastProfile=source.HasNormalSet&&!source.HasQuietAttack?profile:0}});
         }
@@ -178,7 +183,7 @@ public sealed partial class BattleSimulation
         if(opening!=null && (opening.Birth!=source.PublicBirth || rightOpening?.Birth!=second.PublicBirth ||
             a.Root.Owner!=source.Owner || b.Root.Owner!=second.Owner))
             throw new ArgumentException("Opening slot or seat drift.");
-        if((opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
+        if((opening?.Cast?.Chain?.Sequence?.Release==true)!=source.HasRelease || (opening?.Cast?.Chain?.Sequence!=null)!=source.HasReselect || (opening?.Cast?.Chain?.Close!=null)!=source.HasClose || (opening?.Cast?.Chain!=null)!=source.HasRecast || (opening?.Cast?.Continuous==true)!=source.HasContinuous || (opening?.Cast?.ContinueSession==true)!=source.HasCastSession || opening?.Cast?.StartPower!=source.CastPower || (opening?.Cast?.Recovery!=null)!=source.HasCastRecovery)throw new ArgumentException("Foreign parent cast.");
         if(opening?.Cast is {Chain:not null} repeated)
             source.ValidateRecast(second,repeated,a.Root,b.Root);
         if(source.HasClose)SourceActualNeutralProgram.SelectClose(ref source,ref second,opening!.Cast!,a.Root,b.Root,input);
@@ -202,16 +207,19 @@ public sealed partial class BattleSimulation
             if(!_mixedPayment||b.Root.Hit==null && b.Root.Block==null)second.Validate(b.Root);
         }
         RequireActualGeometry(a.Root,b.Root,opening?.Cast);
-        var p1=ActualHorizontal(source,a,casting?0:input.Player1,state.Frame);
-        var p2=ActualHorizontal(second,b,casting?0:input.Player2,state.Frame);
+        var leftMotion=source.ReleaseEdge(a,input.Player1);
+        var rightMotion=second.ReleaseEdge(b,input.Player2);
+        var motion=leftMotion??rightMotion;
+        var p1=ActualHorizontal(source,a,casting?0:input.Player1,state.Frame,leftMotion);
+        var p2=ActualHorizontal(second,b,casting?0:input.Player2,state.Frame,rightMotion);
         var pair=new SourceActualNeutralPair(a.Root,b.Root,state.SourceRandom!.Value,state.Frame);
         IReadOnlyList<SourceOwnedSchedule>? certificate=null;
         var cast=opening?.Cast;
         var stepped=casting?source.StepCast(second,pair,input,ref cast):entering?source.OpenPair(second,pair,opening!,rightOpening!,out opening,out rightOpening):source.HasOwnedRoot||second.HasOwnedRoot
             ? SourceActualNeutralProgram.StepOwnedPair(source,second,pair,p1.Commands,p2.Commands,_stage,out certificate)
-            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession):source.Step(pair,p1.Commands,p2.Commands);
+            : mixed?SourceActualNeutralProgram.StepMixedNeutral(source,second,pair,p1.Commands,p2.Commands,_mixedWhiff,_mixedContact,_mixedPayment,_mixedRecovery,_mixedSession,motion):source.Step(pair,p1.Commands,p2.Commands);
         if(source.HasCastSession)
-            stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast);
+            stepped=SourceActualNeutralProgram.PublishSession(source,second,stepped,ref cast,motion);
         RequireActualGeometry(stepped.After.P1,stepped.After.P2,cast);
         var nextA=p1.History with{Root=stepped.After.P1};var nextB=p2.History with{Root=stepped.After.P2};
         if(cast?.Chain is {Attempt:not null} retry && retry.Ready==state.Frame)

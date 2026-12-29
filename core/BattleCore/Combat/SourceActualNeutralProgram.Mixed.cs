@@ -11,7 +11,7 @@ public sealed partial class SourceActualNeutralProgram
             throw new ArgumentException("Mixed neutral requires distinct source-certified walk owners.");
     }
     internal static SourceActualNeutralStep StepMixedNeutral(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
-        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false)
+        SourceActualNeutralPair pair,IEnumerable<string> p1Commands,IEnumerable<string> p2Commands,bool whiff=false,bool contact=false,bool payment=false,bool recovery=false,bool session=false,SourceWalkRelease? motion=null)
     {
         RequireMixedNeutralOwners(first,second,whiff,contact,payment,recovery,session);
         if(pair.Frame<0||pair.Frame>=(session?(first.HasRecast?SourceRecast.FrameLimit(first.CastPower):600):112)||pair.P1.Facing!=1||pair.P2.Facing!=-1||
@@ -37,11 +37,13 @@ public sealed partial class SourceActualNeutralProgram
         void Check(SourceActualNeutralProgram p,SourceActualNeutralFrame f,HashSet<string> cmd)
         {
             p.Validate(f);
+            bool accepts=motion?.Command is {} name && cmd.Contains(p.AttackEdge) && p.HasRelease &&
+                cmd.SetEquals(new[]{p.AttackEdge,p.AttackHold,name});
             if(contact&&!session&&(f.State is not(0 or 200)||f.Animation!=f.State||F(f.VelocityX)!=0||cmd.Any(c=>c is "holdfwd" or "holdback")))throw new ArgumentException("Unproved moving mixed contact.");
             if(f.Time>pair.Frame||f.State is not(0 or 20)&&!(whiff&&f.State==p.AttackState)||f.Power!=PriorPower(f)||f.Hit!=null||!whiff&&f.Attack!=null||!session&&f.Session!=null||f.ContactFreeze!=0||
                 f.Attack is {} a&&a.EntryFrame+f.Time!=pair.Frame||
-                cmd.Count>1&&!(whiff&&cmd.SetEquals(new[]{p.AttackEdge,p.AttackHold}))||
-                cmd.Any(s=>s is not("holdfwd" or "holdback")&&!(whiff&&(s==p.AttackEdge||s==p.AttackHold)))||
+                !accepts&&cmd.Count>1&&!(whiff&&cmd.SetEquals(new[]{p.AttackEdge,p.AttackHold}))||
+                !accepts&&cmd.Any(s=>s is not("holdfwd" or "holdback")&&!(whiff&&(s==p.AttackEdge||s==p.AttackHold)))||
                 p.HasQuietSource&&(pair.Frame<2&&cmd.Count!=0||f.Variables[22]!=(pair.Frame>=2?p.SourceLife:0)))
                 throw new ArgumentException("Unproved mixed neutral owner cursor.");
         }
@@ -52,7 +54,7 @@ public sealed partial class SourceActualNeutralProgram
             bool counter=first.HasCastSession && (first.HasQuietSource
                 ? x.Contains(first.AttackEdge) && pair.P2.Attack!=null
                 : y.Contains(second.AttackEdge) && pair.P1.Attack!=null);
-            if(aActive&&bActive&&!counter&&!first.HasContinuous||(aActive||bActive)&&(pair.P1.State==20||pair.P2.State==20||contact&&(F(pair.P1.VelocityX)!=0||F(pair.P2.VelocityX)!=0)||x.Concat(y).Any(s=>s is "holdfwd" or "holdback")))
+            if(aActive&&bActive&&!counter&&!first.HasContinuous||motion==null&&(aActive||bActive)&&(pair.P1.State==20||pair.P2.State==20||contact&&(F(pair.P1.VelocityX)!=0||F(pair.P2.VelocityX)!=0)||x.Concat(y).Any(s=>s is "holdfwd" or "holdback")))
                 throw new ArgumentException("Unproved competing mixed attack or movement.");
         }
         var a=first.Prepare(pair.P1,x);var b=second.Prepare(pair.P2,y);
@@ -72,7 +74,7 @@ public sealed partial class SourceActualNeutralProgram
         if(collision is {} boundary)
         {
             if(!payment)throw new SourceActualContactBoundaryException(boundary);
-            if(session&&ContactCount(a)>=SessionLimit)throw new ArgumentException("Actual mixed contact session limit reached.");
+            if(session&&ContactCount(a)>=first.MixedLimit)throw new ArgumentException("Actual mixed contact session limit reached.");
             var attacker=boundary.Attacker==0?a:b;var defender=boundary.Attacker==0?b:a;
             var owner=boundary.Attacker==0?first:second;var receiver=boundary.Attacker==0?second:first;
             if(!owner.ActualActivationAtContact(attacker,boundary)||defender.State!=0&&!Startup(receiver,defender)||PriorDamage(defender)+owner._damage>=receiver.SourceLife)
@@ -164,7 +166,7 @@ public sealed partial class SourceActualNeutralProgram
     {
         var a=pair.P1;var b=pair.P2;var ledger=a.Session??[];
         CheckEpoch(first,second,pair);
-        if(ContactCount(a)>SessionLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
+        if(ContactCount(a)>first.MixedLimit||!ledger.SequenceEqual(b.Session??[])||(a.Session is null)!=(b.Session is null)||a.Session is {Count:0})
             throw new ArgumentException("Mixed shared ledger drift.");
         int end=a.PrecedingHelper?.ReturnFrame??-1;
         foreach(var h in ledger)
@@ -181,14 +183,14 @@ public sealed partial class SourceActualNeutralProgram
             if(a.Hit?.Origin?.Mutual==true || b.Hit?.Origin?.Mutual==true)
             {
                 if(a.Hit==null || b.Hit==null || a.Block!=null || b.Block!=null ||
-                   a.Hit.Boundary.Frame<=end || ContactCount(a)+2>SessionLimit)
+                   a.Hit.Boundary.Frame<=end || ContactCount(a)+2>first.MixedLimit)
                     throw new ArgumentException("Unpaired active trade.");
                 VerifyMutual(first,second,pair,a.Hit,b.Hit,true);
                 return;
             }
         }
         var active=a.Hit??b.Hit;
-        if(active!=null&&(ContactCount(a)>=SessionLimit||active.Boundary.Frame<=end||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
+        if(active!=null&&(ContactCount(a)>=first.MixedLimit||active.Boundary.Frame<=end||active.Boundary.Frame>=pair.Frame))throw new ArgumentException("Mixed active contact order.");
         foreach(var f in new[]{a,b})
         {
             var seat=Seat(f);var program=seat==0?first:second;

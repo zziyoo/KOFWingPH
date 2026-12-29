@@ -85,7 +85,7 @@ public sealed partial class SourceActualNeutralProgram
         (f.Session?.Count??0)+(f.PrecedingHelper==null?0:f.PrecedingHelper.Earlier==null?1:2)+(f.Exchanges?.Count??0);
 
     internal static SourceActualNeutralStep PublishSession(SourceActualNeutralProgram first,
-        SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast)
+        SourceActualNeutralProgram second,SourceActualNeutralStep step,ref SourcePublicCast? cast,SourceWalkRelease? motion=null)
     {
         if(cast is not {AfterRise:true,Recovery:{} recovery})return step;
         var pair=step.After;
@@ -111,7 +111,7 @@ public sealed partial class SourceActualNeutralProgram
             cast=cast with{Recovery=recovery with{Cursor=last with{
                 ThrowImmune=Math.Max(0,last.ThrowImmune-1),AllImmune=Math.Max(0,last.AllImmune-1)}}};
         }
-        if(first.HasReselect)PublishChoice(first,second,step,ref cast);
+        if(first.HasReselect)PublishChoice(first,second,step,ref cast,motion);
         if(first.HasContinuous)RetireExchange(first,second,ref a,ref b,pair.Frame);
         var left=Signals(a,b,first,second);
         var right=Signals(b,a,second,first);

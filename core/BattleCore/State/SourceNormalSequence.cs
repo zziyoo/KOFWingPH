@@ -2,12 +2,28 @@ using System.Text.Json.Serialization;
 
 namespace NewKOF.BattleCore.State;
 
+/// <summary>Physical directions and committed velocity immediately before X.</summary>
+public sealed record SourceWalkRelease(int Forward,int Back,int Time,uint VelocityX,string? Command)
+{
+    internal const int CoastLimit=6;
+}
+
 /// <summary>One physical X consumed by a source transfer. Includes misses,
 /// which have no entry in the damage or block ledger.</summary>
 public sealed record SourceNormalChoice(int Frame,int Attacker,int State,uint AttackerX,
-    uint DefenderX,int IdleAirTime,SourceNormalChoice? Earlier);
+    uint DefenderX,int IdleAirTime,SourceNormalChoice? Earlier)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public SourceWalkRelease? Motion {get;init;}
+}
 
-public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBodyPush? Push=null);
+public sealed record SourceNormalSequence(SourceNormalChoice? Last=null,SourceBodyPush? Push=null)
+{
+    internal const int ReleaseContacts=6;
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Release {get;init;}
+    internal int ButtonLimit=>Release?ReleaseContacts-1:4;
+}
 
 public sealed partial record SourceRecast
 {
@@ -21,15 +37,29 @@ public sealed partial record SourceRecast
             throw new ArgumentException("Missing standing sequence.");
         int seat=h.Root.Facing==1?0:1;
         int previous=h.Frame,count=0;
-        int lastButton=-1;
+        int lastButton=-1,forward=h.LastForwardFrame,back=h.LastBackFrame;
         for(var entry=Sequence.Last;entry!=null;entry=entry.Earlier)
         {
-            if(++count>4 || entry.Frame>=previous || entry.Frame<Ready || entry.Attacker is not (0 or 1) ||
+            if(++count>Sequence.ButtonLimit || (entry.Motion!=null)!=(Sequence.Release && entry.Earlier!=null) ||
+               entry.Frame>=previous || entry.Frame<Ready || entry.Attacker is not (0 or 1) ||
                entry.State is not (200 or 205) || entry.State==205 && (entry.Attacker==seat)!=h.QuietSource ||
                entry.IdleAirTime<1 || entry.Earlier==null && (entry.Frame!=Ready || entry.State!=Close.Selected ||
                   (entry.Attacker==seat)!=h.QuietSource || entry.AttackerX!=Close.OwnerX || entry.DefenderX!=Close.PeerX))
                 throw new ArgumentException("Unverified normal order.");
-            if(lastButton<0 && entry.Attacker==seat)lastButton=entry.Frame;
+            if(entry.Attacker==seat)
+            {
+                if(entry.Motion is {} m)
+                {
+                    // When walking resumes after a button the later edge
+                    // supersedes that cursor, never an earlier direction.
+                    if(m.Forward>forward || m.Back>back || forward<entry.Frame && m.Forward!=forward ||
+                       back<entry.Frame && m.Back!=back)
+                        throw new ArgumentException("Release input history drift.");
+                    forward=m.Forward;
+                    back=m.Back;
+                }
+                if(lastButton<0)lastButton=entry.Frame;
+            }
             previous=entry.Frame;
         }
         if(Ready>=0 && (h.Punch?.LastPressFrame!=lastButton || h.Punch.Held!=(lastButton==h.Frame-1) ||

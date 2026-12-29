@@ -5,14 +5,15 @@ using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 
-bool reselect=args.Length==11 && args[7]=="--reselect";
+bool release=args.Length==12 && args[7]=="--release";
+bool reselect=release || args.Length==11 && args[7]=="--reselect";
 bool close=reselect || args.Length==11 && args[7]=="--close";
 bool retry=close || args.Length==10 && args[7]=="--retry";
 int stock=1000;
 bool recast=retry || args.Length==10 && args[7]=="--recast";
 int length=reselect?700:close?600:retry?700:recast?920:600;
 bool continuous=recast || args.Length==9 && args[7]=="--continuous";
-if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE]");
+if(!continuous && args.Length!=7)throw new ArgumentException("SessionCheck PAIR SUBJECT PEER CAST FALL SESSION NATIVE [--continuous COMMANDS | --recast COMMANDS PRODUCT | --retry COMMANDS PRODUCT | --close COMMANDS PRODUCT CLOSE | --reselect COMMANDS PRODUCT CLOSE | --release COMMANDS PRODUCT CLOSE RELEASE]");
 var docs=args.Take(6).Select(File.ReadAllBytes).ToArray();
 string label="";
 int steps=0,refusals=0,hits=0,counters=0,blocks=0;
@@ -41,7 +42,9 @@ static BattleState Alter(BattleState s,Func<SourceActualNeutralFrame,SourceActua
 }
 BattleSimulation Load(int seat,bool session=true)
 {
-    var (a,b)=reselect && session?SourceActualNeutralProgram.ParseReselectSession(
+    var (a,b)=release && session?SourceActualNeutralProgram.ParseReleaseSession(
+        docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
+        File.ReadAllBytes(args[10]),File.ReadAllBytes(args[11])):reselect && session?SourceActualNeutralProgram.ParseReselectSession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
         File.ReadAllBytes(args[10]),stock):close && session?SourceActualNeutralProgram.ParseCloseRetrySession(
         docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),
@@ -58,6 +61,7 @@ BattleSimulation Load(int seat,bool session=true)
 
 InputBits Input(string route,int role,int t,InputBits fwd,InputBits back)
 {
+    if(release)return Release.Input(route,role,t,fwd,back);
     if(reselect)return Reselect.Input(route,role,t,fwd,back);
     if(close)return Close.Input(route,role,t,fwd,back);
     if(retry)return Retry.Input(route,role,t,fwd,back);
@@ -194,11 +198,37 @@ if(close)
         Reject(()=>SourceActualNeutralProgram.ParseCloseRetrySession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],
             File.ReadAllBytes(args[8]),File.ReadAllBytes(args[9]),product,unsupported));
 }
-var routes=reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
+if(release)
+{
+    var x=File.ReadAllBytes(args[8]);
+    var rec=File.ReadAllBytes(args[9]);
+    var normals=File.ReadAllBytes(args[10]);
+    Reject(()=>SourceActualNeutralProgram.ParseReleaseSession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],
+        x,rec,normals,[..File.ReadAllBytes(args[11]),0]));
+    var (a,b)=SourceActualNeutralProgram.ParseReselectSession(docs[0],docs[1],docs[2],docs[3],docs[4],docs[5],
+        x,rec,normals,1000);
+    for(int seat=0;seat<2;seat++)
+    {
+        var frozen=BattleSimulation.ForActualMixedSession(seat==0?a:b,seat==0?b:a,new(-600,600,0,34));
+        var candidate=Load(seat);
+        var prior=frozen.CreatePublicOpeningStart(-60,60,1);
+        Reject(()=>candidate.Step(prior,FrameInput.Empty(0)));
+        Reject(()=>frozen.Step(candidate.CreatePublicOpeningStart(-60,60,1),FrameInput.Empty(0)));
+        FrameInput Sample(int t)
+        {
+            InputBits Key(int i)=>Release.Input("outside",i==seat?0:1,t,
+                i==0?InputBits.Right:InputBits.Left,i==0?InputBits.Left:InputBits.Right);
+            return new(t,Key(0),Key(1));
+        }
+        while(prior.Frame<538)prior=frozen.Step(prior,Sample(prior.Frame)).State;
+        Reject(()=>frozen.Step(prior,Sample(538)));
+    }
+}
+var routes=release?Release.Routes:reselect?Reselect.Routes:close?Close.Routes:retry?Retry.Routes:recast?Recast.Routes:continuous?Continuous.Routes:LegacyPlan.Routes;
 foreach(string route in routes)
 for(int seat=0;seat<2;seat++)
 {
-    stock=reselect?Reselect.Power(route):close?Close.Power(route):retry?Retry.Power(route):2000;
+    stock=release?1000:reselect?Reselect.Power(route):close?Close.Power(route):retry?Retry.Power(route):2000;
     bool low=retry && stock<2000;
     string key=route+"-"+seat;
     string[] file=File.ReadAllLines(Path.Combine(args[6],key+".log"));
@@ -210,6 +240,8 @@ for(int seat=0;seat<2;seat++)
     var body=Table("BODY").ToLookup(x=>int.Parse(x[1]),x=>x[2]);
     var overlap=Table("AIR").ToLookup(x=>int.Parse(x[1]),x=>x[2]);
     var order=Table("ORDER").ToLookup(x=>int.Parse(x[1]),x=>x[2]);
+    var phases=new[]{"BRAKE","NEG","BUFFER","READ","ENTER"}.ToDictionary(
+        k=>k,k=>Table(k).ToLookup(x=>int.Parse(x[1]),x=>x[2]));
     var rows=Table("STEP");
     var flags=Table("LEDGER");
     var motion=Table("FALL");
@@ -227,7 +259,7 @@ for(int seat=0;seat<2;seat++)
     var rng=new SourceRandomFrame(SourceRandomState.Begin(1));
     int paid=0,binds=0,destroy=0;
     bool blocking=route is "guard" or "reverse";
-    int stop=!continuous && route=="trade"?476:length;
+    int stop=release && route=="unlinked"?538:!continuous && route=="trade"?476:length;
     if(!recast && route=="trade")Check(flags[478].Skip(2).All(x=>x.StartsWith("1/1/0/1/")) &&
         rows[478].Skip(8).Take(2).All(x=>x.StartsWith("5000/200/0/")) &&
         rows[479][8].Contains("/970/34/") && rows[479][9].Contains("/927/184/"),"native trade");
@@ -242,7 +274,18 @@ for(int seat=0;seat<2;seat++)
         var before=BattleCheckpoint.Write(s);
         if(t==stop)
         {
-            Reject(()=>sim.Step(s,input));
+            if(release)
+            {
+                Check(choices[t].Single()==$"{57-seat}/202/163" &&
+                    phases["READ"][t].Single()==$"{57-seat}/fwd_x" &&
+                    phases["BUFFER"][t].SequenceEqual(new[]{$"{57-seat}/x",$"{57-seat}/fwd_x"}),"unlinked CMD");
+                var previous=live!.LastCommittedStep;
+                try{live.StepExact(1,_=>input);throw new InvalidDataException("Unexpected 202 admission");}
+                catch(ArgumentException ex) when(ex.Message.Contains("202 at 1518")){refusals++;}
+                Check(live.Scheduler.TotalSteps==t && live.CurrentState==s && live.LastCommittedStep==previous,
+                    "partial unlinked transfer");
+            }
+            else Reject(()=>sim.Step(s,input));
             Reject(()=>sim.Step(BattleCheckpoint.Read(before),input));
             Check(BattleCheckpoint.Write(s).SequenceEqual(before),"rejected transaction");
             break;
@@ -265,7 +308,7 @@ for(int seat=0;seat<2;seat++)
         }
         if(t==477 && route=="lead")
             RejectAlter(f=>f with{Signals=f.Signals! with{FallTime=f.PrecedingHelper!.FallTime}});
-        if(t==477 && route=="counter")
+        if(!release && t==477 && route=="counter")
             RejectAlter(f=>f with{Signals=f.Signals! with{Countered=0}});
         if(!recast && t==478 && blocking)
         {
@@ -289,6 +332,25 @@ for(int seat=0;seat<2;seat++)
                 Close.RejectChanges(s,seat,patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)));
                 if(reselect)
                 {
+                    if(release)
+                    {
+                        Release.RejectChanges(s,seat,patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)));
+                        if(route=="blend" && t==520)
+                            Reject(()=>sim.Step(s,new(t,seat==0?InputBits.Right:0,seat==1?InputBits.Left:0)));
+                        if(route=="reverse" && t==565)
+                            Reject(()=>sim.Step(s,new(t,seat==0?InputBits.Right:0,seat==1?InputBits.Left:0)));
+                        if(route=="reverse" && t is 567 or 699)
+                        {
+                            Check(s.Fighter(seat).SourceActualNeutralHost!.Root.Exchanges!.Guard!.WalkForward,"guard into walk");
+                            RejectAlter(f=>f with{Exchanges=f.Exchanges! with{Guard=f.Exchanges.Guard! with{WalkForward=false}}});
+                        }
+                        if(t>494 && (ka==InputBits.LightPunch || kd==InputBits.LightPunch))
+                        {
+                            RejectAlter(f=>f with{VelocityX=f.VelocityX^1});
+                            Reject(()=>sim.Step(s,new(t,input.Player1|InputBits.Right,input.Player2|InputBits.Left)));
+                        }
+                        if(t==699)Reject(()=>sim.Step(s,new(t,seat==1?InputBits.LightPunch:0,seat==0?InputBits.LightPunch:0)));
+                    }
                     Reselect.RejectChanges(s,seat,patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)),RejectAlter);
                     if(t>494 && (ka==InputBits.LightPunch || kd==InputBits.LightPunch))
                         Reject(()=>sim.Step(s,new(t,InputBits.LightPunch,InputBits.LightPunch)));
@@ -303,7 +365,7 @@ for(int seat=0;seat<2;seat++)
             }
             Retry.RejectChanges(s,input,seat,sim,Reject,RejectAlter,
                 patch=>Reject(()=>sim.Step(Alter(s,f=>f,patch),input)));
-            if(t is 494 or 495)
+            if(!release && t is (494 or 495))
             {
                 int original=stock;
                 foreach(int wrong in new[]{1000,1999,2000}.Where(v=>v!=original && (!close || v!=2000)))
@@ -336,9 +398,11 @@ for(int seat=0;seat<2;seat++)
             }
         }
         catch(Exception ex){throw new Exception(label,ex);}
-        var replay=(reselect && t is 525 or 536 or 559 or 560 or 561 or 562 or 563 or 584 or 635 or 636 or 638 or 672 or 699 || t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565 || retry && t is 493 or 495 or 496 or 497 or 510 or 517 or 518 or 554 or 557 or 640 or 643 || recast && t is 481 or 494 or 542 or 543 or 544 or 545 or 546 or 576 or 594 or 681 or 682 or 793?Load(seat):sim)
+        var replay=(release && t is 528 or 614 or 656 or 657 or 658 or 538 or 539 or 540 or 541 or 566 or 567 or 580 or 582 or 622 or 624 or 664 or 665 or 666 or 667 or 688 ||
+            reselect && t is 525 or 536 or 559 or 560 or 561 or 562 or 563 or 584 or 635 or 636 or 638 or 672 or 699 || t is 0 or 249 or 298 or 385 or 386 or 476 or 477 or 502 or 565 || retry && t is 493 or 495 or 496 or 497 or 510 or 517 or 518 or 554 or 557 or 640 or 643 || recast && t is 481 or 494 or 542 or 543 or 544 or 545 or 546 or 576 or 594 or 681 or 682 or 793?Load(seat):sim)
             .Step(BattleCheckpoint.Read(before),input);
         var requests=result.PublicOpeningRequests!;
+        if(release)Release.Observe(s,result.State,seat,route,k=>phases[k][t],Check);
         if(close)Close.Observe(s,result.State,seat,route,requests,pushes[t],body[t],overlap[t],Check);
         if(retry)Retry.Choice(s,seat,requests,choices[t],Check);
         Check(BattleCheckpoint.Write(result.State).SequenceEqual(BattleCheckpoint.Write(replay.State)) &&
@@ -468,7 +532,7 @@ for(int seat=0;seat<2;seat++)
             blocking && t==476?1:0),"blocked receipt");
         steps++;paid+=payments.Length;blocks+=guarded;
     }
-    Check(binds==(recast && !low?42:21) && destroy==(recast && !low?2:1) && paid==(continuous?Table("ORDER").Count(r=>r[2].StartsWith("damage/")):blocking || stop<600?1:route=="whiff"?2:3),"object or payment count");
+    Check(binds==(recast && !low?42:21) && destroy==(recast && !low?2:1) && paid==(continuous?Table("ORDER").Count(r=>(!release || int.Parse(r[1])<stop) && r[2].StartsWith("damage/")):blocking || stop<600?1:route=="whiff"?2:3),"object or payment count");
     if(stop==length)
     {
         if(!retry || low)Reject(()=>sim.Step(s,FrameInput.Empty(length)));
@@ -478,7 +542,13 @@ for(int seat=0;seat<2;seat++)
     hits+=paid;draws+=rng.State.Draws;
     Console.WriteLine($"{key} steps={s.Frame} payments={paid} draws={rng.State.Draws}");
 }
-if(reselect)
+if(release)
+{
+    Console.WriteLine($"mutual={mutual} observations={observations}");
+    Check(steps==15076 && mutual==0 && observations==440 && hits==108 && blocks==10 &&
+        draws==375340 && counters==0,"release matrix");
+}
+else if(reselect)
 {
     Console.WriteLine($"mutual={mutual} observations={observations}");
     Check(steps==12600 && mutual==0 && observations==252 && hits==60 && blocks==10 &&

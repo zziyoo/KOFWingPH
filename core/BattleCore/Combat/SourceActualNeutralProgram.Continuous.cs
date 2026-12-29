@@ -128,7 +128,7 @@ public sealed partial class SourceActualNeutralProgram
         var a=pair.P1;
         var b=pair.P2;
         int last=a.PrecedingHelper!.ReturnFrame;
-        if(a.Exchanges!=b.Exchanges || ContactCount(a)>SessionLimit ||
+        if(a.Exchanges!=b.Exchanges || ContactCount(a)>first.MixedLimit ||
            !(a.Session??[]).SequenceEqual(b.Session??[]))
             throw new ArgumentException("Unpaired contact ledger.");
         int before=pair.Frame;
@@ -188,11 +188,19 @@ public sealed partial class SourceActualNeutralProgram
             pose=body.Pose.FromHitReturn(clock.Reaction,exit,false,false,false);
             break;
         }
-        while(pose.ReturnState==null && ++frame<=e.End)
+        int stop=g.WalkForward?e.End-1:e.End;
+        while(pose.ReturnState==null && frame<stop)
+        {
+            frame++;
             pose=body.Pose.Step(pose.After,false,false,false);
-        if(pose.ReturnState!=0 || frame!=e.End)throw new ArgumentException("Guard release time drift.");
+        }
+        if(frame!=stop || (g.WalkForward?pose.ReturnState!=null ||
+            pose.After is not {State:140,Control:true} || pose.After.ControlTick+1!=Duration(pose.After.Animation):
+            pose.ReturnState!=0))throw new ArgumentException("Guard release time drift.");
         int age=e.End-g.StartFrame+2-(owner._pause-1)-owner.Duration(owner.AttackState);
-        ValidateBlock(receiver with{State=0,Time=1,VelocityX=0,PreviousState=140,Block=g,Attack=null,Hit=null},g,e.End+1,owner,
+        int state=g.WalkForward?20:0;
+        uint velocity=g.WalkForward?_walk.StandMotion(_walk.ForwardBits).VelocityAfterX:0;
+        ValidateBlock(receiver with{State=state,Animation=state,Time=1,VelocityX=velocity,PreviousState=140,Block=g,Attack=null,Hit=null},g,e.End+1,owner,
             attacker with{State=0,Time=age,VelocityX=0,PreviousState=owner.AttackState,ContactFreeze=0,
                 PositionX=e.AttackerX,Attack=null,Hit=null,Block=null});
     }

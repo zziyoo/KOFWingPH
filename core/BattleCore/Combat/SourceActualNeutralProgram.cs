@@ -291,7 +291,7 @@ public sealed partial class SourceActualNeutralProgram
         // is checked by the shared settlement ledger, including late gains.
         int carried=HasRecast?f.PrecedingHelper?.OwnerPower??0:0;
         bool between=HasRecast && f.Power==CastPower-1000 && f.PrecedingHelper==null;
-        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && !between && (f.Power<0||f.Power>SessionLimit*(_attackPower+_receivePower)+carried):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
+        if(HasQuietSource&&((HasQuietSession?f.Power!=CastPower && !between && (f.Power<0||f.Power>MixedLimit*(_attackPower+_receivePower)+carried):HasQuietSettlement?f.Power!=0&&f.Power!=_attackPower&&f.Power!=_receivePower:f.Power!=0)||f.Time>QuietTickLimit||f.Variables.Count!=60||f.Variables.Where((v,i)=>i!=22&&!(HasQuietRecovery&&i==4)).Any(v=>v!=0)||HasQuietRecovery&&(f.Variables[4] is <0 or >30||!HasQuietSession&&(f.Hit==null||f.Hit.Clock.ActiveTicks<2)&&f.Variables[4]!=0)||
             (HasQuietWalk?(HasQuietSettlement&&(f.State==5000||HasQuietRecovery&&f.State==5001)?(f.Hit==null||f.Variables[22]!=SourceLife):f.State==AttackState?(!HasQuietAttack||f.Animation!=AttackState||f.Variables[22]!=SourceLife):
                 (f.State is not(0 or 20)||(f.Time==0?f.Animation is not(0 or 20 or 21):f.State==20?f.Animation is not(20 or 21):f.Animation!=0)||
                 (f.Variables[22]!=0&&f.Variables[22]!=SourceLife))):
@@ -613,7 +613,7 @@ public sealed partial class SourceActualNeutralProgram
                         {
                             f=f with{State=0,PreviousState=body.AttackState,Time=0,Attack=null};trace.transfers++;if(HasQuietAttack)ApplyQuietStand();else Run(0);return;
                         }
-                        throw new ArgumentException(HasQuietContact?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
+                        throw new ArgumentException(HasQuietContact||HasRelease?$"Reached unlinked source state transfer {target} at {lastSite}.":"Reached unlinked source state transfer.");
                     case "playsnd":
                         if(!HasNormalAttack||f.State!=body.AttackState&&f.State is not(5000 or 5001)&&prelude?.Round?.Data.Match?.Knockout==null&&prelude?.Round?.IsNormal(f.State)!=true||state!=-3&&!(HasQuietAttack&&state==AttackState)&&!(HasQuietRecovery&&state==-2&&f.State==5000&&f.Time==1))throw new ArgumentException("Unlinked source sound request.");
                         int sample=effect.GetProperty("sample").GetInt32();
@@ -768,8 +768,9 @@ public sealed partial class SourceActualNeutralProgram
         else if(f.State==body.AttackState)Run(body.AttackState);
         else
         {
-            int prior=prelude?.Round?.PriorWalkAir(f)??0;
-            var w=prior!=0?_walk.EnterFromGuard(new(f.Time,f.Animation,f.AirTime-prior,f.VelocityX,true),prior):
+            bool fromGuard=HasRelease && f.Block?.WalkForward==true;
+            int prior=fromGuard?Duration(f.Animation):prelude?.Round?.PriorWalkAir(f)??0;
+            var w=prior!=0?_walk.EnterFromGuard(new(f.Time,f.Animation,f.AirTime-prior,f.VelocityX,true),prior,fromGuard):
                 _walk.Execute(new(f.Time,f.Animation,f.AirTime-_walk.Duration(f.Animation),f.VelocityX,true),
                 input.Contains("holdback"),input.Contains("holdfwd"));
             if(w.Animation!=f.Animation)trace.animWrites++;

@@ -129,12 +129,12 @@ public sealed class SourceCommonWalkProgram
         return RunBody(input,holdBack,holdForward);
     }
 
-    internal SourceCommonWalkFrame EnterFromGuard(SourceCommonWalkFrame input,int duration)
+    internal SourceCommonWalkFrame EnterFromGuard(SourceCommonWalkFrame input,int duration,bool forward=false)
     {
         if(input.Time!=0||input.Animation is not (140 or 150)||
            (duration==-1?input.AnimTime is <2 or >129:input.AnimTime>0||input.AnimTime<=-duration)||!SourceFloat32.Finite(input.VelocityX))
             throw new ArgumentException("Unproved immediate walk from guard.");
-        return RunBody(input,true,false);
+        return RunBody(input,!forward,forward);
     }
 
     private SourceCommonWalkFrame RunBody(SourceCommonWalkFrame input,bool holdBack,bool holdForward)

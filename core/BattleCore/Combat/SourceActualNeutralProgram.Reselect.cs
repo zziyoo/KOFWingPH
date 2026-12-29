@@ -56,9 +56,9 @@ public sealed partial class SourceActualNeutralProgram
         bool near=latest.State==205;
         if(l || r)
         {
-            if((l?keys.Player2:keys.Player1)!=0 || count>=4 || ContactCount(a)>=SessionLimit ||
-               a.State!=0 || b.State!=0 || a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null ||
-               a.VelocityX!=0 || b.VelocityX!=0 || a.Attack!=null || b.Attack!=null)
+            if((l?keys.Player2:keys.Player1)!=0 || count>=sequence.ButtonLimit || ContactCount(a)>=left.MixedLimit ||
+               !ValidPressPose(a,l && left.HasRelease) || !ValidPressPose(b,r && right.HasRelease) ||
+               a.Hit!=null || b.Hit!=null || a.Block!=null || b.Block!=null || a.Attack!=null || b.Attack!=null)
                 throw new ArgumentException("Normal requires two recovered standing roots.");
             var actor=l?left:right;
             near=actor.AtDistance(F(b.PositionX)-F(a.PositionX),l?right:left).HasQuietNear;
@@ -73,7 +73,7 @@ public sealed partial class SourceActualNeutralProgram
     }
 
     private static void PublishChoice(SourceActualNeutralProgram first,SourceActualNeutralProgram second,
-        SourceActualNeutralStep step,ref SourcePublicCast cast)
+        SourceActualNeutralStep step,ref SourcePublicCast cast,SourceWalkRelease? motion)
     {
         var chain=cast.Chain!;
         var last=chain.Sequence!.Last;
@@ -91,9 +91,12 @@ public sealed partial class SourceActualNeutralProgram
                f.Attack!.HitDefSite!=program._hitSite || step.BodyPush!=null ||
                step.Requests.Count(q=>q.Kind=="start" && q.Seat==Seat(f) && q.State==f.State)!=1)
                 throw new ArgumentException("Missing authored normal transfer.");
-            last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,defender.AirTime,last);
+            if(motion!=null && (f.PreviousState!=0 || f.VelocityX!=0 || !program.HasRelease))
+                throw new ArgumentException("Unproved release transfer.");
+            last=new(tick,Seat(f),f.State,f.PositionX,defender.PositionX,defender.AirTime,last){Motion=motion};
         }
-        cast=cast with{Chain=chain with{Sequence=new(last,step.BodyPush)}};
+        else if(motion!=null)throw new ArgumentException("Unconsumed movement button.");
+        cast=cast with{Chain=chain with{Sequence=chain.Sequence with{Last=last,Push=step.BodyPush}}};
     }
 
     // Match each press with at most one actual contact. Misses must have no
@@ -101,14 +104,14 @@ public sealed partial class SourceActualNeutralProgram
     private static int CheckSelections(SourceActualNeutralProgram left,SourceActualNeutralProgram right,
         SourceActualNeutralFrame a,SourceActualNeutralFrame b,SourceNormalChoice last,int frame)
     {
-        if((a.Session?.Count??0)>SessionLimit || (b.Session?.Count??0)>SessionLimit)
+        if((a.Session?.Count??0)>left.MixedLimit || (b.Session?.Count??0)>left.MixedLimit)
             throw new ArgumentException("Standing receipt limit.");
         var hits=(a.Session??[]).ToList();
         if((a.Hit??b.Hit) is {} active)hits.Add(active);
         var guards=new List<(SourceStandingBlock Block,uint X)>();
         for(var e=a.Exchanges;e!=null;e=e.Previous)
         {
-            if(e.Guard==null || guards.Count>=SessionLimit)throw new ArgumentException("Unproved standing exchange.");
+            if(e.Guard==null || guards.Count>=left.MixedLimit)throw new ArgumentException("Unproved standing exchange.");
             guards.Add((e.Guard,e.AttackerX));
         }
         if((a.Block??b.Block) is {} block)guards.Add((block,a.Block==null?a.PositionX:b.PositionX));
@@ -124,6 +127,9 @@ public sealed partial class SourceActualNeutralProgram
             if(owner.AttackState!=entry.State || entry.IdleAirTime>receiver.Duration(0) ||
                Math.Abs(F(entry.DefenderX))>600 || Math.Abs(F(entry.AttackerX))>600)
                 throw new ArgumentException("Wrong source selection.");
+            if(entry.Motion is {} edge && (!owner.HasRelease ||
+                edge.Command!=owner.ReleaseCommand(edge,entry.Frame)))
+                throw new ArgumentException("Stale movement command.");
             int start=entry.Frame;
             int duration=owner.Duration(entry.State);
             int n=until-start;

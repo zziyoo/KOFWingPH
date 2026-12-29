@@ -7,7 +7,11 @@ namespace NewKOF.BattleCore.Combat;
 /// Its zero-chip receipt outlives the target and the pose, just like ghv.guarded.</summary>
 public sealed record SourceStandingBlock(int StartFrame,uint OriginX,SourceCommonGuardFrame? Pose,
     SourceGuardClockFrame? Impact=null,SourceActualContactBoundary? Contact=null,int PaidFrame=-1,
-    int ReturnFrame=-1,bool Released=false);
+    int ReturnFrame=-1,bool Released=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WalkForward {get;init;}
+}
 
 public sealed partial class SourceActualNeutralProgram
 {
@@ -17,7 +21,7 @@ public sealed partial class SourceActualNeutralProgram
         if(first.HasContinuous)
         {
             CheckMixedLedger(first,second,pair);
-            if(ContactCount(pair.P1)>=SessionLimit)throw new ArgumentException("No remaining guard slot.");
+            if(ContactCount(pair.P1)>=first.MixedLimit)throw new ArgumentException("No remaining guard slot.");
         }
         else CheckEpoch(first,second,pair);
         var roots=new[]{pair.P1,pair.P2};
@@ -31,7 +35,11 @@ public sealed partial class SourceActualNeutralProgram
         var to=roots[d];
         int frame=pair.Frame;
         bool back=inputs[d].Contains("holdback");
-        if(inputs[a].Count!=0 || inputs[d].Count!=(back?1:0) || striker.Block!=null ||
+        bool walk=inputs[d].SetEquals(["holdfwd"]) && defender.HasRelease && defender.HasQuietSource &&
+            to.Block is {Released:true,PaidFrame:>=0,ReturnFrame:-1,Pose:{State:140,Control:true} pose} &&
+            pose.ControlTick+1==defender.Duration(pose.Animation) && striker.State==0 &&
+            to.Signals is {InGuardDistance:false};
+        if(inputs[a].Count!=0 || !walk && inputs[d].Count!=(back?1:0) || striker.Block!=null ||
            roots.Any(f=>!first.HasContinuous && f.Session!=null || f.Hit!=null) || to.Attack!=null)
             throw new ArgumentException("Unproved guard competition.");
         var receipt=to.Block;
@@ -49,7 +57,11 @@ public sealed partial class SourceActualNeutralProgram
                !back && receipt.Contact==null)
                 throw new ArgumentException("Unproved guard re-entry or early release.");
             defender.ValidateBlock(to,receipt,frame,attacker,striker);
-            roots[d]=to with{Block=receipt with{Released=!back}};
+            // Native automatic walking runs before negative states when
+            // the end-guard pose has control. It consumes this pose directly.
+            roots[d]=walk?to with{State=20,PreviousState=to.State,Time=0,
+                Block=receipt with{Pose=null,WalkForward=true,ReturnFrame=frame}}:
+                to with{Block=receipt with{Released=!back}};
         }
         if(striker.Power!=PriorPower(striker)+(receipt.PaidFrame<0?0:attacker._attackPower/2) ||
            to.Power!=PriorPower(to)+(receipt.PaidFrame<0?0:attacker._receivePower/2))
@@ -98,7 +110,8 @@ public sealed partial class SourceActualNeutralProgram
         SourceActualNeutralProgram owner,SourceActualNeutralFrame attacker)
     {
         var program=_standingGuard!;
-        if(g.StartFrame<=f.PrecedingHelper!.ReturnFrame || g.StartFrame>=frame ||
+        if(g.WalkForward && (!HasRelease || !HasQuietSource || g.Pose!=null || g.Impact!=null || !g.Released) ||
+           g.StartFrame<=f.PrecedingHelper!.ReturnFrame || g.StartFrame>=frame ||
            g.Contact==null && (frame!=g.StartFrame+1 || g.PaidFrame!=-1 || f.State!=120) ||
            g.Contact is {} c && (c.Frame!=g.StartFrame+1 || c.Defender!=Seat(f) || c.ReceiverOwner!=Owner ||
                g.PaidFrame!=(frame==c.Frame+1?-1:c.Frame+1)))
@@ -158,8 +171,10 @@ public sealed partial class SourceActualNeutralProgram
                f.Time!=pose.Time || f.AirTime!=pose.ControlTick || f.VelocityX!=0)
                 throw new ArgumentException("Invalid guard pose.");
         }
-        else if(g.ReturnFrame<0 || g.ReturnFrame>=frame || g.Contact==null || f.State!=0 ||
-                f.Time!=frame-g.ReturnFrame || f.PreviousState!=140 || f.VelocityX!=0)
+        else if(g.ReturnFrame<0 || g.ReturnFrame>=frame || g.Contact==null ||
+                f.Time!=frame-g.ReturnFrame || f.PreviousState!=140 ||
+                (g.WalkForward?f.State!=20 || f.Animation!=20 || f.Time!=1 ||
+                    f.VelocityX!=_walk.StandMotion(_walk.ForwardBits).VelocityAfterX:f.State!=0 || f.VelocityX!=0))
             throw new ArgumentException("Invalid guard return.");
     }
 
