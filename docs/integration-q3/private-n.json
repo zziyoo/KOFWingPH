@@ -1,0 +1,94 @@
+{
+  "control": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+  "candidate": "677c9bd956e4f0cdf67338a7a916110c9f0a450f",
+  "privateWitness": "SHA-256 of System.Text.Json UTF-8 for each object. Baseline uses original RosterReplay private ordinal fields. Candidate uses ReplayV29.Fields. I = initial BattleState, S = committed BattleState, R = complete BattleStepResult. Each ordered digest hashes the concatenation of all raw 32-byte hashes for its class.",
+  "sourceSHA256": {
+    "base": {
+      "CombatReplay": "2564618129726db2270e7cc803594d1ab06d3db6823753195bca15c7642a06d1",
+      "CombatReplayN2": "18f7c4208c33b10cecd3368d646a47beb38349de01ba2d17150516e96f1619ed"
+    },
+    "q3": {
+      "CombatReplay": "3f03b2327e43af29083c41292f28c57d1d99a91e2d88655da5b2d0c659b23f53",
+      "CombatReplayN2": "297d3964e032f3de3b0a08ef92248da021e3d73ebf20411c7f4359518255be87"
+    }
+  },
+  "fixtures": {
+    "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+    "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+  },
+  "lanes": {
+    "legacy-off": {
+      "streamSHA256": "4ad9a8b4aeec47b61bb00b4a06151b96a6d1ce19d6b6bce76e30ff206379636a",
+      "initial": 9,
+      "steps": 1466,
+      "stepResults": 1466,
+      "hashMismatches": 0,
+      "orderedDigests": {
+        "I": "c8e3b3e61e13f5d8908d5f292eecd850a929206b640727822dae4f612fd01812",
+        "S": "58cb1e138978347f50604354526b6f1002d6bd6dec6a80e85b4c9e37ee5ae179",
+        "R": "5b2d8a4ed67002f8ed31790362d59010a72284da2f0bb6d72d2a5f77f4a6d79f"
+      },
+      "publicSHA256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "bytes": 24967078,
+      "publicMatchesHistory": true
+    },
+    "legacy-on": {
+      "streamSHA256": "4ad9a8b4aeec47b61bb00b4a06151b96a6d1ce19d6b6bce76e30ff206379636a",
+      "initial": 9,
+      "steps": 1466,
+      "stepResults": 1466,
+      "hashMismatches": 0,
+      "orderedDigests": {
+        "I": "c8e3b3e61e13f5d8908d5f292eecd850a929206b640727822dae4f612fd01812",
+        "S": "58cb1e138978347f50604354526b6f1002d6bd6dec6a80e85b4c9e37ee5ae179",
+        "R": "5b2d8a4ed67002f8ed31790362d59010a72284da2f0bb6d72d2a5f77f4a6d79f"
+      },
+      "publicSHA256": "90848509c9ad025e86f1398b612bf0a824d637009c6dac5239bf3ef3862625b5",
+      "bytes": 24967078,
+      "publicMatchesHistory": true
+    },
+    "n2-off": {
+      "streamSHA256": "0b233ff142e9761084fd90702a1c84f0570c79cb3236bc90d33a3b2101e9e57d",
+      "initial": 6,
+      "steps": 7202,
+      "stepResults": 7202,
+      "hashMismatches": 0,
+      "orderedDigests": {
+        "I": "5a2510c4c5fb48bd5593cc5d141e9d107e38cd89d277d739787725e2c0a1f6c5",
+        "S": "00feb7f0682cf462637ff919b84664e42c23c94fb4b2ec1831ddb91bc300d4c4",
+        "R": "73ce61ed84db3ad6a3b711d71e75b7b02aa3acdc227330ccc4f28e71f40c304b"
+      },
+      "publicSHA256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "bytes": 147776434,
+      "publicMatchesHistory": true
+    },
+    "n2-on": {
+      "streamSHA256": "0b233ff142e9761084fd90702a1c84f0570c79cb3236bc90d33a3b2101e9e57d",
+      "initial": 6,
+      "steps": 7202,
+      "stepResults": 7202,
+      "hashMismatches": 0,
+      "orderedDigests": {
+        "I": "5a2510c4c5fb48bd5593cc5d141e9d107e38cd89d277d739787725e2c0a1f6c5",
+        "S": "00feb7f0682cf462637ff919b84664e42c23c94fb4b2ec1831ddb91bc300d4c4",
+        "R": "73ce61ed84db3ad6a3b711d71e75b7b02aa3acdc227330ccc4f28e71f40c304b"
+      },
+      "publicSHA256": "4af9fe3433b6e8bb8bae7dd8f0dbe6a5ea56820c4e1ed519a475e6cb2333c538",
+      "bytes": 147776434,
+      "publicMatchesHistory": true
+    }
+  },
+  "otherFiles": {
+    "n2-off.checkpoints": {
+      "sha256": "f56030c5b20baef1f1f312d491aa9397345db64f4e1cd844bd6bf017d7c3d5fd",
+      "bytes": 129636,
+      "bothMatchHistory": true
+    },
+    "n2-on.jsonl.poses": {
+      "sha256": "7706fabd811b8ec5c5bedda54deb7ae019efb4dc5b81b9544a3934ffa5a22e06",
+      "bytes": 298556,
+      "bothMatchHistory": true
+    }
+  },
+  "passed": true
+}

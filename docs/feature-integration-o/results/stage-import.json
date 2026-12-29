@@ -1,0 +1,55 @@
+{
+  "candidate": "d346685f881bb7c9655ca9e1460e779d7ca45297",
+  "upstream": "99842ecd44835f5a83c5059d2985ec03af761d25",
+  "upstreamParent": "4b0834075403ebfa498e1176aab30c6c6cb831b5",
+  "python": "3.11.9",
+  "pillow": "12.3.0",
+  "unittest": "python -m unittest discover -s tools/Stage3D/ikemen -p test_*.py -v",
+  "testsPassed": [
+    "test_convert.ConverterTests.test_invalid_projection",
+    "test_convert.ConverterTests.test_no_external_paths_or_worktree",
+    "test_convert.ConverterTests.test_output_is_local_lossless_and_arena_is_unchanged",
+    "test_convert.ConverterTests.test_projection_at_play_line",
+    "test_convert.ConverterTests.test_reject_malformed_and_unsupported_glb",
+    "test_convert.ConverterTests.test_review_checks_all_inputs_and_notice",
+    "test_convert.ConverterTests.test_wide_priority_explicit_and_ambiguity",
+    "test_layers.LayerTests.test_anim_top_left_and_displacements_account_for_each_axis",
+    "test_layers.LayerTests.test_bg_and_foreground_use_their_axes_and_share_one_texture",
+    "test_layers.LayerTests.test_invalid_palette_size_link_or_reference_skips_layer",
+    "test_layers.LayerTests.test_missing_frame_does_not_leave_partial_layers_or_textures",
+    "test_layers.LayerTests.test_non_png_link_and_mismatched_dimensions_are_rejected",
+    "test_layers.LayerTests.test_optional_file_and_corruption",
+    "test_layers.LayerTests.test_png8_legacy_palette_ignores_reserved_alpha",
+    "test_layers.LayerTests.test_png8_linked_palette_alpha_and_mask_variants",
+    "test_layers.LayerTests.test_portrait_only_is_not_scenery",
+    "test_layers.LayerTests.test_unsupported_layers_are_diagnosed_and_skipped"
+  ],
+  "failed": 0,
+  "stage": "stage3d-third-heights",
+  "source": "Local copy of the three MIT files verified for H3; thumbnail reused from H3 viewport.",
+  "manifest": "tools/Stage3D/ikemen/third-heights.json",
+  "author": "SuperFromND",
+  "license": "MIT",
+  "notice": "This stage and its assets are licensed under MIT.",
+  "inputSha256": {
+    "defLf": "55456dd536213a0246161256925a6eb1591137de460f035b2a5c33dcec6e9c11",
+    "glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521",
+    "sff": "fc44c67ec55ef0703cecaa6c28d927dd4ae44e9b013168e0b8bb3a99823215fb",
+    "defRaw": "cbd012adca5c0d186ecc9a9e4b04b55a120fdd1636a77150a02daf76757fca0b"
+  },
+  "outputSha256": {
+    "glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521",
+    "descriptor": "2d23607e1affc0172f7987f9431cddc30c6904ca0d1e5ca25cb1e812731e3bf5",
+    "sprites": [
+      "e48459639e47f83609ee74784742a4eb52839e358c44f503ff395051b2aaae0c"
+    ]
+  },
+  "conversionReportSha256": "62c883d5f1be72c96feeeb9812a3cb61696a731e9b30f1aa535c18137bd6f484",
+  "identicalToH3Report": true,
+  "meshes": 9,
+  "triangles": 7352,
+  "clips": 6,
+  "spriteLayers": 0,
+  "diagnostics": [],
+  "localPreviewOnly": false
+}

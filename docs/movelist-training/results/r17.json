@@ -1,0 +1,177 @@
+[
+  {
+    "mode": "training",
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        4,
+        14,
+        "至落地",
+        11,
+        "—",
+        "—",
+        "—"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "pvp",
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        4,
+        14,
+        "至落地",
+        11,
+        "—",
+        "—",
+        "—"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "cpu",
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        4,
+        14,
+        "至落地",
+        11,
+        "—",
+        "—",
+        "—"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "team",
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        5,
+        4,
+        11,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        2,
+        3,
+        9,
+        11,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        4,
+        14,
+        "至落地",
+        11,
+        "—",
+        "—",
+        "—"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "nested",
+    "settingsReturnVerified": true,
+    "shutdownDiagnostics": []
+  },
+  {
+    "mode": "edited",
+    "labelsMeasured": 758,
+    "firstPage": [
+      [
+        7,
+        3,
+        10,
+        3,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        2,
+        3,
+        9,
+        0,
+        "—",
+        "—",
+        "—"
+      ],
+      [
+        4,
+        14,
+        "至落地",
+        11,
+        "—",
+        "—",
+        "—"
+      ]
+    ],
+    "shutdownDiagnostics": []
+  }
+]

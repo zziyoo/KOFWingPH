@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "courses": [
+    {
+      "id": "terry.closeA",
+      "fighterId": "TerryStrongRisingTackle",
+      "mode": "Default",
+      "category": "basics",
+      "moves": ["TerryStandLightPunch205"],
+      "limitFrames": 600,
+      "demo": [
+        { "frames": 30, "input": "None" },
+        { "frames": 3, "input": "LightPunch" }
+      ]
+    },
+    {
+      "id": "terry.wave",
+      "fighterId": "TerryStrongRisingTackle",
+      "mode": "Default",
+      "category": "specials",
+      "moves": ["TerryPowerWave1000"],
+      "limitFrames": 600,
+      "demo": [
+        { "frames": 30, "input": "None" },
+        { "frames": 3, "input": "Down" },
+        { "frames": 3, "input": "Down, Right" },
+        { "frames": 3, "input": "Right, LightPunch" }
+      ]
+    },
+    {
+      "id": "terry.cancel",
+      "fighterId": "TerryStrongRisingTackle",
+      "mode": "Default",
+      "category": "trials",
+      "moves": ["TerryStandHeavyPunch215", "TerryPowerWave1000"],
+      "limitFrames": 600,
+      "demo": [
+        { "frames": 30, "input": "None" },
+        { "frames": 3, "input": "HeavyPunch" },
+        { "frames": 4, "input": "None" },
+        { "frames": 3, "input": "Down" },
+        { "frames": 3, "input": "Down, Right" },
+        { "frames": 3, "input": "Right, LightPunch" }
+      ]
+    }
+  ]
+}

@@ -32,7 +32,7 @@ internal static class RoomManifest
         using var writer = new BinaryWriter(bytes, Encoding.UTF8, true);
         writer.Write(DuelPacket.GameBuild);
         writer.Write(DuelPacket.WireVersion);
-        writer.Write(BattleCheckpoint.ProtocolVersion);
+        writer.Write(RollbackCheckpoint.ProtocolVersion);
         writer.Write(BattleState.CurrentStateVersion);
         writer.Write(BattleCoreInfo.CoreVersion);
         writer.Write(BattleCoreInfo.LogicFrameRate);
@@ -97,7 +97,7 @@ internal static class RoomManifest
         writer.Write((int)m.CurrentRoundReason);
         writer.Write((int)m.Outcome);
         writer.Write(m.RemainingTimeFrames);
-        writer.Write(BattleCheckpoint.ComputeHash(state));
+        writer.Write(RollbackCheckpoint.ComputeHash(state));
         writer.Flush();
         return SHA256.HashData(bytes.ToArray());
     }

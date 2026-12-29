@@ -1,0 +1,51 @@
+{
+  "reference": "wing-twin-dragon-tower",
+  "replaySteps": 2455,
+  "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+  "comparisons": [
+    {
+      "stage": "stage3d-alley",
+      "centerRgb": {
+        "p1Colors": {
+          "pixels": 15044,
+          "different": 0
+        },
+        "p2Colors": {
+          "pixels": 14021,
+          "different": 0
+        },
+        "health": {
+          "pixels": 14400,
+          "different": 0
+        },
+        "power": {
+          "pixels": 2080,
+          "different": 0
+        }
+      },
+      "maxProjectionErrorLogicalPixels": 0.00012207031
+    },
+    {
+      "stage": "stage3d-forest",
+      "centerRgb": {
+        "p1Colors": {
+          "pixels": 15044,
+          "different": 0
+        },
+        "p2Colors": {
+          "pixels": 14021,
+          "different": 0
+        },
+        "health": {
+          "pixels": 14400,
+          "different": 0
+        },
+        "power": {
+          "pixels": 2080,
+          "different": 0
+        }
+      },
+      "maxProjectionErrorLogicalPixels": 0.00013647876
+    }
+  ]
+}

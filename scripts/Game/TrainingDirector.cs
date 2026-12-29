@@ -51,7 +51,8 @@ public sealed class TrainingDirector
     public AiDifficulty AiDifficulty { get; set; } = AiDifficulty.Normal;
     public AiTactic AiTactic { get; set; } = AiTactic.Balanced;
     public FightRoster? Roster { get; set; }
-    public DummyRecorder Recorder { get; } = new();
+    public TrainingRecordings Recordings { get; } = new();
+    public DummyRecorder Recorder => Recordings.Current;
 
     public bool HasBeenHit => _hasBeenHit;
 
@@ -61,10 +62,8 @@ public sealed class TrainingDirector
         _hasBeenHit = false;
         // Reset position/state stops any active recording/playback and rewinds the cursor,
         // but keeps the recorded clip usable for replay; leaving training creates a new director.
-        if (Recorder.Recording)
-            Recorder.StopRecording();
-        if (Recorder.Playing)
-            Recorder.StopPlayback();
+        Recordings.StopRecording();
+        Recordings.StopPlayback();
     }
 
     public InputBits Build(BattleState state, InputBits manual)
@@ -325,6 +324,7 @@ public sealed class TrainingInputSource : IInputSource
             director.Roster = _roster;
     }
 
+    internal Func<FrameInput, FrameInput>? LessonInput { get; set; }
     public FrameInput LastEffective => _effective;
     public IReadOnlyList<FrameInput> History => _history;
     public bool DummyAiActive => _director.Stance == DummyStance.Ai && _aiDriver is not null;
@@ -340,6 +340,12 @@ public sealed class TrainingInputSource : IInputSource
         InputBits dummy;
         _hasPendingRecord = false;
         _aiPreparedThisFrame = false;
+        if (LessonInput is not null)
+        {
+            _effective = LessonInput(_baseInput);
+            _preparedFrame = frame;
+            return _effective;
+        }
         if (state is null)
         {
             dummy = _baseInput.Player2;
@@ -348,7 +354,7 @@ public sealed class TrainingInputSource : IInputSource
         {
             Facing facing = state.Fighter(1).Facing;
             _pendingDummyFacing = facing;
-            bool playing = _director.Recorder.TryNext(facing, out InputBits replay);
+            bool playing = _director.Recordings.TryNext(facing, out InputBits replay);
             if (playing)
                 dummy = replay;
             else if (_director.Stance == DummyStance.Ai)

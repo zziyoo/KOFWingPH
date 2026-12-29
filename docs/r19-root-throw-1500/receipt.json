@@ -1,0 +1,1603 @@
+{
+  "engine": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+  "binary": "9d86f7dee957db740a215c97737fd00c8b052de258d9f891f6144161d94f03b5",
+  "archive": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "definition": "aa3710a2f336f6dda3e04f2278f89944d5c5e315c2f5c6c4ad33a51242072490",
+  "columns": [
+    "frame",
+    "tag",
+    "seat",
+    "entity",
+    "state",
+    "library",
+    "time",
+    "animation",
+    "element",
+    "elementTime",
+    "life",
+    "x",
+    "y",
+    "facing",
+    "binder",
+    "remaining",
+    "targets",
+    "hitId",
+    "pending",
+    "ctrl",
+    "paused",
+    "hitPause",
+    "globalPause",
+    "round",
+    "alive",
+    "moveType",
+    "targetedBy",
+    "attr",
+    "detail"
+  ],
+  "cases": {
+    "hit0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 814,
+      "rawSha256": [
+        "429e0b1ef0bfa7db64a3a221838cfbf2150442ba2d9e2ca1a3024af0b2141e63",
+        "53b9cba8de9bdef263e8f11d45f2cc20955814636f55349b8dcc911fad97fe60"
+      ],
+      "traceSha256": "c3e3f8dd13f1254d33346d536d6ae51bf91a35c53479bc7478c15f7dc3d2893a",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "hit1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 814,
+      "rawSha256": [
+        "2d938061d28bbb8a1d02efea0e82631c240923bd9e369b6380db042bfde5f66c",
+        "5dd05788e6da608c9a2e93af62b744524da798d796509755e1493d6f31823ba5"
+      ],
+      "traceSha256": "0b8debe3f4d7670e50d841f9395840eb6dd21baec6fd46841351b9afa054498d",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "immune0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ],
+          [
+            1,
+            71,
+            71,
+            2
+          ],
+          [
+            1,
+            72,
+            72,
+            10
+          ],
+          [
+            1,
+            73,
+            73,
+            8
+          ],
+          [
+            1,
+            74,
+            74,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 163,
+        "low": false
+      },
+      "rows": 376,
+      "rawSha256": [
+        "edf7d09fcbde2efaf24823c72d48bfbe5b882c5cf2a4d4fda5bf796b83faf414",
+        "535a96c3b61613a292d1c5c10c4fdb1b9f2cb7607416dbc0ba98df34b6ca2488"
+      ],
+      "traceSha256": "2a7c2a7c46b08b24b450ac2e3168ef7d99681560d87fa2181ad2cf27fd8f945b",
+      "acquire": [
+        114
+      ],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "immune1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ],
+          [
+            0,
+            71,
+            71,
+            2
+          ],
+          [
+            0,
+            72,
+            72,
+            6
+          ],
+          [
+            0,
+            73,
+            73,
+            4
+          ],
+          [
+            0,
+            74,
+            74,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 163,
+        "low": false
+      },
+      "rows": 375,
+      "rawSha256": [
+        "abc159a2fab9034b84c400d87a103c7c9d1bb60602ed1932c8df2e443337f05e",
+        "16b3a3e62c30ae4c4399212553f90482d57e0c323f6180007e36e72d787ceb72"
+      ],
+      "traceSha256": "fd3c18236351d0eb4838022cc61c3ccaa4294aa6ec4391093d3e5f782c35a219",
+      "acquire": [
+        114
+      ],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "guard0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ],
+          [
+            1,
+            91,
+            102,
+            8
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false
+      },
+      "rows": 670,
+      "rawSha256": [
+        "b50099aa0f9b475f0707de1085cf415aaaa535ecb75280dffc24105f699da0b2",
+        "dc7428dd5611b42a2e7003b3b9acf039b23f049c2517ce0d0c0445f90e67d84e"
+      ],
+      "traceSha256": "92ef8fa9695e2c8df78c61ff8a50293414e7f23b30c8f3b829a5858461e15ecb",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "guard1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ],
+          [
+            0,
+            91,
+            102,
+            4
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false
+      },
+      "rows": 670,
+      "rawSha256": [
+        "ee84c1ffba74eb3e7a9f3f83093451599a70c621c1c287c5d6ed50dca77af75e",
+        "ac2fbf8a87e69425d93028887e147afe3313c60c6ac55e3959968ce2701029e4"
+      ],
+      "traceSha256": "d10938c6d5d7148aa1439137b870194785ee2f4c61a80848620b9b5ff743d57f",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "whiff0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 145,
+        "low": false
+      },
+      "rows": 300,
+      "rawSha256": [
+        "11a8f53498362ec17e5b54d4cc999f602a77553a8ce32d0569d03d020eb3c747",
+        "de86c49f231c1e932bfb3ae84653365364c54f2e752c278167902cd28d6d417e"
+      ],
+      "traceSha256": "33b8b7a512c8ae69c8caed1388b9192dc59a80bbfd1855ba115cf5a9263e49e7",
+      "acquire": [],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "whiff1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 145,
+        "low": false
+      },
+      "rows": 300,
+      "rawSha256": [
+        "5118d91d48b90fa746a79033d77595154269cef56d99581c1be2823c70cbaaa4",
+        "a40ba6146ff5aee2b331360091e13efc243b171ac871c99268e2445e5a5405a1"
+      ],
+      "traceSha256": "83d068f56eee1c8dd7fe51c665daf62512f39bab74ae015c657d9fd794b1eb46",
+      "acquire": [],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "nt0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            264
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 155,
+        "low": false
+      },
+      "rows": 404,
+      "rawSha256": [
+        "451de6b80c608d6e468a70b399e8340083e50d92b5982ec7438e1a21d2a36d7c",
+        "f788832b4b7bbc1c1f452343d3abaffa721b82221f7ff421763c2ca67d5a6251"
+      ],
+      "traceSha256": "f804730cb071a172c9c6845fc2f82ae9acfeb9d467099f7637737e4af22aff15",
+      "acquire": [
+        51
+      ],
+      "paid": [
+        101
+      ],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": [
+        133
+      ]
+    },
+    "nt1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            260
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 155,
+        "low": false
+      },
+      "rows": 404,
+      "rawSha256": [
+        "34939363b9305489ed7fbc6a5b3e3f39e913ae66634846fc3e19d54ee40ad1a1",
+        "1b688fdb4e91d2049775e6627b1ead54888d476a68f708f4aa15eecf13ec06e7"
+      ],
+      "traceSha256": "f31d54857461309091afd8ff32ceee07ca007ad23825759291247a42272f32d8",
+      "acquire": [
+        51
+      ],
+      "paid": [
+        101
+      ],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": [
+        133
+      ]
+    },
+    "ko0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 320,
+        "low": true
+      },
+      "rows": 680,
+      "rawSha256": [
+        "b02710a8d1fda6555bb625840a69f718ee98c3e710d81f0655e4958bb2130980",
+        "c4c0eee39f79015c93bc0cb82f9fdada840799662cc16d78f5a6502c57b1b2ea"
+      ],
+      "traceSha256": "b1e791f61d140e38e82dfa58575c3a3c7122604f51e77a07c592b0496327c701",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "ko1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 320,
+        "low": true
+      },
+      "rows": 680,
+      "rawSha256": [
+        "04892c9a8b502a7f63563cafde16cf9b2553470f9073022060cace768ce7dd56",
+        "92eda65f5254d7e3669575a3f3bc824179266f8fcb35f935f1543d9f45a8e8a5"
+      ],
+      "traceSha256": "a7e1a19b9fe5debcef4f4e6c25f5c9b244db0075ed8dec1f18c4524576db08d1",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "repeat0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ],
+          [
+            0,
+            376,
+            465,
+            8
+          ],
+          [
+            0,
+            473,
+            473,
+            2
+          ],
+          [
+            0,
+            474,
+            474,
+            6
+          ],
+          [
+            0,
+            475,
+            475,
+            4
+          ],
+          [
+            0,
+            476,
+            476,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 770,
+        "low": false
+      },
+      "rows": 1626,
+      "rawSha256": [
+        "a79d4b4b5d4cd0527e260bbf4ad1cb15c0c522ec63a80d3115a586d5359041b9",
+        "d70622bf87edc6173441bf86095d3ba4878885f31309de669d59bf5f771711b7"
+      ],
+      "traceSha256": "fec4b91edf5459833f861a32b08e6c2604b3462fc96339dea74793fd682e3d21",
+      "acquire": [
+        94,
+        516
+      ],
+      "paid": [
+        196,
+        618
+      ],
+      "send": [
+        246,
+        668
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267,
+        669,
+        673,
+        677,
+        681,
+        685,
+        689
+      ],
+      "self": [
+        292,
+        714
+      ]
+    },
+    "repeat1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ],
+          [
+            1,
+            376,
+            465,
+            4
+          ],
+          [
+            1,
+            473,
+            473,
+            2
+          ],
+          [
+            1,
+            474,
+            474,
+            10
+          ],
+          [
+            1,
+            475,
+            475,
+            8
+          ],
+          [
+            1,
+            476,
+            476,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 770,
+        "low": false
+      },
+      "rows": 1626,
+      "rawSha256": [
+        "cb70e45561d0224e0bdb26973d27e39949f9245cdc7abb146db3b5b474944ce1",
+        "8083896ee90b2e91435377216681daa9fa262b37c8c16d28fa371fffc0acf366"
+      ],
+      "traceSha256": "a3967fac0446a835c55c7b32b031bbe4b181739254d0d3043eecee732de5ad6e",
+      "acquire": [
+        94,
+        516
+      ],
+      "paid": [
+        196,
+        618
+      ],
+      "send": [
+        246,
+        668
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267,
+        669,
+        673,
+        677,
+        681,
+        685,
+        689
+      ],
+      "self": [
+        292,
+        714
+      ]
+    },
+    "cross0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "kfm",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 812,
+      "rawSha256": [
+        "c11c432914c06e853c9551b548e46ea220fb0ddeef063a7b0a01afc131c85637",
+        "3bccfe1e933e409192ee6f20291057b9bafdb53dd43f527277ab4fa1bb71c0dc"
+      ],
+      "traceSha256": "7d4e9f9cf28215da9acb57726009919019b2427e7da48e7fc7baf5bde79c08b6",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "cross1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "kfm",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 812,
+      "rawSha256": [
+        "b207421531f97c3f4f3497b018c3f2e9b32e2225cb8f242d9c67c7978d3c2d62",
+        "225f85513ea850e1637877828493a4a6de2354e0db0e2388d1ac0776a12d6d54"
+      ],
+      "traceSha256": "387135d7b3f1952e11fc00caa6af3f8895bc8bfa73263635036366ece75c81d3",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "block0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            128
+          ],
+          [
+            1,
+            51,
+            75,
+            8
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 103,
+        "low": false
+      },
+      "rows": 229,
+      "rawSha256": [
+        "74ea69215b8ba354082d3cce1dc19b38aa8f5b55db1d2cd37b4ca5a8743292f2",
+        "4f86b360c32bd72be19571b8e32ccf2e27799ebecdcf440a6b1ea6b78d393514"
+      ],
+      "traceSha256": "84abe8b53d2c8ee5f67e070cf81a425bac1d28986611af1b5c9e7303df9ed3c0",
+      "acquire": [
+        54
+      ],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "block1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            128
+          ],
+          [
+            0,
+            51,
+            75,
+            4
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 103,
+        "low": false
+      },
+      "rows": 229,
+      "rawSha256": [
+        "f3bd6b7e6f679a315e4828212696beaf348f04f18cd9766f6b5af7b56bd1aade",
+        "d7ac2831cf7c8f60776bc26229cdec11a8a2d5c232082dd4fea87001e6943ca1"
+      ],
+      "traceSha256": "b79c9836057b07d31addf74bae94470912affc9ed0cb70efe26c69c5a4d8dc6e",
+      "acquire": [
+        54
+      ],
+      "paid": [],
+      "send": [],
+      "active": [],
+      "pause": [],
+      "self": []
+    },
+    "poison0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "kfm",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 812,
+      "rawSha256": [
+        "c11c432914c06e853c9551b548e46ea220fb0ddeef063a7b0a01afc131c85637",
+        "3bccfe1e933e409192ee6f20291057b9bafdb53dd43f527277ab4fa1bb71c0dc"
+      ],
+      "traceSha256": "7d4e9f9cf28215da9acb57726009919019b2427e7da48e7fc7baf5bde79c08b6",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "poison1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "kfm",
+        "frames": 385,
+        "low": false
+      },
+      "rows": 812,
+      "rawSha256": [
+        "b207421531f97c3f4f3497b018c3f2e9b32e2225cb8f242d9c67c7978d3c2d62",
+        "225f85513ea850e1637877828493a4a6de2354e0db0e2388d1ac0776a12d6d54"
+      ],
+      "traceSha256": "387135d7b3f1952e11fc00caa6af3f8895bc8bfa73263635036366ece75c81d3",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        292
+      ]
+    },
+    "lethal0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            51,
+            51,
+            2
+          ],
+          [
+            0,
+            52,
+            52,
+            6
+          ],
+          [
+            0,
+            53,
+            53,
+            4
+          ],
+          [
+            0,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false,
+        "life": 1
+      },
+      "rows": 666,
+      "rawSha256": [
+        "7f58b6283cd5668f6c923e815ff2379c5c73dac2979a11e81bb76aba42bcc38d",
+        "4d299ae6225074d0c398a1b6b6fae30f3420a0e8eea486233f3e26063b7e835a"
+      ],
+      "traceSha256": "dce714e119a0002bf3a2dee6fef8e7b7db09f42cf231b9cd6da5fee01da35682",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [],
+      "self": [
+        280
+      ]
+    },
+    "lethal1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            51,
+            51,
+            2
+          ],
+          [
+            1,
+            52,
+            52,
+            10
+          ],
+          [
+            1,
+            53,
+            53,
+            8
+          ],
+          [
+            1,
+            54,
+            54,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false,
+        "life": 1
+      },
+      "rows": 666,
+      "rawSha256": [
+        "6aae118573116f5792fff7a3bda6b7b8ae16d69f206888f26b7645acfab02541",
+        "6368ab481a9403b0c420bdebe941fc9ee2ed3eca1e97c0b2213593ca9f51cadb"
+      ],
+      "traceSha256": "68b0830cd80a30f86763b6e08197698bd96a541067155aa6beff652ad1b48a83",
+      "acquire": [
+        94
+      ],
+      "paid": [
+        196
+      ],
+      "send": [
+        246
+      ],
+      "active": [],
+      "pause": [],
+      "self": [
+        280
+      ]
+    },
+    "shift0": {
+      "inputs": {
+        "pads": [
+          [
+            0,
+            4,
+            43,
+            8
+          ],
+          [
+            0,
+            52,
+            52,
+            2
+          ],
+          [
+            0,
+            53,
+            53,
+            6
+          ],
+          [
+            0,
+            54,
+            54,
+            4
+          ],
+          [
+            0,
+            55,
+            55,
+            16
+          ]
+        ],
+        "seat": 0,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false
+      },
+      "rows": 668,
+      "rawSha256": [
+        "6a6017a12f86c8fd67ee7f0440317d3f7aa2ed2be61f2dfbd7777e126f11b5c5",
+        "7a38ab909f17a4c6280f725f37754e50992bce6cb061f18ed4c23326c997ec31"
+      ],
+      "traceSha256": "53cff1999a7f0ea6163acbc05afce57fe8ca2f2d128f7090e60f03257d750bfe",
+      "acquire": [
+        95
+      ],
+      "paid": [
+        197
+      ],
+      "send": [
+        247
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        293
+      ]
+    },
+    "shift1": {
+      "inputs": {
+        "pads": [
+          [
+            1,
+            4,
+            43,
+            4
+          ],
+          [
+            1,
+            52,
+            52,
+            2
+          ],
+          [
+            1,
+            53,
+            53,
+            10
+          ],
+          [
+            1,
+            54,
+            54,
+            8
+          ],
+          [
+            1,
+            55,
+            55,
+            16
+          ]
+        ],
+        "seat": 1,
+        "opponent": "mirror",
+        "frames": 315,
+        "low": false
+      },
+      "rows": 668,
+      "rawSha256": [
+        "805c0366bf2fc0ac15363fa5428b68fc43a815a19020c72022a6cc14cb42cbde",
+        "2393887bd5c2d40c513d77aad2df0181f003fddd3922f96cbd869e9ec61d206b"
+      ],
+      "traceSha256": "5bde84cd115cec150bd911f48185708a6f3f3c7b53f62047e8f070f988639571",
+      "acquire": [
+        95
+      ],
+      "paid": [
+        197
+      ],
+      "send": [
+        247
+      ],
+      "active": [],
+      "pause": [
+        247,
+        251,
+        255,
+        259,
+        263,
+        267
+      ],
+      "self": [
+        293
+      ]
+    }
+  }
+}

@@ -1,0 +1,123 @@
+// These observers are inserted into a disposable build of the pinned engine.
+// Observation is read-only. Only the optional replay case calls Save/LoadState.
+package main
+
+import (
+    "crypto/sha256"
+    "encoding/binary"
+    "encoding/json"
+    "fmt"
+    "os"
+    "slices"
+)
+
+func q7Digest(colors []uint32) string {
+    h := sha256.New()
+    for _, v := range colors {
+        var raw [4]byte
+        binary.LittleEndian.PutUint32(raw[:], v)
+        h.Write(raw[:])
+    }
+    return fmt.Sprintf("%x", h.Sum(nil))
+}
+
+func q7Palette(c *Char) map[string]any {
+    gi := c.gi()
+    pl := gi.palettedata.palList
+    p := c.palfx
+    dst := pl.PalTable[[2]uint16{1, uint16(gi.palno)}]
+    view := map[string]any{"slot": gi.palno, "dst": dst, "drawPal": gi.remappedpal,
+        "rgba": q7Digest(pl.palettes[dst]), "owner": c.ownpal, "fx": p.enable, "time": p.time}
+    if len(p.remap) > 0 {
+        view["base"] = p.remap[0]
+        view["logical"] = p.remap[pl.PalTable[[2]uint16{1, 1}]]
+        for _, g := range []uint16{0, 9000} {
+            if s := gi.sff.GetSprite(g, 0); s != nil {
+                view[fmt.Sprintf("key%d", g)] = p.remap[s.palidx]
+            }
+        }
+    }
+    return view
+}
+
+func q7Reset(c *Char) {
+    if auditBody(c) {
+        auditEncode(map[string]any{"q7": "round", "round": sys.roundNo,
+            "existed": c.roundsExisted(), "palette": q7Palette(c), "children": len(c.children)})
+    }
+}
+
+func q7Birth(c, h *Char, st int32) {
+    if !auditBody(c) || h.helperId != 180 || (st != 185 && st != 186) { return }
+    a, b := c.palfx, h.palfx
+    auditEncode(map[string]any{"q7": "birth", "tick": auditTick, "round": sys.roundNo,
+        "state": c.ss.no, "time": c.ss.time, "element": c.animElemNo(0).ToI(),
+        "child": st, "id": h.helperId, "keyctrl": h.keyctrl, "parent": q7Palette(c),
+        "helper": q7Palette(h), "copied": len(a.remap) != 0 && slices.Equal(a.remap, b.remap) &&
+            &a.remap[0] != &b.remap[0] && a != b, "pos": h.pos, "root": c.pos, "facing": c.facing})
+}
+
+func q7Child() *Char {
+    for _, h := range sys.chars[watched][1:] {
+        if h != nil && h.helperIndex > 0 && h.helperId == 180 && !h.csf(CSF_destroy) {
+            return h
+        }
+    }
+    return nil
+}
+
+func q7View(c *Char) map[string]any {
+    view := map[string]any{"state": c.ss.no, "time": c.ss.time, "round": sys.roundNo,
+        "anim": c.animNo, "pos": c.pos, "vel": c.vel, "facing": c.facing, "slot": c.gi().palno}
+    if h := q7Child(); h != nil {
+        row := map[string]any{"state": h.ss.no, "time": h.ss.time, "anim": h.animNo,
+            "pos": h.pos, "vel": h.vel, "buffered": h.stchtmp, "palette": q7Palette(h),
+            "independent": c.palfx != h.palfx && len(h.palfx.remap) > 0 && len(c.palfx.remap) > 0 &&
+                &c.palfx.remap[0] != &h.palfx.remap[0] && slices.Equal(c.palfx.remap, h.palfx.remap)}
+        if a := h.anim; a != nil && a.spr != nil {
+            // Same palette lookup as the renderer. Animation.pal restores the active map.
+            colors, _ := a.pal(h.palfx)
+            row["draw"] = []int{int(a.spr.Group), int(a.spr.Number), a.spr.palidx}
+            row["rgba"] = q7Digest(colors)
+        }
+        view["helper"] = row
+    }
+    return view
+}
+
+var q7Saved *GameState
+var q7Cut int
+var q7Delay int
+var q7Baseline string
+
+func q7Frame(c *Char) {
+    view := q7View(c)
+    auditEncode(map[string]any{"q7": "step", "tick": auditTick, "view": view, "relative": auditRelative})
+    if os.Getenv("Q7_REPLAY") == "" || sys.roundNo != 1 { return }
+    if q7Saved != nil {
+        q7Delay--
+        if q7Delay == 0 {
+            sys.loadPool.curStateID = q7Cut
+            q7Saved.LoadState(q7Cut)
+            restored, err := json.Marshal(q7View(sys.chars[watched][0]))
+            if err != nil || string(restored) != q7Baseline { panic("Q7 native restore drift") }
+            auditEncode(map[string]any{"q7": "restore", "tick": auditTick, "cut": q7Cut})
+            q7Saved = nil
+            q7Cut++
+        }
+        return
+    }
+    h := q7Child()
+    if (q7Cut == 0 && h == nil && (c.ss.no == 181 && c.ss.time == 31 || c.ss.no == 183 && c.ss.time == 49)) ||
+        (q7Cut == 1 && h != nil && (h.ss.no == 185 || h.ss.no == 186) && h.ss.time == 5) ||
+        (q7Cut == 2 && h != nil && h.ss.no == 187 && h.ss.time == 2) {
+        raw, err := json.Marshal(view)
+        if err != nil { panic(err) }
+        q7Baseline = string(raw)
+        sys.savePool.curStateID = q7Cut
+        q7Saved = NewGameState()
+        q7Saved.SaveState(q7Cut)
+        q7Delay = 4
+        auditEncode(map[string]any{"q7": "save", "tick": auditTick, "cut": q7Cut})
+    }
+}

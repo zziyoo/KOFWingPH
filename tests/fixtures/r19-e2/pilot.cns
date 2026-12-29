@@ -1,0 +1,116 @@
+; Project-owned R19-E2 source fixture: aerial attacks with absent / zero header velocity
+; and a grounded loop using physics S. No third-party character data.
+[Command]
+name="air-jab"
+command=x
+time=8
+[Command]
+name="air-brake"
+command=y
+time=8
+[Command]
+name="slide"
+command=a
+time=8
+[Command]
+name="holdfwd"
+command=/F
+time=8
+[Statedef -1]
+[State -1, air-jab]
+type=ChangeState
+triggerall=command="air-jab"
+triggerall=statetype=A
+trigger1=ctrl
+value=813
+[State -1, air-brake]
+type=ChangeState
+triggerall=command="air-brake"
+triggerall=statetype=A
+trigger1=ctrl
+value=827
+[State -1, slide]
+type=ChangeState
+triggerall=command="slide"
+triggerall=statetype=S
+trigger1=ctrl
+value=73
+[Statedef 813]
+type=A
+movetype=A
+physics=A
+anim=911
+ctrl=0
+[State 813, hit]
+type=HitDef
+trigger1=time=1
+attr=A, NA
+damage=17,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 813, land]
+type=ChangeState
+triggerall=vel y>=0
+trigger1=pos y>=0
+value=57
+ctrl=0
+[Statedef 827]
+type=A
+movetype=A
+physics=A
+anim=911
+ctrl=0
+velset=0,0
+[State 827, put actor above ground without cumulative offsets]
+type=PosSet
+trigger1=time=1
+y=-24
+[State 827, additional lift]
+type=PosAdd
+trigger1=time=1
+y=-2
+[State 827, hit]
+type=HitDef
+trigger1=time=1
+attr=A, NA
+damage=19,2
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 827, land]
+type=ChangeState
+trigger1=pos y>=0 && vel y>=0
+value=57
+ctrl=0
+[Statedef 73]
+type=S
+movetype=I
+physics=S
+anim=912
+ctrl=0
+velset=6,0
+[State 73, defer automatic facing on explicit exit]
+type=AssertSpecial
+trigger1=1
+flag=NoAutoTurn
+[State 73, exit]
+type=ChangeState
+triggerall=time>=4
+trigger1=command!="holdfwd"
+value=0
+ctrl=1

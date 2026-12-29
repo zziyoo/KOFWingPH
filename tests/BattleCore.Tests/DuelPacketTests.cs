@@ -27,7 +27,7 @@ public sealed class DuelPacketTests
         string hex = Convert.ToHexString(Digest);
         string[] expected =
         [
-            "4E4B0201002210D2BE0002010818171D0100", "4E4B020200" + hex,
+            "4E4B0201002210D2BE0002010818171E0200", "4E4B020200" + hex,
             "4E4B020300", "4E4B020401" + hex, "4E4B02050501020300FF01",
             "4E4B02060540420F001032547698BADCFE", "4E4B020705" + hex, "4E4B020800",
             "4E4B0209FA010203000800400080000001"
@@ -68,6 +68,7 @@ public sealed class DuelPacketTests
     [Fact]
     public void RejectsBadMagicUnknownTypesAndEveryIncompatibleVersionField()
     {
+        Reject(Convert.FromHexString("4E4B0201002210D2BE0002010818171D0100")); // L6
         byte[] hello = DuelPacket.Hello(0, 0, 0, 0, 1).Encode();
         // Magic, wire, all four game build bytes, Core, BattleState and checkpoint.
         foreach (int offset in new[] { 0, 1, 2, 5, 6, 7, 8, 14, 15, 16 })

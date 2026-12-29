@@ -54,6 +54,11 @@ public sealed class MovementDefinition
     /// <summary>单帧重力大小上限（健全性边界）。</summary>
     public const int MaxGravityUnits = 16;
 
+    /// <summary>在最大重力下以最大初速先扣重力再积分，可抬升 48 + 32 + 16。</summary>
+    public const int MaxAutomaticAirTechRise = 96;
+
+    public const int DefaultAutomaticAirTechRise = 0;
+
     /// <summary>起跳预备窗口帧数上限（健全性边界）。</summary>
     public const int MaxPreJumpFrames = 30;
 
@@ -65,6 +70,7 @@ public sealed class MovementDefinition
     /// <param name="jumpGravity">重力大小（世界单位/帧²，&gt; 0；积分时向 -Y 施加）。</param>
     /// <param name="horizontalJumpSpeed">前/后跳水平初速度大小（&gt; 0；中立跳为 0）。</param>
     /// <param name="groundReaction">可选的地面受击与防御击退规则；缺省采用攻击数据的线性摩擦。</param>
+    /// <param name="automaticAirTechRise">玩家自动空中受身相对接触点的净抬升，0 沿用旧速度。</param>
     /// <exception cref="ArgumentOutOfRangeException">速度/初速/重力 ≤ 0 或超过上限；
     /// 预备窗口越界。</exception>
     /// <exception cref="ArgumentException">大跳初速度 ≤ 小跳初速度。</exception>
@@ -77,7 +83,8 @@ public sealed class MovementDefinition
         FixedPoint jumpGravity,
         FixedPoint horizontalJumpSpeed,
         GroundReactionMovement? groundReaction = null, bool shortHopCanGuard = true,
-        bool velocityBeforeGravity = false, AdvancedMovementDefinition? advancedMovement = null)
+        bool velocityBeforeGravity = false, AdvancedMovementDefinition? advancedMovement = null,
+        bool noAirGuard = false, FixedPoint? automaticAirTechRise = null)
     {
         ValidateSpeed(walkForwardSpeed, nameof(walkForwardSpeed), MaxWalkSpeedPerFrameUnits);
         ValidateSpeed(walkBackwardSpeed, nameof(walkBackwardSpeed), MaxWalkSpeedPerFrameUnits);
@@ -85,6 +92,10 @@ public sealed class MovementDefinition
         ValidateSpeed(highJumpInitialVelocity, nameof(highJumpInitialVelocity), MaxJumpVelocityUnits);
         ValidateSpeed(jumpGravity, nameof(jumpGravity), MaxGravityUnits);
         ValidateSpeed(horizontalJumpSpeed, nameof(horizontalJumpSpeed), MaxJumpVelocityUnits);
+        AutomaticAirTechRise = automaticAirTechRise ?? DefaultAutomaticAirTechRise;
+        if (AutomaticAirTechRise < FixedPoint.Zero || AutomaticAirTechRise > MaxAutomaticAirTechRise)
+            throw new ArgumentOutOfRangeException(nameof(automaticAirTechRise),
+                $"自动空中受身抬升高度必须在 0..{MaxAutomaticAirTechRise} 内。");
 
         long preJumpRaw = preJumpFrames.RawValue;
         if (preJumpRaw % FixedPoint.Scale != 0)
@@ -110,6 +121,7 @@ public sealed class MovementDefinition
         HorizontalJumpSpeed = horizontalJumpSpeed;
         GroundReaction = groundReaction;
         ShortHopCanGuard = shortHopCanGuard;
+        NoAirGuard = noAirGuard;
         VelocityBeforeGravity = velocityBeforeGravity;
         AdvancedMovement = advancedMovement;
     }
@@ -127,11 +139,23 @@ public sealed class MovementDefinition
     public FixedPoint ShortHopInitialVelocity { get; }
     public bool ShortHopCanGuard { get; }
 
+    /// <summary>Explicit fighter-wide restriction on voluntary airborne guard.
+    /// False preserves all original jump-kind-specific rules. This immutable root policy
+    /// is not a general runtime AssertSpecial controller and does not apply to owned actors.</summary>
+    public bool NoAirGuard { get; }
+
+    internal bool CanAirGuard(JumpKind kind) => !NoAirGuard &&
+        (ShortHopCanGuard || kind is not (JumpKind.ShortHop or JumpKind.HyperHop));
+
     /// <summary>大跳垂直初速度（世界单位/帧，向上；构造期保证 &gt; 小跳初速度）。</summary>
     public FixedPoint HighJumpInitialVelocity { get; }
 
     /// <summary>重力大小（世界单位/帧²；积分时向 -Y 施加）。</summary>
     public FixedPoint JumpGravity { get; }
+
+    /// <summary>自动空中受身的目标净抬升（世界单位）。手动受身使用 AirTechProfile。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public FixedPoint AutomaticAirTechRise { get; }
 
     /// <summary>前/后跳水平初速度大小（世界单位/帧；起跳帧锁定，空中无控制，D68）。</summary>
     public FixedPoint HorizontalJumpSpeed { get; }
@@ -158,14 +182,17 @@ public sealed class MovementDefinition
     /// 小跳初速 4.0（腾空 16 帧、最高 14）、大跳初速 6.5（腾空 26 帧、最高 39）、
     /// 重力 0.5、水平跳速 3.0。未显式配置运动数据的角色使用该值。
     /// </summary>
-    public static MovementDefinition CreateDefault() => new(
+    public static MovementDefinition CreateDefault() => CreateDefault(DefaultAutomaticAirTechRise);
+
+    public static MovementDefinition CreateDefault(FixedPoint automaticAirTechRise) => new(
         walkForwardSpeed: FixedPoint.FromFraction(2, 1),
         walkBackwardSpeed: FixedPoint.FromFraction(3, 2),
         preJumpFrames: FixedPoint.FromInt(3),
         shortHopInitialVelocity: FixedPoint.FromFraction(4, 1),
         highJumpInitialVelocity: FixedPoint.FromFraction(13, 2),
         jumpGravity: FixedPoint.FromFraction(1, 2),
-        horizontalJumpSpeed: FixedPoint.FromInt(3));
+        horizontalJumpSpeed: FixedPoint.FromInt(3),
+        automaticAirTechRise: automaticAirTechRise);
 
     private static void ValidateSpeed(FixedPoint speed, string paramName, int maxUnits)
     {

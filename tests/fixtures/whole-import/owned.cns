@@ -1,0 +1,193 @@
+; Repository-owned combined character, intentionally not a Terry extract.
+[Command]
+name="jab"
+command=x
+time=8
+
+[Command]
+name="double"
+command=y
+time=8
+
+[Command]
+name="run"
+command=a
+time=8
+
+[Command]
+name="pose"
+command=b
+time=8
+
+[Command]
+name="holdfwd"
+command=/F
+time=1
+
+[Statedef -1]
+
+[State -1, entry]
+type=ChangeState
+triggerall=command="jab"
+triggerall=statetype=S
+trigger1=ctrl
+value=73
+
+
+[State -1, entry]
+type=ChangeState
+triggerall=command="double"
+triggerall=statetype=S
+trigger1=ctrl
+value=88
+
+
+[State -1, entry]
+type=ChangeState
+triggerall=command="run"
+triggerall=statetype=S
+trigger1=ctrl
+value=77
+
+[State -1, neutral pose]
+type=ChangeState
+triggerall=command="pose"
+triggerall=statetype=S
+trigger1=ctrl
+value=164
+
+[Statedef 73]
+type=S
+movetype=A
+physics=N
+anim=901
+ctrl=0
+velset=0,0
+[State 73, initialize]
+type=VarSet
+trigger1=time=0
+var(0)=1
+persistent=0
+[State 73, attack]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElem=2
+attr=S, NA
+damage=20+9,3
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 73, confirmed]
+type=VarAdd
+trigger1=movehit=1
+var(0)=1
+persistent=0
+ignorehitpause=1
+[State 73, inactive]
+type=StateTypeSet
+trigger1=AnimElem=3
+movetype=I
+[State 73, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 88]
+type=S
+movetype=A
+physics=N
+anim=903
+ctrl=0
+velset=0,0
+[State 88, initialize]
+type=VarSet
+trigger1=time=0
+var(0)=1
+persistent=0
+[State 88, first hit]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElemTime(2)>=0 && AnimElemTime(3)<0
+attr=S, NA
+damage=11,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 88, reset]
+type=MoveHitReset
+trigger1=AnimElemTime(3)>=0 && AnimElemTime(4)<0
+[State 88, second hit]
+type=HitDef
+triggerall=var(0)=1
+trigger1=AnimElemTime(4)>=0 && AnimElemTime(5)<0
+attr=S, NA
+damage=13,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=8
+ground.velocity=-3
+guard.velocity=-2
+getpower=30,10
+givepower=12,8
+[State 88, inactive]
+type=StateTypeSet
+trigger1=AnimElem=5
+movetype=I
+[State 88, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1
+
+[Statedef 77]
+type=S
+movetype=I
+physics=S
+anim=904
+ctrl=0
+velset=0,0
+sprpriority=1
+[State 77, start]
+type=VelSet
+trigger1=AnimElemTime(2)>=0
+x=3
+[State 77, stop]
+type=ChangeState
+triggerall=time>=10
+trigger1=command!="holdfwd"
+value=0
+ctrl=1
+
+[Statedef 164]
+type=S
+movetype=I
+physics=N
+anim=925
+ctrl=0
+[State 164, release]
+type=CtrlSet
+trigger1=time=5
+value=1
+[State 164, end]
+type=ChangeState
+trigger1=AnimTime=0
+value=0
+ctrl=1

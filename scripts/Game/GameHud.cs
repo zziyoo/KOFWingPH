@@ -1,5 +1,6 @@
 using Godot;
 using NewKOF.BattleCore.Match;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.State;
 using NewKOF.BattleCore.Team;
 
@@ -96,6 +97,7 @@ public sealed partial class GameHud : Control
     private readonly Font _bold;
     private readonly Font _extra;
 
+    private Control _fightBars = null!;
     private TextureRect _p1Portrait = null!;
     private TextureRect _p2Portrait = null!;
     private Label _p1Name = null!;
@@ -116,6 +118,9 @@ public sealed partial class GameHud : Control
     private Label _p2Max = null!;
     private Label _p1Combo = null!;
     private Label _p2Combo = null!;
+    private readonly Label[] _counter = new Label[2];
+    private readonly int[] _counterTicks = new int[2];
+    private int _counterScope, _counterFrame = -1;
     private Label _banner = null!;
     private Label _subBanner = null!;
     private Label _reversal = null!;
@@ -157,6 +162,8 @@ public sealed partial class GameHud : Control
 
     private void Build()
     {
+        _fightBars=new Control { MouseFilter=MouseFilterEnum.Ignore, Size=new Vector2(1280,720) };
+        AddChild(_fightBars);
         var topShade = new ColorRect
         {
             Color = new Color(0.01f, 0.015f, 0.03f, 0.52f),
@@ -204,6 +211,16 @@ public sealed partial class GameHud : Control
         _p2Combo = Text(new Rect2(860, 150, 320, 44), 30, _extra, HorizontalAlignment.Right, Color.FromHtml("#FFD45C"));
         _p1Combo.Visible = false;
         _p2Combo.Visible = false;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counter[seat] = Text(new Rect2(0, 0, 212, 36), 25, _extra,
+                seat == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right, Color.FromHtml("#FFAC52"));
+            _counter[seat].Text = L10n.T("hud.counter");
+            _counter[seat].AddThemeColorOverride("font_outline_color", Color.FromHtml("#190D21"));
+            _counter[seat].AddThemeConstantOverride("outline_size", 5);
+            _counter[seat].Visible = false;
+        }
+        PlaceCounters();
 
         _banner = Text(new Rect2(140, 268, 1000, 110), 74, _extra, HorizontalAlignment.Center, Colors.White);
         _subBanner = Text(new Rect2(140, 372, 1000, 48), 28, _bold, HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
@@ -218,6 +235,11 @@ public sealed partial class GameHud : Control
         AddChild(_p2Team);
         _p1Team.Visible = false;
         _p2Team.Visible = false;
+        // Pair-owned game data stays live while its drawing group is hidden.
+        // Combo, banners, mode notifications, training, MAX feedback and pause are separate.
+        foreach(Control member in new Control[] {topShade,_p1Portrait,_p2Portrait,_p1Name,_p2Name,_p1Mode,_p2Mode,_p1Bar,_p2Bar,
+            _p1Power,_p2Power,_p1MaxBar,_p2MaxBar,_p1Max,_p2Max,_p1Pips,_p2Pips,_timer,_p1Team,_p2Team})
+            member.Reparent(_fightBars,false);
         _p1TeamLabels = new Label[3];
         _p2TeamLabels = new Label[3];
         for (int i = 0; i < 3; i++)
@@ -247,23 +269,23 @@ public sealed partial class GameHud : Control
         AddChild(_trainingPanel);
         var trainShadeLeft = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.72f),
             Position = new Vector2(10, 136),
-            Size = new Vector2(378, 432),
+            Size = new Vector2(378, 278),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         var trainShadeRight = new ColorRect
         {
-            Color = new Color(0.01f, 0.015f, 0.03f, 0.42f),
+            Color = new Color(0.01f, 0.015f, 0.03f, 0.72f),
             Position = new Vector2(892, 136),
-            Size = new Vector2(378, 432),
+            Size = new Vector2(378, 278),
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _trainingPanel.AddChild(trainShadeLeft);
         _trainingPanel.AddChild(trainShadeRight);
-        _trainingP1 = TrainingText(new Rect2(20, 142, 358, 420), 13);
-        _trainingP2 = TrainingText(new Rect2(902, 142, 358, 420), 13);
-        _trainingStatus = TrainingText(new Rect2(280, 628, 720, 60), 14,
+        _trainingP1 = TrainingText(new Rect2(20, 142, 358, 270), 14);
+        _trainingP2 = TrainingText(new Rect2(902, 142, 358, 270), 14);
+        _trainingStatus = TrainingText(new Rect2(398, 140, 484, 59), 15,
             HorizontalAlignment.Center, Color.FromHtml("#F4C542"));
 
         _maxFlash = new ColorRect
@@ -366,15 +388,24 @@ public sealed partial class GameHud : Control
             MouseFilter = MouseFilterEnum.Ignore,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        label.AddThemeFontOverride("font", _regular);
+        label.AddThemeFontOverride("font", _bold);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color ?? Colors.White);
         label.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.8f));
         label.AddThemeConstantOverride("shadow_offset_x", 1);
         label.AddThemeConstantOverride("shadow_offset_y", 1);
-        label.AddThemeConstantOverride("line_spacing", -3);
+        label.AddThemeConstantOverride("line_spacing", -2);
         _trainingPanel.AddChild(label);
         return label;
+    }
+
+    public void PlaceTrainingData(bool top, bool lesson)
+    {
+        _trainingPanel.Position = new Vector2(0, top ? 114 : 32);
+        float y = lesson ? 317 : top ? 302 : 218;
+        _p1Combo.Position = lesson ? new Vector2(40, y) : new Vector2(404, y);
+        _p2Combo.Position = lesson ? new Vector2(920, y) : new Vector2(556, y);
+        PlaceCounters();
     }
 
     public void SetTrainingVisible(bool visible) => _trainingPanel.Visible = visible;
@@ -463,6 +494,8 @@ public sealed partial class GameHud : Control
     private void UpdateCommon(BattleState? state, int p1Wins, int p2Wins, int winsToTake,
         int remainingFrames, string roundText)
     {
+        _fightBars.Visible=state?.SourceObjects?.BarAssertion is null;
+        _round.Visible=TrainingMode || _fightBars.Visible; // persistent match counter, not round announcements
         _round.Text = TrainingMode ? L10n.T("hud.training") : roundText;
         if (TrainingMode)
         {
@@ -526,9 +559,55 @@ public sealed partial class GameHud : Control
         _maxFlash.Color = new Color(1f, 0.55f, 0.15f, 0f);
     }
 
+    private void PlaceCounters()
+    {
+        _counter[0].Position = _p1Combo.Position + new Vector2(0, 42);
+        _counter[1].Position = _p2Combo.Position + new Vector2(108, 42);
+    }
+
+    internal void ResetCounters()
+    {
+        _counterScope = 0;
+        _counterFrame = -1;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counterTicks[seat] = 0;
+            _counter[seat].Visible = false;
+        }
+    }
+
+    // Consume every committed step, including hits in the middle of a render batch.
+    // No wall clock, speculative poses or post-hit reconstruction.
+    internal void ObserveCounters(PresentationFrame frame)
+    {
+        if (frame.Scope < _counterScope || frame.Scope == _counterScope && frame.LogicFrame <= _counterFrame)
+            return;
+        if (frame.Scope != _counterScope)
+            ResetCounters();
+        _counterScope = frame.Scope;
+        _counterFrame = frame.LogicFrame;
+        for (int seat = 0; seat < 2; seat++)
+            if (_counterTicks[seat] > 0 && frame.StateBefore.Fighter(1 - seat).HitstopRemainingFrames == 0)
+                _counterTicks[seat]--;
+        foreach (var hit in frame.Events)
+            if (hit.CounterHit)
+                _counterTicks[hit.SourceFighterId] = 42;
+        for (int seat = 0; seat < 2; seat++)
+        {
+            _counter[seat].Visible = _counterTicks[seat] > 0;
+            _counter[seat].Modulate = new Color(1, 1, 1, Math.Min(1f, _counterTicks[seat] / 10f));
+        }
+    }
+
     private void Combo(ComboState defender1, ComboState defender2)
     {
         // defender.Combo.AttackerId identifies the attacker of the incoming combo.
+        if (!TrainingMode)
+        {
+            _p1Combo.Position = new Vector2(100, 150);
+            _p2Combo.Position = new Vector2(860, 150);
+            PlaceCounters();
+        }
         bool p1 = defender2.Count >= 2 && defender2.AttackerId == 0;
         bool p2 = defender1.Count >= 2 && defender1.AttackerId == 1;
         _p1Combo.Visible = p1;

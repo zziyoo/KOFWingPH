@@ -1,0 +1,310 @@
+[
+  {
+    "file": "third-heights-vk.png",
+    "source": "combo/stages/vk-third-heights/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "c87766e3c8b048c662e36216b56c62ea0a15d2eabd067a9fed95c9e8cdf66a62"
+  },
+  {
+    "file": "third-heights-gl.png",
+    "source": "combo/stages/gl-third-heights/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "b927849155324af57041d265f81eb247f39cd6e651b0140054d1f768fc45a15d"
+  },
+  {
+    "file": "alley-vk.png",
+    "source": "combo/stages/vk-alley/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "fdcdc85d6515b1c22de0eb9e59043e4ba0cc2f51c675ec63b3eaec8b4b6839ee"
+  },
+  {
+    "file": "alley-gl.png",
+    "source": "combo/stages/gl-alley/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "814ceb5bd073c784d98819a34ac02de6890efe52c5c3d596c4afd0257e42c5af"
+  },
+  {
+    "file": "forest-vk.png",
+    "source": "combo/stages/vk-forest/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "2cfa54d0dafa679edcd739aeaaf198c8494681cb3d603ca7a61cee49658c2919"
+  },
+  {
+    "file": "forest-gl.png",
+    "source": "combo/stages/gl-forest/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "fb5aee314dd99c131c23344212e66748ad68f637f94673d53f8eb81e8c3a79f1"
+  },
+  {
+    "file": "tower-vk.png",
+    "source": "combo/stages/vk-tower/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "a38dd99f087c111040dcb6ff90bc7f414a32353e40e52111d3b3b310157234cc"
+  },
+  {
+    "file": "tower-gl.png",
+    "source": "combo/stages/gl-tower/ui-00375-state-00051.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "15744e3b3760a5f595cbdf831de89cf2f83ea683631959f101ad9abb1031bbf0"
+  },
+  {
+    "file": "menu.png",
+    "source": "moves/seats/ui-00960-state-00095.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "fa0805b1ba5d6f279e147aa5d2b1c3c068ec16b354da0dd2b5297a5ac932bb93"
+  },
+  {
+    "file": "moves.png",
+    "source": "moves/seats/ui-00480-state-00095.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "5573941626964f56d3e604e7fe641caabb317691c011da35f3061a4a86fd2123"
+  },
+  {
+    "file": "rb2.png",
+    "source": "moves/rb2/ui-00595-state-00077.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "560dabb45badddac9a2212ca4de7294f0d41f688dd12babfa5d9e0c70e533055"
+  },
+  {
+    "file": "slots.png",
+    "source": "slots/ui-00990-state-00067.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "924fdc835517b67526b92ac5e97def116b2fe3d64cbc40782a73d9d45cb0dd2d"
+  },
+  {
+    "file": "loop.png",
+    "source": "slots/ui-01290-state-00076.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "bdb17fe4ea9c64755203259c361262610b3b83f2d07e86f96ec25484d2d5e7e0"
+  },
+  {
+    "file": "palette.png",
+    "source": "palette/training/ui-00501-state-00192.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "e73a481857f0872a5b9cb8387bd10190764409b407c47cfb7f07d52c6098e38f"
+  },
+  {
+    "file": "pause.png",
+    "source": "combo/lifecycle/switch/ui-00372-state-00044.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "842264059aae98c8f08454d1bc5fea3d94a637fa586da082b455cfbe320d7fc8"
+  },
+  {
+    "file": "step.png",
+    "source": "combo/lifecycle/switch/ui-00398-state-00046.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "fc88787606379a692f14175a48e59d86bef3b0d6c1e58c7496ea42200682f989"
+  },
+  {
+    "file": "slots-3d.png",
+    "source": "slots-third/ui-01080-state-00103.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "d63e54a2a473a3a3683117316aa54903d998591e5eb5e18f6366dc03ea7a4b73"
+  },
+  {
+    "file": "loop-3d.png",
+    "source": "slots-third/ui-01380-state-00112.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "010e71aeb1e2056d7c7eb46df3e2452d61cd5601762d1b2c7e2872b901c122c5"
+  },
+  {
+    "file": "team-132.png",
+    "source": "combo/lifecycle/team/ui-00132.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "b0a280a95b963d5ff9b0c32f662c2277e2e9e02ad6ad767c579a2e07e197dc96"
+  },
+  {
+    "file": "team-390.png",
+    "source": "combo/lifecycle/team/ui-00390-state-00022.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "6e9c064b94bf369d6d8a72a0cc51dce6381c5bb1d79eff1688e3a9259973f5df"
+  },
+  {
+    "file": "team-702.png",
+    "source": "combo/lifecycle/team/ui-00702-state-00018.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "408702ab34ba74b092e0e5067e8bd27725a019b9eb44fdb588c82aeceeca29a6"
+  },
+  {
+    "file": "team-1055.png",
+    "source": "combo/lifecycle/team/ui-01055-state-00055.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "82782cb987c93139b5189cbd4adf07620bf7fe0f0de753ed61e91a29ff144da2"
+  },
+  {
+    "file": "realtime.png",
+    "source": "combo/lifecycle/vk-realtime/ui-00384-state-00060.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "4eacc6e6941920ed10f3c794230bb182e47002cee6bf150104d0ab29c2daedff"
+  },
+  {
+    "file": "slow.png",
+    "source": "combo/lifecycle/vk-slow/ui-00384-state-00060.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "cbdea188b8a6fc8a398bf909f4932aac56f92d1ae6382dfcc765c681577900ff"
+  },
+  {
+    "file": "impact.png",
+    "source": "forward_plus/stage3d-alley/projectile-damage.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "3dcecc14342fa65744d4b7492afd370c4fe08e366fbdcb0a300ed32955f21f8c"
+  },
+  {
+    "file": "jump.png",
+    "source": "forward_plus/wing-twin-dragon-tower/apex.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "1a9203416e6533916d1b046a2b0c9d3c366e55de5c9106223c1d3a4f4039eccd"
+  },
+  {
+    "file": "ko.png",
+    "source": "forward_plus/stage3d-third-heights/ko-1.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "8d00d95d259cbca740c3d1d0311d647a68df6d7cd840ecdd3ff81277ea0b8277"
+  },
+  {
+    "file": "next.png",
+    "source": "forward_plus/stage3d-third-heights/next-round.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "bb6b313d25810595ef3f5a16db1bb0cc42a08df3d41dfd7b01759da6bb833f51"
+  },
+  {
+    "file": "ko2.png",
+    "source": "forward_plus/stage3d-third-heights/ko-2.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "da361dc4268c47c0d9cf862b9e8b3be1a8450f5f39a334869cf6901a8bb99b9a"
+  },
+  {
+    "file": "results.png",
+    "source": "forward_plus/stage3d-third-heights/results.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "5152ba22eaa0ad95994dfac8e47a7d6708f9e49105e33c735f37b92d7efb6c83"
+  },
+  {
+    "file": "blends-normal.png",
+    "source": "combo/blends/normal/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "cc4fc01c88bed63e6094b4ce0c192f90d7df6d90000b8b0f3e686d2b9dc5ae27"
+  },
+  {
+    "file": "blends-gl-normal.png",
+    "source": "combo/blends-gl/normal/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "30f69e65baf6af54adbc57b281af4b5979ad9d08eef03501ab0b02a7ca2440a4"
+  },
+  {
+    "file": "blends-add.png",
+    "source": "combo/blends/add/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "241406d7168cc36e58212d1587bf611d1c09112dbf1edac5933c1c2b0e866c33"
+  },
+  {
+    "file": "blends-gl-add.png",
+    "source": "combo/blends-gl/add/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "dd89aa9750daed78274dfeaffb8caba51c6d3749bbda1d764216f86b13b7cd49"
+  },
+  {
+    "file": "blends-subtract.png",
+    "source": "combo/blends/subtract/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "0e59f7229577ae5ee1099ae250560dbc8cc50a5e566af6365efab3ec5eee7b82"
+  },
+  {
+    "file": "blends-gl-subtract.png",
+    "source": "combo/blends-gl/subtract/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "1f19ac9bcc55665e3fd690efbe39a482ac845fe3f4f57c4458937a9699689a88"
+  },
+  {
+    "file": "blends-multiply.png",
+    "source": "combo/blends/multiply/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "aa31a536015a9d2bac1bda4d3bdf76b0ac82f4a63d16db58f68ad3a7aa2d77b3"
+  },
+  {
+    "file": "blends-gl-multiply.png",
+    "source": "combo/blends-gl/multiply/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "3a40cb911bd3f7f4876980dc426fd4774d691fa88264756740ba9c9719bd1dee"
+  },
+  {
+    "file": "blends-screen.png",
+    "source": "combo/blends/screen/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "bbb33b8e6718089a51bf55de3743704bd7174ee013cc225834902a16b6900ef2"
+  },
+  {
+    "file": "blends-gl-screen.png",
+    "source": "combo/blends-gl/screen/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "d61db8d510ea2d7f8653557af1f2fbd879e8418ddcd028095171abd75b463ac4"
+  },
+  {
+    "file": "blends-lighten.png",
+    "source": "combo/blends/lighten/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "34a9e639fe258e2c52f6f9829e3e22c5223d9596c9119ed5790fb54ada72edcd"
+  },
+  {
+    "file": "blends-gl-lighten.png",
+    "source": "combo/blends-gl/lighten/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "b13f7fc9ab7acf5fc4b5e2cf5c7507ec4e92be1a95a98d0e118a731dccd47a91"
+  },
+  {
+    "file": "blends-color.png",
+    "source": "combo/blends/color/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "19b7ba3ad3103ef4f035d789df91b9f3bc1eb5c978f6ff53760d582faf79ff65"
+  },
+  {
+    "file": "blends-gl-color.png",
+    "source": "combo/blends-gl/color/ui-00364-state-00040.png",
+    "width": 1280,
+    "height": 720,
+    "sha256": "9547bd2fda60a2065e84761604952c4dfac2ba2733ae2e63d355ba73af13cbd2"
+  }
+]

@@ -1,0 +1,796 @@
+{
+  "base": "4b0834075403ebfa498e1176aab30c6c6cb831b5",
+  "pythonTests": 17,
+  "battleCoreTests": 4487,
+  "builds": [
+    "acceptance",
+    "default"
+  ],
+  "contracts": [
+    "H2",
+    "glTF",
+    "invalid stage fallback",
+    "mixed layers -1,0,1",
+    "missing motion",
+    "invalid scale"
+  ],
+  "successfulKeyEvents": [
+    {
+      "stage": "wing-twin-dragon-tower",
+      "mode": "pvp",
+      "window": [
+        1280,
+        720
+      ],
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "knockouts": 2,
+      "superPauseFrames": 28,
+      "maxProjectionErrorLogicalPixels": 0,
+      "inputSource": "key-events",
+      "quality": "default",
+      "centerPngSha256": "ecf4bfa6c57f27f095ae7b7093b1615fe64f999c4e927075379f67b336a31a3d"
+    },
+    {
+      "stage": "stage3d-alley",
+      "mode": "pvp",
+      "window": [
+        1280,
+        720
+      ],
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "knockouts": 2,
+      "superPauseFrames": 28,
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "inputSource": "key-events",
+      "quality": "default",
+      "centerPngSha256": "ebe5683d9420b1fd4c759d8628284077ae8996930acbb5ff2abbaa40f5c31c53"
+    },
+    {
+      "stage": "stage3d-forest",
+      "mode": "pvp",
+      "window": [
+        1280,
+        720
+      ],
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "knockouts": 2,
+      "superPauseFrames": 28,
+      "maxProjectionErrorLogicalPixels": 0.00013647876,
+      "inputSource": "key-events",
+      "quality": "default",
+      "centerPngSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d"
+    },
+    {
+      "stage": "stage3d-third-heights",
+      "mode": "pvp",
+      "window": [
+        1280,
+        720
+      ],
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "knockouts": 2,
+      "superPauseFrames": 28,
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "inputSource": "key-events",
+      "quality": "hd",
+      "centerPngSha256": "70dfe31921bb9ebac1d8af7c4b74caf5889a6fba0d5afcb8647725d5eabcd6c4"
+    },
+    {
+      "stage": "stage3d-third-heights",
+      "mode": "pvp",
+      "window": [
+        1280,
+        720
+      ],
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "knockouts": 2,
+      "superPauseFrames": 28,
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "inputSource": "key-events",
+      "quality": "low",
+      "centerPngSha256": "20cc614934b4773d6da554448f37b1640245c78a2a85c7c01795dc7635a545ce"
+    },
+    {
+      "stage": "stage3d-third-heights",
+      "mode": "training",
+      "window": [
+        1280,
+        720
+      ],
+      "smoke": false,
+      "replaySteps": 180,
+      "replaySha256": "B4D1DC25C66BB1A7A0BDFDBB0E239D5D485E76687C5B4C836F830614CC65969F",
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "shots": [
+        "selection",
+        "center",
+        "training-boxes",
+        "training-hit"
+      ],
+      "lastHealth": [
+        1000,
+        908
+      ]
+    },
+    {
+      "stage": "stage3d-third-heights",
+      "mode": "pvp",
+      "window": [
+        960,
+        720
+      ],
+      "smoke": true,
+      "replaySteps": 48,
+      "replaySha256": "E8E85E484C7F64EB5E2B9B325CBFEEA647B393EFB9D4DD69BF76661EC752D78A",
+      "maxProjectionErrorLogicalPixels": 6.1035156e-05,
+      "shots": [
+        "selection",
+        "center",
+        "zoom-out",
+        "zoom-in"
+      ],
+      "lastHealth": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "stage": "stage3d-third-heights",
+      "mode": "pvp",
+      "window": [
+        1280,
+        540
+      ],
+      "smoke": true,
+      "replaySteps": 48,
+      "replaySha256": "E8E85E484C7F64EB5E2B9B325CBFEEA647B393EFB9D4DD69BF76661EC752D78A",
+      "maxProjectionErrorLogicalPixels": 6.1035156e-05,
+      "shots": [
+        "selection",
+        "center",
+        "zoom-out",
+        "zoom-in"
+      ],
+      "lastHealth": [
+        1000,
+        1000
+      ]
+    }
+  ],
+  "rejectedKeyEvents": [
+    {
+      "quality": "hd",
+      "firstMismatch": "R1 F99: None/Down -> None/None",
+      "inputDifferences": 82,
+      "knockouts": 2,
+      "replaySha256": "B64FFAB89D51CF64BCF7713E9F6B68D8FE0D67C23F6F5551CB4D8003100674FE"
+    },
+    {
+      "quality": "hd",
+      "firstMismatch": "R1 F297: Left/Right -> None/None",
+      "inputDifferences": 4,
+      "knockouts": 2,
+      "replaySha256": "C0D475D2485197A3F35791F9F41CE1776D61096FD17966DD205A770AB92C8257"
+    },
+    {
+      "quality": "low",
+      "firstMismatch": "R1 F152: None/Down -> None/None",
+      "inputDifferences": 29,
+      "knockouts": 2,
+      "replaySha256": "EB92E19D9926FA12725ED4CE7B4485F6851CD28FC9218404BB9A2B3B693F466A"
+    }
+  ],
+  "cycles": {
+    "hd": {
+      "baseline": {
+        "videoMiB": 372.89,
+        "nodes": 88,
+        "resources": 87,
+        "meshesAlive": 0,
+        "pending": 0,
+        "cachedScenes": 0
+      },
+      "afterMenuReturn": [
+        {
+          "videoMiB": 394.38,
+          "nodes": 88,
+          "resources": 89,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 530.95,
+          "nodes": 88,
+          "resources": 91,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.18,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.32,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.19,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 531.32,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        }
+      ],
+      "afterFinalizers": {
+        "videoMiB": 531.02,
+        "nodes": 88,
+        "resources": 90,
+        "meshesAlive": 0,
+        "pending": 0,
+        "cachedScenes": 0
+      }
+    },
+    "low": {
+      "baseline": {
+        "videoMiB": 356.89,
+        "nodes": 88,
+        "resources": 87,
+        "meshesAlive": 0,
+        "pending": 0,
+        "cachedScenes": 0
+      },
+      "afterMenuReturn": [
+        {
+          "videoMiB": 378.38,
+          "nodes": 88,
+          "resources": 89,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 515.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 514.95,
+          "nodes": 88,
+          "resources": 93,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 515.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 514.95,
+          "nodes": 88,
+          "resources": 93,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 515.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 514.95,
+          "nodes": 88,
+          "resources": 93,
+          "meshesAlive": 0,
+          "pending": 0,
+          "cachedScenes": 0
+        },
+        {
+          "videoMiB": 515.3,
+          "nodes": 88,
+          "resources": 108,
+          "meshesAlive": 9,
+          "pending": 0,
+          "cachedScenes": 0
+        }
+      ],
+      "afterFinalizers": {
+        "videoMiB": 493.35,
+        "nodes": 88,
+        "resources": 88,
+        "meshesAlive": 0,
+        "pending": 0,
+        "cachedScenes": 0
+      }
+    }
+  },
+  "sampleFrames": {
+    "hd": [
+      {
+        "name": "selection",
+        "logic": null,
+        "round": 0,
+        "zoom": null,
+        "cameraX": null,
+        "pngSha256": "81f956b1e3f19da75e1d962952985bf2a59741221e6db7f39da29b8b0f0b6c92"
+      },
+      {
+        "name": "center",
+        "logic": 32,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 160,
+        "pngSha256": "70dfe31921bb9ebac1d8af7c4b74caf5889a6fba0d5afcb8647725d5eabcd6c4"
+      },
+      {
+        "name": "zoom-out",
+        "logic": 43,
+        "round": 1,
+        "zoom": 2.0838423,
+        "cameraX": 160,
+        "pngSha256": "8818e6376bb206876bd8f8f34d6b3f8c7c25b6a72af9d6dff89566eb8e46a948"
+      },
+      {
+        "name": "zoom-in",
+        "logic": 53,
+        "round": 1,
+        "zoom": 3.4151855,
+        "cameraX": 160,
+        "pngSha256": "2a9831f642e158d19a3e0ee005be2999de6c1b43d3bf7753c0ed8dcbb328065a"
+      },
+      {
+        "name": "jump-084",
+        "logic": 96,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 205.20721,
+        "pngSha256": "3b1f2a8ab4448904dc4edc877cad732f1aca4a8fd83ae98a04b3de38b5d4fe11"
+      },
+      {
+        "name": "jump-085",
+        "logic": 97,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 207.42313,
+        "pngSha256": "242b552170f7dd1d60d938967b3b8e3998c91b6191e239dfb253379cfb87549e"
+      },
+      {
+        "name": "jump-086",
+        "logic": 98,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 208.90207,
+        "pngSha256": "f3f9985e8d478cf62719ae7da50d57da93b836de713e2646ba4bd65920e1e38d"
+      },
+      {
+        "name": "apex",
+        "logic": 99,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 209.88914,
+        "pngSha256": "5897764ca32d0d304c5b9eee57490ca81373c2fceaf14a30dcb7df8d504b71ea"
+      },
+      {
+        "name": "jump-087",
+        "logic": 99,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 209.88914,
+        "pngSha256": "5897764ca32d0d304c5b9eee57490ca81373c2fceaf14a30dcb7df8d504b71ea"
+      },
+      {
+        "name": "jump-088",
+        "logic": 100,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 210.54794,
+        "pngSha256": "703037eaa5f05c84556b1e802ec76ed97fd3517936a77e9d14f61e33e7ae7fb6"
+      },
+      {
+        "name": "jump-089",
+        "logic": 101,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 210.98763,
+        "pngSha256": "adee87d51e80c2e07c60578f126be0b273b1e960de7b4ad4ea5dea9bdec8ba5b"
+      },
+      {
+        "name": "jump-090",
+        "logic": 102,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.28108,
+        "pngSha256": "7eed39971d2b35654ce2285b73e9e53b8f93e87596f139199b0c16a0ac1c4241"
+      },
+      {
+        "name": "jump-091",
+        "logic": 103,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.47694,
+        "pngSha256": "9249036e49e3754574d8b284cebde8442361d30ad0bc9ef3dcaa9589683de219"
+      },
+      {
+        "name": "cross-right",
+        "logic": 104,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.60767,
+        "pngSha256": "3f0be21b47bbfc2282da194dc91a2fd0cd85a1a7e3fa6fdd798549ef48ef377e"
+      },
+      {
+        "name": "cross-left",
+        "logic": 152,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "45bac6aae428550b05eb0213ea8ea6f7b1309640af0357d8b8c1cac21f75e75e"
+      },
+      {
+        "name": "hyper-hop",
+        "logic": 199,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 157.67018,
+        "pngSha256": "ce2bb29164acb02b763ee33dcd272dd1e9bc62b3ba07368198dbffb7f8cb5e88"
+      },
+      {
+        "name": "spread",
+        "logic": 291,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 108.130005,
+        "pngSha256": "a022bbb4d560ac8c9d6b8169f3abca11200a62d19dec808a94ba7c8971a7432e"
+      },
+      {
+        "name": "left-wall",
+        "logic": 383,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 108.130005,
+        "pngSha256": "885d9644e469b65c5c0e37c0bae4f91707fa24a605f8b972d26ddbc41dbcdfe7"
+      },
+      {
+        "name": "right-wall",
+        "logic": 595,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "8a45ac56d3988aec84d6bb36f4f2b9a13c2615ee4090a6e9856c741b3d35d3e0"
+      },
+      {
+        "name": "run",
+        "logic": 712,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "f06adb292c85ccf6ef665f7d14b8b1e7a82c5f9ca42f5c243ac00dd0d5d9febf"
+      },
+      {
+        "name": "super-pause",
+        "logic": 796,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "7c0acdf4ac9fe97aa0e14687a8dc3c5330858ad6b7e65576137e3c945bca8141"
+      },
+      {
+        "name": "projectile",
+        "logic": 827,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "312d416f8a78493b854794a9b7a652b801af6ad570af91a582ae932dab0b985d"
+      },
+      {
+        "name": "projectile-damage",
+        "logic": 839,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "a43eec1ab0b2e8735186944de11510a245ab7bde1bfed5ae7f038d7b30c362e7"
+      },
+      {
+        "name": "ko-1",
+        "logic": 1592,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "8d00d95d259cbca740c3d1d0311d647a68df6d7cd840ecdd3ff81277ea0b8277"
+      },
+      {
+        "name": "next-round",
+        "logic": 15,
+        "round": 2,
+        "zoom": 2.8942251,
+        "cameraX": 160,
+        "pngSha256": "bb6b313d25810595ef3f5a16db1bb0cc42a08df3d41dfd7b01759da6bb833f51"
+      },
+      {
+        "name": "ko-2",
+        "logic": 887,
+        "round": 2,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "da361dc4268c47c0d9cf862b9e8b3be1a8450f5f39a334869cf6901a8bb99b9a"
+      },
+      {
+        "name": "results",
+        "logic": null,
+        "round": 2,
+        "zoom": null,
+        "cameraX": null,
+        "pngSha256": "5152ba22eaa0ad95994dfac8e47a7d6708f9e49105e33c735f37b92d7efb6c83"
+      }
+    ],
+    "low": [
+      {
+        "name": "selection",
+        "logic": null,
+        "round": 0,
+        "zoom": null,
+        "cameraX": null,
+        "pngSha256": "81f956b1e3f19da75e1d962952985bf2a59741221e6db7f39da29b8b0f0b6c92"
+      },
+      {
+        "name": "center",
+        "logic": 32,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 160,
+        "pngSha256": "20cc614934b4773d6da554448f37b1640245c78a2a85c7c01795dc7635a545ce"
+      },
+      {
+        "name": "zoom-out",
+        "logic": 43,
+        "round": 1,
+        "zoom": 2.0838423,
+        "cameraX": 160,
+        "pngSha256": "dc2262a77e81a465b541a4c23b3b06bf5b2124078b077e0facffe37b18eeaa28"
+      },
+      {
+        "name": "zoom-in",
+        "logic": 53,
+        "round": 1,
+        "zoom": 3.4151855,
+        "cameraX": 160,
+        "pngSha256": "7ee068683548783c2a43c2188878116ea27ba3b0e875c8a197014ed6f9bb7e2b"
+      },
+      {
+        "name": "jump-084",
+        "logic": 96,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 205.20721,
+        "pngSha256": "e09a70958637447447f70bb80dc76401006f2a52141b63e1c36e8332d75a5b68"
+      },
+      {
+        "name": "jump-085",
+        "logic": 97,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 207.42313,
+        "pngSha256": "4c590766d4108a72d2068c31e453fc86b97535869760fe7bcd03339f178ed7fe"
+      },
+      {
+        "name": "jump-086",
+        "logic": 98,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 208.90207,
+        "pngSha256": "cc8f32e8b57bb81348eb48423ed2864dd95922ac7abcc6ad565d1e71d6b85d30"
+      },
+      {
+        "name": "apex",
+        "logic": 99,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 209.88914,
+        "pngSha256": "a89d0b589c20d85da72687b790af16f88c22b9f8378a8195fb2b92bbc3a951c1"
+      },
+      {
+        "name": "jump-087",
+        "logic": 99,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 209.88914,
+        "pngSha256": "a89d0b589c20d85da72687b790af16f88c22b9f8378a8195fb2b92bbc3a951c1"
+      },
+      {
+        "name": "jump-088",
+        "logic": 100,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 210.54794,
+        "pngSha256": "c1d14163493108a29d9c49ad95cc7d45550f0ec81e2e17f19f7678305ffccfe0"
+      },
+      {
+        "name": "jump-089",
+        "logic": 101,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 210.98763,
+        "pngSha256": "6643b6a3b3b4dfb66e783ba9b7fa9ba8ad92f0336aa6b965176124e4fa56426e"
+      },
+      {
+        "name": "jump-090",
+        "logic": 102,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.28108,
+        "pngSha256": "faf16941b870a4e84ffc912d4ff5b4adc2211187febc6fa8c5e3867cc01d710c"
+      },
+      {
+        "name": "jump-091",
+        "logic": 103,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.47694,
+        "pngSha256": "61170a1be843b6cd5c40d8666ea960908757b961ace7df636eb2357fbbdaca26"
+      },
+      {
+        "name": "cross-right",
+        "logic": 104,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.60767,
+        "pngSha256": "16e665b80e5f5a19052e4726ef5e0442af3da56944b328e3f526fd84199ba3bb"
+      },
+      {
+        "name": "cross-left",
+        "logic": 152,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "f748862b9d0d6cd7b09c911b20298ab883e8615653e7809226bfabb9e5aaf01d"
+      },
+      {
+        "name": "hyper-hop",
+        "logic": 199,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 157.67018,
+        "pngSha256": "f2e4347c09491beefbcccc9fbe6049a0dc232d4e9d82843d79bcea8958d52344"
+      },
+      {
+        "name": "spread",
+        "logic": 291,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 108.130005,
+        "pngSha256": "79ded5b2dbaaced6f5a9f54b26c02154d28bd56a9633312d0716d4273212aef7"
+      },
+      {
+        "name": "left-wall",
+        "logic": 383,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 108.130005,
+        "pngSha256": "e943de4f44f1f3f0dc9964cc086ad849b0eaef2723d4ccee3b3260c2495d1673"
+      },
+      {
+        "name": "right-wall",
+        "logic": 595,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "d0f13b9fcd73233fd9e284bcbc8976d020aa79a53d85c5f55061f4be6cd2d9c0"
+      },
+      {
+        "name": "run",
+        "logic": 712,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "e0a3e019fcdd9bfd2f489b6dac9d7f1615d81620d7cc8805358bedefe9cf5d9b"
+      },
+      {
+        "name": "super-pause",
+        "logic": 796,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "b630ea4cbf9611e79cfb80b943fe7928436fb6a9884b8fb2f6fc760c4a6ab765"
+      },
+      {
+        "name": "projectile",
+        "logic": 827,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "ac21d968e3e7379a3fa95796f61c3d4f7659b36d6819d1fb44ab7a4a7301e14a"
+      },
+      {
+        "name": "projectile-damage",
+        "logic": 839,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "8916455127ae30086af8d9e06b37d0dec9da92a648670e1460150ceaadac00f9"
+      },
+      {
+        "name": "ko-1",
+        "logic": 1592,
+        "round": 1,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "a04aef5e2bf9690fa14bcac5681d3745815427fd82d4092c90da7ce9ebc554a1"
+      },
+      {
+        "name": "next-round",
+        "logic": 15,
+        "round": 2,
+        "zoom": 2.8942251,
+        "cameraX": 160,
+        "pngSha256": "281afb60d734d9221b34baa5a63fbc55c929abc21c598454dbcc1f650a1d47b3"
+      },
+      {
+        "name": "ko-2",
+        "logic": 887,
+        "round": 2,
+        "zoom": 2.8942251,
+        "cameraX": 211.87,
+        "pngSha256": "8f7880dee2048e5c867d89fa196c485a292ed7e0dee71b0ad10290cf36364c2e"
+      },
+      {
+        "name": "results",
+        "logic": null,
+        "round": 2,
+        "zoom": null,
+        "cameraX": null,
+        "pngSha256": "5152ba22eaa0ad95994dfac8e47a7d6708f9e49105e33c735f37b92d7efb6c83"
+      }
+    ]
+  }
+}

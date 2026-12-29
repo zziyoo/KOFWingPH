@@ -1,0 +1,580 @@
+{
+  "legend": {
+    "baseline": "same-host archived F7 Core and Replay binaries",
+    "integrated": "Q1 standard",
+    "compat": "Q1 historical",
+    "dcf732b9": "Q1 historical + pair",
+    "180cdf2c": "Q1 negative tagged wire + historical",
+    "deny": "Final historical with new parent and walk-st-370 witnesses"
+  },
+  "F5": {
+    "frames": 392,
+    "matches": 10,
+    "payments": 12
+  },
+  "d10": {
+    "archiveProjectionSha256": "3e9b0323fdd66ce30107a1c67a4d2f7fc4f1add5600393c7665d03678cb3f51f",
+    "sliceSha256": "9bf2410e30694b1958efe1b666bc7529983a7a36bcb7c9249f83e9a0149f4922",
+    "priorFrames": 9584,
+    "newParentChecks": [
+      1,
+      2
+    ],
+    "coreChecks": {
+      "deny-archived": {
+        "Passed": 13
+      },
+      "deny-fresh": {
+        "Passed": 2
+      }
+    },
+    "projectionHashes": {
+      "parent1.json": "b4347e500606972a39d804ffd6086f3159d199796520bf15fb188ff43a91ee25",
+      "parent2.json": "b4347e500606972a39d804ffd6086f3159d199796520bf15fb188ff43a91ee25"
+    },
+    "freshParentScope": "2 physical parent sessions, 441 ticks each. Core through t51, 437 ticks per seat."
+  },
+  "f7": {
+    "existingNativeRechecked": {
+      "pairs": 136,
+      "frames": 77630,
+      "preGate": 30,
+      "checks": 236,
+      "overlapDenied": 24,
+      "nonoverlapDenied": 54,
+      "geometryMiss": 150,
+      "acquired": 62,
+      "afterDenial": 4,
+      "strike215": 12,
+      "fullSecondST": 22,
+      "bindPositions": 910,
+      "issuerShiftAtBind": 26
+    },
+    "newCapturesExactBytes": [
+      {
+        "name": "walk-st-370-0-0",
+        "verified": "ordinary-or-restore trace and inputs identical to archive",
+        "ticks": 655
+      },
+      {
+        "name": "walk-st-370-0-1",
+        "verified": "ordinary-or-restore trace and inputs identical to archive",
+        "ticks": 655
+      },
+      {
+        "name": "walk-st-370-1-0",
+        "verified": "ordinary-or-restore trace and inputs identical to archive",
+        "ticks": 655
+      },
+      {
+        "name": "walk-st-370-1-1",
+        "verified": "ordinary-or-restore trace and inputs identical to archive",
+        "ticks": 655
+      }
+    ],
+    "freshWalkAudit": {
+      "walk-st-370-0-0": {
+        "ticks": 655,
+        "matchesStoredRows": true,
+        "seat": 0,
+        "restored": false,
+        "audit": {
+          "pairs": 1,
+          "frames": 655,
+          "preGate": 2,
+          "checks": 1,
+          "overlapDenied": 0,
+          "nonoverlapDenied": 1,
+          "geometryMiss": 1,
+          "acquired": 0,
+          "afterDenial": 0,
+          "strike215": 0,
+          "fullSecondST": 0
+        }
+      },
+      "walk-st-370-0-1": {
+        "ticks": 655,
+        "matchesStoredRows": true,
+        "seat": 0,
+        "restored": true,
+        "equalsFreshOrdinary": true
+      },
+      "walk-st-370-1-0": {
+        "ticks": 655,
+        "matchesStoredRows": true,
+        "seat": 1,
+        "restored": false,
+        "audit": {
+          "pairs": 1,
+          "frames": 655,
+          "preGate": 2,
+          "checks": 1,
+          "overlapDenied": 0,
+          "nonoverlapDenied": 1,
+          "geometryMiss": 1,
+          "acquired": 0,
+          "afterDenial": 0,
+          "strike215": 0,
+          "fullSecondST": 0
+        }
+      },
+      "walk-st-370-1-1": {
+        "ticks": 655,
+        "matchesStoredRows": true,
+        "seat": 1,
+        "restored": true,
+        "equalsFreshOrdinary": true
+      }
+    },
+    "mixedEvidence": "2 fresh ordinary walk-st-370 sessions, 36 archived ordinary controls at 371 through 388."
+  },
+  "results": {
+    "baseline": {
+      "assemblySha256": "6cddebe37c0856d3e665016a5938c867c9a6333209d22d7e949328a782e7fba5",
+      "modes": {
+        "F3": {
+          "exit": 0,
+          "logSha256": "05ecdda790891bd3bc8e04e3897c6540f9e6bab2f394c6a99fb47d4a92384e29",
+          "matchesBaseline": true,
+          "result": "verify 14 sessions 5584 ticks"
+        },
+        "Legacy": {
+          "exit": 0,
+          "logSha256": "07fd47f455e3fe6ccb97be87c349d63a2e52fd00fb7bca55481f90f3433231cf",
+          "matchesBaseline": true,
+          "result": "legacy projection 14 matches 5584 ticks"
+        },
+        "F4": {
+          "exit": 0,
+          "logSha256": "858286854bba990d5822f9d05fd67d88e3f55c3a25dac094c0da8fa5f62cc154",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks"
+        },
+        "F5": {
+          "exit": 0,
+          "logSha256": "749c6f70edce3a82f2bf676d143f629e9c4fb94ba2fb955cfaf6a284fcfe1d32",
+          "matchesBaseline": true,
+          "result": "verify 10 sessions"
+        },
+        "F6": {
+          "exit": 0,
+          "logSha256": "31eea51791702825a88a56b4a0bca916217c71503bde399781bd38e595ce51be",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks"
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "39f9eaadce56396e9480bc570056675a19492ebd08cb43fb43109bb79e2d647f",
+          "matchesBaseline": true,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks"
+        }
+      }
+    },
+    "integrated": {
+      "assemblySha256": "178fdd135fb9fbae838d2c0d2d8c59e51898b15a70b024779e96d3f75f2e75d8",
+      "modes": {
+        "F3": {
+          "exit": -532462766,
+          "logSha256": "f7ab3bbdcbbde8cdd818a86a309f73481f0d83acb1737f7aa41979139445d199",
+          "matchesBaseline": false,
+          "error": "Unhandled exception. System.IO.InvalidDataException: Checkpoint repeat0/0"
+        },
+        "Legacy": {
+          "exit": 0,
+          "logSha256": "07fd47f455e3fe6ccb97be87c349d63a2e52fd00fb7bca55481f90f3433231cf",
+          "matchesBaseline": true,
+          "result": "legacy projection 14 matches 5584 ticks"
+        },
+        "F4": {
+          "exit": -532462766,
+          "logSha256": "2813a72cc787ae11b8afe8a74c3d15adb38572ae2945a043455413cb4189d4c1",
+          "matchesBaseline": false,
+          "changedCaseHashes": 38,
+          "error": "Unhandled exception. System.IO.InvalidDataException: Cross-process digest mismatch."
+        },
+        "F5": {
+          "exit": -532462766,
+          "logSha256": "fa94ccecf71b9bcf904805e9fa547fe0f23e513c7838d16851291ccc9bc7ba10",
+          "matchesBaseline": false,
+          "error": "Unhandled exception. System.IO.InvalidDataException: continuous replay authored0/0"
+        },
+        "F6": {
+          "exit": -532462766,
+          "logSha256": "f934d7ade1aa091b8bc1fd5c9585258874666b00df1eec9861c3e9dd5f6b1f43",
+          "matchesBaseline": false,
+          "changedCaseHashes": 38,
+          "error": "Unhandled exception. System.IO.InvalidDataException: Cross-process digest mismatch."
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "be00d20d72d50cfb8380e99d27ab44694746edb5fbb2180568d3a206504be323",
+          "matchesBaseline": false,
+          "changedCaseHashes": 38,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks"
+        }
+      },
+      "K2": {
+        "matchesExceptRevision": true,
+        "settlements": 28,
+        "timelines": 2
+      }
+    },
+    "compat": {
+      "assemblySha256": "178fdd135fb9fbae838d2c0d2d8c59e51898b15a70b024779e96d3f75f2e75d8",
+      "modes": {
+        "F3": {
+          "exit": 0,
+          "logSha256": "05ecdda790891bd3bc8e04e3897c6540f9e6bab2f394c6a99fb47d4a92384e29",
+          "matchesBaseline": true,
+          "result": "verify 14 sessions 5584 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow",
+            "archivedFmt": "336855040001",
+            "currentFmt": "1310720001",
+            "archivedSha": "00793785D94EF1DC961338DB8F94248D5EE59D0ACF46DB4ABFCA6FDFBECC726C",
+            "currentSha": "16ADCED7E485611A069486F322491816B1D4965EB6F0FB954B6313A413806249"
+          }
+        },
+        "F4": {
+          "exit": 0,
+          "logSha256": "858286854bba990d5822f9d05fd67d88e3f55c3a25dac094c0da8fa5f62cc154",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "11",
+            "schema": "Q1/F/LiveThrow+RootContract",
+            "archivedFmt": "1007943680001",
+            "currentFmt": "1310720001",
+            "archivedSha": "964D8B98A678468D80DA90307DEE29E15316F05A7A4A551AE62F87072FFA7424",
+            "currentSha": "0B767B15ED5405B8F416A350152E4BB967185FA010F76D528ED53FEB2529C1A8"
+          }
+        },
+        "F5": {
+          "exit": 0,
+          "logSha256": "749c6f70edce3a82f2bf676d143f629e9c4fb94ba2fb955cfaf6a284fcfe1d32",
+          "matchesBaseline": true,
+          "result": "verify 10 sessions",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "11",
+            "schema": "Q1/F/ImportedThrow",
+            "archivedFmt": "1342177280001",
+            "currentFmt": "1",
+            "archivedSha": "D80A42CE2B74EB35972DE65A9588267DBAF4392AB53D35F33E6BF5D4A1569CD2",
+            "currentSha": "7A73E38376A62D0B921CFCEE4D134D8795F0BA67039B52DF4655164FB3C592CE"
+          }
+        },
+        "F6": {
+          "exit": 0,
+          "logSha256": "31eea51791702825a88a56b4a0bca916217c71503bde399781bd38e595ce51be",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "026FD2EB3F5A6A15C4BB22B193A795DBEAB980A4CCF825F1C479E9D25E4C3DC0"
+          }
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "39f9eaadce56396e9480bc570056675a19492ebd08cb43fb43109bb79e2d647f",
+          "matchesBaseline": true,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "026FD2EB3F5A6A15C4BB22B193A795DBEAB980A4CCF825F1C479E9D25E4C3DC0"
+          }
+        }
+      }
+    },
+    "dcf732b9": {
+      "assemblySha256": "f3e28ced5215ac0d84d993682150abdb538188de0661d9307ef00e3f773e8ff6",
+      "modes": {
+        "F3": {
+          "exit": 0,
+          "logSha256": "05ecdda790891bd3bc8e04e3897c6540f9e6bab2f394c6a99fb47d4a92384e29",
+          "matchesBaseline": true,
+          "result": "verify 14 sessions 5584 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow",
+            "archivedFmt": "336855040001",
+            "currentFmt": "1310720001",
+            "archivedSha": "00793785D94EF1DC961338DB8F94248D5EE59D0ACF46DB4ABFCA6FDFBECC726C",
+            "currentSha": "16ADCED7E485611A069486F322491816B1D4965EB6F0FB954B6313A413806249"
+          }
+        },
+        "Legacy": {
+          "exit": 0,
+          "logSha256": "07fd47f455e3fe6ccb97be87c349d63a2e52fd00fb7bca55481f90f3433231cf",
+          "matchesBaseline": true,
+          "result": "legacy projection 14 matches 5584 ticks"
+        },
+        "F4": {
+          "exit": 0,
+          "logSha256": "858286854bba990d5822f9d05fd67d88e3f55c3a25dac094c0da8fa5f62cc154",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "11",
+            "schema": "Q1/F/LiveThrow+RootContract",
+            "archivedFmt": "1007943680001",
+            "currentFmt": "1310720001",
+            "archivedSha": "964D8B98A678468D80DA90307DEE29E15316F05A7A4A551AE62F87072FFA7424",
+            "currentSha": "0B767B15ED5405B8F416A350152E4BB967185FA010F76D528ED53FEB2529C1A8"
+          }
+        },
+        "F5": {
+          "exit": 0,
+          "logSha256": "749c6f70edce3a82f2bf676d143f629e9c4fb94ba2fb955cfaf6a284fcfe1d32",
+          "matchesBaseline": true,
+          "result": "verify 10 sessions",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "11",
+            "schema": "Q1/F/ImportedThrow",
+            "archivedFmt": "1342177280001",
+            "currentFmt": "1",
+            "archivedSha": "D80A42CE2B74EB35972DE65A9588267DBAF4392AB53D35F33E6BF5D4A1569CD2",
+            "currentSha": "7A73E38376A62D0B921CFCEE4D134D8795F0BA67039B52DF4655164FB3C592CE"
+          }
+        },
+        "F6": {
+          "exit": 0,
+          "logSha256": "31eea51791702825a88a56b4a0bca916217c71503bde399781bd38e595ce51be",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "026FD2EB3F5A6A15C4BB22B193A795DBEAB980A4CCF825F1C479E9D25E4C3DC0"
+          }
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "39f9eaadce56396e9480bc570056675a19492ebd08cb43fb43109bb79e2d647f",
+          "matchesBaseline": true,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "026FD2EB3F5A6A15C4BB22B193A795DBEAB980A4CCF825F1C479E9D25E4C3DC0"
+          }
+        }
+      },
+      "K2": {
+        "matchesExceptRevision": true,
+        "settlements": 28,
+        "timelines": 2
+      }
+    },
+    "180cdf2c": {
+      "assemblySha256": "92e1a7cf62946ae4c1858e733231454b8a2df4ec71649c086f208cad16cf4f71",
+      "modes": {
+        "F3": {
+          "exit": 0,
+          "logSha256": "05ecdda790891bd3bc8e04e3897c6540f9e6bab2f394c6a99fb47d4a92384e29",
+          "matchesBaseline": true,
+          "result": "verify 14 sessions 5584 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow",
+            "archivedFmt": "336855040001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "00793785D94EF1DC961338DB8F94248D5EE59D0ACF46DB4ABFCA6FDFBECC726C",
+            "currentSha": "AC7019FDE69D8E0B57F28F464987A5D827E62BF3FAAA7692C0238D65DD99443C"
+          }
+        },
+        "Legacy": {
+          "exit": 0,
+          "logSha256": "07fd47f455e3fe6ccb97be87c349d63a2e52fd00fb7bca55481f90f3433231cf",
+          "matchesBaseline": true,
+          "result": "legacy projection 14 matches 5584 ticks"
+        },
+        "F4": {
+          "exit": 0,
+          "logSha256": "858286854bba990d5822f9d05fd67d88e3f55c3a25dac094c0da8fa5f62cc154",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract",
+            "archivedFmt": "1007943680001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "964D8B98A678468D80DA90307DEE29E15316F05A7A4A551AE62F87072FFA7424",
+            "currentSha": "B582C37D35EFAF16B243425B8908A8E16006FA47229A468F3C9985A041F40142"
+          }
+        },
+        "F5": {
+          "exit": 0,
+          "logSha256": "749c6f70edce3a82f2bf676d143f629e9c4fb94ba2fb955cfaf6a284fcfe1d32",
+          "matchesBaseline": true,
+          "result": "verify 10 sessions",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/ImportedThrow",
+            "archivedFmt": "1342177280001",
+            "currentFmt": "-1",
+            "archivedSha": "D80A42CE2B74EB35972DE65A9588267DBAF4392AB53D35F33E6BF5D4A1569CD2",
+            "currentSha": "F925FD79BA831D6D0C7EC78071B6EB6B102B911CDE8CF0585A131F08A5E26A79"
+          }
+        },
+        "F6": {
+          "exit": 0,
+          "logSha256": "31eea51791702825a88a56b4a0bca916217c71503bde399781bd38e595ce51be",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "5F0DDBEDDEB4C9912AEEBF92DE1E2BD5DC40E802D24E8BD790660D7AEAA916FD"
+          }
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "39f9eaadce56396e9480bc570056675a19492ebd08cb43fb43109bb79e2d647f",
+          "matchesBaseline": true,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "5F0DDBEDDEB4C9912AEEBF92DE1E2BD5DC40E802D24E8BD790660D7AEAA916FD"
+          }
+        }
+      },
+      "K2": {
+        "matchesExceptRevision": true,
+        "settlements": 28,
+        "timelines": 2
+      }
+    },
+    "deny": {
+      "assemblySha256": "1fb95a8496e26a66b68f341f91a2701b4411a3b2265b78f77b83f56b9836089b",
+      "modes": {
+        "F3": {
+          "exit": 0,
+          "logSha256": "05ecdda790891bd3bc8e04e3897c6540f9e6bab2f394c6a99fb47d4a92384e29",
+          "matchesBaseline": true,
+          "result": "verify 14 sessions 5584 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow",
+            "archivedFmt": "336855040001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "00793785D94EF1DC961338DB8F94248D5EE59D0ACF46DB4ABFCA6FDFBECC726C",
+            "currentSha": "AC7019FDE69D8E0B57F28F464987A5D827E62BF3FAAA7692C0238D65DD99443C"
+          }
+        },
+        "Legacy": {
+          "exit": 0,
+          "logSha256": "07fd47f455e3fe6ccb97be87c349d63a2e52fd00fb7bca55481f90f3433231cf",
+          "matchesBaseline": true,
+          "result": "legacy projection 14 matches 5584 ticks"
+        },
+        "F4": {
+          "exit": 0,
+          "logSha256": "858286854bba990d5822f9d05fd67d88e3f55c3a25dac094c0da8fa5f62cc154",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract",
+            "archivedFmt": "1007943680001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "964D8B98A678468D80DA90307DEE29E15316F05A7A4A551AE62F87072FFA7424",
+            "currentSha": "B582C37D35EFAF16B243425B8908A8E16006FA47229A468F3C9985A041F40142"
+          }
+        },
+        "F5": {
+          "exit": 0,
+          "logSha256": "749c6f70edce3a82f2bf676d143f629e9c4fb94ba2fb955cfaf6a284fcfe1d32",
+          "matchesBaseline": true,
+          "result": "verify 10 sessions",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/ImportedThrow",
+            "archivedFmt": "1342177280001",
+            "currentFmt": "-1",
+            "archivedSha": "D80A42CE2B74EB35972DE65A9588267DBAF4392AB53D35F33E6BF5D4A1569CD2",
+            "currentSha": "F925FD79BA831D6D0C7EC78071B6EB6B102B911CDE8CF0585A131F08A5E26A79"
+          }
+        },
+        "F6": {
+          "exit": 0,
+          "logSha256": "31eea51791702825a88a56b4a0bca916217c71503bde399781bd38e595ce51be",
+          "matchesBaseline": true,
+          "result": "verify 38 matches 24068 ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "5F0DDBEDDEB4C9912AEEBF92DE1E2BD5DC40E802D24E8BD790660D7AEAA916FD"
+          }
+        },
+        "F7": {
+          "exit": 0,
+          "logSha256": "39f9eaadce56396e9480bc570056675a19492ebd08cb43fb43109bb79e2d647f",
+          "matchesBaseline": true,
+          "result": "wakeup 38 matches 25232 ticks, 52 throws, 14 repeat captures, 1612 slot ticks",
+          "firstDifference": {
+            "frame": "1",
+            "offset": "10",
+            "schema": "Q1/F/LiveThrow+RootContract+LinkedThrow",
+            "archivedFmt": "3692298240001",
+            "currentFmt": "-1310720001",
+            "archivedSha": "758C6388F1E16589D23860DF66E72387DC40ED8D586A0573F1C1356E4C0589D8",
+            "currentSha": "5F0DDBEDDEB4C9912AEEBF92DE1E2BD5DC40E802D24E8BD790660D7AEAA916FD"
+          }
+        }
+      },
+      "K2": {
+        "matchesExceptRevision": true,
+        "settlements": 28,
+        "timelines": 2
+      },
+      "standardReproductions": {
+        "F3": "Unhandled exception. System.IO.InvalidDataException: Checkpoint repeat0/0",
+        "F5": "Unhandled exception. System.IO.InvalidDataException: continuous replay authored0/0"
+      }
+    }
+  }
+}

@@ -51,7 +51,7 @@ public sealed partial class FriendRoom
         }
         _warmMs = Elapsed(start);
         start = Stopwatch.GetTimestamp();
-        BattleCheckpoint.ComputeHash(state);
+        RollbackCheckpoint.ComputeHash(state);
         _warmHashMs = Elapsed(start);
         start = Stopwatch.GetTimestamp();
         WarmPipeline(simulation, _scene.CurrentBattleState!);

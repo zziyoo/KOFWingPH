@@ -1,0 +1,75 @@
+// Compiled into the disposable pinned engine only. Record compiler decisions
+// and actual bytecode pointer identity without replacing state code or inputs.
+package main
+
+import (
+    "crypto/sha256"
+    "fmt"
+    "os"
+    "path/filepath"
+)
+
+type q7Origin struct {
+    Role string
+    Line int
+    State int32
+}
+
+var q7Origins = make(map[*StateBytecode]q7Origin)
+
+func q7File(pn int, filename string, zss, fallback bool) {
+    if pn != watched { return }
+    b, err := os.ReadFile(filename)
+    if err != nil { panic(err) }
+    auditLoads = append(auditLoads, []any{"resolved", auditFile(filename), zss, fallback,
+        filepath.ToSlash(filename), fmt.Sprintf("%x", sha256.Sum256(b))})
+}
+
+func q7Definition(pn int, file string, line int, state int32, code, previous *StateBytecode, selected bool) {
+    if pn != watched || state < 0 { return }
+    origin := q7Origin{auditFile(file), line, state}
+    if selected {
+        if code == nil { panic("selected empty source") }
+        q7Origins[code] = origin
+    }
+    auditLoads = append(auditLoads, []any{"candidate", origin, selected, q7Origins[previous]})
+}
+
+func q7View(c *Char) map[string]any {
+    return map[string]any{"state": c.ss.no, "previous": c.ss.prevno, "time": c.ss.time,
+        "ctrl": c.ctrl(), "anim": c.animNo, "animTime": c.animTime(), "element": c.animElemNo(0).ToI(),
+        "pos": c.pos, "vel": c.vel, "facing": c.facing, "sys1": c.cnssysvar[1],
+        "physics": c.ss.physics.TriggerValue(), "type": c.ss.stateType.TriggerValue(),
+        "moveType": c.ss.moveType.TriggerValue(), "alive": c.alive(), "buffered": c.stchtmp}
+}
+
+func q7Execution(c *Char, sb *StateBytecode, initializing bool) func() {
+    if !auditOpen || !auditBody(c) || sb != c.ss.sb ||
+        (c.ss.no != 0 && c.ss.no != 40 && c.ss.no != 50 && c.ss.no != 52) {
+        return func() {}
+    }
+    origin, ok := q7Origins[sb]
+    if !ok || origin.State != c.ss.no || c.gi().states[c.ss.no] != sb {
+        panic("native state identity lost")
+    }
+    before := q7View(c)
+    return func() {
+        auditEncode(map[string]any{"q7": "execute", "tick": auditTick, "relative": auditRelative,
+            "init": initializing, "origin": origin, "before": before, "after": q7View(c)})
+    }
+}
+
+func q7Frame(c *Char) {
+    auditEncode(map[string]any{"q7":"step", "tick":auditTick, "relative":auditRelative,
+        "keys":auditKeysSeen[watched], "round":sys.roundNo, "view":q7View(c)})
+}
+
+func q7Reset(c *Char) {
+    if !auditBody(c) { return }
+    gi := c.gi()
+    auditEncode(map[string]any{"q7":"round", "round":sys.roundNo,
+        "threshold":gi.movement.stand.friction_threshold, "friction":gi.movement.stand.friction,
+        "gravity":gi.movement.yaccel, "scale":c.localscl})
+}
+
+func q7Birth(c, h *Char, st int32) {}

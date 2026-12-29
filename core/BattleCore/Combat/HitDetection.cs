@@ -56,9 +56,14 @@ public static class FighterBoxes
     public static IReadOnlyList<FixedRect> GetHurtboxes(FighterState fighter, FighterDefinition definition,
         FighterLogicState? previousState = null)
     {
+        // Only the pinned hit redirect has a verified empty Clsn2 timeline.
+        if (fighter.SequenceReaction is { Borrowed: true, Guard: false })
+            return Array.Empty<FixedRect>();
         IReadOnlyList<FixedRect>? local = fighter.IsInMove && fighter.MoveId is { } moveId
             ? definition.FindMoveById(moveId)?.HurtboxesAt(fighter.MoveElapsedFrames)
             : null;
+        if(fighter.LogicState==FighterLogicState.Standing && fighter.SourceNeutral is {} idle && definition.SourceNeutral is {} neutral)
+            local=neutral.Hurtboxes(idle);
         if (fighter.LaunchReaction is { Profile.StartInFall: true, Phase: LaunchReactionPhase.Shake or LaunchReactionPhase.Fall } trip &&
             definition.GroundHurtboxes?.TripFall is { } timeline)
             local = GroundHurtboxes.BoxesAt(timeline, trip.Ticks) ?? timeline[^1].Boxes;
@@ -94,14 +99,7 @@ public static class FighterBoxes
 
         var world = new FixedRect[local.Count];
         for (int i = 0; i < local.Count; i++)
-        {
-            FixedRect box = local[i];
-            bool right = fighter.Facing == Facing.Right;
-            world[i] = new FixedRect(
-                fighter.PositionX + (right ? box.MinX : -box.MaxX),
-                fighter.PositionX + (right ? box.MaxX : -box.MinX),
-                fighter.PositionY + box.MinY, fighter.PositionY + box.MaxY);
-        }
+            world[i] = local[i].ToWorld(fighter.PositionX, fighter.PositionY, fighter.Facing);
         return world;
     }
 
@@ -224,6 +222,7 @@ public static class FighterBoxes
         List<ActiveHitbox>? boxes = null;
         for (int i = 0; i < move.Attacks.Count; i++)
         {
+            if (move.SourceProgram is {} source && !source.IsSourceAttackLive(fighter.SourceAction,i))continue;
             AttackDefinition attack = move.Attacks[i];
             if (elapsed < attack.FirstActiveFrame || elapsed > attack.LastActiveFrame ||
                 attack.RetainedHitDef is null && fighter.ReversedStrike?.Group == attack.ContactGroup ||

@@ -153,8 +153,22 @@ public sealed class FighterDefinition
     /// <param name="movement">该角色的运动配置（阶段 05A，D64）；null 使用
     /// <see cref="MovementDefinition.CreateDefault"/>，保证 P1/P2 可携带不同运动数据。</param>
     /// <param name="groundHurtboxes">可选地面待机受击框；其他状态沿用通用受击框。</param>
+    /// <param name="outgoingDamageMultiplier">本形态最终造成的攻击伤害倍率，默认 1。</param>
+    /// <param name="incomingDamageMultiplier">本形态最终承受的攻击伤害倍率，默认 1。</param>
     /// <exception cref="ArgumentException">ID 为空 / 指令 ID 重复 / 招式 ID 重复 /
     /// 招式引用了指令表中不存在的 CommandId。</exception>
+    public SourceRootNeutralProgram? SourceNeutral {get;}
+    // The internal native probes do not grant a public fighter document or
+    // copied move list permission to participate in this isolated duel.
+    internal bool HasReflectionSensor { get; }
+    internal bool RequiresHiddenLink { get; }
+    internal bool ReflectionProbe { get; init; }
+    internal bool SequenceProbeOpponent { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public StrikeSequenceProfile? Sequence { get; internal init; }
+    internal LaunchReactionProfile? SequenceLanding { get; init; }
+    internal SourceLiteralProgram? LiteralRoot { get; init; }
+    internal SourceWinnerClockCorpus? WinnerClockCorpus {get;}
     public FighterDefinition(
         string fighterId,
         IReadOnlyList<CommandDefinition> commands,
@@ -180,15 +194,53 @@ public sealed class FighterDefinition
         bool continueGroundGuardWhileHeld = false,
         bool useStandardActionBuffer = false,
         FighterAiHints? aiHints = null,
-        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null)
+        IReadOnlyList<FixedRect>? directionalAirHurtboxes = null,
+        decimal outgoingDamageMultiplier = 1m,
+        decimal incomingDamageMultiplier = 1m,
+        SourceRootNeutralProgram? sourceNeutral = null, SourceWinnerClockCorpus? winnerClockCorpus = null,
+        DamageRatio? hitDefOnHitDefenseMultiplier = null)
     {
+        if(hitDefOnHitDefenseMultiplier is {} factor && (factor.Numerator<=0 || factor.Denominator<=0 ||
+            damageRules is {} legacy && (legacy.DefenseMultiplier!=DamageRatio.One || legacy.HitstunDefenseMultiplier!=DamageRatio.One)))
+            throw new ArgumentException("Explicit OnHit defense requires a positive ratio and unity legacy defense ratios.",nameof(hitDefOnHitDefenseMultiplier));
+        HitDefOnHitDefenseMultiplier=hitDefOnHitDefenseMultiplier;
         if (string.IsNullOrWhiteSpace(fighterId))
             throw new ArgumentException("角色 ID 不能为空。", nameof(fighterId));
         ArgumentNullException.ThrowIfNull(commands);
         ArgumentNullException.ThrowIfNull(moves);
 
+        var sources=moves.Select(m=>m?.SourceProgram).OfType<SourceControllerProgram>().ToArray();
+        var rangeSlots=sources.SelectMany(p=>p.OwnedRangeSlots).ToHashSet(StringComparer.Ordinal);
+        if(rangeSlots.Count!=0 && sources.SelectMany(p=>p.InitialVariables.Keys).Any(k=>
+            k!=SourceControllerProgram.NormalizedRangeSlot(k) && rangeSlots.Contains(SourceControllerProgram.NormalizedRangeSlot(k))))
+            throw new ArgumentException("Cross-action source range overlaps a padded variable alias.");
         FighterId = fighterId;
+        OutgoingDamageUnits = MultiplierUnits(outgoingDamageMultiplier, nameof(outgoingDamageMultiplier));
+        IncomingDamageUnits = MultiplierUnits(incomingDamageMultiplier, nameof(incomingDamageMultiplier));
         AiHints = aiHints;
+        SourceNeutral=sourceNeutral;
+        WinnerClockCorpus=winnerClockCorpus;
+        if(winnerClockCorpus is not null && sourceNeutral?.RequiresRootProvider!=true)throw new ArgumentException("Winner clock source receipt requires an actual retained root bank.");
+        if(sourceNeutral?.RequiresRootProvider==true && moves.Any(m=>m.SuperPause?.MoveTimeFrames>0))
+            throw new ArgumentException("Movable SuperPause for a source automatic root or mode is not proved.");
+        if(sourceNeutral?.Automatic is {Length:>0} dispatch){
+            foreach(var r in dispatch){
+                var from=moves.Where(m=>m.SourceProgram?.State==r.From).ToArray();
+                // One source row can lower to several time/confirm arms for the same target.
+                // Do not let the native global command rank pick between different source rows.
+                if(from.Length==1 && (from[0].ReservedCancels.Count!=0 ||
+                    from[0].Cancels.Any(c=>!c.OrderedSourceRoute) ||
+                    from[0].Cancels.Select(c=>c.TargetMoveId).Distinct(StringComparer.Ordinal).Skip(1).Any()))
+                    throw new ArgumentException("Unproved CMD cancel competition on automatic source predecessor.");
+                if(from.Length!=1 || from[0].InputFollowUp is not null || from[0].ContactTransition is not null ||
+                    r.Prior.Any(n=>!moves.Any(m=>m.SourceProgram?.State==n && from[0].Cancels.Any(c=>c.OrderedSourceRoute && c.TargetMoveId==m.MoveId))))
+                    throw new ArgumentException("Unresolved automatic predecessor or earlier source cancel.");
+            }
+        }
+        if(sourceNeutral is not null && (moves.Count==0 || moves.Any(m=>m.SourceProgram is not {} p ||
+            p.RootNeutralReturn!=sourceNeutral.State || p.HasUnprovedNeutralReturnVelocity || !sourceNeutral.HasAnimation(p.Animation))) ||
+            sourceNeutral is null && moves.Any(m=>m.SourceProgram?.RootNeutralReturn is not null))
+            throw new ArgumentException("Root-neutral source return needs exact standing AIR and no unproved residual velocity.");
         UseCommandPriority = useCommandPriority;
         UseStandardActionBuffer = useStandardActionBuffer;
         AllowStrikeClash = allowStrikeClash;
@@ -286,6 +338,8 @@ public sealed class FighterDefinition
                     $"角色 {fighterId} 的招式 {move.MoveId} 引用了指令表中不存在的 " +
                     $"CommandId：{move.CommandId}。", nameof(moves));
 
+            if(move.SourceProgram?.ZeroAttackDistanceController.HasValue==true && !ForwardGuardDistance.HasValue)
+                throw new ArgumentException("AttackDist requires an explicit positive default forward guard distance.",nameof(moves));
             foreach (AttackDefinition attack in move.Attacks)
             {
                 foreach (DynamicAttackDamage? damage in new[] { attack.DynamicDamage, attack.DynamicGuardDamage })
@@ -318,6 +372,9 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 接触分支指向了无效招式 {transition.TargetMoveId}。",
                         nameof(moves));
+                if (transition.OrderedSourceRoute && (move.SourceProgram is null ||
+                    !moveCopy.Any(m=>m.MoveId==transition.TargetMoveId && m.SourceProgram is not null)))
+                    throw new ArgumentException("Ordered contact routes require real source bodies.",nameof(moves));
                 if (transition.WhiffTick.HasValue)
                 {
                     var followUp = moveCopy.First(m => m.MoveId == transition.TargetMoveId);
@@ -339,6 +396,10 @@ public sealed class FighterDefinition
                     throw new ArgumentException(
                         $"角色 {fighterId} 的招式 {move.MoveId} 取消了不存在的招式 " +
                         $"{cancel.TargetMoveId}。", nameof(moves));
+                if (cancel.OrderedSourceRoute && (move.SourceProgram is null ||
+                    moveCopy.First(m=>m.MoveId==cancel.TargetMoveId).SourceProgram is null ||
+                    cancel.MaximumBodyDistance.HasValue && groundBodyWidths is null))
+                    throw new ArgumentException("Ordered source cancel needs real source bodies and measured body widths.", nameof(moves));
                 if (cancel.RetainBufferedMotionHelper && !useCommandPriority)
                     throw new ArgumentException("Retaining a motion helper requires priority-based command selection.", nameof(moves));
             }
@@ -347,6 +408,9 @@ public sealed class FighterDefinition
         Commands = Array.AsReadOnly(commandCopy);
         HasUpReleaseCharge = commandCopy.Any(c => c.ChargeDownDiagonals && c.DirectionSequence[^1] == CommandDirection.Up);
         Moves = Array.AsReadOnly(moveCopy);
+        HasReflectionSensor = moveCopy.Any(m => m.Projectiles.Any(p => p.ReflectionHelper != null));
+        RequiresHiddenLink = HasReflectionSensor || damageRules?.CeilHitDef == true ||
+            moveCopy.Any(m => m.Cancels.Any(c => c.RequiresWhiff));
 
         // 运动配置（D64）：null → 默认配置；非 null 直接持有（MovementDefinition 自身构造期不可变）。
         Movement = movement ?? MovementDefinition.CreateDefault();
@@ -486,6 +550,32 @@ public sealed class FighterDefinition
     /// <summary>Optional authored hurtboxes for ordinary moving airborne locomotion.</summary>
     public IReadOnlyList<FixedRect>? DirectionalAirHurtboxes { get; }
     public DynamicDamageRules? DamageRules { get; }
+
+    /// <summary>原生伤害结算后，本形态造成的攻击伤害倍率。</summary>
+    public decimal OutgoingDamageMultiplier => OutgoingDamageUnits / (decimal)MultiplierScale;
+
+    /// <summary>原生防御结算后，本形态承受的攻击伤害倍率。</summary>
+    public decimal IncomingDamageMultiplier => IncomingDamageUnits / (decimal)MultiplierScale;
+
+    // 仅配置边界读写十进制数。模拟只读取精确的百万分之一整数单位。
+    internal const int MultiplierScale = 1_000_000;
+    internal const string MultiplierRangeError = "伤害倍率须在 0.10..10.0 内，最多六位小数。";
+    internal int OutgoingDamageUnits { get; }
+    internal int IncomingDamageUnits { get; }
+
+    internal static bool IsValidDamageMultiplier(decimal value) =>
+        value is >= 0.10m and <= 10m &&
+        value * MultiplierScale == decimal.Truncate(value * MultiplierScale);
+
+    private static int MultiplierUnits(decimal value, string name)
+    {
+        if (!IsValidDamageMultiplier(value))
+            throw new ArgumentOutOfRangeException(name, value, MultiplierRangeError);
+        return checked((int)(value * MultiplierScale));
+    }
+    /// <summary>Opt-in constant receiver damage factor, sampled once before HitDef collision while in hit/guard reaction.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DamageRatio? HitDefOnHitDefenseMultiplier { get; }
 
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _movesByCommandId;
     private readonly Dictionary<string, IReadOnlyList<MoveDefinition>> _maxModeMovesByCommandId;

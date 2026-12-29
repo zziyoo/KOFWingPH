@@ -18,7 +18,7 @@ public readonly record struct PressRecord(int Frame, InputBits Bits, bool Consum
 /// <see cref="Consumed"/> 表示该结果已被招式系统取走（每条结果最多消费一次，D60）。
 /// 相等包括可改变后续选招的时钟。启用 CMD 候选时，同一识别帧可有多个互斥候选。
 /// </summary>
-public readonly struct BufferedResult
+public readonly partial struct BufferedResult
 {
     public BufferedResult(CommandMatch match, bool consumed)
         : this(match, consumed, null, 0, 0, 0, InputBits.None)
@@ -167,8 +167,8 @@ public readonly struct BufferedResult
     internal BufferedResult Consume() =>
         new(Match, true, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
             SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
-    internal BufferedResult WithAirInputUnlocked() =>
-        new(Match.WithAirInputUnlocked(true), Consumed, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
+    internal BufferedResult WithAirInputUnlocked(bool? value = true) =>
+        new(Match.WithAirInputUnlocked(value), Consumed, Policy, RootTicks, HelperTicks, InputAge, Buttons, HelperActive,
             SuperPauseCredit, WaitingForThaw, HeldForMaxActivation, ImmediateOnly, DedupeThroughFrame);
 
 
@@ -248,7 +248,7 @@ public readonly record struct ChargePending(bool HasPending, int AmountHeld, int
 /// <para><b>结构化相等</b>：重写了 <c>Equals</c>——两个内容相同的状态相等，
 /// 因此携带识别状态的 <c>FighterState</c> 在跨实例确定性比较中仍然成立。</para>
 /// </summary>
-public sealed class RecognitionState
+public sealed partial class RecognitionState
 {
     private readonly record struct HeldGroundDirections(bool Forward, bool Down, bool Frozen)
     {
@@ -387,10 +387,11 @@ public sealed class RecognitionState
         bool keepMaxActivationInputs = false,
         int? actionBufferFrames = null,
         bool actionInputLocked = false,
-        bool airActionInputLocked = false) =>
+        bool airActionInputLocked = false,
+        bool sourceHistory = false) =>
         AdvanceForRoster(false, bits, facing, frame, playerIndex, definitions, useCommandPriority,
             inHitPause, globalPaused, inSuperPause, inMaxActivationPause, keepMaxActivationInputs,
-            actionBufferFrames, actionInputLocked, airActionInputLocked);
+            actionBufferFrames, actionInputLocked, airActionInputLocked, sourceHistory);
 
     internal RecognitionState AdvanceForRoster(
         bool frozenReplayInputs,
@@ -407,7 +408,8 @@ public sealed class RecognitionState
         bool keepMaxActivationInputs = false,
         int? actionBufferFrames = null,
         bool actionInputLocked = false,
-        bool airActionInputLocked = false)
+        bool airActionInputLocked = false,
+        bool sourceHistory = false)
     {
         ArgumentNullException.ThrowIfNull(definitions);
         if (actionBufferFrames is < 0 or > ActionBufferOptions.MaximumFrames)
@@ -537,6 +539,21 @@ public sealed class RecognitionState
                 buffer.RemoveAt(i);
         }
 
+        // Source simulations have a separate history contract. Their legacy
+        // snapshots compact a redundant denial after pruning. Ordinary command
+        // history must retain the sampled false value, including in Last.
+        var lastObserved = Last;
+        if (sourceHistory)
+        {
+            bool RedundantDenial(CommandMatch command) => command.AirInputUnlocked == false &&
+                command.RecognizedFrame < frame && !presses.Any(p => p.Frame == command.ButtonFrame);
+            for (int i = 0; i < buffer.Count; i++)
+                if (RedundantDenial(buffer[i].Match))
+                    buffer[i] = buffer[i].WithAirInputUnlocked(null);
+            if (Last != null && RedundantDenial(Last))
+                lastObserved = Last.WithAirInputUnlocked(null);
+        }
+
         bool HoldCutInEdge(CommandMatch match) => inMaxActivationPause ||
             keepMaxActivationInputs && presses.Any(press => press.Frame == match.ButtonFrame && press.PressedDuringMaxActivation);
 
@@ -612,7 +629,7 @@ public sealed class RecognitionState
                 new ReadOnlyCollection<BufferedResult>(buffer),
                 new ReadOnlyCollection<int>(consumedEndFrames),
                 new ReadOnlyCollection<ChargePending>(pendings),
-                Last, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
+                lastObserved, reservationDirections, physical, new ReadOnlyCollection<DirectionEntry>(keyboardDirections), resolved, keyboardEdges);
         }
 
         // 蓄力是一次性资源（D53）：产生过候选的蓄力指令其释放挂起立即作废。
@@ -812,6 +829,27 @@ public sealed class RecognitionState
             Empty.Buffer, ConsumedEndFrames, ChargePendings, Last, ReservationDirections,
             PhysicalDirections, KeyboardDirections, ResolvedPhysicalDirections, KeyboardEdges);
     }
+
+    // Object alternatives exist only inside the normal eligibility/priority decision;
+    // they are not physically recognized commands, and must never enter the committed queue.
+    internal RecognitionState WithStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Concat(choices).ToArray()));
+
+    internal RecognitionState WithoutStepObjectCandidates(IReadOnlyList<BufferedResult> choices) =>
+        choices.Count==0 ? this : ReplaceStepBuffer(Array.AsReadOnly(Buffer.Where(r=>
+            !choices.Any(c=>ReferenceEquals(c.Match,r.Match))).ToArray()));
+
+    // Eligibility is a view over recognition, never an input edge, stored buffer or snapshot.
+    private Func<string,bool>? _stepCommandGate;
+    internal bool CanUseThisStep(string id)=>_stepCommandGate?.Invoke(id)??true;
+    internal IEnumerable<BufferedResult> CandidatesThisStep=>_stepCommandGate is null ? Buffer : Buffer.Where(r=>CanUseThisStep(r.Match.CommandId));
+    internal RecognitionState WithStepGate(Func<string,bool>? gate){
+        if(gate is null && _stepCommandGate is null)return this;
+        var view=ReplaceStepBuffer(Buffer);view._stepCommandGate=gate;return view;
+    }
+    private RecognitionState ReplaceStepBuffer(IReadOnlyList<BufferedResult> buffer) =>
+        new(LastObservedFrame,HeldAttacks,Directions,Presses,buffer,ConsumedEndFrames,
+            ChargePendings,Last,ReservationDirections,PhysicalDirections,KeyboardDirections,ResolvedPhysicalDirections,KeyboardEdges);
 
     /// <summary>丢弃全部识别结果缓冲（回合终局演出期间禁止再启动新招式）。</summary>
     internal RecognitionState WithoutBufferedResults() => new(LastObservedFrame, HeldAttacks, Directions, Presses,

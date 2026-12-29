@@ -1,0 +1,75 @@
+// Read-only observations of the two still-unlinked creators. No scripted
+// state changes, variable writes, spawn requests or animation replacements.
+package main
+
+import (
+    "crypto/sha256"
+    "encoding/binary"
+    "fmt"
+    "slices"
+)
+
+func q7Color(h *Char) map[string]any {
+    view := map[string]any{"owned": h.ownpal, "slot": h.gi().palno}
+    if h.palfx != nil && len(h.palfx.remap) > 0 {
+        view["base"] = h.palfx.remap[0]
+    }
+    if a := h.anim; a != nil && a.spr != nil {
+        view["sprite"] = []int{int(a.spr.Group), int(a.spr.Number), a.spr.palidx}
+        colors, _ := a.pal(h.palfx)
+        hash := sha256.New()
+        for _, v := range colors {
+            var raw [4]byte
+            binary.LittleEndian.PutUint32(raw[:], v)
+            hash.Write(raw[:])
+        }
+        view["table"] = fmt.Sprintf("%x", hash.Sum(nil))
+    }
+    return view
+}
+
+func q7Reset(c *Char) {
+    if auditBody(c) {
+        auditEncode(map[string]any{"q7":"round", "round":sys.roundNo, "existed":c.roundsExisted()})
+    }
+}
+
+func q7Birth(c, h *Char, st int32) {
+    if !auditBody(c) || (st != 20000 && st != 9000) { return }
+    a, b := c.palfx, h.palfx
+    auditEncode(map[string]any{"q7":"birth", "tick":auditTick, "site":auditContextNow.site,
+        "state":c.ss.no, "time":c.ss.time, "element":c.animElemNo(0).ToI(), "child":st,
+        "var27":c.cnsvar[27], "var30":c.cnsvar[30], "var59":c.cnsvar[59], "slot":c.gi().palno,
+        "existed":c.roundsExisted(), "id":h.helperId, "keyctrl":h.keyctrl,
+        "owned":h.ownpal, "copied":a != nil && b != nil && a != b && len(a.remap) != 0 &&
+            slices.Equal(a.remap, b.remap) && &a.remap[0] != &b.remap[0]})
+}
+
+// Compare the actual root -2 execution against the ID used by HelperInit.
+// The opening may run before the first normally controlled frame.
+func q7Set(c *Char, sb *StateBytecode, init bool) func() {
+    if !auditBody(c) || init || c.minus != -2 || sb != c.gi().states[-2] { return func() {} }
+    before := c.cnsvar[27]
+    return func() {
+        if after := c.cnsvar[27]; before != after {
+            auditEncode(map[string]any{"q7":"set", "tick":auditTick, "from":before, "to":after,
+                "state":c.ss.no, "round":sys.roundNo})
+        }
+    }
+}
+
+func q7Frame(c *Char) {
+    e := sys.chars[1-watched][0]
+    row := map[string]any{"q7":"step", "tick":auditTick, "relative":auditRelative,
+        "round":sys.roundNo, "keys":auditKeysSeen[watched], "state":c.ss.no, "time":c.ss.time,
+        "var27":c.cnsvar[27], "slot":c.gi().palno, "target":e.ss.no, "targetAnim":e.animNo,
+        "targetStateOwner":e.stateOwner().playerNo, "animOwner":e.animPN, "spriteOwner":e.spritePN}
+    effects := []any{}
+    for _, h := range sys.chars[watched][1:] {
+        if h == nil || h.helperIndex <= 0 || h.csf(CSF_destroy) || (h.ss.no != 20000 && h.ss.no != 9000) { continue }
+        effects = append(effects, map[string]any{"state":h.ss.no, "id":h.helperId, "time":h.ss.time,
+            "anim":h.animNo, "color":q7Color(h)})
+    }
+    row["children"] = effects
+    auditEncode(row)
+}

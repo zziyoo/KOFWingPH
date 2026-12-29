@@ -1,0 +1,84 @@
+{
+  "format": 1,
+  "inputFingerprints": {
+    "owned.cns": "5113434ce8c603093ad4f9bc006945681346a9ca70ad9c590e2685206592676f",
+    "owned.air": "be788de0cf4eea9c2daa49c3b77722997c5b8539fe51c079b90bdcbe404f737a"
+  },
+  "sameInput": true,
+  "domain": {
+    "schemaVersion": 1,
+    "entryPostures": [
+      "S"
+    ],
+    "nativeTerminals": {
+      "0": "Standing"
+    },
+    "maximumLoopFrames": 60
+  },
+  "policySha256": "8dce23c541df3e17ffb765c1d608dc8ec480c1f26727b2f71a80dcd28b0a3f9e",
+  "legacy": {
+    "status": "incomplete",
+    "coverage": {
+      "parsed": [
+        73,
+        77,
+        88,
+        164
+      ],
+      "generated": [
+        73,
+        88,
+        164
+      ],
+      "dependencyClosed": null,
+      "coreVerified": [],
+      "windowsVerified": []
+    },
+    "installedInFighter": [
+      73,
+      88,
+      164
+    ],
+    "explicitGapCount": 14,
+    "gapOccurrencesByLayer": {
+      "explicitlyUnsupported": 13,
+      "unclosedDependencies": 1
+    },
+    "notes": "Legacy did not certify dependency closure."
+  },
+  "registered": {
+    "status": "isolated-generated-pending-runtime-validation",
+    "coverage": {
+      "parsed": [
+        73,
+        77,
+        88,
+        164
+      ],
+      "generated": [
+        73,
+        77,
+        88,
+        164
+      ],
+      "dependencyClosed": [
+        73,
+        77,
+        88,
+        164
+      ],
+      "coreVerified": [],
+      "windowsVerified": []
+    },
+    "installedInFighter": [
+      73,
+      77,
+      88,
+      164
+    ],
+    "explicitGapCount": 0,
+    "gapOccurrencesByLayer": {},
+    "notes": "Generation and linkage are not runtime receipts."
+  },
+  "generatedDelta": 1
+}

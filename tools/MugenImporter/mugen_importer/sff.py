@@ -50,3 +50,27 @@ def _read_v1(data):
             raise ValueError('sprite chain exceeds declared count')
         offset = nxt
     return sprites
+
+def prove_unreferenced_first_keys(sprites, air_text):
+    """Bounded first-key receipt, not a claim about referenced duplicates.
+
+    All physical SFF rows must still be decoded in order: a later duplicate
+    can be the preceding palette bank or the target of a physical link.
+    Only keys unused by the complete effective AIR and outside known
+    root/presentation special keys are admitted here.
+    """
+    indices={}
+    for i,s in enumerate(sprites):
+        indices.setdefault((s.group,s.image),[]).append(i)
+    repeated={k:rows for k,rows in indices.items()
+              if len(rows)>1 and k!=(0,0) and k[0]!=9000}
+    if not repeated:
+        return None
+    from .air import parse_air
+    actions, diagnostics = parse_air(air_text)
+    if diagnostics or not any(a['frames'] for a in actions):
+        return None
+    used={(f['group'],f['image']) for a in actions for f in a['frames']}
+    proven=[{'group':g,'image':n,'firstIndex':rows[0],'laterIndices':rows[1:]}
+            for (g,n),rows in sorted(repeated.items()) if (g,n) not in used]
+    return {'rule':'unreferenced-sff-first-key','keys':proven} if proven else None

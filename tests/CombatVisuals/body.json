@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryPowerWave1020",
+      "event": "ProjectileHit",
+      "time": 24,
+      "add": [
+        94,
+        44,
+        -6
+      ],
+      "mul": [
+        342,
+        231,
+        193
+      ],
+      "sinadd": [
+        28,
+        25,
+        14,
+        12
+      ],
+      "color": 32,
+      "invertall": false,
+      "previewFadeTicks": 5
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1100",
+      "event": "Hit",
+      "time": 24,
+      "add": [
+        94,
+        44,
+        -6
+      ],
+      "mul": [
+        342,
+        231,
+        193
+      ],
+      "sinadd": [
+        28,
+        25,
+        14,
+        12
+      ],
+      "color": 32,
+      "invertall": false,
+      "previewFadeTicks": 5
+    },
+    {
+      "fighter": "TerryStrongRisingTackle",
+      "move": "TerryBurnKnuckle1110",
+      "event": "Hit",
+      "time": 24,
+      "add": [
+        94,
+        44,
+        -6
+      ],
+      "mul": [
+        342,
+        231,
+        193
+      ],
+      "sinadd": [
+        28,
+        25,
+        14,
+        12
+      ],
+      "color": 32,
+      "invertall": false,
+      "previewFadeTicks": 5
+    }
+  ]
+}

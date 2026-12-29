@@ -1,0 +1,7 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[Stage3D] id=stage3d-forest scene=res://data/stage3d/forest/scene.glb low=False
+[PerfProbe] t=3402.1 phase=stage-visual-build ms=95.201 gc=(5,4,3) heap=54009680 stage=stage3d-forest nodes=0
+[MvpStage] id=stage3d-forest name=翠径石坪 category=competitive bgm=
+[PerfProbe] t=3654.1 phase=battle-entry-total ms=454.796 gc=(5,4,3) heap=54148976
+[StageBenchmark] stage3d-forest 120..3720 n=66891 dropped=0

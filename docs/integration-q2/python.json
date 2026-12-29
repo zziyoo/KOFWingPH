@@ -1,0 +1,80 @@
+{
+  "importer": {
+    "discovered": 730,
+    "skippedBeforeSupplement": 47,
+    "successfulSupplement": 47,
+    "remainingSkips": [],
+    "passed": 730,
+    "groups": 164
+  },
+  "tools": {
+    "discovered": 307,
+    "skippedBeforeSupplement": 29,
+    "successfulSupplement": 27,
+    "remainingSkips": [
+      "test_dependency_audit.RealCompileDependencyTests.test_compile_report_analysis_matches_committed_evidence",
+      "test_output_scope.OutputScopeTests.test_symlinked_cache_ancestor_rejected"
+    ],
+    "passed": 305,
+    "groups": 27
+  },
+  "matrix": {
+    "replay": {
+      "standard": {
+        "rows": 5,
+        "incomplete": 5,
+        "totalGaps": 3109
+      },
+      "ordered": {
+        "rows": 5,
+        "incomplete": 5,
+        "totalGaps": 4493
+      },
+      "neutral": {
+        "rows": 4,
+        "incomplete": 4,
+        "totalGaps": 2728
+      }
+    },
+    "csvSha256": "8da38c3128185c9f8ade281eefb70007cbb92ec4268b7f87f409a93bf33df346",
+    "comparedPolicies": [
+      "E20",
+      "Q2"
+    ]
+  },
+  "changes": [],
+  "localFileSha256": {},
+  "head": "afcd14faa8b6643fb55265916d8f07cea68907e2",
+  "elapsedSeconds": 756.14,
+  "primarySeconds": 583.05,
+  "issues": [],
+  "bytes": 166217351,
+  "historicalSupplement": {
+    "historicalImporter": "aa8792bcbaa07bcc084b9b8e158353cd2332a04e",
+    "trackedTreeClean": true,
+    "source": "tools/R19F/object_graph_audit.py:162-168, canonical json.dumps(sort_keys=True), UTF-8",
+    "inputs": {
+      "archive": "299203338248952735fd33b4951aba84b39580123290abd8ac70387580ff4698",
+      "policy": "5e87a5dfa07a92119ecf7cff6a8574dce6fe4806ebc9a72b0fa25ef89d091216",
+      "sourceDomain": "4601275c059750abd64a52335fa9f4bbd2086017be4d8c3e9bda75320afaa4f6",
+      "definition": "eb6507b8e5fed6e4f71107a539616c7c6f0d4a568e67f7b9c8fc5cd7445471d7"
+    },
+    "harness": {
+      "dependency_audit.py": "f1be16aaba6255dcb30b55d3be6f685216ff05fc026d6a8b907d20c127530630",
+      "dependency_roadmap_evidence.json": "e9ab347288b92d52b9ce41e76f5d00f3a329e8235c7244fa26a5543e9c0e4067",
+      "test_dependency_audit.py": "619a700d55197f8e081cf3ca68103154ae8ac801d3996da343a19fb33b0ff782"
+    },
+    "historicalPassed": 17,
+    "historicalSkipped": 0,
+    "testLogSha256": "ff1ebf3a4db24c6c27a60a333342d63fcfd4c3a0a8d2d4f7ff6a12c6ba83a1c2",
+    "candidatePassClaimed": false
+  },
+  "candidateWithVerifiedInputs": {
+    "head": "2933ab84541df9d9cf28b76e64b5562323ae223e",
+    "suite": "R19C_DependencyAudit",
+    "passed": 16,
+    "skipped": 1,
+    "reason": "historical importer HEAD required",
+    "logSha256": "6b59c90aeb8b6fa39768a85fd01f096f6af4bda10ea29e6f5d78ce94429aaf57"
+  }
+}

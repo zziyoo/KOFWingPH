@@ -1,0 +1,18 @@
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=False
+[PerfProbe] t=6566.9 phase=stage-visual-build ms=892.415 gc=(5,4,3) heap=52445848 stage=stage3d-alley nodes=0
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[PerfProbe] t=7393.0 phase=battle-entry-total ms=2079.661 gc=(5,4,3) heap=52585144
+[PerfProbe] hitch ms=62.512 logic=11 gc=(5,4,3) heap=55493024 threshold=30.0
+[PerfProbe] hitch ms=157.030 logic=14 gc=(5,4,3) heap=55656992 threshold=30.0
+[PerfProbe] hitch ms=51.128 logic=46 gc=(6,5,3) heap=48565968 threshold=30.0
+[PerfProbe] hitch ms=40.310 logic=654 gc=(12,7,4) heap=34005576 threshold=30.0
+[PerfProbe] hitch ms=39.414 logic=1115 gc=(15,7,4) heap=44561352 threshold=30.0
+[PerfProbe] hitch ms=33.784 logic=1144 gc=(16,7,4) heap=34886448 threshold=30.0
+[PerfProbe] hitch ms=243.565 logic=1371 gc=(17,7,4) heap=45698288 threshold=30.0
+[PerfProbe] hitch ms=36.040 logic=2758 gc=(29,8,4) heap=40842184 threshold=30.0
+[PerfProbe] hitch ms=48.045 logic=3720 gc=(37,9,4) heap=42609240 threshold=30.0
+[StageBenchmark] stage3d-alley 120..3720 n=26148 dropped=0
+[PerfProbe] hitch ms=78.347 logic=-1 gc=(39,9,4) heap=43493496 threshold=30.0
+[PerfProbe] hitch ms=33.424 logic=-1 gc=(40,10,5) heap=18552384 threshold=30.0

@@ -1,0 +1,78 @@
+{
+  "name": "human-fresh-normal-combat",
+  "entryCommand": "x",
+  "buttonMapping": {
+    "x": "LightPunch",
+    "y": "HeavyPunch"
+  },
+  "entryContext": {
+    "command": "x",
+    "ctrl": 1,
+    "statetype": "S",
+    "stateno": 0,
+    "animelemtime(1)": 0,
+    "animelemtime(2)": -6,
+    "animelemtime(3)": -12,
+    "animelemtime(4)": -18,
+    "animelemtime(5)": -24,
+    "animelemtime(6)": -30,
+    "animelemtime(7)": -36,
+    "animelemtime(8)": -42
+  },
+  "stableContext": {
+    "var(59)": 0,
+    "ishelper": 0,
+    "roundstate": 2,
+    "var(2)": 0,
+    "var(12)": 0,
+    "var(6)": 0,
+    "var(21)": 0,
+    "fvar(7)": 1,
+    "fvar(8)": 1,
+    "var(40)": 0,
+    "fvar(15)": 0,
+    "fvar(12)": 1,
+    "fvar(16)": 1
+  },
+  "initialVariables": {
+    "var(28)": 0,
+    "fvar(10)": 0,
+    "fvar(13)": 0
+  },
+  "externalConstants": {
+    "helper(40000),var(0)": 0,
+    "helper(99999),var(0)": 0
+  },
+  "terminalStates": {
+    "0": "Standing"
+  },
+  "domain": "Isolated human root, active round, fresh neutral standing command entry. Source AI/globals, MAX/counter/variance modes and helper objects are not compiled. Declared external values are domain assumptions, not helper runtime support. Native NewKOF feedback/air recovery adapters are explicit.",
+  "nativeCombatPolicy": {
+    "attack": {
+      "groundKnockbackFriction": {
+        "numerator": 1,
+        "denominator": 1
+      },
+      "launchVelocityX": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "launchVelocityY": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "knockdownFrames": 0,
+      "wakeupFrames": 0,
+      "hitstopFrames": 0
+    },
+    "publicFeedbackAdapter": "NewKOF",
+    "publicAirHitAdapter": {
+      "knockdownFrames": 1,
+      "wakeupFrames": 0
+    }
+  },
+  "additionalSoundResources": {
+    "10,10": "res://data/imported-characters/r19d-source-audio-299203338248/10-10.wav",
+    "0,0": "res://data/imported-characters/r19d-source-audio-299203338248/0-0.wav"
+  }
+}

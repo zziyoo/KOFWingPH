@@ -1,0 +1,326 @@
+{
+  "window": [
+    1280,
+    720
+  ],
+  "vsync": false,
+  "audio": "Dummy",
+  "fixedFps": false,
+  "warmupSteps": 120,
+  "targetSteps": 240,
+  "loadScope": "GetSystemTimes and NVML, 0.5s pre-launch and throughout process including menus, Godot and concurrent workloads. No idle-performance claim.",
+  "cases": {
+    "stage3d-alley-high-vulkan": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        1280,
+        720
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 3.991,
+      "observedLogicHz": 60.14,
+      "droppedSteps": 0,
+      "renderFrames": 2055,
+      "meanFps": 514.91,
+      "p50Ms": 1.769,
+      "p95Ms": 2.68,
+      "p99Ms": 4.909,
+      "maxMs": 24.718,
+      "over16_67ms": 2,
+      "stageDrawCalls": 33.0,
+      "stageTriangles": 151363.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 37.6,
+          "max": 87
+        }
+      },
+      "rawSha256": "3da15d8c0acd74acd44d4fe4f7f677b60e8e1dfbe35f538aadadb4587be0ebc9",
+      "loadSha256": "aa01374e28b24721fcb0666cf2d0884786be2021c6b067fdc823237b37570967"
+    },
+    "stage3d-alley-high-opengl3": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        1280,
+        720
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 4.009,
+      "observedLogicHz": 59.86,
+      "droppedSteps": 0,
+      "renderFrames": 1069,
+      "meanFps": 266.65,
+      "p50Ms": 3.427,
+      "p95Ms": 5.801,
+      "p99Ms": 7.259,
+      "maxMs": 24.911,
+      "over16_67ms": 3,
+      "stageDrawCalls": 31.0,
+      "stageTriangles": 151363.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 23.6,
+          "max": 56
+        }
+      },
+      "rawSha256": "12065c3c0de8115213482a80d8f753a17b91ca420c6f63df7f18a09ca0e401c7",
+      "loadSha256": "d7af009a5e6f8dccff9e42337e80e14e72e5fea527e86a062dcc3aba95b6c7c9"
+    },
+    "stage3d-alley-low-vulkan": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        800,
+        450
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 4.0123,
+      "observedLogicHz": 59.82,
+      "droppedSteps": 0,
+      "renderFrames": 1998,
+      "meanFps": 497.96,
+      "p50Ms": 1.722,
+      "p95Ms": 3.026,
+      "p99Ms": 4.911,
+      "maxMs": 159.513,
+      "over16_67ms": 4,
+      "stageDrawCalls": 33.0,
+      "stageTriangles": 143865.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 25.2,
+          "max": 82
+        }
+      },
+      "rawSha256": "db36889a7b048f078b9f7aea115d931bef2b065827a318fa8aab60d49db73af7",
+      "loadSha256": "975a1bbdad2ff01dc42f9c8b16aa363add72f42cdc85779cb3e2c843b0f50284"
+    },
+    "stage3d-alley-low-opengl3": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        800,
+        450
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 3.999,
+      "observedLogicHz": 60.02,
+      "droppedSteps": 0,
+      "renderFrames": 1100,
+      "meanFps": 275.07,
+      "p50Ms": 3.334,
+      "p95Ms": 5.652,
+      "p99Ms": 6.796,
+      "maxMs": 31.651,
+      "over16_67ms": 5,
+      "stageDrawCalls": 31.0,
+      "stageTriangles": 143865.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 24.5,
+          "max": 74
+        }
+      },
+      "rawSha256": "8bce4fa19789eb42b91c7f2ec69b1510086ae6c45d7cb0d888c40b4400143dff",
+      "loadSha256": "3147ef8580234452cc75aecc437f323e7ec04b7045bffca0c8cdbdeee3a9e008"
+    },
+    "stage3d-forest-high-vulkan": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        1280,
+        720
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 4.0015,
+      "observedLogicHz": 59.98,
+      "droppedSteps": 0,
+      "renderFrames": 2212,
+      "meanFps": 552.79,
+      "p50Ms": 1.668,
+      "p95Ms": 2.424,
+      "p99Ms": 4.456,
+      "maxMs": 27.134,
+      "over16_67ms": 2,
+      "stageDrawCalls": 13.0,
+      "stageTriangles": 134972.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 44.5,
+          "max": 91
+        }
+      },
+      "rawSha256": "681193de942b17991a0a110d37d355a4532c8e5e5c4d7d189800ba1d1848e8b4",
+      "loadSha256": "edcbd94b6417b5e32033d2f21e69ea5155441984dffdd96a7029cf19ec2cd2a3"
+    },
+    "stage3d-forest-high-opengl3": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        1280,
+        720
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 4.002,
+      "observedLogicHz": 59.97,
+      "droppedSteps": 0,
+      "renderFrames": 1120,
+      "meanFps": 279.86,
+      "p50Ms": 3.268,
+      "p95Ms": 4.5,
+      "p99Ms": 8.347,
+      "maxMs": 29.422,
+      "over16_67ms": 6,
+      "stageDrawCalls": 10.0,
+      "stageTriangles": 134972.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 27.2,
+          "max": 57
+        }
+      },
+      "rawSha256": "a7122eecbab656b221491e85f090e60070f0d20f7b9cadc2276ea147969ab6ac",
+      "loadSha256": "6fb9bd976403e8a4a1158009376842235dc67b54b19b177a565d8baa83739eae"
+    },
+    "stage3d-forest-low-vulkan": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        800,
+        450
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 3.9849,
+      "observedLogicHz": 60.23,
+      "droppedSteps": 0,
+      "renderFrames": 2216,
+      "meanFps": 556.1,
+      "p50Ms": 1.621,
+      "p95Ms": 2.446,
+      "p99Ms": 5.217,
+      "maxMs": 30.162,
+      "over16_67ms": 5,
+      "stageDrawCalls": 10.0,
+      "stageTriangles": 134972.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 30.9,
+          "max": 84
+        }
+      },
+      "rawSha256": "e2bab71385ede96c5f1667c1a5a94f8193ef9beb20da563a6c6ad7fda92fb206",
+      "loadSha256": "ccc28a5610372eeea0091e4236daea28ded5fe3749314a6b655599d465d95d71"
+    },
+    "stage3d-forest-low-opengl3": {
+      "gpu": "NVIDIA GeForce RTX 3060 Laptop GPU",
+      "background": [
+        800,
+        450
+      ],
+      "logicRange": [
+        120,
+        360
+      ],
+      "elapsedSeconds": 4.0013,
+      "observedLogicHz": 59.98,
+      "droppedSteps": 0,
+      "renderFrames": 1157,
+      "meanFps": 289.15,
+      "p50Ms": 3.147,
+      "p95Ms": 5.319,
+      "p99Ms": 6.903,
+      "maxMs": 34.587,
+      "over16_67ms": 4,
+      "stageDrawCalls": 10.0,
+      "stageTriangles": 134972.0,
+      "hostPreLaunch": {
+        "cpuPct": 100.0,
+        "gpuPct": 0
+      },
+      "hostRunning": {
+        "cpuPct": {
+          "mean": 100.0,
+          "max": 100.0
+        },
+        "gpuPct": {
+          "mean": 24.5,
+          "max": 48
+        }
+      },
+      "rawSha256": "b3cc0f8627137259a85eee8e227be3cf3e3f6ea4c6d6e55b47b1b547c0ca10dd",
+      "loadSha256": "21649f1791166ede558a9d98aaa101073f3e51a79dd1f95be4d254289fdf95ed"
+    }
+  }
+}

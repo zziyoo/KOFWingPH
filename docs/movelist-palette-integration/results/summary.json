@@ -1,0 +1,289 @@
+{
+  "codeCommit": "e7c48347b41be8ace14ad25a4d8a2c517c1dd97e",
+  "base": "80397bea65c0032cf7d1b7b5d437b3c3360a8da8",
+  "historicalFixturesChecked": 10,
+  "battleCore": {
+    "sha256": "b5ab95f6a3bf6bd618387623b5ea371518fa17bf42397ea887f4a3be2ac96f9f",
+    "total": 4502,
+    "passed": 4502,
+    "failed": 0,
+    "skipped": 0
+  },
+  "paletteData": {
+    "sha256": "8a5b50ea203b82c0c859c93a04805bc23ea9b04c1004a7306fa263ca582ff8cf",
+    "total": 28,
+    "passed": 28,
+    "failed": 0,
+    "skipped": 0
+  },
+  "pythonDiscovery": {
+    "total": 9,
+    "passed": 9
+  },
+  "win64Files": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "a89b0417ab4ce3a0154631323c25a5a38d75039dd509b85e79adca7e4fdb8915",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "391c19146cb9d3efac401f100edbe78d05eb4ffdf56821df5ea4dad548dfab09",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "6ab82cc2d944bc8c9c192edb0c55314e72ffc49a3b893b3ba1780cfebb441357"
+  },
+  "r15": {
+    "training-basic": "verified",
+    "training-menu": "verified",
+    "reset-position": "verified",
+    "training-reset-auto": "verified",
+    "training-cycles": "verified",
+    "record-playback": "verified",
+    "dummy-ai": "verified",
+    "guard-smart": "verified",
+    "guard-crouch": "verified",
+    "guard-never": "verified",
+    "guard-always": "verified",
+    "move-list": "verified",
+    "input-test-exit": "verified",
+    "resolution-960x540": "verified",
+    "resolution-1600x900": "verified"
+  },
+  "ui": {
+    "en": {
+      "1280x720": 248,
+      "1920x1080": 248,
+      "960x540": 248
+    },
+    "zh_CN": {
+      "1280x720": 248,
+      "1920x1080": 248,
+      "960x540": 248
+    }
+  },
+  "exportMenu": 248,
+  "sourceAndPackageSteps": {
+    "cancel": {
+      "originalPairs": 185,
+      "manualSteps": 130,
+      "exportedPaletteSlots": [
+        2,
+        8
+      ],
+      "lastHash": "272F3F002C90617F6948CC58A572FDE87AD1CAEE58C83906AFFF8D200CB680A2"
+    },
+    "guard": {
+      "originalPairs": 185,
+      "manualSteps": 130,
+      "exportedPaletteSlots": [
+        2,
+        8
+      ],
+      "lastHash": "60111B242EE783FFF39A5D9022387FF5D2DAA6FED0169ABD35C1F3A591F504FB"
+    },
+    "super": {
+      "originalPairs": 185,
+      "manualSteps": 130,
+      "exportedPaletteSlots": [
+        2,
+        8
+      ],
+      "lastHash": "E80B2104B824A85D5A4DF42FE45B9F1539677A76738C43AD181A4F16C9D197B5"
+    },
+    "multi": {
+      "originalPairs": 185,
+      "manualSteps": 130,
+      "exportedPaletteSlots": [
+        2,
+        8
+      ],
+      "lastHash": "3FE5F09D9F3D282DDE7D9008FB00C9D1A37275BF275D543C0BE3B046D8756A30"
+    }
+  },
+  "recordedLengths": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "bindings": [
+    "[BindingsSelfTest] result failures=0",
+    "[BindingsSelfTest] exit failures=0"
+  ],
+  "renderProbes": {
+    "headless": [
+      "[PalettePixels] terry98-mvp-d-default cells=409 pixels=6189253 recolored=1063470 transparent=5027413",
+      "[PalettePixels] terry98-mvp-d-mode2 cells=503 pixels=7687651 recolored=1274216 transparent=6295098",
+      "PALETTE_RENDER_PASS gpu=False"
+    ],
+    "vulkan": [
+      "[PalettePixels] terry98-mvp-d-default cells=409 pixels=6189253 recolored=1063470 transparent=5027413",
+      "[PaletteGPU] terry98-mvp-d-default idle tick=0 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default state200 tick=4 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default hurt tick=1 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default r18bBurnFlame tick=2 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default projectile_TerryPowerWave1020 tick=3 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default scale=2.5 seats, flash, blink, ghost, additive PASS",
+      "[PalettePixels] terry98-mvp-d-mode2 cells=503 pixels=7687651 recolored=1274216 transparent=6295098",
+      "[PaletteGPU] terry98-mvp-d-mode2 idle tick=0 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 state200 tick=4 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 hurt tick=1 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 r18bBurnFlame tick=2 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 projectile_TerryPowerWave1070 tick=3 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 scale=2.5 seats, flash, blink, ghost, additive PASS",
+      "PALETTE_RENDER_PASS gpu=True"
+    ],
+    "gl": [
+      "[PalettePixels] terry98-mvp-d-default cells=409 pixels=6189253 recolored=1063470 transparent=5027413",
+      "[PaletteGPU] terry98-mvp-d-default idle tick=0 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default state200 tick=4 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default hurt tick=1 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default r18bBurnFlame tick=2 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default projectile_TerryPowerWave1020 tick=3 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-default scale=2.5 seats, flash, blink, ghost, additive PASS",
+      "[PalettePixels] terry98-mvp-d-mode2 cells=503 pixels=7687651 recolored=1274216 transparent=6295098",
+      "[PaletteGPU] terry98-mvp-d-mode2 idle tick=0 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 state200 tick=4 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 hurt tick=1 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 r18bBurnFlame tick=2 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 projectile_TerryPowerWave1070 tick=3 RGB, alpha and reset exact",
+      "[PaletteGPU] terry98-mvp-d-mode2 scale=2.5 seats, flash, blink, ghost, additive PASS",
+      "PALETTE_RENDER_PASS gpu=True"
+    ]
+  },
+  "paletteHistory": {
+    "total_duel_state_pairs": 210,
+    "identical_duel_state_pairs": 210,
+    "engine_diagnostics": [
+      {
+        "log": "duel\\ui\\exchange-engine.log",
+        "issues": [
+          "WARNING: [Palette] Invalid RGB."
+        ]
+      },
+      {
+        "log": "duel\\ui\\exchange.log",
+        "issues": [
+          "WARNING: [Palette] Invalid RGB."
+        ]
+      }
+    ]
+  },
+  "i2-team": [
+    "ui-00380-state-00022.png: P1 Jade [1793, 1740] OK",
+    "ui-00380-state-00022.png: P2 Orchid [1793, 1740] OK",
+    "ui-00695-state-00021.png: P1 Orchid [1793, 1740] OK",
+    "ui-00695-state-00021.png: P2 Jade [1793, 1740] OK",
+    "ui-01010-state-00020.png: P1 Original [1793, 1740] OK",
+    "ui-01010-state-00020.png: P2 Original [1793, 1740] OK",
+    "PASS: six independent team members, form, stage return, two timeouts and original colors"
+  ],
+  "i2-practice": [
+    "ui-00355-state-00046.png: P1 Jade [1716, 1583] OK",
+    "ui-00355-state-00046.png: P2 Orchid [1716, 1583] OK",
+    "PASS: player and dummy use independent colors in slot 3 on the same atlas"
+  ],
+  "jointExport": {
+    "images": 122,
+    "sameRGBasSource": 116,
+    "differences": [
+      {
+        "group": "restart",
+        "file": "ui-00359-state-00050.png",
+        "bbox": [
+          767,
+          482,
+          768,
+          483
+        ],
+        "maxRgbChange": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "group": "restart",
+        "file": "ui-00360-state-00051.png",
+        "bbox": [
+          739,
+          465,
+          740,
+          466
+        ],
+        "maxRgbChange": [
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "group": "restart",
+        "file": "ui-01466-state-00077.png",
+        "bbox": [
+          767,
+          482,
+          768,
+          483
+        ],
+        "maxRgbChange": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "group": "restart",
+        "file": "ui-01467-state-00078.png",
+        "bbox": [
+          739,
+          465,
+          740,
+          466
+        ],
+        "maxRgbChange": [
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "group": "training",
+        "file": "ui-01466-state-00077.png",
+        "bbox": [
+          767,
+          482,
+          768,
+          483
+        ],
+        "maxRgbChange": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "group": "training",
+        "file": "ui-01467-state-00078.png",
+        "bbox": [
+          739,
+          465,
+          740,
+          466
+        ],
+        "maxRgbChange": [
+          0,
+          0,
+          1
+        ]
+      }
+    ]
+  },
+  "sameTeamPixels": [
+    "ui-00082.png",
+    "ui-00133.png",
+    "ui-00156.png",
+    "ui-00240.png",
+    "ui-00380-state-00022.png",
+    "ui-00695-state-00021.png",
+    "ui-01010-state-00020.png"
+  ]
+}

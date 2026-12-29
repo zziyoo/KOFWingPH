@@ -1,0 +1,75 @@
+{
+  "date": "2026-12-26",
+  "execution": "Godot Mono 4.7.2 --path source project / Vulkan Forward+ / isolated user data",
+  "adaptation": "Original r15_practice_check.py assertions. Exported package fingerprint replaced by the source assembly fingerprints.",
+  "assemblies": {
+    "hashes": {
+      "NewKOF.dll": "5496f30e5e235c1cc9a75adedde38656e7fd45a9e6b02d0ee7fadb2d78fed18c",
+      "NewKOF.BattleCore.dll": "b8750ce6d235290011f9b827c0a392818b6636fcba840cd1d5bfba09777efa27"
+    },
+    "combinedSha256": "5bc927efa47f3427441f6e269b3c42a129e270cfed12f392b36b68ceb7342d84"
+  },
+  "userProfileUnchanged": true,
+  "cases": [
+    {
+      "name": "training-basic",
+      "status": "verified"
+    },
+    {
+      "name": "training-menu",
+      "status": "verified"
+    },
+    {
+      "name": "reset-position",
+      "status": "verified"
+    },
+    {
+      "name": "training-reset-auto",
+      "status": "verified"
+    },
+    {
+      "name": "training-cycles",
+      "status": "verified"
+    },
+    {
+      "name": "record-playback",
+      "status": "verified"
+    },
+    {
+      "name": "dummy-ai",
+      "status": "verified"
+    },
+    {
+      "name": "guard-smart",
+      "status": "verified"
+    },
+    {
+      "name": "guard-crouch",
+      "status": "verified"
+    },
+    {
+      "name": "guard-never",
+      "status": "verified"
+    },
+    {
+      "name": "guard-always",
+      "status": "verified"
+    },
+    {
+      "name": "move-list",
+      "status": "verified"
+    },
+    {
+      "name": "input-test-exit",
+      "status": "verified"
+    },
+    {
+      "name": "resolution-960x540",
+      "status": "verified"
+    },
+    {
+      "name": "resolution-1600x900",
+      "status": "verified"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ using NewKOF.BattleCore.Combat;
 using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Netplay;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using Xunit;
@@ -11,10 +12,28 @@ namespace NewKOF.BattleCore.Tests;
 public sealed class RollbackSnapshotTests
 {
     [Fact]
-    public void ProtocolOneHasStableReferenceHash()
+    public void ProtocolTwoHasStableReferenceHash()
     {
-        Assert.Equal(1, BattleCheckpoint.ProtocolVersion);
-        Assert.Equal(0xEA6D6AE3B4FEBE02UL, BattleCheckpoint.ComputeHash(BattleState.CreateDefault()));
+        Assert.Equal(2, RollbackCheckpoint.ProtocolVersion);
+        Assert.Equal(0x591389C2EA126CB7UL, RollbackCheckpoint.ComputeHash(BattleState.CreateDefault()));
+    }
+
+    [Fact]
+    public void VariableBankOrderIsCanonicalAndLinkedProgramsAreNotRoomStates()
+    {
+        var state = BattleState.CreateDefault();
+        ulong Hash(Dictionary<string, int> variables)
+        {
+            var action = new SourceActionState(null, 0, variables, [], -1, "I", "S");
+            return RollbackCheckpoint.ComputeHash(new BattleState(1,
+                [state.Fighter(0) with { SourceAction = action }, state.Fighter(1)], BattleState.CurrentStateVersion));
+        }
+        var first = Hash(new() { ["x"] = 1, ["y"] = -1 });
+        Assert.Equal(first, Hash(new() { ["y"] = -1, ["x"] = 1 }));
+        Assert.NotEqual(first, Hash(new() { ["y"] = 1, ["x"] = 1 }));
+        var linked = state with { RootThrow = new RootThrowRound(1500, 1500, 0, null, null) };
+        Assert.Throws<NotSupportedException>(() => RollbackCheckpoint.ComputeHash(linked));
+        Assert.Throws<ArgumentException>(() => new RollbackSession(new BattleSimulation(), linked, 0));
     }
 
     [Fact]
@@ -22,7 +41,7 @@ public sealed class RollbackSnapshotTests
     {
         var f = BattleState.CreateDefault().Fighters;
         ulong Hash(FighterState first) =>
-            BattleCheckpoint.ComputeHash(new BattleState(1, [first, f[1]], BattleState.CurrentStateVersion));
+            RollbackCheckpoint.ComputeHash(new BattleState(1, [first, f[1]], BattleState.CurrentStateVersion));
         FighterState WithCommand(bool frozen)
         {
             var match = new CommandMatch("5A", 0, 0, -1, -1, 0, 1, 0, 6, []);
@@ -48,7 +67,7 @@ public sealed class RollbackSnapshotTests
         var p = new ProjectileState(1, 0, "wave", "move", 10, 0, 2, 0, 60);
         ulong Hash(ProjectileState projectile, int next = 2, int? timer = null,
             ScriptedPauseState pause = default, SuperPauseState super = default) =>
-            BattleCheckpoint.ComputeHash(new BattleState(1, f, BattleState.CurrentStateVersion,
+            RollbackCheckpoint.ComputeHash(new BattleState(1, f, BattleState.CurrentStateVersion,
                 projectiles: [projectile], nextProjectileId: next, roundTimerRemainingFrames: timer,
                 scriptedPause: pause, superPause: super));
 
@@ -76,7 +95,7 @@ public sealed class RollbackSnapshotTests
         var sim = NewSimulation();
         var initial = new BattleState(0, BattleState.CreateDefault().Fighters, BattleState.CurrentStateVersion,
             roundTimerRemainingFrames: 1000, superPause: new SuperPauseState(0, 5, 0));
-        var checkpoint = new BattleCheckpoint(sim.Step(initial, new FrameInput(0, InputBits.Down, InputBits.Up)).State);
+        var checkpoint = new RollbackCheckpoint(sim.Step(initial, new FrameInput(0, InputBits.Down, InputBits.Up)).State);
         ulong original = checkpoint.ComputeHash();
         Assert.True(checkpoint.State.SuperPause.IsActive);
         var inputs = Enumerable.Range(1, 120)
@@ -90,7 +109,7 @@ public sealed class RollbackSnapshotTests
             foreach (FrameInput input in inputs)
             {
                 state = simulation.Step(state, input).State;
-                hashes.Add(BattleCheckpoint.ComputeHash(state));
+                hashes.Add(RollbackCheckpoint.ComputeHash(state));
             }
             Assert.NotEqual(0u, state.Fighter(0).DamageScript.RandomState);
             Assert.NotEqual(state.Fighter(0).DamageScript.RandomState, state.Fighter(1).DamageScript.RandomState);

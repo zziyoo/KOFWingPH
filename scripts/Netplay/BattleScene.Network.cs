@@ -27,7 +27,7 @@ public partial class BattleScene
             if (_match.CurrentBattleState?.Frame != confirmed.Frame || !_match.State.IsRoundLive)
                 throw new InvalidOperationException("Duplicate or missing presentation frame.");
             _match.StepExact(1, _ => confirmed.Input);
-            ulong hash = BattleCheckpoint.ComputeHash(_match.CurrentBattleState!);
+            ulong hash = RollbackCheckpoint.ComputeHash(_match.CurrentBattleState!);
             if (hash != confirmed.Hash ||
                 !_match.CurrentRound!.LastCommittedStep!.Events.SequenceEqual(confirmed.Step.Events))
                 throw new InvalidDataException($"Offline divergence at {confirmed.Frame} ({hash:X16} vs {confirmed.Hash:X16}).");

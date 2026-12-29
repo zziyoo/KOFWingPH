@@ -1,0 +1,1353 @@
+{
+  "clips": {
+    "air_blowback": {
+      "action": 650,
+      "clock": "move",
+      "loop": false
+    },
+    "air_heavy_kick": {
+      "action": 640,
+      "clock": "move",
+      "loop": false
+    },
+    "air_heavy_punch": {
+      "action": 610,
+      "clock": "move",
+      "loop": false
+    },
+    "air_light_kick": {
+      "action": 630,
+      "clock": "move",
+      "loop": false
+    },
+    "air_light_punch": {
+      "action": 600,
+      "clock": "move",
+      "loop": false
+    },
+    "back_dash": {
+      "action": 105
+    },
+    "back_dash_land": {
+      "action": 106,
+      "loop": false
+    },
+    "buster_burst": {
+      "action": 3201,
+      "loop": false
+    },
+    "buster_burst_b": {
+      "action": 3202,
+      "loop": false
+    },
+    "buster_explosion": {
+      "action": 3206,
+      "loop": false
+    },
+    "buster_max_finish": {
+      "action": 3205,
+      "frameSchedule": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        5,
+        5,
+        6,
+        7,
+        8,
+        8,
+        9,
+        10,
+        11,
+        11,
+        12,
+        13,
+        13,
+        14,
+        15,
+        16,
+        16,
+        17,
+        18,
+        19,
+        19,
+        20,
+        21,
+        21,
+        22
+      ],
+      "loop": false
+    },
+    "buster_shock": {
+      "action": 3207,
+      "loop": false
+    },
+    "crouch": {
+      "action": 11
+    },
+    "crouch_rise": {
+      "action": 12,
+      "loop": false
+    },
+    "dodge_back": {
+      "action": 710,
+      "clock": "move",
+      "loop": false
+    },
+    "dodge_forward": {
+      "action": 700,
+      "clock": "move",
+      "loop": false
+    },
+    "dunk_impact_effect": {
+      "action": 1402,
+      "clock": "phase",
+      "loop": false
+    },
+    "guard": {
+      "action": 150
+    },
+    "guard_crouch": {
+      "action": 151
+    },
+    "guard_dodge_back": {
+      "action": 711,
+      "clock": "move",
+      "loop": false
+    },
+    "guard_dodge_forward": {
+      "action": 701,
+      "clock": "move",
+      "loop": false
+    },
+    "heavy_hurt": {
+      "action": 5002,
+      "clock": "phase",
+      "loop": false
+    },
+    "heavy_hurt_followup": {
+      "action": 5007,
+      "clock": "phase",
+      "loop": false
+    },
+    "hurt": {
+      "action": 5000,
+      "loop": false
+    },
+    "idle": {
+      "action": 1
+    },
+    "jump": {
+      "action": 41,
+      "loop": false
+    },
+    "jump_back": {
+      "action": 43
+    },
+    "jump_forward": {
+      "action": 42
+    },
+    "jump_hop": {
+      "action": 49
+    },
+    "landing": {
+      "action": 47,
+      "loop": false
+    },
+    "launch_AirTech": {
+      "action": 43,
+      "clock": "phase",
+      "firstFrame": 3,
+      "loop": false
+    },
+    "launch_Bounce": {
+      "action": 5160,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Fall": {
+      "action": 5050,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Impact": {
+      "action": 5100,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Lift": {
+      "action": 5030,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Lying": {
+      "action": 5110,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_LyingImpact": {
+      "action": 5170,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Rise": {
+      "action": 5035,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Shake": {
+      "action": 5030,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Tech": {
+      "action": 5200,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_Wakeup": {
+      "action": 5120,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Bounce_0": {
+      "action": 5160,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Bounce_1": {
+      "action": 5161,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Bounce_2": {
+      "action": 5162,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Impact_0": {
+      "action": 5100,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Impact_1": {
+      "action": 5101,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Impact_2": {
+      "action": 5102,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_LyingImpact_0": {
+      "action": 5170,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_LyingImpact_1": {
+      "action": 5171,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_LyingImpact_2": {
+      "action": 5172,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Lying_0": {
+      "action": 5110,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Lying_1": {
+      "action": 5111,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Lying_2": {
+      "action": 5112,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Wakeup_0": {
+      "action": 5120,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Wakeup_1": {
+      "action": 5121,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_Wakeup_2": {
+      "action": 5122,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_descend_0": {
+      "action": 5060,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_descend_1": {
+      "action": 5061,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_descend_2": {
+      "action": 5062,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_flight_0": {
+      "action": 5050,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_flight_1": {
+      "action": 5051,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_authored_flight_2": {
+      "action": 5052,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_dive_bounce": {
+      "action": 5614,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_dive_flight": {
+      "action": 5070,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_dive_impact": {
+      "action": 5613,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_slide_contact": {
+      "action": 5621,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_slide_flight": {
+      "action": 5620,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_slide_rest": {
+      "action": 5110,
+      "clock": "phase",
+      "loop": false
+    },
+    "launch_trip": {
+      "action": 5070,
+      "clock": "phase",
+      "loop": false
+    },
+    "light_hurt": {
+      "action": 5000,
+      "clock": "phase",
+      "loop": false
+    },
+    "light_hurt_followup": {
+      "action": 5005,
+      "clock": "phase",
+      "loop": false
+    },
+    "pre_jump": {
+      "action": 40,
+      "loop": false
+    },
+    "projectileEnd_TerryStrongPowerWave1070": {
+      "action": 1075,
+      "clock": "phase",
+      "loop": false
+    },
+    "projectile_ArrangedTerryMaxGeyser3000A": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_ArrangedTerryMaxGeyser3001": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_ArrangedTerryMaxGeyser3002": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_ArrangedTerryPowerGeyser3020": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryDunkGeyser3300Wave1": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxDunkGeyser3350Wave1": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxDunkGeyser3350Wave2": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxDunkGeyser3350Wave3": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxDunkGeyser3350Wave4": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxDunkGeyser3350Wave5": {
+      "action": 3021,
+      "loop": false
+    },
+    "projectile_TerryMaxGeyser3000A": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxGeyser3000B": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxGeyser3001": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxGeyser3002": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxHighAngleGeyser31601": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxHighAngleGeyser31602": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxHighAngleGeyser31603": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxHighAngleGeyser31604": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryMaxHighAngleGeyser31605": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryPowerGeyser3020": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryPowerHighAngleGeyser3120": {
+      "action": 3020,
+      "loop": false
+    },
+    "projectile_TerryPowerWave1070": {
+      "action": 1070,
+      "clock": "phase",
+      "loop": true
+    },
+    "projectile_TerryStrongPowerWave1070": {
+      "action": 1070,
+      "clock": "phase",
+      "loop": true
+    },
+    "r18bBurnFlame": {
+      "action": 1101,
+      "clock": "phase",
+      "loop": true
+    },
+    "rb2-air1411": {
+      "action": 1411,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air1415": {
+      "action": 1415,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air160": {
+      "action": 160,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air1600": {
+      "action": 1600,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air1601": {
+      "action": 1601,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air1610": {
+      "action": 1610,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air1700": {
+      "action": 1700,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air3300": {
+      "action": 3300,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air3306": {
+      "action": 3306,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-air3356": {
+      "action": 3356,
+      "clock": "move",
+      "loop": false
+    },
+    "rb2-dunk-caught": {
+      "action": 3310,
+      "clock": "phase",
+      "loop": false
+    },
+    "rb2-dunk-ground": {
+      "action": 3311,
+      "clock": "phase",
+      "loop": false
+    },
+    "rb2-dunk-hold": {
+      "action": 3305,
+      "clock": "phase",
+      "loop": false
+    },
+    "rb2-effect-1402": {
+      "action": 1402,
+      "clock": "phase",
+      "loop": false
+    },
+    "rb2-effect-1701": {
+      "action": 1701,
+      "clock": "phase",
+      "loop": false
+    },
+    "rb2-effect-6040": {
+      "action": 6040,
+      "clock": "phase",
+      "loop": false
+    },
+    "run": {
+      "action": 100
+    },
+    "run_stop": {
+      "action": 101,
+      "loop": false
+    },
+    "sdm_flash_a": {
+      "action": 7000,
+      "loop": false
+    },
+    "sdm_flash_b": {
+      "action": 7001,
+      "loop": false
+    },
+    "stage23_crouchingLight_initial": {
+      "action": 5020,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_crouchingLight_slide": {
+      "action": 5025,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_crouching_initial": {
+      "action": 5022,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_crouching_slide": {
+      "action": 5027,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_standing_initial": {
+      "action": 5002,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_standing_slide": {
+      "action": 5007,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_waveLow_initial": {
+      "action": 5012,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage23_waveLow_slide": {
+      "action": 5017,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage25_crouching_initial": {
+      "action": 5020,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage25_crouching_slide": {
+      "action": 5025,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage25_standing_initial": {
+      "action": 5010,
+      "clock": "phase",
+      "loop": false
+    },
+    "stage25_standing_slide": {
+      "action": 5015,
+      "clock": "phase",
+      "loop": false
+    },
+    "state1050": {
+      "action": 1050,
+      "clock": "move",
+      "loop": false
+    },
+    "state1060": {
+      "action": 1060,
+      "clock": "move",
+      "loop": false
+    },
+    "state1100": {
+      "action": 1100,
+      "clock": "move",
+      "loop": false
+    },
+    "state1105": {
+      "action": 1105,
+      "clock": "move",
+      "loop": false
+    },
+    "state1110": {
+      "action": 1110,
+      "clock": "move",
+      "loop": false
+    },
+    "state1115": {
+      "action": 1115,
+      "clock": "move",
+      "loop": false
+    },
+    "state1200": {
+      "action": 1200,
+      "clock": "move",
+      "loop": false
+    },
+    "state1205": {
+      "action": 1205,
+      "clock": "move",
+      "loop": false
+    },
+    "state1210": {
+      "action": 1210,
+      "clock": "move",
+      "loop": false
+    },
+    "state1215": {
+      "action": 1215,
+      "clock": "move",
+      "loop": false
+    },
+    "state1300": {
+      "action": 1300,
+      "clock": "move",
+      "loop": false
+    },
+    "state1305": {
+      "action": 1305,
+      "clock": "move",
+      "loop": false
+    },
+    "state1310": {
+      "action": 1310,
+      "clock": "move",
+      "loop": false
+    },
+    "state1315": {
+      "action": 1315,
+      "clock": "move",
+      "loop": false
+    },
+    "state1405": {
+      "action": 1405,
+      "clock": "move",
+      "loop": false
+    },
+    "state1415": {
+      "action": 1415,
+      "clock": "move",
+      "loop": false
+    },
+    "state1450": {
+      "action": 1450,
+      "clock": "move",
+      "loop": false
+    },
+    "state1451": {
+      "action": 1451,
+      "clock": "move",
+      "loop": false
+    },
+    "state1455": {
+      "action": 1455,
+      "clock": "move",
+      "loop": false
+    },
+    "state1460": {
+      "action": 1460,
+      "clock": "move",
+      "loop": false
+    },
+    "state1461": {
+      "action": 1461,
+      "clock": "move",
+      "loop": false
+    },
+    "state1550": {
+      "action": 1550,
+      "clock": "move",
+      "loop": false
+    },
+    "state1551": {
+      "action": 1551,
+      "clock": "move",
+      "loop": false
+    },
+    "state1552": {
+      "action": 1552,
+      "clock": "move",
+      "loop": false
+    },
+    "state1560": {
+      "action": 1560,
+      "clock": "move",
+      "loop": false
+    },
+    "state200": {
+      "action": 200,
+      "clock": "move",
+      "loop": false
+    },
+    "state205": {
+      "action": 205,
+      "clock": "move",
+      "loop": false
+    },
+    "state210": {
+      "action": 211,
+      "clock": "move",
+      "loop": false
+    },
+    "state215": {
+      "action": 215,
+      "clock": "move",
+      "loop": false
+    },
+    "state230": {
+      "action": 230,
+      "clock": "move",
+      "loop": false
+    },
+    "state235": {
+      "action": 235,
+      "clock": "move",
+      "loop": false
+    },
+    "state241": {
+      "action": 241,
+      "clock": "move",
+      "loop": false
+    },
+    "state245": {
+      "action": 245,
+      "clock": "move",
+      "loop": false
+    },
+    "state250": {
+      "action": 250,
+      "clock": "move",
+      "loop": false
+    },
+    "state255": {
+      "action": 255,
+      "clock": "move",
+      "loop": false
+    },
+    "state300": {
+      "action": 300,
+      "clock": "move",
+      "loop": false
+    },
+    "state3000": {
+      "action": 3000,
+      "loop": false
+    },
+    "state3010": {
+      "action": 3010,
+      "loop": false
+    },
+    "state3050": {
+      "action": 3050,
+      "loop": false
+    },
+    "state3055": {
+      "action": 3055,
+      "loop": false
+    },
+    "state310": {
+      "action": 310,
+      "clock": "move",
+      "loop": false
+    },
+    "state3100": {
+      "action": 3100,
+      "loop": false
+    },
+    "state3101": {
+      "action": 3101,
+      "loop": false
+    },
+    "state3102": {
+      "action": 3102,
+      "loop": false
+    },
+    "state3110": {
+      "action": 3110,
+      "loop": false
+    },
+    "state3150": {
+      "action": 3150,
+      "loop": false
+    },
+    "state3152": {
+      "action": 3152,
+      "loop": false
+    },
+    "state3200": {
+      "action": 3200,
+      "loop": false
+    },
+    "state3205": {
+      "action": 3205,
+      "loop": false
+    },
+    "state3250": {
+      "action": 3250,
+      "loop": false
+    },
+    "state400": {
+      "action": 400,
+      "clock": "move",
+      "loop": false
+    },
+    "state410": {
+      "action": 410,
+      "clock": "move",
+      "loop": false
+    },
+    "state430": {
+      "action": 430,
+      "clock": "move",
+      "loop": false
+    },
+    "state440": {
+      "action": 440,
+      "clock": "move",
+      "loop": false
+    },
+    "state750": {
+      "action": 750,
+      "loop": false
+    },
+    "state800": {
+      "action": 800,
+      "clock": "phase",
+      "loop": false
+    },
+    "state810": {
+      "action": 810,
+      "clock": "phase",
+      "loop": false
+    },
+    "state815": {
+      "action": 815,
+      "clock": "phase",
+      "loop": false
+    },
+    "state820": {
+      "action": 820,
+      "clock": "phase",
+      "loop": false
+    },
+    "state825": {
+      "action": 825,
+      "clock": "phase",
+      "loop": false
+    },
+    "walk": {
+      "action": 20
+    },
+    "walk_back": {
+      "action": 21
+    },
+    "source_88": {
+      "action": 903,
+      "clock": "move",
+      "loop": false,
+      "layer": 0
+    }
+  },
+  "hitReactions": {
+    "TerryBackKnuckle300": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial"
+    },
+    "TerryBurnKnuckle1100": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_waveLow_slide",
+      "followupTick": 4,
+      "initial": "stage23_waveLow_initial",
+      "zeroBasedLaunchClock": true
+    },
+    "TerryBurnKnuckle1110": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_waveLow_slide",
+      "followupTick": 4,
+      "initial": "stage23_waveLow_initial",
+      "zeroBasedLaunchClock": true
+    },
+    "TerryCrackShoot1300": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial",
+      "zeroBasedLaunchClock": true
+    },
+    "TerryCrackShoot1310": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial",
+      "zeroBasedLaunchClock": true
+    },
+    "TerryCrouchHeavyPunch410": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial"
+    },
+    "TerryCrouchLightKick430": {
+      "crouching": {
+        "followup": "stage25_crouching_slide",
+        "followupTick": 6,
+        "initial": "stage25_crouching_initial"
+      },
+      "followup": "stage25_standing_slide",
+      "followupTick": 6,
+      "initial": "stage25_standing_initial"
+    },
+    "TerryPowerWave1070": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_waveLow_slide",
+      "followupTick": 4,
+      "initial": "stage23_waveLow_initial"
+    },
+    "TerryRisingUpper310": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial",
+      "zeroBasedLaunchClock": true
+    },
+    "TerryStandHeavyKick240": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial"
+    },
+    "TerryStandHeavyKick245": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_standing_slide",
+      "followupTick": 4,
+      "initial": "stage23_standing_initial"
+    },
+    "TerryStandHeavyPunch210": {
+      "followup": "heavy_hurt_followup",
+      "followupTick": 4,
+      "initial": "heavy_hurt"
+    },
+    "TerryStandHeavyPunch215": {
+      "followup": "heavy_hurt_followup",
+      "followupTick": 4,
+      "initial": "heavy_hurt"
+    },
+    "TerryStandLightKick230": {
+      "crouching": {
+        "followup": "stage25_crouching_slide",
+        "followupTick": 6,
+        "initial": "stage25_crouching_initial"
+      },
+      "followup": "stage25_standing_slide",
+      "followupTick": 6,
+      "initial": "stage25_standing_initial"
+    },
+    "TerryStandLightKick235": {
+      "crouching": {
+        "followup": "stage25_crouching_slide",
+        "followupTick": 6,
+        "initial": "stage25_crouching_initial"
+      },
+      "followup": "stage25_standing_slide",
+      "followupTick": 6,
+      "initial": "stage25_standing_initial"
+    },
+    "TerryStandLightPunch205": {
+      "crouching": {
+        "followup": "stage23_crouchingLight_slide",
+        "followupTick": 6,
+        "initial": "stage23_crouchingLight_initial"
+      },
+      "followup": "light_hurt_followup",
+      "followupTick": 6,
+      "initial": "light_hurt"
+    },
+    "TerryStrongPowerWave1070": {
+      "crouching": {
+        "followup": "stage23_crouching_slide",
+        "followupTick": 4,
+        "initial": "stage23_crouching_initial"
+      },
+      "followup": "stage23_waveLow_slide",
+      "followupTick": 4,
+      "initial": "stage23_waveLow_initial"
+    }
+  },
+  "moves": {
+    "OwnedAttackCState88": {
+      "Startup": "source_88",
+      "Active": "source_88",
+      "Recovery": "source_88"
+    }
+  },
+  "scale": 1.0,
+  "schemaVersion": 2,
+  "states": {
+    "Airborne": "jump",
+    "BackDash": "back_dash",
+    "BackDashLanding": "back_dash_land",
+    "Blockstun": "guard",
+    "Landing": "landing",
+    "PreJump": "pre_jump",
+    "RunStop": "run_stop",
+    "Running": "run",
+    "Walking": "walk"
+  },
+  "visualId": "terry98-mvp-d-mode2",
+  "moveTimelines": {
+    "TerryArrangedMaxPowerGeyser3050": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryArrangedMaxPowerGeyser3050Strong": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryArrangedMaxPowerGeyser3050Weak": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryBurnKnuckle1100": [
+      {
+        "clip": "state1100",
+        "startTick": 0
+      },
+      {
+        "clip": "state1105",
+        "startTick": 23
+      }
+    ],
+    "TerryBurnKnuckle1110": [
+      {
+        "clip": "state1110",
+        "startTick": 0
+      },
+      {
+        "clip": "state1115",
+        "startTick": 36
+      }
+    ],
+    "TerryCrackShoot1300": [
+      {
+        "clip": "state1300",
+        "startTick": 0
+      },
+      {
+        "clip": "state1305",
+        "startTick": 25
+      }
+    ],
+    "TerryCrackShoot1310": [
+      {
+        "clip": "state1310",
+        "startTick": 0
+      },
+      {
+        "clip": "state1315",
+        "startTick": 35
+      }
+    ],
+    "TerryDunkGeyser3300": [
+      {
+        "clip": "rb2-air3300",
+        "startTick": 0
+      },
+      {
+        "clip": "rb2-air1411",
+        "startTick": 41
+      },
+      {
+        "clip": "rb2-air1415",
+        "startTick": 77
+      }
+    ],
+    "TerryMaxBusterWolf3250": [
+      {
+        "clip": "state3250",
+        "startTick": 0
+      }
+    ],
+    "TerryMaxBusterWolf3255": [
+      {
+        "clip": "buster_max_finish",
+        "startTick": 0
+      }
+    ],
+    "TerryMaxDunkGeyser3350": [
+      {
+        "clip": "rb2-air3300",
+        "startTick": 0
+      },
+      {
+        "clip": "rb2-air1411",
+        "startTick": 41
+      },
+      {
+        "clip": "rb2-air1415",
+        "startTick": 77
+      }
+    ],
+    "TerryMaxDunkGeyser3350Buffed": [
+      {
+        "clip": "rb2-air3300",
+        "startTick": 0
+      },
+      {
+        "clip": "rb2-air1411",
+        "startTick": 41
+      },
+      {
+        "clip": "rb2-air1415",
+        "startTick": 77
+      }
+    ],
+    "TerryMaxHighAngleGeyser3150": [
+      {
+        "clip": "state3150",
+        "startTick": 0
+      },
+      {
+        "clip": "state3101",
+        "startTick": 48
+      },
+      {
+        "clip": "state3152",
+        "startTick": 81
+      }
+    ],
+    "TerryMaxPowerGeyser3050": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryMaxPowerGeyser3050Strong": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryMaxPowerGeyser3050Weak": [
+      {
+        "clip": "state3055",
+        "startTick": 0
+      }
+    ],
+    "TerryPowerBusterWolf3200": [
+      {
+        "clip": "state3200",
+        "startTick": 0
+      }
+    ],
+    "TerryPowerBusterWolf3205": [
+      {
+        "clip": "state3205",
+        "startTick": 0
+      }
+    ],
+    "TerryPowerDunk1450": [
+      {
+        "clip": "state1450",
+        "startTick": 0
+      },
+      {
+        "clip": "state1451",
+        "startTick": 12
+      },
+      {
+        "clip": "state1405",
+        "startTick": 47
+      }
+    ],
+    "TerryPowerDunk1460": [
+      {
+        "clip": "state1460",
+        "startTick": 0
+      },
+      {
+        "clip": "state1461",
+        "startTick": 13
+      },
+      {
+        "clip": "state1415",
+        "startTick": 54
+      }
+    ],
+    "TerryPowerHighAngleGeyser3100": [
+      {
+        "clip": "state3100",
+        "startTick": 0
+      },
+      {
+        "clip": "state3101",
+        "startTick": 43
+      },
+      {
+        "clip": "state3102",
+        "startTick": 73
+      }
+    ],
+    "TerryPowerHighAngleGeyser3110": [
+      {
+        "clip": "state3110",
+        "startTick": 0
+      },
+      {
+        "clip": "state3101",
+        "startTick": 51
+      },
+      {
+        "clip": "state3102",
+        "startTick": 81
+      }
+    ],
+    "TerryRisingTackle1200": [
+      {
+        "clip": "state1200",
+        "startTick": 0
+      },
+      {
+        "clip": "state1205",
+        "startTick": 41
+      }
+    ],
+    "TerryRisingTackle1210": [
+      {
+        "clip": "state1210",
+        "startTick": 0
+      },
+      {
+        "clip": "state1215",
+        "startTick": 52
+      }
+    ]
+  },
+  "effects": {},
+  "moveSounds": {}
+}

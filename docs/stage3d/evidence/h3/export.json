@@ -1,0 +1,76 @@
+{
+  "purpose": "Windows x64 standalone smoke package with two Terry profiles and dummy audio.",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "releaseTemplateSha256": "16E0EC3CFD398B938F514DE95FF2474B532B5061ADA78F92226DBA3F7584D55D",
+  "exeSha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+  "pckSha256": "3574d455be6794488c1af325b128769548f6f5a9c5a185cfad8e53ea038f603f",
+  "noticesSha256": "7d7ba54a64f1e488f929c553924961f690f7b8acc59444ed119568ddbe1fdd9d",
+  "pckEntries": 120,
+  "runtimeFiles": 190,
+  "runtimeBytes": 225232515,
+  "runtimeManifestSha256": "C290616204E2BA384A558487C0CC448B70D73F3279A4849176320F6194B786D4",
+  "scriptSha256": "2FEE35496EA21E555D990924F37349AC3076889A3EA0548533B3D0DCF84ECA3D",
+  "maps": {
+    "stage3d-third-heights": {
+      "scene": "res://data/stage3d/third-heights/scene.glb",
+      "imported": ".godot/imported/scene.glb-51218e4f091a4b33c9e6d9b04fa3cc48.scn",
+      "importedSha256": "f98014a0085857aaaa1e0513c0ec2a22b9c82be2bf13d0cce7a983bc1ed13450",
+      "inputs": {
+        "data/stages/stage3d-third-heights.json": "2d23607e1affc0172f7987f9431cddc30c6904ca0d1e5ca25cb1e812731e3bf5",
+        "data/stage3d/third-heights/thumbnail.png": "e48459639e47f83609ee74784742a4eb52839e358c44f503ff395051b2aaae0c",
+        "data/stage3d/third-heights/scene.glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521"
+      }
+    }
+  },
+  "initialWindow": "1280x720",
+  "fixedFps": 60,
+  "initialPower": 1000,
+  "runs": [
+    {
+      "stage": "stage3d-third-heights",
+      "exitCode": 0,
+      "gpu": "Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU",
+      "fromFrame": 13,
+      "throughFrame": 253,
+      "firstX": [
+        -70,
+        70
+      ],
+      "approachFrame": 73,
+      "approachX": [
+        13.51171875,
+        43.51171875
+      ],
+      "firstHealth": [
+        1000,
+        1000
+      ],
+      "lastX": [
+        27.767578125,
+        89.33549499511719
+      ],
+      "finalHealth": [
+        1000,
+        962
+      ],
+      "png": [
+        {
+          "file": "ui-00288-state-00032.png",
+          "sha256": "70DFE31921BB9EBAC1D8AF7C4B74CAF5889A6FBA0D5AFCB8647725D5EABCD6C4"
+        },
+        {
+          "file": "ui-00351-state-00095.png",
+          "sha256": "8CC8FBC8693551138B4BEECA64FDF4ACE2C7F28F186D77CC6DA124BBA7C743C2"
+        },
+        {
+          "file": "ui-00421-state-00165.png",
+          "sha256": "BCBA56B71D631E8C42FD8520C1F2F1AD678AFF9B9696ABA150A4DD5126C816F3"
+        }
+      ]
+    }
+  ],
+  "localZipSha256": "fbf1fb2242fbfa8ce252a3692f4fd72473d5cb33a2c467657751c5018426d711",
+  "headlessImportAttempts": 1,
+  "sdk": "10.0.403",
+  "bundledRuntime": true
+}

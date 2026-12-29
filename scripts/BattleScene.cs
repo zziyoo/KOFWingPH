@@ -186,10 +186,46 @@ public partial class BattleScene : Node2D
 
     public bool ManagedMode => _managed;
     public bool ManagedPaused => _paused;
+    // The training transport is independent of menu/intro locks. Input edges may be
+    // collected while stopped, but only an actual committed step consumes them.
+    private int _trainingSteps;
+    private bool _framePaused;
+    internal bool FramePaused
+    {
+        get => _trainingMode && _framePaused;
+        set
+        {
+            _framePaused = _trainingMode && value;
+            _trainingSteps = 0;
+        }
+    }
+
+    internal void RequestTrainingStep()
+    {
+        if (!_trainingMode || _paused || _openingInput is not null) return;
+        if (!FramePaused) FramePaused = true;
+        _trainingSteps++;
+    }
+
+    internal Action<PresentationFrame, FightRoster>? TrainingFrame;
+    internal Action<PresentationFrame>? HudFrame;
+    internal Action? HudReset;
+    internal Action? TrainingReset;
+    internal Action? TrainingPresented;
+    internal Func<FrameInput, FrameInput>? LessonInput
+    {
+        get => _trainingInput?.LessonInput;
+        set { if (_trainingInput is not null) _trainingInput.LessonInput = value; }
+    }
+    internal Action<PresentationFrame, FrameInput>? LessonObserved;
+    private bool _stepAudit;
+    internal bool DebugBoxesVisible => _showDebugBoxes;
+    internal bool GuardThreatBoxesVisible => _debugBoxes.ShowGuardThreats;
     public bool IsTeamBattle => TeamActive;
     public StageRuntime? StageRuntime => _stageRuntime;
     public bool TrainingMode => _trainingMode;
     public Action<string, float>? EffectSound { get; set; }
+    public Action<int, string, float, int>? ChannelEffectSound { get; set; }
     public TrainingDirector? TrainingDirector => _trainingDirector;
     public TrainingRules? TrainingRules => _trainingRules;
     public TrainingStatsTracker? TrainingStats => _trainingStats;
@@ -228,6 +264,8 @@ public partial class BattleScene : Node2D
         AddChild(_projectileVisuals);
         _effectVisuals = new EffectVisualLayer { Name = "EffectVisuals" };
         _effectVisuals.PlaySound = (path, gain) => EffectSound?.Invoke(path, gain);
+        _effectVisuals.PlayChannelSound = (seat, path, gain, channel) =>
+            ChannelEffectSound?.Invoke(seat, path, gain, channel);
         AddChild(_effectVisuals);
         _fx = new CombatFeedbackLayer { Name = "CombatFx" };
         AddChild(_fx);
@@ -248,11 +286,13 @@ public partial class BattleScene : Node2D
         _catalog = LoadFighterCatalog();
         PerfProbe.End("battle-ready-catalog", perfStep);
         (_duelP1Override, _duelP2Override) = LoadDuelOverrides();
+        LoadIsolatedObjectPlans();
         perfStep = PerfProbe.Begin();
         _presentationSets = LoadPresentationSets();
         PerfProbe.End("battle-ready-presentation-sets", perfStep, $"sets={_presentationSets.Count}");
         perfStep = PerfProbe.Begin();
         CreateFighterVisuals();
+        LoadCombatVisuals();
         PerfProbe.End("battle-ready-fighter-visuals", perfStep);
         _rules = RulesFromArgs();
         _teamRules = TeamRulesFromArgs();
@@ -332,7 +372,9 @@ public partial class BattleScene : Node2D
             framePresented: _frameBuffer.Enqueue,
             stageFactory: stageFactory,
             trainingRules: trainingRules,
-            roundEndOutro: !UsesResearchReplayArgs());
+            roundEndOutro: !UsesResearchReplayArgs() ||
+                trainingRules is null && _isolatedObjectPlan?.HasWinnerRootPresentation==true,
+            sourceObjectsForRoster: _isolatedObjectPlan is null ? null : _isolatedObjectPlan.ForRoster);
         RebindInput(_match.RoundInputBuffer);
     }
 
@@ -688,6 +730,27 @@ public partial class BattleScene : Node2D
             SetInputLocked(false);
     }
 
+    private PaletteChoice?[][]? _lineups;
+
+    internal void SetManagedPalettes(IReadOnlyList<PaletteChoice?> p1, IReadOnlyList<PaletteChoice?> p2)
+    {
+        _lineups = new[] { p1.ToArray(), p2.ToArray() };
+    }
+
+    private void BindPalette(int seat, int member, string fighter, FighterVisual? visual)
+    {
+        if (_lineups is null || visual is null) return;
+        var choice = _lineups[seat].ElementAtOrDefault(member);
+        if (choice?.FighterId != fighter || choice.Asset.VisualId != SetFor(fighter).VisualId)
+            choice = null;
+        visual.SetPalette(choice?.CreatePalette());
+        // Keep the original mirror tint for untouched bodies, including FX-only slots.
+        SetSeatTint(seat, seat == 1 && choice?.HasBodyChanges != true
+            ? new Color(0.74f, 0.84f, 1f) : Colors.White);
+        if (choice is not null || OS.GetCmdlineUserArgs().Contains("--ui-palette-audit"))
+            GD.Print($"[Palette] P{seat+1} member={member} fighter={fighter} slot={choice?.Slot ?? 0}");
+    }
+
     public void SetSeatTint(int seat, Color color)
     {
         Node2D? node = seat == 0 ? _fighter1Node : _fighter2Node;
@@ -728,6 +791,7 @@ public partial class BattleScene : Node2D
     {
         _managed = true;
         _trainingMode = true;
+        _stepAudit = OS.GetCmdlineUserArgs().Contains("--training-step-audit");
         _managedP2Ai = false;
         _aiP1 = false;
         _aiP2 = false;
@@ -814,9 +878,13 @@ public partial class BattleScene : Node2D
     {
         if (!_trainingMode || _trainingDirector is null)
             return;
+        FramePaused = false;
+        TrainingReset?.Invoke();
+        LastPresentationLogicFrame = -1;
         _trainingDirector.Reset();
         _trainingStats?.Reset();
         _trainingRules!.ResetStats();
+        _combatClock?.Reset();
         _match.RestartMatch();
         BindDuelRound();
         ConfigureTrainingInput();
@@ -864,6 +932,8 @@ public partial class BattleScene : Node2D
         _trainingP1X = FixedPoint.FromRaw((long)Math.Round(p1 * FixedPoint.Scale));
         _trainingP2X = FixedPoint.FromRaw((long)Math.Round(p2 * FixedPoint.Scale));
     }
+
+    public void SetGuardThreatBoxes(bool enabled) => _debugBoxes.ShowGuardThreats = enabled;
 
     public void SetDebugBoxes(bool enabled)
     {
@@ -947,6 +1017,7 @@ public partial class BattleScene : Node2D
         _paused = false;
         _carryPowerP1 = _carryPowerP2 = 0;
         _feedback.Reset();
+        _combatClock?.Reset();
         ResetFeedbackLayer();
         if (TeamActive)
         {
@@ -967,6 +1038,7 @@ public partial class BattleScene : Node2D
 
     public void StopManagedBattle()
     {
+        ClearCombatVisuals(reset: true);
         _managed = false;
         _trainingMode = false;
         _trainingDirector = null;
@@ -987,6 +1059,7 @@ public partial class BattleScene : Node2D
         _groundY = StageRuntime.WorldGroundY;
         _showDebugBoxes = false;
         _debugBoxes.Enabled = false;
+        _debugBoxes.ShowGuardThreats = false;
         foreach (string nodeName in new[] { "Background", "Sky", "Ground", "GroundLine", "Hud", "Result" })
             if (GetNodeOrNull<CanvasItem>(nodeName) is { } legacy)
                 legacy.Visible = false;
@@ -1045,7 +1118,7 @@ public partial class BattleScene : Node2D
         // Use one presentation sample for both fighters and the follow camera.
         // Paused, diagnostic, and nonconsecutive states use their exact coordinates.
         (double P1, double P2)? travel = null;
-        if (_highRefreshTravel && !_paused && !_showDebugBoxes &&
+        if (_highRefreshTravel && !_paused && !_showDebugBoxes && !GuardThreatBoxesVisible &&
             _groundTravelBefore is { } before && ReferenceEquals(_groundTravelAfter, state) &&
             scheduler is { IsPaused: false })
         {
@@ -1099,7 +1172,12 @@ public partial class BattleScene : Node2D
         // stretching keeps the logical canvas the same size while the window changes.
         double outputScale = GetViewport().GetFinalTransform().X.Length();
         // Parallax follows the unshaken stage camera; impacts are presentation-only.
-        _stageVisual?.SetCamera(next, zoom * outputScale);
+        _stageVisual?.SetCamera(next, zoom * outputScale, zoom);
+        if (stage.Scene3D is not null)
+        {
+            _stageVisual?.SetContact(0, travel?.P1 ?? p1X, p1.PositionY.ToDouble());
+            _stageVisual?.SetContact(1, travel?.P2 ?? p2X, p2.PositionY.ToDouble());
+        }
         _camera.Position = next;
         float halfView = viewport.X / zoom * .5f;
         float bodiesLeft = StageRuntime.WorldCenterX + (float)Math.Min(p1X, p2X) - 16;
@@ -1178,12 +1256,15 @@ public partial class BattleScene : Node2D
             return;
         }
 
+        if (_trainingMode && (pressed.Keycode is Key.F3 or Key.F10 ||
+            LessonInput is not null && pressed.Keycode == Key.F4)) return;
         if (pressed.Keycode == Key.F4)
         {
             _fxEnabled = !_fxEnabled;
             _fx.Enabled = _fxEnabled;
             if (!_fxEnabled)
             {
+                ClearCombatVisuals(reset: false);
                 _fx.Clear();
                 _visual1?.ClearFlash();
                 _visual2?.ClearFlash();
@@ -1365,12 +1446,14 @@ public partial class BattleScene : Node2D
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _match.RestartMatch();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 BindDuelRound();
                 return;
             case Key.Escape:
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _match.ReturnToSelection();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 ResetFeedbackLayer();
                 _p1Confirmed = false;
                 _p2Confirmed = false;
@@ -1415,12 +1498,14 @@ public partial class BattleScene : Node2D
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _team.RestartMatch();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 BindTeamBout();
                 return;
             case Key.Escape:
                 _carryPowerP1 = _carryPowerP2 = 0;
                 _team.ReturnToSelection();
                 _feedback.Reset();
+                _combatClock?.Reset();
                 ResetFeedbackLayer();
                 _teamSelect.ClearReady();
                 RebindInput(_team.BoutInputBuffer);
@@ -1532,6 +1617,15 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1));
             _visual2?.SetAnimationSet(SetFor(p2));
+            BindPalette(0, 0, p1, _visual1);
+            BindPalette(1, 0, p2, _visual2);
+            if(_isolatedObjectPlan?.HasWinnerRootPresentation==true) {
+                var authored=_isolatedObjectPlan.ForRoster(roster);
+                foreach(var root in authored.WinnerRootBranches(0))
+                    (_visual1??throw new InvalidOperationException("Missing P1 winner root visual.")).ValidateWinnerRoot(root);
+                foreach(var root in authored.WinnerRootBranches(1))
+                    (_visual2??throw new InvalidOperationException("Missing P2 winner root visual.")).ValidateWinnerRoot(root);
+            }
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("duel-bind-visual-preload", perfVisuals, $"p1={p1} p2={p2}");
             _visual1?.Reset();
@@ -1557,6 +1651,8 @@ public partial class BattleScene : Node2D
             long perfVisuals = PerfProbe.Begin();
             _visual1?.SetAnimationSet(SetFor(p1.ActiveFighterId));
             _visual2?.SetAnimationSet(SetFor(p2.ActiveFighterId));
+            BindPalette(0, p1.ActiveSlot, p1.ActiveFighterId, _visual1);
+            BindPalette(1, p2.ActiveSlot, p2.ActiveFighterId, _visual2);
             if (_managed) { _visual1?.PreloadBoundTextures(); _visual2?.PreloadBoundTextures(); }
             PerfProbe.End("team-bind-visual-preload", perfVisuals,
                 $"p1={p1.ActiveFighterId} p2={p2.ActiveFighterId}");
@@ -1601,9 +1697,27 @@ public partial class BattleScene : Node2D
         }
         AdvanceAiBoutIfRequested();
         long perfAdvance = PerfProbe.Begin();
-        int steps = TeamActive
-            ? _team.Advance(delta, _tracedSource)
-            : _match.Advance(delta, _tracedSource);
+        int steps;
+        if (FramePaused)
+        {
+            steps = 0;
+            if (!_paused && _trainingSteps > 0)
+            {
+                _trainingSteps--;
+                _match.StepExact(1, _tracedSource);
+                steps = 1;
+            }
+            // Neither the scheduler nor camera/stage clocks accrue wall time while stopped.
+            delta = steps * FixedStepScheduler.FixedStepSeconds;
+        }
+        else
+        {
+            steps = TeamActive
+                ? _team.Advance(delta, _tracedSource)
+                : _match.Advance(delta, _tracedSource);
+        }
+        if (_afterimageLayer != null)
+            _afterimageLayer.StepSeconds = _paused ? 0 : FramePaused ? delta : null;
         PerfProbe.EndIfSlow("scene-advance", perfAdvance, 6.0, $"steps={steps}");
 
         // 逐逻辑帧消费（D127/D128）：先按时间顺序推进两个动画时钟并生成命中特效，
@@ -1654,9 +1768,12 @@ public partial class BattleScene : Node2D
         if (_managed)
         {
             bool maxPaused = MaxActivationScreenFrozen(CurrentBattleState);
-            if (!maxPaused)
+            bool frozen = FramePaused && steps == 0;
+            if (!maxPaused && !frozen)
                 UpdateManagedCamera(delta, snap: false, travel: SampleManagedGroundTravel());
-            _stageVisual?.Advance(delta, _paused || maxPaused);
+            _stageVisual?.HoldFrame(frozen || _paused && _inputMap.TrackingMenuInput);
+            _stageVisual?.Advance(delta, _paused || maxPaused || frozen);
+            if (_trainingMode && !_paused) TrainingPresented?.Invoke();
         }
 
         if (_trainingAudit && _trainingMode && CurrentBattleState is { } auditState &&
@@ -1739,10 +1856,19 @@ public partial class BattleScene : Node2D
     {
         FighterState p1 = state?.Fighter(0) ?? FighterState.Create(0, 1000, -120, Facing.Right);
         FighterState p2 = state?.Fighter(1) ?? FighterState.Create(1, 1000, 120, Facing.Left);
-        PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state));
+        var isolated=state is not null && !TeamActive && _duelRoster is not null
+            ? _isolatedObjectPlan?.ForRoster(_duelRoster) : null;
+        if (_combatClock is { Pending: > 0, Pose: { } pose })
+            PlaceFighters(pose.Fighter(0), pose.Fighter(1), pose.Frame, MaxActivationScreenFrozen(pose), isolated?.WinnerRootPose(pose));
+        else
+            PlaceFighters(p1, p2, state?.Frame ?? 0, MaxActivationScreenFrozen(state), isolated?.WinnerRootPose(state!));
+        DrawCombatVisuals();
         _fx.Present(state?.Frame ?? 0, new Vector2(_shakeOffset.X, _shakeOffset.Y));
         if (state is not null && !state.Round.IsFinished)
         {
+            if (_sourceObjectVisuals is not null && isolated is not null)
+                _sourceObjectVisuals.Apply(isolated, state, _visual1, _visual2,
+                    new Vector2(_originX+_shakeOffset.X,_groundY+_shakeOffset.Y),_objectAudit);
             _projectileVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
                 new Vector2(_shakeOffset.X, _shakeOffset.Y));
             _effectVisuals.Apply(state, _visual1, _visual2, new Vector2(_originX, _groundY) +
@@ -1750,6 +1876,7 @@ public partial class BattleScene : Node2D
         }
         else
         {
+            _sourceObjectVisuals?.Clear();
             _projectileVisuals.Clear();
             _effectVisuals.Clear();
         }
@@ -1771,7 +1898,8 @@ public partial class BattleScene : Node2D
     private bool HoldsMaxActivationPose(FighterState state, int seat) => _activeRoster is { } roster &&
         BattleSimulation.IsMaxActivationFreezeTick(roster.Fighter(seat), state.MoveId, state.MoveElapsedFrames);
 
-    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false)
+    private void PlaceFighters(FighterState p1, FighterState p2, int logicFrame = 0, bool maxPaused = false,
+        SourceWinnerRootPose? winnerRoot = null)
     {
         float originX = _originX;
         float groundY = _groundY;
@@ -1788,8 +1916,12 @@ public partial class BattleScene : Node2D
                 groundY - (float)p2.PositionY.ToDouble()) + shake;
 
         // 只读投影：状态 → 动画 → 姿态（不写回任何战斗状态）。
-        _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0));
-        _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1));
+        if(winnerRoot is {Seat:0} first)_visual1!.ApplyWinnerRoot(p1,first,logicFrame);
+        else _visual1?.Apply(p1, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p1, 0),
+            _activeRoster?.Fighter(0).Movement.NoAirGuard == true);
+        if(winnerRoot is {Seat:1} second)_visual2!.ApplyWinnerRoot(p2,second,logicFrame);
+        else _visual2?.Apply(p2, logicFrame, maxPaused, maxPaused && HoldsMaxActivationPose(p2, 1),
+            _activeRoster?.Fighter(1).Movement.NoAirGuard == true);
     }
 }
 
@@ -2280,17 +2412,36 @@ public partial class BattleScene
         for (int i = 0; i < frames.Count; i++)
         {
             var frame = frames[i];
+            ApplySourceRoundFade(frame);
+            ApplySourceObjectSounds(frame);
+            if (_objectAudit) PrintSourceObjectAudit(frame);
+            HudFrame?.Invoke(frame);
             if (_trainingMode && _trainingStats is not null)
+            {
                 _trainingStats.Observe(frame);
+                if (_activeRoster is { } trainingRoster) TrainingFrame?.Invoke(frame, trainingRoster);
+                if (LessonObserved is not null || _stepAudit)
+                {
+                    // History and the presentation queue both end at the latest commit,
+                    // even when the scheduler submitted several steps in one render pass.
+                    FrameInput input = TrainingInputHistory[TrainingInputHistory.Count - frames.Count + i];
+                    LessonObserved?.Invoke(frame, input);
+                    if (_stepAudit)
+                    {
+                        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(frame.StateAfter);
+                        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+                        GD.Print($"[TrainingStep] frame={frame.LogicFrame} single={FramePaused} " +
+                            $"input={(int)input.Player1},{(int)input.Player2} sha256={hash} " +
+                            $"events={string.Join(',', frame.Events.Select(e => e.Type))}");
+                    }
+                }
+            }
             _throwVisual.Observe(frame.StateAfter, frame.Events, _activeRoster);
             bool maxPaused = MaxActivationScreenFrozen(frame.StateAfter);
             _projectileVisuals.Observe(frame, maxPaused);
             if (maxPaused)
                 _fx.HoldOneFrame();
-            _visual1?.ObserveFrame(frame, 0, !maxPaused && ResolveGuardStance(frame, 0),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(0), 0));
-            _visual2?.ObserveFrame(frame, 1, !maxPaused && ResolveGuardStance(frame, 1),
-                maxPaused, maxPaused && HoldsMaxActivationPose(frame.StateAfter.Fighter(1), 1));
+            ObserveConfirmedPose(frame, maxPaused);
             SpriteAuditCost.Flush();
             if (_moveAudit && !TeamActive && _duelRoster is { } roster)
             {
@@ -2440,8 +2591,7 @@ public partial class BattleScene
     }
 
     /// <summary>
-    /// 拉后防御姿态（E5-r7）：走位被非拳脚招式/飞行道具的防御威胁冻结时播放防御动作；
-    /// 普通拳脚、未被冻结的后退步态保持原表现。只读取权威状态，不参与判定。
+    /// 拉后走位被招式或飞行道具的防御威胁冻结时播放防御动作。只读取权威状态，不参与判定。
     /// </summary>
     private bool ResolveGuardStance(in PresentationFrame frame, int seat)
     {
@@ -2456,7 +2606,8 @@ public partial class BattleScene
             roster.Fighter(1 - seat).ForwardGuardDistance,
             frame.StateBefore.Projectiles,
             entity => roster.Fighter(entity.DefinitionOwner).FindMoveById(entity.SourceMoveId)?.Projectiles
-                .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId));
+                .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId),
+            roster.Fighter(seat));
     }
 
     private static void PrintReversalAudit(in PresentationFrame frame, FightRoster roster)
@@ -2511,6 +2662,10 @@ public partial class BattleScene
                 $"facing={state.Facing} x={state.PositionX.RawValue} y={state.PositionY.RawValue} " +
                 $"vx={state.VelocityX.RawValue} vy={state.VelocityY.RawValue} health={state.Health} " +
                 $"attacks={boxes} hurt={string.Join(";", FighterBoxes.GetHurtboxes(state, definition).Select(Box))}");
+            if(state.SourceAction is {} source)
+                GD.Print($"[SourceProgramAudit] logic={frame.LogicFrame} fighter={i} move={source.MoveId ?? "-"} " +
+                    $"tick={state.MoveElapsedFrames} movetype={source.MoveType} active={source.ActiveHitDef} " +
+                    $"vars={System.Text.Json.JsonSerializer.Serialize(source.Variables)} fired={string.Join(",",source.FiredTicks)}");
             if (roster.UsePlayerRecoveryRules)
                 GD.Print($"[RecoveryAudit] logic={frame.LogicFrame} fighter={i} " +
                     $"airRoll={state.RecoveryAfterHit.AutomaticAirTechTicks} rollActionFrames={roster.AirTechAnimationFramesFor(i)} " +
@@ -2591,7 +2746,7 @@ public partial class BattleScene
         else _shake.Trigger(shake);
 
         // 事件提交时开始，年龄按已提交帧计算，包含停顿中的提交帧。
-        if (VisualFlash.IsImpact(cue.Kind))
+        if (VisualFlash.IsImpact(cue.Kind) && !ReplacesHitFlash(frame, cue))
             TargetVisual(cue.TargetFighterId)?.FlashUntil(frame.StateAfter.Frame + 5);
     }
 
@@ -2626,10 +2781,13 @@ public partial class BattleScene
     /// <summary>清空瞬时表现（新回合/换人/关闭特效）：不动权威状态，也不清事件去重。</summary>
     private void ResetFeedbackLayer()
     {
+        ClearCombatVisuals(reset: false);
         _throwVisual.Reset();
         _projectileVisuals.Clear();
+        _sourceObjectVisuals?.Clear();
         _effectVisuals.Clear();
         _frameBuffer.Clear();
+        HudReset?.Invoke();
         _groundTravelBefore = _groundTravelAfter = null;
         _fx.Clear();
         _shake.Reset();

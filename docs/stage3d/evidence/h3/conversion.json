@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "localPreviewOnly": false,
+  "inputSha256": {
+    "defLf": "55456dd536213a0246161256925a6eb1591137de460f035b2a5c33dcec6e9c11",
+    "glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521",
+    "sff": "fc44c67ec55ef0703cecaa6c28d927dd4ae44e9b013168e0b8bb3a99823215fb",
+    "defRaw": "cbd012adca5c0d186ecc9a9e4b04b55a120fdd1636a77150a02daf76757fca0b"
+  },
+  "outputSha256": {
+    "glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521",
+    "descriptor": "2d23607e1affc0172f7987f9431cddc30c6904ca0d1e5ca25cb1e812731e3bf5",
+    "sprites": [
+      "e48459639e47f83609ee74784742a4eb52839e358c44f503ff395051b2aaae0c"
+    ]
+  },
+  "projection": {
+    "localCoord": [
+      1280.0,
+      720.0
+    ],
+    "fov": 30.0,
+    "yShift": 0.0,
+    "modelScale": [
+      0.05,
+      0.05,
+      0.05
+    ],
+    "modelOffset": [
+      0.0,
+      -0.2,
+      -0.9
+    ],
+    "sourceDepth": 0.9,
+    "sourceUnitsPerPixel": 0.0006698729810778067,
+    "declaredGround": 660.0,
+    "sourceGround": 658,
+    "targetGround720": 648,
+    "worldPerPixel": 0.34551562500000005,
+    "multiplier": 10.315854938471325,
+    "targetDistance": 9.284269444624194,
+    "targetScale": [
+      0.5157927469235662,
+      0.5157927469235662,
+      0.5157927469235662
+    ]
+  },
+  "model": {
+    "nodes": 9,
+    "meshes": 9,
+    "embeddedImages": 2,
+    "triangles": 7352,
+    "vertexColors": false,
+    "materials": [
+      {
+        "unlit": true,
+        "alpha": "OPAQUE",
+        "doubleSided": false
+      },
+      {
+        "unlit": true,
+        "alpha": "OPAQUE",
+        "doubleSided": false
+      }
+    ],
+    "clips": [
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      },
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      },
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      },
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      },
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      },
+      {
+        "paths": [
+          "translation",
+          "rotation"
+        ],
+        "modes": [
+          "LINEAR"
+        ]
+      }
+    ],
+    "extensions": [
+      "KHR_materials_unlit"
+    ]
+  },
+  "sff": {
+    "version": 2,
+    "spriteCount": 1,
+    "sprites": [
+      {
+        "spriteno": [
+          9000,
+          1
+        ],
+        "size": [
+          240,
+          100
+        ],
+        "origin": [
+          0,
+          0
+        ],
+        "format": 10,
+        "depth": 8,
+        "linked": false
+      }
+    ],
+    "portraits": [
+      {
+        "spriteno": [
+          9000,
+          1
+        ],
+        "size": [
+          240,
+          100
+        ],
+        "origin": [
+          0,
+          0
+        ],
+        "format": 10,
+        "depth": 8,
+        "linked": false
+      }
+    ],
+    "localCoord": [
+      1280.0,
+      720.0
+    ],
+    "zOffset": 658,
+    "layers": [],
+    "backgroundCount": 0,
+    "foregroundCount": 0
+  },
+  "diagnostics": []
+}

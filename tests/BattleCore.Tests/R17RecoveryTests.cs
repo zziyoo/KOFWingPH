@@ -41,8 +41,17 @@ public class R17RecoveryTests
     [Fact]
     public void AirTechUsesExplicitPermissionAndReturnsToNormalAirborneState()
     {
+        VerifyManualAirTech(false);
+        VerifyManualAirTech(true);
+    }
+
+    private static void VerifyManualAirTech(bool playerRules)
+    {
         var (sim, state) = Setup(Air());
+        if (playerRules)
+            sim = new BattleSimulation(new FightRoster(sim.Roster.Player1, sim.Roster.Player2, usePlayerRecoveryRules: true));
         var next = Step(sim, state, AB | InputBits.Right);
+        Assert.Equal(default, next.Fighter(0).RecoveryAfterHit);
         Assert.Equal(LaunchReactionPhase.AirTech, next.Fighter(0).LaunchReaction?.Phase);
         Assert.Equal(3, next.Fighter(0).VelocityX.ToDouble());
         Assert.Equal(2, next.Fighter(0).VelocityY.ToDouble());

@@ -30,7 +30,7 @@ var initial = new BattleState(0, [Start(0), Start(1)], BattleState.CurrentStateV
 const int length = 1150;
 var inputs = Enumerable.Range(0, length)
     .Select(f => new FrameInput(f, TerryDemo.Input(f, 0), TerryDemo.Input(f, 1))).ToArray();
-var snapshots = new BattleCheckpoint[length];
+var snapshots = new RollbackCheckpoint[length];
 var hashes = new ulong[length];
 var rows = new List<Row>(3 * (passes + 1) * length + 64);
 
@@ -52,7 +52,7 @@ void Predict(int pass, BattleState state, int end, InputBits predicted)
 
 // The first hash includes generation of the local field visitor, as in Open.
 var boot = Probe.Begin();
-_ = BattleCheckpoint.ComputeHash(initial);
+_ = RollbackCheckpoint.ComputeHash(initial);
 rows.Add(boot.End(0, -1, "open"));
 for (int pass = 0; pass <= passes; pass++)
 {
@@ -71,7 +71,7 @@ for (int pass = 0; pass <= passes; pass++)
         Predict(pass, state, EndExclusive(f), inputs[f].Player1);
 
         probe = Probe.Begin();
-        ulong hash = BattleCheckpoint.ComputeHash(state);
+        ulong hash = RollbackCheckpoint.ComputeHash(state);
         rows.Add(probe.End(pass, f, "hash"));
         if (pass == 0) hashes[f] = hash;
         if (hash != hashes[f]) throw new InvalidDataException($"Pass {pass} diverged at {f}.");

@@ -50,6 +50,13 @@ public enum GroundHitReaction
 /// </summary>
 public sealed class AttackDefinition
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceHitAttr { get; }
+
+    /// <summary>Explicit bounded static Hit-type priority for simultaneous root strikes; null keeps legacy trade rules.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? HitPriority { get; }
+
     /// <param name="offsetForward">攻击框中心沿面向的前向偏移（世界单位，按朝向镜像）。</param>
     /// <param name="offsetUp">攻击框中心相对脚底锚点的向上偏移（世界单位）。</param>
     /// <param name="halfWidth">攻击框半宽（&gt; 0）。</param>
@@ -123,8 +130,16 @@ public sealed class AttackDefinition
         int givePowerGuard = 0,
         bool universalFollowUp = false,
         bool forceKnockdown = false,
-        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null)
+        FixedPoint maxModeImpactSpeedBonus = default, FixedPoint? groundLaunchSpeedY = null, string? sourceHitAttr = null,
+        int? hitPriority = null, CounterHitBonus? counterHitBonus = null)
     {
+        if (hitPriority is < 0 or > 7)
+            throw new ArgumentOutOfRangeException(nameof(hitPriority), "Static Hit priority must be within 0..7.");
+        HitPriority = hitPriority;
+        if(sourceHitAttr is not null && (sourceHitAttr.Length!=4 || !"SCA".Contains(sourceHitAttr[0]) ||
+           sourceHitAttr[1]!=',' || sourceHitAttr[2..] is not ("NA" or "SA" or "HA")))
+            throw new ArgumentException("Invalid source root strike attribute.");
+        SourceHitAttr=sourceHitAttr;
         if (halfWidth <= FixedPoint.Zero)
             throw new ArgumentOutOfRangeException(nameof(halfWidth), halfWidth, "攻击框半宽必须为正。");
         if (halfHeight <= FixedPoint.Zero)
@@ -260,6 +275,8 @@ public sealed class AttackDefinition
         GivePowerGuard = givePowerGuard;
         UniversalFollowUp = universalFollowUp;
         ForceKnockdown = forceKnockdown;
+        counterHitBonus?.Validate(this);
+        CounterHitBonus = counterHitBonus;
     }
 
     /// <summary>攻击框中心沿面向的前向偏移（世界单位；朝向镜像在查询时按权威 Facing 施加）。</summary>
@@ -336,6 +353,8 @@ public sealed class AttackDefinition
     public bool ContactOnEdge { get; }
 
     public int? CounterDamage { get; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public CounterHitBonus? CounterHitBonus { get; }
     /// <summary>同一招式中共享结算资格的判定框组；0 表示整招一次结算。</summary>
     public int ContactGroup { get; }
     public int? DamageAfterPriorContact { get; }

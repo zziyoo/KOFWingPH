@@ -69,7 +69,7 @@ foreach (var folder in args)
             throw new InvalidDataException($"Unexpected R{rd} F{f}.");
         var step = sim.Step(state, new FrameInput(f, (InputBits)ushort.Parse(r[2]), (InputBits)ushort.Parse(r[3])));
         state = step.State;
-        string hash = BattleCheckpoint.ComputeHash(state).ToString("X16");
+        string hash = RollbackCheckpoint.ComputeHash(state).ToString("X16");
         string emitted = string.Join('|', step.Events.Select(e => $"{e.EventId}-{e.Type}"));
         if (r[4] != hash || r[5] != emitted || step.Events.Any(e => !ids.Add(e.EventId)))
             throw new InvalidDataException($"R{rd} F{f} hash/events differ or repeated event.");

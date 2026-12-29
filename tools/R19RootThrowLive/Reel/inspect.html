@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>根投技逐帧回看</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1000px;padding:24px 20px;background:#101525;color:#fff9eb;font:16px/1.5 system-ui,sans-serif}
+header,.strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header{justify-content:space-between;margin-bottom:14px}
+h1{font-size:19px;margin:0}
+a{color:#55e7d7}
+img{width:100%;height:auto;display:block;aspect-ratio:16 / 9;background:#0d1324;outline:1px solid #3c4962}
+input{accent-color:#55e7d7;flex:1 1 160px}
+button{color:inherit;font:inherit;border:1px solid #3c4962;border-radius:5px;padding:4px 12px;background:#1b2339;cursor:pointer}
+button:hover,button:focus-visible{color:#55e7d7;border-color:currentColor}
+button[aria-current=true],#play{background:#55e7d7;color:#0d1324;border-color:#55e7d7}
+.strip{margin:18px 0}
+small{color:#aeb9cf}
+output{font:16px Consolas,monospace}
+#landmarks button{font-size:14px}
+details{background:#1b2339;border-radius:5px;padding:10px 14px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<header><h1>根投技逐帧回看</h1><a id="gif">查看完整 GIF</a></header>
+<img id="shot" width="960" height="540" alt="双席状态和位置">
+<section class="strip">
+<button id="back">前一帧</button><button id="play">播放</button><button id="next">后一帧</button>
+<input type="range" min="0" id="seek" aria-label="帧号">
+<output id="position"></output>
+</section>
+<nav class="strip" id="landmarks" aria-label="关键帧"></nav>
+<details open><summary>本帧记录</summary><pre id="facts"></pre></details>
+<p><small>用方向键逐帧检查，空格播放或暂停。回看每秒 12 帧，原始轨迹每行对应一个逻辑帧。机器人姿势用来说明事件，数值来自隐藏双席夹具。</small></p>
+<script>
+const {rows, keyframes, name} = /*__DATA__*/;
+const get = id => document.getElementById(id);
+let i = 0, timer;
+function show(value) {
+  i = Math.max(0,Math.min(rows.length-1, Number(value)));
+  const row = rows[i];
+  get('shot').src = encodeURIComponent(name) + '/' + String(row.frame).padStart(5,'0') + '.png';
+  get('seek').value = i;
+  get('position').textContent = 'F ' + row.frame + ' / ' + rows[rows.length-1].frame;
+  get('facts').textContent = JSON.stringify(row, null, 2);
+  for (const b of get('landmarks').children)
+    b.setAttribute('aria-current', Number(b.dataset.frame) === row.frame);
+}
+function step(next) {
+  clearInterval(timer);
+  timer = null;
+  get('play').textContent = '播放';
+  show(next);
+}
+function play() {
+  if (timer) return step(i);
+  if (i === rows.length-1) show(0);
+  get('play').textContent = '暂停';
+  timer = setInterval(() => i === rows.length-1 ? step(i) : show(i+1), 1000/12);
+}
+get('seek').max = rows.length-1;
+get('seek').oninput = event => step(event.target.value);
+get('back').onclick = () => step(i-1);
+get('play').onclick = play;
+get('next').onclick = () => step(i+1);
+get('gif').href = encodeURIComponent(name) + '.gif';
+for (const [label,frame] of Object.entries(keyframes)) {
+  const b = document.createElement('button');
+  b.dataset.frame = frame;
+  b.textContent = label + ' ' + frame;
+  b.onclick = () => step(frame - rows[0].frame);
+  get('landmarks').append(b);
+}
+document.onkeydown = e => {
+  if (!['ArrowRight','ArrowLeft',' '].includes(e.key)) return;
+  e.preventDefault();
+  if (e.key === ' ') play();
+  else step(i + (e.key === 'ArrowRight' ? 1 : -1));
+};
+show(0);
+</script>
+</html>

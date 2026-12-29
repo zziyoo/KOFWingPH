@@ -1,0 +1,286 @@
+{
+  "totals": {
+    "prior": {
+      "branchRows": 460,
+      "ordinaryRows": 70
+    },
+    "current": {
+      "branchRows": 484,
+      "ordinaryRows": 58
+    }
+  },
+  "changed": [
+    "parent2",
+    "control1",
+    "control2",
+    "nearGuard2"
+  ],
+  "slots": {
+    "parent1": {
+      "start": 60,
+      "prior": {
+        "retire": 60,
+        "free": 88,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "88cb4dc52799f920657b6485b78e091dc6e608472e7b90be7a65e0442a7b0012"
+      },
+      "current": {
+        "retire": 60,
+        "free": 88,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "cc6017ea8d191736a22de0c9ae44e7ab6b41f8dec545bf0f0adf356f7de0e8b5"
+      }
+    },
+    "parent2": {
+      "start": 60,
+      "prior": {
+        "retire": 60,
+        "free": 100,
+        "draws": 28,
+        "skipped": 12,
+        "intervals": "1110100011000000001111111111111111111111",
+        "traceSHA256": "d7a6dda6893a043e96323294af25703f72ac84a59cb9d0fc5d9fe53333d2b52a"
+      },
+      "current": {
+        "retire": 60,
+        "free": 88,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "bb48f7179058b43916c9e2c7c5abddc20fca6ac72294b2e94637dab478ef42fd"
+      }
+    },
+    "miss1": {
+      "start": 60,
+      "prior": {
+        "retire": 105,
+        "free": 133,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "66625ee2b899aff581850ba76d2b0fb7440a717dbb8ab77cf1579ddc80b388c9"
+      },
+      "current": {
+        "retire": 105,
+        "free": 133,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "66625ee2b899aff581850ba76d2b0fb7440a717dbb8ab77cf1579ddc80b388c9"
+      }
+    },
+    "miss2": {
+      "start": 60,
+      "prior": {
+        "retire": 95,
+        "free": 123,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "95cab4d04d22a42bcc3f09703cd13d6cae6cc233e193569c013dd4c134b50d78"
+      },
+      "current": {
+        "retire": 95,
+        "free": 123,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "ccf2830868b2f83d7ad00cf665b862df788dc3c6277e7c36f893d97c05cb4f44"
+      }
+    },
+    "near1": {
+      "start": 36,
+      "prior": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "f85bbcea72a7825764ee5bf926c467d4bc23a66c23e956e6f131b785eb97efa5"
+      },
+      "current": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "7dddaa1465aba1bce7bac249e85953f810ef55b6c46625746f3a9f4034d8b18e"
+      }
+    },
+    "near2": {
+      "start": 36,
+      "prior": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "3fa42f5aad9a24d3319f14255b882d2d67a827bb34c84d3bc2a3cd655f3851b8"
+      },
+      "current": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "3fa42f5aad9a24d3319f14255b882d2d67a827bb34c84d3bc2a3cd655f3851b8"
+      }
+    },
+    "control1": {
+      "start": 54,
+      "prior": {
+        "retire": 54,
+        "free": 82,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "697311ff9f19c94795e1dce47a31356ac38e2ebf13a16ba9cb869fb8c2b8f09e"
+      },
+      "current": {
+        "retire": 54,
+        "free": 106,
+        "draws": 28,
+        "skipped": 24,
+        "intervals": "0000011110101110001111111000000001010111111110000111",
+        "traceSHA256": "828a3b530394ddd14a5710ec7051a78e83245f3f39b101f38df2ca24eff96473"
+      }
+    },
+    "control2": {
+      "start": 54,
+      "prior": {
+        "retire": 54,
+        "free": 82,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "d6864296fda66f535a472cfb647dc55071c71903742cf663a80d063fa47a258a"
+      },
+      "current": {
+        "retire": 54,
+        "free": 114,
+        "draws": 28,
+        "skipped": 32,
+        "intervals": "000000111100010001100111111000000100110011111111000110010001",
+        "traceSHA256": "d7865ee8f5e2a93907b5c28a57cd6372efe70881103cac9dfc2bb24e9ad6f011"
+      }
+    },
+    "pause1": {
+      "start": 61,
+      "prior": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "0f7c948e5941df9f3b6e0dd393b8df351631af393b655ea376f8ace193fa556e"
+      },
+      "current": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "08418da31001f2df107c3a9620ccb709d498150d572a00a1f9bf9a8691eb8851"
+      }
+    },
+    "pause2": {
+      "start": 61,
+      "prior": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "260a0c5004a8eb5b30d7c79209d15550d5de26525b9b260515d2da257b9fe519"
+      },
+      "current": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "260a0c5004a8eb5b30d7c79209d15550d5de26525b9b260515d2da257b9fe519"
+      }
+    },
+    "super1": {
+      "start": 61,
+      "prior": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "97b64526ef82f822961030964a8ded42a56670e5edfaf2c9d3fb0e8dceb808ad"
+      },
+      "current": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "97b64526ef82f822961030964a8ded42a56670e5edfaf2c9d3fb0e8dceb808ad"
+      }
+    },
+    "super2": {
+      "start": 61,
+      "prior": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "06f2f5a95922227cb5ca81cf60bea718d22b304d3eb30029e036e9e376312692"
+      },
+      "current": {
+        "retire": 61,
+        "free": 89,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "06f2f5a95922227cb5ca81cf60bea718d22b304d3eb30029e036e9e376312692"
+      }
+    },
+    "nearGuard1": {
+      "start": 36,
+      "prior": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "170f2208c7ffcc226fcdcefeb996c5511f708df9222121e2c7d32cb7578dc822"
+      },
+      "current": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "3e52666def8acca7963e5bb1ecd5bc25fdf9c3aa32d7b93b4c1c9912ee39a0e6"
+      }
+    },
+    "nearGuard2": {
+      "start": 36,
+      "prior": {
+        "retire": 36,
+        "free": 96,
+        "draws": 28,
+        "skipped": 32,
+        "intervals": "101011111000010110001111010110010101000000110000001101001011",
+        "traceSHA256": "bf695707ca2d1fc74e088eeb88a4a44317563e3173bb4ee52651116b3dddbb0d"
+      },
+      "current": {
+        "retire": 36,
+        "free": 64,
+        "draws": 28,
+        "skipped": 0,
+        "intervals": "1111111111111111111111111111",
+        "traceSHA256": "d03e03caf74d0acb3ada1172da32e679930e03b81a1c1000cadd45831eee059b"
+      }
+    }
+  }
+}

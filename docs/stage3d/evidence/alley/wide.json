@@ -1,0 +1,118 @@
+{
+  "inputDiffs": [],
+  "stage": "stage3d-alley",
+  "expect3D": true,
+  "mode": "pvp",
+  "smoke": true,
+  "window": [
+    1280,
+    540
+  ],
+  "failure": null,
+  "replaySteps": 48,
+  "replaySha256": "E8E85E484C7F64EB5E2B9B325CBFEEA647B393EFB9D4DD69BF76661EC752D78A",
+  "maxProjectionErrorLogicalPixels": 6.1035156E-05,
+  "superPauseFrames": 0,
+  "superJumpMaxY": 0,
+  "maxSeparation": 140,
+  "knockouts": 0,
+  "shots": [
+    {
+      "name": "selection",
+      "render": 397,
+      "round": 0,
+      "logic": null,
+      "cameraX": null,
+      "zoom": null,
+      "freeze": null,
+      "fighters": null
+    },
+    {
+      "name": "center",
+      "render": 630,
+      "round": 1,
+      "logic": 32,
+      "cameraX": 160,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "zoom-out",
+      "render": 641,
+      "round": 1,
+      "logic": 43,
+      "cameraX": 160,
+      "zoom": 2.0838423,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "zoom-in",
+      "render": 651,
+      "round": 1,
+      "logic": 53,
+      "cameraX": 160,
+      "zoom": 3.4151855,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    }
+  ]
+}

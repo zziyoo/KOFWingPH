@@ -33,7 +33,7 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
         ulong fields = (byte)seat | ((ulong)form << 8) | ((ulong)(seat == 0 ? arena : 255) << 16)
             | ((ulong)delay << 24) | ((ulong)window << 32)
             | ((ulong)BattleCoreInfo.CoreVersion << 40) | ((ulong)BattleState.CurrentStateVersion << 48)
-            | ((ulong)BattleCheckpoint.ProtocolVersion << 56);
+            | ((ulong)RollbackCheckpoint.ProtocolVersion << 56);
         return new(DuelOp.Hello, Frame: GameBuild, Value: fields, Transport: transport);
     }
 
@@ -93,7 +93,7 @@ public readonly record struct DuelPacket(DuelOp Op, int Round = 0, int Frame = 0
         {
             if (frame != GameBuild || (byte)(value >> 40) != BattleCoreInfo.CoreVersion ||
                 (byte)(value >> 48) != BattleState.CurrentStateVersion ||
-                (byte)(value >> 56) != BattleCheckpoint.ProtocolVersion)
+                (byte)(value >> 56) != RollbackCheckpoint.ProtocolVersion)
                 throw new InvalidDataException("Incompatible game, Core or snapshot version.");
             if (message.Seat > 1 || message.Form > 2 || (message.Seat == 0 ? message.Arena > 1 : message.Arena != 255)
                 || message.Delay > RollbackSession.MaxInputDelay || message.Window is < 1 or > RollbackSession.MaxWindow)

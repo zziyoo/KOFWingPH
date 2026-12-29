@@ -1,0 +1,23 @@
+{
+  "previous": "677c9bd956e4f0cdf67338a7a916110c9f0a450f",
+  "candidate": "5e4440766662c06e70a39ee1985144106c732cb5",
+  "previousAssembly": "fe1a88d7557700b0f0f9db39357dae491308eb450c8517df8379b0b1a012dca3",
+  "candidateAssembly": "3e5523d2bda9e41fb71d6899d5ab2966fee230f1dc8ce779d904c4f9a315f441",
+  "previousReceipt": "28fde07968238821b84fde470633444c3c3efa115f009ce1a9746b34c44a0878",
+  "candidateReceipt": "32f3021641b68607d86627eca2d14f6ff7e6e60d0ca270cb32d865666268d4a5",
+  "byteComparedFiles": 50,
+  "differentFiles": [],
+  "summaryComparison": "All 25 checks match, excluding only the selected assembly identifiers and clean rebuild path-specific DLL hash.",
+  "k2Candidate": "All four outputs agree after replacing only the candidate revision identifier where present.",
+  "currentDigestCounts": {
+    "normal": 22,
+    "repeat": 24,
+    "dash": 8
+  },
+  "unchangedHistoricalFailures": {
+    "F3": "Unhandled exception. System.IO.InvalidDataException: Checkpoint repeat0/0",
+    "F4": "Unhandled exception. System.IO.InvalidDataException: Cross-process digest mismatch.",
+    "F5": "Unhandled exception. System.IO.InvalidDataException: continuous replay authored0/0",
+    "F6": "Unhandled exception. System.IO.InvalidDataException: Cross-process digest mismatch."
+  }
+}

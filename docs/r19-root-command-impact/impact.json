@@ -1,0 +1,62 @@
+{
+  "actorLife": 1000,
+  "commonSha256": "d801465c831877ce8c8833a30ab500307501599a88b9abbf662b95d25f6341d0",
+  "damageBase": 112,
+  "dependencyClosed": false,
+  "finalLinked": false,
+  "guardDivisor": 1000,
+  "guardHitTime": 17,
+  "guardPause": 10,
+  "guardReaction": 150,
+  "guardSound": [
+    6,
+    1
+  ],
+  "guardSpark": 8052,
+  "hitAnim": 8111,
+  "hitAnimTicks": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    7,
+    10
+  ],
+  "hitDivisor": 100,
+  "hitPause": 12,
+  "hitReaction": 5012,
+  "hitSound": [
+    5,
+    1
+  ],
+  "hitSpark": 8003,
+  "hitTime": 20,
+  "jabBase": 78,
+  "jabBox": [
+    36,
+    -86,
+    99,
+    -55
+  ],
+  "jabHitTime": 9,
+  "jabMeterGain": 59,
+  "jabMeterGiven": 15,
+  "jabPause": 11,
+  "jabReaction": 5010,
+  "jabSlideTime": 9,
+  "jabVelocity": 5,
+  "lateSlidePct": 60,
+  "meterGain": 100,
+  "meterGiven": 15,
+  "passiveGain": 2,
+  "peerLife": 1200,
+  "powerCap": 3000,
+  "removeOnContact": true,
+  "schemaVersion": 1,
+  "shotSha256": "92627d2b6eba088ad9eb733566a32be5381445be2bafeb374cc40d6c7648b4f6",
+  "sparkX": 15,
+  "sparkY": -20,
+  "standFrictionPct": 85,
+  "state": 1100
+}

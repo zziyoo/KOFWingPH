@@ -55,6 +55,18 @@ internal static class ResourceWarmup
         PerfProbe.End("warmup-request", started, $"path={path} error={error}");
     }
 
+    // A VS screen owns its scene requests only until the battle takes over.
+    // Large scene resources must not accumulate in the menu cache across matches.
+    public static PackedScene? TakeScene(string path)
+    {
+        Requested.Remove(path);
+        if (Pending.Remove(path))
+            return ResourceLoader.LoadThreadedGet(path) as PackedScene;
+        if (Retained.Remove(path, out var resource))
+            return resource as PackedScene;
+        return ResourceLoader.Load<PackedScene>(path);
+    }
+
     public static void WarmCommon()
     {
         foreach (string path in BattleAudio)

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Text.Json;
 
 namespace NewKOF.BattleCore.Data;
 
@@ -15,6 +16,10 @@ namespace NewKOF.BattleCore.Data;
 /// </summary>
 public sealed class FighterDocumentDto
 {
+    [JsonPropertyName("winnerClockSource")]
+    public System.Text.Json.JsonElement? WinnerClockSource {get;set;}
+    [JsonPropertyName("sourceNeutral")]
+    public System.Text.Json.JsonElement? SourceNeutral {get;set;}
     [JsonPropertyName("schemaVersion")]
     public int? SchemaVersion { get; set; }
 
@@ -89,6 +94,34 @@ public sealed class FighterDocumentDto
 
     [JsonPropertyName("damageRules")]
     public DamageRulesDto? DamageRules { get; set; }
+    [JsonPropertyName("hitDefOnHitDefenseMultiplier")]
+    public FractionDto? HitDefOnHitDefenseMultiplier { get; set; }
+
+    // Undefined 表示省略。显式 null 和重复指定均须报错。
+    private JsonElement _outgoing, _incoming;
+
+    [JsonPropertyName("outgoingDamageMultiplier")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement OutgoingDamageMultiplier
+    {
+        get => _outgoing;
+        set => SetOnce(ref _outgoing, value);
+    }
+
+    [JsonPropertyName("incomingDamageMultiplier")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public JsonElement IncomingDamageMultiplier
+    {
+        get => _incoming;
+        set => SetOnce(ref _incoming, value);
+    }
+
+    private static void SetOnce(ref JsonElement field, JsonElement value)
+    {
+        if (field.ValueKind != JsonValueKind.Undefined)
+            throw new JsonException("伤害倍率不能重复指定。");
+        field = value;
+    }
 
     [JsonPropertyName("ai")]
     public FighterAiDto? Ai { get; set; }
@@ -289,6 +322,9 @@ public sealed class MovementDto
     [JsonPropertyName("shortHopCanGuard")]
     public bool ShortHopCanGuard { get; set; } = true;
 
+    [JsonPropertyName("noAirGuard")]
+    public bool NoAirGuard { get; set; }
+
     [JsonPropertyName("walkForwardSpeed")]
     public FractionDto? WalkForwardSpeed { get; set; }
 
@@ -306,6 +342,9 @@ public sealed class MovementDto
 
     [JsonPropertyName("jumpGravity")]
     public FractionDto? JumpGravity { get; set; }
+
+    [JsonPropertyName("automaticAirTechRise")]
+    public FractionDto? AutomaticAirTechRise { get; set; }
 
     [JsonPropertyName("horizontalJumpSpeed")]
     public FractionDto? HorizontalJumpSpeed { get; set; }
@@ -504,6 +543,9 @@ public sealed class ContactTransitionDto
     [JsonPropertyName("requiresHit")]
     public bool RequiresHit { get; set; }
 
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
+
     [JsonPropertyName("retainContactDivisor")]
     public bool RetainContactDivisor { get; set; }
 }
@@ -564,6 +606,8 @@ public sealed class CommandBufferPolicyDto
 
 public sealed class MoveDto
 {
+    [JsonPropertyName("sourceProgram")]
+    public JsonElement? SourceProgram { get; set; }
     [JsonPropertyName("powerGainOnStart")]
     public int PowerGainOnStart { get; set; }
 
@@ -597,6 +641,9 @@ public sealed class MoveDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
 
     [JsonPropertyName("hurtboxTimeline")]
     public List<MoveHurtboxSpanDto>? HurtboxTimeline { get; set; }
@@ -728,6 +775,7 @@ public sealed class InputFollowUpDto
 
 public sealed class SuperPauseDto
 {
+    public int? EndCommandBufferFrames {get;set;}
     [JsonPropertyName("time")]
     public int? Time { get; set; }
 
@@ -838,6 +886,10 @@ public sealed class MovePositionStepDto
 
 public sealed class AttackDto
 {
+    [JsonPropertyName("sourceHitAttr")]
+    public string? SourceHitAttr { get; set; }
+    [JsonPropertyName("hitPriority")]
+    public int? HitPriority { get; set; }
     [JsonPropertyName("universalFollowUp")]
     public bool UniversalFollowUp { get; set; }
 
@@ -944,6 +996,9 @@ public sealed class AttackDto
     [JsonPropertyName("counterDamage")]
     public int? CounterDamage { get; set; }
 
+    [JsonPropertyName("counterHitBonus")]
+    public CounterHitBonusDto? CounterHitBonus { get; set; }
+
     [JsonPropertyName("contactGroup")]
     public int ContactGroup { get; set; }
 
@@ -975,6 +1030,30 @@ public sealed class AttackDto
     public int? GivePowerGuard { get; set; }
 }
 
+public sealed class CounterHitBonusDto
+{
+    [JsonPropertyName("extraDamage")]
+    public int ExtraDamage { get; set; }
+    [JsonPropertyName("extraHitstunFrames")]
+    public int ExtraHitstunFrames { get; set; }
+    [JsonPropertyName("extraHitstopFrames")]
+    public int ExtraHitstopFrames { get; set; }
+    [JsonPropertyName("launch")]
+    public CounterLaunchDto? Launch { get; set; }
+}
+
+public sealed class CounterLaunchDto
+{
+    [JsonPropertyName("velocityX")]
+    public FractionDto? VelocityX { get; set; }
+    [JsonPropertyName("velocityY")]
+    public FractionDto? VelocityY { get; set; }
+    [JsonPropertyName("knockdownFrames")]
+    public int? KnockdownFrames { get; set; }
+    [JsonPropertyName("wakeupFrames")]
+    public int WakeupFrames { get; set; }
+}
+
 public sealed class HitstopByOutcomeDto
 {
     [JsonPropertyName("hit")]
@@ -995,6 +1074,8 @@ public sealed class HitstopPairDto
 
 public sealed class CancelDto
 {
+    [JsonPropertyName("requiresWhiff")]
+    public bool RequiresWhiff { get; set; }
     [JsonPropertyName("targetMoveId")]
     public string? TargetMoveId { get; set; }
 
@@ -1028,6 +1109,11 @@ public sealed class CancelDto
 
     [JsonPropertyName("standingInputOnly")]
     public bool StandingInputOnly { get; set; }
+
+    [JsonPropertyName("maximumBodyDistance")]
+    public FractionDto? MaximumBodyDistance { get; set; }
+    [JsonPropertyName("orderedSourceRoute")]
+    public bool OrderedSourceRoute { get; set; }
 
     [JsonPropertyName("maximumInputAge")]
     public int? MaximumInputAge { get; set; }
@@ -1193,8 +1279,22 @@ public sealed class ThrowReleaseDto
     public int? WakeupFrames { get; set; }
 }
 
+public sealed class ReflectionHelperDto
+{
+    [JsonPropertyName("sensor")]
+    public HurtboxDto? Sensor { get; set; }
+    [JsonPropertyName("sensorTimeline")]
+    public List<MoveHurtboxSpanDto>? SensorTimeline { get; set; }
+    [JsonPropertyName("listeningFrames")]
+    public int? ListeningFrames { get; set; }
+    [JsonPropertyName("returnFrames")]
+    public int? ReturnFrames { get; set; }
+}
+
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("reflectionHelper")]
+    public ReflectionHelperDto? ReflectionHelper { get; set; }
     [JsonPropertyName("interaction")]
     public ProjectileInteractionDto? Interaction { get; set; }
     [JsonPropertyName("projectileTypeId")]
@@ -1258,6 +1358,9 @@ public sealed class ProjectileTimelineDto
 
     [JsonPropertyName("guardThreatFrames")]
     public int? GuardThreatFrames { get; set; }
+
+    [JsonPropertyName("guardThreatBox")]
+    public HurtboxDto? GuardThreatBox { get; set; }
 
     [JsonPropertyName("contactOnSpawnFrame")]
     public bool ContactOnSpawnFrame { get; set; }

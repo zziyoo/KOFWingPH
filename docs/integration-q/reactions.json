@@ -1,0 +1,74 @@
+{
+  "mainCS": {
+    "total": 8,
+    "passed": 0,
+    "failed": [
+      "KyoOrochiType missing state AirBlockstun",
+      "Krizalid missing state AirBlockstun",
+      "krizalid missing clip guard_crouch",
+      "kyo-orochi missing clip guard_crouch",
+      "clone-zero-2000 missing clip guard_crouch",
+      "Rugal2002 missing state AirBlockstun",
+      "CloneZero2000 missing state AirBlockstun",
+      "rugal-2002 missing clip guard_crouch"
+    ]
+  },
+  "mainPy": {
+    "count": [
+      "11"
+    ],
+    "errors": [
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='rugal-2002')",
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='kyo-orochi')",
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='krizalid')",
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='clone-zero-2000')"
+    ],
+    "assertions": [
+      "all(report['binding']['requiredClips'].values())",
+      "all(report['binding']['requiredClips'].values())",
+      "all(report['binding']['requiredClips'].values())",
+      "all(report['binding']['requiredClips'].values())"
+    ]
+  },
+  "GCS": {
+    "total": 8,
+    "passed": 4,
+    "failed": [
+      "CloneZero2000 missing state AirBlockstun",
+      "rugal-2002 missing clip air_guard",
+      "clone-zero-2000 missing clip air_guard",
+      "Rugal2002 missing state AirBlockstun"
+    ]
+  },
+  "GPy": {
+    "count": [
+      "11"
+    ],
+    "errors": [
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='rugal-2002')",
+      "test_real_local_audit_has_zero_visual_and_binding_defects (__main__.LocalAssetAuditTests.test_real_local_audit_has_zero_visual_and_binding_defects) (visual='clone-zero-2000')"
+    ],
+    "assertions": [
+      "all(report['binding']['requiredClips'].values())",
+      "all(report['binding']['requiredClips'].values())"
+    ]
+  },
+  "gaps": {
+    "sprites": 6224,
+    "blocks": 1852,
+    "frames": 12256,
+    "pages": 22,
+    "airRejected": {
+      "rugal-2002": [
+        "NoAirGuard",
+        "missingSprite",
+        "unprovedAirGuardState"
+      ],
+      "clone-zero-2000": [
+        "NoAirGuard",
+        "explicitBlank",
+        "unprovedAirGuardState"
+      ]
+    }
+  }
+}

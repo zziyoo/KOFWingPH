@@ -37,8 +37,14 @@ public sealed class MatchSession
     private readonly Func<FightRoster, StageDefinition>? _stageFactory;
     private readonly TrainingRules? _trainingRules;
     private readonly bool _roundEndOutro;
+    private readonly Func<FightRoster,SourceObjectPlan?>? _sourceObjectsForRoster;
+    private readonly int? _sourceRandomSeed;
+    private readonly SourceEntryLifeRules _sourceEntryLifeRules;
 
     private BattleSession? _roundSession;
+    private FightRoster? _roundRoster;
+    private SourceObjectPlan? _roundSourcePlan;
+    private int _targetRoundSerial;
     private IReadOnlyList<MatchEvent> _lastEvents = Array.Empty<MatchEvent>();
 
     /// <summary>
@@ -46,6 +52,10 @@ public sealed class MatchSession
     /// 回调里启动下一回合/重开/返回选人会与正在收尾的批次竞争，必须在入口显式拒绝，
     /// 而不是依赖偶然的调用顺序。
     /// </summary>
+    private readonly int _sourceGameTimeOrigin;
+    private int _roundSourceGameTimeBase;
+    private bool _currentRoundExactGameTime;
+    private SourceOpeningTimeline? _roundNativeOpening;
     private bool _publishing;
 
     /// <param name="rules">比赛规则（不可变，重开时保留）。</param>
@@ -71,7 +81,8 @@ public sealed class MatchSession
         Action<PresentationFrame>? framePresented = null,
         Func<FightRoster, StageDefinition>? stageFactory = null,
         TrainingRules? trainingRules = null,
-        bool roundEndOutro = false)
+        bool roundEndOutro = false,
+        Func<FightRoster,SourceObjectPlan?>? sourceObjectsForRoster = null,int? sourceRandomSeed=null,SourceEntryLifeRules? sourceEntryLifeRules=null,int sourceGameTimeOrigin=0)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(rosterFactory);
@@ -89,6 +100,11 @@ public sealed class MatchSession
         trainingRules?.Validate();
         _trainingRules = trainingRules;
         _roundEndOutro = roundEndOutro;
+        _sourceObjectsForRoster = sourceObjectsForRoster;
+        _sourceRandomSeed=sourceRandomSeed;
+        _sourceEntryLifeRules=sourceEntryLifeRules??new();
+        if(sourceGameTimeOrigin<0)throw new ArgumentOutOfRangeException(nameof(sourceGameTimeOrigin));
+        _sourceGameTimeOrigin=sourceGameTimeOrigin;
         State = MatchState.NotStarted(rules);
         State.Validate();
     }
@@ -104,6 +120,12 @@ public sealed class MatchSession
 
     /// <summary>当前回合的 BattleSession（过渡/终局/未开始时为 null）。</summary>
     public BattleSession? CurrentRound => _roundSession;
+    /// <summary>Authoritative ordinary two-side host context for this active round, including independent replay.</summary>
+    public SourceMatchContext CurrentSourceRound => State.IsRoundLive
+        ? new SourceMatchContext(State.RoundNumber,State.P1Wins,State.P2Wins,Rules.RoundsToWin,Rules.MaxRounds) {
+            TeamRoundAges=new(State.RoundsPlayed,State.RoundsPlayed),EntryLifeRules=_sourceEntryLifeRules,
+            SourceGameTimeBase=_currentRoundExactGameTime?_roundSourceGameTimeBase:null,NativeOpeningPlan=_roundNativeOpening}
+        : throw new InvalidOperationException("No active source match round.");
 
     /// <summary>当前回合的权威战斗状态（过渡/终局时为 null）。</summary>
     public BattleState? CurrentBattleState => _roundSession?.CurrentState;
@@ -199,6 +221,39 @@ public sealed class MatchSession
             stopAfterCommit: () => !State.IsRoundLive);
     }
 
+    /// <summary>Pre-fight host entry for opted-in source opening. With both sides
+    /// selected, callers submit actual pre-intro samples and then actual intro
+    /// samples; match time advances only when live gameplay later begins.</summary>
+    public void PrimeSourceOpeningInputs(IReadOnlyList<FrameInput> preIntro,IReadOnlyList<FrameInput> intro)
+    {
+        EnsureNotPublishing(nameof(PrimeSourceOpeningInputs));
+        if(!State.IsRoundLive || _roundSession is null || _trainingRules is not null)
+            throw new InvalidOperationException("Source pre-intro requires an authoritative non-training match round.");
+        if(_roundSession.HasNativeEntrySelection){
+            ArgumentNullException.ThrowIfNull(preIntro);ArgumentNullException.ThrowIfNull(intro);
+            if(!_roundSession.Scheduler.IsPaused || preIntro.Concat(intro).Where((s,i)=>s.Frame!=i).Any())
+                throw new ArgumentException("Native opening samples need a fresh paused round and exact contiguous frame inputs.");
+            BeginNativeSourceOpening(preIntro.Count,intro.Count);
+            foreach(var sample in preIntro.Concat(intro)){
+                RoundInputBuffer.Sample(sample.Player1,sample.Player2);
+                _roundSession.StepExact(1,inputSource:RoundInputBuffer);
+            }
+            return;
+        }
+        _roundSession.PrimeTeamOpeningInputs(preIntro,intro,RoundInputBuffer);
+    }
+
+    /// <summary>Bind a real authored ctrl=0 native stationary opening before the
+    /// first committed tick. Normal scheduler/step and presentation observers
+    /// then advance the opening, preserving the match round timer.</summary>
+    public void BeginNativeSourceOpening(int preIntroTicks,int introTicks)
+    {
+        EnsureNotPublishing(nameof(BeginNativeSourceOpening));
+        if(!State.IsRoundLive || _roundSession is null || _trainingRules is not null)
+            throw new InvalidOperationException("Native opening requires its ordinary live match host.");
+        _roundNativeOpening=_roundSession.BeginNativeOpening(preIntroTicks,introTicks,RoundInputBuffer);
+    }
+
     /// <summary>用当前回合专属输入缓冲显式推进指定帧数（测试/调试用）。</summary>
     public void StepExact(int count) => StepExactCore(count, RoundInputBuffer, null);
 
@@ -232,11 +287,29 @@ public sealed class MatchSession
 
     private void BeginRound()
     {
+        var previous=State.Phase==MatchPhase.BetweenRounds?_roundSession?.CurrentState:null;
         State = State.StartRound();
         State.Validate();
 
         FightRoster roster = _rosterFactory(State.P1FighterId, State.P2FighterId);
         BattleState initialState = _initialStateFactory(Rules);
+        var sourcePlan=_sourceObjectsForRoster?.Invoke(roster);
+        _roundSourceGameTimeBase=previous is null?_sourceGameTimeOrigin:checked(_roundSourceGameTimeBase+previous.Frame);
+        _currentRoundExactGameTime=sourcePlan?.RequiresSourceGameTime==true;
+        _roundNativeOpening=null;
+        var simulation=new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
+            playRoundEndOutro: _roundEndOutro, sourceObjects: sourcePlan,
+            winnerRoundNumber:State.RoundNumber,sourceMatch:CurrentSourceRound,sourceRandomSeed:_sourceRandomSeed);
+        int carry=0;
+        if(previous is not null && _roundRoster is {} priorRoster)
+            for(int seat=0;seat<2;seat++)
+                if(String.Equals(priorRoster.Fighter(seat).FighterId,roster.Fighter(seat).FighterId,StringComparison.Ordinal) &&
+                   previous.Fighter(seat).Id==initialState.Fighter(seat).Id)carry|=1<<seat;
+        initialState=simulation.InitializeNativeRootRound(initialState,previous,_roundSourcePlan,carry);
+        _roundRoster=roster;
+        _roundSourcePlan=sourcePlan;
+        _targetRoundSerial=checked(_targetRoundSerial+1);
+        if(simulation.ManagesSourceTargets)initialState=initialState with {SourceTargetRoundSerial=_targetRoundSerial};
 
         // 每回合全新输入缓冲：旧按住状态、边沿闩锁、方向历史、消费标记一并清除（D106）。
         RoundInputBuffer = new InputBuffer();
@@ -245,14 +318,16 @@ public sealed class MatchSession
         _roundSession = new BattleSession(
             initialState: initialState,
             scheduler: new FixedStepScheduler(_maxStepsPerAdvance),
-            simulation: new BattleSimulation(roster, _stageFactory?.Invoke(roster), _trainingRules,
-                playRoundEndOutro: _roundEndOutro),
+            simulation: simulation,
             eventsCommitted: OnFrameCommitted);
     }
 
     private void ClearRound()
     {
         _roundSession = null;
+        _roundRoster = null;
+        _roundSourcePlan = null;
+        _roundNativeOpening=null;
         RoundInputBuffer = new InputBuffer();
         _lastEvents = Array.Empty<MatchEvent>();
     }
@@ -310,7 +385,8 @@ public sealed class MatchSession
         try
         {
             _framePresented?.Invoke(new PresentationFrame(
-                roundNumber, stateBefore.Frame, stateBefore, current, events, _roundSession.LastCommittedStep?.EventAnchors));
+                roundNumber, stateBefore.Frame, stateBefore, current, events, _roundSession.LastCommittedStep?.EventAnchors,
+                _roundSession.LastCommittedStep?.ObjectContacts));
 
             if (_eventsCommitted is not null)
                 for (int i = 0; i < wrapped.Length; i++)

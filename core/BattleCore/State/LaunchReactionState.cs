@@ -33,10 +33,14 @@ public readonly record struct LaunchReactionState(LaunchReactionProfile Profile,
     public bool RestrictsAirFollowupFrom(int owner) => Profile.SuppressOwnerProjectilesDuringFall &&
         LaunchOwner == owner && IsInInitialFlight;
 
-    internal static LaunchReactionState Begin(LaunchReactionProfile profile, int owner, bool counterHit) =>
-        new(profile, LaunchReactionPhase.Shake, 0,
+    internal static LaunchReactionState Begin(LaunchReactionProfile profile, int owner, bool counterHit)
+    {
+        if (profile.GroundSlam is not null)
+            throw new InvalidOperationException("Borrowed landing enters at impact and cannot start a free launch.");
+        return new(profile, LaunchReactionPhase.Shake, 0,
             LaunchOwner: profile.SuppressOwnerProjectilesDuringFall && !(counterHit && profile.AllowOwnerProjectilesOnCounter)
                 ? owner : -1);
+    }
 
     internal bool HasValidOwner(int defender) => Profile.SuppressOwnerProjectilesDuringFall
         ? LaunchOwner == 1 - defender || Profile.AllowOwnerProjectilesOnCounter && LaunchOwner == -1

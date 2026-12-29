@@ -16,11 +16,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../../tools/O2Replay/ReplayV29.cs" Link="ReplayV29.cs" />
     <!-- 只引用纯 C# 核心模块；测试不依赖 Godot。 -->
     <ProjectReference Include="..\..\core\BattleCore\BattleCore.csproj" />
     <Compile Include="..\..\scripts\Netplay\InputFeedbackTrace.cs" Link="Presentation\InputFeedbackTrace.cs" />
     <Compile Include="..\..\scripts\SuperSparkCatalog.cs" Link="Presentation\SuperSparkCatalog.cs" />
     <Compile Include="..\..\scripts\PlayerCameraMotion.cs" Link="Presentation\PlayerCameraMotion.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingRecordings.cs" Link="Presentation\TrainingRecordings.cs" />
+    <Compile Include="..\..\scripts\Game\TrainingMeterHistory.cs" Link="Presentation\TrainingMeterHistory.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,4 +40,10 @@
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="../../docs/clone-zero-import/state1000*.json;../../docs/clone-zero-import/state1000.csv;../../tools/CloneZero/State1000Route/*.json"
+             Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures/ReflectionSource.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../docs/clone-zero-import/state9001-native.json" Link="data/state9001-native.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

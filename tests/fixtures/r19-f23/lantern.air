@@ -1,0 +1,34 @@
+[Begin Action 1810]
+Clsn2Default:1
+Clsn2[0]=-17,-83,17,0
+1800,0,0,0,4
+Clsn1:1
+Clsn1[0]=4,-68,63,-15
+1800,1,0,0,4
+1800,0,0,0,4
+[Begin Action 1811]
+Clsn2Default:1
+Clsn2[0]=-17,-83,17,0
+1800,0,0,0,4
+Clsn1:1
+Clsn1[0]=4,-68,63,-15
+1800,1,0,0,4
+1800,0,0,0,4
+[Begin Action 2201]
+1800,2,0,0,2
+LoopStart
+1800,3,0,0,2
+[Begin Action 2202]
+1800,3,0,0,2
+LoopStart
+1800,2,0,0,2
+[Begin Action 9000]
+1800,0,0,0,-1
+[Begin Action 9001]
+1800,4,0,0,-1
+[Begin Action 9002]
+1800,5,0,0,-1
+[Begin Action 9003]
+1800,6,0,0,4
+LoopStart
+1800,0,0,0,4

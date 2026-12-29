@@ -4,6 +4,7 @@ using NewKOF.BattleCore.Commands;
 using NewKOF.BattleCore.Data;
 using NewKOF.BattleCore.Input;
 using NewKOF.BattleCore.Numerics;
+using NewKOF.BattleCore.Presentation;
 using NewKOF.BattleCore.Simulation;
 using NewKOF.BattleCore.State;
 using Xunit;
@@ -160,8 +161,145 @@ public sealed class ProximityGuardTests
         Assert.True(Assert.Single(afterThreat.Projectiles).HasContact);
     }
 
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(0, true, true)]
+    [InlineData(1, true, false)]
+    [InlineData(1, false, true)]
+    public void BoxOnlyThreatFreezesWithItsSourceAndNeverGeneratesContact(int source, bool mirrored, bool corner)
+    {
+        int sign = mirrored ? -1 : 1;
+        int target = 1 - source;
+        var (prototype, initial) = Setup(mirrored, 80, moveThreatFrames: 2, sourceOptIn: false,
+            moveBox: new FixedRect(40, 100, 30, 90));
+        var simulation = source == 0 ? prototype :
+            new BattleSimulation(new FightRoster(prototype.Roster.Player2, prototype.Roster.Player1));
+        FixedPoint targetX = corner ? (mirrored ? simulation.Stage.MinX : simulation.Stage.MaxX) : sign * 80;
+        FighterState[] fighters = new FighterState[2];
+        fighters[source] = initial.Fighter(0) with { Id = source, PositionX = targetX - sign * 80 };
+        fighters[target] = initial.Fighter(1) with { Id = target, PositionX = targetX };
+        var opening = new BattleState(0, fighters, initial.StateVersion);
+        var command = source == 0 ? new FrameInput(0, InputBits.LightPunch, InputBits.None)
+            : new FrameInput(0, InputBits.None, InputBits.LightPunch);
+        BattleState started = simulation.Step(opening, command).State;
+        fighters[source] = started.Fighter(source) with { HitstopRemainingFrames = 2 };
+        fighters[target] = started.Fighter(target);
+        var checkpoint = new BattleState(started.Frame, fighters, started.StateVersion);
+        InputBits back = mirrored ? InputBits.Left : InputBits.Right;
+        FrameInput[] inputs = Enumerable.Range(checkpoint.Frame, 5).Select(frame => source == 0
+            ? new FrameInput(frame, InputBits.None, back) : new FrameInput(frame, back, InputBits.None)).ToArray();
+        BattleState state = checkpoint;
+        for (int i = 0; i < inputs.Length; i++)
+        {
+            BattleStepResult result = simulation.Step(state, inputs[i]);
+            FighterState after = result.State.Fighter(target);
+            Assert.Empty(result.Contacts);
+            Assert.Empty(result.ContactBoxes);
+            Assert.Empty(result.Events);
+            Assert.Equal(1000, after.Health);
+            Assert.Equal(0, after.StunRemainingFrames);
+            Assert.Equal(0, after.HitstopRemainingFrames);
+            Assert.Equal(FighterLogicState.Standing, after.LogicState);
+            Assert.Equal(i < 4 || corner, after.PositionX == targetX);
+            Assert.Equal(i < 4, AnimationResolver.ResolveGuardStance(state.Fighter(target), after,
+                state.Fighter(source), prototype.Roster.Player1, null, [], defenderDefinition: prototype.Roster.Player2));
+            state = result.State;
+        }
+        BattleState replay = inputs.Aggregate(checkpoint, (s, input) => simulation.Step(s, input).State);
+        Assert.Equal(state.Fighter(0), replay.Fighter(0));
+        Assert.Equal(state.Fighter(1), replay.Fighter(1));
+    }
+
+    [Fact]
+    public void LoaderAcceptsLocalGuardAreasOnlyWithAValidWindowAndGeometry()
+    {
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data", "fighters", "Kai.json"));
+        JsonNode data = JsonNode.Parse(json)!;
+        JsonNode move = data["moves"]!.AsArray().Single(m => m!["moveId"]!.GetValue<string>() == "Fireball")!;
+        JsonNode entity = move["projectiles"]![0]!;
+        JsonNode box = JsonNode.Parse("""
+            {"minX":{"numerator":-3,"denominator":2},"maxX":{"numerator":182,"denominator":1},
+             "minY":{"numerator":-5,"denominator":1},"maxY":{"numerator":71,"denominator":1}}
+            """)!;
+        move["guardThreatBox"] = box;
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(data.ToJsonString()));
+        move["guardThreatFrames"] = 4;
+        JsonObject timeline = new()
+        {
+            ["movementFrames"] = 10,
+            ["guardThreatBox"] = box.DeepClone(),
+            ["hitSpans"] = new JsonArray(new JsonObject
+            {
+                ["firstFrame"] = 1, ["lastFrame"] = 2,
+                ["localHitbox"] = box.DeepClone(), ["hit"] = entity["hit"]!.DeepClone(),
+            }),
+        };
+        entity["timeline"] = timeline;
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(data.ToJsonString()));
+        timeline["guardThreatFrames"] = 5;
+        MoveDefinition loaded = FighterDataLoader.Load(data.ToJsonString()).FindMoveById("Fireball")!;
+        Assert.Equal(new FixedRect(FixedPoint.FromFraction(-3, 2), 182, -5, 71), loaded.GuardThreatBox);
+        Assert.Equal(loaded.GuardThreatBox, Assert.Single(loaded.Projectiles).Timeline!.GuardThreatBox);
+
+        timeline["guardThreatFrames"] = 91;
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(data.ToJsonString()));
+        timeline["guardThreatFrames"] = 5;
+        box["maxY"]!["numerator"] = -5;
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(data.ToJsonString()));
+        box["maxY"]!["numerator"] = GroundHurtboxes.MaxLocalCoordinate + 1;
+        Assert.Throws<FighterDataException>(() => FighterDataLoader.Load(data.ToJsonString()));
+    }
+
+    [Theory]
+    [InlineData(30, 0, false)]
+    [InlineData(31, 119, true)]
+    [InlineData(31, 120, false)]
+    [InlineData(220, 121, false)]
+    public void ExplicitAreaReplacesLegacyRangeAndRequiresPositiveOverlap(int reach, int bottom, bool expected)
+    {
+        var (simulation, initial) = Setup(false, 60, 3, moveBox: new FixedRect(0, reach, bottom, 150));
+        BattleState started = Step(simulation, initial, InputBits.None, InputBits.LightPunch);
+        BattleState back = Step(simulation, started, InputBits.Right);
+        FighterState defender = started.Fighter(1);
+        Assert.Equal(expected, defender.PositionX == back.Fighter(1).PositionX);
+        Assert.Equal(expected, AnimationResolver.ResolveGuardStance(defender, back.Fighter(1), started.Fighter(0),
+            simulation.Roster.Player1, GuardDistance, [], defenderDefinition: simulation.Roster.Player2));
+
+        // Use actual posture boxes when present, even if the generic standing rectangle overlaps.
+        var shortBody = new FighterDefinition("ShortBody", [], [], groundHurtboxes:
+            new GroundHurtboxes([new FixedRect(-5, 5, 0, 80)], [new FixedRect(-5, 5, 0, 40)]));
+        Assert.False(GuardThreat.ForMove(started.Fighter(0), simulation.Roster.Player1)!.Value.Covers(defender, shortBody));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public void RetainedEntityBoxUsesSpawnFacingAndHeightWithoutOwnerDistance(bool mirrored, int y)
+    {
+        int sign = mirrored ? -1 : 1;
+        var (simulation, initial) = Setup(mirrored, 80, entityThreatFrames: 13, sourceOptIn: false,
+            sourceFacing: mirrored ? Facing.Right : Facing.Left, entityBox: new FixedRect(40, 60, 119, 132));
+        ProjectileState entity = new(1, 0, EntityId, MoveId, 10 * sign, y, sign, 0,
+            EntityLifetime - 12, mirrored ? Facing.Left : Facing.Right, HasContact: true);
+        var state = new BattleState(0, initial.Fighters, initial.StateVersion, projectiles: [entity], nextProjectileId: 2);
+        ProjectileDefinition definition = Assert.Single(simulation.Roster.Player1.FindMoveById(MoveId)!.Projectiles);
+        Assert.Equal(mirrored ? new FixedRect(-70, -50, y + 119, y + 132) : new FixedRect(50, 70, y + 119, y + 132),
+            GuardThreat.ForProjectile(entity, definition, null)!.Value.Box);
+
+        InputBits back = mirrored ? InputBits.Left : InputBits.Right;
+        BattleState atEnd = Step(simulation, state, back);
+        Assert.Equal(y == 0, state.Fighter(1).PositionX == atEnd.Fighter(1).PositionX);
+        Assert.Equal(y == 0, AnimationResolver.ResolveGuardStance(state.Fighter(1), atEnd.Fighter(1), state.Fighter(0),
+            simulation.Roster.Player1, null, state.Projectiles, defenderDefinition: simulation.Roster.Player2));
+        Assert.Null(GuardThreat.ForProjectile(Assert.Single(atEnd.Projectiles), definition, null));
+        Assert.NotEqual(atEnd.Fighter(1).PositionX, Step(simulation, atEnd, back).Fighter(1).PositionX);
+    }
+
     private static (BattleSimulation, BattleState) Setup(bool mirrored, int targetX, int? moveThreatFrames = null,
-        int? entityThreatFrames = null, bool sourceOptIn = true, Facing? sourceFacing = null)
+        int? entityThreatFrames = null, bool sourceOptIn = true, Facing? sourceFacing = null,
+        FixedRect? moveBox = null, FixedRect? entityBox = null)
     {
         var command = new CommandDefinition("5A", [], InputBits.LightPunch);
         ProjectileDefinition[] entities = [];
@@ -170,12 +308,12 @@ public sealed class ProximityGuardTests
             var attack = new AttackDefinition(0, 0, 1, 1);
             var timeline = new ProjectileTimeline(11,
                 [new ProjectileHitSpan(1, 2, new FixedRect(0, 1, 0, 1), attack)],
-                guardThreatFrames: entityThreatFrames);
+                guardThreatFrames: entityThreatFrames, guardThreatBox: entityBox);
             entities = [new ProjectileDefinition(EntityId, attack, 1, lifetimeFrames: EntityLifetime, timeline: timeline)];
         }
 
         var move = new MoveDefinition(MoveId, command.CommandId, 2, 1, 4,
-            projectiles: entities, guardThreatFrames: moveThreatFrames);
+            projectiles: entities, guardThreatFrames: moveThreatFrames, guardThreatBox: moveBox);
         var source = new FighterDefinition("ThreatSource", [command], [move],
             forwardGuardDistance: sourceOptIn ? GuardDistance : null);
         var target = new FighterDefinition("Target", [], []);

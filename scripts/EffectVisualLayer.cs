@@ -12,6 +12,8 @@ namespace NewKOF;
 /// </summary>
 internal sealed partial class EffectVisualLayer : Node2D
 {
+    internal CombatVisualPlan? Plan { get; set; }
+
     private sealed class Instance
     {
         public required Node2D Root;
@@ -42,6 +44,7 @@ internal sealed partial class EffectVisualLayer : Node2D
     private int _boundAuditFrame = -1;
 
     public Action<string, float>? PlaySound { get; set; }
+    public Action<int, string, float, int>? PlayChannelSound { get; set; }
 
     public void Apply(BattleState state, FighterVisual? p1, FighterVisual? p2, Vector2 origin,
         FightRoster? roster, bool playerPresentation = false)
@@ -90,7 +93,7 @@ internal sealed partial class EffectVisualLayer : Node2D
             {
                 var tier = SuperSparkCatalog.ForMove(move, playerPresentation);
                 bool replaceLegacy = _superSparks.Has(tier);
-                if (replaceLegacy && newInstance && _superSparks.Start(this, tier,
+                if (replaceLegacy && newInstance && Plan?.Direction.ReduceFlashes != true && _superSparks.Start(this, tier,
                     origin + new Vector2((float)fighter.PositionX.ToDouble(),
                         -(float)fighter.PositionY.ToDouble() - 85)) && SpriteAuditCost.Enabled())
                 {
@@ -112,8 +115,8 @@ internal sealed partial class EffectVisualLayer : Node2D
                     }
                     foreach (SpriteSoundBinding sound in source.SoundsFor(moveId))
                     {
-                        if (sound.Tick > from && sound.Tick <= tick)
-                            PlayMoveSound(seat, moveId, sound);
+                        if (sound.ExecutedTick(fighter) is int soundTick && soundTick > from && soundTick <= tick)
+                            PlayMoveSound(seat, moveId, sound with { Tick=soundTick });
                     }
                 }
             }
@@ -188,6 +191,9 @@ internal sealed partial class EffectVisualLayer : Node2D
         };
         AddChild(root);
         var sprite = source.CreateCompanion(root, effect.Additive);
+        sprite.ConfigureBlend(Plan, effect.Clip);
+        if (Plan?.Direction.ReduceFlashes == true && effect.Clip is "sdm_flash_a" or "sdm_flash_b")
+            root.Modulate = root.Modulate with { A = root.Modulate.A * .15f };
         var instance = new Instance
         {
             Root = root,
@@ -215,8 +221,12 @@ internal sealed partial class EffectVisualLayer : Node2D
     {
         if (Array.IndexOf(OS.GetCmdlineUserArgs(), "--audio-audit") >= 0)
             GD.Print($"[AudioAudit] source=move tick={sound.Tick} move={moveId} seat={seat} " +
-                $"sound={sound.Sound} gainDb={sound.VolumeDb} original=snd({sound.Original ?? "?"})");
-        PlaySound?.Invoke(sound.Sound, sound.VolumeDb);
+                $"sound={sound.Sound} gainDb={sound.VolumeDb} original=snd({sound.Original ?? "?"})" +
+                (sound.Channel is int sourceChannel ? $" channel={sourceChannel}" : ""));
+        if (sound.Channel is int channel && PlayChannelSound is not null)
+            PlayChannelSound(seat, sound.Sound, sound.VolumeDb, channel);
+        else
+            PlaySound?.Invoke(sound.Sound, sound.VolumeDb);
     }
 
     private void Advance()

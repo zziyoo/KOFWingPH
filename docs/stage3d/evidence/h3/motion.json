@@ -1,0 +1,67 @@
+{
+  "stage": "stage3d-third-heights",
+  "referenceStage": "stage3d-alley",
+  "left": -235,
+  "right": 235,
+  "maxProjectionErrorPx": 6.1035156e-05,
+  "periodTicks": 249,
+  "periodSeconds": 4.15,
+  "pauseTicks": 30,
+  "sampleTick": 60,
+  "nodes": [
+    {
+      "name": "Gong",
+      "maxLocalTravel": 0.45302266,
+      "maxBasisDelta": 0.17034115,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 0,
+      "rebuildError": 0
+    },
+    {
+      "name": "Chain",
+      "maxLocalTravel": 1.2916906,
+      "maxBasisDelta": 0.1320627,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 8.4293696e-08,
+      "rebuildError": 0
+    },
+    {
+      "name": "Island 1",
+      "maxLocalTravel": 0.5247729,
+      "maxBasisDelta": 0,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 0,
+      "rebuildError": 0
+    },
+    {
+      "name": "Island 2",
+      "maxLocalTravel": 0.2720778,
+      "maxBasisDelta": 0,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 0,
+      "rebuildError": 0
+    },
+    {
+      "name": "Island 3",
+      "maxLocalTravel": 0.41653872,
+      "maxBasisDelta": 0,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 0,
+      "rebuildError": 0
+    },
+    {
+      "name": "Island 4",
+      "maxLocalTravel": 0.50509167,
+      "maxBasisDelta": 0,
+      "pauseError": 0,
+      "loopError": 0,
+      "repeatError": 0,
+      "rebuildError": 0
+    }
+  ]
+}

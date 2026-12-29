@@ -1,0 +1,159 @@
+; Original LanternPilot component. No third-party source or character assets.
+[Command]
+name="release lantern"
+command=x
+time=1
+[Command]
+name="reverse lantern"
+command=y
+time=1
+[Statedef -1]
+[State -1, first authored action]
+type=ChangeState
+triggerall=statetype=S
+trigger1=ctrl && command="release lantern"
+value=410
+[State -1, alternate authored action]
+type=ChangeState
+triggerall=statetype=S
+trigger1=ctrl && command="reverse lantern"
+value=411
+[Statedef 410]
+type=S
+movetype=A
+physics=N
+ctrl=0
+anim=1810
+[State 410, source offset bank]
+type=VarSet
+trigger1=time=0
+var(4)=9
+[State 410, move before the creation element]
+type=PosAdd
+trigger1=time=2
+x=7
+[State 410, first release]
+type=Helper
+trigger1=animelem=2
+persistent=0
+id=76
+stateno=701
+pos=var(4),-12
+postype=p1
+pausemovetime=2
+supermovetime=1
+[State 410, second release shares the source ID]
+type=Helper
+trigger1=animelemtime(2)=2
+persistent=0
+id=76
+stateno=701
+pos=-3,-8
+postype=p1
+pausemovetime=2
+supermovetime=1
+[State 410, actual root strike]
+type=HitDef
+trigger1=time=4
+attr=S, NA
+damage=11,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 410, actual action exit]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+[Statedef 411]
+type=S
+movetype=A
+physics=N
+ctrl=0
+anim=1811
+[State 411, move during action]
+type=PosAdd
+trigger1=time=1
+x=-5
+[State 411, reverse source entry]
+type=Helper
+trigger1=animelemtime(2)=1
+persistent=0
+id=76
+stateno=702
+postype=p1
+pos=-9,-10
+facing=-1
+pausemovetime=2
+supermovetime=1
+[State 411, actual root strike]
+type=HitDef
+trigger1=time=4
+attr=S, NA
+damage=13,1
+guardflag=MA
+hitflag=MAF
+pausetime=2,3
+guard.pausetime=1,2
+ground.hittime=12
+guard.hittime=6
+ground.velocity=0
+guard.velocity=0
+getpower=10,5
+givepower=5,3
+[State 411, actual action exit]
+type=ChangeState
+trigger1=animtime=0
+value=0
+ctrl=1
+[Statedef 701]
+type=A
+movetype=I
+physics=N
+anim=2201
+velset=1.23456789,-1.9
+sprpriority=1
+[State 701, source acceleration]
+type=VelAdd
+trigger1=1
+y=0.31
+[State 701, reach the shared landing state]
+type=ChangeState
+trigger1=pos y>=0 && vel y>0
+value=703
+[Statedef 702]
+type=A
+movetype=I
+physics=N
+anim=2201
+velset=-0.87654321,-2.3
+sprpriority=1
+[State 702, different source acceleration]
+type=VelAdd
+trigger1=1
+y=0.41
+[State 702, reach the same authored landing]
+type=ChangeState
+trigger1=pos y>=0 && vel y>0
+value=703
+[Statedef 703]
+type=S
+movetype=I
+physics=N
+anim=2202
+velset=0,0
+sprpriority=1
+[State 703, source floor placement]
+type=PosSet
+trigger1=time=0
+y=0
+[State 703, complete the object lifecycle]
+type=DestroySelf
+trigger1=time>=5 && animtime=0

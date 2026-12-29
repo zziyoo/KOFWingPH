@@ -38,7 +38,9 @@ public sealed partial class AfterimageVisualLayer : Node2D
         Sync(0);
     }
 
-    public override void _Process(double delta) => Sync(delta);
+    // BattleScene supplies the actual step length during I2 frame advance.
+    internal double? StepSeconds { get; set; }
+    public override void _Process(double delta) => Sync(StepSeconds ?? delta);
 
     private void Sync(double delta)
     {

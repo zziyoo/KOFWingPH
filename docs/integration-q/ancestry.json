@@ -1,0 +1,189 @@
+{
+  "revisions": {
+    "main": "eefc11b4f28fbb568abe7f22532ec3ec2baa989e",
+    "C": "5bc102c386b900cfa2777f630bafb5b89cc414d2",
+    "D10": "5d3a30836529da271ac2731bc7729cf41654d6f0",
+    "F7": "ae5f12f0718ee05d8f3e398becb83dd914bf4e8f",
+    "G2": "6f874f15f597fa29faf2531cf6574aa18a3082ec"
+  },
+  "allBase": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+  "branchBase": "4e3d684e58e17c00830f6599ea54c7892ab9f1e8",
+  "pairs": [
+    {
+      "left": "main",
+      "right": "C",
+      "base": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+      "leftOnly": 36,
+      "rightOnly": 264,
+      "equivalent": 0,
+      "overlap": [
+        "NewKOF.csproj",
+        "core/BattleCore/Authoring/FighterAuthoringView.cs",
+        "core/BattleCore/Combat/CancelDefinition.cs",
+        "core/BattleCore/Combat/FighterDefinition.cs",
+        "core/BattleCore/Combat/FighterStateMachine.cs",
+        "core/BattleCore/Combat/HitDetection.cs",
+        "core/BattleCore/Commands/RecognitionState.cs",
+        "core/BattleCore/Data/FighterDataDtos.cs",
+        "core/BattleCore/Data/FighterDataLoader.cs",
+        "core/BattleCore/Simulation/BattleSimulation.cs",
+        "scripts/BattleScene.cs",
+        "scripts/EffectVisualLayer.cs",
+        "scripts/FighterVisual.cs",
+        "scripts/Game/GameHud.cs",
+        "scripts/Game/GameRoot.cs",
+        "scripts/MugenSpriteVisual.cs"
+      ]
+    },
+    {
+      "left": "main",
+      "right": "D10",
+      "base": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+      "leftOnly": 36,
+      "rightOnly": 286,
+      "equivalent": 0,
+      "overlap": [
+        "NewKOF.csproj",
+        "core/BattleCore/Authoring/FighterAuthoringView.cs",
+        "core/BattleCore/Combat/CancelDefinition.cs",
+        "core/BattleCore/Combat/FighterDefinition.cs",
+        "core/BattleCore/Combat/FighterStateMachine.cs",
+        "core/BattleCore/Combat/HitDetection.cs",
+        "core/BattleCore/Commands/RecognitionState.cs",
+        "core/BattleCore/Data/FighterDataDtos.cs",
+        "core/BattleCore/Data/FighterDataLoader.cs",
+        "core/BattleCore/Simulation/BattleSimulation.cs",
+        "scripts/BattleScene.cs",
+        "scripts/EffectVisualLayer.cs",
+        "scripts/FighterVisual.cs",
+        "scripts/Game/GameHud.cs",
+        "scripts/Game/GameRoot.cs",
+        "scripts/MugenSpriteVisual.cs"
+      ]
+    },
+    {
+      "left": "main",
+      "right": "F7",
+      "base": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+      "leftOnly": 36,
+      "rightOnly": 338,
+      "equivalent": 0,
+      "overlap": [
+        "NewKOF.csproj",
+        "core/BattleCore/Authoring/FighterAuthoringView.cs",
+        "core/BattleCore/Combat/CancelDefinition.cs",
+        "core/BattleCore/Combat/FighterDefinition.cs",
+        "core/BattleCore/Combat/FighterStateMachine.cs",
+        "core/BattleCore/Combat/HitDetection.cs",
+        "core/BattleCore/Commands/RecognitionState.cs",
+        "core/BattleCore/Data/FighterDataDtos.cs",
+        "core/BattleCore/Data/FighterDataLoader.cs",
+        "core/BattleCore/Simulation/BattleSimulation.cs",
+        "scripts/BattleScene.cs",
+        "scripts/EffectVisualLayer.cs",
+        "scripts/FighterVisual.cs",
+        "scripts/Game/GameHud.cs",
+        "scripts/Game/GameRoot.cs",
+        "scripts/MugenSpriteVisual.cs"
+      ]
+    },
+    {
+      "left": "main",
+      "right": "G2",
+      "base": "ee001bafd5c724ec51ae9dbf76e35cdd35b6a71d",
+      "leftOnly": 36,
+      "rightOnly": 265,
+      "equivalent": 0,
+      "overlap": [
+        "NewKOF.csproj",
+        "core/BattleCore/Authoring/FighterAuthoringView.cs",
+        "core/BattleCore/Combat/CancelDefinition.cs",
+        "core/BattleCore/Combat/FighterDefinition.cs",
+        "core/BattleCore/Combat/FighterStateMachine.cs",
+        "core/BattleCore/Combat/HitDetection.cs",
+        "core/BattleCore/Commands/RecognitionState.cs",
+        "core/BattleCore/Data/FighterDataDtos.cs",
+        "core/BattleCore/Data/FighterDataLoader.cs",
+        "core/BattleCore/Simulation/BattleSimulation.cs",
+        "scripts/BattleScene.cs",
+        "scripts/EffectVisualLayer.cs",
+        "scripts/FighterVisual.cs",
+        "scripts/Game/GameHud.cs",
+        "scripts/Game/GameRoot.cs",
+        "scripts/MugenSpriteVisual.cs"
+      ]
+    },
+    {
+      "left": "C",
+      "right": "D10",
+      "base": "5bc102c386b900cfa2777f630bafb5b89cc414d2",
+      "leftOnly": 0,
+      "rightOnly": 22,
+      "equivalent": 0,
+      "overlap": []
+    },
+    {
+      "left": "C",
+      "right": "F7",
+      "base": "4e3d684e58e17c00830f6599ea54c7892ab9f1e8",
+      "leftOnly": 4,
+      "rightOnly": 78,
+      "equivalent": 0,
+      "overlap": []
+    },
+    {
+      "left": "C",
+      "right": "G2",
+      "base": "5bc102c386b900cfa2777f630bafb5b89cc414d2",
+      "leftOnly": 0,
+      "rightOnly": 1,
+      "equivalent": 0,
+      "overlap": []
+    },
+    {
+      "left": "D10",
+      "right": "F7",
+      "base": "4e3d684e58e17c00830f6599ea54c7892ab9f1e8",
+      "leftOnly": 26,
+      "rightOnly": 78,
+      "equivalent": 0,
+      "overlap": [
+        "core/BattleCore/Simulation/BattleSimulation.cs",
+        "core/BattleCore/State/BattleCheckpoint.cs",
+        "core/BattleCore/State/BattleState.cs"
+      ]
+    },
+    {
+      "left": "D10",
+      "right": "G2",
+      "base": "5bc102c386b900cfa2777f630bafb5b89cc414d2",
+      "leftOnly": 22,
+      "rightOnly": 1,
+      "equivalent": 0,
+      "overlap": []
+    },
+    {
+      "left": "F7",
+      "right": "G2",
+      "base": "4e3d684e58e17c00830f6599ea54c7892ab9f1e8",
+      "leftOnly": 78,
+      "rightOnly": 5,
+      "equivalent": 0,
+      "overlap": [
+        "tools/MugenImporter/mugen_importer/__main__.py"
+      ]
+    }
+  ],
+  "duplicateK2": [
+    {
+      "source": "26c50dfb76e4abed5dc66ad6378f1508a7abdfc1",
+      "main": "11dbb9046bdf188876e5f2fc072df0cbb4b38ef3",
+      "patchId": "f9c19a4916cd41922031223ff35a485cbdb6c15d"
+    },
+    {
+      "source": "583d2b248b7567d7041994c2c8dd3dab5cbcf887",
+      "main": "d346685f881bb7c9655ca9e1460e779d7ca45297",
+      "patchId": "10eeae62b480d292ff79ba5829304bf3848d5ea5"
+    }
+  ]
+}

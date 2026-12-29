@@ -70,7 +70,7 @@ public sealed class RollbackSessionTests
             state = sim.Step(state, input).State;
             Assert.Equal(input, confirmed[i].Input);
             Assert.Equal(i, confirmed[i].Before.Frame);
-            Assert.Equal(BattleCheckpoint.ComputeHash(state), confirmed[i].Hash);
+            Assert.Equal(RollbackCheckpoint.ComputeHash(state), confirmed[i].Hash);
         }
         Assert.Same(session.ConfirmedState, session.CurrentState);
     }
@@ -91,14 +91,14 @@ public sealed class RollbackSessionTests
             Assert.Equal(seen, c.Frame);
             var input = new FrameInput(seen, Local(seen), Remote(seen));
             state = offline.Step(state, input).State;
-            Assert.Equal(BattleCheckpoint.ComputeHash(state), c.Hash);
+            Assert.Equal(RollbackCheckpoint.ComputeHash(state), c.Hash);
             seen++;
         };
         for (int i = 0; i < 600; i++)
         {
             Assert.True(session.TryAdvance(Local(i + delay)));
             Assert.True(session.ReceiveInput(i, Remote(i)));
-            ulong hash = BattleCheckpoint.ComputeHash(state);
+            ulong hash = RollbackCheckpoint.ComputeHash(state);
             Assert.True(session.ReceiveHash(i, hash));
             Assert.True(session.ReceiveHash(i, hash));
             Assert.True(session.ReceiveInput(i, Remote(i)));
@@ -136,7 +136,7 @@ public sealed class RollbackSessionTests
     {
         var session = New();
         Assert.True(session.TryAdvance(None));
-        ulong hash = BattleCheckpoint.ComputeHash(session.CurrentState);
+        ulong hash = RollbackCheckpoint.ComputeHash(session.CurrentState);
         if (hashFirst)
         {
             Assert.True(session.ReceiveHash(0, hash ^ 1));
@@ -282,7 +282,7 @@ public sealed class RollbackSessionTests
             samples.Add(new(i, bits));
             expected = sim.Step(expected, new(i, Right, bits)).State;
             Assert.True(session.TryAdvance(Right));
-            Assert.True(session.ReceiveHash(i, BattleCheckpoint.ComputeHash(expected)));
+            Assert.True(session.ReceiveHash(i, RollbackCheckpoint.ComputeHash(expected)));
         }
         Assert.True(session.IsWaiting);
         samples.Reverse();
@@ -292,7 +292,7 @@ public sealed class RollbackSessionTests
         Assert.Equal(22, batch.Length);
         Assert.Equal(23, session.VerifiedFrame);
         Assert.Equal(Enumerable.Range(0, 24), confirmations.Select(c => c.Frame));
-        Assert.Equal(BattleCheckpoint.ComputeHash(expected), confirmations[^1].Hash);
+        Assert.Equal(RollbackCheckpoint.ComputeHash(expected), confirmations[^1].Hash);
         Assert.True(session.CanAdvance);
     }
 

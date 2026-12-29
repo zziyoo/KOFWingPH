@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup Condition="Exists('$(MSBuildProjectDirectory)/scripts/Palette/SpritePalette.cs')">
+    <DefineConstants>$(DefineConstants);COMBAT_J</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'NewKOF'">
+    <Compile Include="$(MSBuildProjectDirectory)/tests/CombatVisuals/CombatVisualProbe.cs" />
+  </ItemGroup>
+</Project>

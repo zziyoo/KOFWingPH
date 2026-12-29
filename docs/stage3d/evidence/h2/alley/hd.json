@@ -1,0 +1,766 @@
+{
+  "inputDiffs": [],
+  "stage": "stage3d-alley",
+  "expect3D": true,
+  "mode": "pvp",
+  "smoke": false,
+  "window": [
+    1280,
+    720
+  ],
+  "failure": null,
+  "replaySteps": 2455,
+  "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+  "maxProjectionErrorLogicalPixels": 0.00012207031,
+  "superPauseFrames": 28,
+  "superJumpMaxY": 94.32037353515625,
+  "maxSeparation": 366.25999450683594,
+  "knockouts": 2,
+  "shots": [
+    {
+      "name": "selection",
+      "render": 397,
+      "round": 0,
+      "logic": null,
+      "cameraX": null,
+      "zoom": null,
+      "freeze": null,
+      "fighters": null
+    },
+    {
+      "name": "center",
+      "render": 630,
+      "round": 1,
+      "logic": 32,
+      "cameraX": 160,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "zoom-out",
+      "render": 641,
+      "round": 1,
+      "logic": 43,
+      "cameraX": 160,
+      "zoom": 2.0838423,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "zoom-in",
+      "render": 651,
+      "round": 1,
+      "logic": 53,
+      "cameraX": 160,
+      "zoom": 3.4151855,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-084",
+      "render": 694,
+      "round": 1,
+      "logic": 96,
+      "cameraX": 205.20721,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 30.92578125,
+          "y": 91.20025634765625,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-085",
+      "render": 695,
+      "round": 1,
+      "logic": 97,
+      "cameraX": 207.42313,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 36.17578125,
+          "y": 92.80029296875,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-086",
+      "render": 696,
+      "round": 1,
+      "logic": 98,
+      "cameraX": 208.90207,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 41.42578125,
+          "y": 93.84033203125,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "apex",
+      "render": 697,
+      "round": 1,
+      "logic": 99,
+      "cameraX": 209.88914,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 46.67578125,
+          "y": 94.32037353515625,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-087",
+      "render": 697,
+      "round": 1,
+      "logic": 99,
+      "cameraX": 209.88914,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 46.67578125,
+          "y": 94.32037353515625,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-088",
+      "render": 698,
+      "round": 1,
+      "logic": 100,
+      "cameraX": 210.54794,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 51.92578125,
+          "y": 94.24041748046875,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-089",
+      "render": 699,
+      "round": 1,
+      "logic": 101,
+      "cameraX": 210.98763,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 57.17578125,
+          "y": 93.6004638671875,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-090",
+      "render": 700,
+      "round": 1,
+      "logic": 102,
+      "cameraX": 211.28108,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 62.42578125,
+          "y": 92.4005126953125,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "jump-091",
+      "render": 701,
+      "round": 1,
+      "logic": 103,
+      "cameraX": 211.47694,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 67.67578125,
+          "y": 90.64056396484375,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "cross-right",
+      "render": 702,
+      "round": 1,
+      "logic": 104,
+      "cameraX": 211.60767,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 72.92578125,
+          "y": 88.32061767578125,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "cross-left",
+      "render": 750,
+      "round": 1,
+      "logic": 152,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 67.67578125,
+          "y": 91.20025634765625,
+          "action": "Airborne",
+          "jump": "SuperJump",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Crouching",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "hyper-hop",
+      "render": 797,
+      "round": 1,
+      "logic": 199,
+      "cameraX": 157.67018,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -89.82421875,
+          "y": 48.320068359375,
+          "action": "Airborne",
+          "jump": "HyperHop",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "spread",
+      "render": 889,
+      "round": 1,
+      "logic": 291,
+      "cameraX": 108.130005,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -235,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 131.25999450683594,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "left-wall",
+      "render": 981,
+      "round": 1,
+      "logic": 383,
+      "cameraX": 108.130005,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -235,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": -87.32984924316406,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "right-wall",
+      "render": 1193,
+      "round": 1,
+      "logic": 595,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 205,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 235,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "run",
+      "render": 1310,
+      "round": 1,
+      "logic": 712,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 5.41796875,
+          "y": 0,
+          "action": "Running",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 228.6640625,
+          "y": 0,
+          "action": "Running",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "super-pause",
+      "render": 1394,
+      "round": 1,
+      "logic": 796,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 20,
+      "fighters": [
+        {
+          "x": 102.041015625,
+          "y": 0,
+          "action": "Startup",
+          "jump": "None",
+          "move": "TerryPowerGeyserWeak3000",
+          "hp": 1000,
+          "power": 0
+        },
+        {
+          "x": 132.041015625,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "projectile",
+      "render": 1425,
+      "round": 1,
+      "logic": 827,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 102.041015625,
+          "y": 0,
+          "action": "Active",
+          "jump": "None",
+          "move": "TerryPowerGeyserWeak3000",
+          "hp": 1000,
+          "power": 0
+        },
+        {
+          "x": 132.041015625,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "projectile-damage",
+      "render": 1437,
+      "round": 1,
+      "logic": 839,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 102.041015625,
+          "y": 0,
+          "action": "Recovery",
+          "jump": "None",
+          "move": "TerryPowerGeyserWeak3000",
+          "hp": 1000,
+          "power": 0
+        },
+        {
+          "x": 132.041015625,
+          "y": 0,
+          "action": "AirHitstun",
+          "jump": "None",
+          "move": null,
+          "hp": 716,
+          "power": 1015
+        }
+      ]
+    },
+    {
+      "name": "ko-1",
+      "render": 2191,
+      "round": 1,
+      "logic": 1592,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 178.10528564453125,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 837
+        },
+        {
+          "x": 235,
+          "y": 0,
+          "action": "Knockdown",
+          "jump": "None",
+          "move": null,
+          "hp": 0,
+          "power": 1150
+        }
+      ]
+    },
+    {
+      "name": "next-round",
+      "render": 2450,
+      "round": 2,
+      "logic": 15,
+      "cameraX": 160,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": -70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        },
+        {
+          "x": 70,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 1000
+        }
+      ]
+    },
+    {
+      "name": "ko-2",
+      "render": 3323,
+      "round": 2,
+      "logic": 887,
+      "cameraX": 211.87,
+      "zoom": 2.8942251,
+      "freeze": 0,
+      "fighters": [
+        {
+          "x": 172.56427001953125,
+          "y": 0,
+          "action": "Standing",
+          "jump": "None",
+          "move": null,
+          "hp": 1000,
+          "power": 837
+        },
+        {
+          "x": 235,
+          "y": 0,
+          "action": "Knockdown",
+          "jump": "None",
+          "move": null,
+          "hp": 0,
+          "power": 1150
+        }
+      ]
+    },
+    {
+      "name": "results",
+      "render": 3467,
+      "round": 2,
+      "logic": null,
+      "cameraX": null,
+      "zoom": null,
+      "freeze": null,
+      "fighters": null
+    }
+  ]
+}

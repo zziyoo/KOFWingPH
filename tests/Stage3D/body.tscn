@@ -1,0 +1,5 @@
+[gd_scene format=3]
+
+[node name="InvalidStage" type="Node3D"]
+
+[node name="Forbidden" type="StaticBody3D" parent="."]

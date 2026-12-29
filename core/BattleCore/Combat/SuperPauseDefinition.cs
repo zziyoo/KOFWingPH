@@ -11,7 +11,7 @@ public sealed class SuperPauseDefinition
 {
     public const int MaxFrames = 120;
 
-    public SuperPauseDefinition(int timeFrames, int moveTimeFrames)
+    public SuperPauseDefinition(int timeFrames, int moveTimeFrames, int endCommandBufferFrames=0)
     {
         if (timeFrames is < 1 or > MaxFrames)
             throw new ArgumentOutOfRangeException(nameof(timeFrames), timeFrames,
@@ -20,12 +20,15 @@ public sealed class SuperPauseDefinition
             throw new ArgumentOutOfRangeException(nameof(moveTimeFrames), moveTimeFrames,
                 "SuperPause 可动帧数必须在 0..time 内。");
 
+        if(endCommandBufferFrames<0 || endCommandBufferFrames>timeFrames)throw new ArgumentOutOfRangeException(nameof(endCommandBufferFrames));
+        EndCommandBufferFrames=endCommandBufferFrames;
         TimeFrames = timeFrames;
         MoveTimeFrames = moveTimeFrames;
     }
 
     /// <summary>对手冻结帧数。</summary>
     public int TimeFrames { get; }
+    public int EndCommandBufferFrames {get;}
 
     /// <summary>发起方在停顿内可推进的帧数（0 = 双方都冻结）。</summary>
     public int MoveTimeFrames { get; }

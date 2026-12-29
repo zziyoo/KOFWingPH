@@ -1,0 +1,59 @@
+{
+  "source": "2e9e83406b8bd69fa7ef22ecfd5eac4c9868ed8e",
+  "evidenceSHA256": {
+    "docs/clone-zero-import/state1000.json": "3ec4edd78a22c5ef389fdbf1f4f92db8c0a467a71f090d3ea1ddbf89931e9589",
+    "docs/clone-zero-import/state1000.csv": "30a103acec986ef30398f59c82dd1dcede21d19006040bb5d1ff4051acfb5eed",
+    "docs/clone-zero-import/state1000-joint.json": "5bb0a89ec1a73fa08cb942ec2a7628e5247304f5509bdf3cc97650601ccae183",
+    "docs/clone-zero-import/state1000-route.json": "f9333444eee34fa05f0d066f8505ed57ead9a62acca1409d1f5e41863ca1f722",
+    "docs/clone-zero-import/state9001-native.json": "d7bb8ce6a282d7d502df1fff844194d3fcc70c23dddb7a23308fa1ca2dcd2d53",
+    "tools/CloneZero/State1000Route/route.json": "8871b6a188691d4c81a37c9980308cce9bd1a45ad7dbe65646381594699b8884",
+    "tools/CloneZero/State1000Route/settlement.json": "0ff69610369a3b7eccb997afd79ddc02593ee5f4cca9913b0311939545dc401b",
+    "tools/CloneZero/State1000Route/CloneZero2000.json": "c832da83a3a8d895e4099ea143cc4dc1b90900d7960125added2c21a426dee49",
+    "tests/BattleCore.Tests/Fixtures/ReflectionSource.json": "a4cb51cc2f1293f365c390e63d4a28a0096166b8c7884e364c2fca9ea94e69f3"
+  },
+  "archiveSHA256": "1fa306b8cf7d74721b6ce294f4696a2e25b0fd5ad743d8c479b333b010bfa4e4",
+  "members": 45,
+  "hiddenSHA256": "3c6c44d1cc34edede33fe962924353fd21656554ef15ecf7aaca31c2a5fa9502",
+  "observer": {
+    "upstream": "5dac5caf9a02a9b81bf2264e88a1bbf68e21bba0",
+    "raw": "5d65c9159a4949a0aefaec5813fe9250eb135688f764278867c5bd4b16ceb1cc",
+    "sources": {
+      "bytecode.go": "f98e86e07ea6c16f4d08f0cb9e96fd65002d45188568cfe0a55854d860890039",
+      "char.go": "84da6e61a7d00499b24245f1ba3f95679c09bb042221265046ac82820fa99463",
+      "common.go": "1eede1ff1646d681a273af4be91efcb68c609811b8b98928e07f88a83ecb614b",
+      "compiler.go": "34d82a65dac5e51077781833ef0c76f3a6790216dfd71a7afcb9237dc2adf6fb",
+      "compiler_functions.go": "9a970c936abab09906305d6b81017111b52c4b05abca2dc99b7c201bf3604a96",
+      "input.go": "34fb8121ca73537f303e32dc432f44840d92784b2f2a740e5ae6275ff326ffdb",
+      "system.go": "5ac6f9d26f947fbd774f9e93f28baeaedf29721cd16a3bac91c78243f633b0a4",
+      "r19t_probe.go": "0e29370c43916a1b93cfcc70f87aa28b1fa15f6a3b44c33defbfea02569e544b"
+    },
+    "patch": "60ce66943ae9c4726b4d1013aab91ab066b6a082c94e413a927b05b03a96ad89",
+    "observedExe": "86b6e1e6e9634687e6c4f086e5f5bf29a560e2e9788206260de71232373112e9"
+  },
+  "ground": {
+    "cases": 16,
+    "frames": 2072,
+    "restores": 96,
+    "clashControls": 2,
+    "csvRows": 2480
+  },
+  "joint": {
+    "frames": [
+      212,
+      212
+    ],
+    "restores": [
+      30,
+      30
+    ],
+    "controls": [
+      18,
+      6
+    ]
+  },
+  "reflection": {
+    "cases": 12,
+    "sha256": "2d76c9062a43201f882fff87f2b400cc8b502e7b49995fe3b583d6077a19bc89",
+    "frames": 1284
+  }
+}

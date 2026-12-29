@@ -1,0 +1,18 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://data/stage3d/alley/wet.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://data/stage3d/alley/road_mask.png" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Water"]
+shader = ExtResource("1")
+shader_parameter/road_mask = ExtResource("2")
+shader_parameter/intensity = 1.0
+
+[sub_resource type="PlaneMesh" id="Road"]
+material = SubResource("Water")
+size = Vector2(20, 10)
+
+[node name="AsphaltHighlights" type="MeshInstance3D"]
+position = Vector3(0, 0.002, 0)
+cast_shadow = 0
+mesh = SubResource("Road")

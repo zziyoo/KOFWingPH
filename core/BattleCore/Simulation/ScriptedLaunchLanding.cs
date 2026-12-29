@@ -12,6 +12,8 @@ internal static class ScriptedLaunchLanding
     {
         LaunchReactionState reaction = fighter.LaunchReaction!.Value;
         LaunchReactionProfile profile = reaction.Profile;
+        if (profile.GroundSlam is not null && !reaction.IsLying)
+            throw new InvalidOperationException($"Unsupported borrowed landing phase {reaction.Phase}.");
         if (profile.AirTech is { } airTech && reaction.IsInInitialFlight)
         {
             reaction = reaction with { AirElapsedTicks = checked(reaction.AirElapsedTicks + 1) };
@@ -81,6 +83,17 @@ internal static class ScriptedLaunchLanding
                 return AdvanceAir(fighter, startFall ? reaction with { Phase = LaunchReactionPhase.Fall, Ticks = 1 }
                     : reaction with { Ticks = reaction.Ticks + 1 }, profile.DiveSlam is not null
                         ? fighter.VelocityY : fighter.VelocityY - fighter.HitLaunchGravity!.Value);
+            case LaunchReactionPhase.Impact when profile.GroundSlam is { } impact && reaction.Ticks >= profile.ImpactFrames:
+                // The first rebound snapshot is below the floor but still frozen horizontally.
+                return fighter with
+                {
+                    LogicState = FighterLogicState.AirHitstun,
+                    StunRemainingFrames = 0,
+                    PositionY = -impact.BounceStartDepth,
+                    VelocityX = FixedPoint.Zero,
+                    VelocityY = profile.BounceVerticalVelocity - profile.BounceGravity,
+                    LaunchReaction = reaction with { Phase = LaunchReactionPhase.Bounce, Ticks = 1, GroundCrossed = false },
+                };
             case LaunchReactionPhase.Impact:
                 if (reaction.Ticks < profile.ImpactFrames)
                     return AtGround(fighter, reaction with { Ticks = reaction.Ticks + 1 }, profile.ImpactFrames - reaction.Ticks);
@@ -97,6 +110,20 @@ internal static class ScriptedLaunchLanding
                     LaunchReaction = reaction with { Phase = LaunchReactionPhase.Bounce, Ticks = 1,
                         ImpactHorizontalVelocity = FixedPoint.Zero },
                 };
+            case LaunchReactionPhase.Bounce when profile.GroundSlam is { } bounce && !reaction.GroundCrossed:
+            {
+                FixedPoint vx = reaction.Ticks == 1 ? reaction.ImpactHorizontalVelocity : fighter.VelocityX;
+                (FixedPoint y, FixedPoint vy) = LaunchGroundSlam.AdvanceBounceStep(
+                    fighter.PositionY, fighter.VelocityY, profile.BounceGravity);
+                return fighter with
+                {
+                    PositionX = fighter.PositionX + vx,
+                    PositionY = y,
+                    VelocityX = vx,
+                    VelocityY = vy,
+                    LaunchReaction = reaction with { Ticks = reaction.Ticks + 1, GroundCrossed = bounce.Crossed(y, vy) },
+                };
+            }
             case LaunchReactionPhase.Bounce:
                 if (reaction.GroundCrossed)
                     return AtGround(fighter, reaction with { Phase = LaunchReactionPhase.LyingImpact, Ticks = 1,
@@ -162,16 +189,28 @@ internal static class ScriptedLaunchLanding
         };
     }
 
-    private static FighterState AtGround(FighterState fighter, LaunchReactionState reaction, int remaining) => fighter with
+    private static FighterState AtGround(FighterState fighter, LaunchReactionState reaction, int remaining)
     {
-        LogicState = reaction.LogicState,
-        PositionY = FixedPoint.Zero,
-        VelocityX = FixedPoint.Zero,
-        VelocityY = FixedPoint.Zero,
-        StunRemainingFrames = remaining,
-        LandingKnockdownFrames = 0,
-        LandingWakeupFrames = 0,
-        HitLaunchGravity = null,
-        LaunchReaction = reaction,
-    };
+        FixedPoint vx = FixedPoint.Zero;
+        if (reaction.Profile.GroundSlam is { } slam &&
+            reaction.Phase is LaunchReactionPhase.LyingImpact or LaunchReactionPhase.Lying)
+        {
+            // The crossing tick retains its depth. Deceleration starts on the following tick.
+            vx = fighter.VelocityX * slam.LyingHorizontalRetention;
+            reaction = reaction with { ImpactHorizontalVelocity = FixedPoint.Zero };
+        }
+        return fighter with
+        {
+            LogicState = reaction.LogicState,
+            PositionX = fighter.PositionX + vx,
+            PositionY = FixedPoint.Zero,
+            VelocityX = vx,
+            VelocityY = FixedPoint.Zero,
+            StunRemainingFrames = remaining,
+            LandingKnockdownFrames = 0,
+            LandingWakeupFrames = 0,
+            HitLaunchGravity = null,
+            LaunchReaction = reaction,
+        };
+    }
 }

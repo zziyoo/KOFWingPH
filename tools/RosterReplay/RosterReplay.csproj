@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CoreRoot Condition="'$(CoreRoot)' == ''">$(MSBuildThisFileDirectory)../..</CoreRoot>
+  </PropertyGroup>
+  <Import Project="../../tools/O2Replay/O2Replay.props" />
+  <ItemGroup>
+    <ProjectReference Include="$(CoreRoot)/core/BattleCore/BattleCore.csproj" />
+  </ItemGroup>
+</Project>

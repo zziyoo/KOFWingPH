@@ -1,0 +1,10 @@
+[State -2, reset the focus channel each eligible tick]
+type=VarSet
+trigger1=1
+v=41
+value=5
+[State -2, focus before CMD]
+type=VarSet
+trigger1=alive && command="power focus"
+v=41
+value=6

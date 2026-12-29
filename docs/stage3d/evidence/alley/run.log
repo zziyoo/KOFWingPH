@@ -1,0 +1,32 @@
+--- verified-alley.txt ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=False
+[MvpScreen] Battle
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[MvpScreen] Results
+[Stage3D] PASS replay=2455 sha256=7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A
+--- boot-alley.txt ---
+Godot Engine v4.7.2.stable.mono.official.ed1daf0bf - https://godotengine.org
+Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU
+[MvpScreen] Title
+[MvpScreen] MainMenu
+[MvpScreen] CharacterSelect
+[MvpScreen] StageSelect
+[MvpScreen] Versus
+[Stage3D] id=stage3d-alley scene=res://data/stage3d/alley/scene.glb low=False
+[PerfProbe] t=3560.0 phase=stage-visual-build ms=133.320 gc=(5,4,3) heap=35380864 stage=stage3d-alley nodes=0
+[MvpScreen] Battle
+[MvpStage] id=stage3d-alley name=雨夜暗巷 category=competitive bgm=
+[PerfProbe] t=3667.7 phase=battle-entry-total ms=459.805 gc=(5,4,3) heap=35496000
+[OpeningInput] ticks=11 nextFrame=11 p1=None p2=None timer=5940
+[UiCapture] frame=630 logic=32 path=D:/KOF3D/checks/boot-alley\ui-00630-state-00032.png result=Ok
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 1 resources still in use at exit (run with --verbose for details).

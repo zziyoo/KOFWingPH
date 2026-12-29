@@ -41,7 +41,7 @@ public sealed class RollbackSession
         public ulong? PeerHash;
     }
 
-    private readonly record struct Snapshot(BattleCheckpoint Before, FrameInput Input, BattleStepResult Step);
+    private readonly record struct Snapshot(RollbackCheckpoint Before, FrameInput Input, BattleStepResult Step);
 
     private readonly BattleSimulation _simulation;
     private readonly bool _requirePeerHashes;
@@ -61,6 +61,8 @@ public sealed class RollbackSession
         ArgumentNullException.ThrowIfNull(initialState);
         if (simulation.Roster.FrozenReplayInputs)
             throw new ArgumentException("Historical replay rules are offline only.", nameof(simulation));
+        if (initialState.RootThrow != null || initialState.ImportedThrow != null || initialState.NormalThrow != null)
+            throw new ArgumentException("Linked source programs are offline only.", nameof(initialState));
         if (initialState.Frame != 0 || initialState.Round.IsFinished)
             throw new ArgumentException("Start rollback at frame zero of a live round.", nameof(initialState));
         if (localSeat is not (0 or 1))
@@ -199,7 +201,7 @@ public sealed class RollbackSession
             : new FrameInput(frame, remote, receipt.Local);
         BattleStepResult step = _simulation.Step(CurrentState, input);
         receipt.UsedRemote = remote;
-        _snapshots[frame % MaxRollback] = new Snapshot(new BattleCheckpoint(CurrentState), input, step);
+        _snapshots[frame % MaxRollback] = new Snapshot(new RollbackCheckpoint(CurrentState), input, step);
         CurrentState = step.State;
     }
 
@@ -258,7 +260,7 @@ public sealed class RollbackSession
             ConfirmedState = snapshot.Step.State;
             var measure = HashMeasured;
             long start = measure != null ? Stopwatch.GetTimestamp() : 0;
-            ulong hash = BattleCheckpoint.ComputeHash(ConfirmedState);
+            ulong hash = RollbackCheckpoint.ComputeHash(ConfirmedState);
             if (measure != null) Publish(measure, Stopwatch.GetElapsedTime(start).TotalMilliseconds);
             receipt.LocalHash = hash;
             if (!Verify(frame)) return false;

@@ -1,0 +1,14 @@
+{
+  "author": "SuperFromND",
+  "title": "Third Heights",
+  "versionDate": "11,25,2023",
+  "source": "https://github.com/ikemen-engine/Ikemen-GO-Screenpack/tree/31e287a00ea563278543ae1b85a36b511500486a/stages",
+  "license": "MIT",
+  "licenseEvidence": "https://mugenguild.com/forum/topics/supers-3d-stage-releases-198804.0.html",
+  "notice": "This stage and its assets are licensed under MIT.",
+  "sha256": {
+    "defLf": "55456dd536213a0246161256925a6eb1591137de460f035b2a5c33dcec6e9c11",
+    "glb": "ca2139c06b206c686ab9dc955d4e34b8b7572573009f9350104594d6eeba7521",
+    "sff": "fc44c67ec55ef0703cecaa6c28d927dd4ae44e9b013168e0b8bb3a99823215fb"
+  }
+}

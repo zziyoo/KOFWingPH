@@ -79,6 +79,37 @@ public sealed class FightRoster
         _ => throw new ArgumentOutOfRangeException(nameof(index), index, "仅支持 1v1（索引 0/1）。"),
     };
 
+    /// <summary>
+    /// 计算原生整数伤害经过双方平衡倍率后的值，尚未按剩余体力截断。
+    /// 合乘后只四舍五入一次，正伤害在 1..Int32.MaxValue 内。零伤害和自损原样返回。
+    /// </summary>
+    public int ScaleAttackDamage(int attacker, int defender, int damage)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(damage);
+        int outgoing = Fighter(attacker).OutgoingDamageUnits;
+        int incoming = Fighter(defender).IncomingDamageUnits;
+        const long divisor = (long)FighterDefinition.MultiplierScale * FighterDefinition.MultiplierScale;
+        long product = (long)outgoing * incoming;
+        if (attacker == defender || product == divisor || damage == 0)
+            return damage;
+
+        // 参数已在加载时严格校验。仅对舍入结果饱和，避免合法的大伤害在转回 int 时溢出。
+        Int128 scaled = ((Int128)damage * product + divisor / 2) / divisor;
+        return (int)Int128.Clamp(scaled, 1, int.MaxValue);
+    }
+
+    /// <summary>
+    /// 统一攻击扣血入口。传入去重后的原生伤害，每次有效接触或投技伤害事件只调用一次。
+    /// 先缩放再按当前体力算实扣；训练保护与回合裁决在本帧全部攻击结算后处理。
+    /// </summary>
+    internal (int HealthAfter, int AppliedDamage) SettleAttackDamage(
+        int attacker, int defender, int currentHealth, int nativeDamage)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(currentHealth);
+        int applied = Math.Min(currentHealth, ScaleAttackDamage(attacker, defender, nativeDamage));
+        return (currentHealth - applied, applied);
+    }
+
     /// <summary>空配置：双方都没有指令与招式（等价于阶段 01–03 的默认行为）。</summary>
     public static FightRoster CreateEmpty() => new(
         new FighterDefinition("EmptyP1", Array.Empty<Commands.CommandDefinition>(),

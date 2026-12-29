@@ -76,7 +76,7 @@ public sealed class RollbackMatrixTests(ITestOutputHelper output)
                 Assert.Equal(standard ? "TerryPowerWave1000" : "TerryPowerWave1050", step.State.Fighter(0).MoveId);
             }
             state = step.State;
-            frames.Add(new(input, BattleCheckpoint.ComputeHash(state), step.Events));
+            frames.Add(new(input, RollbackCheckpoint.ComputeHash(state), step.Events));
             switch (frame)
             {
                 case 111:

@@ -1,0 +1,102 @@
+{
+  "reference": "wing-twin-dragon-tower",
+  "history": {
+    "samples": 2457,
+    "traceGzipSha256": "c9e9c34c7b78f2aa9a8f8c73ba6e7de661f89843c671502cf9fc49f1339da746",
+    "replaySha256": "7157605791a4ba5b6435bce8f5dfec2ac93f28a0c661ca2dab4439f08ca18f8a",
+    "centerPngSha256": "ecf4bfa6c57f27f095ae7b7093b1615fe64f999c4e927075379f67b336a31a3d"
+  },
+  "stage": "stage3d-third-heights",
+  "comparisons": {
+    "hd": {
+      "stage": "stage3d-third-heights",
+      "centerRgb": {
+        "p1Colors": {
+          "pixels": 15044,
+          "different": 0
+        },
+        "p2Colors": {
+          "pixels": 14021,
+          "different": 0
+        },
+        "health": {
+          "pixels": 14400,
+          "different": 0
+        },
+        "power": {
+          "pixels": 2080,
+          "different": 0
+        }
+      },
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "knockouts": 2,
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "superPauseFrames": 28,
+      "viewport": [
+        1280,
+        720
+      ],
+      "reportSha256Lf": "e8730cb4af04c53ff91d247cd088d40c14994a4dced5f95f6aa11e453c61709f",
+      "centerPngSha256": "70dfe31921bb9ebac1d8af7c4b74caf5889a6fba0d5afcb8647725d5eabcd6c4",
+      "cycle": {
+        "visits": 8,
+        "retiredNodes": 12,
+        "afterFinalizers": {
+          "videoBytes": 556819520,
+          "textureBytes": 322780160,
+          "resources": 90,
+          "nodes": 88,
+          "meshesAlive": 0,
+          "cached": [],
+          "pending": 0
+        }
+      }
+    },
+    "low": {
+      "stage": "stage3d-third-heights",
+      "centerRgb": {
+        "p1Colors": {
+          "pixels": 15044,
+          "different": 0
+        },
+        "p2Colors": {
+          "pixels": 14021,
+          "different": 0
+        },
+        "health": {
+          "pixels": 14400,
+          "different": 0
+        },
+        "power": {
+          "pixels": 2080,
+          "different": 0
+        }
+      },
+      "maxProjectionErrorLogicalPixels": 0.00012207031,
+      "knockouts": 2,
+      "replaySteps": 2455,
+      "replaySha256": "7157605791A4BA5B6435BCE8F5DFEC2AC93F28A0C661CA2DAB4439F08CA18F8A",
+      "superPauseFrames": 28,
+      "viewport": [
+        800,
+        450
+      ],
+      "reportSha256Lf": "e8730cb4af04c53ff91d247cd088d40c14994a4dced5f95f6aa11e453c61709f",
+      "centerPngSha256": "20cc614934b4773d6da554448f37b1640245c78a2a85c7c01795dc7635a545ce",
+      "cycle": {
+        "visits": 8,
+        "retiredNodes": 12,
+        "afterFinalizers": {
+          "videoBytes": 517318720,
+          "textureBytes": 300056576,
+          "resources": 88,
+          "nodes": 88,
+          "meshesAlive": 0,
+          "cached": [],
+          "pending": 0
+        }
+      }
+    }
+  }
+}

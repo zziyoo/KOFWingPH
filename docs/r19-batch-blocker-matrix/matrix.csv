@@ -1,0 +1,15 @@
+mode,caseId,members,state0,parsedRoot,parsedObject,locallyGeneratedRoot,locallyGeneratedObject,dependencyClosedRoot,dependencyClosedObject,finalLinkedRoot,finalLinkedObject,installedMoves,graphs,closedGraphs,linkedGraphs,gaps,archiveMissing,unresolvedActions,incompleteRefs,firstGap,firstRoot,rootReason,dependencyOwner,dependencyReason,localObjects,localGroupStates,unloweredSitesInLocalGroups,incompleteProgramsInLocalGroups,animationsWithSffIssue,missingSpriteFrames,ambiguousSpriteFrames,minus2LiteralSites,targetRootParsed,compileStatus,runtime
+standard,Terry98,41,1,228,30,0,1,0,0,0,0,0,23,0,0,1084,none,6,13,duplicate-object-field,0,inherited-clock,181,creator-185,187,185|186|187,2,3,0,1,0,4,4,incomplete,unverified
+standard,CloneZero2000,45,1,121,7,0,0,0,0,0,0,0,7,0,0,451,none,1,5,palette-at-birth,0,inherited-clock,800,dynamic-ChangeState,,,0,0,0,12,0,2,2,incomplete,unverified
+standard,KyoOrochiType,43,0,107,9,0,0,0,0,0,0,0,9,0,0,379,stcommon,0,3,palette-at-birth,10,no-literal-CMD,52,missing-state-0,,,0,0,0,9,0,2,2,incomplete,unverified
+standard,Rugal2002,61,1,196,16,0,0,0,0,0,0,0,14,0,0,861,none,0,13,condition-token,0,inherited-clock,191,creator-20000,,,0,0,0,6,0,1,1,incomplete,unverified
+standard,Krizalid,41,1,142,8,0,0,0,0,0,0,0,6,0,0,334,stcommon,0,2,condition-token,0,inherited-clock,40,missing-state-50,,,0,0,0,2,0,4,0,incomplete,unverified
+ordered,Terry98,41,1,228,30,0,1,0,0,0,0,0,23,0,0,1455,none,6,13,duplicate-object-field,3050,object-trigger,181,creator-185,187,185|186|187,2,3,0,1,0,4,4,incomplete,unverified
+ordered,CloneZero2000,45,1,121,7,0,0,0,0,0,0,0,7,0,0,671,none,1,5,palette-at-birth,2100,trigger-group-limit,800,dynamic-ChangeState,,,0,0,0,12,0,2,2,incomplete,unverified
+ordered,KyoOrochiType,43,0,107,9,0,0,0,0,0,0,0,9,0,0,535,stcommon,0,3,palette-at-birth,3000,ordered-var,52,missing-state-0,,,0,0,0,9,0,2,2,incomplete,unverified
+ordered,Rugal2002,61,1,196,16,0,0,0,0,0,0,0,14,0,0,1238,none,0,13,condition-token,3000,trigger-group-limit,191,creator-20000,,,0,0,0,6,0,1,1,incomplete,unverified
+ordered,Krizalid,41,1,142,8,0,0,0,0,0,0,0,6,0,0,594,stcommon,0,2,condition-token,800,ordered-var,40,missing-state-50,,,0,0,0,2,0,4,0,incomplete,unverified
+neutral,Terry98,41,1,228,30,0,1,0,0,0,0,0,23,0,0,1082,none,6,13,duplicate-object-field,0,minus2-var10-init,12,native-shadow-0,187,185|186|187,2,3,0,1,0,4,4,incomplete,unverified
+neutral,CloneZero2000,45,1,121,7,0,0,0,0,0,0,0,7,0,0,451,none,1,5,palette-at-birth,0,version-proof,10,native-shadow-0,,,0,0,0,12,0,2,2,incomplete,unverified
+neutral,Rugal2002,61,1,196,16,0,0,0,0,0,0,0,14,0,0,861,none,0,13,condition-token,0,version-proof,1,native-shadow-0,,,0,0,0,6,0,1,1,incomplete,unverified
+neutral,Krizalid,41,1,142,8,0,0,0,0,0,0,0,6,0,0,334,stcommon,0,2,condition-token,0,version-proof,40,missing-state-50,,,0,0,0,2,0,4,0,incomplete,unverified

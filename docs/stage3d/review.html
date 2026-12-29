@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NewKOF · 3D 舞台实战对照</title>
+<style>
+* { box-sizing:border-box }
+body { color:#e9ecef; background:#101318; margin:0; font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif; color-scheme:dark }
+main { width:min(96%,2560px); margin:3vh auto; --cut:50% }
+header, nav, footer, .groups, .compare { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+header, nav, footer { justify-content:space-between }
+h1 { margin:0; font-size:clamp(19px,2vw,30px); letter-spacing:.03em }
+small, footer, p { color:#acb8c9; font-size:14px }
+strong, a { color:#ffd168 }
+nav { padding:18px 0 }
+fieldset { display:flex; flex-wrap:wrap; border:0; padding:3px; margin:0; background:#242a32; border-radius:7px }
+label { cursor:pointer; position:relative }
+label input { position:absolute; opacity:0; width:1px }
+span { display:block; padding:6px 13px; border-radius:5px }
+label:hover span { background:#343f4f }
+input:checked + span { color:#191d24; background:#ffd168; font-weight:600 }
+input:focus-visible + span { outline:2px solid white; outline-offset:2px }
+figure { margin:0 auto }
+figcaption { display:flex; gap:8px; padding:8px 0; color:#c4cdda }
+figcaption b { flex:1; font-weight:500 }
+.frame { overflow:hidden; position:relative; width:100%; aspect-ratio:32/9; background:#06080a }
+img { width:100%; display:block }
+#right, .compare { display:none }
+.wipe figure { max-width:1280px }
+.wipe .frame { aspect-ratio:16/9 }
+.wipe img { position:absolute; width:200%; top:0 }
+.wipe #right { display:block; right:0; margin-left:0; clip-path:inset(0 0 0 calc(50% + var(--cut) / 2)) }
+.wipe .frame::after { content:""; position:absolute; top:0; bottom:0; left:var(--cut); width:2px; background:#fff; box-shadow:0 0 5px #000 }
+.wipe figcaption b:last-child { text-align:right }
+.wipe .compare { display:flex; justify-content:center; padding:12px 0 }
+.compare input { width:min(65%,650px); margin:0; accent-color:#ffd168; cursor:ew-resize }
+footer { border-top:1px solid #303845; margin-top:16px; padding-top:12px }
+@media(max-width:700px) {
+    main { width:96% }
+    span { padding:6px 9px }
+    nav, .groups { gap:8px }
+    .frame { aspect-ratio:16/18 }
+    img { width:200% }
+    #right { display:block; margin-left:-100% }
+    main:not(.wipe) figcaption { font-size:13px }
+    main:not(.wipe) figcaption b:first-child::before { content:"上 · " }
+    main:not(.wipe) figcaption b:last-child::before { content:"下 · " }
+}
+</style>
+<main>
+<header>
+    <h1><strong>NewKOF</strong> · 3D 舞台实战对照</h1>
+    <small>Godot 4.7.2 Mono　/　Vulkan Forward+　/　1280 × 720</small>
+</header>
+<nav aria-label="对照条件">
+    <div class="groups">
+        <fieldset aria-label="舞台">
+            <label><input type="radio" name="stage" value="alley" checked><span>雨夜暗巷</span></label>
+            <label><input type="radio" name="stage" value="forest"><span>翠径石坪</span></label>
+        </fieldset>
+        <fieldset aria-label="画质">
+            <label><input type="radio" name="quality" value="" checked><span>正常</span></label>
+            <label><input type="radio" name="quality" value="low-"><span>低画质</span></label>
+        </fieldset>
+        <fieldset aria-label="场面">
+            <label><input type="radio" name="shot" value="center" checked><span>中央</span></label>
+            <label><input type="radio" name="shot" value="left-wall"><span>左墙</span></label>
+            <label><input type="radio" name="shot" value="right-wall"><span>右墙</span></label>
+            <label><input type="radio" name="shot" value="spread"><span>最大间距</span></label>
+            <label><input type="radio" name="shot" value="apex"><span>跳跃顶点</span></label>
+        </fieldset>
+    </div>
+    <fieldset aria-label="查看方式">
+        <label><input type="radio" name="mode" value="pair" checked><span>并排</span></label>
+        <label><input type="radio" name="mode" value="wipe"><span>滑动对照</span></label>
+    </fieldset>
+</nav>
+<figure>
+    <figcaption><b>01　原版 · ff8925a</b><b><strong>02　精修 · H2</strong></b></figcaption>
+    <div class="frame"><img id="left" alt="实战截图"><img id="right" alt="" aria-hidden="true"></div>
+    <div class="compare">精修<input id="slider" type="range" min="0" max="100" value="50" aria-label="原版显示比例">原版</div>
+</figure>
+<footer>
+    <div id="detail" aria-live="polite"></div>
+    <a id="original" target="_blank" rel="noopener">打开 2560 × 720 无损对照图 ↗</a>
+</footer>
+</main>
+<script>
+const main = document.querySelector('main');
+const frames = { center:32, 'left-wall':383, 'right-wall':595, spread:291, apex:99 };
+const checked = name => document.querySelector('input[name=' + name + ']:checked');
+function show() {
+    const map = checked('stage'), shot = checked('shot'), quality = checked('quality').value;
+    main.classList.toggle('wipe', checked('mode').value === 'wipe');
+    const path = 'evidence/h2/' + map.value + '/' + quality + shot.value + '.webp';
+    const text = map.parentNode.innerText + '　·　' + shot.parentNode.innerText + '　·　F' + frames[shot.value];
+    document.querySelector('#left').alt = text + ' 原版与精修实战对照';
+    for (const image of document.images) image.src = path;
+    document.querySelector('#original').href = path;
+    document.querySelector('#detail').textContent = text + '　·　背景 ' + (quality ? '800 × 450' : '1280 × 720');
+}
+document.querySelector('nav').addEventListener('change', show);
+document.querySelector('#slider').addEventListener('input', e => main.style.setProperty('--cut', e.target.value + '%'));
+show();
+</script>
+</html>

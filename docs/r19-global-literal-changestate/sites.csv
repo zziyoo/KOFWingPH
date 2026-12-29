@@ -1,0 +1,14 @@
+caseId,order,total,line,allCount,groupSizes,conditionSha256,ignoreHitPause,pauseControllers,target,rawDefinitions,effectiveDefinitions,parsedRoot,generatedRoot,targetClosed,resolution,dispatch
+Terry98,13,193,130,3,1|1,bea1371dec6719f8ee128d340d1642a9cedc9f41f3998b3c65d879ead30903d0,default-0,60-pause,190,2,1,1,0,0,defined-unclosed,blocked
+Terry98,14,193,139,3,1,b47f99ff99579e1a467e16cbaa6ed6e98032516831d2d3cd98dcd3a07ab09a8f,default-0,60-pause,5903,1,1,1,0,0,defined-unclosed,blocked
+Terry98,180,193,1774,2,1|1,f3f59ae4c421ebade82c080563f840f0474e222e60372fa16c42289651c4c9f6,default-0,60-pause,50,1,1,1,0,0,defined-unclosed,blocked
+Terry98,183,193,1802,2,1|1,977edb9b4cfcbdf4ace8f37bd0f9d377de98b6978983e0434402422220627074,default-0,60-pause,50,1,1,1,0,0,defined-unclosed,blocked
+CloneZero2000,1,88,18,2,1,59f9d67bbc499522b13f087b2e3d7cf3e955303c5eb5c15af2a106c0b9273026,default-0,27-pause,190,2,2,1,0,0,ambiguous,blocked
+CloneZero2000,2,88,25,4,1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1|1,e2a8fd5cacd300c204e97c34ac30b2179f9198880e28b9fa9cebd4928306835d,default-0,27-pause,190,2,2,1,0,0,ambiguous,blocked
+KyoOrochiType,24,50,468,0,2,a0adb5b43e886ef6431ee3874ba14626fb007276d4f1f423782de2b37bff5529,1,13-pause|28-superpause,6010,1,1,1,0,0,defined-unclosed,blocked
+KyoOrochiType,29,50,503,1,1,72541505e592611cff4e83464d02ec9ca65c633a5a130391a932ec550f2c48e2,default-0,13-pause|28-superpause,190,1,1,1,0,0,defined-unclosed,blocked
+Rugal2002,192,249,2398,3,1|2,d7630048a4bb6455b0e946a360738bf984c1ad19c49a67fd19753356f98d4ac0,1,none,5050,1,1,1,0,0,defined-unclosed,blocked
+Krizalid,2,5,2904,5,1,e02de9d597b26b328c4fc18ea0bc4473fbf7b75e39739a7a9eec47087e422d07,default-0,none,120,0,0,0,0,0,missing,blocked
+Krizalid,3,5,2914,4,1,c19764a3eebacc08b82993192559e18d1781e003b48a26a9d3f8476453676207,default-0,none,130,0,0,0,0,0,missing,blocked
+Krizalid,4,5,2923,5,1,e02de9d597b26b328c4fc18ea0bc4473fbf7b75e39739a7a9eec47087e422d07,default-0,none,121,0,0,0,0,0,missing,blocked
+Krizalid,5,5,2933,5,1,3a48ce62f7bc5177345dc794e964ebb42e607b585c5f07dc7bb2e16c087aeb67,default-0,none,131,0,0,0,0,0,missing,blocked

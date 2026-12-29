@@ -1,0 +1,25 @@
+{
+  "pckEntries": 537,
+  "allEntriesVerified": true,
+  "stageCount": 29,
+  "stages3D": [
+    "stage3d-alley",
+    "stage3d-forest",
+    "stage3d-third-heights"
+  ],
+  "rosterSha256": "4b23aae2c2a456efb8a37adca11354102fcecd1117fd20c32f477aecc5c21cd9",
+  "visible": [
+    "TerryStrongRisingTackle",
+    "TerryStrongRisingTackleMode2",
+    "TerryStrongRisingTackleMode1"
+  ],
+  "visibleFighterDataMatches": true,
+  "thirdHeightsDescriptorSha256": "2d23607e1affc0172f7987f9431cddc30c6904ca0d1e5ca25cb1e812731e3bf5",
+  "sha256": {
+    "NewKOF.exe": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+    "NewKOF.pck": "1de4c29feea90cb8066ede375aa6327e6b20545d803260cdac3e614ec19fa5d6",
+    "THIRD_PARTY_NOTICES.txt": "8a2d3ed37d608feec31089a461d046e3a2c21e3f0a20a2c41da0f3126dd18074",
+    "data_NewKOF_windows_x86_64/NewKOF.dll": "722ac8d75d914b6c2b6e89689be59526df373b01f7257cf71afaf9ffbb068d78",
+    "data_NewKOF_windows_x86_64/NewKOF.BattleCore.dll": "034df012d96102ef984920c502a8329c02fc71628fe42eb0f55b4f10353ea31d"
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "purpose": "Windows x64 reduced standalone smoke package. Two stages, two Terry profiles, dummy audio.",
+  "godot": "4.7.2.stable.mono.official.ed1daf0bf",
+  "templateSource": "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz",
+  "releaseTemplateSha256": "16E0EC3CFD398B938F514DE95FF2474B532B5061ADA78F92226DBA3F7584D55D",
+  "exeSha256": "3536f30bd2c88886202bbc2d5b487d808d97b9f3d2c05434f357709c18ec234b",
+  "pckSha256": "133ad76323a88c463c412663caf9c8d7ae72b4645c562e4541ff92817c371c22",
+  "pckEntries": 129,
+  "runtimeFiles": 189,
+  "runtimeBytes": 250535829,
+  "runtimeManifestSha256": "8bacd34e9ed613be30d51d284e3928bd6424e8e9d6b35faba4f0d0c8b63d3f8f",
+  "scriptSha256": "f49885cd8db5182ca16eb0ebdcf0c85eac8fc8b95651f7f51bc5554faee97dda",
+  "maps": {
+    "stage3d-alley": {
+      "imported": ".godot/imported/scene.glb-ad5adf617f0ab71f3c8692a5bff2f996.scn",
+      "importedSha256": "260c21e4fe9d564e6974dc8ed538e23081b798d33bec7260a77244af0da4b86a",
+      "inputs": {
+        "data/stage3d/alley/scene.glb": "c8c9713f0788e5207661e40997564b03186b7afd65d0b24ae68181a56342e7e0",
+        "data/stages/thumbs/stage3d-alley.png": "e72fb6f02f4edb514e5fdce0c769d55be5a41c523eb362ef3f03bd30444a5be3",
+        "data/stages/stage3d-alley.json": "d54146a033b73e4f067f70ec4def0292a623c5814952a40028cd5a500493e2db",
+        "data/stage3d/alley/wet.tscn": "9350bdbbf045dfdbc63c9c754dc8e619517cda6d564d592fe7ae83bc621cda0a",
+        "data/stage3d/alley/road_mask.png": "1a5713d912252151859bb7c1cc566839a1655ccd5dc4fab2b4d13681cd7806e9",
+        "data/stage3d/alley/wet.gdshader": "cc153f55c1a1b3ee7e5fe3154e72c454973f4f07b0a5e693f2a661c9769fa0c7"
+      }
+    },
+    "stage3d-forest": {
+      "imported": ".godot/imported/scene.glb-bebabb0bd9610ce9663a8d52d5a5204d.scn",
+      "importedSha256": "61073c18c6bb41bc099be97e6a072204eb806abc4516714cfeb679309742d289",
+      "inputs": {
+        "data/stage3d/forest/scene.glb": "619b8a73363309561d12e2c5f67513be2d730e51fe3f4324d5531934e800d7b0",
+        "data/stages/thumbs/stage3d-forest.png": "354b2d419bc94937dd7f374f963130892c13d92a98d26795813f49cd4e3b6549",
+        "data/stages/stage3d-forest.json": "3ea2680ca70cba16d8de8999406e476e9ebc7147dcaff8556f51e10b9bbaadb9"
+      }
+    }
+  },
+  "initialWindow": "1280x720",
+  "fixedFps": 60,
+  "initialPower": 1000,
+  "runs": [
+    {
+      "stage": "stage3d-alley",
+      "exitCode": 0,
+      "gpu": "Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU",
+      "fromFrame": 13,
+      "throughFrame": 253,
+      "firstX": [
+        -70,
+        70
+      ],
+      "approachFrame": 73,
+      "approachX": [
+        13.51171875,
+        43.51171875
+      ],
+      "firstHealth": [
+        1000,
+        1000
+      ],
+      "lastX": [
+        27.767578125,
+        89.33549499511719
+      ],
+      "finalHealth": [
+        1000,
+        962
+      ],
+      "png": [
+        {
+          "file": "ui-00288-state-00032.png",
+          "sha256": "B6DCCCD38C913E12EEC81011981FBA82FB780AE82D4B3C6531C00B47E11061D2"
+        },
+        {
+          "file": "ui-00351-state-00095.png",
+          "sha256": "5BBFBA946FE4CA88440AC3648FB8A01F1D69E31BC8BF97DCA3DD9665E3FC849D"
+        },
+        {
+          "file": "ui-00421-state-00165.png",
+          "sha256": "1B6921FF0EB831E8D8946BA573A3DD9A9EFABCA9E64733EF5825705FF23447E4"
+        }
+      ]
+    },
+    {
+      "stage": "stage3d-forest",
+      "exitCode": 0,
+      "gpu": "Vulkan 1.4.341 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Laptop GPU",
+      "fromFrame": 25,
+      "throughFrame": 235,
+      "firstX": [
+        -70,
+        70
+      ],
+      "approachFrame": 55,
+      "approachX": [
+        -12.9765625,
+        47.82421875
+      ],
+      "firstHealth": [
+        1000,
+        1000
+      ],
+      "lastX": [
+        27.767578125,
+        89.33549499511719
+      ],
+      "finalHealth": [
+        1000,
+        962
+      ],
+      "png": [
+        {
+          "file": "ui-00306-state-00032.png",
+          "sha256": "B44BEC20D820A9CD2942DE0731CA220B85C95B2274F05EDA8AC771283ECBA69D"
+        },
+        {
+          "file": "ui-00369-state-00095.png",
+          "sha256": "297DC11AB76E71F105BFFAAC3381C60E936E171BE4627187D3C824B34AAB93B8"
+        },
+        {
+          "file": "ui-00439-state-00165.png",
+          "sha256": "2CEFB7DFFA39A910C0E37F61BF0B46262E82BD9768F02AF7F5E5FE6EFD8CD937"
+        }
+      ]
+    }
+  ],
+  "frame32": [
+    {
+      "stage": "stage3d-alley",
+      "logic": 32,
+      "reference": "alley-hd/center.png",
+      "referenceSha256": "0ea3af6a2768dd7bdcb289602431d19715b11128d56a50c10d2fcebd4014f76a",
+      "capture": "ui-00288-state-00032.png",
+      "captureSha256": "b6dcccd38c913e12eec81011981fba82fb780ae82d4b3c6531c00b47e11061d2",
+      "size": [
+        1280,
+        720
+      ],
+      "channels": "RGBA",
+      "identicalPixels": false,
+      "changedPixels": 4616,
+      "maxChannelDelta": 39,
+      "boundsInclusive": [
+        99,
+        559,
+        1266,
+        719
+      ],
+      "allowedRowsInclusive": [
+        551,
+        719
+      ],
+      "changedOutsideAllowedRows": 0,
+      "passed": true
+    },
+    {
+      "stage": "stage3d-forest",
+      "logic": 32,
+      "reference": "forest-hd/center.png",
+      "referenceSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d",
+      "capture": "ui-00306-state-00032.png",
+      "captureSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d",
+      "size": [
+        1280,
+        720
+      ],
+      "channels": "RGBA",
+      "identicalPixels": true,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "boundsInclusive": null,
+      "allowedRowsInclusive": [],
+      "changedOutsideAllowedRows": 0,
+      "passed": true
+    }
+  ]
+}

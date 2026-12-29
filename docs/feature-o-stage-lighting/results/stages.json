@@ -1,0 +1,150 @@
+{
+  "samplesPerRun": 2457,
+  "replaySha256": "7157605791a4ba5b6435bce8f5dfec2ac93f28a0c661ca2dab4439f08ca18f8a",
+  "traceGzipSha256": "c9e9c34c7b78f2aa9a8f8c73ba6e7de661f89843c671502cf9fc49f1339da746",
+  "rawRowsComparedPerRun": 4914,
+  "milestones": [
+    {
+      "name": "projectile-damage",
+      "round": 1,
+      "frame": 839,
+      "health": [
+        1000,
+        716
+      ]
+    },
+    {
+      "name": "ko-1",
+      "round": 1,
+      "frame": 1592,
+      "health": [
+        1000,
+        0
+      ]
+    },
+    {
+      "name": "next-round",
+      "round": 2,
+      "frame": 15,
+      "health": [
+        1000,
+        1000
+      ]
+    },
+    {
+      "name": "ko-2",
+      "round": 2,
+      "frame": 887,
+      "health": [
+        1000,
+        0
+      ]
+    }
+  ],
+  "stages": {
+    "wing-twin-dragon-tower": {
+      "forward_plus": {
+        "inputSource": "round-buffer",
+        "poses": 25,
+        "maxProjectionErrorPx": 0,
+        "centerPngSha256": "ecf4bfa6c57f27f095ae7b7093b1615fe64f999c4e927075379f67b336a31a3d",
+        "gzipMatchesHistory": true
+      },
+      "gl_compatibility": {
+        "inputSource": "round-buffer",
+        "poses": 25,
+        "maxProjectionErrorPx": 0,
+        "centerPngSha256": "308157fe3f47b2e355cf988597e36294d98e94e8d483282b0ea803e47b4a2e13",
+        "gzipMatchesHistory": true
+      },
+      "centerCrossApi": {
+        "meanAbsoluteChannelDelta": 0.042,
+        "changedPixels": 95787,
+        "maskedMeanAbsoluteChannelDelta": {
+          "p1Colors": 0.0,
+          "p2Colors": 0.145,
+          "health": 0.0,
+          "power": 0.0
+        }
+      }
+    },
+    "stage3d-alley": {
+      "forward_plus": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00012207031,
+        "centerPngSha256": "ebe5683d9420b1fd4c759d8628284077ae8996930acbb5ff2abbaa40f5c31c53",
+        "gzipMatchesHistory": true
+      },
+      "gl_compatibility": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00012207031,
+        "centerPngSha256": "1151e6b9400243ecf7e5415d07c6aae6a67caa126c97d5dc23ee8f927229dc81",
+        "gzipMatchesHistory": true
+      },
+      "centerCrossApi": {
+        "meanAbsoluteChannelDelta": 3.444,
+        "changedPixels": 837138,
+        "maskedMeanAbsoluteChannelDelta": {
+          "p1Colors": 0.0,
+          "p2Colors": 0.145,
+          "health": 0.0,
+          "power": 0.0
+        }
+      }
+    },
+    "stage3d-forest": {
+      "forward_plus": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00013647876,
+        "centerPngSha256": "b44bec20d820a9cd2942de0731ca220b85c95b2274f05eda8ac771283ecba69d",
+        "gzipMatchesHistory": true
+      },
+      "gl_compatibility": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00013647876,
+        "centerPngSha256": "24b68f98750b3afd7f39773c4c7e4dfbe202a906b35c4a96e78a40d53c4395aa",
+        "gzipMatchesHistory": true
+      },
+      "centerCrossApi": {
+        "meanAbsoluteChannelDelta": 2.562,
+        "changedPixels": 760799,
+        "maskedMeanAbsoluteChannelDelta": {
+          "p1Colors": 0.0,
+          "p2Colors": 0.145,
+          "health": 0.0,
+          "power": 0.0
+        }
+      }
+    },
+    "stage3d-third-heights": {
+      "forward_plus": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00012207031,
+        "centerPngSha256": "70dfe31921bb9ebac1d8af7c4b74caf5889a6fba0d5afcb8647725d5eabcd6c4",
+        "gzipMatchesHistory": true
+      },
+      "gl_compatibility": {
+        "inputSource": "round-buffer",
+        "poses": 27,
+        "maxProjectionErrorPx": 0.00012207031,
+        "centerPngSha256": "f3d74d23375b84cc5418a5d69ecd94179f919d959610ac37bc78d9e3e3675627",
+        "gzipMatchesHistory": true
+      },
+      "centerCrossApi": {
+        "meanAbsoluteChannelDelta": 0.7,
+        "changedPixels": 619428,
+        "maskedMeanAbsoluteChannelDelta": {
+          "p1Colors": 0.0,
+          "p2Colors": 0.145,
+          "health": 0.0,
+          "power": 0.0
+        }
+      }
+    }
+  }
+}

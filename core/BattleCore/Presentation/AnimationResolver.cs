@@ -127,10 +127,10 @@ public static class AnimationResolver
     /// <param name="set">表现配置（缺失时用 <see cref="AnimationSet.CreateFallback"/>）。</param>
     /// <param name="visualFrame">表现时钟的当前值（用于非招式循环动画）。</param>
     public static ResolvedPose Resolve(FighterState fighter, AnimationSet set, int visualFrame,
-        CommandDirection? walkDirection = null)
+        CommandDirection? walkDirection = null, bool noAirGuard = false)
     {
         ArgumentNullException.ThrowIfNull(set);
-        string clipName = ResolveClipName(fighter, set, walkDirection);
+        string clipName = ResolveClipName(fighter, set, walkDirection, noAirGuard);
         AnimationClip clip = set.FindClip(clipName) ?? set.FallbackClip;
 
         int elapsed = fighter.IsInMove
@@ -143,7 +143,7 @@ public static class AnimationResolver
 
     /// <summary>解析应播放的动画名（缺失时降级，不抛异常）。</summary>
     public static string ResolveClipName(FighterState fighter, AnimationSet set,
-        CommandDirection? walkDirection = null)
+        CommandDirection? walkDirection = null, bool noAirGuard = false)
     {
         ArgumentNullException.ThrowIfNull(set);
 
@@ -160,7 +160,7 @@ public static class AnimationResolver
             };
         }
 
-        if (fighter.LogicState == FighterLogicState.Airborne &&
+        if (!noAirGuard && fighter.LogicState == FighterLogicState.Airborne &&
             fighter.RecognitionState.Directions.Count > 0 &&
             fighter.RecognitionState.Directions[^1].Direction is CommandDirection.Back or CommandDirection.UpBack or CommandDirection.DownBack &&
             set.FindClip("air_guard") is not null)
@@ -194,15 +194,9 @@ public static class AnimationResolver
     /// </summary>
     public static CommandDirection? ResolveWalkDirection(FighterState before, FighterState after)
     {
-        if (after.LogicState != FighterLogicState.Standing || after.PositionY != FixedPoint.Zero ||
-            before.LogicState.IsAirborneLike())
+        if (!after.Movement.HasStandingWalkIntent(before.LogicState,after.LogicState,after.PositionY))
             return null;
-
-        bool forward = after.Movement.ForwardHeld;
-        bool back = after.Movement.BackHeld;
-        if (forward == back)
-            return null;
-        return forward ? CommandDirection.Forward : CommandDirection.Back;
+        return after.Movement.ForwardHeld ? CommandDirection.Forward : CommandDirection.Back;
     }
 
     /// <summary>
@@ -212,7 +206,8 @@ public static class AnimationResolver
     public static bool ResolveGuardStance(FighterState before, FighterState after, FighterState attacker,
         FighterDefinition attackerDefinition, FixedPoint? guardDistance,
         IReadOnlyList<ProjectileState> projectiles,
-        Func<ProjectileState, ProjectileDefinition?>? resolveProjectile = null)
+        Func<ProjectileState, ProjectileDefinition?>? resolveProjectile = null,
+        FighterDefinition? defenderDefinition = null)
     {
         ArgumentNullException.ThrowIfNull(attackerDefinition);
         ArgumentNullException.ThrowIfNull(projectiles);
@@ -223,22 +218,8 @@ public static class AnimationResolver
             !after.Movement.BackHeld || before.PositionX != after.PositionX)
             return false;
 
-        if (GuardThreat.FromMove(after.PositionX, attacker, attackerDefinition))
-            return true;
-
-        if (guardDistance is not { } range)
-            return false;
-        foreach (ProjectileState entity in projectiles)
-        {
-            if (entity.OwnerFighterId != attacker.Id)
-                continue;
-            var projectile = resolveProjectile is not null ? resolveProjectile(entity)
-                : attackerDefinition.FindMoveById(entity.SourceMoveId)?.Projectiles
-                    .FirstOrDefault(p => p.ProjectileTypeId == entity.TypeId);
-            if (projectile is not null && GuardThreat.FromProjectile(after.PositionX, entity, projectile, range))
-                return true;
-        }
-        return false;
+        return GuardThreat.IsThreatened(before, defenderDefinition, attacker, attackerDefinition,
+            guardDistance, projectiles, resolveProjectile);
     }
 
     /// <summary>普通拳脚（含 CD/空中攻击）；其余指令（特殊技、必杀、超必杀、投技、回避、MAX）都不是。</summary>

@@ -1,0 +1,65 @@
+{
+  "counterSha256": "f1f649cbe5c065cce0dad3270ed761b62a12973f4397035d356a485116dea2e2",
+  "dependencyClosed": false,
+  "effectAnchor": [
+    0,
+    3
+  ],
+  "effectAnim": 8109,
+  "effectPriority": 5,
+  "effectX": 27,
+  "effectY": 4,
+  "element": 7,
+  "finalLinked": false,
+  "hitAnim": 8111,
+  "hitBox": [
+    -24,
+    -39,
+    -1,
+    -2
+  ],
+  "offset": 1,
+  "ownPal": true,
+  "peerNeutralBoxes": [
+    [
+      -5,
+      -112,
+      7,
+      -96
+    ],
+    [
+      -12,
+      -96,
+      16,
+      -39
+    ],
+    [
+      -21,
+      -39,
+      23,
+      0
+    ]
+  ],
+  "prefixSha256": "fb6fba7ad0d228961bb179fb3ab89e613887530ff57be65058b01d52905234ac",
+  "priority": 10,
+  "projectileAnim": 8110,
+  "projectileId": 1100,
+  "projectileX": 60,
+  "projectileY": 1,
+  "schemaVersion": 1,
+  "soundChannel": -1,
+  "soundGroup": 4,
+  "soundNumber": 5,
+  "startupTicks": [
+    1,
+    2,
+    3,
+    2,
+    2,
+    2,
+    2
+  ],
+  "state": 1100,
+  "triggerTime": 13,
+  "velocityX": 4
+}

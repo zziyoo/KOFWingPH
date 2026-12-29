@@ -1,0 +1,145 @@
+{
+  "head": "7ebe88f30f8863104fa1d377f8a895473d0c50c1",
+  "files": {
+    "legacy-off.jsonl": {
+      "sha256": "6c7ba713d31c8e1f491d8c22744038b88c93b549475a814bc3dcc3257885b0ea",
+      "bytes": 25747353,
+      "match": false
+    },
+    "legacy-on.jsonl": {
+      "sha256": "6c7ba713d31c8e1f491d8c22744038b88c93b549475a814bc3dcc3257885b0ea",
+      "bytes": 25747353,
+      "match": false
+    },
+    "n2-off.jsonl": {
+      "sha256": "1d5b00129df4234edcf3c6792687bacc2cbc2fa515a211b76887a251aba6de83",
+      "bytes": 5535,
+      "match": false
+    },
+    "n2-on.jsonl": {
+      "sha256": "1d5b00129df4234edcf3c6792687bacc2cbc2fa515a211b76887a251aba6de83",
+      "bytes": 5535,
+      "match": false
+    },
+    "roster.bin": {
+      "sha256": "cb43959153313a2140b0aac4502719006f05622d91adc1c2b2ea657a50dde8df",
+      "bytes": 66,
+      "match": false
+    },
+    "n2-off.checkpoints": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "match": false
+    },
+    "n2-on.jsonl.poses": {
+      "sha256": "f178eff5db709e4945cd538b6f77ab291353368e47992bed5a4a0b2c0699f107",
+      "bytes": 37,
+      "match": false
+    }
+  },
+  "fixtures": {
+    "TerryDemo.cs": "56f23035c86064f58b6ef39a1981c379948e019a49b44179a8eb45c4fa7a6d8b",
+    "BattleCheckpoint.cs": "cddf7bd1fe543e53de0039244e90138dce17685cd3580bedb0974c90770e612d"
+  },
+  "flags": {
+    "probe_match": true,
+    "roster_counts": false,
+    "all_commands": false
+  },
+  "probe": {
+    "outcomes": 14,
+    "rejected": 12
+  },
+  "pass": false,
+  "N": {
+    "counts": {
+      "initial": 9,
+      "versionChanges": 1475,
+      "frames": 1466,
+      "events": 40,
+      "inputDeltas": 0,
+      "eventDeltas": 0
+    },
+    "added": {
+      "SourceOpening": {
+        "None": 1475
+      },
+      "SourceTargetedBy": {
+        "None": 1475
+      },
+      "SourceObjects": {
+        "None": 1475
+      },
+      "SourceRandom": {
+        "None": 1475
+      },
+      "SourceTargets": {
+        "None": 1475
+      },
+      "RootThrow": {
+        "None": 1475
+      },
+      "ImportedThrow": {
+        "None": 1475
+      },
+      "SourceGameTimeBase": {
+        "None": 1475
+      },
+      "TargetAcquisitions": {
+        "None": 1475
+      },
+      "SourceTargetSelection": {
+        "None": 1475
+      },
+      "SourceTargetRoundSerial": {
+        "None": 1475
+      },
+      "Fighter.SourceVelocityX": {
+        "{'RawValue': 0}": 2950
+      },
+      "Fighter.SourceAction": {
+        "None": 2950
+      },
+      "Fighter.SourceVelocitySet": {
+        "False": 2950
+      },
+      "Fighter.SourceVelocityY": {
+        "{'RawValue': 0}": 2950
+      },
+      "Fighter.LastHitContactEpoch": {
+        "0": 2950
+      }
+    }
+  },
+  "N2": {
+    "scene": "stage3d-alley default/default R1",
+    "compiler": "CS0436",
+    "fixture": "BattleCheckpoint.cs:75",
+    "error": "Unsupported checkpoint type: System.UInt64",
+    "firstUnsupported": "BattleState.Fighters[].HitContext.Contacts"
+  },
+  "K": {
+    "baseline": "9 fighters, 162 rounds, 316087 frames",
+    "candidate": "9 fighters, 162 rounds, 316087 frames",
+    "eventsEqual": true,
+    "eventsDelta": {},
+    "bytesEqual": false,
+    "sha256": "60ab353d0195ff76b28da5e3cf18855cbededb642bd79dfe5c9f2edb9918eca9",
+    "roundsCompared": 162,
+    "roundsSameLength": 162,
+    "roundsSameReason": 162,
+    "framesCompared": 316087,
+    "extraOrMissingFrames": 0,
+    "inputMismatches": 0,
+    "hashMismatches": 316087,
+    "firstDiff": {
+      "hashMismatches": [
+        1,
+        "TerryStrongRisingTackle/TerryStrongRisingTackle/playerRules=False",
+        0,
+        "d4bee8c59ee4668437b9231f08f8c90d584e991bc6a890d8e1e10d099f1fd578",
+        "68aafb6b14800087cfe37e439699ab3bfcf544a4771f3236760b59f1589c6ea4"
+      ]
+    }
+  }
+}
