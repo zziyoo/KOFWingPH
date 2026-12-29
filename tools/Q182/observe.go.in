@@ -1,0 +1,187 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"math"
+)
+
+// Observation only. Keep numeric state flags as well as their native trigger strings.
+// The sequence number identifies the order even across nested state transfers.
+var q182Files = map[*StateBytecode]string{}
+var q182Tick, q182Serial, q182Draws int
+var q182Active, q182Detail bool
+var q182Actor *Char
+
+type q182Row = map[string]any
+
+func q182Emit(tag string, r q182Row) {
+	q182Serial++
+	r["event"], r["seq"], r["tick"], r["rng"], r["draws"] = tag, q182Serial, q182Tick, sys.randseed, q182Draws
+	data, err := json.Marshal(r)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("Q182 " + string(data))
+}
+
+func q182Rand(before, after int32) {
+	if !q182Active {
+		return
+	}
+	q182Draws++
+	r := q182Row{"before": before, "after": after}
+	if c := q182Actor; c != nil {
+		r["actor"], r["seat"], r["state"], r["minus"] = c.id, c.playerNo, c.ss.no, c.minus
+	}
+	q182Emit("random", r)
+}
+
+func q182Definitions(c *Char) {
+	for _, n := range []int32{0, 10, 11, 12, 400, 410, 430, 440} {
+		if sb := c.gi().states[n]; sb != nil {
+			q182Emit("definition", q182Row{"seat": c.playerNo, "state": n, "owner": sb.playerNo,
+				"file": q182Files[sb], "type": sb.stateType, "move": sb.moveType, "physics": sb.physics})
+		}
+	}
+}
+
+func q182Root(c *Char) bool {
+	return q182Detail && c.helperIndex == 0 && c.playerNo >= 0 && c.playerNo < 2
+}
+
+func q182Snap(tag string, c *Char) {
+	if !q182Root(c) && !(q182Active && tag == "end" && c.helperIndex == 0) {
+		return
+	}
+	ss := &c.ss
+	r := q182Row{
+		"seat": c.playerNo, "id": c.id, "state": ss.no, "prev": ss.prevno, "time": ss.time, "minus": c.minus,
+		"ctrl": c.ctrl(), "rawCtrl": c.scf(SCF_ctrl), "guard": c.scf(SCF_guard), "type": ss.stateType,
+		"move": ss.moveType, "physics": ss.physics, "typeText": ss.stateType.TriggerValue(),
+		"moveText": ss.moveType.TriggerValue(), "physicsText": ss.physics.TriggerValue(),
+		"face": c.facing, "x": c.pos[0], "y": c.pos[1], "vx": c.vel[0], "vy": c.vel[1],
+		"xyvvBits": [4]uint32{math.Float32bits(c.pos[0]), math.Float32bits(c.pos[1]),
+			math.Float32bits(c.vel[0]), math.Float32bits(c.vel[1])},
+		"anim": c.animNo, "pause": c.pauseBool, "hitPause": c.hitPauseTime, "frozen": c.hitPause(),
+		"life": c.life, "power": c.getPower(), "contact": c.moveContact(), "hit": c.moveHit(), "blocked": c.moveGuarded(),
+	}
+	r["v12"], r["attr"], r["atktmp"], r["hitonce"], r["hitdefContact"] = c.varGet(12).ToI(), c.hitdef.attr, c.atktmp, c.hitdef.hitonce, c.hitdefContact
+	if ss.sb != nil {
+		r["owner"] = ss.sb.playerNo
+	}
+	if a := c.anim; a != nil {
+		r["air"], r["animTime"], r["total"] = a.curtime, a.AnimTime(), a.totaltime
+		r["loopEnd"], r["loopCount"], r["loopStart"], r["loopTime"] = a.loopend, a.loopcount, a.loopstart, a.looptime
+		r["cur"], r["draw"], r["elemTime"] = a.curelem, a.drawidx, a.curelemtime
+		r["elem"], r["triggerTime"] = a.AnimElemNo(0), a.AnimElemTime(a.curelem+1)
+		if i := a.curelem; i >= 0 && int(i) < len(a.frames) {
+			r["duration"] = a.frames[i].Time
+		}
+		if i := a.drawidx; i >= 0 && int(i) < len(a.frames) {
+			r["sprite"] = [2]int32{a.frames[i].Group, a.frames[i].Number}
+		}
+	}
+	if tag == "command" || tag == "pre-1" || tag == "post-1" {
+		b := c.cmd[0].Buffer
+		r["previous"] = [7]int32{b.Dp, b.Bp, b.Fp, b.xp, b.yp, b.ap, b.bp}
+		r["current"] = [7]int32{b.Db, b.Bb, b.Fb, b.xb, b.yb, b.ab, b.bb}
+		active := []any{}
+		for _, group := range c.cmd[c.playerNo].Commands {
+			for _, cmd := range group {
+				if cmd.curbuftime > 0 {
+					active = append(active, []any{fmt.Sprintf("%x", cmd.name), cmd.curbuftime})
+				}
+			}
+		}
+		r["commands"] = active
+	}
+	if tag == "preCollision" {
+		world := func(g int32) [][4]float32 {
+			v := [][4]float32{}
+			for _, box := range c.getClsnWorld(g) {
+				v = append(v, box.rect)
+			}
+			return v
+		}
+		r["clsn1"], r["clsn2"], r["attr"], r["defense"] = world(1), world(2), c.hitdef.attr, c.finalDefense
+	}
+	if tag == "preCollision" || tag == "postCollision" || tag == "end" {
+		h := c.ghv
+		r["gettingHit"], r["guarded"], r["hitType"], r["hitAnim"], r["fall"] = c.csf(CSF_gethit), h.guarded, h._type, h.animtype, h.fallflag
+		r["shake"], r["hitTime"], r["slide"] = h.hitshaketime, h.hittime, h.slidetime
+		r["pendingDamage"], r["getPower"], r["givePower"] = h.damage, c.mhv.power, h.power
+		r["targetIds"], r["attackerId"], r["hitX"], r["hitY"] = c.targets, h.playerid, h.xvel, h.yvel
+	}
+	if tag == "body" || tag == "end" {
+		var v [60]int32
+		var f [40]uint32
+		for i := range v {
+			v[i] = c.varGet(int32(i)).ToI()
+		}
+		for i := range f {
+			f[i] = math.Float32bits(c.fvarGet(int32(i)).ToF())
+		}
+		r["var"], r["fvarBits"] = v, f
+	}
+	q182Emit(tag, r)
+}
+
+func q182Pair(tag string) {
+	for i := 0; i < 2; i++ {
+		q182Snap(tag, sys.chars[i][0])
+	}
+}
+
+func q182HD(c *Char) {
+	if !q182Root(c) {
+		return
+	}
+	h := c.hitdef
+	q182Emit("hitdef", q182Row{
+		"site": q182HitSite, "v12": c.varGet(12).ToI(),
+		"seat": c.playerNo, "id": c.id, "state": c.ss.no, "time": c.ss.time, "attr": h.attr,
+		"anim": c.animNo, "hitFlag": h.hitflag, "guardFlag": h.guardflag, "ground": h.ground_type, "air": h.air_type,
+		"damage": h.hitdamage, "chip": h.guarddamage, "pause": h.pausetime, "guardPause": h.guard_pausetime,
+		"hitPower": [2]int32{h.hitgetpower, h.hitgivepower}, "guardPower": [2]int32{h.guardgetpower, h.guardgivepower},
+		"groundVel": h.ground_velocity, "guardVel": h.guard_velocity, "airVel": h.air_velocity,
+		"fall": h.ground_fall, "animType": h.animtype, "slide": h.ground_slidetime, "hitTime": h.ground_hittime,
+		"guardSlide": h.guard_slidetime, "guardTime": h.guard_hittime, "idHD": h.id,
+	})
+}
+
+// A constant-true CNS controller can be appended directly to the parent
+// block. Preserve the source ordinal before this optimization discards it.
+type q182Location struct {
+	block *StateBlock
+	index int
+}
+
+var q182Sites = map[q182Location]int32{}
+var q182HitSite int32 = -1
+
+func q182Dispatch(b *StateBlock, index int, c *Char, sc StateController) {
+	if !q182Root(c) {
+		return
+	}
+	site, ok := q182Sites[q182Location{b, index}]
+	if !ok {
+		return
+	}
+	if _, hit := sc.(hitDef); hit {
+		q182HitSite = site
+	}
+	q182Emit("controller", q182Row{
+		"seat": c.playerNo, "state": c.ss.no, "minus": c.minus, "time": c.ss.time,
+		"site": site, "kind": fmt.Sprintf("%T", sc), "attr": c.hitdef.attr,
+		"v12": c.varGet(12).ToI(), "anim": c.animNo, "ctrl": c.ctrl(),
+	})
+}
+
+func q182Schema(tag string, c *Char) {
+	if !q182Root(c) {
+		return
+	}
+	q182Emit(tag, q182Row{"state": c.ss.no, "seat": c.playerNo, "time": c.ss.time,
+		"site": q182HitSite, "attr": c.hitdef.attr, "v12": c.varGet(12).ToI()})
+}
