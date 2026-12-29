@@ -25,6 +25,9 @@ CASES = {
     "rally": [(41, "Reflected", 1, 0), (50, "Reflected", 0, 0), (71, "Hit", 0, 50)],
     "clash": [(34, "Clash", 0, 0)],
     "attack-clash": [(35, "Clash", 0, 0)],
+    "priority-even": [(34, "Clash", 0, 0)],
+    "priority": [(34, "Clash", 0, 0), (50, "Hit", 0, 40)],
+    "priority-mirror": [(34, "Clash", 0, 0), (50, "Hit", 1, 40)],
     "bounds": [],
     "bounds-mirror": [],
     "timing": [],
@@ -37,6 +40,7 @@ CASES = {
     "return-expired-mirror": [(41, "Reflected", 0, 0)],
 }
 HIGH_CASES = {"bounds", "bounds-mirror", "timing", "timing-mirror", "count", "count-mirror"}
+PRIORITIES = {"priority-even": (2, 2), "priority": (2, 1), "priority-mirror": (1, 2)}
 RETURN_TTL = {"return-last": 36, "return-last-mirror": 36, "return-expired": 35, "return-expired-mirror": 35}
 
 
@@ -72,10 +76,15 @@ def import_fighter(folder, seat, case):
         response.pop("reflectionDamageMultiplier")
         rules["projectiles"][0]["interaction"]["destructibleByStrikes"] = case == "destroy"
     inputs = ["--source", SOURCE / "sample.cns", "--air", SOURCE / "sample.air"]
-    if case in HIGH_CASES or case in RETURN_TTL:
+    if case in HIGH_CASES or case in RETURN_TTL or case in PRIORITIES:
         script = (SOURCE / "sample.cns").read_text(encoding="utf-8")
         air = (SOURCE / "sample.air").read_text(encoding="utf-8")
-        if case in RETURN_TTL:
+        if case in PRIORITIES:
+            projectile = rules["projectiles"][0]
+            projectile["prioritySource"] = "ikemenSingleHit"
+            projectile["interaction"].pop("priority")
+            script = script.replace("projhits = 1", f"projhits = 1\nprojpriority = {PRIORITIES[case][seat]}", 1)
+        elif case in RETURN_TTL:
             # The first trigger belongs to the projectile. Keep the response unchanged.
             script = script.replace("trigger1 = animelem = 2", "trigger1 = Time = 5 && AnimElem = 2, = 0", 1)
             script = script.replace("projremovetime = 90", f"projremovetime = {RETURN_TTL[case]}")
@@ -121,8 +130,8 @@ def duel(binary, project, folder, case):
     keys = ["1:down:Key1", "5:down:J", "7:down:Comma", "9:down:Enter",
             "11:up:J", "11:up:Comma", "11:up:Enter"]
     actions = [(28, "Slash" if case.endswith("mirror") else "U")]
-    if case.endswith("clash"):
-        actions.append((28, "Slash"))
+    if case.endswith("clash") or case in PRIORITIES:
+        actions = [(28, "U"), (28, "Slash")]
     elif case not in HIGH_CASES:
         actions.append((43, "K" if case.endswith("mirror") else "Period"))
     if case in ("rally", "reset"):
@@ -160,7 +169,7 @@ def verify(log, case, expected):
     count = case.startswith("count")
     lifetime = 3 if count else 12 if timing else RETURN_TTL.get(case, 90)
     end, outcome, owner, damage = expected[-1] if expected else (0, "Miss", caster, 0)
-    clash = outcome == "Clash"
+    clash = any(kind == "Clash" for _, kind, _, _ in expected)
     paid = outcome == "Hit"
     attempts = re.findall(r"Type = MoveStarted, SourceFighterId = (\d), TargetFighterId = \d, MoveId = WaveProbe\dState210,", log)
     windows = ["1", "0", "1"] if case in ("rally", "reset") else [str(1 - caster)]
@@ -200,7 +209,19 @@ def verify(log, case, expected):
         check("age 9", states[34], [wave(9, 0, 0, -21), wave(9, 1, 1, 21, 2)])
         if case == "attack-clash":
             check("age 10", states[35], [wave(10, 0, 0, -15), wave(10, 1, 1, 15, 2)])
-        check("simultaneous removal", states[end + 1], [])
+        if paid:
+            # The survivor crosses the neutral axis without changing its ID, owner or TTL.
+            sign = 1 if owner == 0 else -1
+            for age in range(10, 27):
+                x = sign * (-75 + age * 6)
+                check(f"survivor age {age}", states[25 + age], [wave(age, owner, owner, x, owner + 1)])
+            # At F49 the centres are 45 units apart, just outside 30 + 14.
+            # At F50 the gap is 39. Neither fighter is in the narrow response pose.
+            poses = re.findall(r"^\[VisualAudit\] .*?frame=49 p1=1000,-?\d+,0,(\w+),.*? p2=1000,-?\d+,0,(\w+),", log, re.M)
+            check("pre-contact pose", poses, [("Standing", "Standing")])
+            check("spent survivor removed", states[end + 2], [])
+        else:
+            check("simultaneous removal", states[end + 1], [])
     elif outcome == "Destroyed":
         check("incoming", states[41], [wave(16, 0, 0, 21)])
         check("destroyed", states[42], [])
@@ -222,7 +243,8 @@ def verify(log, case, expected):
             check("post-contact removal", states[end + 2], [])
     contacts = [tuple(map(int, row)) for row in re.findall(
         r"^\[ProjectileContactAudit\] logic=(\d+) owner=(\d+) .*?id=(\d+) .*?age=(\d+) .*?damage=(\d+)", log, re.M)]
-    check("paid contacts", contacts, [(end, owner, 1, end - 24, damage)] if paid else [])
+    contact_id = owner + 1 if clash else 1
+    check("paid contacts", contacts, [(end, owner, contact_id, end - 24, damage)] if paid else [])
     payments = [tuple(map(int, row)) for row in re.findall(
         r"^\[PowerAudit\] logic=(\d+) fighter=(\d+) .*?delta=(-?\d+)", log, re.M)]
     gains = [(19, seat, 20) for seat in ((0, 1) if clash else (caster,))]

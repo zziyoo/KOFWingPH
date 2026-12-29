@@ -1296,6 +1296,10 @@ public sealed class ReflectionHelperDto
 
 public sealed class ProjectileDto
 {
+    [JsonPropertyName("sourcePriorityPoints")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? SourcePriorityPoints { get; set; }
+
     [JsonPropertyName("sourceProjectileId")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? SourceProjectileId { get; set; }

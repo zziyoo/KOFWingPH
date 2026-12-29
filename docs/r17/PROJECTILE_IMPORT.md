@@ -58,9 +58,9 @@ cat "$out/probe/import-report.json"
 
 ## 源码能证明什么
 
-- **来波**沿用原有 Projectile 的单次接触、移除、速度、偏移、寿命、HitDef 伤害、防御、停顿及双方支付。要求 `projhits=1`、`projremove=1` 或等价缺省值，显式 `projectileMaxAlive`，有限 AIR 与寿命一致，或经逐招审核后按源指定的更短时长移除。源 `projpriority` 仍报不支持。作者指定的 `priority` 是 NewKOF 等级。源 `projhits` 不用作抵消耐久。
+- **来波**沿用原有 Projectile 的单次接触、移除、速度、偏移、寿命、HitDef 伤害、防御、停顿及双方支付。要求 `projhits=1`、`projremove=1` 或等价缺省值，显式 `projectileMaxAlive`，有限 AIR 与寿命一致，或经逐招审核后按源指定的更短时长移除。源 `projpriority` 默认拒绝，仅允许逐招审核的[单击优先点](PROJECTILE_SOURCE_PRIORITY.md)。作者指定的 `priority` 是 NewKOF 固定等级。源 `projhits` 不用作抵消耐久。
 - **几何**复用 [AIR 解析](../../tools/MugenImporter/mugen_importer/air.py) 与 [碰撞声明解析](../../tools/MugenImporter/mugen_importer/state200.py)。`attack` 继续用 Clsn1 攻击几何。`airClsn2` 仅将选中飞行道具动画的 Clsn2 用作独立框。每个活动元素需要一对单框，空档两框均空。支持默认框、局部替换与恢复，Y 轴翻转，左右镜像交给 Core。拒绝无面积、多框并集、出生与年龄 1 框不同、未经核验的翻转、非零帧偏移、插值或循环。角色自身的 Clsn2 仍是受击框。
-- **时钟**在 `interaction.clashHitbox` 写入首个独立框以启用已有高速对撞路径，各 HitSpan 写入准确分段框。仅在选中的来波上合并几何、停顿和伤害均一致的相邻年龄，不跨空档或换框。旧逐帧拆段会让 Core 每拍都判断为新段，无法扫过。出生拍按现有规则先移动、可对人接触，下一拍才参与反射和抵消。换段帧只看帧末。
+- **时钟**在 `interaction.clashHitbox` 写入首个独立框，各 HitSpan 写入准确分段框。仅在选中的来波上合并几何、停顿和伤害均一致的相邻年龄，不跨空档或换框。固定等级模式保留高速扫过路径，换段帧只看帧末，出生拍先移动、可对人接触，下一拍才参与反射和抵消。单击优先点模式从出生拍开始按当拍位置对撞，反射仍从下一拍开始。
 - **反波方**仅接收作者逐招批准的独立地面攻击状态。单个 ReversalDef 需固定 `trigger1` 时刻、`reversal.attr=SCA, AP`、`numhits=0` 和两段固定停顿，不能混有攻击、额外条件、目标控制或其它改状态逻辑。由实际 Clsn1 计算招式绝对 tick 的闭区间，框改变时切窗。状态需有正长度启动、有效和恢复阶段，AIR 结束时单次返回中立。源控制器提供时机和框，**改主或消波由作者明确指定**，不声称源引擎中的 AP 会反射所有 Projectile。
 - **策略**须明确给出是否允许反射、普通打击消波、波间抵消三个开关。`Reflect` 可配倍率 0.1 至 10，最多六位小数，默认 1。最后一次成功窗口替换旧值。`Destroy` 禁用倍率，并要求来波允许消波。耐久 1 至 64，优先级 0 至 64，反射上限 1 至 1200。检查见[审核模块](../../tools/MugenImporter/mugen_importer/projectile_interactions.py)。
 - **保留专项路径**。普通 HitDef、混合属性 ReversalDef、Helper、HitOverride 和专用 ReflectionHelper 不推断为通用改主。[Terry 升龙](../../tools/MugenImporter/mugen_importer/state_rising_tackle.py)含混合属性和额外条件。[Clone Zero 专项](../../tools/CloneZero/hidden_source.py)通过状态跳转与独立返波定义实现替换，普通加载器要求其专用封套。`--source-domain` 的[整体注册表](../../tools/MugenImporter/mugen_importer/whole_registry.py)有独立的实体、目标与依赖规则，不能混用本审核模式。集成冲突面集中在 combat.py 的控制器白名单、有效期、递归 HitDef 编译与 CLI 输出。
